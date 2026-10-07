@@ -1,9 +1,28 @@
 # neoCLR platform roadmap
 
-**Updated 2026-09-30.** This is the authoritative default for work priorities,
+**Updated 2026-10-07.** This is the authoritative default for work priorities,
 milestone sequencing and scope. Explicit author directions take precedence.
 
 ## Current work
+
+**Future execution investigation (author-directed 2026-10-07).** Investigate JIT
+and especially native AOT while retaining the interpreter as a supported option.
+Hot reload must be designed independently of execution mode. ARM64 is the primary
+architecture direction for future native backends; this does not withdraw existing
+host support. The [investigation](native-execution-investigation.md) records source
+comparisons, runtime gaps and proposed AOT/reload experiments. Backend choice and
+implementation scheduling remain open. The author identifies an AOT-compiled web app
+as the motivating POC, with explicit direction to start simple: proposed scalar and
+Hello World steps precede a minimal HTTP handler; hot reload follows separately.
+The author also requests eventual benchmarking against .NET and other
+languages/platforms; compare equivalent workloads once native consumers work,
+without making a broad benchmark suite a prerequisite for the first simple proof.
+**Bounded implementation follow-up:** the author then directs “Continue work on AOT”.
+The [scalar ARM64 experiment](experiments/aot-scalar/README.md) implements native
+wrapping integer arithmetic/direct calls through Cranelift and a C consumer, with
+focused validation. This selects a bounded AOT slice; it does not permanently replace
+Raven target-support priorities. Branches/locals and a native Fault contract are the
+next proposed AOT boundaries; the web demo, JIT and hot reload remain future work.
 
 **Immediate focus — Raven neoCLR target support (author-selected 2026-09-30).**
 After the bounded main backport below, put the structural Function experiment on

@@ -6,6 +6,22 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-10-07
+
+- Investigate future ARM64-first JIT/AOT execution, retaining interpretation and
+  treating hot reload as a separate capability. Record primary-source comparisons,
+  native runtime gaps, backend alternatives and proposed AOT/reload experiments;
+  align architecture, roadmap and website proposal guidance. Record an AOT web app
+  as the motivating POC, starting with scalar/Hello World steps before HTTP, and
+  plan later reproducible benchmarks against .NET and selected other platforms.
+  The research does not implement general compilation or hot reload or permanently
+  replace Raven priorities. Following the author's instruction to continue AOT,
+  add an isolated Cranelift 0.121.2 scalar compiler emitting macOS ARM64 objects
+  with a C-callable Int32 export. Validate wrapping arithmetic/direct calls against
+  the interpreter, unsupported-input rejection, object format and no runtime imports.
+  Branches, native Fault propagation, managed allocation and the web demo remain
+  future work; runtime dependencies and public APIs are unchanged.
+
 ### 2026-09-30
 
 - Continue the structural Function experiment as `codex/structural-types` on top
