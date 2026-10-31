@@ -6,7 +6,30 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-10-31
+
+- Extend Raven consolidation evidence with native Self signature checks and explicit
+  metadata-library gaps for inherited conformance and nominal-bound instance calls.
+  Group neoCLR-exclusive features in Raven docs/website while retaining .NET as the
+  default and distinguishing module declarations. Record Raven's general .NET
+  readonly-struct receiver correction; this does not change native runtime behavior
+  or advance the release compiler pin. Record Raven's cold deferred-import fix,
+  preventing query-order-dependent error parameter types in source functions.
+  Add the requested neoCLR-focused semantic gap review and revisit priorities.
+  Record Raven main merge/sync `4f7619fd8`, passing framework/native controls and
+  staged baseline/runtime/editor qualification evidence.
+
 ### 2026-10-30
+
+- Record the author-directed reconciliation of Raven's compiler lines into one
+  compiler with explicit .NET and neoCLR targets, superseding the October branch
+  split. Preserve the existing target architecture and require both main-tested
+  .NET behavior and native validation; record candidate progress without changing
+  the release compiler pin or claiming bootstrap qualification. Record the native
+  namespace-member documentation identity correction in Raven; .NET retains its
+  carrier identity, with no native runtime or metadata-format change. Record the
+  general qualified-type lookup correction: duplicate metadata declarations follow
+  the same canonical selection as imports, preserving source precedence and arity.
 
 - Prepare Preview 19 for macOS ARM64 and Windows x64 with Raven `6ceeb1be8`,
   runtime candidate version `0.1.0-preview.19`, matching SDK/editor inputs, migration guidance and [exact release-gate evidence](docs/validation/release-preparation-20261030/README.md).

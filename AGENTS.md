@@ -14,9 +14,10 @@
 
 ## Raven integration work
 
-- Keep Raven main and the neoCLR compiler branch separate (author direction,
-  2026-10-11). Develop general fixes on main and carry them deliberately to the
-  neoCLR line with its own validation; a full branch merge is not the default plan.
+- Converge Raven main and the neoCLR compiler line into one compiler with two
+  explicit targets (author direction, 2026-10-30, superseding the October 11
+  branch split). Preserve main-tested .NET behavior and expected neoCLR behavior
+  through independent target validation on the reconciled compiler.
   Native Self integration is authorized. The validated structural Function work is
   integrated into neoCLR main and Raven codex/neoclr (author direction, 2026-10-16).
   Keep broader structural work parked; provisional APIs and remaining gaps are

@@ -5,6 +5,51 @@
 
 # Raven CLI bridge
 
+## Shared compiler reconciliation (2026-10-30)
+
+The author directs reconciliation of Raven main `6a02b0c42` and codex/neoclr
+`f4fd726ad` into one compiler with .NET and neoCLR targets. .NET remains Raven's
+primary/default target; existing samples and SDK workflows remain .NET-focused.
+Native support is explicitly selected, not a migration of the Raven sample corpus. Earlier architecture
+integration was successful; the current task preserves the subsequent native work
+and restores main-only fixes. Target contracts, native metadata and execution
+remain explicit. This introduces no new CLI encoding or native language rule.
+
+The candidate is on Raven `codex/reconcile-neoclr-main`; validation is in progress,
+not release qualification. The reference-free source-core probe passes import,
+emission, completion and invalid configuration checks. With the documented empty
+System seed and explicit source Object root, its consumer returns 42 in the
+interpreter, and uninitialized reads/negative lengths fault. The old default
+metadata probe still assumes a legacy container and is not current runtime
+qualification. Broader .NET and native checks remain pending. Existing native
+experimental limits are retained; no release compiler pin changes here.
+
+
+The shared documentation convention leads with language semantics and labels
+exclusive facilities only. Structural unions are shared language features with
+.NET carrier and native structural representations. Intersection types are
+neoCLR-only; .NET retains `A & B` in generic constraints as ordinary conjunctive
+bounds. Parsing/highlighting does not establish runtime availability. Target tests
+identify shared, .NET or neoCLR ownership independently of actual execution evidence.
+
+Consolidation also fixes a general Raven binding gap: qualified namespace type
+lookup could select a different duplicate referenced declaration than imports and
+metadata-name lookup. The fast path now uses the same canonical selection while
+preserving generic arity and source precedence. This is shared compiler behavior,
+with .NET metadata regression controls; it introduces no neoCLR Runtime Contract,
+native metadata encoding or CLI bridge policy.
+
+Architectural refactoring follows the merge in separate changes. Target-specific
+logic must remain identifiable, and .NET and native implementations may diverge
+behind explicit contracts. Shared compiler ownership does not require identical
+metadata import, lowering or emission implementations.
+
+Reconciliation also corrects native namespace-member documentation IDs: source
+and imported functions/constants use their namespace owner (or the global owner),
+matching native metadata. .NET continues to use its generated `NamespaceMembers`
+carrier. This fixes sidecar lookup and introduces no runtime metadata encoding,
+Runtime Contract setting or new bridge restriction. Raven owns the correction.
+
 ## Structural callback overload inference (2026-10-28)
 
 Raven `codex/neoclr` **91c1edca8** compares generic specificity through native
@@ -16299,3 +16344,56 @@ compiler configuration, semantic/emission behavior, metadata or native ABI, so n
 Raven branch integration is required. neoCLR owns this presentation fix; native
 origin/debug metadata should eventually replace transport-based fallback naming.
 See [the contract and validation](stack-traces.md#compact-fault-name-correction-2026-10-30).
+
+## Raven consolidation Self qualification (2026-10-31)
+
+Raven's native source-core probe now distinguishes native Self signature emission
+from legacy CLI-marker tests. Explicit derived reimplementation and generic result
+signatures emit; signature fixtures use identity bodies. Two library gaps remain
+explicit: nominal-bound instance dispatch requires structural bounds, and inherited
+Self conformance validation substitutes Derived instead of preserving Base as the
+conformance owner. These are implementation gaps, not language rules. Raven keeps
+semantic inheritance coverage and native rejection controls. No runtime contract
+configuration, CLI encoding or native runtime implementation changed in this check.
+
+The shared documentation also distinguishes neoCLR `module` declarations from the
+primary .NET target's `namespace` declarations; qualified lookup and imports remain
+shared, and the declaration keyword does not select the compilation target.
+
+Raven's consolidation also corrected the .NET emitter's readonly struct receiver
+handling: calls use defensive copies outside the declaring constructor. This is a
+general .NET correction, not a native runtime or metadata-format change. Native Self,
+intersection types and structural function constraints are grouped as exclusive
+features in the shared language reference and website.
+
+### Semantic differences to revisit after Raven consolidation
+
+The author requested a neoCLR-focused gap review. Shared Raven semantics should
+agree with the established .NET behavior unless a runtime distinction is deliberate.
+Different union/tuple/function representations are not automatically semantic
+changes. Prioritize reproduced Self conformance/dispatch gaps, then audit native
+failure/cleanup/async behavior and shared conversions, equality, patterns and
+callable behavior. Review profile defaults for array covariance, nullable value
+projection and characters as explicit choices versus bridge/backend limitations.
+Keep native Self, intersection types and function-category constraints exclusive;
+keep .NET's conjunctive constraint shorthand and default sample workflow.
+Raven's reconciliation ledger contains the comparison table and review criteria.
+
+Raven also fixes cold source import setup: resolving an imported union before its
+function declaration no longer completes that signature against an unfinished
+import scope. Source declaration shells are prepared before deferred imports are
+resolved. This is a shared compiler semantic-model correction, with no new native
+runtime contract or metadata encoding.
+
+### Shared compiler merge completed
+
+Raven main was merged and synced at `4f7619fd8` on 2026-10-31. See its
+[reconciliation and semantic-gap review](https://github.com/marinasundstrom/raven/blob/4f7619fd8/docs/compiler/architecture/target-reconciliation-2026-10.md).
+The runtime workflow passes 2,034 executions across recorded correction
+checkpoints, including all 66 Raven sample projects. Follow-up cold-import
+coverage passes 208 tests; the language-server suite passes 270 with three existing
+skips. The .NET 10/11 framework matrix and final native interpreter controls pass.
+The final metadata dependency was built from this isolated checkout's source base
+`4ca2b990b`; runtime and production-library inputs were frozen. Existing release
+compiler pins and bootstrap artifacts are unchanged; broader native capability
+and semantic-gap work continues separately.

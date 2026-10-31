@@ -1,5 +1,49 @@
 # Development conversation record
 
+## 2026-10-31 — Consolidation qualification and target presentation
+
+- **Author clarification:** document neoCLR module declarations where .NET uses
+  namespace declarations; group native Self and other neoCLR-exclusive features
+  while keeping .NET the primary/default target.
+- **Assistant action:** added grouped Raven language-reference/website navigation,
+  module examples, native Self semantics and explicit implementation limits.
+  Fixed general Raven qualified metadata lookup and .NET readonly struct receiver
+  behavior exposed during integration; focused regressions pass.
+- **Validation:** refreshed native source-core/Self metadata checks, .NET/native
+  driver controls and three frozen signals consumers pass. Raven main is merged
+  and synced at `4f7619fd8`. The runtime workflow passes 2,034 executions across
+  recorded correction checkpoints; 208 focused import/incremental tests, 270
+  language-server tests (three existing skips), and the .NET 10/11 framework
+  matrix pass. The cold-import fix closes the final sample/editor query failure.
+  This is compiler consolidation, not a bootstrap release.
+- **Remaining gaps:** the metadata library rejects nominal-bound instance calls
+  and misbinds inherited-only Self conformance to Derived. Native rejection
+  controls and positive explicit-reimplementation signatures distinguish these
+  implementation gaps from the language contract.
+
+## 2026-10-30 — Reconcile Raven's compiler targets before bootstrapping
+
+- **Author:** Raised the long-lived split between Raven main and codex/neoclr,
+  asking to merge and ensure the architecture is sound. Clarified that earlier
+  architectural integration succeeded and neoCLR development continued afterward.
+- **Author acceptance criterion:** “The goal is that we should end up with one
+  compiler with two targets and where the bits tested for main works, and where
+  neoclr target also works as expected.”
+- **Assistant action:** Prepared an isolated Raven reconciliation branch from
+  main `6a02b0c42` with codex/neoclr `f4fd726ad`, preserving the existing target
+  contracts and native implementation while resolving divergent fixes. This
+  supersedes the October 11 instruction to keep compiler lines separate.
+- **Validation so far:** Reconciled core/driver builds for .NET 10/11; native
+  adapter and reference-free source-core probe pass. Interpreter execution returns
+  42 for the source-core consumer and faults for uninitialized reads/negative sizes.
+  Main's pre-merge baseline encountered a child-process timeout that passed an
+  isolated rerun. Full reconciled compatibility validation remains in progress.
+- **Scope:** One compiler, explicit targets; compiler source-language port and
+  hosting the compiler on neoCLR remain separate bootstrap milestones. No runtime
+  format, Runtime Contract configuration, release pin or shipping artifact is
+  changed by this direction record.
+
+
 ## 2026-10-30 — Pursue the next release
 
 - **Author:** “Pursue a new release”.
