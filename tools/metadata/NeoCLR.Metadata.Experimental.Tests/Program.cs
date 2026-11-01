@@ -4,6 +4,8 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--managed-references"]) { ByReferenceChecks.Run(); Console.WriteLine("PASS managed-reference contracts"); return 0; }
+
 if (args is ["--constructor-delegation"]) { ConstructorDelegationChecks.Run(); return 0; }
 
 if (args is ["--static-interface-helpers"]) { StaticInterfaceHelperChecks.Run(); StaticInterfaceChecks.Run(); ConstrainedInterfaceChecks.Run(); ImportedInterfaceChecks.Run(); return 0; }

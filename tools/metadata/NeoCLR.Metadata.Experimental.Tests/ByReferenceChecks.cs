@@ -20,8 +20,10 @@ internal static class ByReferenceChecks
         var main = graph.EntryPoint!; main.ClearBody();
         var local = main.DeclareLocal(PrimitiveType.Int32);
         main.LoadConstant(0); main.StoreLocal(local);
-        main.LoadLocalAddress(local); main.LoadConstant(40); main.Call(copy.MakeGenericInstance(PrimitiveType.Int32));
-        main.LoadLocalAddress(local); main.Call(forward);
+        var alias = main.DeclareLocal(SignatureType.ByReference(PrimitiveType.Int32));
+        main.LoadLocalAddress(local); main.StoreLocal(alias);
+        main.LoadLocal(alias); main.LoadConstant(40); main.Call(copy.MakeGenericInstance(PrimitiveType.Int32));
+        main.LoadLocal(alias); main.Call(forward);
         main.LoadLocal(local); main.Return();
         return graph;
     }
@@ -80,7 +82,6 @@ internal static class ByReferenceChecks
         Invalid(() => SignatureType.ByReference(PrimitiveType.Void));
         Invalid(() => SignatureType.ByReference(byref));
         Invalid(() => SignatureType.ArrayOf(byref));
-        Invalid(() => main.DeclareLocal(byref));
         Invalid(() => new MethodSignature(byref, []));
         Invalid(() => graph.Functions.Single(m => m.Name == "Replace").MakeGenericInstance(byref));
     }

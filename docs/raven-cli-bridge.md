@@ -16472,3 +16472,33 @@ copying; it returns 42 on the existing local neoCLR interpreter. Native JIT/AOT
 and a self-hosted Raven compiler are not claimed. Raven integration changes live
 on `codex/raven-compiler-port`; this metadata correction is isolated on
 `codex/raven-constructor-delegation` pending integration.
+
+
+### Captured indexer locations: managed-reference locals (2026-11-01)
+
+Raven's shared implicit Index binding captures mutable struct storage before
+computing the length-based offset. Native intent is a local alias to that
+storage, consistent with .NET managed-reference locals. This is not a new
+reference-return feature or an escape allowance.
+
+The experimental metadata builder now admits by-reference local signatures,
+encodes their CLI projection with the local BYREF marker, and reads the native
+local signature with the same allowance. Native metadata already represents the
+reference type and the runtime supports reference locals, so no new native
+instruction or permanent CLI representation is introduced. Nested reference,
+reference array element, generic argument and return restrictions remain in
+place. The owning layers are the builder's local validation, CLI local-signature
+encoding and native metadata reader; Raven owns location capture and lowering.
+
+Focused managed-reference checks pass CLR execution, native round-tripping and
+existing invalid-reference cases. The broader `--pointer-memory-access` baseline
+fails in the unrelated PointerSignatureChecks introspection path with “metadata
+type nesting exceeds limit”; that failure predates these edits and is still open.
+Validation is on `codex/raven-constructor-delegation`, paired with Raven's
+`codex/raven-compiler-port`; this is not evidence of integration into main.
+
+The captured-reference fixture and Raven's source-core struct-indexer probe both
+execute in the neoCLR interpreter with result `Int32(42)`. The standalone
+`--byref-integration` command verified its image but its default JIT run required
+an installed library seed; explicit interpreter runs used
+`/tmp/raven-port-record-native-after/System.neox`. JIT/AOT are not claimed here.

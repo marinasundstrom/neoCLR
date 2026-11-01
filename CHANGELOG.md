@@ -8,6 +8,13 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-01
 
+- Support managed-reference local signatures in the experimental metadata writer,
+  CLI local-signature encoding and native metadata reader. This enables Raven
+  to capture a mutable struct indexer receiver without copying its storage.
+  Reference return, nested-reference, array-element and generic-argument
+  restrictions remain unchanged. Add a focused `--managed-references` check;
+  alias mutation and Raven indexer probes both return 42 in the native interpreter.
+
 - Permit metadata-builder constructor delegation to the same declaring type,
   including exact open generic owners and value types. Keep unrelated-owner,
   non-constructor and repeated-initialization rejection. Flow validation requires
