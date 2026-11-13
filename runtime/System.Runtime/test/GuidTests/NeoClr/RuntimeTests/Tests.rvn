@@ -1,0 +1,91 @@
+module NeoClr.RuntimeTests
+
+import System.*
+import System.Result.*
+import NeoClr.Testing.*
+
+func KnownGuid() -> Guid {
+    let Ok(value) = Guid.Parse("00112233-4455-6677-8899-aabbccddeeff") else {
+        Panic("Known GUID did not parse")
+    }
+    return value
+}
+
+[Test]
+func `Guid parses and formats supported representations`() -> Result<unit, TestFailure> {
+    let value = KnownGuid()
+    _ = Assert.Equal("00112233-4455-6677-8899-aabbccddeeff", value.ToString())?
+    _ = Assert.Equal("00112233445566778899aabbccddeeff", value.ToString("n"))?
+    let formattable: Formattable = value
+    _ = Assert.Equal(value.ToString(), formattable.ToString("", System.Globalization.Culture.Current))?
+    _ = Assert.Equal("{00112233-4455-6677-8899-aabbccddeeff}", value.ToString("B"))?
+    _ = Assert.Equal("(00112233-4455-6677-8899-aabbccddeeff)", value.ToString("p"))?
+    for text in [value.ToString("N"), value.ToString("B"), value.ToString("P"), " \t00112233-4455-6677-8899-AABBCCDDEEFF\r\n"] {
+        let Ok(parsed) = Guid.Parse(text) else { return Failure(TestFailure("Valid format rejected", "success", "failure")) }
+        _ = Assert.True(value == parsed, "Roundtrip equality")?
+    }
+    return Ok(())
+}
+
+[Test]
+func `Guid rejects malformed and unsupported text`() -> Result<unit, TestFailure> {
+    for text in ["", "00112233-4455-6677-8899-aabbccddeef", "00112233_4455-6677-8899-aabbccddeeff", "00112233-4455-6677-8899-aabbccddeefg", "{00112233-4455-6677-8899-aabbccddeeff)", "00112233445566778899aabbccddeeff00x", "00112233-4455-6677-8899-aabbccddeefé", "{00112233445566778899aabbccddeeff}", "00112233-4455-6677-8899-aabbccddee f"] {
+        _ = Assert.True(Guid.Parse(text) is Failure(GuidParseError.InvalidFormat), "Malformed input")?
+    }
+    return Ok(())
+}
+
+[Test]
+func `Guid byte conversion preserves both orders and copies storage`() -> Result<unit, TestFailure> {
+    let value = KnownGuid()
+    let network: byte[] = [(byte)0, (byte)17, (byte)34, (byte)51, (byte)68, (byte)85, (byte)102, (byte)119, (byte)136, (byte)153, (byte)170, (byte)187, (byte)204, (byte)221, (byte)238, (byte)255]
+    let mixed: byte[] = [(byte)51, (byte)34, (byte)17, (byte)0, (byte)85, (byte)68, (byte)119, (byte)102, (byte)136, (byte)153, (byte)170, (byte)187, (byte)204, (byte)221, (byte)238, (byte)255]
+    let first = value.ToByteArray()
+    let second = value.ToByteArray(true)
+    for index in 0..16 {
+        _ = Assert.Equal((int)mixed[index], (int)first[index])?
+        _ = Assert.Equal((int)network[index], (int)second[index])?
+    }
+    _ = Assert.True(Guid(network, true) == value, "Network constructor")?
+    let copy = Guid(mixed)
+    mixed[0] = (byte)0
+    first[0] = (byte)0
+    _ = Assert.True(copy == value, "Independent input and output")?
+    return Ok(())
+}
+
+[Test]
+func `Guid defaults equality hashing and unsigned ordering agree`() -> Result<unit, TestFailure> {
+    let empty: Guid = default
+    _ = Assert.True(empty == Guid.Empty, "Zero default")?
+    _ = Assert.Equal("00000000-0000-0000-0000-000000000000", empty.ToString())?
+    let value = KnownGuid()
+    let boxed: Object = value
+    _ = Assert.True(boxed.Equals(KnownGuid()), "Boxed equality")?
+    _ = Assert.True(!value.Equals(null) && !value.Equals("other"), "Other objects")?
+    _ = Assert.Equal(value.GetHashCode(), KnownGuid().GetHashCode())?
+    let Ok(maximum) = Guid.Parse("ffffffff-ffff-ffff-ffff-ffffffffffff") else { return Failure(TestFailure("Maximum parse", "success", "failure")) }
+    _ = Assert.Equal("ffffffff-ffff-ffff-ffff-ffffffffffff", Guid(maximum.ToByteArray()).ToString())?
+    let Ok(next) = Guid.Parse("00112233-4455-6677-8899-aabbccddef00") else {
+        return Failure(TestFailure("Next parse", "success", "failure"))
+    }
+    _ = Assert.Equal(-1, value.CompareTo(next))?
+    _ = Assert.Equal(1, maximum.CompareTo(value))?
+    _ = Assert.Equal(-1, empty.CompareTo(value))?
+    _ = Assert.Equal(0, value.CompareTo(KnownGuid()))?
+    _ = Assert.True(maximum != value, "Inequality")?
+    return Ok(())
+}
+
+[Test]
+func `Guid generation sets version and variant and roundtrips`() -> Result<unit, TestFailure> {
+    for index in 0..16 {
+        let value = Guid.NewGuid()
+        let bytes = value.ToByteArray(true)
+        _ = Assert.Equal(4, (int)bytes[6] >> 4)?
+        _ = Assert.Equal(2, (int)bytes[8] >> 6)?
+        let Ok(parsed) = Guid.Parse(value.ToString()) else { return Failure(TestFailure("Generated parse", "success", "failure")) }
+        _ = Assert.True(value == parsed && value != Guid.Empty, "Generated roundtrip")?
+    }
+    return Ok(())
+}

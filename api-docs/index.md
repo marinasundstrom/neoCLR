@@ -23,6 +23,7 @@ Media type structure, typed presets and Content-Type parsing are available in th
 | --- | --- |
 | Text and numbers | [String](xref:System.String) · [Character](/docs/api/System/Character/index.html) · [System.Math](xref:System.Math) · [Text and numeric contracts](text-numbers.md) |
 | Collections and queries | [System.Collections](xref:System.Collections) · [System.Linq](xref:System.Linq) · [Arrays](arrays.md) · [Mutable entry helpers](collection-entries.md) · [Interface variance](interface-variance.md) |
+| Identifiers | [Guid](/docs/api/System/Guid/index.html) · [GUID/UUID contract](guid.md) |
 | Outcomes and values | [Optional](xref:System.Optional`1) · [Result](xref:System.Result`2) · [Object and value contracts](objects.md) · [Tuples](tuples.md) |
 | Error diagnostics | [Error and ContextError](error-context.md) · [Error handling](/features/error-handling/) |
 | Functions | [Function shapes and objects](functions.md) · [Callbacks](callbacks.md) |

@@ -1,0 +1,14 @@
+module System
+
+/// Recoverable GUID text parsing failure.
+public union GuidParseError : Error {
+    /// The input is not a supported complete GUID representation.
+    case InvalidFormat
+
+    /// A human-readable description; classify failures with a union pattern.
+    val Message: string => ToString()
+    /// Parsing errors have no underlying cause.
+    val Cause: Optional<Error> => Optional<Error>.None
+    /// Parsing does not capture a stack trace.
+    val StackTrace: Optional<Diagnostics.StackTrace> => Optional<Diagnostics.StackTrace>.None
+}

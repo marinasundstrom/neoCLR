@@ -563,7 +563,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True, help='Fresh build/evidence directory')
     parser.add_argument('--aot', type=Path, default=ROOT / 'target/debug' / ('neoclr-codegen.exe' if os.name == 'nt' else 'neoclr-codegen'))
     parser.add_argument('--runtime', type=Path, default=ROOT / 'target/release' / ('neoclr.exe' if os.name == 'nt' else 'neoclr'))
-    parser.add_argument('--suite', action='append', choices=('error-context', 'environment-discovery', 'native-callbacks', 'native-buffers', 'native-pointers', 'method-state', 'type-relations', 'collections', 'collection-construction', 'collection-iteration', 'json-dom', 'json-streams', 'memory-stream', 'memory-lifetimes', 'string-construction', 'string-utf8-views', 'unicode-casing', 'encoding', 'encoding-streams', 'cryptography', 'gzip', 'encoding-boundaries', 'encoding-buffer-limits', 'int64-parsing', 'primitive-parsing', 'numeric-formatting', 'globalization', 'enum-parsing', 'record-formatting', 'record-allocations', 'floating-special-values', 'decimal', 'currency', 'deconstruction', 'configuration', 'logging', 'localization', 'dependency-injection', 'path-values', 'http-header-values', 'http-header-allocations', 'http-method-values', 'media-type-values', 'media-type-allocations', 'uri-path-allocations', 'index-range', 'range-iteration', 'http-text', 'http-content-copy', 'http-lifetime', 'http-route-matching', 'ip-address-values', 'uri-resolution', 'time-parsing', 'duration-offset-parsing', 'instant-parsing', 'zoned-time-parsing', 'discovery-contract', 'runner-contract'),
+    parser.add_argument('--suite', action='append', choices=('error-context', 'environment-discovery', 'native-callbacks', 'native-buffers', 'native-pointers', 'method-state', 'type-relations', 'collections', 'collection-construction', 'collection-iteration', 'json-dom', 'json-streams', 'memory-stream', 'memory-lifetimes', 'string-construction', 'string-utf8-views', 'unicode-casing', 'encoding', 'encoding-streams', 'cryptography', 'guid', 'gzip', 'encoding-boundaries', 'encoding-buffer-limits', 'int64-parsing', 'primitive-parsing', 'numeric-formatting', 'globalization', 'enum-parsing', 'record-formatting', 'record-allocations', 'floating-special-values', 'decimal', 'currency', 'deconstruction', 'configuration', 'logging', 'localization', 'dependency-injection', 'path-values', 'http-header-values', 'http-header-allocations', 'http-method-values', 'media-type-values', 'media-type-allocations', 'uri-path-allocations', 'index-range', 'range-iteration', 'http-text', 'http-content-copy', 'http-lifetime', 'http-route-matching', 'ip-address-values', 'uri-resolution', 'time-parsing', 'duration-offset-parsing', 'instant-parsing', 'zoned-time-parsing', 'discovery-contract', 'runner-contract'),
                         help='Run only this suite (repeatable); default runs qualified suites')
     parser.add_argument("--execution-repetitions", type=int, default=1, help="Repeat the full suite process in each mode for timing; guards/selectors still run once")
     parser.add_argument('--mode', action='append', choices=('native', 'interpreter', 'jit'),
@@ -625,6 +625,7 @@ def main():
         ('encoding-boundaries', 0, ''.join('PASS ' + n + '\n' for n in ENCODING_BOUNDARY_NAMES) + f'Tests: {len(ENCODING_BOUNDARY_NAMES)}, passed: {len(ENCODING_BOUNDARY_NAMES)}, failed: 0, skipped: 0\n'),
         ('encoding-streams', 0, ''.join('PASS ' + n + '\n' for n in ENCODING_STREAM_NAMES) + f'Tests: {len(ENCODING_STREAM_NAMES)}, passed: {len(ENCODING_STREAM_NAMES)}, failed: 0, skipped: 0\n'),
         ('gzip', 0, 'PASS NeoClr.RuntimeTests.Gzip decodes independent stored fixed dynamic and optional-header members\nPASS NeoClr.RuntimeTests.Gzip validates checksums truncation headers and quotas before output\nPASS NeoClr.RuntimeTests.Gzip incrementally compresses repeated writes and finishes once\nPASS NeoClr.RuntimeTests.Gzip empty finish ownership ranges modes and cancellation are explicit\nPASS NeoClr.RuntimeTests.Gzip awaits output and poisons interrupted streams without replay\nPASS NeoClr.RuntimeTests.Gzip handles pending fragmented input and preserves text-reader errors\nPASS NeoClr.RuntimeTests.Gzip borrows only the selected source window across compression blocks\nTests: 7, passed: 7, failed: 0, skipped: 0\n'),
+        ('guid', 0, 'PASS NeoClr.RuntimeTests.Guid parses and formats supported representations\nPASS NeoClr.RuntimeTests.Guid rejects malformed and unsupported text\nPASS NeoClr.RuntimeTests.Guid byte conversion preserves both orders and copies storage\nPASS NeoClr.RuntimeTests.Guid defaults equality hashing and unsigned ordering agree\nPASS NeoClr.RuntimeTests.Guid generation sets version and variant and roundtrips\nTests: 5, passed: 5, failed: 0, skipped: 0\n'),
         ('cryptography', 0, 'PASS NeoClr.RuntimeTests.SHA256 preserves aliases tails and short destinations\nPASS NeoClr.RuntimeTests.HMACSHA256 verifies known answers and rejects altered tags\nPASS NeoClr.RuntimeTests.RandomNumberGenerator accepts empty and writable buffers\nTests: 3, passed: 3, failed: 0, skipped: 0\n'),
         ('encoding', 0, ''.join('PASS ' + n + '\n' for n in ENCODING_NAMES) + f'Tests: {len(ENCODING_NAMES)}, passed: {len(ENCODING_NAMES)}, failed: 0, skipped: 0\n'),
         ('unicode-casing', 0, ''.join('PASS ' + n + '\n' for n in UNICODE_CASING_NAMES) + f'Tests: {len(UNICODE_CASING_NAMES)}, passed: {len(UNICODE_CASING_NAMES)}, failed: 0, skipped: 0\n'),
@@ -888,7 +889,7 @@ def main():
                 print(name + ' (' + mode + '):\n' + record['stdout'], end='', flush=True)
                 if (record['exitCode'], record['stdout']) != (exit_code, stdout) or not expected_diagnostics(record['stderr'], mode):
                     raise RuntimeError(name + ' ' + mode + ' did not match the runner contract')
-            if name in ('index-range', 'collections'):
+            if name in ('index-range', 'collections', 'guid'):
                 guards = {
                     'negative-index': 'Index value must be nonnegative',
                     'negative-conversion': 'Index value must be nonnegative',
@@ -904,6 +905,10 @@ def main():
                 if name == 'collections':
                     guards = {'priority-capacity': 'PriorityArrayQueue capacity must be non-negative',
                               'priority-reentry': 'PriorityArrayQueue callbacks must not reenter the queue'}
+                if name == 'guid':
+                    guards = {'short-bytes': 'Guid requires exactly 16 bytes',
+                              'long-bytes': 'Guid requires exactly 16 bytes',
+                              'format': 'Unsupported Guid format'}
                 for guard, message in guards.items():
                     for mode, command, cwd, environment in executions:
                         arguments = [*command, *(['--'] if mode in ('interpreter', 'jit') else []), '--guard', guard]

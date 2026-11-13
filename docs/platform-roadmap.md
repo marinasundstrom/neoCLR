@@ -1,5 +1,12 @@
 # neoCLR platform roadmap
 
+**Author-directed GUID/UUID API (2026-11-13):** Add `System.Guid` with UUIDv4
+generation, value contracts, N/D/B/P text and explicit byte ordering. This bounded
+class-library addition does not reprioritize the active milestone. See the
+[contract and .NET comparison](../api-docs/guid.md) and
+[qualification](validation/guid-20261113/README.md). Remaining .NET API gaps are
+tracked separately from the implemented surface.
+
 **HTTP header domain views (author direction, 2026-10-31):** Expose friendly named
 lookup through HttpHeaderCollection while hiding allocation-oriented storage.
 Reuse the existing HttpHeaderNames catalog. Parsed name/value storage defers entry

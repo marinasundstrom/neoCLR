@@ -1,0 +1,23 @@
+module NeoClr.RuntimeTests
+
+import System.*
+import NeoClr.Testing.*
+
+func Main(arguments: string[]) -> int {
+    if arguments.Length == 2 && arguments[0] == "--guard" {
+        if arguments[1] == "short-bytes" {
+            _ = Guid([(byte)0])
+        }
+        if arguments[1] == "long-bytes" {
+            _ = Guid([(byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0], true)
+        }
+        if arguments[1] == "format" {
+            _ = Guid.Empty.ToString("X")
+        }
+        Console.WriteLine("ERROR guard did not fault")
+        return 1
+    }
+    let suite = TestSuite()
+    RegisterDiscoveredTests(suite)
+    return TestRunner.Run(suite, arguments)
+}

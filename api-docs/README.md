@@ -3210,3 +3210,21 @@ are not misclassified as abstract contracts. The native reference is authoritati
 the legacy facade continues to omit MediaType/GetContentType as already recorded.
 The host producer's concrete static interface helpers and explicit import flag are
 covered in the linked experimental-metadata manual, not guest type selection.
+
+## GUID/UUID values (development 2026-11-13)
+
+The native reference includes System.Guid, GuidParseError and its InvalidFormat
+case with public members and source documentation. RavenDoc currently maps both
+Guid equality operators to `operator_operator___.html`, leaving only `!=` on that
+member page. The linked [Guid type reference](/docs/api/System/Guid/index.html) and
+[manual contract](guid.md) explicitly cover `static func ==(left: Guid, right: Guid)
+-> bool` and `!=`. No type-selection exclusion is added; this exact renderer
+collision remains a coverage gap until RavenDoc produces distinct operator routes.
+The [GUID guide](guid.md) records the .NET/RFC comparison, byte
+order, failure contract and remaining overload/format/version gaps. The legacy
+aggregate CLI reference does not project this native-only addition; its source
+fingerprints are refreshed while retaining that scaffold, as for MediaType. The
+matching System.Runtime native assembly and rendered snapshot are authoritative.
+The refresh also repairs the pre-existing stale fingerprint for the private
+HttpMutableHeaderCollection helper changed in `b5225f08a`; its public signatures
+and the legacy reference are unchanged. No HTTP source change is part of this work.

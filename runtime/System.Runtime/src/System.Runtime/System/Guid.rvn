@@ -1,0 +1,218 @@
+module System
+
+import System.Result.*
+import System.Security.Cryptography.*
+
+/// An immutable 128-bit GUID/UUID. The default value is Empty.
+/// Text uses RFC UUID field order; byte arrays default to .NET Guid byte order.
+public struct Guid : EquatableTo<Guid>, ComparableTo<Guid>, Formattable {
+    private val high: ulong
+    private val low: ulong
+
+    private init(high: ulong, low: ulong) {
+        self.high = high
+        self.low = low
+    }
+
+    /// Constructs from exactly 16 bytes in .NET's mixed-endian Guid order.
+    init(bytes: byte[]) {
+        let value = ReadBytes(bytes, false)
+        high = value.high
+        low = value.low
+    }
+
+    /// Constructs from exactly 16 bytes; bigEndian selects RFC network byte order.
+    /// An incorrect length is a terminal argument failure. Input is copied by value.
+    init(bytes: byte[], bigEndian: bool) {
+        let value = ReadBytes(bytes, bigEndian)
+        high = value.high
+        low = value.low
+    }
+
+    /// The all-zero identifier.
+    static val Empty: Guid => Guid((ulong)0, (ulong)0)
+
+    /// Creates an RFC 9562 version-4 UUID using the operating-system random provider.
+    /// Provider failure is terminal; this identifier is not a cryptographic secret.
+    static func NewGuid() -> Guid {
+        let bytes = Runtime.CompilerServices.CheckedStorage.Reserve<byte>(16)
+        if RandomNumberGenerator.Fill(bytes) is Failure(_) {
+            Panic("GUID random provider failed")
+        }
+        bytes[6] = (byte)(((int)bytes[6] & 15) | 64)
+        bytes[8] = (byte)(((int)bytes[8] & 63) | 128)
+        return Guid(bytes, true)
+    }
+
+    /// Parses N, D, B or P text, accepting hexadecimal case and surrounding whitespace.
+    /// Malformed text returns InvalidFormat; X format is not yet supported.
+    static func Parse(text: string) -> Result<Guid, GuidParseError> {
+        var value = text.Trim()
+        if value.Length == 38 {
+            if (value.StartsWith("{") && value.EndsWith("}")) ||
+                (value.StartsWith("(") && value.EndsWith(")")) {
+                value = value[1..37]
+            } else {
+                return Failure(GuidParseError.InvalidFormat())
+            }
+        }
+        let bytes = value.Utf8Bytes
+        let dashed = bytes.Length == 36
+        if !dashed && bytes.Length != 32 {
+            return Failure(GuidParseError.InvalidFormat())
+        }
+        var high = (ulong)0
+        var low = (ulong)0
+        var digitCount = 0
+        var index = 0
+        while index < bytes.Length {
+            if dashed && (index == 8 || index == 13 || index == 18 || index == 23) {
+                if bytes[index] != (byte)45 {
+                    return Failure(GuidParseError.InvalidFormat())
+                }
+            } else {
+                let digit = HexDigit((int)bytes[index])
+                if digit < 0 {
+                    return Failure(GuidParseError.InvalidFormat())
+                }
+                if digitCount < 16 {
+                    high = (high << 4) | (ulong)digit
+                } else {
+                    low = (low << 4) | (ulong)digit
+                }
+                digitCount += 1
+            }
+            index += 1
+        }
+        return Ok(Guid(high, low))
+    }
+
+    /// Returns a fresh 16-byte array in .NET's mixed-endian Guid order.
+    func ToByteArray() -> byte[] => ToByteArray(false)
+
+    /// Returns a fresh array; bigEndian selects RFC network byte order.
+    func ToByteArray(bigEndian: bool) -> byte[] {
+        let bytes = Runtime.CompilerServices.CheckedStorage.Reserve<byte>(16)
+        var index = 0
+        while index < 16 {
+            let word = if index < 8 { high } else { low }
+            bytes[ByteIndex(index, bigEndian)] = (byte)((word >> ((7 - index % 8) * 8)) & (ulong)255)
+            index += 1
+        }
+        return bytes
+    }
+
+    /// Compares all 128 bits without boxing.
+    func Equals(other: Guid) -> bool => high == other.high && low == other.low
+
+    /// Null and objects of other types are unequal.
+    override func Equals(other: Object?) -> bool => other is Guid value && Equals(value)
+
+    /// An execution-local hash consistent with equality, not a persistent identifier.
+    override func GetHashCode() -> int => (int)(high ^ (high >> 32) ^ low ^ (low >> 32))
+
+    /// Compares unsigned UUID fields in textual order, as System.Guid does.
+    func CompareTo(other: Guid) -> int {
+        if high < other.high {
+            return -1
+        }
+        if high > other.high {
+            return 1
+        }
+        if low < other.low {
+            return -1
+        }
+        if low > other.low {
+            return 1
+        }
+        return 0
+    }
+
+    static func ==(left: Guid, right: Guid) -> bool => left.Equals(right)
+    static func !=(left: Guid, right: Guid) -> bool => !left.Equals(right)
+
+    /// Formats lowercase hexadecimal in D format (8-4-4-4-12).
+    override func ToString() -> string => ToString("D")
+
+    /// Supports empty/D, N, B and P, case-insensitively. Unsupported formats fault.
+    func ToString(format: string) -> string {
+        let compact = format == "N" || format == "n"
+        let braces = format == "B" || format == "b"
+        let parentheses = format == "P" || format == "p"
+        if !compact && !braces && !parentheses && format != "" && format != "D" && format != "d" {
+            Panic("Unsupported Guid format")
+        }
+        let builder = Text.StringBuilder(38)
+        if braces { builder.Append("{") }
+        if parentheses {
+            builder.Append("(")
+        }
+        let digits = "0123456789abcdef"
+        var index = 0
+        while index < 32 {
+            if !compact && (index == 8 || index == 12 || index == 16 || index == 20) {
+                builder.Append("-")
+            }
+            let word = if index < 16 { high } else { low }
+            let digit = (int)((word >> ((15 - index % 16) * 4)) & (ulong)15)
+            builder.Append(digits[digit..(digit + 1)])
+            index += 1
+        }
+        if braces { builder.Append("}") }
+        if parentheses {
+            builder.Append(")")
+        }
+        return builder.ToString()
+    }
+
+    /// GUID formatting is culture-independent.
+    func ToString(format: string, culture: Globalization.Culture) -> string => ToString(format)
+
+    private static func HexDigit(value: int) -> int {
+        if value >= 48 && value <= 57 {
+            return value - 48
+        }
+        if value >= 65 && value <= 70 {
+            return value - 55
+        }
+        if value >= 97 && value <= 102 {
+            return value - 87
+        }
+        return -1
+    }
+
+    private static func ByteIndex(index: int, bigEndian: bool) -> int {
+        if !bigEndian {
+            if index < 4 {
+                return 3 - index
+            }
+            if index < 6 {
+                return 9 - index
+            }
+            if index < 8 {
+                return 13 - index
+            }
+        }
+        return index
+    }
+
+    private static func ReadBytes(bytes: byte[], bigEndian: bool) -> Guid {
+        if bytes.Length != 16 {
+            Panic("Guid requires exactly 16 bytes")
+        }
+        var high = (ulong)0
+        var low = (ulong)0
+        var index = 0
+        while index < 16 {
+            let value = (ulong)bytes[ByteIndex(index, bigEndian)]
+            if index < 8 {
+                high = (high << 8) | value
+            }
+            else {
+                low = (low << 8) | value
+            }
+            index += 1
+        }
+        return Guid(high, low)
+    }
+}

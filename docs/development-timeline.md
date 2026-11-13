@@ -1,5 +1,19 @@
 # Development conversation record
 
+## 2026-11-13 — Add a GUID/UUID API
+
+- **Author request:** “Add GUID/UUID type to API”.
+- **Assistant implementation choice:** Use .NET-style `System.Guid`, an immutable
+  128-bit value, with existing OS randomness for UUIDv4, typed parse failures,
+  N/D/B/P text, explicit network/.NET byte order and value equality/ordering.
+  This is an assistant-selected bounded surface, not an author decision on every
+  overload or a permanent roadmap reprioritization.
+- **Actions and scope:** Added managed library declarations, discovered consumer
+  tests and API documentation. X format, span APIs and version-7 generation remain
+  gaps. No compiler or native bridge change is needed. See the
+  [contract](../api-docs/guid.md) and [validation](validation/guid-20261113/README.md)
+  for recorded outcomes.
+
 ## 2026-11-01 — Start the deferred behavior-fixture migration
 
 - **Author direction:** Continue after release publication; the earlier instruction

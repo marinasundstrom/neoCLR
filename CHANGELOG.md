@@ -6,6 +6,19 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-11-13
+
+- Add development `System.Guid`, an immutable 128-bit GUID/UUID value with Empty,
+  OS-backed UUIDv4 generation, typed Result parsing, N/D/B/P formatting, value
+  equality/hashing and unsigned ordering. Byte construction/conversion defaults
+  to .NET mixed-endian order and explicitly supports RFC network order. Invalid
+  constructor lengths, format specifiers and random-provider failures are terminal.
+  X format, UUIDv7 and span APIs remain gaps. Include discovered contract tests
+  and the on-site type/member reference; no compiler/runtime bridge change.
+  Five cases and three terminal guards pass in interpreter, JIT and AOT. Document
+  the existing RavenDoc equality-operator route collision with an explicit manual
+  operator reference; snapshot and source-fingerprint checks pass.
+
 ### 2026-11-01
 
 - Permit metadata-builder constructor delegation to the same declaring type,

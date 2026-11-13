@@ -1,0 +1,70 @@
+{
+  "rendererRevision": "binary-sha256:8816a2e1c918145cc0be1fea4ce3941f2f7c42ef2bf5e5691bedb69f383d3b8a",
+  "rendering": "PASS",
+  "checks": [
+    {
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts",
+        "-p",
+        "test_native_api_snapshot.py"
+      ],
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": "....\n----------------------------------------------------------------------\nRan 4 tests in 0.038s\n\nOK\n"
+    },
+    {
+      "command": [
+        "python3",
+        "scripts/build-api-docs.py",
+        "--check"
+      ],
+      "exitCode": 0,
+      "stdout": "Checked RavenDoc reference assembly and source fingerprints\n",
+      "stderr": ""
+    }
+  ],
+  "guidPages": [
+    "index.html",
+    "method_CompareTo.html",
+    "method_Equals.html",
+    "method_GetHashCode.html",
+    "method_NewGuid.html",
+    "method_Parse.html",
+    "method_ToByteArray.html",
+    "method_ToString.html",
+    "method__ctor.html",
+    "operator_operator___.html",
+    "property_Empty.html"
+  ],
+  "manualOperatorCoverage": "Guid type reference covers == and !=; generated member route collision documented in api-docs/README.md",
+  "nativeSnapshotSha256": "7e634d92436a9d8cb7cb0ab10659e781c61a0411771bd65ce4ee2b25df94837b",
+  "removedSnapshotPages": [],
+  "addedSnapshotPages": [
+    "site/docs/api/System/Guid/index.html",
+    "site/docs/api/System/Guid/method_CompareTo.html",
+    "site/docs/api/System/Guid/method_Equals.html",
+    "site/docs/api/System/Guid/method_GetHashCode.html",
+    "site/docs/api/System/Guid/method_NewGuid.html",
+    "site/docs/api/System/Guid/method_Parse.html",
+    "site/docs/api/System/Guid/method_ToByteArray.html",
+    "site/docs/api/System/Guid/method_ToString.html",
+    "site/docs/api/System/Guid/method__ctor.html",
+    "site/docs/api/System/Guid/operator_operator___.html",
+    "site/docs/api/System/Guid/property_Empty.html",
+    "site/docs/api/System/GuidParseError/InvalidFormat/index.html",
+    "site/docs/api/System/GuidParseError/InvalidFormat/method_ToString.html",
+    "site/docs/api/System/GuidParseError/InvalidFormat/method__ctor.html",
+    "site/docs/api/System/GuidParseError/index.html",
+    "site/docs/api/System/GuidParseError/method_ToString.html",
+    "site/docs/api/System/GuidParseError/property_Cause.html",
+    "site/docs/api/System/GuidParseError/property_HasValue.html",
+    "site/docs/api/System/GuidParseError/property_Message.html",
+    "site/docs/api/System/GuidParseError/property_StackTrace.html",
+    "site/docs/api/System/GuidParseError/property_Value.html"
+  ]
+}

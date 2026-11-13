@@ -21,6 +21,7 @@
   "file-memory": "runtime/System.Runtime/test/FileMemoryTests/FileMemoryTests.rvnproj",
   "floating-special-values": "runtime/System.Runtime/test/FloatingSpecialValuesTests/FloatingSpecialValuesTests.rvnproj",
   "globalization": "runtime/System.Runtime/test/GlobalizationTests/GlobalizationTests.rvnproj",
+  "guid": "runtime/System.Runtime/test/GuidTests/GuidTests.rvnproj",
   "gzip": "runtime/System.Runtime/test/GZipTests/GZipTests.rvnproj",
   "http-content-copy": "runtime/System.Web/test/HttpContentCopyTests/HttpContentCopyTests.rvnproj",
   "http-header-allocations": "runtime/System.Web/test/HttpHeaderAllocationTests/HttpHeaderAllocationTests.rvnproj",
