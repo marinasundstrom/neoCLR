@@ -54,16 +54,22 @@ internal class ConsoleLogger : Logger {
             return
         }
         let message = formatter(state, error)
-        var text = LevelName(level) + ": " + category + "[" + eventId.Id.ToString() + "] " + message
-        if error is Error failure {
-            text = text + "\n" + failure.FormatError()
-        }
+        let text = LogEntryFormatter.Format(level, category, eventId, message, error)
         provider.Write(text)
     }
 
     func BeginScope<TState>(state: TState) -> Disposable? => NullLogger.Instance.BeginScope<TState>(state)
 
-    private static func LevelName(level: LogLevel) -> string => level match {
+}
+
+internal static class LogEntryFormatter {
+    static func Format(level: LogLevel, category: string, eventId: EventId, message: string, error: Error?) -> string {
+        var text = LevelName(level) + ": " + category + "[" + eventId.Id.ToString() + "] " + message
+        if error is Error failure { text += "\n" + failure.FormatError() }
+        return text
+    }
+
+    static func LevelName(level: LogLevel) -> string => level match {
         LogLevel.Trace => "trace"
         LogLevel.Debug => "debug"
         LogLevel.Information => "info"

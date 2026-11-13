@@ -89,6 +89,7 @@ pub(super) fn native_body(
                 &d.string_compare_ordinal,
                 &d.path_combine,
                 &d.file_output,
+                &d.file_append,
                 &d.file_input,
                 &d.file_watch,
                 &d.path_file_name,

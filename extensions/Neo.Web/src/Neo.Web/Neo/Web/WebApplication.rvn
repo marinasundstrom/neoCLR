@@ -50,8 +50,9 @@ public class WebApplication : Disposable {
         emptyRoute = route
     }
 
-    /// Creates an empty configuration/default-DI builder with an empty Information-level logger factory.
-    static func CreateBuilder() -> WebApplicationBuilder => WebApplicationBuilder()
+    /// Creates a builder with optional appsettings JSON, environment-specific JSON and process overrides.
+    /// Providers remain explicitly registered; Build applies the Logging section's level settings.
+    static func CreateBuilder(environmentName: string? = null) -> WebApplicationBuilder => WebApplicationBuilder(environmentName)
 
     /// Registers a context callback. Invalid methods/patterns and equal-precedence overlaps are rejected atomically.
     /// Registration freezes on RunAsync; literal segments outrank captures, independent of registration order.

@@ -3251,3 +3251,17 @@ EnvironmentVariablesExtensions container or its extension method; its type suppl
 provides the exact source link and the method contract. The type/member pages are
 otherwise present, with no signature exclusion. Provider/source and Environment
 snapshot declaration links are generated normally.
+
+2026-11-13 logging/hosting followup: the native snapshot includes FileLoggerProvider,
+FileText.AppendAllText, DefaultLoggerFactory filter members, the optional
+Neo.Logging.Configuration extension methods and environment-aware Neo.Web builder.
+RavenDoc selects the new adapter assembly. Its native extension-container renderer
+still omits declaration links for FileLoggingExtensions, LoggingConfigurationExtensions
+and FileLoggingConfigurationExtensions; website/api-content supplements link their
+exact source declarations and the full logging contract. No public API is excluded.
+The historical CLI scaffold is fingerprinted; the native snapshot is authoritative
+for these development APIs. See the focused logging qualification record.
+The FileText.AppendAllText module member likewise needs a manual declaration link;
+its member supplement preserves source navigation without excluding the signature.
+The staged Neo.Web build also omits EnvironmentName's declaration location; its
+property supplement links the repository declaration and hosting contract.

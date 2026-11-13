@@ -80,7 +80,7 @@ Native reflection activation needs constructor retention for consumers,
 `Neo.Logging.DefaultLoggerFactory`, and ``Neo.Logging.DefaultLogger`1``.
 The project builder accepts these exact names via --reflection-constructor-type.
 
-The foundation requires serialized access. Configuration integration, concurrent
+The foundation requires serialized access. Concurrent
 mutation, ambient scopes, generated logging, provider exception aggregation and
 message templates remain gaps. Typed generic category spelling can differ from
 .NET; pass an explicit string category for a stable external name. See the
@@ -95,3 +95,46 @@ Contracts, levels/EventId, `DefaultLogger<T>`, literal helpers and null implemen
 live in Neo.Logging.Abstractions; the default factory, console provider and DI
 registration remain in Neo.Logging. Namespaces stay unchanged; rebuild consumers
 after the assembly split. See the [integrated sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/extensions/README.md).
+
+## Configuration and file output (development, 2026-11-13)
+
+`Neo.Logging.Configuration.dll` is an optional adapter referencing the logging
+implementation and configuration abstractions. Import `Neo.Logging.*`.
+`DefaultLoggerFactory.AddConfiguration(configuration: Configuration)` returns the
+factory and snapshots the supplied `Logging` section. Any configuration provider
+can supply it. `MinimumLevel: LogLevel` exposes the constructor fallback;
+`SetFilter(filter: (string, string, LogLevel) -> bool)` replaces the filter for
+existing and future categories. Callback arguments are provider type name,
+category and level. Invalid severities and disposed factories remain disabled.
+
+`Logging:LogLevel:Default` sets the global threshold; other children select
+case-insensitive category prefixes. `Logging:Console:LogLevel` and
+`Logging:File:LogLevel` set provider-specific rules; a provider's full runtime type
+name also works. Provider-specific matches take precedence over global matches,
+then the longest category wins, with the last rule winning equal specificity.
+One `*` can match between a prefix and suffix. Levels are Trace, Debug,
+Information, Warning, Error, Critical or None (case-insensitive), or integers 0–6.
+Invalid levels and multiple wildcards fault before replacing the filter.
+Filtering occurs before formatting. Custom alias attributes are not supported.
+Reapply AddConfiguration after ConfigurationRoot.Reload to refresh cached loggers;
+there are no change-token subscriptions or automatic options binding.
+
+`FileLoggerProvider(path: string)` implements LoggerProvider and exposes
+`Path: string`. `LoggerFactory.AddFile(path: string)` registers one;
+`LoggerFactory.AddFile(configuration: Configuration)` from the optional adapter
+reads a required `Path` from the supplied section, normally `Logging:File`.
+Providers must be explicitly registered; a settings section alone creates none.
+Missing/empty paths and embedded NUL fault. Relative paths use the working
+directory. Parent directories must already exist.
+
+The file provider appends UTF-8 without a BOM, with the same line format as
+Console and Environment.NewLine after each entry. It opens/closes on each
+synchronous write and creates the file lazily. Existing contents are preserved.
+I/O failures terminate the logging call; disposal disables existing loggers.
+There is no rolling, retention, queue, fsync guarantee, multiwriter record
+atomicity or scope rendering. Serialized use is required. A generic local file
+provider is a neoCLR extension, not a built-in Microsoft.Extensions.Logging
+provider; .NET's Azure App Services file provider is a distinct service.
+
+The tested [Neo.Web sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web)
+uses appsettings.json and appsettings.Development.json with console/file rules.

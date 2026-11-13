@@ -149,6 +149,7 @@ pub(crate) enum Binding {
     StringSnapshot,
     ReadAllText,
     WriteAllText,
+    AppendAllText,
     ConsoleReadByte,
     ConsoleTerminalOpen,
     ConsoleTerminalReadByte,
@@ -1212,6 +1213,9 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
             Binding::FileResource(crate::file_streams::Operation::CreateDirectory),
             Type::Value,
         ),
+        ("neoCLR.Runtime.AppendAllText", [Type::String, Type::String, Type::Int32]) => {
+            (Binding::AppendAllText, Type::Int32)
+        }
         ("neoCLR.Runtime.WriteAllText", [Type::String, Type::String, Type::Int32]) => {
             (Binding::WriteAllText, Type::Int32)
         }
@@ -1705,6 +1709,16 @@ impl Binding {
                     Value::Int32(limit),
                 ],
             ) => Ok(Value::Int32(crate::file_io::write_all_text(
+                path, text, *limit,
+            ))),
+            (
+                Self::AppendAllText,
+                [
+                    Value::String(path),
+                    Value::String(text),
+                    Value::Int32(limit),
+                ],
+            ) => Ok(Value::Int32(crate::file_io::append_all_text(
                 path, text, *limit,
             ))),
             (Self::ReadAllText, [Value::String(path), Value::Int32(max_bytes)]) => {

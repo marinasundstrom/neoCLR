@@ -170,7 +170,7 @@ def support_files():
               ('windows-console-host.c', 'windows-gc-host.c', 'windows-host-memory.c', 'windows-native-stack.c')],
             *[base / 'aot-console' / name for name in
               ('root-probe.c', 'native-gc.c', 'text-arena.c', 'console.c',
-               'native-stack.c', 'task-queue.c', 'socket-listener.c', 'string-unicode.c', 'system-culture.c', 'time-zone.c', 'environment-platform.c', 'file-input.c')],
+               'native-stack.c', 'task-queue.c', 'socket-listener.c', 'string-unicode.c', 'system-culture.c', 'time-zone.c', 'environment-platform.c', 'file-input.c', 'file-output.c')],
             base / 'aot-scalar/console.c', base / 'aot-fault-details/render.c',
             base / 'aot-console/tls-managed.c', base / 'https-server/native-tls.h',
             *sorted((base / 'aot-console').glob('*.h')),
@@ -383,7 +383,9 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
                 core_assemblies + ['Neo.DependencyInjection.Abstractions', 'Neo.DependencyInjection', 'Neo.Localization.Abstractions', 'Neo.Localization', 'Neo.Logging.Abstractions', 'Neo.Logging', 'Neo.Configuration.Abstractions', 'Neo.Configuration', 'Neo.Configuration.Json'],
                 core_assemblies + ['Neo.DependencyInjection.Abstractions', 'Neo.DependencyInjection', 'Neo.Localization.Abstractions', 'Neo.Localization', 'Neo.Logging.Abstractions', 'Neo.Logging', 'Neo.Configuration.Abstractions', 'Neo.Configuration', 'Neo.Configuration.Json', 'System.Data.PostgreSql'],
                 core_assemblies + ['Neo.DependencyInjection.Abstractions', 'Neo.DependencyInjection', 'Neo.Localization.Abstractions', 'Neo.Localization', 'Neo.Logging.Abstractions', 'Neo.Logging', 'Neo.Configuration.Abstractions', 'Neo.Configuration', 'Neo.Configuration.Json', 'Neo.Configuration.EnvironmentVariables'],
-                core_assemblies + ['Neo.DependencyInjection.Abstractions', 'Neo.DependencyInjection', 'Neo.Localization.Abstractions', 'Neo.Localization', 'Neo.Logging.Abstractions', 'Neo.Logging', 'Neo.Configuration.Abstractions', 'Neo.Configuration', 'Neo.Configuration.Json', 'Neo.Configuration.EnvironmentVariables', 'System.Data.PostgreSql']):
+                core_assemblies + ['Neo.DependencyInjection.Abstractions', 'Neo.DependencyInjection', 'Neo.Localization.Abstractions', 'Neo.Localization', 'Neo.Logging.Abstractions', 'Neo.Logging', 'Neo.Configuration.Abstractions', 'Neo.Configuration', 'Neo.Configuration.Json', 'Neo.Configuration.EnvironmentVariables', 'System.Data.PostgreSql'],
+                core_assemblies + ['Neo.DependencyInjection.Abstractions', 'Neo.DependencyInjection', 'Neo.Localization.Abstractions', 'Neo.Localization', 'Neo.Logging.Abstractions', 'Neo.Logging', 'Neo.Configuration.Abstractions', 'Neo.Configuration', 'Neo.Configuration.Json', 'Neo.Configuration.EnvironmentVariables', 'Neo.Logging.Configuration'],
+                core_assemblies + ['Neo.DependencyInjection.Abstractions', 'Neo.DependencyInjection', 'Neo.Localization.Abstractions', 'Neo.Localization', 'Neo.Logging.Abstractions', 'Neo.Logging', 'Neo.Configuration.Abstractions', 'Neo.Configuration', 'Neo.Configuration.Json', 'Neo.Configuration.EnvironmentVariables', 'Neo.Logging.Configuration', 'System.Data.PostgreSql']):
             raise ValueError('This profile requires the split native class-library bundle v1 (optionally with PostgreSql)')
         if catalog.get('objectAssembly') != 'System.Runtime':
             raise ValueError('Unsupported bundle Object owner')
@@ -418,7 +420,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         if bootstrap_root:
             adapters = [ROOT / 'benchmarks/native-web/http-session-host.c' if p == ROOT / 'benchmarks/native-web/http-host.c' else p for p in adapters]
             adapters += [base / 'native-session.c']
-        adapters.append(base / 'file-input.c')
+        adapters.extend([base / 'file-input.c', base / 'file-output.c'])
         adapters.append(ROOT / 'tools/native/entry-arguments.c')
         inputs = [ROOT / 'tools/native/interop-host.c', *native_host_sources(), Path(__file__).resolve(), project, catalog_path, aot, *required, *adapters,
                   *base.glob('*.h'), *base.parent.joinpath('aot-scalar').glob('*.h'),
@@ -503,7 +505,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         flags += ['--bind-tls']
         flags += ['--bind-scheduler', '--bind-task-queue', '--bind-timers', '--bind-file-watch']
         flags += ['--bind-runtime-async']
-        flags += ['--bind-file-input']
+        flags += ['--bind-file-input', '--bind-file-output']
         if http:
             flags += [
                       '--bind-socket-listener', '--bind-socket-accept', '--bind-socket-transfer', '--bind-socket-client']

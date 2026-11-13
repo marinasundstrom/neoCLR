@@ -19,7 +19,12 @@ RETENTION_WARNING = ('warning: DAM2004: dynamic-dispatch implementation bodies a
                      'reflection inside them may require explicit retention\n')
 
 
-def expected_diagnostics(stderr, mode):
+def expected_diagnostics(stderr, mode, suite=None):
+    # This retained DI consumer is exercised by the logging suite; keep its
+    # known JIT diagnostic exact rather than accepting arbitrary warnings.
+    logging_warning = ('warning: DAM2001: Neo.DependencyInjection.ServiceCollectionExtensions.AddTransient instruction 9 -> Neo.DependencyInjection.ServiceCollection.Add parameter 1: cannot prove dynamic member requirement 3; annotate the incoming TypeInfo parameter or supply explicit retention\n')
+    if suite == 'logging' and mode == 'jit' and stderr == logging_warning + RETENTION_WARNING:
+        return True
     return stderr == '' or mode == 'jit' and stderr == RETENTION_WARNING
 
 
@@ -385,6 +390,9 @@ CONFIGURATION_NAMES = [
 ]
 
 LOGGING_NAMES = [
+    'NeoClr.RuntimeTests.Configuration logging selects provider and longest category rules before formatting',
+    'NeoClr.RuntimeTests.File logging uses configuration paths preserves content and disables disposed loggers',
+    'NeoClr.RuntimeTests.File text appends create missing files and preflight failures preserve data',
     'NeoClr.RuntimeTests.Logging levels and event identity follow the Microsoft baseline',
     'NeoClr.RuntimeTests.Null logging skips formatting and returns reusable scope handles',
     'NeoClr.RuntimeTests.Default logging filters before evaluating formatters',
@@ -862,7 +870,7 @@ def main():
                 if mode == 'native':
                     executions.append((mode, [exe], isolated, env))
                 elif mode == 'interpreter':
-                    executions.append((mode, interpreter + ['--execution', 'interpreter'], isolated if name in ('localization', 'configuration') else ROOT, None))
+                    executions.append((mode, interpreter + ['--execution', 'interpreter'], isolated if name in ('localization', 'configuration', 'logging') else ROOT, None))
                 else:
                     jit = interpreter[:interpreter.index('--instructions')] + [
                         '--jit-host', args.jit_host.resolve(),
@@ -875,7 +883,7 @@ def main():
                         jit += ["--reflection-roots", method_roots]
                     if name in ("localization", "logging"):
                         jit += ["--reflection-roots", service_adapter_roots]
-                    executions.append((mode, jit, isolated if name in ('localization', 'configuration') else ROOT, None))
+                    executions.append((mode, jit, isolated if name in ('localization', 'configuration', 'logging') else ROOT, None))
             if name == 'configuration':
                 fixture = {
                     'NEOCLR_COMBINING_é__Value': 'suffix',
@@ -895,6 +903,9 @@ def main():
                               for mode, command, cwd, environment in executions]
             repeated_executions = [(repetition, *execution) for repetition in range(1, args.execution_repetitions + 1) for execution in executions]
             for repetition, mode, command, cwd, environment in repeated_executions:
+                if name == 'logging':
+                    for fixture in ('logging-output.txt', 'logging-append.txt'):
+                        (isolated / fixture).unlink(missing_ok=True)
                 started = time.perf_counter()
                 # Content-copy includes the same 65,537-byte text-quota boundary
                 # as the large text suite; interpreter byte loops need its budget.
@@ -907,9 +918,9 @@ def main():
                               stderr=result.stderr.decode('utf-8').replace('\r\n', '\n'))
                 report['cases'].append(record)
                 print(name + ' (' + mode + '):\n' + record['stdout'], end='', flush=True)
-                if (record['exitCode'], record['stdout']) != (exit_code, stdout) or not expected_diagnostics(record['stderr'], mode):
+                if (record['exitCode'], record['stdout']) != (exit_code, stdout) or not expected_diagnostics(record['stderr'], mode, name):
                     raise RuntimeError(name + ' ' + mode + ' did not match the runner contract')
-            if name in ('index-range', 'collections', 'guid'):
+            if name in ('index-range', 'collections', 'guid', 'logging'):
                 guards = {
                     'negative-index': 'Index value must be nonnegative',
                     'negative-conversion': 'Index value must be nonnegative',
@@ -925,6 +936,8 @@ def main():
                 if name == 'collections':
                     guards = {'priority-capacity': 'PriorityArrayQueue capacity must be non-negative',
                               'priority-reentry': 'PriorityArrayQueue callbacks must not reenter the queue'}
+                if name == 'logging':
+                    guards = {'invalid-level': 'Unsupported logging level', 'multiple-wildcards': 'Logging category permits at most one wildcard', 'file-path': 'Invalid log file path', 'file-write': 'Unable to append log file'}
                 if name == 'guid':
                     guards = {'short-bytes': 'Guid requires exactly 16 bytes',
                               'long-bytes': 'Guid requires exactly 16 bytes',

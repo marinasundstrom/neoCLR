@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Author-directed logging/hosting followup (2026-11-13):** Add a minimal file
+provider, source-independent logging configuration and Neo.Web default settings
+layers, demonstrated in its sample. This extends the requested configuration
+foundation without reordering milestones. See [qualification](validation/logging-configuration-20261113/README.md).
+
 
 **Author-directed configuration foundation (2026-11-13):** Add the optional
 .NET-style environment provider and process snapshot prerequisite; retain key

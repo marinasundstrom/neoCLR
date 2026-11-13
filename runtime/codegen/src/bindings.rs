@@ -543,10 +543,17 @@ pub fn file_output(input: &mut neoclr::Module, selection: &Value) -> Result<Vec<
         .as_array()
         .ok_or("missing selection inventory")?
     {
-        if row["name"] != "neoCLR.Runtime.WriteAllText" {
+        if row["name"] != "neoCLR.Runtime.WriteAllText"
+            && row["name"] != "neoCLR.Runtime.AppendAllText"
+        {
             continue;
         }
-        let name = "neoCLR.Runtime.WriteAllText";
+        let append = row["name"] == "neoCLR.Runtime.AppendAllText";
+        let name = if append {
+            "neoCLR.Runtime.AppendAllText"
+        } else {
+            "neoCLR.Runtime.WriteAllText"
+        };
         let f = &mut input.functions[row["compiledIndex"]
             .as_u64()
             .ok_or("missing compiled index")? as usize];
@@ -573,12 +580,12 @@ pub fn file_output(input: &mut neoclr::Module, selection: &Value) -> Result<Vec<
             || !f.out_when_true.is_empty()
             || !f.readonly_parameters.is_empty()
         {
-            return Err("native file output requires exact WriteAllText(String, String, Int32) -> Int32 InternalCall contract".into());
+            return Err("native file output requires exact file-output (String, String, Int32) -> Int32 InternalCall contract".into());
         }
         f.impl_flags = 0;
         f.body = vec![Op::Int(0), Op::Return];
         bindings.push(json!({"definition":row["definition"],"name":row["name"],"compiledIndex":row["compiledIndex"],
-            "implementation":"file-write-utf8-v1","symbol":"neoclr_file_write_utf8_v1","semantics":"bounded blocking UTF-8 file output; ordinary host permissions; preflight before open"}));
+            "implementation":if append {"file-append-utf8-v1"} else {"file-write-utf8-v1"},"symbol":if append {"neoclr_file_append_utf8_v1"} else {"neoclr_file_write_utf8_v1"},"semantics":"bounded blocking UTF-8 file output; ordinary host permissions; preflight before open"}));
     }
     Ok(bindings)
 }
@@ -2539,6 +2546,29 @@ mod type_identity_tests {
         assert_eq!(input.functions[0].impl_flags, 0);
         assert!(matches!(input.functions[0].body[2], Op::Equal));
     }
+    #[test]
+    fn append_requires_the_exact_file_output_contract() {
+        let source = neoclr::assemble(".module AppendBinding\n.function neoCLR.Runtime.AppendAllText(String path,String text,Int32 limit) -> Int32\n.methodimpl InternalCall\n.end\n").unwrap();
+        let inventory =
+            json!({"functions":[{"compiledIndex":0,"name":"neoCLR.Runtime.AppendAllText"}]});
+        for variant in 0..6 {
+            let mut input = source.clone();
+            let f = &mut input.functions[0];
+            match variant {
+                0 => f.parameters.push(Type::Int32),
+                1 => f.returns = Type::String,
+                2 => f.impl_flags = 0,
+                3 => f.body.push(Op::Int(0)),
+                4 => f.no_result = true,
+                _ => f.locals.push(Type::String),
+            }
+            assert!(file_output(&mut input, &inventory).is_err());
+        }
+        let mut input = source;
+        let bindings = file_output(&mut input, &inventory).unwrap();
+        assert_eq!(bindings[0]["symbol"], "neoclr_file_append_utf8_v1");
+    }
+
     #[test]
     fn system_culture_requires_the_exact_internal_call_contract() {
         let source = neoclr::assemble(".module CultureBinding\n.function neoCLR.Runtime.SystemCultureName() -> String\n.methodimpl InternalCall\n.end\n").unwrap();

@@ -35,7 +35,7 @@ python3 scripts/build-native-project.py --profile http \
   --project samples/web/src/WebDemo/WebDemo.rvnproj \
   --aot target/neo-web-check/bundle/bin/neoclr-codegen \
   --output target/web-demo
-./target/web-demo/app 8080 60
+(cd samples/web && ../../target/web-demo/app 8080 60)
 ```
 
 The build tooling also has a `windows-http` profile and `.exe` executable names;
@@ -190,3 +190,23 @@ exposes the same server-owned pair. Incoming headers are read-only; response hea
 support validated mutation. The `HttpClientRequest`/`HttpClientResponse` pair belongs
 to HTTP consumers and is not an endpoint context contract. Both roles retain lazy
 header views; separate representations do not yet imply a measured speedup.
+
+## Configuration and logging
+
+Run from samples/web so the optional settings files are found. appsettings.json
+sets Greeting=Hello and the file path web-demo.log. Selecting Development loads
+appsettings.Development.json next, changes Greeting to Welcome, enables Debug
+file output and selects web-demo.development.log. Environment variables override
+both files:
+
+```sh
+(cd samples/web && DOTNET_ENVIRONMENT=Development Greeting=Hi \
+  Logging__File__Path=/tmp/web-demo.log ../../target/web-demo/app 8080 60)
+```
+
+This returns “Hi” in greeting responses and appends debug startup and visit
+messages to /tmp/web-demo.log. Console and file providers are registered explicitly
+in Main; levels and the file path come through the configuration API. Files are
+created on first write, retain previous entries, and have no rotation. The
+validation harness runs in an isolated directory and checks Development rules,
+environment path/greeting overrides and actual appended HTTP visit messages.

@@ -2,6 +2,7 @@ module Neo.Web
 
 import System.*
 import System.Result.*
+import System.Optional.*
 import Neo.Configuration.*
 import Neo.DependencyInjection.*
 import Neo.Logging.*
@@ -15,9 +16,32 @@ public class WebApplicationBuilder : Disposable {
     private val logging = DefaultLoggerFactory()
     private val server = WebServerOptions()
 
+    /// Host environment selected at construction; defaults to Production.
+    val EnvironmentName: string
+
+    /// Adds optional base/environment JSON followed by process environment overrides.
+    /// Explicit environmentName wins; otherwise DOTNET_ENVIRONMENT precedes ASPNETCORE_ENVIRONMENT.
+    init(environmentName: string? = null) {
+        var selected = environmentName
+        if selected is null {
+            let variables = Environment.GetEnvironmentVariables()
+            if variables.Find("DOTNET_ENVIRONMENT") is Some(let value) { selected = value }
+            else if variables.Find("ASPNETCORE_ENVIRONMENT") is Some(let value) { selected = value }
+        }
+        var name = selected ?? "Production"
+        if name.IsEmpty { name = "Production" }
+        if name.ContainsOrdinal("/") || name.ContainsOrdinal("\\") || name.ContainsOrdinal("\u0000") {
+            Panic("Environment name must be a file-name segment")
+        }
+        EnvironmentName = name
+        _ = configuration.AddJsonFile("appsettings.json", optional: true)
+        _ = configuration.AddJsonFile("appsettings." + name + ".json", optional: true)
+        _ = configuration.AddEnvironmentVariables()
+    }
+
     /// Mutable service registrations; Build snapshots them. Supplied instances remain caller-owned.
     val Services: ServiceCollection => services
-    /// Explicit configuration sources. No files or environment providers are loaded implicitly.
+    /// Ordered default JSON/environment sources. Added sources override the defaults.
     val Configuration: ConfigurationBuilder => configuration
     /// Builder-owned default factory. Add providers before Build; the application takes ownership.
     val Logging: LoggerFactory => logging
@@ -34,6 +58,7 @@ public class WebApplicationBuilder : Disposable {
             return Failure(WebError.InvalidOptions("Expected address, port 0..65535 and positive backlog"))
         }
         let root = configuration.Build()
+        _ = logging.AddConfiguration(root.GetSection("Logging"))
         if let Failure(error) = services.AddConfiguration(root) {
             root.Dispose()
             logging.Dispose()

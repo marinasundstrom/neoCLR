@@ -8,6 +8,20 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-13
 
+- Add development FileLoggerProvider and FileText.AppendAllText with UTF-8 append
+  across interpreter/JIT/AOT. Add optional Neo.Logging.Configuration for global,
+  category and provider thresholds, explicit file-path settings and snapshot reapply.
+  Neo.Web now loads optional appsettings.json, appsettings.{ENVIRONMENT}.json and
+  environment overrides by default, applying Logging settings at Build. This changes
+  its former empty-source default; providers still require explicit registration.
+  The web sample demonstrates layered settings and console/file logging. File output
+  is synchronous with no rolling or background queue; use matching native helpers.
+  Raise the matching native selected-function/root-probe budget to 8,192 for
+  this combined web graph. Update contracts, research, API references and focused
+  qualification evidence. All 14 logging cases and four guards pass in each of
+  interpreter/JIT/AOT; seven web framework tests, four sample tests and the native
+  HTTP/file-log consumer pass, alongside storage, budget and API checks.
+
 - Add development `Neo.Configuration.EnvironmentVariables` with .NET 10-style
   AddEnvironmentVariables, normalized prefix filtering, case-insensitive keys,
   double-underscore hierarchy, connection-string aliases and explicit snapshot

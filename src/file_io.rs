@@ -73,6 +73,14 @@ pub(crate) fn read_all_text(path: &str, max_bytes: i32) -> Result<Value, Fault> 
 // Int32 status: 0 success, 1 invalid limit, 2 invalid path, 3 not found,
 // 4 access denied, 5 not regular, 6 write failed, 7 too large.
 pub(crate) fn write_all_text(path: &str, text: &str, max_bytes: i32) -> i32 {
+    output_text(path, text, max_bytes, false)
+}
+
+pub(crate) fn append_all_text(path: &str, text: &str, max_bytes: i32) -> i32 {
+    output_text(path, text, max_bytes, true)
+}
+
+fn output_text(path: &str, text: &str, max_bytes: i32, append: bool) -> i32 {
     let Ok(limit) = usize::try_from(max_bytes) else {
         return 1;
     };
@@ -89,12 +97,18 @@ pub(crate) fn write_all_text(path: &str, text: &str, max_bytes: i32) -> i32 {
         ErrorKind::IsADirectory => 5,
         _ => 6,
     };
-    let mut file = match std::fs::OpenOptions::new()
+    let mut options = std::fs::OpenOptions::new();
+    options
         .write(true)
         .create(true)
         .truncate(false)
-        .open(path)
-    {
+        .append(append);
+    #[cfg(unix)]
+    if append {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NONBLOCK);
+    }
+    let mut file = match options.open(path) {
         Ok(file) => file,
         Err(e) => return status(e),
     };
@@ -103,8 +117,8 @@ pub(crate) fn write_all_text(path: &str, text: &str, max_bytes: i32) -> i32 {
         Ok(_) => {}
         Err(e) => return status(e),
     }
-    match file
-        .set_len(0)
+    let truncate = if append { Ok(()) } else { file.set_len(0) };
+    match truncate
         .and_then(|()| file.write_all(text.as_bytes()))
         .and_then(|()| file.flush())
     {
@@ -116,6 +130,27 @@ pub(crate) fn write_all_text(path: &str, text: &str, max_bytes: i32) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn append_preserves_content_and_validates_before_open() {
+        let path = std::env::temp_dir().join(format!("neoclr-append-{}.txt", std::process::id()));
+        let name = path.to_str().unwrap();
+        std::fs::write(&path, "seed").unwrap();
+        assert_eq!(append_all_text(name, "雪\n", 4), 0);
+        assert_eq!(append_all_text(name, "no", 1), 7);
+        assert_eq!(append_all_text(name, "", -1), 1);
+        assert_eq!(append_all_text("", "", 0), 2);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "seed雪\n");
+        assert_eq!(append_all_text(name, "", 0), 0);
+        assert_eq!(write_all_text(name, "reset", 5), 0);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "reset");
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(append_all_text(name, "too big", 0), 7);
+        assert!(!path.exists());
+        assert_eq!(append_all_text(name, "created", 7), 0);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "created");
+        std::fs::remove_file(path).unwrap();
+    }
 
     #[test]
     fn host_io_kinds_have_explicit_cross_platform_statuses() {

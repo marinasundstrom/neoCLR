@@ -1,0 +1,118 @@
+module Neo.Logging
+
+import System.*
+import System.Collections.*
+import System.Result.*
+import Neo.Configuration.*
+
+/// Applies source-independent Logging-section settings to the default factory.
+public extension LoggingConfigurationExtensions for DefaultLoggerFactory {
+    /// Snapshots global and provider LogLevel rules. Pass the Logging section; reapply after reload.
+    /// Invalid levels or multiple category wildcards fault before replacing the current filter.
+    func AddConfiguration(configuration: Configuration) -> DefaultLoggerFactory {
+        let rules = ConfigurationLogFilter(configuration, self.MinimumLevel)
+        self.SetFilter(rules.IsEnabled)
+        return self
+    }
+}
+
+/// File-provider settings loaded through Configuration, independent of the underlying source.
+public extension FileLoggingConfigurationExtensions for LoggerFactory {
+    /// Adds a file provider from a section containing Path, normally Logging:File.
+    /// Missing/empty Path faults. Provider registration remains explicit.
+    func AddFile(configuration: Configuration) {
+        let path = configuration["Path"] ?? ""
+        self.AddProvider(FileLoggerProvider(path))
+    }
+}
+
+internal class ConfigurationLogFilter {
+    private val rules = ArrayList<ConfigurationLogRule>()
+    private val minimum: LogLevel
+
+    init(configuration: Configuration, minimum: LogLevel) {
+        self.minimum = minimum
+        for child in configuration.GetChildren() {
+            if String.CompareOrdinalIgnoreCase(child.Key, "LogLevel") == 0 {
+                ReadRules(child, "", null)
+            } else {
+                ReadRules(child.GetSection("LogLevel"), "", child.Key)
+            }
+        }
+    }
+
+    private func ReadRules(section: ConfigurationSection, category: string, provider: string?) {
+        if section.Value is string value && !value.IsEmpty {
+            let name = if String.CompareOrdinalIgnoreCase(category, "Default") == 0 { "" } else { category }
+            rules.Add(ConfigurationLogRule(provider, name, ParseLevel(value)))
+        }
+        for child in section.GetChildren() {
+            let path = if category.IsEmpty { child.Key } else { category + ":" + child.Key }
+            ReadRules(child, path, provider)
+        }
+    }
+
+    private static func ParseLevel(text: string) -> LogLevel {
+        let value = text.Trim()
+        let names = ["Trace", "Debug", "Information", "Warning", "Error", "Critical", "None"]
+        var index = 0
+        while index < names.Length {
+            if String.CompareOrdinalIgnoreCase(value, names[index]) == 0 { return (LogLevel)index }
+            index += 1
+        }
+        if Int32.Parse(value) is Ok(let number) && number >= 0 && number <= 6 { return (LogLevel)number }
+        Panic("Unsupported logging level: " + text)
+        return LogLevel.None
+    }
+
+    func IsEnabled(provider: string, category: string, level: LogLevel) -> bool {
+        var alias = provider
+        if provider == "Neo.Logging.ConsoleLoggerProvider" { alias = "Console" }
+        if provider == "Neo.Logging.FileLoggerProvider" { alias = "File" }
+        var selected: ConfigurationLogRule? = null
+        for rule in rules {
+            if rule.Provider is string owner && owner != provider && owner != alias { continue }
+            if !rule.Matches(category) { continue }
+            if selected is ConfigurationLogRule current {
+                if current.Provider is not null && rule.Provider is null { continue }
+                if !(current.Provider is null && rule.Provider is not null) && current.Specificity > rule.Specificity { continue }
+            }
+            selected = rule
+        }
+        let threshold = if selected is ConfigurationLogRule selectedRule { selectedRule.Level } else { minimum }
+        return (int)level >= (int)threshold && (int)level >= 0 && (int)level < 6
+    }
+}
+
+internal class ConfigurationLogRule {
+    val Provider: string?
+    val Level: LogLevel
+    val Specificity: int
+    private val prefix: string
+    private val suffix: string
+
+    init(provider: string?, category: string, level: LogLevel) {
+        Provider = provider
+        Level = level
+        Specificity = category.Length
+        let bytes = category.Utf8Bytes
+        var wildcard = -1
+        var index = 0
+        while index < bytes.Length {
+            if bytes[index] == 42 {
+                if wildcard >= 0 { Panic("Logging category permits at most one wildcard") }
+                wildcard = index
+            }
+            index += 1
+        }
+        if wildcard < 0 {
+            prefix = category
+            suffix = ""
+        } else {
+            prefix = category.SliceUtf8(0, wildcard)!
+            suffix = category.SliceUtf8(wildcard + 1, bytes.Length - wildcard - 1)!
+        }
+    }
+
+    func Matches(category: string) -> bool => category.Utf8Bytes.Length >= prefix.Utf8Bytes.Length + suffix.Utf8Bytes.Length && category.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && category.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
+}

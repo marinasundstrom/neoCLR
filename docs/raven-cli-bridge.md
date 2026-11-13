@@ -16500,3 +16500,22 @@ encoding or Runtime Contract configuration change is required. The existing
 matching runtime/codegen/helper binaries are required. A future direct managed-map
 service can remove packing without changing public snapshot semantics. See
 [contract and qualification](configuration.md#environment-provider-foundation-2026-11-13).
+
+## File append binding (2026-11-13)
+
+FileText.AppendAllText retains native Result<Void, FileWriteError> intent and uses
+the existing temporary Int32 status bridge. Internal RuntimeStorageCalls.AppendAllText
+has the exact (String, String, Int32) -> Int32 signature. The runtime and codegen
+own `file-append-utf8-v1` / `neoclr_file_append_utf8_v1`; the helper accepts UTF-8
+string views and opens regular files for append. FileOutput host admission applies
+in interpreter/JIT/AOT. No compiler semantic change is involved. A native typed
+result ABI will replace status encoding with the remaining storage bridge.
+See [qualification](validation/logging-configuration-20261113/README.md) for
+append preservation, typed failure and provider consumer checks. Windows code is
+present but not qualified by the macOS run.
+
+The combined web/configuration/logging consumer also exceeds the former 4,096
+selected-function budget. The bounded codegen and native root-probe tables now
+agree on 8,192 selected functions (including generic clones); type and metadata
+inventory limits are unchanged. The cross-layer budget contract tests and actual
+web consumer qualify this increase; it is not an unbounded specialization policy.

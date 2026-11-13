@@ -5,8 +5,8 @@ Neo.Logging is an optional assembly in
 `test/Neo.Logging.Tests` project. Its implementation references System.Runtime, Neo.Logging.Abstractions and
 Neo.DependencyInjection.Abstractions. Provider-neutral contracts, typed/null adapters
 and literal helpers live in the sibling Neo.Logging.Abstractions project, referencing
-only System.Runtime. Configuration binding remains future work; output-folder
-changes were explicitly deferred by the author.
+only System.Runtime. Configuration filtering is supplied by the optional Neo.Logging.Configuration
+adapter; generic options binding remains future work.
 
 ## Baseline and decisions
 
@@ -65,3 +65,58 @@ Name is descriptive. No global service or ambient logger is installed.
 
 These are development gaps, not permanent replacements for the .NET contract.
 See the [API guide](../api-docs/logging.md) for registration and ownership details.
+
+## Configuration and file output (development, 2026-11-13)
+
+`Neo.Logging.Configuration.dll` is an optional adapter referencing the logging
+implementation and configuration abstractions. Import `Neo.Logging.*`.
+`DefaultLoggerFactory.AddConfiguration(configuration: Configuration)` returns the
+factory and snapshots the supplied `Logging` section. Any configuration provider
+can supply it. `MinimumLevel: LogLevel` exposes the constructor fallback;
+`SetFilter(filter: (string, string, LogLevel) -> bool)` replaces the filter for
+existing and future categories. Callback arguments are provider type name,
+category and level. Invalid severities and disposed factories remain disabled.
+
+`Logging:LogLevel:Default` sets the global threshold; other children select
+case-insensitive category prefixes. `Logging:Console:LogLevel` and
+`Logging:File:LogLevel` set provider-specific rules; a provider's full runtime type
+name also works. Provider-specific matches take precedence over global matches,
+then the longest category wins, with the last rule winning equal specificity.
+One `*` can match between a prefix and suffix. Levels are Trace, Debug,
+Information, Warning, Error, Critical or None (case-insensitive), or integers 0–6.
+Invalid levels and multiple wildcards fault before replacing the filter.
+Filtering occurs before formatting. Custom alias attributes are not supported.
+Reapply AddConfiguration after ConfigurationRoot.Reload to refresh cached loggers;
+there are no change-token subscriptions or automatic options binding.
+
+`FileLoggerProvider(path: string)` implements LoggerProvider and exposes
+`Path: string`. `LoggerFactory.AddFile(path: string)` registers one;
+`LoggerFactory.AddFile(configuration: Configuration)` from the optional adapter
+reads a required `Path` from the supplied section, normally `Logging:File`.
+Providers must be explicitly registered; a settings section alone creates none.
+Missing/empty paths and embedded NUL fault. Relative paths use the working
+directory. Parent directories must already exist.
+
+The file provider appends UTF-8 without a BOM, with the same line format as
+Console and Environment.NewLine after each entry. It opens/closes on each
+synchronous write and creates the file lazily. Existing contents are preserved.
+I/O failures terminate the logging call; disposal disables existing loggers.
+There is no rolling, retention, queue, fsync guarantee, multiwriter record
+atomicity or scope rendering. Serialized use is required. A generic local file
+provider is a neoCLR extension, not a built-in Microsoft.Extensions.Logging
+provider; .NET's Azure App Services file provider is a distinct service.
+
+The tested [Neo.Web sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web)
+uses appsettings.json and appsettings.Development.json with console/file rules.
+
+### .NET comparison and scope
+
+Rule selection follows .NET 10's [LoggerRuleSelector](https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/Microsoft.Extensions.Logging/src/LoggerRuleSelector.cs)
+and [configuration rules](https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/Microsoft.Extensions.Logging.Configuration/src/LoggerFilterConfigureOptions.cs).
+The bounded parser accepts defined severity values, rather than arbitrary numeric
+enum values. Snapshot/reapply replaces .NET's options-monitor updates for this
+foundation. Keeping the adapter separate avoids forcing configuration dependencies
+on ordinary logging users. A synchronous append provider reuses typed storage
+failure handling, at the cost of blocking the caller; asynchronous buffering and
+rolling policy are deferred. See [.NET providers](https://learn.microsoft.com/en-us/dotnet/core/extensions/logging/providers)
+and [focused qualification](validation/logging-configuration-20261113/README.md).

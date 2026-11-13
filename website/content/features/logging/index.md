@@ -14,7 +14,7 @@ reusable disabled implementations. AddLogging registers the factory and typed
 loggers with Neo.DependencyInjection while preserving explicit overrides.
 
 Providers can receive typed scope state and return disposable scope handles.
-Ambient async scopes, message-template parsing, generated logging, configuration
+Ambient async scopes, message-template parsing, generated logging, options
 binding and concurrent factory mutation remain future work. This foundation
 requires serialized access and follows the runtime's terminal-fault behavior.
 
@@ -45,3 +45,13 @@ func Main() -> int {
 ```
 
 [Complete sample project](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/LoggingIntro) · [Build and run instructions](https://github.com/marinasundstrom/neoCLR/blob/main/samples/extensions/README.md#introductory-examples)
+
+## Configuration and file logging
+
+Development (2026-11-13): Neo.Logging.Configuration applies Logging:LogLevel and
+provider-specific rules from any Neo.Configuration source. Console/File aliases,
+category prefixes and one wildcard follow .NET's rule precedence. Registration is
+explicit; settings are snapshots and can be reapplied after reload.
+AddFile appends UTF-8 synchronously, with no rolling or background queue. See the
+[API contract](/docs/logging.html#configuration-and-file-output-development-2026-11-13)
+and the [tested web sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web).

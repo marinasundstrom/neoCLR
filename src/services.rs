@@ -209,7 +209,9 @@ pub(crate) fn uses(module: &crate::Module, function: &Function) -> Result<Vec<Se
                 | crate::file_streams::Operation::Kind => RuntimeService::FileInput,
                 _ => RuntimeService::FileOutput,
             },
-            crate::native::Binding::WriteAllText => RuntimeService::FileOutput,
+            crate::native::Binding::WriteAllText | crate::native::Binding::AppendAllText => {
+                RuntimeService::FileOutput
+            }
             crate::native::Binding::ReadAllText => RuntimeService::FileInput,
             crate::native::Binding::ParseInt32 => RuntimeService::ParseInt32,
             crate::native::Binding::ParseInt64 => RuntimeService::ParseInt64,

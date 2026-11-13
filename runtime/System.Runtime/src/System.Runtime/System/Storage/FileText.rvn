@@ -36,6 +36,41 @@ public func WriteAllText(path: string, text: string, maxBytes: int) -> System.Re
     return Failure(FileWriteError.WriteFailed())
 }
 
+/// <summary>Appends UTF-8 text, creating a missing regular file without truncating existing content.</summary>
+/// <param name="path">File path; parent directories must exist.</param>
+/// <param name="text">Text appended without a BOM or implicit newline.</param>
+/// <param name="maxBytes">Maximum bytes for this append, not the total file size.</param>
+/// <remarks>Blocking I/O. Preflight errors leave the file untouched; I/O failure can follow partial output. No fsync or cross-writer record-atomicity guarantee.</remarks>
+public func AppendAllText(path: string, text: string, maxBytes: int) -> System.Result<System.Void, FileWriteError> {
+    let status = neoCLR.Runtime.AppendAllText(path, text, maxBytes)
+    if status == 0 {
+        return Ok(())
+    }
+    if status == 1 {
+        return Failure(FileWriteError.InvalidLimit())
+    }
+    if status == 2 {
+        return Failure(FileWriteError.InvalidPath())
+    }
+    if status == 3 {
+        return Failure(FileWriteError.NotFound())
+    }
+    if status == 4 {
+        return Failure(FileWriteError.AccessDenied())
+    }
+    if status == 5 {
+        return Failure(FileWriteError.NotRegularFile())
+    }
+    if status == 6 {
+        return Failure(FileWriteError.WriteFailed())
+    }
+    if status == 7 {
+        return Failure(FileWriteError.TooLarge())
+    }
+    Panic("invalid native file write status")
+    return Failure(FileWriteError.WriteFailed())
+}
+
 public func ReadAllText(path: string, maxBytes: int) -> System.Result<string, FileReadError> {
     let payload = neoCLR.Runtime.ReadAllText(path, maxBytes)
     if !neoCLR.Runtime.IsValue<byte>(payload) {

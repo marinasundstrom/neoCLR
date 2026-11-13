@@ -1,0 +1,58 @@
+module Neo.Logging
+
+import System.*
+import System.Result.*
+import System.Storage.FileText.*
+
+/// Appends UTF-8 entries to a regular file using blocking I/O. No rolling, queue or ambient scopes.
+public class FileLoggerProvider : LoggerProvider {
+    /// File path, resolved against the process working directory when written.
+    val Path: string
+    private var disposed = false
+
+    /// Configures a file sink. The file is created lazily; parent directories must already exist.
+    init(path: string) {
+        if path.IsEmpty || path.ContainsOrdinal("\u0000") { Panic("Invalid log file path") }
+        Path = path
+    }
+
+    /// Creates an enabled category logger unless this provider has been disposed.
+    func CreateLogger(categoryName: string) -> Logger {
+        if disposed { Panic("FileLoggerProvider is disposed") }
+        return FileLogger(self, categoryName)
+    }
+
+    /// Disables existing loggers. Each append already closes its file handle.
+    func Dispose() { disposed = true }
+    internal val Active: bool => !disposed
+
+    internal func Write(text: string) {
+        if disposed { return }
+        // Logger.Log is synchronous. Use the blocking file-text API directly,
+        // without waiting on an asynchronous stream or retaining queued entries.
+        if AppendAllText(Path, text + Environment.NewLine, 2147483647) is Failure(_) {
+            Panic("Unable to append log file: " + Path)
+        }
+    }
+}
+
+internal class FileLogger : Logger {
+    private val provider: FileLoggerProvider
+    private val category: string
+    init(provider: FileLoggerProvider, category: string) {
+        self.provider = provider
+        self.category = category
+    }
+    func IsEnabled(level: LogLevel) -> bool => provider.Active && LogLevels.Enabled(level, LogLevel.Trace)
+    func Log<TState>(level: LogLevel, eventId: EventId, state: TState, error: Error?, formatter: (TState, Error?) -> string) {
+        if !IsEnabled(level) { return }
+        provider.Write(LogEntryFormatter.Format(level, category, eventId, formatter(state, error), error))
+    }
+    func BeginScope<TState>(state: TState) -> Disposable? => NullLogger.Instance.BeginScope<TState>(state)
+}
+
+/// Explicit registration of the synchronous UTF-8 append provider.
+public extension FileLoggingExtensions for LoggerFactory {
+    /// Adds an owned file provider; existing file content is preserved.
+    func AddFile(path: string) { self.AddProvider(FileLoggerProvider(path)) }
+}

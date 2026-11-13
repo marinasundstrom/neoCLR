@@ -116,3 +116,14 @@ consumers across storage kinds; the costs are interface dispatch and explicit
 contracts for provider differences. Metadata freshness, item identity and async
 opening remain open. The initial POC still exposes address factories; interface
 migration alone does not finish the proposal's resolved-item model.
+
+## UTF-8 append (development, 2026-11-13)
+
+`FileText.AppendAllText(path: string, text: string, maxBytes: int) -> Result<Void, FileWriteError>`
+appends UTF-8 bytes to a regular file, creating it if absent. It preserves existing
+content, adds neither BOM nor newline, and applies maxBytes to this append only.
+Validation and error cases follow WriteAllText; missing parent directories are not
+created. Appends block, may leave a partial write on failure, and promise neither
+fsync durability nor whole-record multiwriter atomicity. Use a matching runtime,
+code generator and native file-output adapter. macOS interpreter/JIT/AOT are
+qualified; Windows adapter support is implemented but not exercised in this slice.

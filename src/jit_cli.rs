@@ -156,6 +156,7 @@ pub(crate) fn run(
     ]);
     command.args(["--bind-runtime-async", "--bind-file-watch"]);
     command.arg("--bind-file-input");
+    command.arg("--bind-file-output");
     if let Some(collector) = garbage_collector {
         command.args(["--gc", collector.name()]);
     }

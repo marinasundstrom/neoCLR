@@ -11,6 +11,12 @@ import zipfile
 
 
 SOURCE_LINK_CHECKS = {
+    'System/Storage/FileText/method_AppendAllText.html': 'runtime/System.Runtime/src/System.Runtime/System/Storage/FileText.rvn',
+    'Neo/Logging/FileLoggerProvider/index.html': 'extensions/Neo.Logging/src/Neo.Logging/Neo/Logging/FileLoggerProvider.rvn',
+    'Neo/Logging/LoggingConfigurationExtensions/index.html': 'extensions/Neo.Logging/src/Neo.Logging.Configuration/Neo/Logging/LoggingConfiguration.rvn',
+    'Neo/Logging/FileLoggingConfigurationExtensions/index.html': 'extensions/Neo.Logging/src/Neo.Logging.Configuration/Neo/Logging/LoggingConfiguration.rvn',
+    'Neo/Logging/FileLoggingExtensions/index.html': 'extensions/Neo.Logging/src/Neo.Logging/Neo/Logging/FileLoggerProvider.rvn',
+    'Neo/Web/WebApplicationBuilder/property_EnvironmentName.html': 'extensions/Neo.Web/src/Neo.Web/Neo/Web/WebApplicationBuilder.rvn',
     'System/Environment/method_GetEnvironmentVariables.html': 'runtime/System.Runtime/src/System.Runtime/System/Environment/Functions.rvn',
     'Neo/Configuration/EnvironmentVariablesExtensions/index.html': 'extensions/Neo.Configuration/src/Neo.Configuration.EnvironmentVariables/Neo/Configuration/EnvironmentVariablesExtensions.rvn',
     'Neo/Configuration/EnvironmentVariables/EnvironmentVariablesConfigurationProvider/index.html': 'extensions/Neo.Configuration/src/Neo.Configuration.EnvironmentVariables/Neo/Configuration/EnvironmentVariables/EnvironmentVariablesConfiguration.rvn',

@@ -8,7 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../../tools/testing/NeoCLR.Testing/NeoClr/Testing/*.rvn" />
-    <Compile Include="../../../../tools/testing/NeoCLR.Testing/NeoClr/RuntimeTests/Main.rvn" />
     <Compile Include="$(NeoClrTestRegistry)" />
     <Compile Include="NeoClr/RuntimeTests/*.rvn" />
   </ItemGroup>

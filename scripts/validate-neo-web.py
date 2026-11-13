@@ -35,7 +35,7 @@ def main():
     out.mkdir(parents=True, exist_ok=False)
     report = dict(passed=False, sources={str(p.relative_to(ROOT)): sha(p) for parent in
                   [ROOT / 'extensions/Neo.Web', ROOT / 'samples/web'] for p in parent.rglob('*')
-                  if (p.suffix in ('.rvn', '.rvnproj') or p.name.endswith('.retention.json')) and not {'bin', 'obj'}.intersection(p.parts)}, commands=[], cases=[])
+                  if (p.suffix in ('.rvn', '.rvnproj', '.json') or p.name.endswith('.retention.json')) and not {'bin', 'obj'}.intersection(p.parts)}, commands=[], cases=[])
     manifest = json.loads((original / 'manifest.json').read_text())
     for relative, digest in manifest['files'].items():
         if sha(original / relative) != digest:
@@ -83,6 +83,12 @@ def main():
                 shutil.copytree(path, lib / name, dirs_exist_ok=True)
             else:
                 shutil.copy2(path, lib / name)
+        evidence_path = lib / 'build-evidence.json'
+        evidence = json.loads(evidence_path.read_text())
+        evidence['neoWebConfiguration'] = dict(sources=report['sources'], compilerSha256=sha(compiler))
+        evidence['sourceRevision'] = 'web-configuration-sha256:' + hashlib.sha256(
+            json.dumps(report['sources'], sort_keys=True).encode()).hexdigest()
+        evidence_path.write_text(json.dumps(evidence, indent=2) + '\n')
         catalog = json.loads((lib / 'bundle.json').read_text())
         if 'Neo.Web' not in catalog['assemblyNames']:
             catalog['assemblyNames'].append('Neo.Web')
@@ -94,7 +100,7 @@ def main():
             ref = ET.SubElement(group, 'Reference', Include='Neo.Web')
             ET.SubElement(ref, 'HintPath').text = '$(MSBuildThisFileDirectory)Neo.Web.dll'
         tree.write(props_path, encoding='unicode')
-        for p in [lib / 'Neo.Web.dll', lib / 'Neo.Web.xml', props_path, *(lib / 'Neo.Web.docs').rglob('*')]:
+        for p in [evidence_path, lib / 'Neo.Web.dll', lib / 'Neo.Web.xml', props_path, *(lib / 'Neo.Web.docs').rglob('*')]:
             if p.is_file():
                 catalog['files'][p.relative_to(lib).as_posix()] = sha(p)
         (lib / 'bundle.json').write_text(json.dumps(catalog, indent=2) + '\n')
@@ -133,7 +139,7 @@ def main():
                     command += ['--']
                 if name in ('tests', 'sample-tests'):
                     result = run(command, name + '-' + mode, timeout=600, require_success=False)
-                    expected = 6 if name == 'tests' else 4
+                    expected = 7 if name == 'tests' else 4
                     passed = result.returncode == 0 and f'Tests: {expected}, passed: {expected}, failed: 0, skipped: 0' in result.stdout
                     report['cases'].append(dict(name=name, mode=mode, passed=passed, stdout=result.stdout, stderr=result.stderr))
                 else:
@@ -151,7 +157,13 @@ def main():
 
 
 def sample(command, env, mode, out):
-    process = subprocess.Popen(command, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    working = out / ('sample-' + mode + '-working')
+    working.mkdir()
+    for path in (ROOT / 'samples/web').glob('appsettings*.json'):
+        shutil.copy2(path, working / path.name)
+    env = dict(env, DOTNET_ENVIRONMENT='Development', Greeting='Hello',
+               Logging__File__Path='http-sample.log')
+    process = subprocess.Popen(command, cwd=working, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     lines, errors, messages = [], [], queue.Queue()
     def read_output():
         for line in process.stdout:
@@ -233,7 +245,14 @@ def sample(command, env, mode, out):
         thread.join(timeout=5)
         if code or 'STOPPED\n' not in lines:
             raise RuntimeError('Reference app did not stop cleanly: ' + ''.join(lines + errors))
-        return dict(name='sample', mode=mode, exitCode=code, stdout=''.join(lines), stderr=''.join(errors), responses=responses)
+        log = working / 'http-sample.log'
+        text = log.read_text(encoding='utf-8')
+        if 'Recorded visit ' not in text or 'debug: WebDemo[0] Sample application starting' not in text:
+            raise RuntimeError('Configured file logger did not capture visit entries')
+        if (working / 'web-demo.log').exists() or (working / 'web-demo.development.log').exists():
+            raise RuntimeError('Environment file-path override was ignored')
+        return dict(name='sample', mode=mode, exitCode=code, stdout=''.join(lines), stderr=''.join(errors), responses=responses,
+                    configuredFile=log.name, fileLog=text)
     finally:
         if process.poll() is None:
             process.kill()

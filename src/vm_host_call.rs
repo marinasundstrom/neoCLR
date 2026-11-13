@@ -154,6 +154,7 @@ impl HostCall {
                 | Binding::JoinWorkerResult
                 | Binding::ReadAllText
                 | Binding::WriteAllText
+                | Binding::AppendAllText
                 | Binding::WriteLine
                 | Binding::ConsoleReadByte
                 | Binding::ConsoleTerminalOpen

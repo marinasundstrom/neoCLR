@@ -2940,13 +2940,22 @@ ret
     #[test]
     fn selected_function_budget_accepts_boundary_and_rejects_overflow() {
         for count in [crate::limits::FUNCTIONS, crate::limits::FUNCTIONS + 1] {
-            let mut source = String::from(".module FunctionBudget\n.function Main() -> Int32\n");
-            for index in 1..count {
-                source += &format!("call F{index}()\npop\n");
-            }
-            source += "ldc.i4 42\nret\n.end\n";
-            for index in 1..count {
-                source += &format!(".function F{index}() -> Int32\nldc.i4 0\nret\n.end\n");
+            // A shallow call tree exercises the function budget without also
+            // exceeding the independent per-method instruction bound.
+            let mut source = String::from(".module FunctionBudget\n");
+            for index in 0..count {
+                let name = if index == 0 {
+                    "Main".into()
+                } else {
+                    format!("F{index}")
+                };
+                source += &format!(".function {name}() -> Int32\n");
+                for child in [index * 2 + 1, index * 2 + 2] {
+                    if child < count {
+                        source += &format!("call F{child}()\npop\n");
+                    }
+                }
+                source += "ldc.i4 42\nret\n.end\n";
             }
             let input = neoclr::assemble(&source).unwrap();
             let specialized = expand(&input, "Main");

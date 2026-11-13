@@ -20,7 +20,6 @@ async func Main(arguments: string[]) -> Task<int> {
     if seconds < 1 || seconds > 3600 { return 1 }
     use builder = WebApplication.CreateBuilder()
     builder.Server.Port = port
-    _ = builder.Configuration.AddInMemoryCollection([ConfigurationEntry("Greeting", "Hello")])
     builder.Logging.AddConsole()
     _ = builder.Services.AddSingleton<VisitStore>((provider) => Ok(VisitStore()))!
     _ = builder.Services.AddScoped<GreetingService>((provider) => {
@@ -31,6 +30,9 @@ async func Main(arguments: string[]) -> Task<int> {
     _ = builder.Services.AddScoped<DemoResponseCacheMiddleware>()!
     let Ok(app) = builder.Build() else { return 1 }
     use application = app
+    let logging = app.Services.GetRequiredService<LoggerFactory>()!
+    logging.AddFile(app.Configuration.GetSection("Logging:File"))
+    logging.CreateLogger("WebDemo").LogDebug("Sample application starting")
     let Ok(_) = Configure(app) else { return 1 }
     let lifetime = app.RunAsync()
     let Ok(actualPort) = app.GetLocalPort() else {

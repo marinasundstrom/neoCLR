@@ -1,0 +1,36 @@
+module NeoClr.RuntimeTests
+
+import System.*
+import Neo.Configuration.*
+import Neo.Logging.*
+import NeoClr.Testing.*
+
+func Main(arguments: string[]) -> int {
+    if arguments.Length == 2 && arguments[0] == "--guard" {
+        let name = arguments[1]
+        if name == "file-path" {
+            _ = FileLoggerProvider("")
+            return 1
+        }
+        if name == "file-write" {
+            use provider = FileLoggerProvider("logging-missing-parent/output.log")
+            provider.CreateLogger("Guard").LogInformation("failure")
+            return 1
+        }
+        let builder: ConfigurationBuilder = DefaultConfigurationBuilder()
+        if name == "invalid-level" {
+            _ = builder.AddInMemoryCollection([ConfigurationEntry("LogLevel:Default", "Verbose")])
+        } else if name == "multiple-wildcards" {
+            _ = builder.AddInMemoryCollection([ConfigurationEntry("LogLevel:App*Bad*", "Warning")])
+        } else {
+            return 1
+        }
+        use root = builder.Build()
+        use factory = DefaultLoggerFactory()
+        _ = factory.AddConfiguration(root)
+        return 1
+    }
+    let suite = TestSuite()
+    RegisterDiscoveredTests(suite)
+    return TestRunner.Run(suite, arguments)
+}

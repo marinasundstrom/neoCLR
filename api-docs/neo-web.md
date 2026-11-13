@@ -35,12 +35,12 @@ its caller-owned captures and uses the same pipeline contract.
 
 ## WebApplicationBuilder
 
-Create with `WebApplication.CreateBuilder()` or the parameterless constructor.
+Create with `WebApplication.CreateBuilder(environmentName: string? = null)` or the matching constructor.
 
 | Member | Contract |
 | --- | --- |
 | `Services: ServiceCollection` | Mutable registrations, snapshotted at Build. Supplied instances stay caller-owned. |
-| `Configuration: ConfigurationBuilder` | Explicit sources; Build creates an owned root. No automatic files/environment/CLI loading. |
+| `Configuration: ConfigurationBuilder` | Default JSON/environment sources plus explicit overrides; Build creates an owned root. |
 | `Logging: LoggerFactory` | Builder-owned default factory, Information threshold and no providers. Use AddConsole from Neo.Logging. |
 | `Server: WebServerOptions` | Mutable settings copied into the application at Build. |
 | `Build() -> Result<WebApplication, WebError>` | Consumes the builder on the first attempt, validates options, builds configuration and services, and transfers owned resources on success. Opens no socket. |
@@ -318,3 +318,27 @@ Framework behavior is tested in `extensions/Neo.Web/test`. WebDemo's separate te
 project references the sample and calls its ordinary handler functions directly,
 providing configuration/services as arguments and matching the returned results.
 It needs no test server or separate web testing framework.
+
+## Default application settings (development, 2026-11-13)
+
+`WebApplication.CreateBuilder(environmentName: string? = null)` and
+`WebApplicationBuilder(environmentName: string? = null)` expose the selected
+`EnvironmentName: string`. An explicit argument wins; otherwise
+DOTNET_ENVIRONMENT precedes ASPNETCORE_ENVIRONMENT, with Production as the
+fallback (also for an empty selected name). Names containing a slash, backslash
+or NUL fault. The default provider order is optional `appsettings.json`, optional
+`appsettings.{ENVIRONMENT}.json`, then unprefixed environment variables. Later
+sources override earlier keys; caller-added sources follow these defaults.
+Files are relative to the working directory and are not watched implicitly.
+Malformed existing JSON still faults. `Logging__File__Path` addresses
+`Logging:File:Path`; dots in category names remain literal.
+
+Build applies the root's Logging section to its owned default logging factory.
+Providers remain explicit (AddConsole/AddFile); caller-supplied factory overrides
+keep their own configuration policy. This changes the previous empty-source
+builder default. Command-line configuration, user secrets, content-root resolution,
+options binding and automatic logging reload are outside this foundation.
+The [reference sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web)
+loads both JSON layers, logs to console and file, and reads its Greeting through
+injected configuration. Environment selection follows the WebApplication ordering
+in the [.NET hosting guide](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/environments?view=aspnetcore-10.0).

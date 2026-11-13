@@ -1,5 +1,18 @@
 # Development conversation record
 
+## 2026-11-13 — Configurable file logging and web settings
+
+- **Author:** After the configuration foundation, requested “Add file logger provider”;
+  logging should accept settings from appsettings.json or any configuration source.
+  Required Neo.Web to load appsettings.{ENVIRONMENT}.json and use it in the sample.
+- **Assistant/actions:** Kept providers explicitly registered, added an optional
+  configuration adapter with .NET rule precedence and synchronous UTF-8 file append,
+  then layered base/environment JSON and environment overrides in Neo.Web.
+- **Scope:** Snapshot settings and explicit reapply, no options binder, rolling,
+  automatic reload or command-line provider. Breaking builder defaults are documented.
+- **Evidence:** [Focused validation](validation/logging-configuration-20261113/README.md).
+  These requests do not imply a permanent roadmap reprioritization.
+
 
 ## 2026-11-13 — Configuration provider foundation
 

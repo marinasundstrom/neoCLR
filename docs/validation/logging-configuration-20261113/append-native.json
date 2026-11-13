@@ -1,0 +1,24 @@
+{
+  "command": [
+    "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+    "-isysroot",
+    "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk",
+    "-std=c11",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-fsanitize=undefined",
+    "docs/experiments/aot-console/file-output.c",
+    "docs/experiments/aot-console/file-output-test.c",
+    "-o",
+    "/Users/robert/Projects/neoclr/target/logging-config-20261113/append-test-final"
+  ],
+  "compileExitCode": 0,
+  "runExitCode": 0,
+  "stdout": "",
+  "stderr": "",
+  "sources": {
+    "docs/experiments/aot-console/file-output.c": "47b3f9cb9dd20eaabcecaf656cb54d4c64abeed9f8cae4687e571d5f23157ab2",
+    "docs/experiments/aot-console/file-output-test.c": "01411c8c6183d37e3b55efacce0688eab00c8eee83200e497dfd19516304c722"
+  }
+}

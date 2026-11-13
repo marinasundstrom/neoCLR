@@ -89,6 +89,7 @@ pub struct Options {
     pub file_input: Vec<usize>,
     pub file_watch: Vec<usize>,
     pub file_output: Vec<usize>,
+    pub file_append: Vec<usize>,
     pub path_combine: Vec<usize>,
     pub path_file_name: Vec<usize>,
     pub string_contains_canonical: Vec<usize>,
@@ -1063,6 +1064,13 @@ impl Options {
                 .into_iter()
                 .flatten()
                 .filter(|r| r["implementation"] == "file-write-utf8-v1")
+                .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
+                .collect(),
+            file_append: report
+                .and_then(|r| r["nativeBindings"].as_array())
+                .into_iter()
+                .flatten()
+                .filter(|r| r["implementation"] == "file-append-utf8-v1")
                 .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
                 .collect(),
             file_input: report

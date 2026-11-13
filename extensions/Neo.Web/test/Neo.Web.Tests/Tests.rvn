@@ -333,6 +333,15 @@ async func RunningChecks(app: WebApplication, client: HttpClient, url: string, h
     return Assert.True(app.GetLocalPort() is Failure(_), "Stopped application has no active port")
 }
 
+[Test]
+func `Builder exposes selected environment and permits final configuration overrides`() -> Result<unit, TestFailure> {
+    use builder = WebApplication.CreateBuilder("Development")
+    _ = Assert.Equal("Development", builder.EnvironmentName)?
+    _ = builder.Configuration.AddInMemoryCollection([ConfigurationEntry("Greeting", "explicit")])
+    use app = builder.Build()!
+    return Assert.Equal("explicit", app.Configuration["Greeting"] ?? "missing")
+}
+
 async func Main() -> Task<int> {
     let http = HttpContract()
     _ = await http
@@ -341,6 +350,7 @@ async func Main() -> Task<int> {
     let abort = AbortContract()
     _ = await abort
     let suite = TestSuite()
+    suite.Add("web.environment", "Builder exposes selected environment and permits final configuration overrides", `Builder exposes selected environment and permits final configuration overrides`)
     suite.Add("web.results", "Typed results preserve content and exhaustively describe response alternatives", `Typed results preserve content and exhaustively describe response alternatives`)
     suite.Add("web.builder", "Builder snapshots options and transfers ownership once", `Builder snapshots options and transfers ownership once`)
     suite.Add("web.routing", "Invalid options and ambiguous routes fail without registration", `Invalid options and ambiguous routes fail without registration`)

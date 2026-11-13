@@ -4,13 +4,14 @@ import System.*
 import System.Collections.*
 import System.Optional.*
 
-/// Default provider fan-out with ordinal category caching and a fixed minimum level.
+/// Default provider fan-out with ordinal category caching and a configurable severity filtering.
 /// Owner-thread use only in this foundation; concurrent mutation and ambient scopes are not implemented.
 public class DefaultLoggerFactory : LoggerFactory {
     private var providers = ArrayList<LoggerProvider>()
     private var categories = HashMap<string, AggregateLogger>(StringComparer.Ordinal)
     private var loggers = ArrayList<AggregateLogger>()
     private val minimum: LogLevel
+    private var filter: (string, string, LogLevel) -> bool = (provider, category, level) => LogLevels.Enabled(level, LogLevel.Information)
     private var disposed = false
 
     /// Creates an empty factory with minimum Information. Add providers explicitly.
@@ -22,6 +23,22 @@ public class DefaultLoggerFactory : LoggerFactory {
     init(minimumLevel: LogLevel) {
         LogLevels.ValidateMinimum(minimumLevel)
         minimum = minimumLevel
+        let threshold = (int)minimumLevel
+        filter = (provider, category, level) => (int)level >= threshold && (int)level >= 0 && (int)level < 6
+    }
+
+    /// Constructor minimum used when no more specific configuration rule applies.
+    val MinimumLevel: LogLevel => minimum
+
+    /// Replaces filtering for existing and future loggers. Arguments are provider type name, category and severity.
+    /// The callback runs before formatting; configure only on the owning thread, outside logging callbacks.
+    func SetFilter(filter: (string, string, LogLevel) -> bool) {
+        CheckActive()
+        self.filter = filter
+    }
+
+    internal func Enabled(provider: string, category: string, level: LogLevel) -> bool {
+        return Active && LogLevels.Enabled(level, LogLevel.Trace) && filter(provider, category, level)
     }
 
     /// Returns the same logger for the same ordinal category name.
@@ -30,9 +47,9 @@ public class DefaultLoggerFactory : LoggerFactory {
         if categories.Find(categoryName) is Some(let existing) {
             return existing
         }
-        let logger = AggregateLogger(self, minimum, categoryName)
+        let logger = AggregateLogger(self, categoryName)
         for provider in providers {
-            logger.Attach(provider.CreateLogger(categoryName))
+            logger.Attach(provider.GetType().DisplayName, provider.CreateLogger(categoryName))
         }
         _ = categories.TryAdd(categoryName, logger)
         loggers.Add(logger)
@@ -44,7 +61,7 @@ public class DefaultLoggerFactory : LoggerFactory {
     func AddProvider(provider: LoggerProvider) {
         CheckActive()
         for logger in loggers {
-            logger.Attach(provider.CreateLogger(logger.Category))
+            logger.Attach(provider.GetType().DisplayName, provider.CreateLogger(logger.Category))
         }
         providers.Add(provider)
     }
@@ -77,30 +94,29 @@ public class DefaultLoggerFactory : LoggerFactory {
 
 internal class AggregateLogger : Logger {
     private val factory: DefaultLoggerFactory
-    private val minimum: LogLevel
-    private var targets = ArrayList<Logger>()
+    private var targets = ArrayList<LoggerTarget>()
     internal val Category: string
 
-    init(factory: DefaultLoggerFactory, minimum: LogLevel, category: string) {
+    init(factory: DefaultLoggerFactory, category: string) {
         self.factory = factory
-        self.minimum = minimum
         Category = category
     }
 
-    internal func Attach(logger: Logger) {
-        targets.Add(logger)
+    internal func Attach(providerName: string, logger: Logger) {
+        targets.Add(LoggerTarget(providerName, logger))
     }
 
     internal func Detach() {
-        targets = ArrayList<Logger>()
+        targets = ArrayList<LoggerTarget>()
     }
 
     func IsEnabled(level: LogLevel) -> bool {
-        if !factory.Active || !LogLevels.Enabled(level, minimum) {
+        if !factory.Active {
             return false
         }
-        for logger in targets {
-            if logger.IsEnabled(level) {
+        for target in targets {
+            let logger = target.Logger
+            if factory.Enabled(target.ProviderName, Category, level) && logger.IsEnabled(level) {
                 return true
             }
         }
@@ -108,11 +124,12 @@ internal class AggregateLogger : Logger {
     }
 
     func Log<TState>(level: LogLevel, eventId: EventId, state: TState, error: Error?, formatter: (TState, Error?) -> string) {
-        if !factory.Active || !LogLevels.Enabled(level, minimum) {
+        if !factory.Active {
             return
         }
-        for logger in targets {
-            if logger.IsEnabled(level) {
+        for target in targets {
+            let logger = target.Logger
+            if factory.Enabled(target.ProviderName, Category, level) && logger.IsEnabled(level) {
                 logger.Log<TState>(level, eventId, state, error, formatter)
             }
         }
@@ -123,8 +140,8 @@ internal class AggregateLogger : Logger {
             return null
         }
         let handles = ArrayList<Disposable>()
-        for logger in targets {
-            if logger.BeginScope<TState>(state) is Disposable scope {
+        for target in targets {
+            if target.Logger.BeginScope<TState>(state) is Disposable scope {
                 handles.Add(scope)
             }
         }
@@ -152,5 +169,15 @@ internal class AggregateScope : Disposable {
             handle.Dispose()
         }
         handles = ArrayList<Disposable>()
+    }
+}
+
+
+internal class LoggerTarget {
+    val ProviderName: string
+    val Logger: Logger
+    init(providerName: string, logger: Logger) {
+        ProviderName = providerName
+        Logger = logger
     }
 }

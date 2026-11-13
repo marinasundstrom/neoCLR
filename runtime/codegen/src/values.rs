@@ -685,6 +685,7 @@ fn compile_with_driver<M: Module>(
                         || d.file_watch.contains(&i)
                         || d.file_input.contains(&i)
                         || d.file_output.contains(&i)
+                        || d.file_append.contains(&i)
             });
             // The exclusive callback lease admits no owner-affine scheduling,
             // socket, TLS or arbitrary native service. Broader live HTTP providers
@@ -1470,6 +1471,11 @@ fn compile_with_driver<M: Module>(
             (
                 &d.file_output,
                 "neoclr_file_write_utf8_v1",
+                vec![types::I64, types::I64, types::I32, types::I64],
+            ),
+            (
+                &d.file_append,
+                "neoclr_file_append_utf8_v1",
                 vec![types::I64, types::I64, types::I32, types::I64],
             ),
             (
@@ -4209,7 +4215,9 @@ fn compile_with_driver<M: Module>(
                     } else if details.unwrap().file_input.contains(&i) {
                         let arena = b.ins().iadd_imm(fault_context.unwrap(), 1048);
                         vec![parameters[0], parameters[1], arena, output]
-                    } else if details.unwrap().file_output.contains(&i) {
+                    } else if details.unwrap().file_output.contains(&i)
+                        || details.unwrap().file_append.contains(&i)
+                    {
                         vec![parameters[0], parameters[1], parameters[2], output]
                     } else if details.unwrap().string_join_parts.contains(&i) {
                         let arena = b.ins().iadd_imm(fault_context.unwrap(), 1048);

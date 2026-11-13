@@ -670,8 +670,8 @@ fn run_internal(
     {
         return Err("Windows HTTP experiment requires Windows x64, --compile-system, --reference-arena, --native-gc, --native-stack-budget and task/listener/accept/transfer bindings".into());
     }
-    if windows_http && (bind_paths || bind_file_output) {
-        return Err("Windows HTTP experiment does not support file-output or path services".into());
+    if windows_http && bind_paths {
+        return Err("Windows HTTP experiment does not support path services".into());
     }
     if (windows_stack || windows_heap)
         && (target != compiler::Target::WindowsX64

@@ -132,12 +132,10 @@ of HttpServerOptions. Explicit options override optional configuration keys
 `Web:Address`, `Web:Port` and `Web:Backlog`. Invalid settings fail Build.
 Multi-listener hosting and automatic HTTPS certificates are later work.
 
-CreateBuilder initializes an empty configuration builder, default service
-collection and Information logging with no output provider. It does not silently
-load files, environment variables or command-line settings. Applications explicitly
-add existing configuration sources, including JSON when referenced. These reduced
-defaults avoid implying ASP.NET host-provider parity. An args-taking overload waits
-for a defined command-line provider and precedence contract.
+CreateBuilder initializes optional base/environment JSON and environment overrides
+as of the author-directed 2026-11-13 followup below, superseding the initial empty
+configuration design. It retains Information logging with no output provider.
+An args-taking overload waits for a command-line provider and precedence contract.
 
 Build constructs the configuration root, registers it as a borrowed DI instance,
 adds the logging defaults, then builds the provider. It transfers owned resources
@@ -427,7 +425,7 @@ published package or every combination of features.
 | HTTP dispatch and shutdown | [Serve contract](../../api-docs/http-server.md), [source](../../runtime/System.Web/src/System.Web/System/Web/Http/HttpServer.rvn) | Compose lifecycle and buffered responses in library code; completion-owned scopes for streaming need a further contract. |
 | Route matching | [Route parser and executable evidence](../route-parsing.md) | Registry, precedence, ambiguity, 405 and binding plans are new library work. |
 | DI scopes and runtime-type resolution | [DI contract](../../api-docs/dependency-injection.md) | Compose per-request lifetime. Native constructor retention remains required; generic implementation activation has limitations. Factories are an existing fallback. |
-| Configuration and logging | [Configuration](../configuration.md), [logging](../../api-docs/logging.md) | Builder integration, options precedence and request diagnostics are new. Automatic host providers and ambient logging flow are absent. |
+| Configuration and logging | [Configuration](../configuration.md), [logging](../../api-docs/logging.md) | Builder integration, options precedence and request diagnostics are new. Base/environment JSON and environment providers are present; ambient logging flow is absent. |
 | Structural F constraints and retention | [Function-kind qualification](../validation/function-kind-constraint/README.md) | Generic method/class constraints exist; qualify actual Neo.Web lambda inference, separate-provider imports and callback lifetime. No nominal Delegate requirement. |
 | Signature and target reflection | [Function reference](../../api-docs/functions.md) | Types/modes and bound Function metadata exist. Qualify parameter names/defaults/attributes and metadata roots; explicit binding avoids source-name dependency. |
 | Checked boxed invocation | [Dynamic invocation evidence](../validation/dynamic-function-invocation/README.md) | Existing scalar/reference profile has interpreter/JIT/AOT evidence. The assembled HTTP adapter and retained return shapes still require qualification. No arbitrary aggregate marshalling. |
@@ -827,3 +825,27 @@ and adaptations to neoCLR's architecture. A proposed difference should identify
 its benefit, costs and validation; incomplete parity remains a gap rather than an
 improvement by definition. This extends the boundary-review direction and is
 consistent with the platform's existing research-backed design convention.
+
+## Default application settings (development, 2026-11-13)
+
+`WebApplication.CreateBuilder(environmentName: string? = null)` and
+`WebApplicationBuilder(environmentName: string? = null)` expose the selected
+`EnvironmentName: string`. An explicit argument wins; otherwise
+DOTNET_ENVIRONMENT precedes ASPNETCORE_ENVIRONMENT, with Production as the
+fallback (also for an empty selected name). Names containing a slash, backslash
+or NUL fault. The default provider order is optional `appsettings.json`, optional
+`appsettings.{ENVIRONMENT}.json`, then unprefixed environment variables. Later
+sources override earlier keys; caller-added sources follow these defaults.
+Files are relative to the working directory and are not watched implicitly.
+Malformed existing JSON still faults. `Logging__File__Path` addresses
+`Logging:File:Path`; dots in category names remain literal.
+
+Build applies the root's Logging section to its owned default logging factory.
+Providers remain explicit (AddConsole/AddFile); caller-supplied factory overrides
+keep their own configuration policy. This changes the previous empty-source
+builder default. Command-line configuration, user secrets, content-root resolution,
+options binding and automatic logging reload are outside this foundation.
+The [reference sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web)
+loads both JSON layers, logs to console and file, and reads its Greeting through
+injected configuration. Environment selection follows the WebApplication ordering
+in the [.NET hosting guide](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/environments?view=aspnetcore-10.0).
