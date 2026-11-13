@@ -11,6 +11,8 @@ instances retain no strings or caller-owned arrays.
 | `Guid(bytes: byte[], bigEndian: bool)` | `true` selects RFC network order; otherwise the same contract. |
 | `Empty: Guid` (static) | All-zero identifier. |
 | `NewGuid() -> Guid` (static) | OS-backed random UUIDv4, with RFC version and variant bits. Provider failure is terminal. |
+| `CreateVersion7() -> Guid` (static) | UUIDv7 using the current system-clock instant and OS randomness. |
+| `CreateVersion7(timestamp: Instant) -> Guid` (static) | Explicit absolute time; 48-bit Unix milliseconds plus 74 random bits. Invalid timestamp faults before requesting randomness. |
 | `Parse(text: string) -> Result<Guid, GuidParseError>` (static) | N/D/B/P forms; case-insensitive hex, surrounding Unicode whitespace; malformed input returns `InvalidFormat`. |
 | `ToByteArray() -> byte[]` | Fresh 16-byte array in .NET order. |
 | `ToByteArray(bigEndian: bool) -> byte[]` | Fresh array; `true` selects RFC network order. |
@@ -45,7 +47,7 @@ Invalid constructor arguments, format specifiers and unavailable randomness are
 outside the supported recovery contract and terminate through Panic.
 
 Parsing and formatting are managed library code. NewGuid reuses the existing
-RandomNumberGenerator OS provider, adding no InternalCall, FFI library or compiler
+RandomNumberGenerator OS provider, adding no GUID-specific InternalCall, FFI library or compiler
 bridge encoding. A separate UUID library would add packaging/ABI costs without
 requiring privileged runtime access; a new runtime service would duplicate existing
 randomness support. No native layout or .NET ABI compatibility is claimed. The
@@ -53,8 +55,47 @@ existing crypto provider owns platform availability and random-source failures.
 UUIDv4 provides 122 random bits after fixed bits; it is an identifier, not a secret.
 
 X formatting/parsing, ParseExact, TryParse-style overloads, span destination APIs,
-component constructors and UUIDv7 generation remain API gaps, not new UUID semantics.
-Version-1/3/5/6 generation and monotonic ordering are not provided. Allocation or
+component constructors remain API gaps, not new UUID semantics.
+Version-1/3/5/6 generation and strictly monotonic generation are not provided. Allocation or
 throughput improvements have not been measured. The compiled GuidTests consumer
 covers fixed encodings, malformed input, value contracts and generated bits; see
 [validation](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/guid-20261113/README.md).
+
+## UUIDv7 generation
+
+`CreateVersion7()` samples `SystemClock.Now`; the overload takes `System.Time.Instant`.
+Whole Unix milliseconds occupy the most significant 48 bits, followed by version 7,
+12 random bits, the RFC variant and 62 further random bits. Fractions below one
+millisecond are discarded. Generation reuses NewGuid's OS randomness and preserves
+its variant while replacing its timestamp and version fields. The existing
+SystemClock InternalCall now also has a JIT/AOT host binding; no GUID-specific
+provider or Raven compiler contract is introduced.
+
+The accepted Instant tick interval is 0 through 2,814,749,767,106,559,999 inclusive
+(100-nanosecond ticks since the Unix epoch). This covers the full unsigned 48-bit
+millisecond domain, including fractions in its final millisecond. Negative ticks,
+including one tick before the epoch, and larger instants terminate with Panic before
+randomness is requested. Random-provider failure remains terminal. The overload is
+an argument-validation contract, not a recoverable external-input parser.
+
+[.NET CreateVersion7](https://learn.microsoft.com/dotnet/api/system.guid.createversion7)
+uses DateTimeOffset, current UTC time by default, and random rand_a/rand_b fields.
+neoCLR uses its existing Instant absolute-time contract rather than introducing a
+second date/time hierarchy for this API. This preserves timestamp meaning but
+requires callers porting .NET code to convert to Instant. Instant's wider range
+also requires an explicit 48-bit upper bound, whereas DateTimeOffset's civil range
+already fits. See [RFC 9562 section 5.7](https://www.rfc-editor.org/rfc/rfc9562.html#section-5.7).
+
+Values from different milliseconds sort chronologically with Guid.CompareTo or
+RFC/network byte order. Default mixed-endian byte arrays and database-specific GUID
+comparators need not have that order. Within the same millisecond values use random
+suffixes, not a counter. Clock rollback is neither corrected nor clamped; generation
+is stateless and does not promise strictly increasing values. A supplied timestamp
+is not authenticated, and UUIDv7 exposes approximate generation time. It is not a
+secret, and has fewer random bits than UUIDv4. No generation benchmark or monotonic
+mode is added. See [UUIDv7 qualification](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/guid-v7-20261113/README.md).
+
+Native deployments must pair the updated neoCLR code generator with a host exporting
+`neoclr_clock_unix_ticks_v1`; source builds and JIT bundle preparation include the
+adapter. Existing hosts lack this symbol. The interpreter uses its existing clock
+service. See [native clock binding](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/guid-v7-20261113/README.md#native-clock-binding).

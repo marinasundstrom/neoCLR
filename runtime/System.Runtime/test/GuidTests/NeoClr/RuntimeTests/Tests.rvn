@@ -89,3 +89,70 @@ func `Guid generation sets version and variant and roundtrips`() -> Result<unit,
     }
     return Ok(())
 }
+
+func Version7Milliseconds(value: Guid) -> long {
+    let bytes = value.ToByteArray(true)
+    var milliseconds = 0L
+    for index in 0..6 {
+        milliseconds = milliseconds * 256L + (long)bytes[index]
+    }
+    return milliseconds
+}
+
+[Test]
+func `Guid version 7 encodes the RFC timestamp version and variant`() -> Result<unit, TestFailure> {
+    let timestamp = System.Time.Instant.FromUnixTimeTicks(16455577420000000L)
+    for index in 0..16 {
+        let value = Guid.CreateVersion7(timestamp)
+        let bytes = value.ToByteArray(true)
+        let expected: byte[] = [(byte)1, (byte)127, (byte)34, (byte)226, (byte)121, (byte)176]
+        for position in 0..6 {
+            _ = Assert.Equal((int)expected[position], (int)bytes[position])?
+        }
+        _ = Assert.Equal(7, (int)bytes[6] >> 4)?
+        _ = Assert.Equal(2, (int)bytes[8] >> 6)?
+        _ = Assert.True(value.ToString().StartsWith("017f22e2-79b0-7"), "RFC timestamp prefix")?
+        _ = Assert.True(Guid(value.ToByteArray()) == value, "Version 7 mixed endian roundtrip")?
+        let Ok(parsed) = Guid.Parse(value.ToString()) else {
+            return Failure(TestFailure("Version 7 parse", "success", "failure"))
+        }
+        _ = Assert.True(parsed == value, "Version 7 text roundtrip")?
+    }
+    return Ok(())
+}
+
+[Test]
+func `Guid version 7 truncates fractional milliseconds and accepts timestamp boundaries`() -> Result<unit, TestFailure> {
+    for ticks in [0L, 9999L, 10000L, 2814749767106550000L, 2814749767106559999L] {
+        let value = Guid.CreateVersion7(System.Time.Instant.FromUnixTimeTicks(ticks))
+        _ = Assert.True(Version7Milliseconds(value) == ticks / 10000L, "Timestamp boundary and precision")?
+    }
+    let maximum = Guid.CreateVersion7(System.Time.Instant.FromUnixTimeTicks(2814749767106559999L))
+    _ = Assert.True(maximum.ToString().StartsWith("ffffffff-ffff-7"), "All 48 timestamp bits")?
+    return Ok(())
+}
+
+[Test]
+func `Guid version 7 orders different milliseconds without retaining clock state`() -> Result<unit, TestFailure> {
+    let later = Guid.CreateVersion7(System.Time.Instant.FromUnixTimeTicks(10000L))
+    let earlier = Guid.CreateVersion7(System.Time.Instant.FromUnixTimeTicks(9999L))
+    _ = Assert.Equal(-1, earlier.CompareTo(later))?
+    _ = Assert.Equal(1, later.CompareTo(earlier))?
+    _ = Assert.True(Version7Milliseconds(earlier) == 0L, "Earlier supplied time is not clamped")?
+    let high = Guid.CreateVersion7(System.Time.Instant.FromUnixTimeTicks(1407374883553280000L))
+    let low = Guid.CreateVersion7(System.Time.Instant.FromUnixTimeTicks(1407374883553270000L))
+    return Assert.Equal(-1, low.CompareTo(high))
+}
+
+[Test]
+func `Guid version 7 default generation samples the system clock`() -> Result<unit, TestFailure> {
+    let clock = System.Time.SystemClock()
+    let before = clock.Now.UnixTimeTicks / 10000L
+    let value = Guid.CreateVersion7()
+    let after = clock.Now.UnixTimeTicks / 10000L
+    let encoded = Version7Milliseconds(value)
+    _ = Assert.True(encoded >= before && encoded <= after, "Generated timestamp is within clock samples")?
+    let bytes = value.ToByteArray(true)
+    _ = Assert.Equal(7, (int)bytes[6] >> 4)?
+    return Assert.Equal(2, (int)bytes[8] >> 6)
+}

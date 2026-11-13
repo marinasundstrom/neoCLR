@@ -109,6 +109,7 @@ pub(super) fn native_body(
                 &d.system_culture,
                 &d.environment_platform,
                 &d.time_zone_exists,
+                &d.clock_unix_ticks,
                 &d.time_zone_offset,
                 &d.time_zone_version,
                 &d.string_from_chars,

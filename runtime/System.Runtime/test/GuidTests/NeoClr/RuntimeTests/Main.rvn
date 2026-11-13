@@ -14,6 +14,18 @@ func Main(arguments: string[]) -> int {
         if arguments[1] == "format" {
             _ = Guid.Empty.ToString("X")
         }
+        if arguments[1] == "v7-before-epoch" {
+            _ = Guid.CreateVersion7(System.Time.Instant.FromUnixTimeTicks(-1L))
+        }
+        if arguments[1] == "v7-too-large" {
+            _ = Guid.CreateVersion7(System.Time.Instant.FromUnixTimeTicks(2814749767106560000L))
+        }
+        if arguments[1] == "v7-minimum-instant" {
+            _ = Guid.CreateVersion7(System.Time.Instant.FromUnixTimeTicks(-9223372036854775808L))
+        }
+        if arguments[1] == "v7-maximum-instant" {
+            _ = Guid.CreateVersion7(System.Time.Instant.FromUnixTimeTicks(9223372036854775807L))
+        }
         Console.WriteLine("ERROR guard did not fault")
         return 1
     }

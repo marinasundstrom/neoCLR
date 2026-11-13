@@ -3228,3 +3228,9 @@ matching System.Runtime native assembly and rendered snapshot are authoritative.
 The refresh also repairs the pre-existing stale fingerprint for the private
 HttpMutableHeaderCollection helper changed in `b5225f08a`; its public signatures
 and the legacy reference are unchanged. No HTTP source change is part of this work.
+
+The same-day UUIDv7 follow-up adds both CreateVersion7 overloads to the native
+member reference, with System.Time.Instant parameters and documented precision,
+48-bit limits, randomness failures and non-monotonic behavior. The matching native
+snapshot is refreshed; the existing operator-route workaround is retained. See
+[UUIDv7 qualification](../docs/validation/guid-v7-20261113/README.md).

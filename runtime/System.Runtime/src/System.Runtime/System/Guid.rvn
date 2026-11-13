@@ -44,6 +44,25 @@ public struct Guid : EquatableTo<Guid>, ComparableTo<Guid>, Formattable {
         return Guid(bytes, true)
     }
 
+    /// Creates an RFC 9562 UUIDv7 using the system clock and OS random provider.
+    /// Millisecond timestamps order values; calls within a millisecond or across
+    /// clock rollback are not guaranteed to be monotonic. Provider failure is terminal.
+    static func CreateVersion7() -> Guid => CreateVersion7(Time.SystemClock().Now)
+
+    /// Creates a UUIDv7 with the supplied absolute instant and 74 random bits.
+    /// Sub-millisecond ticks are discarded. The Unix millisecond timestamp must
+    /// fit an unsigned 48-bit field; pre-epoch or oversized instants fault before
+    /// requesting randomness. This identifier reveals time and is not a secret.
+    static func CreateVersion7(timestamp: Time.Instant) -> Guid {
+        let ticks = timestamp.UnixTimeTicks
+        if ticks < 0L || ticks / 10000L > 281474976710655L {
+            Panic("Guid version 7 timestamp is outside the unsigned 48-bit Unix millisecond range")
+        }
+        let milliseconds = (ulong)(ticks / 10000L)
+        let random = NewGuid()
+        return Guid((milliseconds << 16) | (ulong)28672 | (random.high & (ulong)4095), random.low)
+    }
+
     /// Parses N, D, B or P text, accepting hexadecimal case and surrounding whitespace.
     /// Malformed text returns InvalidFormat; X format is not yet supported.
     static func Parse(text: string) -> Result<Guid, GuidParseError> {

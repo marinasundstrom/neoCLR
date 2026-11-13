@@ -1654,6 +1654,11 @@ fn compile_with_driver<M: Module>(
                 vec![types::I64, types::I64],
             ),
             (
+                &d.clock_unix_ticks,
+                "neoclr_clock_unix_ticks_v1",
+                vec![types::I64],
+            ),
+            (
                 &d.time_zone_offset,
                 "neoclr_time_zone_offset_v1",
                 vec![types::I64, types::I64, types::I64],
@@ -4238,6 +4243,8 @@ fn compile_with_driver<M: Module>(
                     {
                         let arena = b.ins().iadd_imm(fault_context.unwrap(), 1048);
                         vec![parameters[0], arena, output]
+                    } else if details.unwrap().clock_unix_ticks.contains(&i) {
+                        vec![output]
                     } else if details.unwrap().time_zone_offset.contains(&i)
                         || details.unwrap().string_compare_canonical.contains(&i)
                         || details.unwrap().string_compare_ignore_case.contains(&i)

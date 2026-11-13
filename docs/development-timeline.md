@@ -14,6 +14,16 @@
   [contract](../api-docs/guid.md) and [validation](validation/guid-20261113/README.md)
   for recorded outcomes.
 
+- **Author follow-up:** “Add UUIDv7 support and commit when done.”
+- **Assistant follow-up:** Added CreateVersion7 with system-clock and Instant
+  overloads, RFC timestamp bounds and randomized suffixes. Native validation exposed
+  missing SystemClock lowering; completed its exact native clock binding and host
+  adapter so default generation can run in all modes. Preserve the earlier
+  gap statement as the initial scope; UUIDv7 is now implemented. Same-millisecond
+  monotonicity remains outside this API. Nine tests and seven terminal guards pass
+  per execution mode on macOS ARM64; native clock and API snapshot checks pass.
+  See [qualification](validation/guid-v7-20261113/README.md).
+
 ## 2026-11-01 — Start the deferred behavior-fixture migration
 
 - **Author direction:** Continue after release publication; the earlier instruction

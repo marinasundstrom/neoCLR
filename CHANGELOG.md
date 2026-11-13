@@ -13,11 +13,20 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   equality/hashing and unsigned ordering. Byte construction/conversion defaults
   to .NET mixed-endian order and explicitly supports RFC network order. Invalid
   constructor lengths, format specifiers and random-provider failures are terminal.
-  X format, UUIDv7 and span APIs remain gaps. Include discovered contract tests
-  and the on-site type/member reference; no compiler/runtime bridge change.
-  Five cases and three terminal guards pass in interpreter, JIT and AOT. Document
-  the existing RavenDoc equality-operator route collision with an explicit manual
-  operator reference; snapshot and source-fingerprint checks pass.
+  Add CreateVersion7 with system-clock and explicit Instant overloads: RFC 48-bit
+  Unix milliseconds and 74 random bits, rejecting pre-epoch/oversized instants
+  before randomness. Sub-millisecond ticks are discarded; generation is not
+  guaranteed monotonic within a millisecond or across clock rollback. X format
+  and span APIs remain gaps. Include discovered contract tests and the on-site type/member reference. Complete the
+  existing SystemClock UnixTimeTicks JIT/AOT binding exposed by UUIDv7: the temporal
+  binding group selects a checked status/out wall-clock adapter, included in source
+  native builds and JIT helpers. Updated codegen and helper binaries must be paired;
+  Raven compiler contracts and CLI metadata are unchanged.
+  Nine cases and seven terminal guards pass in each of interpreter, JIT and AOT,
+  covering timestamp encoding, boundaries, ordering and system-clock sampling.
+  Exact binding checks and plain/UBSan native clock conversion probes pass.
+  Document the existing RavenDoc equality-operator route collision with an explicit
+  manual operator reference; snapshot and source-fingerprint checks pass.
 
 ### 2026-11-01
 

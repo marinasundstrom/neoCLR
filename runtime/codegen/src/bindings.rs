@@ -743,6 +743,14 @@ pub fn time_zone_rules(input: &mut neoclr::Module, selection: &Value) -> Result<
     {
         let (name, parameters, returns, symbol, implementation, placeholder) =
             match row["name"].as_str() {
+                Some("neoCLR.Runtime.UnixTimeTicks") => (
+                    "neoCLR.Runtime.UnixTimeTicks",
+                    vec![],
+                    Type::Int64,
+                    "neoclr_clock_unix_ticks_v1",
+                    "clock-unix-ticks-v1",
+                    Op::Int64(0),
+                ),
                 Some("neoCLR.Runtime.TimeZoneExists") => (
                     "neoCLR.Runtime.TimeZoneExists",
                     vec![Type::String],
@@ -796,7 +804,7 @@ pub fn time_zone_rules(input: &mut neoclr::Module, selection: &Value) -> Result<
             || !f.out_when_true.is_empty()
             || !f.readonly_parameters.is_empty()
         {
-            return Err("native time-zone binding requires exact TimeZoneExists/TimeZoneOffset/TimeZoneDatabaseVersion InternalCall contracts".into());
+            return Err("native time-zone binding requires exact UnixTimeTicks/TimeZoneExists/TimeZoneOffset/TimeZoneDatabaseVersion InternalCall contracts".into());
         }
         f.impl_flags = 0;
         f.body = vec![placeholder, Op::Return];
@@ -2553,6 +2561,7 @@ mod type_identity_tests {
     #[test]
     fn time_zone_rules_require_exact_internal_call_contracts() {
         for (name, signature, result, symbol) in [
+            ("UnixTimeTicks", "", "Int64", "neoclr_clock_unix_ticks_v1"),
             (
                 "TimeZoneExists",
                 "String id",

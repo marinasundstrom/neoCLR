@@ -1,0 +1,39 @@
+{
+  "rendererRevision": "binary-sha256:8816a2e1c918145cc0be1fea4ce3941f2f7c42ef2bf5e5691bedb69f383d3b8a",
+  "checks": [
+    {
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts",
+        "-p",
+        "test_native_api_snapshot.py"
+      ],
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": "....\n----------------------------------------------------------------------\nRan 4 tests in 0.059s\n\nOK\n"
+    },
+    {
+      "command": [
+        "python3",
+        "scripts/build-api-docs.py",
+        "--check"
+      ],
+      "exitCode": 0,
+      "stdout": "Checked RavenDoc reference assembly and source fingerprints\n",
+      "stderr": ""
+    }
+  ],
+  "signatures": [
+    "static func CreateVersion7() -> Guid",
+    "static func CreateVersion7(timestamp: Instant) -> Guid"
+  ],
+  "removedPages": [],
+  "addedPages": [
+    "site/docs/api/System/Guid/method_CreateVersion7.html"
+  ],
+  "nativeSnapshotSha256": "d4682f79e5f1d356b5594d62e5b5e07d87f985d6af4cfb1c3af9653418f29f08"
+}

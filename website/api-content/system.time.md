@@ -70,3 +70,11 @@ the parsed instant. `OffsetMismatch` rejects skipped local times and incorrect o
 matching offsets select either overlap candidate. UTC and local years must be
 1900–2099. No inline zone identifier or host-zone inference is performed.
 [ZonedDateTime.Parse reference](/docs/api/System/Time/ZonedDateTime/method_Parse.html).
+
+## Native system clock (development 2026-11-13)
+
+SystemClock.Now now has the existing signed Unix-tick contract in JIT/AOT as well
+as the interpreter. Native builds require the updated codegen and matching helper's
+wall-clock adapter. Fractional nanoseconds floor to 100-nanosecond ticks; provider
+or representation failures are terminal. System time may move backward. See
+[UUIDv7 and clock qualification](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/guid-v7-20261113/README.md).

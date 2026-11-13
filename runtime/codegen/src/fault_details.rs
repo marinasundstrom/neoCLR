@@ -111,6 +111,7 @@ pub struct Options {
     pub system_culture: Vec<usize>,
     pub environment_platform: Vec<usize>,
     pub time_zone_exists: Vec<usize>,
+    pub clock_unix_ticks: Vec<usize>,
     pub time_zone_offset: Vec<usize>,
     pub time_zone_version: Vec<usize>,
     pub string_from_chars: Vec<usize>,
@@ -1236,6 +1237,13 @@ impl Options {
                 .into_iter()
                 .flatten()
                 .filter(|r| r["implementation"] == "time-zone-exists-v1")
+                .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
+                .collect(),
+            clock_unix_ticks: report
+                .and_then(|r| r["nativeBindings"].as_array())
+                .into_iter()
+                .flatten()
+                .filter(|r| r["implementation"] == "clock-unix-ticks-v1")
                 .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
                 .collect(),
             time_zone_offset: report

@@ -1,0 +1,24 @@
+{
+  "checks": [
+    {
+      "binary": "clock-test-plain",
+      "sha256": "7f33b906f6a694460b7ed726aafb5ac2ac18562497a6f026740eda84553ac49d",
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "binary": "clock-test-ubsan",
+      "sha256": "e5b6076753156478921ca9bc86622b503055460d8fb305b53223691f410c94af",
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "sources": {
+    "runtime/native/time/clock-test.c": "1a28feb7b6e5ab6f5e10f457899444c7aeb31dc0d5ed670952699f3ebe4c225c",
+    "runtime/native/time/clock.c": "7a8d43dfc4015a0d299a04707019bcf424c07eb031467f87a89f49cb40cfb50c"
+  },
+  "sdk": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk",
+  "asan": "Stopped during sanitizer initialization before main; not a passing test"
+}

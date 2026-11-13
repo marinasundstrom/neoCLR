@@ -16472,3 +16472,16 @@ copying; it returns 42 on the existing local neoCLR interpreter. Native JIT/AOT
 and a self-hosted Raven compiler are not claimed. Raven integration changes live
 on `codex/raven-compiler-port`; this metadata correction is isolated on
 `codex/raven-constructor-delegation` pending integration.
+
+## UUIDv7 and existing SystemClock native coverage — 2026-11-13
+
+System.Guid.CreateVersion7 consumes the existing Instant/SystemClock contracts.
+Raven source/native metadata emission and Runtime Contract configuration are
+unchanged: UnixTimeTicks remains the same free InternalCall returning Int64.
+neoCLR's native backend now recognizes that exact declaration under the temporal
+binding group and lowers it to a private status/out wall-clock adapter. This closes
+a JIT/AOT capability gap; it adds no CLI representation or lost type information.
+The interpreter's signed Unix tick semantics remain the baseline. The runtime owns
+the adapter and its checked ABI; future backend work must retain those semantics.
+Matching codegen and JIT helper binaries are required. See [implementation,
+validation and limits](validation/guid-v7-20261113/README.md#native-clock-binding).

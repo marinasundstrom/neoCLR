@@ -164,6 +164,7 @@ def support_files():
             ROOT / 'benchmarks/native-web/http-host.c', ROOT / 'benchmarks/native-web/http-session-host.c',
             base / 'aot-console/native-session.c',
             *native_host_sources(),
+            ROOT / 'runtime/native/time/clock.c',
             *sorted((ROOT / 'tools/native').glob('windows-*.h')),
             *[ROOT / 'tools/native' / name for name in
               ('windows-console-host.c', 'windows-gc-host.c', 'windows-host-memory.c', 'windows-native-stack.c')],
@@ -554,6 +555,9 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         if any(binding.get('implementation') == 'environment-platform-v1'
                for binding in selection.get('nativeBindings', [])):
             adapters += [base / 'environment-platform.c', ROOT / 'runtime/native/environment/platform.c']
+        if any(binding.get('implementation') == 'clock-unix-ticks-v1'
+               for binding in selection.get('nativeBindings', [])):
+            adapters.append(ROOT / 'runtime/native/time/clock.c')
         time_zone_rules = any(binding.get('implementation', '').startswith('time-zone-')
                               for binding in selection.get('nativeBindings', []))
         if time_zone_rules:

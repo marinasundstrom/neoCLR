@@ -3,11 +3,16 @@ uid: T:System.Guid
 ---
 ## Development GUID/UUID contract
 
-An immutable 128-bit identifier with OS-backed UUIDv4 generation, N/D/B/P parsing
+An immutable 128-bit identifier with OS-backed UUIDv4 and timestamp-based UUIDv7 generation, N/D/B/P parsing
 and formatting, value equality and unsigned ordering. Byte arrays default to .NET
 Guid order; select `bigEndian: true` for RFC network order. Parsing returns a typed
 Result; invalid constructor lengths, unsupported formats and random-provider
-failure are terminal. X format and UUIDv7 remain unimplemented.
+failure are terminal. X format remains unimplemented.
+
+`CreateVersion7()` uses the system clock; `CreateVersion7(timestamp: Instant)`
+uses explicit absolute time. UUIDv7 stores unsigned 48-bit Unix milliseconds with
+74 random bits. Negative or oversized instants fault; sub-millisecond ticks are
+discarded. Same-millisecond calls and clock rollback have no monotonic guarantee.
 
 See the [complete member and encoding contract](/docs/guid.html).
 
