@@ -144,6 +144,7 @@ pub(crate) fn uses(module: &crate::Module, function: &Function) -> Result<Vec<Se
             crate::native::Binding::EnvironmentPlatformInfo
             | crate::native::Binding::EnvironmentArguments
             | crate::native::Binding::EnvironmentCurrentDirectory
+            | crate::native::Binding::EnvironmentSnapshot
             | crate::native::Binding::EnvironmentVariable
             | crate::native::Binding::SystemTimeZoneName
             | crate::native::Binding::SystemCultureName => RuntimeService::ProcessEnvironment,

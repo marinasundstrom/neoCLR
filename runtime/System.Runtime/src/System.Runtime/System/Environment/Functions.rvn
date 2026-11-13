@@ -98,4 +98,38 @@ public static class Environment {
         let present: System.Optional<string> = Some(neoCLR.Runtime.UnpackValue<string>(payload))
         return Ok(present)
     }
+
+    /// <summary>Returns an independent snapshot of the process environment.</summary>
+    /// <returns>A mutable map with ordinal keys on Unix and ordinal-ignore-case keys on Windows.</returns>
+    /// <remarks>Changing the map does not change the process. Invalid host text or snapshot failure is terminal. Concurrent external mutation is unsupported.</remarks>
+    static func GetEnvironmentVariables() -> System.Collections.HashMap<string, string> {
+        let comparer = if neoCLR.Runtime.EnvironmentPlatformInfo(0) == "windows" {
+            StringComparer.OrdinalIgnoreCase
+        } else {
+            StringComparer.Ordinal
+        }
+        let values = System.Collections.HashMap<string, string>(comparer)
+        let snapshot = neoCLR.Runtime.EnvironmentSnapshot()
+        let bytes = snapshot.Utf8Bytes
+        var start = 0
+        var separator = -1
+        var index = 0
+        while index < bytes.Length {
+            if bytes[index] == 61 && separator < 0 {
+                separator = index
+            }
+            if bytes[index] == 0 {
+                if separator > start {
+                    let key = snapshot.SliceUtf8(start, separator - start)!
+                    let value = snapshot.SliceUtf8(separator + 1, index - separator - 1)!
+                    values.Set(key, value)
+                }
+                start = index + 1
+                separator = -1
+            }
+            index += 1
+        }
+        return values
+    }
+
 }

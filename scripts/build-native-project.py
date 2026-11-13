@@ -381,7 +381,9 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
                 core_assemblies + ['Neo.DependencyInjection.Abstractions', 'Neo.DependencyInjection', 'Neo.Localization.Abstractions', 'Neo.Localization', 'Neo.Logging.Abstractions', 'Neo.Logging'],
                 core_assemblies + ['Neo.DependencyInjection.Abstractions', 'Neo.DependencyInjection', 'Neo.Localization.Abstractions', 'Neo.Localization', 'Neo.Logging.Abstractions', 'Neo.Logging', 'System.Data.PostgreSql'],
                 core_assemblies + ['Neo.DependencyInjection.Abstractions', 'Neo.DependencyInjection', 'Neo.Localization.Abstractions', 'Neo.Localization', 'Neo.Logging.Abstractions', 'Neo.Logging', 'Neo.Configuration.Abstractions', 'Neo.Configuration', 'Neo.Configuration.Json'],
-                core_assemblies + ['Neo.DependencyInjection.Abstractions', 'Neo.DependencyInjection', 'Neo.Localization.Abstractions', 'Neo.Localization', 'Neo.Logging.Abstractions', 'Neo.Logging', 'Neo.Configuration.Abstractions', 'Neo.Configuration', 'Neo.Configuration.Json', 'System.Data.PostgreSql']):
+                core_assemblies + ['Neo.DependencyInjection.Abstractions', 'Neo.DependencyInjection', 'Neo.Localization.Abstractions', 'Neo.Localization', 'Neo.Logging.Abstractions', 'Neo.Logging', 'Neo.Configuration.Abstractions', 'Neo.Configuration', 'Neo.Configuration.Json', 'System.Data.PostgreSql'],
+                core_assemblies + ['Neo.DependencyInjection.Abstractions', 'Neo.DependencyInjection', 'Neo.Localization.Abstractions', 'Neo.Localization', 'Neo.Logging.Abstractions', 'Neo.Logging', 'Neo.Configuration.Abstractions', 'Neo.Configuration', 'Neo.Configuration.Json', 'Neo.Configuration.EnvironmentVariables'],
+                core_assemblies + ['Neo.DependencyInjection.Abstractions', 'Neo.DependencyInjection', 'Neo.Localization.Abstractions', 'Neo.Localization', 'Neo.Logging.Abstractions', 'Neo.Logging', 'Neo.Configuration.Abstractions', 'Neo.Configuration', 'Neo.Configuration.Json', 'Neo.Configuration.EnvironmentVariables', 'System.Data.PostgreSql']):
             raise ValueError('This profile requires the split native class-library bundle v1 (optionally with PostgreSql)')
         if catalog.get('objectAssembly') != 'System.Runtime':
             raise ValueError('Unsupported bundle Object owner')
@@ -552,7 +554,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
                              for binding in selection.get('nativeBindings', []))
         if system_culture:
             adapters.append(base / 'system-culture.c')
-        if any(binding.get('implementation') == 'environment-platform-v1'
+        if any(binding.get('implementation') in ('environment-platform-v1', 'environment-snapshot-v1')
                for binding in selection.get('nativeBindings', [])):
             adapters += [base / 'environment-platform.c', ROOT / 'runtime/native/environment/platform.c']
         if any(binding.get('implementation') == 'clock-unix-ticks-v1'

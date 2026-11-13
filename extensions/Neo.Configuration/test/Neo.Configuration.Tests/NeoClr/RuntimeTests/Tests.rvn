@@ -6,6 +6,7 @@ import System.Optional.*
 import System.Result.*
 import Neo.Configuration.*
 import Neo.Configuration.Json.*
+import Neo.Configuration.EnvironmentVariables.*
 import System.Storage.*
 import System.Data.Json.*
 import Neo.DependencyInjection.*
@@ -123,16 +124,13 @@ func `JSON configuration flattens objects arrays and scalar values`() -> Result<
 }
 
 [Test]
-func `JSON configuration rejects ambiguous malformed and oversized input atomically`() -> Result<unit, TestFailure> {
+func `JSON configuration rejects ambiguous malformed and deeply nested input atomically`() -> Result<unit, TestFailure> {
     let provider = JsonConfigurationProvider("unused.json")
     let Ok(_) = provider.LoadText("{\"Name\":\"retained\"}") else { return Assert.True(false, "Initial JSON") }
     _ = Assert.True(provider.LoadText("[]") is Failure(JsonConfigurationError.InvalidRoot), "Root must be an object")?
     _ = Assert.True(provider.LoadText("{\"A\":{\"B\":1},\"a:b\":2}") is Failure(JsonConfigurationError.DuplicateKey(_)), "Flattened collision")?
     _ = Assert.True(provider.LoadText("{\"Name\":1,,}") is Failure(_), "Double comma rejected")?
     _ = Assert.True(provider.LoadText("{/* comment }") is Failure(_), "Unterminated comment")?
-    var large = " "
-    for index in 0..20 { large += large }
-    _ = Assert.True(provider.LoadText(large + " ") is Failure(JsonConfigurationError.Json(JsonError.LimitExceeded(_))), "One MiB byte quota")?
     var deep = "{}"
     for index in 0..64 { deep = "{\"a\":" + deep + "}" }
     _ = Assert.True(provider.LoadText(deep) is Failure(JsonConfigurationError.Json(JsonError.LimitExceeded(_))), "Default container depth quota")?
@@ -181,7 +179,7 @@ func `JSON configuration accepts realistic commented settings and preserves scal
 
 
 [Test]
-func `JSON configuration loads large files and preserves data on file size failure`() -> Result<unit, TestFailure> {
+func `JSON configuration loads files beyond one MiB without a provider size cap`() -> Result<unit, TestFailure> {
     var content = "é雪😀"
     for index in 0..13 { content += content }
     let provider = JsonConfigurationProvider("large-appsettings.json")
@@ -189,6 +187,78 @@ func `JSON configuration loads large files and preserves data on file size failu
     _ = Assert.True(provider.Find("Long") is Some(let value) && value == content, "Long Unicode file value")?
     let oversized = JsonConfigurationProvider("oversized-appsettings.json")
     _ = Assert.True(oversized.LoadText("{\"Long\":\"retained\"}") is Ok(_), "Seed prior data")?
-    _ = Assert.True(oversized.TryLoad() is Failure(JsonConfigurationError.File(FileReadError.TooLarge)), "File size error")?
-    return Assert.True(oversized.Find("Long") is Some(let retained) && retained == "retained", "Failed file load retains prior data")
+    _ = Assert.True(oversized.TryLoad() is Ok(_), "No configuration-specific one MiB limit")?
+    return Assert.True(oversized.Find("Value") is Some(let value) && value == "large", "Large document loaded")
+}
+
+
+[Test]
+func `Environment configuration normalizes prefixes overrides JSON and reloads snapshots`() -> Result<unit, TestFailure> {
+    let builder: ConfigurationBuilder = DefaultConfigurationBuilder()
+    _ = builder.AddJsonFile("appsettings.json")
+    _ = builder.AddEnvironmentVariables("neoclr_test__")
+    use root = builder.Build()
+    _ = Assert.Equal("environment", root["app:name"] ?? "missing")?
+    _ = Assert.Equal("3", root["App:Count"] ?? "missing")?
+    _ = Assert.Equal("", root["Empty"] ?? "missing")?
+    _ = Assert.Equal("Warning", root["Logging:LogLevel:Microsoft.Hosting.Lifetime"] ?? "missing")?
+    _ = Assert.Equal("literal", root["Single_Underscore-Hyphen"] ?? "missing")?
+    _ = Assert.True(root["Single:Underscore-Hyphen"] == null, "Single underscore stays literal")?
+    _ = Assert.Equal("a=b\n雪", root["Value"] ?? "missing")?
+    _ = Assert.True(root["Outside"] == null, "Prefix excludes other variables")?
+    let children = root.GetSection("List").GetChildren()
+    _ = Assert.Equal(2, children.Count)?
+    _ = Assert.Equal("2", children[0].Key)?
+    _ = Assert.Equal("10", children[1].Key)?
+    let section = root.GetSection("App:Name")
+    root["App:Name"] = "local"
+    root["Transient"] = "local"
+    _ = Assert.Equal("local", section.Value ?? "missing")?
+    root.Reload()
+    _ = Assert.Equal("environment", section.Value ?? "missing")?
+    _ = Assert.True(root["Transient"] == null, "Reload removes local-only writes")?
+    use independent = builder.Build()
+    independent["App:Name"] = "other"
+    _ = Assert.Equal("environment", root["App:Name"] ?? "missing")?
+    let combining = EnvironmentVariablesConfigurationProvider("NEOCLR_COMBINING_e")
+    combining.Load()
+    _ = Assert.True(combining.Find("́:Value") is Some(let text) && text == "suffix", "Prefix removal preserves combining suffix")?
+    let colon = EnvironmentVariablesConfigurationProvider("NEOCLR_TEST:")
+    colon.Load()
+    return Assert.True(colon.Find("App:Name") is Some(let value) && value == "environment", "Colon prefix matches double underscores")
+}
+
+[Test]
+func `Environment configuration maps connection strings before filtering and preserves source values`() -> Result<unit, TestFailure> {
+    let all: ConfigurationBuilder = DefaultConfigurationBuilder()
+    _ = all.AddEnvironmentVariables()
+    use root = all.Build()
+    _ = Assert.Equal("mysql", root.GetConnectionString("NeoTestMysql") ?? "missing")?
+    _ = Assert.Equal("MySql.Data.MySqlClient", root["ConnectionStrings:NeoTestMysql_ProviderName"] ?? "missing")?
+    _ = Assert.Equal("System.Data.SqlClient", root["ConnectionStrings:NeoTestSql_ProviderName"] ?? "missing")?
+    _ = Assert.Equal("System.Data.SqlClient", root["ConnectionStrings:NeoTestAzure_ProviderName"] ?? "missing")?
+    _ = Assert.Equal("Npgsql", root["ConnectionStrings:NeoTestPg_ProviderName"] ?? "missing")?
+    _ = Assert.Equal("custom", root.GetConnectionString("NeoTestCustom") ?? "missing")?
+    _ = Assert.True(root["ConnectionStrings:NeoTestCustom_ProviderName"] == null, "Custom has no provider metadata")?
+    _ = Assert.True(root["MYSQLCONNSTR_NeoTestMysql"] == null, "Alias key is replaced")?
+    for name in ["Api", "Doc", "Event", "Notification", "Redis", "Service"] {
+        _ = Assert.Equal("alias", root.GetConnectionString("NeoTest" + name) ?? "missing")?
+        _ = Assert.True(root["ConnectionStrings:NeoTest" + name + "_ProviderName"] == null, "Alias without provider metadata")?
+    }
+    let filtered = EnvironmentVariablesConfigurationProvider("ConnectionStrings__")
+    filtered.Load()
+    _ = Assert.True(filtered.Find("NeoTestMysql") is Some(let value) && value == "mysql", "Filter applies after connection-string mapping")?
+    let snapshot = Environment.GetEnvironmentVariables()
+    snapshot.Set("NEOCLR_TEST__App__Name", "local")
+    return Assert.Equal("environment", Environment.GetEnvironmentVariables()["NEOCLR_TEST__App__Name"])
+}
+
+[Test]
+func `JSON configuration empty containers follow Microsoft overwrite ordering`() -> Result<unit, TestFailure> {
+    let provider = JsonConfigurationProvider("unused.json")
+    _ = Assert.True(provider.LoadText("{\"A\":1,\"a\":{}}") is Ok(_), "An empty object overwrites a previous scalar")?
+    _ = Assert.True(provider.Find("A") is Some(let value) && value == null, "Empty object stores null")?
+    _ = Assert.True(provider.LoadText("{\"A\":1,\"a\":[]}") is Ok(_), "An empty array overwrites a previous scalar")?
+    _ = Assert.True(provider.Find("A") is Some(let value) && value == "", "Empty array stores empty string")?
+    return Assert.True(provider.LoadText("{\"A\":{},\"a\":1}") is Failure(JsonConfigurationError.DuplicateKey(_)), "A subsequent scalar remains a duplicate")
 }

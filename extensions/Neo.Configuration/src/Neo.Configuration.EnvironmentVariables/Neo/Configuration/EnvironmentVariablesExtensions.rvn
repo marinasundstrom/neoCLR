@@ -1,0 +1,9 @@
+module Neo.Configuration
+
+import Neo.Configuration.EnvironmentVariables.*
+
+/// Registers process-environment sources in provider precedence order.
+public extension EnvironmentVariablesExtensions for ConfigurationBuilder {
+    /// Adds a source; null or empty prefix includes all variables. Build and Reload read the process environment.
+    func AddEnvironmentVariables(prefix: string? = null) -> ConfigurationBuilder => self.Add(EnvironmentVariablesConfigurationSource(prefix))
+}

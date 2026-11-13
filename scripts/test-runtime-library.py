@@ -369,16 +369,19 @@ DEPENDENCY_INJECTION_NAMES = [
 ]
 
 CONFIGURATION_NAMES = [
+    'NeoClr.RuntimeTests.Environment configuration normalizes prefixes overrides JSON and reloads snapshots',
+    'NeoClr.RuntimeTests.Environment configuration maps connection strings before filtering and preserves source values',
+    'NeoClr.RuntimeTests.JSON configuration empty containers follow Microsoft overwrite ordering',
     'NeoClr.RuntimeTests.Configuration precedence distinguishes absent null and empty values',
     'NeoClr.RuntimeTests.Configuration sections merge numeric children and preserve Unicode paths',
     'NeoClr.RuntimeTests.Configuration builds snapshot inputs and retain live sections',
     'NeoClr.RuntimeTests.Configuration loads reloads and disposes provider registrations',
     'NeoClr.RuntimeTests.Configuration DI preserves overrides and caller ownership',
     'NeoClr.RuntimeTests.JSON configuration flattens objects arrays and scalar values',
-    'NeoClr.RuntimeTests.JSON configuration rejects ambiguous malformed and oversized input atomically',
+    'NeoClr.RuntimeTests.JSON configuration rejects ambiguous malformed and deeply nested input atomically',
     'NeoClr.RuntimeTests.JSON configuration reads required optional files and reloads through the root',
     'NeoClr.RuntimeTests.JSON configuration accepts realistic commented settings and preserves scalar text',
-    'NeoClr.RuntimeTests.JSON configuration loads large files and preserves data on file size failure',
+    'NeoClr.RuntimeTests.JSON configuration loads files beyond one MiB without a provider size cap',
 ]
 
 LOGGING_NAMES = [
@@ -841,7 +844,7 @@ def main():
                 # Exercise file reading independently of guest file-write support.
                 (isolated / 'large-appsettings.json').write_text(
                     '{/* file */"Long":"' + 'é雪😀' * 8192 + '",}', encoding='utf-8')
-                (isolated / 'oversized-appsettings.json').write_bytes(b' ' * (1048576 + 1))
+                (isolated / 'oversized-appsettings.json').write_bytes(b' ' * (1048576 + 1) + b'{"Value":"large"}')
             exe = isolated / ('app.exe' if os.name == 'nt' else 'app')
             if 'native' in modes:
                 shutil.copy2(build / exe.name, exe)
@@ -873,12 +876,29 @@ def main():
                     if name in ("localization", "logging"):
                         jit += ["--reflection-roots", service_adapter_roots]
                     executions.append((mode, jit, isolated if name in ('localization', 'configuration') else ROOT, None))
+            if name == 'configuration':
+                fixture = {
+                    'NEOCLR_COMBINING_é__Value': 'suffix',
+                    'NEOCLR_TEST__App__Name': 'environment', 'NEOCLR_TEST__Empty': '',
+                    'NEOCLR_TEST__Logging__LogLevel__Microsoft.Hosting.Lifetime': 'Warning',
+                    'NEOCLR_TEST__Single_Underscore-Hyphen': 'literal',
+                    'NEOCLR_TEST__Value': 'a=b\n雪', 'NEOCLR_TEST__List__10': 'ten',
+                    'NEOCLR_TEST__List__2': 'two', 'NEOCLR_OTHER__Outside': 'excluded',
+                    'MYSQLCONNSTR_NeoTestMysql': 'mysql', 'SQLCONNSTR_NeoTestSql': 'sql',
+                    'SQLAZURECONNSTR_NeoTestAzure': 'azure', 'POSTGRESQLCONNSTR_NeoTestPg': 'pg',
+                    'CUSTOMCONNSTR_NeoTestCustom': 'custom',
+                    'APIHUBCONNSTR_NeoTestApi': 'alias', 'DOCDBCONNSTR_NeoTestDoc': 'alias',
+                    'EVENTHUBCONNSTR_NeoTestEvent': 'alias', 'NOTIFICATIONHUBCONNSTR_NeoTestNotification': 'alias',
+                    'REDISCACHECONNSTR_NeoTestRedis': 'alias', 'SERVICEBUSCONNSTR_NeoTestService': 'alias',
+                }
+                executions = [(mode, command, cwd, {**(environment or os.environ), **fixture})
+                              for mode, command, cwd, environment in executions]
             repeated_executions = [(repetition, *execution) for repetition in range(1, args.execution_repetitions + 1) for execution in executions]
             for repetition, mode, command, cwd, environment in repeated_executions:
                 started = time.perf_counter()
                 # Content-copy includes the same 65,537-byte text-quota boundary
                 # as the large text suite; interpreter byte loops need its budget.
-                timeout = 600 if (name in ("http-text", "gzip")
+                timeout = 600 if (name in ("http-text", "gzip", "configuration")
                                   or (name == "http-content-copy" and mode == "interpreter")) else 180
                 result = subprocess.run(list(map(str, command)), cwd=cwd, env=environment, capture_output=True, timeout=timeout)
                 record = dict(suite=name, mode=mode, repetition=repetition, exitCode=result.returncode,

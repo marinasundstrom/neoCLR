@@ -54,7 +54,7 @@ Set failures propagate using the runtime's terminal fault behavior; transactiona
 reload, rollback and recoverable provider-load errors are not implemented. Writes
 with no providers and reads/writes/reloads through a disposed default root fault.
 No IChangeToken equivalent or GetReloadToken is supplied yet.
-Environment/command-line providers, binder, options, mutable configuration
+Command-line providers, binder, options, mutable configuration
 manager, debug views and builder Properties are gaps, not claimed replacements.
 The sample reads configuration from appsettings.json and uses JSON localization
 resources. No artifact-folder change or automatic logging configuration
@@ -76,8 +76,8 @@ Objects flatten through colon paths and arrays through zero-based numeric segmen
 The root must be an object. Scalars become strings; number spelling is retained,
 booleans use True/False, null stays null, empty objects become null and empty arrays
 become empty strings, following the [.NET 10 JSON configuration parser](https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/Microsoft.Extensions.Configuration.Json/src/JsonConfigurationFileParser.cs).
-Case-insensitive flattened collisions are rejected. This also rejects colliding empty
-containers rather than silently overwriting them. JsonConfigurationError preserves
+Scalar flattened collisions are rejected. Empty containers overwrite prior values,
+matching Microsoft.Extensions.Configuration.Json ordering. JsonConfigurationError preserves
 file and JSON errors and distinguishes InvalidRoot and DuplicateKey. TryLoad and
 LoadText return Results and replace data only on success; Load faults on failure.
 An optional missing-file reload clears prior data. Root reload is not transactional
@@ -91,11 +91,8 @@ Line and block comments and single trailing commas in objects/arrays are accepte
 quoted comment markers remain text. An initial UTF-8 BOM is stripped. The default
 maximum container depth is 64. There is no 32-value or 31-entry restriction.
 
-Configuration reads are bounded to **1 MiB of UTF-8**, including a BOM. This is an
-explicit development file-input budget, not a System.Text.Json compatibility claim;
-.NET does not impose this file-size cap. File reads return File(TooLarge) and
-LoadText returns Json(LimitExceeded) when exceeded; neither truncates or replaces
-previous data. The parser itself no longer has a fixed byte or node-count limit.
+Development 2026-11-13 removes the configuration-specific 1 MiB cap. File reads use
+the platform's Int32 maximum; text inputs have no separate provider byte cap.
 Runtime allocation budgets still apply. Parsing and flattened storage are fully
 buffered, and ordinal duplicate detection/flat-key storage currently use linear
 searches. Very large configurations may need storage optimization.
@@ -129,3 +126,51 @@ is unchanged. This consolidates JSON provider/source/registration overloads. Reb
 binary consumers. Nominal value defaults, including CancellationToken = default, are now supported
 by the matching compiler/runtime bundle; consumers must rebuild.
 See [default-argument contract and validation](parameter-defaults.md).
+
+
+## Environment-provider foundation (2026-11-13)
+
+Author-directed scope: mirror Microsoft.Extensions.Configuration's JSON and
+environment-variable foundations and key conventions, with breaking changes allowed;
+not the entire ASP.NET Core host configuration stack. Baselines are the
+[configuration key conventions](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/configuration/?view=aspnetcore-10.0#configuration-keys-and-values)
+and shipped [.NET 10 environment provider](https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/Microsoft.Extensions.Configuration.EnvironmentVariables/src/EnvironmentVariablesConfigurationProvider.cs).
+The optional `Neo.Configuration.EnvironmentVariables` assembly depends on Runtime,
+abstractions and the base configuration implementation, not JSON or System.Data.
+See the [type/member contract](../api-docs/configuration.md#environment-variables).
+
+Keys ignore case, use colons for hierarchy and numeric child segments for arrays.
+Environment `__` normalization and prefix filtering/removal compose with those
+contracts. Dots, single underscores and hyphens are literal; JSON property names do
+not acquire environment-only normalization. Later registered providers override
+earlier ones, including empty values. Connection-string aliases and provider names
+follow the shipped .NET 10 table. Normalized collisions retain the last enumerated
+entry without promising OS enumeration order. Set mutates only the snapshot;
+explicit Reload rereads the environment and removes local-only entries.
+
+`System.Environment.GetEnvironmentVariables` supplies the reusable process snapshot.
+The runtime-owned OS adapter is appropriate here: it extends the existing process
+environment service and requires consistent interpreter/native text ownership;
+a separately packaged FFI dependency adds no independently deployable service.
+A private InternalCall transports owned UTF-8 `name=value\0` records; managed code
+projects them into a map. Unix enumeration uses ordinal keys; Windows uses
+ordinal-ignore-case keys and excludes drive-directory pseudo variables. The C buffer
+is freed after copying into managed text. Native allocation registers roots before
+publication and obeys existing text/heap budgets. Invalid host Unicode is terminal,
+an explicit cost of neoCLR's UTF-8 text contract. Concurrent external environment
+mutation is unsupported. No new compiler metadata encoding or Runtime Contract
+configuration is introduced; JIT/AOT use the existing environment binding group
+with an exact new zero-argument InternalCall and matching helper symbols.
+
+JSON retains the existing default depth of 64, comment/trailing-comma support,
+null/empty representations, flattened keys and explicit provider ordering. Its
+1 MiB cap is removed, and empty-container overwrites now match .NET. Remaining
+foundation gaps are recorded explicitly: the DOM rejects repeated identical JSON
+property names even when .NET can flatten disjoint descendants; file paths remain
+working-directory-relative rather than IFileProvider/base-path based; only UTF-8
+file decoding is supported; failed background reload preserves the previous values
+rather than reproducing Microsoft's complete file-provider error policy.
+No new binder/options/change-token/file-provider surfaces are introduced.
+
+[Focused validation](validation/configuration-environment-20261113/README.md)
+covers the key conventions and real process-variable loading across execution modes.

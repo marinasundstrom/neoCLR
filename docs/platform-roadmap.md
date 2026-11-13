@@ -1,5 +1,14 @@
 # neoCLR platform roadmap
 
+
+**Author-directed configuration foundation (2026-11-13):** Add the optional
+.NET-style environment provider and process snapshot prerequisite; retain key
+case-insensitivity, colon/double-underscore hierarchy, numeric children and
+last-provider precedence. Align bounded JSON behavior and document remaining
+provider gaps. This is a one-off author-directed slice, not a milestone reorder.
+See [contract](configuration.md#environment-provider-foundation-2026-11-13) and
+[qualification](validation/configuration-environment-20261113/README.md).
+
 **Author-directed GUID/UUID API (2026-11-13):** Add `System.Guid` with UUIDv4
 generation, value contracts, N/D/B/P text and explicit byte ordering. The author
 then requested UUIDv7: system-clock and Instant overloads now add timestamp-based

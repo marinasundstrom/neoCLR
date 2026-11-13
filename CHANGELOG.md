@@ -8,6 +8,18 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-13
 
+- Add development `Neo.Configuration.EnvironmentVariables` with .NET 10-style
+  AddEnvironmentVariables, normalized prefix filtering, case-insensitive keys,
+  double-underscore hierarchy, connection-string aliases and explicit snapshot
+  reload. Add System.Environment.GetEnvironmentVariables with an owned process
+  snapshot across interpreter/JIT/AOT; configuration Set never mutates the process.
+  Remove JSON's 1 MiB provider cap and align empty-container overwrite ordering.
+  Document remaining provider gaps; binder/options/change tokens remain out of scope.
+  New native InternalCall support requires matching runtime/codegen/helper binaries.
+  Include real-environment key-convention tests, updated sample and API reference.
+  All 13 configuration cases pass in interpreter, JIT and AOT (39 executions);
+  native snapshot boundary, exact binding, API snapshot and layout checks pass.
+
 - Add development `System.Guid`, an immutable 128-bit GUID/UUID value with Empty,
   OS-backed UUIDv4 generation, typed Result parsing, N/D/B/P formatting, value
   equality/hashing and unsigned ordering. Byte construction/conversion defaults

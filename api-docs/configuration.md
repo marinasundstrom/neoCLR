@@ -36,7 +36,7 @@ registers a caller-owned configuration root, reads its localization directory at
 startup and injects Configuration into GreetingService to select the greeting name.
 Dispose the container before its borrowed configuration root.
 
-Change tokens, environment/command-line configuration providers,
+Change tokens, command-line configuration providers,
 binding and options are not implemented. Load/Set/source faults propagate;
 no rollback is promised. See [design and .NET comparison](https://github.com/marinasundstrom/neoCLR/blob/main/docs/configuration.md).
 
@@ -64,6 +64,7 @@ import Neo.Configuration.*
 func Main() -> int {
     let builder: ConfigurationBuilder = DefaultConfigurationBuilder()
     _ = builder.AddJsonFile("appsettings.json")
+    _ = builder.AddEnvironmentVariables("NEOCLR_")
     use configuration = builder.Build()
     Console.WriteLine(configuration["Greeting:Name"] ?? "world")
     return 0
@@ -92,10 +93,12 @@ numbers retain their text, booleans become True/False, null stays null, empty
 objects yield null and empty arrays yield an empty string. The root must be an
 object. The provider accepts line/block comments, trailing commas and an initial
 UTF-8 BOM, using the public [JSON document options](json.html#document-parsing-options).
-Input is limited to **1 MiB and 64 container levels**; there is no fixed value or
-per-container entry limit. Size/depth/syntax
-failures preserve prior values; they never truncate input. TryLoad reports
-File(TooLarge) for oversized files; LoadText reports Json(LimitExceeded).
+The default maximum nesting depth is **64**, as in .NET. There is no provider-specific
+1 MiB cap; runtime allocation and Int32 file-size limits still apply. Depth/syntax
+failures preserve prior values. Empty containers overwrite an earlier flattened key;
+a scalar encountered after an existing key is a duplicate, matching .NET ordering.
+The DOM still rejects identical JSON property names before flattening; repeated
+objects with disjoint descendants are a remaining compatibility gap.
 The sample's [appsettings.json](https://github.com/marinasundstrom/neoCLR/blob/main/samples/extensions/appsettings.json)
 sets Greeting:Name and Localization:Directory.
 
@@ -125,3 +128,37 @@ The integrated sample's `--watch` mode observes edits for 30 seconds. The locali
 directory is read at startup; changing it does not rebuild the localization service.
 The added parameter changes assembly signatures: rebuild callers against the matching
 compiler and libraries. Existing source calls remain valid through parameter defaults.
+
+
+## Environment variables
+
+Reference `Neo.Configuration.EnvironmentVariables`; import `Neo.Configuration.*`
+for registration and `Neo.Configuration.EnvironmentVariables.*` for provider types.
+Add JSON first, then environment variables to allow deployment settings to override
+file values. Registration alone does not read the environment.
+
+| API | Members and behavior |
+| --- | --- |
+| EnvironmentVariablesExtensions | `ConfigurationBuilder.AddEnvironmentVariables(prefix: string? = null): ConfigurationBuilder` appends a source. Null and empty prefixes include all variables. |
+| EnvironmentVariablesConfigurationSource | Constructor `(prefix: string? = null)`, read-only `Prefix`, and `Build(builder)` creating an independently owned provider. |
+| EnvironmentVariablesConfigurationProvider | Constructor `(prefix: string? = null)`; `Load()` atomically replaces its snapshot; `Find(key): Optional<string?>`, `Set(key, value)` and `GetChildKeys(parentPath)` follow the base provider contract. Set changes memory only; reload discards local writes. |
+
+Keys ignore case. `__` becomes `:` in both variable names and the prefix, and the
+matched prefix is removed. Numeric segments represent array indices; single
+underscores, dots and hyphens remain literal. Values remain unmodified strings,
+including empty strings, newlines and equals signs. For example,
+`NEOCLR_Logging__LogLevel__Microsoft.Hosting.Lifetime=Warning`, with prefix
+`NEOCLR_`, supplies `Logging:LogLevel:Microsoft.Hosting.Lifetime`.
+`NEOCLR_Greeting__Name=Ada` overrides the introductory sample's JSON greeting.
+Later providers win; environment variables are not automatically registered.
+
+.NET 10 connection-string aliases are recognized before prefix filtering:
+MYSQLCONNSTR_, SQLAZURECONNSTR_, SQLCONNSTR_, POSTGRESQLCONNSTR_, CUSTOMCONNSTR_,
+APIHUBCONNSTR_, DOCDBCONNSTR_, EVENTHUBCONNSTR_, NOTIFICATIONHUBCONNSTR_,
+REDISCACHECONNSTR_ and SERVICEBUSCONNSTR_ map to `ConnectionStrings:<suffix>`.
+MySQL adds `<key>_ProviderName=MySql.Data.MySqlClient`, SQL/SQLAzure use
+`System.Data.SqlClient`, and PostgreSQL uses `Npgsql`; other aliases add no metadata.
+Normalized collisions use the last enumerated value; OS enumeration order is not
+specified. Snapshot failure or invalid host Unicode terminates loading. No polling,
+notifications, process-environment mutation or user/machine environment targets are
+provided. See [design and .NET comparison](https://github.com/marinasundstrom/neoCLR/blob/main/docs/configuration.md).

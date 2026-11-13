@@ -16,8 +16,7 @@ then injects Configuration alongside typed logging and localization into its ser
 
 See the [configuration API reference](/docs/configuration.html) for members,
 ownership and null semantics. The JSON file provider accepts comments, trailing
-commas and a UTF-8 BOM, like Microsoft.Extensions.Configuration. It reads up to
-1 MiB with a maximum nesting depth of 64. Change notifications,
+commas and a UTF-8 BOM, like Microsoft.Extensions.Configuration. Its maximum nesting depth is 64, without a provider-specific byte cap. Change notifications,
 binding and options remain future work; access is synchronous and serialized.
 
 ## Try it
@@ -43,6 +42,7 @@ import Neo.Configuration.*
 func Main() -> int {
     let builder: ConfigurationBuilder = DefaultConfigurationBuilder()
     _ = builder.AddJsonFile("appsettings.json")
+    _ = builder.AddEnvironmentVariables("NEOCLR_")
     use configuration = builder.Build()
     Console.WriteLine(configuration["Greeting:Name"] ?? "world")
     return 0
@@ -80,3 +80,14 @@ See the [complete reload contract](/docs/configuration.html#automatic-reload).
 
 The sample returns `Task<Result<(), ServiceError>>` from Main, so service failures
 propagate with `?`. See [entry-point results and exit codes](../error-handling/#return-an-outcome-from-main).
+
+
+## Environment overrides (development)
+
+The optional `Neo.Configuration.EnvironmentVariables` assembly adds
+`builder.AddEnvironmentVariables(prefix: "NEOCLR_")`. Register it after JSON so
+`NEOCLR_Greeting__Name=Ada` overrides `Greeting:Name`. Keys ignore case;
+`__` becomes `:`, numeric segments identify array entries, and dots remain literal.
+Prefix filtering removes the prefix. Explicit Reload refreshes the snapshot;
+configuration writes do not change process variables. .NET 10 connection-string
+aliases are supported. See the [API reference](/docs/configuration.html#environment-variables).

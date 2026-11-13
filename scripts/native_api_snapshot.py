@@ -11,6 +11,10 @@ import zipfile
 
 
 SOURCE_LINK_CHECKS = {
+    'System/Environment/method_GetEnvironmentVariables.html': 'runtime/System.Runtime/src/System.Runtime/System/Environment/Functions.rvn',
+    'Neo/Configuration/EnvironmentVariablesExtensions/index.html': 'extensions/Neo.Configuration/src/Neo.Configuration.EnvironmentVariables/Neo/Configuration/EnvironmentVariablesExtensions.rvn',
+    'Neo/Configuration/EnvironmentVariables/EnvironmentVariablesConfigurationProvider/index.html': 'extensions/Neo.Configuration/src/Neo.Configuration.EnvironmentVariables/Neo/Configuration/EnvironmentVariables/EnvironmentVariablesConfiguration.rvn',
+    'Neo/Configuration/EnvironmentVariables/EnvironmentVariablesConfigurationSource/index.html': 'extensions/Neo.Configuration/src/Neo.Configuration.EnvironmentVariables/Neo/Configuration/EnvironmentVariables/EnvironmentVariablesConfiguration.rvn',
     'System/IO/FileSystemNotification/index.html': 'runtime/System.Runtime/src/System.Runtime/System/IO/FileSystemNotification.rvn',
     'System/IO/FileSystemRename/property_OldPath.html': 'runtime/System.Runtime/src/System.Runtime/System/IO/FileSystemWatcher.rvn',
     'System/IO/FileSystemWatcher/index.html': 'runtime/System.Runtime/src/System.Runtime/System/IO/FileSystemWatcher.rvn',

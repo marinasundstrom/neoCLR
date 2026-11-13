@@ -6,6 +6,7 @@ small command-line programs without a configuration framework.
 | API | Result |
 | --- | --- |
 | GetCommandLineArgs() | String[]; a fresh owned copy of the arguments supplied by the host |
+| GetEnvironmentVariables() | HashMap<string,string>; independent process snapshot (development 2026-11-13) |
 | GetCurrentDirectory() | Result<String,EnvironmentError>; the host process's current directory |
 | GetEnvironmentVariable(String name) | Result<Optional<String>,EnvironmentError>; process variable lookup |
 
@@ -14,8 +15,8 @@ names (empty, containing NUL or '=') and values that cannot be represented as UT
 return Error. Directory lookup or representation failures also return Error. The
 initial concrete EnvironmentError has no detail fields; ToString returns
 EnvironmentUnavailable. Detailed OS error classification remains future work.
-Variable-name casing follows the host OS. These are live process reads, not an
-immutable environment snapshot. There are no setters, enumeration, user/machine
+Variable-name casing follows the host OS. Individual lookups are live process reads;
+GetEnvironmentVariables returns a snapshot. There are no setters, user/machine
 registry scopes, exit/termination APIs or implicit .env-file loading.
 
 ## Host and CLI contract
@@ -153,3 +154,16 @@ It exercises string dispatch, equality, nested patterns, exhaustive matches, liv
 host facts and GC lifetime. See the [retained integration evidence](experiments/environment-discovery/integration.json)
 for execution results and exact artifacts. All eight environment and fifteen record
 formatting tests pass in all three engines (69 executions) on macOS ARM64.
+
+
+## Process environment snapshot (development, 2026-11-13)
+
+`Environment.GetEnvironmentVariables(): HashMap<string, string>` returns an
+independent mutable process snapshot. Editing it does not mutate the process.
+Keys are ordinal on Unix and ordinal-ignore-case on Windows; empty values remain
+empty. Invalid host Unicode or snapshot failure is terminal; concurrent external
+mutation is unsupported. Windows drive-directory pseudo variables are excluded.
+This follows .NET's process snapshot model with a typed generic map and neoCLR's
+UTF-8 boundary, rather than its nongeneric IDictionary. User/machine targets and
+SetEnvironmentVariable remain gaps. The snapshot supports the optional
+[configuration provider](configuration.md#environment-provider-foundation-2026-11-13).

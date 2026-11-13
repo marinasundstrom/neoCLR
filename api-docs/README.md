@@ -3234,3 +3234,20 @@ member reference, with System.Time.Instant parameters and documented precision,
 48-bit limits, randomness failures and non-monotonic behavior. The matching native
 snapshot is refreshed; the existing operator-route workaround is retained. See
 [UUIDv7 qualification](../docs/validation/guid-v7-20261113/README.md).
+
+
+## Configuration environment foundation (2026-11-13)
+
+The native reference includes the optional Neo.Configuration.EnvironmentVariables
+assembly, its provider/source/extension types, and Environment.GetEnvironmentVariables.
+The aggregate CLI scaffold retains its previous inventory; the source-built native
+snapshot and [manual provider reference](configuration.md#environment-variables)
+are authoritative. No renderer exclusion is introduced. JSON removes the 1 MiB
+provider cap and aligns empty-container overwrites; retained compatibility gaps
+are explicit in the design document. Legacy source fingerprints are refreshed
+without claiming new APIs exist in that aggregate scaffold.
+The renderer does not automatically attach a declaration-source link to the new
+EnvironmentVariablesExtensions container or its extension method; its type supplement
+provides the exact source link and the method contract. The type/member pages are
+otherwise present, with no signature exclusion. Provider/source and Environment
+snapshot declaration links are generated normally.

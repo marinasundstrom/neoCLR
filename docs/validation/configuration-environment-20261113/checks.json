@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "platform": "macOS ARM64",
+  "backendBindingTest": "\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.37s\n\n",
+  "apiSnapshotTests": "....\n----------------------------------------------------------------------\nRan 4 tests in 0.064s\n\nOK\n",
+  "layoutTests": "....\n----------------------------------------------------------------------\nRan 4 tests in 0.314s\n\nOK\n",
+  "nativeBoundary": "snapshot-test.c passed with -std=c11 -Wall -Wextra -Werror -fsanitize=undefined, Xcode 26.2",
+  "boundarySources": {
+    "runtime/native/environment/platform.c": "1a0d8e32ce60b026deaba1647b58f0326e6cc38a4bfe4ad9e2f2528602afa560",
+    "runtime/native/environment/platform.h": "8e85074924e87b4700a9de49a6046dc59400d8e120ac0364c93e4ba414d48666",
+    "runtime/native/environment/snapshot-test.c": "3abd95e7b66cfd7d569f86a74581539d3cf59b19cd222c0d382bf6f219823784"
+  },
+  "rendererSha256": "f9f9aeddd3928e0f7c7fdb5f76af7e1e9f18d44969bac6f563583bf78e85ac26",
+  "apiSnapshotSha256": "2431bd83105082534ae06449a6a17f5e1e04fbae7be17f952d1df84f01fdbccd"
+}

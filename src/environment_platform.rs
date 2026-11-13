@@ -48,3 +48,25 @@ mod tests {
         }
     }
 }
+
+/// Copies the native snapshot before releasing its host allocation.
+pub(crate) fn snapshot() -> Option<String> {
+    unsafe extern "C" {
+        fn neoclr_environment_snapshot(output: *mut *mut c_char, length: *mut usize) -> c_int;
+        fn neoclr_environment_snapshot_free(data: *mut c_char);
+    }
+    let mut data = std::ptr::null_mut();
+    let mut length = 0;
+    unsafe {
+        if neoclr_environment_snapshot(&mut data, &mut length) != 0 {
+            return None;
+        }
+        let bytes = if length == 0 {
+            Vec::new()
+        } else {
+            std::slice::from_raw_parts(data.cast::<u8>(), length).to_vec()
+        };
+        neoclr_environment_snapshot_free(data);
+        String::from_utf8(bytes).ok()
+    }
+}

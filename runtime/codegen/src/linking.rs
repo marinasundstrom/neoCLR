@@ -879,7 +879,11 @@ pub fn prepare(
     }
     let bind_environment_platform = context.is_some_and(|c| c.bind_environment_platform);
     if bind_environment_platform {
-        let rows = super::bindings::environment_platform(&mut selected, &report)?;
+        let mut rows = super::bindings::environment_platform(&mut selected, &report)?;
+        rows.extend(super::bindings::environment_snapshot(
+            &mut selected,
+            &report,
+        )?);
         report["nativeBindings"]
             .as_array_mut()
             .unwrap()

@@ -9,6 +9,7 @@ bodies do not perform host I/O.
 | Console.WriteLine(string/int) | CLI void |
 | Console.ReadByte() | Result<Optional<byte>, IO.ConsoleReadError> |
 | Environment.GetCommandLineArgs() | string[] |
+| Environment.GetEnvironmentVariables() | HashMap<string, string> (development) |
 | Environment.GetCurrentDirectory() | Result<string, EnvironmentError> |
 | Environment.GetEnvironmentVariable(string) | Result<Optional<string>, EnvironmentError> |
 

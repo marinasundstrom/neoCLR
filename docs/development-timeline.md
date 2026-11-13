@@ -1,5 +1,25 @@
 # Development conversation record
 
+
+## 2026-11-13 — Configuration provider foundation
+
+- **Author:** Requested environment-variable support for Neo.Configuration and a
+  commit; explicitly allowed breaking changes, then specified that JSON and
+  environment support should mirror Microsoft.Extensions.Configuration.
+- **Assistant:** Proposed .NET 10 prefix/key normalization, process enumeration,
+  connection-string aliases, snapshot reload, and focused JSON compatibility fixes.
+- **Author clarification:** “We should implement the minimal stuff needed. The foundation”.
+  Subsequently required the key conventions and linked the ASP.NET Core 10
+  configuration guide.
+- **Actions:** Implemented the optional provider and reusable process snapshot,
+  removed JSON's provider byte cap, aligned empty-container overwrite order, and
+  added key-convention tests/documentation. Binder/options/change tokens and broader
+  file-provider APIs remain out of scope. Breaking-change permission is not treated
+  as an instruction to redesign the base abstractions.
+- **Outcome/evidence:** See [qualification](validation/configuration-environment-20261113/README.md)
+  for measured results and remaining compatibility gaps. No permanent roadmap
+  reprioritization or website publication is inferred.
+
 ## 2026-11-13 — Add a GUID/UUID API
 
 - **Author request:** “Add GUID/UUID type to API”.

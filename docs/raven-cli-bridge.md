@@ -16485,3 +16485,18 @@ The interpreter's signed Unix tick semantics remain the baseline. The runtime ow
 the adapter and its checked ABI; future backend work must retain those semantics.
 Matching codegen and JIT helper binaries are required. See [implementation,
 validation and limits](validation/guid-v7-20261113/README.md#native-clock-binding).
+
+## Process-environment snapshot prerequisite (2026-11-13)
+
+The configuration environment foundation adds the private exact
+`neoCLR.Runtime.EnvironmentSnapshot() -> string` InternalCall. It transports
+NUL-separated UTF-8 name=value records temporarily; System.Runtime projects an
+independent typed map for public consumers. Native semantic intent is a process
+snapshot, with explicit host-buffer ownership and invalid-text failure. Windows
+pseudo variables are excluded; values retain equals signs/newlines. The runtime
+and native backend own enumeration/text lifetime; no Raven compiler, CLI metadata
+encoding or Runtime Contract configuration change is required. The existing
+`--bind-environment-platform` group now selects an additional snapshot binding;
+matching runtime/codegen/helper binaries are required. A future direct managed-map
+service can remove packing without changing public snapshot semantics. See
+[contract and qualification](configuration.md#environment-provider-foundation-2026-11-13).

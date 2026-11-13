@@ -23,7 +23,7 @@ public union JsonConfigurationError {
 }
 
 /// Reads UTF-8 JSON objects into colon-delimited configuration keys.
-/// Accepts comments and trailing commas, with maximum depth 64 and a 1 MiB input limit.
+/// Accepts comments and trailing commas, with the .NET default maximum depth of 64.
 public class JsonConfigurationProvider : ConfigurationProvider, Disposable {
     val Path: string
     val Optional: bool
@@ -56,7 +56,7 @@ public class JsonConfigurationProvider : ConfigurationProvider, Disposable {
         if ReloadOnChange && watcher is null {
             _ = StartWatching()?
         }
-        let text = match ReadAllText(Path, 1048576) {
+        let text = match ReadAllText(Path, 2147483647) {
             Ok(let value) => value
             Failure(FileReadError.NotFound) => {
                 if Optional {
@@ -74,9 +74,6 @@ public class JsonConfigurationProvider : ConfigurationProvider, Disposable {
     /// Later Load/TryLoad reads Path again. Numeric spelling is preserved; booleans use True/False.
     func LoadText(json: string) -> Result<unit, JsonConfigurationError> {
         if disposed { return Failure(JsonConfigurationError.Disposed) }
-        if json.GetUtf8ByteCount() > 1048576 {
-            return Failure(JsonConfigurationError.Json(JsonError.LimitExceeded("Configuration exceeds 1 MiB")))
-        }
         var options = JsonDocumentOptions()
         options.CommentHandling = JsonCommentHandling.Skip
         options.AllowTrailingCommas = true
@@ -164,14 +161,20 @@ public class JsonConfigurationProvider : ConfigurationProvider, Disposable {
 
     private static func Flatten(node: JsonValue, path: string, data: MemoryConfigurationProvider) -> Result<unit, JsonConfigurationError> {
         if node is JsonObject objectValue {
-            if objectValue.Count == 0 { return Store(data, path, null) }
+            if objectValue.Count == 0 {
+                data.Set(path, null)
+                return Ok(())
+            }
             for pair in objectValue {
                 _ = Flatten(pair.Value, path + ":" + pair.Key, data)?
             }
             return Ok(())
         }
         if node is JsonArray array {
-            if array.Count == 0 { return Store(data, path, "") }
+            if array.Count == 0 {
+                data.Set(path, "")
+                return Ok(())
+            }
             var index = 0
             for child in array {
                 _ = Flatten(child, path + ":" + index.ToString(), data)?

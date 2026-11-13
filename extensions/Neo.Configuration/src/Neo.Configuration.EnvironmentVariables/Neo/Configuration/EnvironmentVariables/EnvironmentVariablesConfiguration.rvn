@@ -1,0 +1,87 @@
+module Neo.Configuration.EnvironmentVariables
+
+import System.*
+import System.Collections.*
+import System.Optional.*
+import Neo.Configuration.*
+
+/// Snapshots process variables using the Microsoft.Extensions.Configuration key conventions.
+public class EnvironmentVariablesConfigurationProvider : ConfigurationProvider {
+    private val prefix: string
+    private val prefixScalars: int
+    private var data = MemoryConfigurationProvider(ArrayList<ConfigurationEntry>())
+
+    /// Filters normalized keys ignoring case and removes the prefix; null and empty include all variables.
+    init(prefix: string? = null) {
+        self.prefix = (prefix ?? "").Replace("__", ":")
+        let bytes = self.prefix.Utf8Bytes
+        var count = 0
+        var index = 0
+        while index < bytes.Length {
+            if bytes[index] < 128 || bytes[index] >= 192 { count += 1 }
+            index += 1
+        }
+        prefixScalars = count
+    }
+
+    /// Replaces the snapshot. Double underscores become colons; connection-string aliases follow .NET 10.
+    /// Snapshot failures are terminal. Set never writes the process environment.
+    func Load() {
+        let next = MemoryConfigurationProvider(ArrayList<ConfigurationEntry>())
+        for pair in Environment.GetEnvironmentVariables() {
+            var key = pair.Key
+            var provider: string? = null
+            var connection = false
+            for alias in ["MYSQLCONNSTR_", "SQLAZURECONNSTR_", "SQLCONNSTR_", "CUSTOMCONNSTR_", "POSTGRESQLCONNSTR_", "APIHUBCONNSTR_", "DOCDBCONNSTR_", "EVENTHUBCONNSTR_", "NOTIFICATIONHUBCONNSTR_", "REDISCACHECONNSTR_", "SERVICEBUSCONNSTR_"] {
+                if key.StartsWith(alias, StringComparison.OrdinalIgnoreCase) {
+                    key = "ConnectionStrings:" + key.SliceUtf8(alias.Length, key.Utf8Bytes.Length - alias.Length)!.Replace("__", ":")
+                    connection = true
+                    if alias == "MYSQLCONNSTR_" { provider = "MySql.Data.MySqlClient" }
+                    if alias == "SQLAZURECONNSTR_" || alias == "SQLCONNSTR_" { provider = "System.Data.SqlClient" }
+                    if alias == "POSTGRESQLCONNSTR_" { provider = "Npgsql" }
+                    break
+                }
+            }
+            if !connection { key = key.Replace("__", ":") }
+            Add(next, key, pair.Value)
+            if provider is string name { Add(next, key + "_ProviderName", name) }
+        }
+        data = next
+    }
+
+    private func Add(next: MemoryConfigurationProvider, key: string, value: string) {
+        if key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) {
+            // Ordinal matching counts scalars, not grapheme clusters. A combining
+            // suffix must survive removal even if it shares the prefix's last cluster.
+            let bytes = key.Utf8Bytes
+            var index = 0
+            var remaining = prefixScalars
+            while remaining > 0 {
+                index += 1
+                while index < bytes.Length && bytes[index] >= 128 && bytes[index] < 192 {
+                    index += 1
+                }
+                remaining -= 1
+            }
+            next.Set(key.SliceUtf8(index, bytes.Length - index)!, value)
+        }
+    }
+
+    /// Returns None when absent, preserving present empty values.
+    func Find(key: string) -> Optional<string?> => data.Find(key)
+    /// Mutates this snapshot only; the next Load discards these writes.
+    func Set(key: string, value: string?) { data.Set(key, value) }
+    /// Returns sorted distinct immediate children of normalized keys.
+    func GetChildKeys(parentPath: string?) -> Sequence<string> => data.GetChildKeys(parentPath)
+}
+
+/// Creates independent process-environment providers; no I/O occurs until Load.
+public class EnvironmentVariablesConfigurationSource : ConfigurationSource {
+    /// The optional prefix before normalization; null includes all variables.
+    val Prefix: string?
+
+    /// Configures optional case-insensitive filtering and prefix removal.
+    init(prefix: string? = null) { Prefix = prefix }
+    /// Creates a fresh provider for the root being built.
+    func Build(builder: ConfigurationBuilder) -> ConfigurationProvider => EnvironmentVariablesConfigurationProvider(Prefix)
+}

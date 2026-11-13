@@ -98,3 +98,8 @@ and can be inspected through JsonConfigurationProvider.LastReloadError.
 The entry point returns `Task<Result<(), ServiceError>>` directly. DI failures
 propagate with `?`; the native process adapter writes the error to stderr and exits
 one. Successful completion exits zero. See [Result entry points](../../docs/native-result-entrypoints.md).
+
+ConfigurationIntro also registers the optional environment provider after JSON.
+Run with `NEOCLR_Greeting__Name=Grace` to print `Grace`; the `NEOCLR_` prefix is
+removed, double underscores become colons and lookup ignores case. Dots and
+single underscores remain literal. Without that variable the JSON value remains.

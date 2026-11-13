@@ -14,3 +14,9 @@ Development APIs also expose `GetOperatingSystem()`, `NewLine`,
 `ProcessArchitecture` and `OSArchitecture`. Discovery returns a Result; platform
 records retain domain-specific versions and provide readable ToString output.
 Linux distribution details are currently unavailable.
+
+`GetEnvironmentVariables()` returns an independent mutable
+`HashMap<string, string>` process snapshot. Map changes do not mutate the process.
+Keys use ordinal comparison on Unix and ordinal-ignore-case comparison on Windows.
+Invalid host Unicode and snapshot failures are terminal. Concurrent external
+mutation and user/machine environment targets are not supported.

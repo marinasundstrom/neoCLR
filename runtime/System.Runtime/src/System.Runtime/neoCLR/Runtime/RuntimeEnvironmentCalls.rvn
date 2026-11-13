@@ -14,3 +14,7 @@ internal extern func EnvironmentVariable(name: string) -> System.Value;
 // Private execution-host query; empty text means unavailable for the requested field.
 [MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func EnvironmentPlatformInfo(selector: int) -> string;
+
+// Private packed UTF-8 snapshot: NUL-terminated name=value records. Failure is terminal.
+[MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func EnvironmentSnapshot() -> string;

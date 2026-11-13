@@ -28,6 +28,7 @@ pub(crate) enum Binding {
     EnvironmentArguments,
     EnvironmentCurrentDirectory,
     EnvironmentVariable,
+    EnvironmentSnapshot,
     PathCombine,
     PathGetFileName,
     UnixTimeTicks,
@@ -581,6 +582,7 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
         ("neoCLR.Runtime.EnvironmentCurrentDirectory", []) => {
             (Binding::EnvironmentCurrentDirectory, Type::Value)
         }
+        ("neoCLR.Runtime.EnvironmentSnapshot", []) => (Binding::EnvironmentSnapshot, Type::String),
         ("neoCLR.Runtime.EnvironmentVariable", [Type::String]) => {
             (Binding::EnvironmentVariable, Type::Value)
         }
@@ -1570,6 +1572,11 @@ impl Binding {
                     .map(|text| Value::String(text.into()))
                     .unwrap_or(Value::Int32(1));
                 Ok(Value::Erased(Box::new(payload)))
+            }
+            (Self::EnvironmentSnapshot, []) => {
+                let text = crate::environment_platform::snapshot()
+                    .ok_or_else(|| Fault::new("Unable to read process environment"))?;
+                Ok(Value::String(text.into()))
             }
             (Self::EnvironmentVariable, [Value::String(name)]) => {
                 let payload = if name.is_empty() || name.contains(['=', '\0']) {

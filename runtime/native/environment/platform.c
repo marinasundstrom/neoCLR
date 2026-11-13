@@ -3,6 +3,7 @@
 #include <string.h>
 #ifdef _WIN32
 #include <windows.h>
+#include <wchar.h>
 #else
 #include <sys/utsname.h>
 #endif
@@ -141,3 +142,82 @@ int neoclr_platform_info(int selector, char *out, size_t capacity) {
     }
     return -1;
 }
+
+/* Owned UTF-8 name=value\0 records; callers must release with snapshot_free.
+ * No fixed environment-size cap. Concurrent external environment mutation is unsupported. */
+#include <stdlib.h>
+#include <stdint.h>
+#include <limits.h>
+#ifndef _WIN32
+#ifdef __APPLE__
+#include <crt_externs.h>
+#else
+extern char **environ;
+#endif
+#endif
+static int valid_utf8(const unsigned char *s, size_t n) {
+    size_t i = 0;
+    while (i < n) {
+        uint32_t c = s[i++], min = 0;
+        int extra;
+        if (c < 0x80) continue;
+        if (c >= 0xc2 && c <= 0xdf) { c &= 31; extra = 1; min = 0x80; }
+        else if (c >= 0xe0 && c <= 0xef) { c &= 15; extra = 2; min = 0x800; }
+        else if (c >= 0xf0 && c <= 0xf4) { c &= 7; extra = 3; min = 0x10000; }
+        else return 0;
+        while (extra--) {
+            if (i == n || (s[i] & 0xc0) != 0x80) return 0;
+            c = (c << 6) | (s[i++] & 63);
+        }
+        if (c < min || c > 0x10ffff || (c >= 0xd800 && c <= 0xdfff)) return 0;
+    }
+    return 1;
+}
+static int append_environment(char **data, size_t *size, const char *entry, size_t length) {
+    /* Windows drive-current-directory pseudo variables are not application variables. */
+    if (!length || entry[0] == '=' || !memchr(entry, '=', length)) return 0;
+    if (!valid_utf8((const unsigned char *)entry, length) || length >= SIZE_MAX - *size) return -1;
+    char *next = realloc(*data, *size + length + 1);
+    if (!next) return -1;
+    memcpy(next + *size, entry, length);
+    next[*size + length] = 0;
+    *data = next;
+    *size += length + 1;
+    return 0;
+}
+int neoclr_environment_snapshot(char **output, size_t *length) {
+    if (!output || !length) return -1;
+    char *data = NULL;
+    size_t size = 0;
+    int status = 0;
+#ifdef _WIN32
+    wchar_t *block = GetEnvironmentStringsW();
+    if (!block) return -1;
+    for (const wchar_t *p = block; *p; p += wcslen(p) + 1) {
+        int count = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, p, -1, NULL, 0, NULL, NULL);
+        if (!count) { status = -1; break; }
+        char *entry = malloc((size_t)count);
+        if (!entry) { status = -1; break; }
+        if (!WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, p, -1, entry, count, NULL, NULL)) status = -1;
+        else status = append_environment(&data, &size, entry, (size_t)count - 1);
+        free(entry);
+        if (status) break;
+    }
+    FreeEnvironmentStringsW(block);
+#else
+#ifdef __APPLE__
+    char **entries = *_NSGetEnviron();
+#else
+    char **entries = environ;
+#endif
+    for (char **p = entries; p && *p; ++p) {
+        status = append_environment(&data, &size, *p, strlen(*p));
+        if (status) break;
+    }
+#endif
+    if (status) { free(data); return -1; }
+    *output = data;
+    *length = size;
+    return 0;
+}
+void neoclr_environment_snapshot_free(char *data) { free(data); }

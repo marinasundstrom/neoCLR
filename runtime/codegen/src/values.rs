@@ -1691,6 +1691,15 @@ fn compile_with_driver<M: Module>(
                 vec![types::I32, types::I64, types::I64],
             ),
             (
+                &d.environment_snapshot,
+                if d.native_gc {
+                    "neoclr_environment_snapshot_rooted_v1"
+                } else {
+                    "neoclr_environment_snapshot_v1"
+                },
+                vec![types::I64, types::I64],
+            ),
+            (
                 &d.string_scalars,
                 if d.native_gc {
                     "neoclr_string_scalars_rooted_v1"
@@ -4218,7 +4227,8 @@ fn compile_with_driver<M: Module>(
                     {
                         let arena = b.ins().iadd_imm(fault_context.unwrap(), 1048);
                         vec![parameters[0], parameters[1], parameters[2], arena, output]
-                    } else if details.unwrap().system_culture.contains(&i)
+                    } else if details.unwrap().environment_snapshot.contains(&i)
+                        || details.unwrap().system_culture.contains(&i)
                         || details.unwrap().time_zone_version.contains(&i)
                     {
                         let arena = b.ins().iadd_imm(fault_context.unwrap(), 1048);
