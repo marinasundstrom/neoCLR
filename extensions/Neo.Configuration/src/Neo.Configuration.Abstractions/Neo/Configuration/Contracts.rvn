@@ -5,7 +5,7 @@ import System.Collections.*
 import System.Optional.*
 
 /// Provider-independent hierarchical application settings. Paths use colon separators.
-public interface Configuration {
+public interface Configuration : ConfigurationReloadSource {
     /// Gets the effective value, or null for missing or explicitly null settings; sets all providers.
     var self[key: string]: string? { get; set; }
     /// Returns a live section even when no value or descendants exist.
@@ -28,7 +28,7 @@ public interface ConfigurationSection : Configuration {
 public interface ConfigurationRoot : Configuration, Disposable {
     /// Provider snapshot in registration order; later providers take precedence.
     val Providers: Sequence<ConfigurationProvider> { get; }
-    /// Reloads every provider in registration order. No change tokens are supplied yet.
+    /// Reloads every provider in registration order, then notifies subscribers once.
     func Reload()
 }
 

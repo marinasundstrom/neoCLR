@@ -71,11 +71,13 @@ See the [API guide](../api-docs/logging.md) for registration and ownership detai
 `Neo.Logging.Configuration.dll` is an optional adapter referencing the logging
 implementation and configuration abstractions. Import `Neo.Logging.*`.
 `DefaultLoggerFactory.AddConfiguration(configuration: Configuration)` returns the
-factory and snapshots the supplied `Logging` section. Any configuration provider
+factory, applies the supplied `Logging` section and subscribes to reloads. Any configuration provider
 can supply it. `MinimumLevel: LogLevel` exposes the constructor fallback;
-`SetFilter(filter: (string, string, LogLevel) -> bool)` replaces the filter for
+`SetFilter(filter: (string, string, LogLevel) -> bool)` (or the overload with
+`lifetime: Disposable?`) replaces the filter for
 existing and future categories. Callback arguments are provider type name,
-category and level. Invalid severities and disposed factories remain disabled.
+category and level. The factory owns the optional lifetime and disposes it on
+filter replacement or factory disposal. Invalid severities and disposed factories remain disabled.
 
 `Logging:LogLevel:Default` sets the global threshold; other children select
 case-insensitive category prefixes. `Logging:Console:LogLevel` and
@@ -86,13 +88,21 @@ One `*` can match between a prefix and suffix. Levels are Trace, Debug,
 Information, Warning, Error, Critical or None (case-insensitive), or integers 0–6.
 Invalid levels and multiple wildcards fault before replacing the filter.
 Filtering occurs before formatting. Custom alias attributes are not supported.
-Reapply AddConfiguration after ConfigurationRoot.Reload to refresh cached loggers;
-there are no change-token subscriptions or automatic options binding.
+ConfigurationRoot.Reload and successful watched JSON reloads automatically refresh
+existing and future loggers. Repeated AddConfiguration replaces and detaches the
+previous subscription; SetFilter and factory disposal detach it too. Set alone
+does not refresh level rules. Invalid logging settings still fault, preserving
+the previously built filter until a valid replacement is ready. There is no
+general options binder or Microsoft.Extensions.Primitives change-token API.
 
 `FileLoggerProvider(path: string)` implements LoggerProvider and exposes
 `Path: string`. `LoggerFactory.AddFile(path: string)` registers one;
 `LoggerFactory.AddFile(configuration: Configuration)` from the optional adapter
-reads a required `Path` from the supplied section, normally `Logging:File`.
+reads a required `Path` from the supplied section, normally `Logging:File`, at
+registration and on every write. It follows reloaded paths without replacing
+loggers (and observes direct Set changes too). Configuration stays caller-owned.
+The underlying `FileLoggerProvider(path: () -> string)` overload resolves the path
+at construction, Path access and each write, and releases the resolver on disposal.
 Providers must be explicitly registered; a settings section alone creates none.
 Missing/empty paths and embedded NUL fault. Relative paths use the working
 directory. Parent directories must already exist.
@@ -114,9 +124,33 @@ uses appsettings.json and appsettings.Development.json with console/file rules.
 Rule selection follows .NET 10's [LoggerRuleSelector](https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/Microsoft.Extensions.Logging/src/LoggerRuleSelector.cs)
 and [configuration rules](https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/Microsoft.Extensions.Logging.Configuration/src/LoggerFilterConfigureOptions.cs).
 The bounded parser accepts defined severity values, rather than arbitrary numeric
-enum values. Snapshot/reapply replaces .NET's options-monitor updates for this
-foundation. Keeping the adapter separate avoids forcing configuration dependencies
+enum values. Recurring owner-thread subscriptions provide automatic logging updates without
+introducing the full .NET options-monitor/change-token system. Keeping the adapter separate avoids forcing configuration dependencies
 on ordinary logging users. A synchronous append provider reuses typed storage
 failure handling, at the cost of blocking the caller; asynchronous buffering and
 rolling policy are deferred. See [.NET providers](https://learn.microsoft.com/en-us/dotnet/core/extensions/logging/providers)
 and [focused qualification](validation/logging-configuration-20261113/README.md).
+
+### Automatic reload and next design topic
+
+The author explicitly replaced the initial snapshot/reapply limitation with
+automatic updates. [.NET ConfigurationRoot](https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/Microsoft.Extensions.Configuration/src/ConfigurationRoot.cs)
+raises change notifications after explicit reload and forwards provider changes.
+The minimal neoCLR recurring callback contract preserves that behavior on the
+owner thread; no general options binding or background synchronization is added.
+The standalone FileLoggingIntro sample complements the web consumer.
+
+**Proposed followup, not implemented:** Before asynchronous file logging, define
+queue capacity/backpressure, ordering, FlushAsync completion (written versus durable),
+cancellation, failure reporting, shutdown/disposal and which destination queued
+entries use when configuration changes the file path. Compare Stream.WriteAsync,
+FlushAsync and DisposeAsync with the current Stream/FileText/Storage contracts.
+First identify concrete missing capabilities; do not assume a wholesale I/O/storage
+overhaul. Keep synchronous logging usable and avoid promising stable contracts
+until ownership and failure semantics have been exercised by a consumer.
+
+The .NET baseline distinguishes [FlushAsync](https://learn.microsoft.com/en-us/dotnet/api/system.io.filestream.flushasync?view=net-10.0)
+(stream-buffer completion) from [Flush(true)](https://learn.microsoft.com/en-us/dotnet/api/system.io.filestream.flush?view=net-10.0)
+(which requests flushing intermediate buffers to storage). Preserve that distinction
+when designing a future logger flush contract; asynchronous completion alone must
+not imply durable storage. This is research for the followup, not a shipped API.

@@ -3,7 +3,9 @@
 **Author-directed logging/hosting followup (2026-11-13):** Add a minimal file
 provider, source-independent logging configuration and Neo.Web default settings
 layers, demonstrated in its sample. This extends the requested configuration
-foundation without reordering milestones. See [qualification](validation/logging-configuration-20261113/README.md).
+foundation without reordering milestones. A subsequent author correction adds
+automatic logging reload and a standalone file sample; asynchronous flushing and
+stable I/O contracts remain a design followup, not an authorized overhaul. See [qualification](validation/logging-configuration-20261113/README.md).
 
 
 **Author-directed configuration foundation (2026-11-13):** Add the optional

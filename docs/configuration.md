@@ -116,7 +116,8 @@ Background failures retain the last valid data and are exposed by LastReloadErro
 optional deletion instead clears data. This deliberately avoids an unobserved
 background terminal fault: callers can inspect a typed error and recovery clears it.
 It differs from .NET's OnLoadException policy surface and does not yet provide
-change tokens. Each root owns independent watchers; disposal closes them. The DI
+the full change-token API. Minimal recurring reload subscriptions are available
+as described below. Each root owns independent watchers; disposal closes them. The DI
 registration still borrows the root. Live sections and injected Configuration read
 current values; already constructed settings/services are not automatically rebound.
 
@@ -174,3 +175,28 @@ No new binder/options/change-token/file-provider surfaces are introduced.
 
 [Focused validation](validation/configuration-environment-20261113/README.md)
 covers the key conventions and real process-variable loading across execution modes.
+
+## Reload subscriptions (development, 2026-11-13)
+
+Configuration now inherits `ConfigurationReloadSource`, with
+`SubscribeReload(callback: () -> unit) -> Disposable`. Sections delegate to their
+root and observe changes anywhere in it. ConfigurationRoot.Reload loads every
+provider before notifying once, even when values are unchanged. Set does not
+notify. Providers can optionally implement ConfigurationReloadSource to announce
+successful independent reloads; JsonConfigurationProvider does so after successful
+TryLoad/LoadText (including watcher reload and optional deletion), never after a
+failed parse/read. Roots forward these notifications and coalesce those received
+during explicit Reload. Root/provider disposal detaches registrations.
+
+`ConfigurationReloadSignal` is the reusable implementation: SubscribeReload returns
+an idempotently disposable handle, Notify invokes a snapshot in registration order,
+and Dispose clears callbacks and disallows new subscriptions. Registrations added
+during notification wait for the next one; disposed registrations are skipped.
+Callbacks run synchronously on the owner thread, faults propagate, and reentrant
+reload is unsupported. Disposing a subscriber handle releases the callback.
+
+This minimal recurring subscription follows .NET's reload-to-logging behavior
+without implementing IChangeToken, OptionsMonitor or general rebinding. Custom
+Configuration implementations must implement the new subscription contract;
+non-reloading providers need no new API. Neo.Logging.Configuration owns its
+registration through the factory, so cached loggers update automatically.

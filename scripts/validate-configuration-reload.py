@@ -17,7 +17,7 @@ PROJECT = ROOT / 'extensions/Neo.Configuration/test/Neo.Configuration.Reload.Tes
 
 def execute(command, root, env, mode):
     root.mkdir(parents=True)
-    (root / 'appsettings.json').write_text('{"Greeting":{"Name":"before"}}')
+    (root / 'appsettings.json').write_text('{"Greeting":{"Name":"before"},"Logging":{"LogLevel":{"Default":"Warning"}}}')
     process = subprocess.Popen([*command, str(root)], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                text=True, env=env, cwd=ROOT)
     messages = queue.Queue()
@@ -54,7 +54,7 @@ def execute(command, root, env, mode):
                 elif phase == 'optional-deleted':
                     (root / 'optional.json').unlink()
                 else:
-                    text = '{"Greeting":{"Name":"' + phase + '"}}'
+                    text = json.dumps(dict(Greeting=dict(Name=phase), Logging=dict(LogLevel=dict(Default='Debug' if phase == 'changed' else 'Error'))))
                     if phase == 'replaced':
                         temporary = root / 'appsettings.tmp'
                         temporary.write_text(text)
@@ -118,7 +118,7 @@ def main():
         lib = bundle / 'lib'
         interpreter = [str(args.runtime.resolve()), 'run', str(build / 'app.dll'), '--execution', 'interpreter', '--system', str(lib / 'System.runtime.neox'),
                        '--object-root', str(lib / 'System.Runtime.dll'), '--instructions', '100000000']
-        for name in ('System.Runtime', 'System.Data', 'System.Networking', 'System.Web', 'Neo.DependencyInjection.Abstractions', 'Neo.DependencyInjection', 'Neo.Configuration.Abstractions', 'Neo.Configuration', 'Neo.Configuration.Json'):
+        for name in ('System.Runtime', 'System.Data', 'System.Networking', 'System.Web', 'Neo.DependencyInjection.Abstractions', 'Neo.DependencyInjection', 'Neo.Configuration.Abstractions', 'Neo.Configuration', 'Neo.Configuration.Json', 'Neo.Logging.Abstractions', 'Neo.Logging', 'Neo.Logging.Configuration'):
             interpreter += ['--module', str(lib / (name + '.dll'))]
         report['cases']['interpreter'] = execute([*interpreter, '--'], out / 'interpreter-files', env, 'interpreter')
         jit = interpreter[:]

@@ -24,12 +24,16 @@ public union JsonConfigurationError {
 
 /// Reads UTF-8 JSON objects into colon-delimited configuration keys.
 /// Accepts comments and trailing commas, with the .NET default maximum depth of 64.
-public class JsonConfigurationProvider : ConfigurationProvider, Disposable {
+public class JsonConfigurationProvider : ConfigurationProvider, ConfigurationReloadSource, Disposable {
     val Path: string
     val Optional: bool
     /// Whether TryLoad establishes automatic file watching; false by default.
     val ReloadOnChange: bool
+    private val reloads = ConfigurationReloadSignal()
     private var disposed = false
+
+    /// Observes successful data replacements, including watched reloads; failures do not notify.
+    func SubscribeReload(callback: () -> unit) -> Disposable => reloads.SubscribeReload(callback)
     private var watcher: FileSystemWatcher? = null
     private var debounce: Timer? = null
     private var reloadError: Optional<JsonConfigurationError> = None
@@ -61,6 +65,7 @@ public class JsonConfigurationProvider : ConfigurationProvider, Disposable {
             Failure(FileReadError.NotFound) => {
                 if Optional {
                     data = MemoryConfigurationProvider(ArrayList<ConfigurationEntry>())
+                    reloads.Notify()
                     return Ok(())
                 }
                 return Failure(JsonConfigurationError.File(FileReadError.NotFound))
@@ -92,6 +97,7 @@ public class JsonConfigurationProvider : ConfigurationProvider, Disposable {
             _ = Flatten(pair.Value, pair.Key, next)?
         }
         data = next
+        reloads.Notify()
         return Ok(())
     }
 
@@ -147,6 +153,7 @@ public class JsonConfigurationProvider : ConfigurationProvider, Disposable {
     func Dispose() {
         if disposed { return }
         disposed = true
+        reloads.Dispose()
         if debounce is Timer timer { timer.Dispose() }
         debounce = null
         if watcher is FileSystemWatcher current { current.Dispose() }

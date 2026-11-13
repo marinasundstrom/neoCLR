@@ -103,3 +103,27 @@ ConfigurationIntro also registers the optional environment provider after JSON.
 Run with `NEOCLR_Greeting__Name=Grace` to print `Grace`; the `NEOCLR_` prefix is
 removed, double underscores become colons and lookup ignores case. Dots and
 single underscores remain literal. Without that variable the JSON value remains.
+
+### File logging
+
+`FileLoggingIntro` is a standalone app using `filelogging.json` and optional
+`NEOCLR_` environment overrides. It appends an Information entry and a Warning
+entry, filters Debug by default, and keeps the same logger across configuration
+reload. Run from this directory; existing log content is preserved.
+
+```sh
+# From the repository root, using a current verified development bundle:
+python3 scripts/build-native-project.py --profile http \
+  --bundle /path/to/bundle --aot /path/to/bundle/bin/neoclr-codegen \
+  --project samples/extensions/src/FileLoggingIntro/FileLoggingIntro.rvnproj \
+  --output target/file-logging-intro
+(cd samples/extensions && ../../target/file-logging-intro/app)
+# Optional: choose another path and enable Debug through configuration.
+(cd samples/extensions && NEOCLR_Logging__File__Path=/tmp/intro.log \
+  NEOCLR_Logging__LogLevel__Default=Debug ../../target/file-logging-intro/app)
+```
+
+The `http` build profile supplies file services; this app opens no listener.
+The provider writes synchronously and closes each append. Background buffering,
+flush/shutdown guarantees and any I/O/storage contract changes are future design
+work, not features of this sample.

@@ -51,7 +51,9 @@ func Main() -> int {
 Development (2026-11-13): Neo.Logging.Configuration applies Logging:LogLevel and
 provider-specific rules from any Neo.Configuration source. Console/File aliases,
 category prefixes and one wildcard follow .NET's rule precedence. Registration is
-explicit; settings are snapshots and can be reapplied after reload.
+explicit; successful configuration reloads automatically refresh cached loggers.
+Configured file paths are read on each write.
 AddFile appends UTF-8 synchronously, with no rolling or background queue. See the
 [API contract](/docs/logging.html#configuration-and-file-output-development-2026-11-13)
-and the [tested web sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web).
+and the [standalone file sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/FileLoggingIntro),
+as well as the [tested web sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web).

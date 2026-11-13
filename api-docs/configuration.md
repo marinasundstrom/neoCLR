@@ -162,3 +162,28 @@ Normalized collisions use the last enumerated value; OS enumeration order is not
 specified. Snapshot failure or invalid host Unicode terminates loading. No polling,
 notifications, process-environment mutation or user/machine environment targets are
 provided. See [design and .NET comparison](https://github.com/marinasundstrom/neoCLR/blob/main/docs/configuration.md).
+
+## Reload subscriptions (development, 2026-11-13)
+
+Configuration now inherits `ConfigurationReloadSource`, with
+`SubscribeReload(callback: () -> unit) -> Disposable`. Sections delegate to their
+root and observe changes anywhere in it. ConfigurationRoot.Reload loads every
+provider before notifying once, even when values are unchanged. Set does not
+notify. Providers can optionally implement ConfigurationReloadSource to announce
+successful independent reloads; JsonConfigurationProvider does so after successful
+TryLoad/LoadText (including watcher reload and optional deletion), never after a
+failed parse/read. Roots forward these notifications and coalesce those received
+during explicit Reload. Root/provider disposal detaches registrations.
+
+`ConfigurationReloadSignal` is the reusable implementation: SubscribeReload returns
+an idempotently disposable handle, Notify invokes a snapshot in registration order,
+and Dispose clears callbacks and disallows new subscriptions. Registrations added
+during notification wait for the next one; disposed registrations are skipped.
+Callbacks run synchronously on the owner thread, faults propagate, and reentrant
+reload is unsupported. Disposing a subscriber handle releases the callback.
+
+This minimal recurring subscription follows .NET's reload-to-logging behavior
+without implementing IChangeToken, OptionsMonitor or general rebinding. Custom
+Configuration implementations must implement the new subscription contract;
+non-reloading providers need no new API. Neo.Logging.Configuration owns its
+registration through the factory, so cached loggers update automatically.

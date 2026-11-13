@@ -5,33 +5,33 @@
     "url": "https://github.com/marinasundstrom/neoCLR",
     "revision": "main"
   },
-  "sha256": "07ef0815e8792924e10241402fdae311942045d70372538b86339e9baaab6dce",
-  "librarySourceRevision": "web-configuration-sha256:6e9e210c1019d1fb8bd9ef014c01c9e9c174d48cd6ee463a2a57c1fa9c5ae40f",
+  "sha256": "0da88964ed503c9f5b024f92dcaa9c29f4f5020953ce82301929241d669397cb",
+  "librarySourceRevision": "logging-reload-sha256:45d9fd58b5bb3133ad3938328c4a885e6a4ee63da2741029f1a3445d46d4fd7c",
   "compilerRevision": "4f7619fd8-working",
   "libraryBuildEvidence": {
     "file": "build-evidence.json",
-    "sha256": "82b128b844345958fe9a06cad5e0b4ade990d567dc0a9b1a7018dbbe836e7985"
+    "sha256": "66977dc1c09025566d8b6a57890f9da6faece3d31ca490257f233e0ff1773894"
   },
   "rendererRevision": "binary-sha256:348edeea28e824aca4a19e724c8b2b7ddf222933f605beaed9fa6cca35abb697",
   "libraryArtifacts": {
     "System.Web.dll": "227ea912f1b91fb3152ecb2048d8c1856cec8a7a6d16c905cbefcfd4d008d523",
     "Neo.Web.dll": "5ef7e292c18e240f94b72defd6bbd4d05b685918799cb04a73732aca1eaa1f34",
-    "Neo.Logging.Configuration.dll": "36e279ab37c5dd4806a5601e889c31cc69f11ccc55be50fb22bbdf1a9bbeff43",
+    "Neo.Logging.Configuration.dll": "496eccf1b8a00dcecb7df08514767cb852275ecaf75d5e914d3ead39612fb95d",
     "Neo.DependencyInjection.Abstractions.dll": "3428f0dc49cad595e33d95a7fd4c8df583be697c3dc107261aab4056b3c492a6",
     "Neo.DependencyInjection.dll": "3af89fec3a573938624f38f5a2a356bc5c56b618c8b3cd5deefad107e5fee7fc",
     "Neo.Logging.Abstractions.dll": "742e2fdb3adf0f046e37ad1afa086818c75025a1754e16fd24821879eebbf7fd",
     "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
     "System.Networking.dll": "c36a06307179f4399b6c0de4afa151c319dfd9309e093f7d19f581c40c9a5ee1",
     "Neo.Configuration.EnvironmentVariables.dll": "840a9190584232898a4d8880a29c8fa7633ac4f61eb39a39e4fd540fd3c22063",
-    "Neo.Configuration.Json.dll": "dfadda36870d1ae1c1d95721aa814dd2954eae3eda09c5f3e76c602cc887e136",
-    "Neo.Logging.dll": "805cd04efa4c3b07cd6913584635b84ecf31f1743863239233cfac6b50fa4ac5",
+    "Neo.Configuration.Json.dll": "7379c348c8b6cb0c63d10db5bad917c8b1cce8aa3e51cff637c8b4df902ad614",
+    "Neo.Logging.dll": "9a8482331eee208d6f797af83c257690e317ebc78fe3de6bdb7cdcc6963690c4",
     "System.Runtime.dll": "7fa306b0b41e2eb3fdbf1501272607d8b45e45e7544b791b8828886ffd2e9fa2",
-    "Neo.Configuration.dll": "473e0eab3e7188a8ecb5a90cb5cd89172d094e31193f64a3cf624a078be43dc0",
+    "Neo.Configuration.dll": "e41168dde0972b47ae8293e0b624afa156cd02b87302c6b4efc09b88d0d8cd0f",
     "System.Data.dll": "a947ec97b82f93df545f592acb3fc20424d46ebb86ff06b7c85cc9be81261d6d",
     "System.Data.PostgreSql.dll": "1c9a35895cdfb8e44cea087749e1da037ce50afecbd267afaa268a9efc4dcd99",
     "Neo.Localization.dll": "d499acd895ef833f34853c60e51d38eb71bbe6fc5f518eed995fabd06a88f118",
     "Neo.Localization.Abstractions.dll": "aadc84900a8cde3b352ee09b141bad856191506afcef87de9de57c18bec698a6",
-    "Neo.Configuration.Abstractions.dll": "615237ff5d50a4ad5bc83046de3c2374c2024ee144426560cb34cf71673a98eb"
+    "Neo.Configuration.Abstractions.dll": "be8ea38a825a8bef5042ac1d00c10b921dd6972c352fc30abe769db7679b481d"
   },
   "renderingEvidence": {
     "normalized-sidecars.json": "44f785668a7ad47593991f1508869c00ecd149906adb9551228279f1e3a94e64",

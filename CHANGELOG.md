@@ -10,17 +10,24 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Add development FileLoggerProvider and FileText.AppendAllText with UTF-8 append
   across interpreter/JIT/AOT. Add optional Neo.Logging.Configuration for global,
-  category and provider thresholds, explicit file-path settings and snapshot reapply.
+  category and provider thresholds, automatic reload updates and live file paths.
+  Minimal ConfigurationReloadSource/ConfigurationReloadSignal subscriptions follow
+  explicit and successful watched JSON reloads and detach on replacement/disposal;
+  custom Configuration implementations must now implement SubscribeReload.
   Neo.Web now loads optional appsettings.json, appsettings.{ENVIRONMENT}.json and
   environment overrides by default, applying Logging settings at Build. This changes
   its former empty-source default; providers still require explicit registration.
-  The web sample demonstrates layered settings and console/file logging. File output
+  The web sample demonstrates layered settings and console/file logging; the new
+  standalone FileLoggingIntro sample demonstrates JSON/environment file logging.
+  Asynchronous flushing remains a design followup around stable I/O contracts. File output
   is synchronous with no rolling or background queue; use matching native helpers.
   Raise the matching native selected-function/root-probe budget to 8,192 for
   this combined web graph. Update contracts, research, API references and focused
-  qualification evidence. All 14 logging cases and four guards pass in each of
-  interpreter/JIT/AOT; seven web framework tests, four sample tests and the native
-  HTTP/file-log consumer pass, alongside storage, budget and API checks.
+  qualification evidence. All 16 logging cases and four guards pass in each of
+  interpreter/JIT/AOT; watched reloads pass in all three modes and three standalone
+  sample invocations verify append/filter/environment behavior. Prior web
+  qualification covers seven framework tests, four handler tests and the native
+  HTTP/file-log consumer; storage, budget and API evidence remains linked.
 
 - Add development `Neo.Configuration.EnvironmentVariables` with .NET 10-style
   AddEnvironmentVariables, normalized prefix filtering, case-insensitive keys,

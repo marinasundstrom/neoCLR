@@ -91,3 +91,9 @@ The optional `Neo.Configuration.EnvironmentVariables` assembly adds
 Prefix filtering removes the prefix. Explicit Reload refreshes the snapshot;
 configuration writes do not change process variables. .NET 10 connection-string
 aliases are supported. See the [API reference](/docs/configuration.html#environment-variables).
+
+Development: disposable reload subscriptions notify after explicit root reloads
+and successful watched JSON replacements. Neo.Logging follows these notifications
+automatically, including for cached loggers; malformed JSON retains the previous
+settings. The [API guide](/docs/configuration.html#reload-subscriptions-development-2026-11-13)
+describes owner-thread callbacks and disposal.

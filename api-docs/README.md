@@ -3265,3 +3265,9 @@ The FileText.AppendAllText module member likewise needs a manual declaration lin
 its member supplement preserves source navigation without excluding the signature.
 The staged Neo.Web build also omits EnvironmentName's declaration location; its
 property supplement links the repository declaration and hosting contract.
+
+2026-11-13 automatic logging reload: the native snapshot includes the new
+ConfigurationReloadSource/ConfigurationReloadSignal types, root/section/JSON
+SubscribeReload members, SetFilter's owned-lifetime argument and the file provider's
+live-path constructor. The logging/configuration guides document subscriptions,
+disposal, notification ordering and deliberate differences from .NET change tokens.

@@ -70,7 +70,9 @@ Build applies the root's Logging section to its owned default logging factory.
 Providers remain explicit (AddConsole/AddFile); caller-supplied factory overrides
 keep their own configuration policy. This changes the previous empty-source
 builder default. Command-line configuration, user secrets, content-root resolution,
-options binding and automatic logging reload are outside this foundation.
+and options binding are outside this foundation. Logging filters now update
+automatically when the configuration reloads; the default files still do not
+watch for edits unless reloadOnChange is explicitly enabled.
 The [reference sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web)
 loads both JSON layers, logs to console and file, and reads its Greeting through
 injected configuration. Environment selection follows the WebApplication ordering

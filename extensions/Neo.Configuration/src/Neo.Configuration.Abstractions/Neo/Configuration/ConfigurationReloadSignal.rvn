@@ -1,0 +1,57 @@
+module Neo.Configuration
+
+import System.*
+import System.Collections.*
+import System.Optional.*
+
+/// Owner-thread reload notifications. Configuration sections observe their entire root.
+/// Providers may implement this optional contract to announce successful source reloads.
+public interface ConfigurationReloadSource {
+    /// Registers a recurring callback. Dispose the returned handle to release it.
+    /// Callbacks run synchronously in registration order; faults propagate. Do not reload reentrantly.
+    func SubscribeReload(callback: () -> unit) -> Disposable
+}
+
+/// Reusable owner-thread notification source for configuration implementations.
+public class ConfigurationReloadSignal : ConfigurationReloadSource, Disposable {
+    private var handlers = ArrayList<ConfigurationReloadRegistration>()
+    private var disposed = false
+
+    /// Registers a callback; subscribing after disposal faults.
+    func SubscribeReload(callback: () -> unit) -> Disposable {
+        if disposed { Panic("Configuration reload signal is disposed") }
+        let next = ArrayList<ConfigurationReloadRegistration>()
+        for handler in handlers {
+            if handler.Active { next.Add(handler) }
+        }
+        let registration = ConfigurationReloadRegistration(callback)
+        next.Add(registration)
+        handlers = next
+        return registration
+    }
+
+    /// Announces a completed reload. New registrations wait until the next notification.
+    /// Disposed registrations are skipped; notifications after disposal do nothing.
+    func Notify() {
+        let snapshot = handlers
+        for handler in snapshot { handler.Invoke() }
+    }
+
+    /// Releases all callbacks and prevents future registration; safe to repeat.
+    func Dispose() {
+        disposed = true
+        for handler in handlers { handler.Dispose() }
+        handlers = ArrayList<ConfigurationReloadRegistration>()
+    }
+}
+
+internal class ConfigurationReloadRegistration : Disposable {
+    private var callback: Optional<() -> unit>
+    init(callback: () -> unit) { self.callback = Some(callback) }
+    val Active: bool => callback is Some(_)
+    func Invoke() {
+        let current = callback
+        if current is Some(let invoke) { invoke() }
+    }
+    func Dispose() { callback = None }
+}

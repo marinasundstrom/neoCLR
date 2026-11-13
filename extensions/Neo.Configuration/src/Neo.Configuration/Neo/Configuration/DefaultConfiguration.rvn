@@ -35,11 +35,29 @@ public class DefaultConfigurationBuilder : ConfigurationBuilder {
 public class DefaultConfigurationRoot : ConfigurationRoot {
     private val providers = ArrayList<ConfigurationProvider>()
     private var disposed = false
+    private var loading = false
+    private val reloads = ConfigurationReloadSignal()
+    private var subscriptions = ArrayList<Disposable>()
 
     /// Takes ownership of provider registrations and loads them in order.
     init(providers: Sequence<ConfigurationProvider>) {
         for provider in providers { self.providers.Add(provider) }
         Reload()
+        for provider in self.providers {
+            if provider is ConfigurationReloadSource source {
+                subscriptions.Add(source.SubscribeReload(ProviderReloaded))
+            }
+        }
+    }
+
+    private func ProviderReloaded() {
+        if !loading && !disposed { reloads.Notify() }
+    }
+
+    /// Observes successful root/provider reloads; Set alone does not notify.
+    func SubscribeReload(callback: () -> unit) -> Disposable {
+        EnsureActive()
+        return reloads.SubscribeReload(callback)
     }
 
     private func EnsureActive() {
@@ -101,16 +119,22 @@ public class DefaultConfigurationRoot : ConfigurationRoot {
         return children
     }
 
-    /// Calls Load on each provider in registration order; no change notification.
+    /// Loads all providers before one notification. Provider notifications during Load are coalesced.
     func Reload() {
         EnsureActive()
+        loading = true
         for provider in providers { provider.Load() }
+        loading = false
+        reloads.Notify()
     }
 
     /// Idempotently disposes disposable provider registrations; sections become unusable.
     func Dispose() {
         if disposed { return }
         disposed = true
+        reloads.Dispose()
+        for subscription in subscriptions { subscription.Dispose() }
+        subscriptions = ArrayList<Disposable>()
         for provider in providers {
             if provider is Disposable owned { owned.Dispose() }
         }
@@ -147,4 +171,6 @@ public class DefaultConfigurationSection : ConfigurationSection {
     func GetSection(key: string) -> ConfigurationSection => root.GetSection(Path + ":" + key)
     /// Returns a snapshot of distinct sorted immediate sections.
     func GetChildren() -> Sequence<ConfigurationSection> => root.Children(Path)
+    /// Observes the entire root, including changes outside this section.
+    func SubscribeReload(callback: () -> unit) -> Disposable => root.SubscribeReload(callback)
 }

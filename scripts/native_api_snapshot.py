@@ -11,6 +11,8 @@ import zipfile
 
 
 SOURCE_LINK_CHECKS = {
+    'Neo/Configuration/ConfigurationReloadSource/index.html': 'extensions/Neo.Configuration/src/Neo.Configuration.Abstractions/Neo/Configuration/ConfigurationReloadSignal.rvn',
+    'Neo/Configuration/ConfigurationReloadSignal/index.html': 'extensions/Neo.Configuration/src/Neo.Configuration.Abstractions/Neo/Configuration/ConfigurationReloadSignal.rvn',
     'System/Storage/FileText/method_AppendAllText.html': 'runtime/System.Runtime/src/System.Runtime/System/Storage/FileText.rvn',
     'Neo/Logging/FileLoggerProvider/index.html': 'extensions/Neo.Logging/src/Neo.Logging/Neo/Logging/FileLoggerProvider.rvn',
     'Neo/Logging/LoggingConfigurationExtensions/index.html': 'extensions/Neo.Logging/src/Neo.Logging.Configuration/Neo/Logging/LoggingConfiguration.rvn',

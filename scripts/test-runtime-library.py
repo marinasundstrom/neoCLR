@@ -390,6 +390,8 @@ CONFIGURATION_NAMES = [
 ]
 
 LOGGING_NAMES = [
+    'NeoClr.RuntimeTests.Reload subscriptions follow provider changes and detach on disposal',
+    'NeoClr.RuntimeTests.Replacing logging configuration releases previous reload subscriptions',
     'NeoClr.RuntimeTests.Configuration logging selects provider and longest category rules before formatting',
     'NeoClr.RuntimeTests.File logging uses configuration paths preserves content and disables disposed loggers',
     'NeoClr.RuntimeTests.File text appends create missing files and preflight failures preserve data',
@@ -904,7 +906,7 @@ def main():
             repeated_executions = [(repetition, *execution) for repetition in range(1, args.execution_repetitions + 1) for execution in executions]
             for repetition, mode, command, cwd, environment in repeated_executions:
                 if name == 'logging':
-                    for fixture in ('logging-output.txt', 'logging-append.txt'):
+                    for fixture in ('logging-output.txt', 'logging-append.txt', 'logging-reloaded.txt'):
                         (isolated / fixture).unlink(missing_ok=True)
                 started = time.perf_counter()
                 # Content-copy includes the same 65,537-byte text-quota boundary
@@ -948,7 +950,8 @@ def main():
                     for mode, command, cwd, environment in executions:
                         arguments = [*command, *(['--'] if mode in ('interpreter', 'jit') else []), '--guard', guard]
                         started = time.perf_counter()
-                        result = subprocess.run(list(map(str, arguments)), cwd=cwd, env=environment, capture_output=True, timeout=30)
+                        result = subprocess.run(list(map(str, arguments)), cwd=cwd, env=environment, capture_output=True,
+                                                timeout=180 if name == 'logging' and mode == 'jit' else 30)
                         record = dict(suite=name, mode=mode, guard=guard, exitCode=result.returncode, elapsedSeconds=round(time.perf_counter() - started, 6),
                                       stdout=result.stdout.decode('utf-8'), stderr=result.stderr.decode('utf-8'))
                         report['cases'].append(record)

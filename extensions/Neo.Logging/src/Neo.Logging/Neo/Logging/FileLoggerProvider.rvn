@@ -2,18 +2,42 @@ module Neo.Logging
 
 import System.*
 import System.Result.*
+import System.Optional.*
 import System.Storage.FileText.*
 
 /// Appends UTF-8 entries to a regular file using blocking I/O. No rolling, queue or ambient scopes.
 public class FileLoggerProvider : LoggerProvider {
     /// File path, resolved against the process working directory when written.
-    val Path: string
+    val Path: string => ResolvePath()
+    private var path: string
+    private var resolve: Optional<() -> string> = None
     private var disposed = false
 
     /// Configures a file sink. The file is created lazily; parent directories must already exist.
     init(path: string) {
+        ValidatePath(path)
+        self.path = path
+    }
+
+    /// Uses a live path resolver, evaluated at construction, Path access and each write. Invalid paths fault.
+    /// The resolver is released on disposal; its captured resources remain caller-owned.
+    init(path: () -> string) {
+        self.path = path()
+        ValidatePath(self.path)
+        resolve = Some(path)
+    }
+
+    private static func ValidatePath(path: string) {
         if path.IsEmpty || path.ContainsOrdinal("\u0000") { Panic("Invalid log file path") }
-        Path = path
+    }
+
+    private func ResolvePath() -> string {
+        if resolve is Some(let read) {
+            let next = read()
+            ValidatePath(next)
+            path = next
+        }
+        return path
     }
 
     /// Creates an enabled category logger unless this provider has been disposed.
@@ -23,15 +47,19 @@ public class FileLoggerProvider : LoggerProvider {
     }
 
     /// Disables existing loggers. Each append already closes its file handle.
-    func Dispose() { disposed = true }
+    func Dispose() {
+        disposed = true
+        resolve = None
+    }
     internal val Active: bool => !disposed
 
     internal func Write(text: string) {
         if disposed { return }
         // Logger.Log is synchronous. Use the blocking file-text API directly,
         // without waiting on an asynchronous stream or retaining queued entries.
-        if AppendAllText(Path, text + Environment.NewLine, 2147483647) is Failure(_) {
-            Panic("Unable to append log file: " + Path)
+        let destination = ResolvePath()
+        if AppendAllText(destination, text + Environment.NewLine, 2147483647) is Failure(_) {
+            Panic("Unable to append log file: " + destination)
         }
     }
 }

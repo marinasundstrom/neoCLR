@@ -7,11 +7,11 @@ import Neo.Configuration.*
 
 /// Applies source-independent Logging-section settings to the default factory.
 public extension LoggingConfigurationExtensions for DefaultLoggerFactory {
-    /// Snapshots global and provider LogLevel rules. Pass the Logging section; reapply after reload.
+    /// Applies global/provider rules from the Logging section and follows reload notifications.
     /// Invalid levels or multiple category wildcards fault before replacing the current filter.
     func AddConfiguration(configuration: Configuration) -> DefaultLoggerFactory {
-        let rules = ConfigurationLogFilter(configuration, self.MinimumLevel)
-        self.SetFilter(rules.IsEnabled)
+        let rules = ReloadingConfigurationLogFilter(configuration, self.MinimumLevel)
+        self.SetFilter(rules.IsEnabled, rules)
         return self
     }
 }
@@ -19,11 +19,27 @@ public extension LoggingConfigurationExtensions for DefaultLoggerFactory {
 /// File-provider settings loaded through Configuration, independent of the underlying source.
 public extension FileLoggingConfigurationExtensions for LoggerFactory {
     /// Adds a file provider from a section containing Path, normally Logging:File.
-    /// Missing/empty Path faults. Provider registration remains explicit.
+    /// Path is read at registration and each write. Missing/empty Path faults; registration stays explicit.
     func AddFile(configuration: Configuration) {
-        let path = configuration["Path"] ?? ""
-        self.AddProvider(FileLoggerProvider(path))
+        self.AddProvider(FileLoggerProvider(() => configuration["Path"] ?? ""))
     }
+}
+
+internal class ReloadingConfigurationLogFilter : Disposable {
+    private val configuration: Configuration
+    private val minimum: LogLevel
+    private var current: ConfigurationLogFilter
+    private val subscription: Disposable
+
+    init(configuration: Configuration, minimum: LogLevel) {
+        self.configuration = configuration
+        self.minimum = minimum
+        current = ConfigurationLogFilter(configuration, minimum)
+        subscription = configuration.SubscribeReload(Reload)
+    }
+    private func Reload() { current = ConfigurationLogFilter(configuration, minimum) }
+    func IsEnabled(provider: string, category: string, level: LogLevel) -> bool => current.IsEnabled(provider, category, level)
+    func Dispose() { subscription.Dispose() }
 }
 
 internal class ConfigurationLogFilter {

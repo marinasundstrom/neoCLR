@@ -12,6 +12,7 @@ public class DefaultLoggerFactory : LoggerFactory {
     private var loggers = ArrayList<AggregateLogger>()
     private val minimum: LogLevel
     private var filter: (string, string, LogLevel) -> bool = (provider, category, level) => LogLevels.Enabled(level, LogLevel.Information)
+    private var filterLifetime: Disposable? = null
     private var disposed = false
 
     /// Creates an empty factory with minimum Information. Add providers explicitly.
@@ -31,9 +32,16 @@ public class DefaultLoggerFactory : LoggerFactory {
     val MinimumLevel: LogLevel => minimum
 
     /// Replaces filtering for existing and future loggers. Arguments are provider type name, category and severity.
-    /// The callback runs before formatting; configure only on the owning thread, outside logging callbacks.
+    /// Owns lifetime until replacement/disposal. The callback runs before formatting; owner-thread use only.
     func SetFilter(filter: (string, string, LogLevel) -> bool) {
+        SetFilter(filter, null)
+    }
+
+    /// Replaces filtering and owns lifetime until the next replacement or disposal.
+    func SetFilter(filter: (string, string, LogLevel) -> bool, lifetime: Disposable?) {
         CheckActive()
+        if filterLifetime is Disposable previous { previous.Dispose() }
+        filterLifetime = lifetime
         self.filter = filter
     }
 
@@ -72,6 +80,9 @@ public class DefaultLoggerFactory : LoggerFactory {
             return
         }
         disposed = true
+        if filterLifetime is Disposable previous { previous.Dispose() }
+        filterLifetime = null
+        filter = (provider, category, level) => false
         for provider in providers {
             provider.Dispose()
         }

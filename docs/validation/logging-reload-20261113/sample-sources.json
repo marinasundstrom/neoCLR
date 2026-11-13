@@ -1,0 +1,6 @@
+{
+  "scripts/validate-file-logging-sample.py": "3808430ba22880df2fb846ab2c3eab676b32b37b7a400e6b2ac774edaf22d705",
+  "samples/extensions/filelogging.json": "2956b08b716c9dacdacd1ef20c777e4dc627d91c2204f07eae730676794738af",
+  "samples/extensions/src/FileLoggingIntro/Examples/Extensions/Introductions/FileLogging/Main.rvn": "c158406afea1748d052b004e52dd156caff68ac568aa0e3e9420a792f081d6f5",
+  "samples/extensions/src/FileLoggingIntro/FileLoggingIntro.rvnproj": "f3567d562824ac0b5e402d576ed56d0714e347080cc5f7e3cd2d92542f711b52"
+}

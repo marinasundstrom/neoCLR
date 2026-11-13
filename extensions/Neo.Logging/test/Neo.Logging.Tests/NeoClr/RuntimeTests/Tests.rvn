@@ -7,6 +7,7 @@ import System.Optional.*
 import System.Result.*
 import Neo.Logging.*
 import Neo.Configuration.*
+import Neo.Configuration.Json.*
 import System.Storage.FileText.*
 import Neo.DependencyInjection.*
 import NeoClr.Testing.*
@@ -347,8 +348,11 @@ func `Configuration logging selects provider and longest category rules before f
     _ = Assert.Equal(0, counter.Count)?
     root["Logging:LogLevel:App"] = "Critical"
     _ = Assert.True(cached.IsEnabled(LogLevel.Debug), "Settings are a registration snapshot")?
-    _ = factory.AddConfiguration(root.GetSection("Logging"))
-    _ = Assert.True(!cached.IsEnabled(LogLevel.Debug), "Reapplying updates cached loggers")?
+    root.Reload()
+    _ = Assert.True(!cached.IsEnabled(LogLevel.Debug), "Reload updates cached loggers automatically")?
+    root["Logging:LogLevel:App"] = "Trace"
+    root.Reload()
+    _ = Assert.True(cached.IsEnabled(LogLevel.Trace), "Recurring subscription follows later reloads")?
     return Assert.True(!cached.IsEnabled(LogLevel.None), "None never logs")
 }
 
@@ -369,7 +373,14 @@ func `File logging uses configuration paths preserves content and disables dispo
     logger.LogInformation("hidden")
     logger.LogWarning("snow 雪")
     logger.LogError("second")
+    root["Logging:File:Path"] = "logging-reloaded.txt"
+    root["Logging:File:LogLevel:Default"] = "Debug"
+    root.Reload()
+    logger.LogDebug("new destination")
+    _ = Assert.Equal("debug: App.Files[0] new destination" + Environment.NewLine, ReadAllText("logging-reloaded.txt", 4096)!)?
     factory.Dispose()
+    root["Logging:LogLevel:Default"] = "invalid after disposal"
+    root.Reload()
     logger.LogCritical("disposed")
     _ = Assert.True(!logger.IsEnabled(LogLevel.Critical), "Disposed factory disables existing loggers")?
     let text = ReadAllText("logging-output.txt", 4096)!
@@ -384,4 +395,52 @@ func `File text appends create missing files and preflight failures preserve dat
     _ = Assert.True(AppendAllText("", "", 0) is Failure(_), "Empty path rejected")?
     _ = AppendAllText("logging-append.txt", "", 0)!
     return Assert.Equal("first雪", ReadAllText("logging-append.txt", 100)!)
+}
+
+[Test]
+func `Reload subscriptions follow provider changes and detach on disposal`() -> Result<unit, TestFailure> {
+    let provider = JsonConfigurationProvider("logging-absent.json", optional: true)
+    let providers = ArrayList<ConfigurationProvider>()
+    providers.Add(provider)
+    let root = DefaultConfigurationRoot(providers)
+    let count = LoggingCounter()
+    let subscription = root.GetSection("Logging").SubscribeReload(() => { count.Count += 1 })
+    _ = provider.LoadText("{\"Logging\":{\"LogLevel\":{\"Default\":\"Warning\"}}}")!
+    _ = Assert.Equal(1, count.Count)?
+    _ = Assert.True(provider.LoadText("{broken") is Failure(_), "Failed reload retains state and sends no notification")?
+    _ = Assert.Equal(1, count.Count)?
+    root.Reload()
+    _ = Assert.Equal(2, count.Count)?
+    subscription.Dispose()
+    root.Reload()
+    _ = Assert.Equal(2, count.Count)?
+    let active = root.SubscribeReload(() => { count.Count += 1 })
+    root.Dispose()
+    active.Dispose()
+    return Assert.Equal(2, count.Count)
+}
+
+[Test]
+func `Replacing logging configuration releases previous reload subscriptions`() -> Result<unit, TestFailure> {
+    let firstBuilder: ConfigurationBuilder = DefaultConfigurationBuilder()
+    _ = firstBuilder.AddInMemoryCollection([ConfigurationEntry("LogLevel:Default", "Warning")])
+    use first = firstBuilder.Build()
+    let secondBuilder: ConfigurationBuilder = DefaultConfigurationBuilder()
+    _ = secondBuilder.AddInMemoryCollection([ConfigurationEntry("LogLevel:Default", "Debug")])
+    use second = secondBuilder.Build()
+    use factory = DefaultLoggerFactory()
+    factory.AddProvider(LoggingProbe())
+    let logger = factory.CreateLogger("Cached")
+    _ = factory.AddConfiguration(first)
+    _ = factory.AddConfiguration(second)
+    first["LogLevel:Default"] = "invalid detached configuration"
+    first.Reload()
+    _ = Assert.True(logger.IsEnabled(LogLevel.Debug), "Old source cannot replace current rules")?
+    second["LogLevel:Default"] = "Error"
+    second.Reload()
+    _ = Assert.True(!logger.IsEnabled(LogLevel.Warning), "Replacement source remains live")?
+    factory.SetFilter((provider, category, level) => true)
+    second["LogLevel:Default"] = "invalid after explicit filter"
+    second.Reload()
+    return Assert.True(logger.IsEnabled(LogLevel.Trace), "Explicit filter detaches configuration")
 }

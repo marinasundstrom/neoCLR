@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "loggingCases": 48,
+  "loggingGuards": 12,
+  "watchedReloadModes": 3,
+  "sampleRuns": 3,
+  "note": "Normal logging cases and focused guard rerun jointly qualify behavior; the original harness attempt hit its old JIT guard deadline.",
+  "evidence": {
+    "logging-attempt.json.gz": "0183477c70ad9f232617c41caa1114e5d962af9caa76081eaffdac31aa4f095a",
+    "logging-guards.json.gz": "cad6cf7ec6be414e88b17f92dfa0377249cb7e15320ae4c0d6ea7208c8b2df5a",
+    "watched-reload.json.gz": "e691bb65a9c8149017ab48332a44baf594bc9b0ba99496a7d9b162de8fbf4e5c",
+    "sample.json.gz": "70efb978268c1a9506451aa42f4f2cfe4d9dacde96aa0ba15697bd1f9fbf3614",
+    "api-check.log.gz": "e85249416b7b5e70e1fad6e13ad91ab2f39ca1f45ddf5aaa68d283b93a22e90d",
+    "api-tests.log.gz": "62a3cca45b33d7d77311e75815d5f2aa079094f5a58e3e1dbf7f040490aa32bb",
+    "layout.log.gz": "3acaf30dc8e0c5a5079b84ce8f80ccc07659854754fa62ef8845261f0b75442a",
+    "library-evidence.json.gz": "4894213921a0da09fa8ddf5d23d3c203b38291cc9b6d2c0677288353d0e67639",
+    "sample-sources.json": "2fffc8a3c18333ee782821697c0174b9de0b356a45693ab468f6d3b583c341b0"
+  }
+}

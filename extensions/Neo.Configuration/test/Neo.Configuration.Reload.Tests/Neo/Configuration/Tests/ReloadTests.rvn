@@ -7,6 +7,7 @@ import System.Time.*
 import System.Optional.*
 import System.Result.*
 import Neo.Configuration.*
+import Neo.Logging.*
 import Neo.Configuration.Json.*
 import Neo.DependencyInjection.*
 import NeoClr.Testing.*
@@ -34,6 +35,11 @@ async func `JSON reload is opt in and updates DI consumers while preserving vali
     _ = builder.AddJsonFile(path, reloadOnChange: true)
     let configuration = builder.Build()
     let json = JsonProvider(configuration)
+    use logging = DefaultLoggerFactory()
+    logging.AddConsole()
+    _ = logging.AddConfiguration(configuration.GetSection("Logging"))
+    let logger = logging.CreateLogger("ReloadConsumer")
+    _ = Assert.True(!logger.IsEnabled(LogLevel.Debug), "Initial warning threshold")?
     let fixedBuilder: ConfigurationBuilder = DefaultConfigurationBuilder()
     _ = fixedBuilder.AddJsonFile(path)
     use fixedConfiguration = fixedBuilder.Build()
@@ -49,21 +55,25 @@ async func `JSON reload is opt in and updates DI consumers while preserving vali
     Console.WriteLine("READY changed")
     await Settle()
     _ = Assert.Equal("changed", section["Name"] ?? "")?
+    _ = Assert.True(logger.IsEnabled(LogLevel.Debug), "Watched reload refreshes logging; malformed JSON preserves rules")?
     _ = Assert.Equal("before", fixedConfiguration["Greeting:Name"] ?? "")?
 
     Console.WriteLine("READY malformed")
     await Settle()
     _ = Assert.Equal("changed", section["Name"] ?? "")?
+    _ = Assert.True(logger.IsEnabled(LogLevel.Debug), "Watched reload refreshes logging; malformed JSON preserves rules")?
     _ = Assert.True(json.LastReloadError is Some(JsonConfigurationError.Json(_)), "Malformed reload is observable")?
 
     Console.WriteLine("READY replaced")
     await Settle()
     _ = Assert.Equal("replaced", section["Name"] ?? "")?
+    _ = Assert.True(!logger.IsEnabled(LogLevel.Warning), "Atomic replacement refreshes error threshold")?
     _ = Assert.True(json.LastReloadError is None, "Successful reload clears error")?
 
     Console.WriteLine("READY deleted")
     await Settle()
     _ = Assert.Equal("replaced", section["Name"] ?? "")?
+    _ = Assert.True(!logger.IsEnabled(LogLevel.Warning), "Atomic replacement refreshes error threshold")?
     _ = Assert.True(json.LastReloadError is Some(JsonConfigurationError.File(_)), "Required missing file retains data")?
 
     Console.WriteLine("READY optional-created")

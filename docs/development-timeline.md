@@ -1,5 +1,21 @@
 # Development conversation record
 
+## 2026-11-13 — Automatic logging reload and standalone file sample
+
+- **Author correction:** “Logging settings should update automatically when configuration
+  is reloaded, like in .NET. Keep it minimal, then commit.” This supersedes the
+  prior explicit-reapply limitation rather than endorsing it permanently.
+- **Assistant/action:** Added recurring disposable configuration reload notifications,
+  factory-owned logging subscriptions and live file paths; tested cached loggers,
+  replacement/disposal and successful/failed watched JSON reloads.
+- **Author followup:** Requested a separate extension sample for file logging, then
+  consideration of asynchronous flushing, possibly requiring I/O/storage changes,
+  while designing stable contracts.
+- **Assistant/action:** Added FileLoggingIntro. Recorded asynchronous flushing as
+  a design followup in [logging design](logging.md#automatic-reload-and-next-design-topic);
+  no asynchronous writer or I/O overhaul is implied or implemented.
+- **Evidence:** [Focused qualification](validation/logging-reload-20261113/README.md).
+
 ## 2026-11-13 — Configurable file logging and web settings
 
 - **Author:** After the configuration foundation, requested “Add file logger provider”;
