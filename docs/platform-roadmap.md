@@ -21,7 +21,8 @@ TypeSpec identity and reference-preserving forwarding in both engines
 ([evidence](validation/extended-cli-arrays-20261114/README.md)). Multidimensional
 arrays, broader TypeSpec uses, interface/member-dispatch and wider dependencies
 remain gaps. Raven main now supports opt-in extended output for global
-tuple/union/vector-array forwarding libraries
+tuple/union/vector-array forwarding libraries, including jagged-array imports
+([qualification](validation/raven-jagged-imports-20261114/README.md))
 with standard Param names, verified across dependencies in both engines
 ([evidence](validation/raven-extended-cli-20261114/README.md)). Default native output,
 project format selection, logical-module manifests and broader application output

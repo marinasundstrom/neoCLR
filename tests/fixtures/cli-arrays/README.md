@@ -14,4 +14,5 @@ explicit `--extended-cli` selection against that supplier and the matching metad
 API. See the [sample commands](../../../samples/metadata-forwarding/README.md#vector-arrays)
 and [validation/provenance](../../../docs/validation/extended-cli-arrays-20261114/README.md).
 Runtime hosts verify the original reference observes mutation after forwarding;
-the Raven jagged callable-import gap is recorded separately.
+the updated Raven fixture also forwards jagged arrays. Outer-slot mutation is
+qualified in [the follow-up receipt](../../../docs/validation/raven-jagged-imports-20261114/README.md).

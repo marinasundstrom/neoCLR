@@ -4,6 +4,8 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--authored-array-references"]) { AuthoredArrayReferenceChecks.Run(); return 0; }
+
 if (args is ["--extended-arrays", var arrayOutput]) { ExtendedArrayChecks.Run(arrayOutput); return 0; }
 
 if (args is ["--extended-parameters", var parameterOutput]) { ExtendedParameterChecks.Run(parameterOutput); return 0; }

@@ -5100,7 +5100,9 @@ artifact. No image loading, accessibility checking or dependency verification oc
 
 Supported signatures contain Int32, Int64, Boolean, String, a Void result, method-owned
 generic parameters, output-owned external top-level nominal signatures (reference and value types, including
-closed/open constructions), and single-dimensional vectors of supported non-Void scalars.
+closed/open constructions), and recursively nested single-dimensional vectors of supported
+non-Void elements. Jagged vectors retain each array level; element scope and output
+ownership are checked recursively.
 Construction arguments are checked recursively, including method-parameter scope and
 output ownership. Nested types, owner parameters, byrefs and out parameters are
 rejected. The caller must supply the nominal declaration facts; this does not import
@@ -10932,3 +10934,10 @@ construction/access instructions are added to this bounded writer; execution tes
 supply arrays through a host. Tuple factories retain their existing element limits.
 [Wire format and limitations](../../docs/design/extended-cli-v1.md#vector-arrays-2026-11-14);
 [tested Raven source](../../samples/metadata-forwarding/ForwardArray.rvn).
+
+Jagged-import qualification (development 2026-11-14): `CreateFunctionReference`
+now admits recursively nested vectors rather than limiting elements to scalars.
+The corresponding Raven neoCLR symbol-contract check recurses in the same way.
+Existing signatures, identity/digest checks, interning and exception categories
+remain unchanged. Native and extended persistence both retain nested ArrayRef/SZARRAY
+shape. [Validation](../../docs/validation/raven-jagged-imports-20261114/README.md).

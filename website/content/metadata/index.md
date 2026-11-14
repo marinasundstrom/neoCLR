@@ -102,5 +102,6 @@ Broader TypeSpec uses, logical-module manifests and general application output r
 
 Development metadata also persists vector and jagged-array signatures with standard
 CLI SZARRAY encoding. A Raven vector forwarding sample runs in both engines;
-multidimensional shapes and Raven jagged-array callable imports remain gaps.
+Raven jagged-array callable imports are also verified in both engines, while
+multidimensional shapes remain a gap.
 This does not change the runtime array model.

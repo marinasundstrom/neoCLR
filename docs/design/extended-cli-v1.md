@@ -338,8 +338,9 @@ The C# API keeps `SignatureType.ArrayOf` / `ArrayElement`; Rust keeps `Type::Arr
 Tests cover vectors, jagged signatures, arrays of named tuples, TypeSpec identity,
 malformed elements and original-reference mutation across calls in both engines.
 Raven main emits the `int[]` forwarding sample without compiler changes when built
-against the matching metadata API. Its callable-import profile rejects `int[][]`
-with NEOMETA001; that is a compiler gap, not a metadata or language restriction.
+against the matching metadata API. Its initial callable-import profile rejected `int[][]`
+with NEOMETA001. The subsequent [jagged-import slice](../validation/raven-jagged-imports-20261114/README.md)
+closes that compiler gap using recursive vector checks, without changing encoding.
 The existing tuple factory also excludes array-valued tuple elements; this slice
 qualifies arrays of tuples without broadening that factory contract.
 See [validation](../validation/extended-cli-arrays-20261114/README.md).

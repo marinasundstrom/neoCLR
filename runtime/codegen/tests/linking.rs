@@ -1167,9 +1167,6 @@ mod cli_arrays_fixture;
 fn extended_cli_array_forwarders_preserve_identity_natively() {
     for jagged in [false, true] {
         for raven in [false, true] {
-            if jagged && raven {
-                continue; // Raven nested-array callable imports remain outside its profile.
-            }
             let libraries = if raven {
                 vec![cli_arrays_fixture::RAVEN, cli_arrays_fixture::LIBRARY]
             } else {

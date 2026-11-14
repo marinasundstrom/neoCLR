@@ -3,3 +3,7 @@ import Example.Arrays.*
 public func ForwardArray(value: int[]) -> int[] {
     return Echo(value)
 }
+
+public func ForwardJagged(value: int[][]) -> int[][] {
+    return EchoJagged(value)
+}

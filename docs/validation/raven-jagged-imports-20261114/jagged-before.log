@@ -1,0 +1,4 @@
+Unhandled exception. System.Exception: error NEOMETA001: Native emission does not support native callable requires a supported symbol-only emission contract: static func EchoJagged(value: int[][]) -> int[][].
+   at NeoClrMetadataProbe.ExtendedArrayImportChecks.Run(String corePath, String libraryPath, String sourcePath, String output) in /Users/robert/Projects/Raven/tools/NeoClrMetadataProbe/ExtendedArrayImportChecks.cs:line 25
+   at Program.<Main>$(String[] args) in /Users/robert/Projects/Raven/tools/NeoClrMetadataProbe/Program.cs:line 19
+   at Program.<Main>(String[] args)

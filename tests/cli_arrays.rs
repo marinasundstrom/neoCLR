@@ -10,9 +10,6 @@ use neoclr::{
 fn extended_vectors_and_raven_forwarders_preserve_array_identity() {
     for jagged in [false, true] {
         for raven in [false, true] {
-            if jagged && raven {
-                continue; // Raven nested-array callable imports remain outside its profile.
-            }
             let host = fixture::host(jagged, raven);
             let mut libraries = vec![metadata_container::decode(fixture::LIBRARY).unwrap()];
             if raven {

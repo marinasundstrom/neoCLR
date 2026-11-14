@@ -1,0 +1,39 @@
+using NeoCLR.Metadata.Experimental.Model;
+
+internal static class AuthoredArrayReferenceChecks
+{
+    internal static void Run()
+    {
+        var core = new AssemblyIdentity("Core", new(1, 0, 0, 0));
+        var dependency = new AssemblyIdentity("Library", new(1, 0, 0, 0));
+        var output = new AssemblyBuilder(new("Consumer", new(1, 0, 0, 0)), core);
+        var hash = new string('a', 64);
+        var type = SignatureType.ArrayOf(SignatureType.ArrayOf(PrimitiveType.Int32));
+        var signature = new MethodSignature(type, [type]);
+        var call = output.CreateFunctionReference(dependency, core, hash, "Example.Arrays", "Echo", signature);
+        if (!ReferenceEquals(call, output.CreateFunctionReference(dependency, core, hash, "Example.Arrays", "Echo", signature)))
+            throw new Exception("jagged reference interning lost");
+        var forward = output.AddFunction("Forward", signature);
+        forward.LoadArgument(0); forward.Call(call); forward.Return();
+        foreach (var image in new[] { output.WriteExtendedCliAssembly(), NeoCLR.Metadata.Experimental.RuntimeAssemblyContainer.WriteBinary(output) })
+        {
+            var snapshot = AssemblyDefinition.ReadNativeAssembly(image);
+            if (!snapshot.MainModule.Functions.Single().TryGetSignature(out var actual) || actual!.ReturnType != type || actual.ParameterTypes[0] != type)
+                throw new Exception("jagged authored reference round-trip lost");
+        }
+        var methodArray = SignatureType.ArrayOf(SignatureType.ArrayOf(SignatureType.MethodParameter(0)));
+        _ = output.CreateFunctionReference(dependency, core, hash, "Example.Arrays", "Generic", new MethodSignature(methodArray, [methodArray], ["T"]));
+        Reject<ArgumentException>(() => output.CreateFunctionReference(dependency, core, hash, "Example.Arrays", "WrongScope", new MethodSignature(methodArray, [])));
+        var foreign = new AssemblyBuilder(new("Foreign", new(1, 0, 0, 0)), core);
+        var nominal = foreign.CreateTypeReference(dependency, core, hash, "Example", "Item");
+        Reject<ArgumentException>(() => output.CreateFunctionReference(dependency, core, hash, "Example.Arrays", "Foreign",
+            new MethodSignature(SignatureType.ArrayOf(SignatureType.ArrayOf(nominal)), [])));
+        Reject<ArgumentException>(() => SignatureType.ArrayOf(PrimitiveType.Void));
+        Console.WriteLine("PASS authored jagged references, interning, native/extended round-trip and nested scope/ownership checks");
+    }
+    private static void Reject<T>(Action action) where T : Exception
+    {
+        try { action(); } catch (T) { return; }
+        throw new Exception("expected " + typeof(T).Name);
+    }
+}

@@ -1,0 +1,13 @@
+{
+  "raven_commit": "6110a1443624bf354d5ade444db99db94d94f259",
+  "neoclr_parent": "12aeb8eadee1f5fdf988ff10d8b8a1acda5a8bb1",
+  "sha256": {
+    "samples/metadata-forwarding/ForwardArray.rvn": "c8855ae8fe8dfdc40e454c004b6ed97d7417c5cccaed0aac91ddd2a66b05f810",
+    "tests/fixtures/cli-arrays/array-library.dll": "27704e99a93362d5d84d7109dd71c01901093bbbb23f4f5a3c0794e3080090a6",
+    "tests/fixtures/cli-arrays/ArrayConsumer.dll": "33f2c4c9bb4b8ecc2abb96ea115a91dfcb1a444be37bfcc5ac545255597928b5",
+    "target/structural-value-20261114/staging-final/bundle/lib/System.Runtime.dll": "7116198f289d4cbfc9d900317ddd175ebab8cf4ae4f3a05e082930c1a023c085",
+    "target/jagged-imports-20261114/compiler/rvnc.dll": "cf56ff4d29f443f80120240b583b9977686501bada495b25c1493436f269d88e",
+    "target/jagged-imports-20261114/compiler/Raven.CodeAnalysis.NeoClr.dll": "a4915cf5410cdf4c22173a9d169b119a71b264e944fb5a01b1d01f8d17df8bfa",
+    "target/jagged-imports-20261114/compiler/NeoCLR.Metadata.Experimental.dll": "d093d562cca40d4cf7b9aa0ff66d4a3db0b1ebefc1f407710d50aa42b41c2260"
+  }
+}

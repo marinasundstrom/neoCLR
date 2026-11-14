@@ -16759,3 +16759,10 @@ standard SZARRAY and TypeSpec rows, preserving existing array references. Raven
 main's `--extended-cli` vector forwarder is qualified in both engines; jagged
 callable imports remain a Raven capability gap. Multidimensional ARRAY shapes and
 array-view/type-system changes are outside this slice.
+
+Jagged-import follow-up (2026-11-14): Raven's neoCLR emitter now recursively admits
+vector elements in symbol-only callable contracts and the metadata API's authored
+function-reference validation. Existing ArrayRef/SZARRAY mapping,
+Runtime Contract settings and default output formats are unchanged. Both engines
+execute the vector/jagged Raven source and observe original outer-array identity.
+Rank/fixed-length restrictions remain. [Evidence](validation/raven-jagged-imports-20261114/README.md).

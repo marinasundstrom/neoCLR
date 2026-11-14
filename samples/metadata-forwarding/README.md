@@ -43,7 +43,8 @@ The porting branch is not used or modified.
 
 ## Vector arrays
 
-`ForwardArray.rvn` forwards `int[]` through `Example.Arrays.Echo`. Build its supplier
+`ForwardArray.rvn` forwards `int[]` through `Example.Arrays.Echo` and `int[][]`
+through `Example.Arrays.EchoJagged`. Build its supplier
 with the metadata test driver's `--extended-arrays tests/fixtures/cli-arrays`, then:
 
 ```sh
@@ -57,6 +58,7 @@ cargo test -p neoclr-codegen --test linking extended_cli_array_forwarders
 ```
 
 Mutation after forwarding is visible through the original reference (result 42).
-The supplier also demonstrates jagged-array forwarding and array TypeSpecs; Raven's
-jagged callable-import profile remains unsupported (NEOMETA001).
-[Validation](../../docs/validation/extended-cli-arrays-20261114/README.md).
+The jagged case replaces an outer slot through the returned reference and observes
+it through the original outer array. Both engines execute the Raven forwarders.
+[Jagged-import validation](../../docs/validation/raven-jagged-imports-20261114/README.md);
+[earlier metadata qualification](../../docs/validation/extended-cli-arrays-20261114/README.md).

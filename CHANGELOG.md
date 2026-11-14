@@ -51,6 +51,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   preserving existing reference identity in both engines. Add a Raven vector-array
   forwarding sample; multidimensional shapes and Raven jagged callable imports
   remain gaps. No array-view or type-system changes are included.
+  Close the subsequent Raven jagged callable-import gap with recursive vector
+  admission in the emitter and authored metadata function references; qualify Raven
+  output in both engines and verify mutation of the original outer-array slot.
+  Keep multidimensional/fixed-array restrictions.
 
 - Move System.Value to System.Runtime.Value for runtime infrastructure; retain it as
   runtime-typed transport and add From<T>, Type, Is<T> and TryGet<T>. Preserve

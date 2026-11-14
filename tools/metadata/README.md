@@ -449,6 +449,6 @@ Run `--generic-attributes` for roundtrip, immutability and malformed-identity ch
 
 Development update (2026-11-14): extended CLI vector/jagged signatures now use
 standard SZARRAY and TypeSpec rows, preserving existing array references. Raven
-main's `--extended-cli` vector forwarder is qualified in both engines; jagged
-callable imports remain a Raven capability gap. Multidimensional ARRAY shapes and
+main's `--extended-cli` vector forwarder is qualified in both engines; the subsequent Raven emitter follow-up also admits jagged callable imports
+using recursive vector checks. Multidimensional ARRAY shapes and
 array-view/type-system changes are outside this slice.

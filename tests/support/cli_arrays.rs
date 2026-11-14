@@ -18,13 +18,14 @@ pub fn host(jagged: bool, raven: bool) -> Module {
     } else {
         "ldloc original\n"
     };
-    let unwrap = if jagged {
-        "ldc.i4 0\nldelem arrayref<Int32>\n"
+    // Replacing an outer slot detects a copied jagged wrapper as well as a copied vector.
+    let observe = if jagged {
+        "ldc.i4 0\nldc.i4 1\nnewarr Int32\nstloc replacement\nldloc replacement\nldc.i4 0\nldc.i4 42\nstelem Int32\nldloc replacement\nstelem arrayref<Int32>\nldloc outer\nldc.i4 0\nldelem arrayref<Int32>\nldc.i4 0\nldelem Int32\n"
     } else {
-        ""
+        "ldc.i4 0\nldc.i4 42\nstelem Int32\nldloc original\nldc.i4 0\nldelem Int32\n"
     };
     let source = format!(
-        ".module ArrayHost\n.entry Main\n.function Main() -> Int32\n.local arrayref<Int32> original\n.local arrayref<arrayref<Int32>> outer\nldc.i4 1\nnewarr Int32\nstloc original\n{setup}dup\n{unwrap}ldc.i4 0\nldc.i4 42\nstelem Int32\nldloc original\nldc.i4 0\nldelem Int32\nret\n.end"
+        ".module ArrayHost\n.entry Main\n.function Main() -> Int32\n.local arrayref<Int32> original\n.local arrayref<Int32> replacement\n.local arrayref<arrayref<Int32>> outer\nldc.i4 1\nnewarr Int32\nstloc original\n{setup}dup\n{observe}ret\n.end"
     );
     let mut host = neoclr::assemble(&source).unwrap();
     let (assembly, namespace, name) = if raven {

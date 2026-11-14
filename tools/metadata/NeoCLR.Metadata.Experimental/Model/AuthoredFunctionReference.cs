@@ -10,7 +10,7 @@ public sealed partial class AssemblyBuilder
     /// <param name="artifactSha256">64 hexadecimal digits identifying the selected native dependency image.</param>
     /// <param name="namespace">Function namespace; empty for global functions.</param>
     /// <param name="name">Simple function name.</param>
-    /// <param name="signature">Primitive, structural function, bounded unmanaged pointer, method-parameter, external top-level nominal construction and single-vector signature; no byrefs.</param>
+    /// <param name="signature">Primitive, structural function, bounded unmanaged pointer, method-parameter, external top-level nominal construction and recursive vector signature; no byrefs.</param>
     /// <param name="interfaceBounds">Optional generic parameter bounds limited to output-owned nongeneric nominal interface references.</param>
     /// <param name="isInternalCall">Whether the resolved function is a bodyless runtime service, preserving its exact native service name.</param>
     /// <returns>An interned output-owned callable reference.</returns>
@@ -70,6 +70,6 @@ public sealed partial class AssemblyBuilder
             type.PointerElement is not null ? true : type.Primitive is { } primitive ? primitive != PrimitiveType.Void || result :
             type.ImportedType is { DeclaringType: null } nominal
                 ? nominal.TypeArguments.All(argument => Supported(argument, false)) :
-            type.MethodParameterIndex is not null || type.ArrayElement is { ArrayElement: null } element && Supported(element, false);
+            type.MethodParameterIndex is not null || type.ArrayElement is { } element && Supported(element, false);
     }
 }
