@@ -154,13 +154,13 @@ Boolean equality. Raven Boolean results/locals and ordinary CLI Int32 comparison
 results are tested in both engines. Boolean literals, negation and comparison-based
 <=/>=/!= now use CLI Int32 stack semantics, retaining Boolean storage identity.
 Extended br/brtrue/brfalse now support Raven conditionals, loops and short-circuit
-evaluation in both engines. General null flows, switch and exception flow
+evaluation in both engines. Switch and exception flow
 remain gaps; see the
 [host API reference](/docs/experimental-metadata/#extended-cli-persistence).
 
 Development metadata support also includes signed I4 comparison branches in short
 and long forms. Raven's six integer relations retain their behavior in both engines.
-General null flows, switch and exception flow remain
+Switch and exception flow remain
 gaps; see the [validation record](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/cli-comparison-branches-20261114/README.md).
 
 Development support now includes unsigned I4 comparison branches, clt.un/cgt.un,
@@ -169,9 +169,16 @@ high-bit ordering, UInt32 locals, calls and returns in both engines. Floating-po
 
 Development extended metadata supports Single/Double signatures, exact floating
 literal bits, and .NET ordered/unordered comparison branches. Tested Raven examples
-cover NaN, signed zero, infinities, locals and calls in both engines. General null flows, switch and EH remain gaps. [Validation](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/cli-floating-branches-20261114/README.md).
+cover NaN, signed zero, infinities, locals and calls in both engines. Switch and EH remain gaps. [Validation](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/cli-floating-branches-20261114/README.md).
 
 Development extended bodies support object-reference identity and null comparisons
 using ordinary CLI instructions. Raven array ==/!= now reaches that backend path;
 overloaded equality is unchanged. Alias, distinct equal-content and null cases pass
 on .NET and both neoCLR engines. [Validation](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/cli-reference-branches-20261114/README.md).
+
+Development extended bodies now support literal null in reference locals, arguments,
+returns and null/reference branch joins. Both execution engines pass the same CIL
+cases as the CLR, including live-stack backedges. Raven nullable array locals retain
+source nullability. Nullable signature annotations, broader reference-type joins,
+switch and EH remain profile gaps.
+[Validation and tested sample](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/cli-null-flows-20261114/README.md).

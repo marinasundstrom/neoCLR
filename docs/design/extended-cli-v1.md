@@ -750,7 +750,7 @@ value unions are not treated as object references by this admission.
 
 Standard ldnull is admitted for comparisons, null tests and dup/pop. Its untyped
 null marker is consumed during lowering without allocating a runtime object.
-General null storage, call/return and null/reference control-flow joins remain gaps.
+General null flows are added in the subsequent slice below.
 The bounded cgt.un reference case requires a literal null right operand and means
 non-null; other reference cgt.un pairs remain unqualified. These are admission limits,
 not alternative .NET semantics. Existing typed null references can flow through
@@ -773,7 +773,57 @@ This follows [ECMA-335 III.1.5 and Table III.4](https://www.ecma-international.o
 object comparisons admit beq/bne.un/ceq, with cgt.un available for null testing.
 Object identity must not depend on overloaded/value equality or heap ordering.
 Literal-null folding avoids introducing a new runtime value/ABI contract in this
-bounded slice; contextual materialization and reference/null join typing remain
-future reader work. The general compiler candidate (built-in class/interface
+initial bounded slice; the subsequent slice below adds contextual materialization
+and reference/null join typing. The general compiler candidate (built-in class/interface
 reference equality) is deferred until separately qualified; array capability
 admission does not silently enable it or change ordinary .NET defaults.
+
+### General literal-null flows (2026-11-14)
+
+Standard `ldnull` now participates in admitted reference local stores, method
+arguments/receivers, returns and null/reference CFG joins. This follows ECMA-335
+III.1.8.1.2.3 (null verification type assignable to reference types), III.3.45
+(`ldnull`) and the CLI stack-merge rules. Null is not integer zero or the default
+of a value type; invalid value-type consumers and incompatible joins still fail.
+The normal Object/ValueType hierarchy and Raven's source semantics are unchanged.
+No signature encoding, metadata table, #Nex feature or execution opcode changes.
+
+The reader keeps a verifier-only null marker and emits existing local-address,
+initialize-object and load operations for private typed null storage. At a typed
+consumer it replaces the known-null operand with the destination's initialized
+null. Private spill/reload slots preserve earlier arguments and live stack values.
+The CFG fixed point merges null with a reference to that reference type. Each
+incoming edge reconciles its values to the final join state; taken branches can
+use an out-of-line adapter, and fallthrough adapters remain inline. Original
+CIL bytes, declared locals and declaration snapshots stay unchanged. Execution
+modules alone contain the extra locals. Generated locals are capped at 4096,
+with existing work/state limits and a 1,048,576 lowered-instruction limit per body.
+
+Alternatives considered: a new untyped execution-null opcode would broaden both
+engine contracts; castclass would reuse an opcode but native array casts require
+verified backing storage. Destination null initialization instead reuses the
+existing engine contract and avoids object allocation. Costs include extra locals,
+loads and edge adapters; no performance improvement is claimed. These are internal
+lowering choices, not different CLI null semantics.
+
+The C# extended writer recognizes the private address/init/load sequence produced
+by `LoadDefault(reference)` and persists `ldnull`. It requires adjacent operations,
+a matching reference signature and exactly those two uses of the local, so labels
+or observable uses cannot lose initialization side effects. General address/initobj
+body support is still outside this writer profile. `ReadExtendedCliAssembly` retains
+an exact image snapshot. Native and ordinary CLI writing keep their existing paths.
+
+Raven's portable local gate now unwraps nullable-reference annotations before
+recognizing an array, using the existing default-off array capability and existing
+nullable ABI projection. No new Runtime Contract switch, semantic-model rule,
+source syntax, or .NET emission policy is introduced. Extended nullable signature
+annotations remain unsupported and are rejected rather than discarded. The tested
+sample uses nullable locals and explicit suppression at nonnullable boundaries;
+suppression changes analysis, not the runtime reference. A direct null-valued Raven
+conditional-expression arm also remains a separate portable-lowering gap.
+
+[Validation](../validation/cli-null-flows-20261114/README.md) covers Raven .NET,
+both neoCLR engines/formats, exact CIL CLR oracle cases, live-stack joins/backedges,
+ordered arguments, nested arrays, invalid value consumers and snapshot fidelity.
+Common-supertype joins between different non-null reference signatures, general
+object cgt.un, switch and EH remain unqualified; this slice does not promise them.

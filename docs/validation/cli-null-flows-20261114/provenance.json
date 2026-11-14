@@ -1,0 +1,19 @@
+{
+  "neoclr_base": "fe0de0ab3474d875ca660d1985292e45a6f1bf9c",
+  "raven_revision": "020a7e1d47720ae4e60707e5958fce4845d96dec",
+  "sha256": {
+    "tests/fixtures/cli-null-flows/Branches.dll": "1dbea023b29e5e3ad0e655d56e4a093adf952ec813d4b41f46e5ed015ccad2be",
+    "tests/fixtures/cli-null-flows/flow.dll": "a287cfd3ba7424a6fe64a784401cdcb856c876898c104c6288bc28e6454fc387",
+    "tests/fixtures/cli-null-flows/native/Branches.dll": "e5ee3c47e92cb627c800503b4268b6283efe3cc04673bd1512ce79f8cc70aa8d",
+    "tests/fixtures/cli-null-flows/bodies.json": "43d9117d5db8c43ed7b86f82ae71040b9dd8a9d90e533cafe95f00e285f791b8",
+    "tests/fixtures/cli-null-flows/cases.json": "c2935cec09c2c176b14691885c320c6e138c56f6eb95657c0e763bd40e153ae3",
+    "samples/metadata-forwarding/NullFlows.rvn": "50f33fde77595f8f527f1dd1e61e429fdf942cc55401eaee6b56d2265d359214",
+    "src/cli_metadata/nominal.rs": "f79b98c5e0d9869b69c2c005c8adf57fb8bf7ffb9f3257ac669536d14db31240",
+    "tools/metadata/NeoCLR.Metadata.Experimental/Model/ExtendedCliWriter.cs": "e2ff0a317bf3817cee87b29cec3b0aeb56670779b84ce80f4a1d25c1ed213a7b",
+    "target/cli-null-flows-20261114/compiler/rvnc.dll": "dd9de7f08aeb74fa5dc1edf92cac6bd092c03e83c672def8aab36152e1338418",
+    "target/cli-null-flows-20261114/compiler/Raven.CodeAnalysis.dll": "723486333a024fdb407d03a710a2ee1b763b3463695694ed980aada43e2ada05",
+    "target/cli-null-flows-20261114/compiler/Raven.CodeAnalysis.NeoClr.dll": "828c1f5d58e50e06b676f8eecf02430d7620be8d750db827eccd56d66cf6ac3f",
+    "target/cli-null-flows-20261114/compiler/NeoCLR.Metadata.Experimental.dll": "5f14dda4562c008894a5dd7875a85441d790bc510aab5e8cf1432052168ef3b2",
+    "target/cli-null-flows-20261114/NullDotNet.dll": "7a20049110b112a7569281f30b6b576ef31499225af1456abd3796d49d4b4d84"
+  }
+}

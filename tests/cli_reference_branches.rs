@@ -104,7 +104,7 @@ fn cli_reference_branches_and_literal_null_follow_identity_semantics() {
         vec![0x02, 0x03, 0xfe, 3, 0x2a], // General cgt.un object pairs outside bounded profile.
         vec![0x14, 0x2a],
     ] {
-        // Literal null return needs contextual materialization (deferred).
+        // This fixture returns Int32; literal null is not a value-type default.
         assert!(
             metadata_container::decode(&image(&code)).is_err(),
             "{code:?}"

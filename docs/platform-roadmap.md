@@ -11,7 +11,9 @@ Floating ordered/unordered comparisons are now supported
 ([evidence](validation/cli-floating-branches-20261114/README.md));
 reference identity/null comparisons are now supported in the bounded profile
 ([evidence](validation/cli-reference-branches-20261114/README.md));
-general null flows, switch and exception flow remain gaps.
+general literal-null storage/call/return flows and null/reference joins are now supported
+([evidence](validation/cli-null-flows-20261114/README.md));
+switch, exception flow and broader reference-type joins remain gaps.
 [Evidence](validation/cli-branches-20261114/README.md).
 
 **Author-directed Boolean alignment (2026-11-14):** CLI Int32 stack semantics now

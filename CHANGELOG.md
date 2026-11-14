@@ -8,14 +8,23 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Extend standard CLI ldnull to admitted reference locals, arguments, returns and
+  null/reference control-flow joins, including backedges. Materialize destination
+  null storage and edge adapters using existing runtime operations in both engines;
+  no new execution opcode or persistence flag. C# private reference defaults emit
+  ldnull. Raven nullable array locals use the existing array capability, preserving
+  source nullability and ordinary .NET behavior. Validate Raven in both formats and
+  engines against .NET plus exact CIL oracle cases. Nullable signature annotations,
+  common-supertype reference joins, switch and EH remain profile gaps.
+
 - Add CLI reference-identity beq/bne.un/ceq, reference brtrue/brfalse, and
   comparison-only ldnull lowering in extended bodies. Admit cgt.un with a literal
   null right operand; reject object ordering and mixed value/reference comparisons.
   C# Ceq authoring now recognizes object references and writes native ref.eq;
   Raven explicitly opts into built-in array equality without changing overloaded
   equality or .NET emission. Verify aliases, distinct equal-content arrays and
-  nulls in both engines and the Raven .NET target. General ldnull storage/call/
-  return flows, general object cgt.un, switch and EH remain gaps.
+  nulls in both engines and the Raven .NET target. Literal-null flows are extended
+  by the subsequent slice above; general object cgt.un, switch and EH remain gaps.
 
 - Support Single/Double signatures, exact ldc.r4/ldc.r8 bits and ordered/unordered
   comparison branches in extended CLI bodies. Use CLI F stack semantics and typed

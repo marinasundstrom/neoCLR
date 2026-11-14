@@ -4,6 +4,9 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--null-flows", var nullOutput]) { ExtendedNullFlowChecks.Run(nullOutput); return 0; }
+if (args is ["--null-dotnet", var nullInput]) { ExtendedNullFlowChecks.CheckRavenDotNet(nullInput); return 0; }
+
 if (args is ["--reference-dotnet", var referenceInput]) { ExtendedReferenceBranchChecks.CheckRavenDotNet(referenceInput); return 0; }
 
 if (args is ["--reference-branches", var referenceOutput]) { ExtendedReferenceBranchChecks.Run(referenceOutput); return 0; }

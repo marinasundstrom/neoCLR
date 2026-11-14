@@ -1571,3 +1571,49 @@ fn raven_reference_branches_execute_natively_in_both_formats() {
         }
     }
 }
+
+#[path = "../../../tests/support/cli_null_flows.rs"]
+mod cli_null_flows_fixture;
+#[test]
+fn raven_null_flows_execute_natively_in_both_formats() {
+    use neoclr::metadata::Instruction as Op;
+    for image in [
+        cli_null_flows_fixture::CONSUMER,
+        cli_null_flows_fixture::NATIVE,
+    ] {
+        for (name, scenario, expected) in cli_null_flows_fixture::cases() {
+            let mut host = cli_null_flows_fixture::host(image, name, scenario);
+            let body = &mut host.functions[0].body;
+            body.pop();
+            let failure = body.len() + 5;
+            body.extend([
+                Op::Int(expected),
+                Op::Equal,
+                Op::BranchFalse(failure),
+                Op::Int(42),
+                Op::Return,
+                Op::Int(1),
+                Op::Return,
+            ]);
+            extended_reference_host(host, &[image]);
+        }
+    }
+}
+
+#[test]
+fn literal_null_flows_execute_natively() {
+    for (_name, code, choose, null) in cli_null_flows_fixture::raw_cases() {
+        let image = cli_null_flows_fixture::raw_image(&code);
+        extended_reference_host(cli_null_flows_fixture::raw_host(choose, null), &[&image]);
+    }
+}
+
+#[test]
+fn authored_null_defaults_execute_natively() {
+    for name in ["Null", "Store", "Call", "Nested"] {
+        extended_reference_host(
+            cli_null_flows_fixture::authored_host(name),
+            &[cli_null_flows_fixture::AUTHORED],
+        );
+    }
+}

@@ -1,0 +1,3 @@
+PASS Raven comparison declaration snapshot and body report
+PASS CLR oracle: 18 exact CIL null flow/CFG cases
+PASS null returns, stores, ordered call arguments, ldnull encoding and snapshot

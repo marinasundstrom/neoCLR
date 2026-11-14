@@ -1,0 +1,5 @@
+samples/metadata-forwarding/NullFlows.rvn(24,27): warning RAV0403: The '!' operator treats the operand as non-null
+
+samples/metadata-forwarding/NullFlows.rvn(33,51): warning RAV0403: The '!' operator treats the operand as non-null
+
+Build succeeded with 2 warning(s) in 1,3s

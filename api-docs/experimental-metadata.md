@@ -11166,8 +11166,25 @@ persists as standard ldnull/ceq in extended bodies; no authoring signatures chan
 
 Rust `cil::Operation::LoadNull` represents ldnull. Nominal loading supports literal
 null comparison/testing/dup/pop, object beq/bne.un/ceq, object brtrue/brfalse and
-cgt.un with literal-null RHS. General literal-null stores/calls/returns and joins
-remain unsupported. Structural value unions, managed pointers and object ordering
+cgt.un with literal-null RHS. The following slice extends general literal-null flows. Structural value unions, managed pointers and object ordering
 are excluded from this profile. Invalid categories fail validation rather than
 acquiring different semantics. Exhaustive decoder matches must handle LoadNull.
 See [design](../docs/design/extended-cli-v1.md#reference-comparison-branches-2026-11-14).
+
+### Literal-null flow persistence — 2026-11-14
+
+`MethodBuilder.LoadDefault(SignatureType)` / its IL-generator equivalent now persist
+private reference defaults as standard `ldnull` through `WriteExtendedCliAssembly()`.
+The writer requires a private adjacent address/init/load sequence; observable local
+uses or labels are not folded. Other unsupported address/initobj bodies still throw
+`InvalidDataException`. No public signature changed. Read/write snapshots preserve
+original bytes and declared local signatures, including unused private declarations.
+
+`cil::Operation::LoadNull` has its standard CLI meaning across admitted reference
+stores, call arguments/receivers, returns and null/reference joins. The runtime loader
+inserts execution-only typed null locals and branch adapters. Value-type consumers,
+uninitialized declared locals and incompatible joins still fail validation. Generated
+locals and lowered instructions are bounded. Nullable signature annotations and
+common-supertype joins between different reference types remain outside the profile.
+See [design and limits](../docs/design/extended-cli-v1.md#general-literal-null-flows-2026-11-14)
+and [executable evidence](../docs/validation/cli-null-flows-20261114/README.md).

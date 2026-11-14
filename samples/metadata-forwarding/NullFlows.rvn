@@ -1,0 +1,52 @@
+namespace Example.Branches {
+    func Echo(value: int[]) -> int[] {
+        return value
+    }
+
+    public func Local(value: int[], choose: bool) -> int {
+        var selected: int[]? = null
+        if choose {
+            selected = value
+        }
+        if selected is null {
+            return 1
+        }
+        return 0
+    }
+
+    public func Calls(value: int[], choose: bool) -> int {
+        var selected: int[]? = null
+        if choose {
+            selected = value
+        }
+        // The bounded extended format does not yet persist nullable annotations.
+        // Suppression affects source analysis only; Echo receives the same reference.
+        let result = Echo(selected!)
+        if result is null {
+            return 1
+        }
+        return 0
+    }
+
+    public func Join(value: int[], choose: bool) -> int {
+        let empty: int[]? = null
+        let selected = if choose { value } else { empty! }
+        if selected is null {
+            return 1
+        }
+        return 0
+    }
+
+    public func Loop(value: int[], count: int) -> int {
+        var selected: int[]? = null
+        var index = 0
+        while index < count {
+            selected = value
+            index = index + 1
+        }
+        if selected is null {
+            return 1
+        }
+        return 0
+    }
+}

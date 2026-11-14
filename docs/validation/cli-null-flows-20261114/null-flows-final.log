@@ -1,0 +1,25 @@
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `normalize_nominal_scopes` is never used
+   --> src/scope.rs:181:15
+    |
+181 | pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib) generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.67s
+     Running tests/cli_null_flows.rs (target/debug/deps/cli_null_flows-81d31f37caeae819)
+
+running 3 tests
+test authored_null_defaults_execute_with_the_destination_reference_type ... ok
+test literal_null_flows_through_storage_calls_returns_and_live_stack_joins ... ok
+test raven_null_flows_preserve_null_and_identity ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.08s

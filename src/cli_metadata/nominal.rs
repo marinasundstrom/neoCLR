@@ -810,7 +810,7 @@ pub(super) fn decode(
                 .clone(),
             None => vec![],
         };
-        let code = lower_nominal(
+        let (code, temporaries) = lower_nominal(
             &module,
             i,
             &body,
@@ -819,6 +819,7 @@ pub(super) fn decode(
             &field_owners,
             &field_indices,
         )?;
+        module.functions[i].locals.extend(temporaries);
         module.functions[i].body = code;
     }
     if let Some(token) = image.entry_point_token {
@@ -866,17 +867,92 @@ fn expect(stack: &mut Vec<Type>, ty: &Type) -> Result<(), Fault> {
     }
     Ok(())
 }
-// Void cannot be a loaded CLI value; here it represents a literal null that is
-// consumed without materialization by comparisons, dup/pop and conditionals.
+// Void is not a legal CLI stack value, so it denotes the verifier's null type.
+// Runtime nulls have a storage type; materialize into a private reference slot and
+// adapt to the consumer's reference type without allocating an object.
 fn object_operand(module: &Module, ty: &Type) -> bool {
     *ty == Type::Void || (!matches!(ty, Type::Union(_)) && module.is_object_reference_type(ty))
 }
-fn reference_equality(code: &mut Vec<Instruction>, left: &Type, right: &Type) {
-    match (left == &Type::Void, right == &Type::Void) {
-        (true, true) => code.push(Instruction::Int(1)),
-        (true, false) | (false, true) => code.push(Instruction::ReferenceIsNull),
-        (false, false) => code.push(Instruction::ReferenceEqual),
+fn null_storage() -> Type {
+    Type::ArrayRef(Box::new(Type::Int32))
+}
+struct NullLowering {
+    base: usize,
+    locals: Vec<Type>,
+    slots: std::collections::HashMap<(usize, Type), usize>,
+}
+impl NullLowering {
+    fn slot(&mut self, position: usize, ty: Type) -> Result<usize, Fault> {
+        if let Some(index) = self.slots.get(&(position, ty.clone())) {
+            return Ok(*index);
+        }
+        if self.locals.len() >= 4096 {
+            return Err(invalid("null lowering temporary budget exceeded"));
+        }
+        let index = self.base + self.locals.len();
+        self.locals.push(ty.clone());
+        self.slots.insert((position, ty), index);
+        Ok(index)
     }
+    fn adapt(
+        &mut self,
+        module: &Module,
+        actual: &[Type],
+        required: &[Type],
+    ) -> Result<Vec<Instruction>, Fault> {
+        if actual.len() != required.len() {
+            return Err(invalid("stack height mismatch"));
+        }
+        for (a, r) in actual.iter().zip(required) {
+            if a != r && !(*a == Type::Void && *r != Type::Void && object_operand(module, r)) {
+                return Err(invalid("CLI evaluation stack type mismatch"));
+            }
+        }
+        if actual == required {
+            return Ok(vec![]);
+        }
+        let mut code = vec![];
+        let mut slots = vec![];
+        for (position, (a, r)) in actual.iter().zip(required).enumerate().rev() {
+            if a != r {
+                // The verifier knows this value is literal null. Re-materialize
+                // its destination storage type without a runtime object cast.
+                code.push(Instruction::Pop);
+                code.push(Instruction::Load(self.slot(usize::MAX, r.clone())?));
+            }
+            let slot = self.slot(
+                position,
+                if *r == Type::Void {
+                    null_storage()
+                } else {
+                    r.clone()
+                },
+            )?;
+            code.push(Instruction::Store(slot));
+            slots.push(slot);
+        }
+        code.extend(slots.into_iter().rev().map(Instruction::Load));
+        Ok(code)
+    }
+    fn consume(
+        &mut self,
+        module: &Module,
+        stack: &mut Vec<Type>,
+        required: &[Type],
+        code: &mut Vec<Instruction>,
+    ) -> Result<(), Fault> {
+        let start = stack
+            .len()
+            .checked_sub(required.len())
+            .ok_or_else(|| invalid("evaluation stack underflow"))?;
+        let required = required.iter().map(stack_type).collect::<Vec<_>>();
+        code.extend(self.adapt(module, &stack[start..], &required)?);
+        stack.truncate(start);
+        Ok(())
+    }
+}
+fn reference_equality(code: &mut Vec<Instruction>) {
+    code.push(Instruction::ReferenceEqual);
 }
 fn lower_nominal(
     module: &Module,
@@ -886,7 +962,7 @@ fn lower_nominal(
     external: &[(FunctionRef, Option<Type>)],
     field_owners: &[usize],
     field_indices: &[usize],
-) -> Result<Vec<Instruction>, Fault> {
+) -> Result<(Vec<Instruction>, Vec<Type>), Fault> {
     let f = &module.functions[index];
     let args = f.argument_types();
     let instructions = body.decode().map_err(invalid)?;
@@ -895,7 +971,21 @@ fn lower_nominal(
         .enumerate()
         .map(|(i, instruction)| (instruction.offset, i))
         .collect();
+    let mut lowering = NullLowering {
+        base: f.locals.len(),
+        locals: vec![],
+        slots: Default::default(),
+    };
+    let null_slot = if instructions
+        .iter()
+        .any(|i| matches!(i.operation, cil::Operation::LoadNull))
+    {
+        Some(lowering.slot(usize::MAX, null_storage())?)
+    } else {
+        None
+    };
     let mut prefix = vec![];
+
     if body.init_locals {
         for (i, ty) in f.locals.iter().enumerate() {
             prefix.extend([
@@ -949,6 +1039,8 @@ fn lower_nominal(
     states[0] = Some((Vec::<Type>::new(), vec![body.init_locals; f.locals.len()]));
     let mut pending = std::collections::VecDeque::from([0usize]);
     let mut chunks = vec![vec![]; instructions.len()];
+    let mut outputs = vec![vec![]; instructions.len()];
+    let mut edges = vec![vec![]; instructions.len()];
     let mut steps = 0usize;
     let mut state_slots = f.locals.len();
     while let Some(pc) = pending.pop_front() {
@@ -1027,9 +1119,9 @@ fn lower_nominal(
                         return Err(invalid("reference comparison requires two object operands"));
                     }
                     match operation {
-                        cil::Operation::Equal => reference_equality(&mut code, &left, &ty),
+                        cil::Operation::Equal => reference_equality(&mut code),
                         cil::Operation::GreaterUnsigned if ty == Type::Void => {
-                            reference_equality(&mut code, &left, &ty);
+                            reference_equality(&mut code);
                             code.extend([Instruction::Int(0), Instruction::Equal]);
                         }
                         _ => {
@@ -1053,7 +1145,10 @@ fn lower_nominal(
                 }
                 stack.push(Type::Int32);
             }
-            cil::Operation::LoadNull => stack.push(Type::Void),
+            cil::Operation::LoadNull => {
+                stack.push(Type::Void);
+                code.push(Instruction::Load(null_slot.unwrap()));
+            }
             cil::Operation::Nop => (),
             cil::Operation::Int32(v) => {
                 stack.push(Type::Int32);
@@ -1086,7 +1181,7 @@ fn lower_nominal(
                     .locals
                     .get(i as usize)
                     .ok_or_else(|| invalid("invalid local index"))?;
-                expect(&mut stack, ty)?;
+                lowering.consume(module, &mut stack, &[ty.clone()], &mut code)?;
                 initialized[i as usize] = true;
                 code.push(Instruction::Store(i as usize));
             }
@@ -1097,14 +1192,11 @@ fn lower_nominal(
                         .ok_or_else(|| invalid("stack underflow"))?
                         .clone(),
                 );
-                if stack.last() != Some(&Type::Void) {
-                    code.push(Instruction::Dup);
-                }
+                code.push(Instruction::Dup);
             }
             cil::Operation::Pop => {
-                if pop(&mut stack)? != Type::Void {
-                    code.push(Instruction::Pop);
-                }
+                pop(&mut stack)?;
+                code.push(Instruction::Pop);
             }
             cil::Operation::Call(t) | cil::Operation::Construct(t) => {
                 let construct = matches!(ins.operation, cil::Operation::Construct(_));
@@ -1127,6 +1219,29 @@ fn lower_nominal(
                     && (!target.instance || !target.name.ends_with("..ctor") || t >> 24 != 6)
                 {
                     return Err(invalid("newobj requires local constructor"));
+                }
+                // Adapt the whole argument suffix to preserve order when null is
+                // below other arguments. Receiver adaptation is included for calls.
+                let mut required = target.parameters.clone();
+                if target.instance && !construct && t >> 24 != 10 {
+                    let owner = target.owner.as_ref().unwrap();
+                    required.insert(
+                        0,
+                        if types.value(owner) {
+                            Type::ByRef(Box::new(owner.clone()))
+                        } else {
+                            owner.clone()
+                        },
+                    );
+                }
+                let start = stack
+                    .len()
+                    .checked_sub(required.len())
+                    .ok_or_else(|| invalid("call stack underflow"))?;
+                let required_stack = required.iter().map(stack_type).collect::<Vec<_>>();
+                code.extend(lowering.adapt(module, &stack[start..], &required_stack)?);
+                for (slot, ty) in stack[start..].iter_mut().zip(required_stack) {
+                    *slot = ty;
                 }
                 for ty in target.parameters.iter().rev() {
                     expect(&mut stack, ty)?;
@@ -1186,6 +1301,14 @@ fn lower_nominal(
                 }
                 let field_ty = Type::Named(types.definitions[owner].name.clone());
                 let store = matches!(ins.operation, cil::Operation::StoreField(_));
+                let width = if store { 2 } else { 1 };
+                if stack.len() >= width && stack[stack.len() - width] == Type::Void {
+                    let start = stack.len() - width;
+                    let mut required = stack[start..].to_vec();
+                    required[0] = field_ty.clone();
+                    code.extend(lowering.adapt(module, &stack[start..], &required)?);
+                    stack[start] = field_ty.clone();
+                }
                 if store {
                     expect(&mut stack, &Type::Int32)?;
                 }
@@ -1211,7 +1334,7 @@ fn lower_nominal(
             }
             cil::Operation::Return => {
                 if !f.no_result {
-                    expect(&mut stack, &f.returns)?;
+                    lowering.consume(module, &mut stack, &[f.returns.clone()], &mut code)?;
                 }
                 if !stack.is_empty() {
                     return Err(invalid("return stack mismatch"));
@@ -1232,7 +1355,7 @@ fn lower_nominal(
                             "object branches require beq/bne.un and two reference operands",
                         ));
                     }
-                    reference_equality(&mut code, &left, &ty);
+                    reference_equality(&mut code);
                 } else {
                     if !matches!(ty, Type::Int32 | Type::Double) {
                         return Err(invalid(
@@ -1268,9 +1391,7 @@ fn lower_nominal(
             cil::Operation::Branch(target) => code.push(Instruction::Branch(offsets[&target])),
             cil::Operation::BranchTrue(target) | cil::Operation::BranchFalse(target) => {
                 let condition = pop(&mut stack)?;
-                if condition == Type::Void {
-                    code.push(Instruction::Int(0));
-                } else if object_operand(module, &condition) {
+                if object_operand(module, &condition) {
                     code.extend([
                         Instruction::ReferenceIsNull,
                         Instruction::Int(0),
@@ -1303,16 +1424,29 @@ fn lower_nominal(
             }
             _ => vec![pc + 1],
         };
+        outputs[pc] = stack.clone();
+        edges[pc] = successors.clone();
         for next in successors {
             if next >= instructions.len() {
                 return Err(invalid("reachable fallthrough outside method"));
             }
             match &mut states[next] {
                 Some((previous_stack, previous_initialized)) => {
-                    if *previous_stack != stack {
+                    if previous_stack.len() != stack.len() {
                         return Err(invalid("incompatible evaluation stacks at branch join"));
                     }
                     let mut changed = false;
+                    for (previous, current) in previous_stack.iter_mut().zip(&stack) {
+                        if previous == current {
+                            continue;
+                        }
+                        if *previous == Type::Void && object_operand(module, current) {
+                            *previous = current.clone();
+                            changed = true;
+                        } else if *current != Type::Void || !object_operand(module, previous) {
+                            return Err(invalid("incompatible evaluation stacks at branch join"));
+                        }
+                    }
                     for (previous, current) in previous_initialized.iter_mut().zip(&initialized) {
                         if *previous && !*current {
                             *previous = false;
@@ -1334,11 +1468,57 @@ fn lower_nominal(
             }
         }
     }
+    // Reconcile null/reference types on each edge before the runtime verifier sees
+    // a join. Conditional taken edges use out-of-line adapters; fallthrough stays inline.
+    for pc in 0..instructions.len() {
+        for (edge, &next) in edges[pc].iter().enumerate() {
+            let mut adapter =
+                lowering.adapt(module, &outputs[pc], &states[next].as_ref().unwrap().0)?;
+            if adapter.is_empty() {
+                continue;
+            }
+            let branch = matches!(
+                instructions[pc].operation,
+                cil::Operation::Branch(_)
+                    | cil::Operation::BranchTrue(_)
+                    | cil::Operation::BranchFalse(_)
+                    | cil::Operation::BranchCompare(_, _)
+            );
+            if branch && edge == 0 {
+                let target = chunks.len();
+                adapter.push(Instruction::Branch(next));
+                match chunks[pc].last_mut().unwrap() {
+                    Instruction::Branch(t)
+                    | Instruction::BranchTrue(t)
+                    | Instruction::BranchFalse(t) => *t = target,
+                    _ => unreachable!(),
+                }
+                chunks.push(adapter);
+            } else {
+                chunks[pc].extend(adapter);
+            }
+        }
+    }
+    let mut null_prefix = vec![];
+    for (offset, ty) in lowering.locals.iter().enumerate() {
+        let slot = lowering.base + offset;
+        if lowering.slots.get(&(usize::MAX, ty.clone())) == Some(&slot) {
+            null_prefix.extend([
+                Instruction::LocalAddress(slot),
+                Instruction::InitializeObject(ty.clone()),
+            ]);
+        }
+    }
+    null_prefix.append(&mut prefix);
+    prefix = null_prefix;
     let mut positions = Vec::with_capacity(chunks.len());
     let mut position = prefix.len();
     for chunk in &chunks {
         positions.push(position);
-        position += chunk.len();
+        position = position
+            .checked_add(chunk.len())
+            .filter(|size| *size <= 1_048_576)
+            .ok_or_else(|| invalid("lowered instruction budget exceeded"))?;
     }
     for chunk in chunks {
         for mut instruction in chunk {
@@ -1351,5 +1531,5 @@ fn lower_nominal(
             prefix.push(instruction);
         }
     }
-    Ok(prefix)
+    Ok((prefix, lowering.locals))
 }

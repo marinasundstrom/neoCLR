@@ -160,9 +160,21 @@ public sealed partial class AssemblyBuilder
             var code = new BlobBuilder();
             var branches = new List<(int Operand, int Label)>();
             var labels = new Dictionary<int, int>();
+            var localUses = method.Instructions.Where(i => i.Op is "local.address" or "local.load" or "local.store")
+                .GroupBy(i => i.Value).ToDictionary(g => g.Key, g => g.Count());
             for (var instructionIndex = 0; instructionIndex < method.Instructions.Count; instructionIndex++)
             {
                 var op = method.Instructions[instructionIndex];
+                // LoadDefault(reference) uses a private address/init/load sequence
+                // in the authoring graph; standard CLI persists its null as ldnull.
+                if (op.Op == "local.address" && localUses[op.Value] == 2 && instructionIndex + 2 < method.Instructions.Count &&
+                    method.Instructions[instructionIndex + 1] is { Op: "local.initialize", Type: { } initializedType } &&
+                    method.Instructions[instructionIndex + 2] is { Op: "local.load" } load && load.Value == op.Value &&
+                    MethodBuilder.IsReferenceSignature(initializedType) && initializedType.Composition?.Kind != ReferenceCompositionKind.Union &&
+                    method.Locals[op.Value].SignatureType == initializedType)
+                {
+                    code.WriteByte(0x14); instructionIndex += 2; continue;
+                }
                 // Only adjacent operations can fuse: a label between them may be a branch entry.
                 if (op.Op is "equal" or "less" or "greater" or "less.unordered" or "greater.unordered" && instructionIndex + 1 < method.Instructions.Count)
                 {

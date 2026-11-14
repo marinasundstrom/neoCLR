@@ -17,7 +17,7 @@ pub struct Instruction {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Operation {
     Nop,
-    /// CLI ldnull; admitted for reference comparisons and null tests.
+    /// CLI ldnull; null is assignable to admitted reference types.
     LoadNull,
     LoadArgument(u16),
     LoadLocal(u16),
