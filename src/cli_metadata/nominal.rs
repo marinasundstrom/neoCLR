@@ -965,7 +965,11 @@ fn lower_nominal(
 ) -> Result<(Vec<Instruction>, Vec<Type>), Fault> {
     let f = &module.functions[index];
     let args = f.argument_types();
-    let instructions = body.decode().map_err(invalid)?;
+    let instructions = super::finally::expand(
+        body,
+        body.decode().map_err(invalid)?,
+        args.iter().chain(&f.locals).chain([&f.returns]).cloned(),
+    )?;
     let offsets: std::collections::BTreeMap<_, _> = instructions
         .iter()
         .enumerate()
@@ -1388,6 +1392,15 @@ fn lower_nominal(
                     | LessOrEqualUnsigned => Instruction::BranchFalse(offsets[&target]),
                 });
             }
+            cil::Operation::EndFinally => {
+                if !stack.is_empty() {
+                    return Err(invalid("finally must finish with an empty stack"));
+                }
+            }
+            cil::Operation::Leave(target) => {
+                code.extend(stack.drain(..).map(|_| Instruction::Pop));
+                code.push(Instruction::Branch(offsets[&target]));
+            }
             cil::Operation::Switch(targets) => {
                 expect(&mut stack, &Type::Int32)?;
                 code.push(Instruction::Switch(
@@ -1422,7 +1435,7 @@ fn lower_nominal(
         chunks[pc] = code;
         let successors = match &ins.operation {
             cil::Operation::Return => vec![],
-            cil::Operation::Branch(target) => vec![offsets[target]],
+            cil::Operation::Branch(target) | cil::Operation::Leave(target) => vec![offsets[target]],
             cil::Operation::BranchTrue(target)
             | cil::Operation::BranchFalse(target)
             | cil::Operation::BranchCompare(_, target) => {
@@ -1499,6 +1512,7 @@ fn lower_nominal(
             let branch = matches!(
                 instructions[pc].operation,
                 cil::Operation::Branch(_)
+                    | cil::Operation::Leave(_)
                     | cil::Operation::BranchTrue(_)
                     | cil::Operation::BranchFalse(_)
                     | cil::Operation::BranchCompare(_, _)

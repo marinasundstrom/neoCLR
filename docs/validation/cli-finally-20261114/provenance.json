@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-14",
+  "neoclr_baseline": "31983005c0029d44f2a395a1dc034f6c0aad425f",
+  "raven_revision": "3dd4a2a1aa939c520e9f0289fb3c50f0833dca06",
+  "sha256": {
+    "tests/fixtures/cli-finally/Cleanup.dll": "64f90d2e429083dbea5a0958824fab24adb6ac1435138a8940b1410d31a35529",
+    "tests/fixtures/cli-finally/Consumer.dll": "ac43a97a4518ce4f521533b7b30a80ac2253a58ffe0aea32609df4ff61ef30a3",
+    "tests/fixtures/cli-finally/DotNet.dll": "950e557643bd7ddce3dbe8636290d9968c711a63a578d0fb91df859c6cac82d0",
+    "tests/fixtures/cli-finally/bodies.json": "759a37e3eddd596d098ec661afaaabcb0b00e41f096107fd1716cd0b9f33f379",
+    "target/cli-finally-20261114/compiler/rvnc.dll": "8283cae028c08021537af41bd6bab443b70c11548b4afd07a4c9a3ed996eb137",
+    "target/cli-finally-20261114/compiler/Raven.CodeAnalysis.dll": "89b57d3ecb665dcbba8e4a545542f177e5f636f1f7019def21f64fe32cc0fc17",
+    "target/cli-finally-20261114/compiler/Raven.CodeAnalysis.NeoClr.dll": "07ca73767bc9f20c03cbe07ef55f626ca7bc281c900436b92fa904f43a9cdcf2",
+    "target/cli-finally-20261114/compiler/NeoCLR.Metadata.Experimental.dll": "de77c66b0bbf961bc822ea88f0fe89c6c7ac6164e762d9850ec1f6c4beb01f4e",
+    "api-docs/reference/NeoCLR.CoreProbe.dll": "fda8cd409dc681f9b87afe49222762f82fc302b58d4f72c0c4134044c89204ab",
+    "samples/metadata-forwarding/FinallyConsumer.rvn": "985269c88f3e9815e0537c868bfcc0e7e4bab72cba660f1fabbcf90d1d57248f"
+  }
+}

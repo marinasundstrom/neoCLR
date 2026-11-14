@@ -104,12 +104,7 @@ fn invalid_tokens_unsupported_code_and_limits_are_rejected() {
         assert!(decode(&code).unwrap_err().message.contains("token"));
     }
     // Also reject unsupported instructions in unreachable bytes after ret.
-    for code in [
-        vec![0x2a, 0xdd, 0],
-        vec![0xfe, 0x14],
-        vec![0x6f],
-        vec![0xff],
-    ] {
+    for code in [vec![0x2a, 0x7a], vec![0xfe, 0x14], vec![0x6f], vec![0xff]] {
         assert!(decode(&code).unwrap_err().message.contains("unsupported"));
     }
     assert!(decode(&[]).is_err());
@@ -419,5 +414,18 @@ fn switch_offsets_share_the_end_of_the_table_and_require_instruction_boundaries(
         vec![0x2a, 0x45, 1, 0, 0, 0, 0, 0, 0, 0], // invalid unreachable switch
     ] {
         assert!(decode(&bytes).is_err(), "{bytes:?}");
+    }
+}
+
+#[test]
+fn leave_forms_preserve_targets_and_endfinally() {
+    assert_eq!(decode(&[0xde, 0, 0xdc]).unwrap()[0].operation, Op::Leave(2));
+    assert_eq!(
+        decode(&[0xdd, 0, 0, 0, 0, 0xdc]).unwrap()[0].operation,
+        Op::Leave(5)
+    );
+    assert_eq!(decode(&[0xdc]).unwrap()[0].operation, Op::EndFinally);
+    for code in [&[0xdd, 0][..], &[0xde, 255], &[0xde, 1, 0xdc]] {
+        assert!(decode(code).is_err());
     }
 }

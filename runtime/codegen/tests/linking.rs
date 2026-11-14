@@ -1686,3 +1686,29 @@ fn authored_native_switches_execute_natively() {
         native_outcome(&dir, 0, Some(expected));
     }
 }
+
+#[path = "../../../tests/support/cli_finally.rs"]
+mod cli_finally_fixture;
+#[test]
+fn raven_finally_imports_execute_natively() {
+    let consumer = cli_finally_fixture::CONSUMER;
+    let library = cli_finally_fixture::LIBRARY;
+        for (name, input, expected) in cli_finally_fixture::cases() {
+            let host = cli_finally_fixture::host(name, input);
+            let dir = Temp::new();
+            let result = invoke(
+                &dir,
+                &encode(&host),
+                &[consumer.to_vec(), library.to_vec()],
+                "@entry",
+                false,
+            );
+            assert!(
+                result.status.success(),
+                "{name}: {}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+            native_outcome(&dir, 0, Some(expected));
+        }
+}

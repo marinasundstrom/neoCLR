@@ -13,6 +13,7 @@ public sealed partial class MethodDefinition
     internal MethodDefinition(ModuleDefinition module, AssemblyDefinition.MethodRow row)
     {
         Module = module;
+        ExceptionRegions = row.ExceptionRegions ?? [];
         loadedInterfaceConstraints = row.InterfaceConstraints ?? [];
         loadedStructuralConstraints = row.StructuralConstraints ?? [];
         foreach (var pair in row.SpecialConstraints ?? new Dictionary<int, TypeParameterConstraints>()) specialConstraints.Add(pair.Key, pair.Value);
@@ -34,6 +35,12 @@ public sealed partial class MethodDefinition
         NativeImport = row.NativeImport;
         nativeNamespace = row.NativeNamespace;
     }
+    /// <summary>Gets immutable loaded CLI exception clauses in metadata order.</summary>
+    /// <remarks>Empty for authored and native bodies, which do not yet author these clauses.
+    /// Preservation/inspection does not imply runtime catch/throw support. Writing a loaded
+    /// extended snapshot retains its original clause encoding and instruction bytes.</remarks>
+    public IReadOnlyList<CliExceptionRegion> ExceptionRegions { get; } = [];
+
     /// <summary>Gets the owning module snapshot.</summary>
     public ModuleDefinition Module { get; internal set; } = null!;
     /// <summary>Gets the owned declaring type, or null for a global function.</summary>

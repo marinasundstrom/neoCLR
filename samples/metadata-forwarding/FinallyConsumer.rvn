@@ -1,0 +1,15 @@
+import Example.Cleanup.*
+
+namespace Example.FinallyConsumer {
+    public func UseRun(value: int) -> int {
+        return Run(value)
+    }
+
+    public func UseChoose(value: int) -> int {
+        return Choose(value)
+    }
+
+    public func UseLoop(value: int) -> int {
+        return Loop(value)
+    }
+}

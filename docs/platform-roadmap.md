@@ -15,7 +15,10 @@ general literal-null storage/call/return flows and null/reference joins are now 
 ([evidence](validation/cli-null-flows-20261114/README.md));
 switch tables are now supported in the bounded profile
 ([evidence](validation/cli-switch-20261114/README.md));
-exception flow and broader reference-type joins remain gaps.
+standard EH clause inspection and bounded normal-exit finally now work
+([evidence](validation/cli-finally-20261114/README.md)). The author clarified that
+this slice must preserve exception-free guest semantics: catchable exceptions are
+not introduced; panic cleanup and broader reference-type joins remain gaps.
 [Evidence](validation/cli-branches-20261114/README.md).
 
 **Author-directed Boolean alignment (2026-11-14):** CLI Int32 stack semantics now

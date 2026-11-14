@@ -4,6 +4,9 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--finally", var finallyOutput]) { ExtendedFinallyChecks.Run(finallyOutput); return 0; }
+if (args is ["--finally-dotnet", var finallyConsumer, var finallyLibrary]) { ExtendedFinallyChecks.CheckRaven(finallyConsumer, finallyLibrary); return 0; }
+
 if (args is ["--switch-dotnet", var switchConsumer, var switchLibrary]) { ExtendedSwitchChecks.CheckRavenDotNet(switchConsumer, switchLibrary); return 0; }
 
 if (args is ["--switch", var switchOutput]) { ExtendedSwitchChecks.Run(switchOutput); return 0; }

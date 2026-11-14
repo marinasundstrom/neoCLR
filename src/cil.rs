@@ -71,6 +71,10 @@ pub enum Operation {
     BranchCompare(Comparison, usize),
     /// CLI switch targets as absolute method byte offsets; out-of-range I4 falls through.
     Switch(Vec<usize>),
+    /// CLI leave/leave.s; clears the evaluation stack and exits protected scopes.
+    Leave(usize),
+    /// CLI endfinally; execution requires an admitted finally region.
+    EndFinally,
     Dup,
     Pop,
     Call(u32),
@@ -163,6 +167,19 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             0x20 => Operation::Int32(i32::from_le_bytes(read(4)?.try_into().unwrap())),
             0x22 => Operation::Float32(u32::from_le_bytes(read(4)?.try_into().unwrap())),
             0x23 => Operation::Float64(u64::from_le_bytes(read(8)?.try_into().unwrap())),
+            0xdc => Operation::EndFinally,
+            0xdd | 0xde => {
+                let displacement = if opcode == 0xde {
+                    i32::from(read(1)?[0] as i8)
+                } else {
+                    i32::from_le_bytes(read(4)?.try_into().unwrap())
+                };
+                let target = cursor as i64 + i64::from(displacement);
+                if target < 0 || target >= code.len() as i64 {
+                    return Err(error("leave target outside method"));
+                }
+                Operation::Leave(target as usize)
+            }
             0x45 => {
                 let count = u32::from_le_bytes(read(4)?.try_into().unwrap()) as usize;
                 let size = count
@@ -289,7 +306,8 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
     }
     for instruction in &result {
         let targets: &[usize] = match &instruction.operation {
-            Operation::Branch(target)
+            Operation::Leave(target)
+            | Operation::Branch(target)
             | Operation::BranchTrue(target)
             | Operation::BranchFalse(target)
             | Operation::BranchCompare(_, target) => std::slice::from_ref(target),

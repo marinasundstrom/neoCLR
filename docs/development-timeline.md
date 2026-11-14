@@ -25151,3 +25151,18 @@ covers literals, negation, comparisons, locals and calls in both persistence for
 [Validation](validation/cli-boolean-stack-20261114/README.md) records bounded outcomes.
 General extended CLI branch ingestion and wider comparisons remain open. No
 Object/ValueType hierarchy redesign or structural-type semantics change is included.
+
+
+## 2026-11-14 — EH persistence without guest exceptions
+
+The author requested basic EH in extended CLI bodies, .NET semantics and Raven
+validation in both engines. The assistant identified the existing exception-free
+and separate panic-cleanup design and asked whether to introduce catchable
+exceptions or focus on metadata and cleanup. The author replied:
+“Preserve exception-free semantics; focus on metadata and cleanup”.
+
+The assistant implemented standard small/fat/chained EH inspection, immutable C#
+clause views and a bounded single-finally normal-exit lowerer. A Raven import sample
+passes in both engines and .NET. This does not enable Raven try/catch emission or
+panic cleanup. Catch/filter/fault clauses are preserved but not executable; general
+finally and authored EH editing remain open. See [scope and evidence](validation/cli-finally-20261114/README.md).

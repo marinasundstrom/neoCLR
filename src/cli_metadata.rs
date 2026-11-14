@@ -7,6 +7,7 @@ use crate::{
 };
 use std::collections::{BTreeMap, HashSet};
 mod extensions;
+mod finally;
 mod nominal;
 
 fn invalid(message: impl std::fmt::Display) -> Fault {
@@ -550,6 +551,9 @@ fn lower(
     methods: &[Method],
     locals: usize,
 ) -> Result<Vec<Instruction>, Fault> {
+    if !body.exception_regions.is_empty() {
+        return Err(invalid("EH outside static-call profile"));
+    }
     let mut code = Vec::new();
     let mut initialized = vec![body.init_locals; locals];
     if body.init_locals {

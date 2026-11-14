@@ -205,3 +205,10 @@ Rust demonstrates that panic can abandon calls with cleanup and that abort/unwin
 strategies carry target and linking constraints. This is comparison evidence,
 not a decision to adopt Rust Drop, catch_unwind, its native unwinder or a strategy
 switch. See [the Rust panic reference](https://doc.rust-lang.org/reference/panic.html).
+
+
+### Related metadata slice — 2026-11-14
+
+[CLI cleanup metadata](design/extended-cli-v1.md#cli-cleanup-metadata-and-normal-exits-2026-11-14)
+now supports bounded normal-exit finally for non-faulting I4 methods. This does not
+implement this proposal's Panic/UserFault unwinding or resource-disposal contract.

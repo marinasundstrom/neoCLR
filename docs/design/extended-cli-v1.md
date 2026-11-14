@@ -870,3 +870,43 @@ import path does not understand the temporary namespaced-global projection. The
 same consumer source then runs unchanged. This is a fixture adapter, not a new
 compiler/runtime namespace rule. No Raven compiler code or Runtime Contract change.
 See [evidence](../validation/cli-switch-20261114/README.md).
+
+
+## CLI cleanup metadata and normal exits — 2026-11-14
+
+Author clarification: preserve exception-free guest semantics; this slice covers
+metadata and cleanup, not catchable exceptions. ECMA-335 II.25.4 supplies the unchanged
+fat method MoreSects bit and aligned small/fat EH sections; II.19.5 and III's
+`leave`/`endfinally` contracts supply normal-exit behavior. See the
+[ECMA-335 sixth edition](https://www.ecma-international.org/wp-content/uploads/ECMA-335_6th_edition_june_2012.pdf).
+No custom EH table, flag or opcode is introduced.
+
+The Rust reader accepts chained EH sections, at most 64 clauses, bounded nonempty
+try/handler byte ranges and standard catch/filter/finally/fault discriminants.
+Catch tokens retain their scoped TypeDef/TypeRef/TypeSpec identity; filter payloads
+are code offsets. C# snapshots expose immutable clause views and retain the exact
+original extended image. Inspection is not executable validation or catch-type
+resolution. Authored EH graph editing remains a gap.
+
+Execution admits one initial, nonnested try immediately followed by one straight-line
+finally, ending with `endfinally`, then ordinary outside code. Arguments, locals
+and result use I4/Boolean/UInt32/Void storage. Protected control flow may contain
+branches, switch and loops; only `leave` may cross its boundary. Both leave forms
+empty the evaluation stack and run cleanup before the outside continuation;
+cleanup must end with an empty stack. Ret inside try, entry into handlers, nested
+regions and handler branches are rejected. All instructions in such methods are
+restricted to non-faulting integer constants, local/argument loads, local stores,
+stack operations, unchecked arithmetic/bitwise/shift/comparison and control flow.
+Calls, allocation, division, checked arithmetic and reference operations are rejected.
+
+Lowering clones the bounded handler at each leave, reuses normal CFG typing/local
+assignment validation and emits existing runtime operations for both engines.
+Expansion is limited to 65536 decoded instructions. This avoids introducing an
+unwinding ABI for a deliberately small normal-exit profile; cloning increases code
+size and does not provide general EH. Catch/filter/fault execution, throw/rethrow,
+Raven try/using lowering, panic cleanup and fault unwinding remain unsupported.
+Host budget interruption/termination does not guarantee cleanup. This is incomplete
+CLI support, not an alternative exception semantic contract. The separate
+[synchronous panic cleanup proposal](../synchronous-panic-cleanup.md) remains unimplemented.
+
+[Validation, Raven sample and reproduction](../validation/cli-finally-20261114/README.md).

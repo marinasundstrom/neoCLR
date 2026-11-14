@@ -11220,3 +11220,39 @@ bytes; the metadata loader additionally checks I4 stack typing, assignment, join
 fallthrough and bounded edge work. Native scalar/value codegen now supports the
 existing runtime switch through comparison dispatch. See
 [design and limitations](../docs/design/extended-cli-v1.md#switch-tables-2026-11-14).
+
+
+### CLI exception-region inspection — 2026-11-14
+
+Development host API: `MethodDefinition.ExceptionRegions` returns an immutable
+`IReadOnlyList<CliExceptionRegion>` for loaded ordinary or extended CLI bodies;
+methods without bodies, authored graphs and native models return an empty list.
+`CliExceptionRegion` has no public constructor or setters. Its properties are:
+
+| Property | Type | Meaning |
+| --- | --- | --- |
+| Kind | System.Reflection.Metadata.ExceptionRegionKind | Catch, Filter, Finally or Fault |
+| TryOffset / HandlerOffset | int | First code-byte offset |
+| TryLength / HandlerLength | int | Nonzero code-byte length |
+| CatchTypeToken | uint | Scoped TypeDef/TypeRef/TypeSpec token for Catch; otherwise zero |
+| FilterOffset | int? | Filter code offset; otherwise null |
+
+`ReadAssembly(image, expectedExtended: false)` and `ReadExtendedCliAssembly(image)`
+validate clause ranges, kinds, payload shapes and the 64-clause bound, throwing
+`InvalidDataException` on malformed input. Inspection does not resolve catch types,
+validate handler control flow or authorize exception execution. Extended snapshot
+writing retains all original clause bytes. Editing authored EH regions is not exposed.
+For example, iterate `assembly.MainModule.Functions[0].ExceptionRegions` and inspect
+`region.Kind` and `region.HandlerOffset` without loading dependencies.
+
+Rust `pe::MethodBody.exception_regions: Vec<pe::ExceptionRegion>` exposes `try_offset`,
+`try_length`, `handler_offset`, `handler_length` (usize) and `kind: ExceptionKind`.
+Kinds are `Catch(u32)` (token), `Filter(u32)` (offset), `Finally`, `Fault`.
+`Image::method_body` validates aligned small/fat/chained sections and bounded ranges.
+`cil::Operation::Leave(usize)` contains an absolute code-byte target;
+`EndFinally` has no operand. Decoding validates leave targets and truncation.
+These additions affect struct construction and exhaustive enum matches.
+
+Execution is deliberately narrower than inspection: one nonnested, straight-line
+finally on normal exits, with non-faulting I4 operations. Guest exceptions and panic
+unwinding remain unsupported. See [full limits and evidence](../docs/design/extended-cli-v1.md#cli-cleanup-metadata-and-normal-exits-2026-11-14).

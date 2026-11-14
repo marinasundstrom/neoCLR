@@ -53,6 +53,26 @@ pub struct Image<'a> {
     pub entry_point_token: Option<u32>,
 }
 
+/// Standard CLI exception-clause payload. Inspection does not admit execution.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ExceptionKind {
+    /// Scoped TypeDef, TypeRef or TypeSpec token.
+    Catch(u32),
+    /// Code-byte offset of the filter.
+    Filter(u32),
+    Finally,
+    Fault,
+}
+/// Byte ranges relative to the start of method code, with exclusive ends.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExceptionRegion {
+    pub try_offset: usize,
+    pub try_length: usize,
+    pub handler_offset: usize,
+    pub handler_length: usize,
+    pub kind: ExceptionKind,
+}
+
 #[derive(Debug)]
 pub struct MethodBody<'a> {
     pub rva: u32,
@@ -62,6 +82,8 @@ pub struct MethodBody<'a> {
     /// A StandAloneSig token, still requiring metadata resolution.
     pub local_signature: Option<u32>,
     pub code: &'a [u8],
+    /// Validated clause payloads; executable validation is a separate step.
+    pub exception_regions: Vec<ExceptionRegion>,
 }
 impl MethodBody<'_> {
     pub fn decode(&self) -> Result<Vec<cil::Instruction>, cil::DecodeError> {
@@ -214,34 +236,114 @@ impl<'a> Image<'a> {
     pub fn method_body(&self, rva: u32) -> Result<MethodBody<'a>, Error> {
         let body = self.tail(rva)?;
         let first = *body.first().ok_or_else(|| fail("missing method header"))?;
-        let (header_size, code_size, max_stack, init_locals, local_signature) = match first & 3 {
-            2 => (1, (first >> 2) as usize, 8, false, None),
-            3 => {
-                if rva % 4 != 0 {
-                    return Err(fail("fat method header must be aligned to four bytes"));
+        let (header_size, code_size, max_stack, init_locals, local_signature, more_sections) =
+            match first & 3 {
+                2 => (1, (first >> 2) as usize, 8, false, None, false),
+                3 => {
+                    if rva % 4 != 0 {
+                        return Err(fail("fat method header must be aligned to four bytes"));
+                    }
+                    let flags = u16_at(body, 0)?;
+                    if flags >> 12 != 3 || flags & 0x0fff & !0x1b != 0 {
+                        return Err(fail("unsupported fat method flags/header"));
+                    }
+                    let local = u32_at(body, 8)?;
+                    if local != 0 && (local >> 24 != 0x11 || local & 0xffffff == 0) {
+                        return Err(fail("invalid local signature token"));
+                    }
+                    (
+                        12,
+                        u32_at(body, 4)? as usize,
+                        u16_at(body, 2)?,
+                        flags & 0x10 != 0,
+                        (local != 0).then_some(local),
+                        flags & 8 != 0,
+                    )
                 }
-                let flags = u16_at(body, 0)?;
-                if flags >> 12 != 3 || flags & 0x0fff & !0x13 != 0 {
-                    return Err(fail(
-                        "unsupported fat method flags/header (including extra sections)",
-                    ));
-                }
-                let local = u32_at(body, 8)?;
-                if local != 0 && (local >> 24 != 0x11 || local & 0xffffff == 0) {
-                    return Err(fail("invalid local signature token"));
-                }
-                (
-                    12,
-                    u32_at(body, 4)? as usize,
-                    u16_at(body, 2)?,
-                    flags & 0x10 != 0,
-                    (local != 0).then_some(local),
-                )
-            }
-            _ => return Err(fail("unsupported method header format")),
-        };
+                _ => return Err(fail("unsupported method header format")),
+            };
         if code_size == 0 || code_size > cil::MAX_CODE_BYTES {
             return Err(fail("invalid method code size (1..65536 required)"));
+        }
+        let mut exception_regions = vec![];
+        let mut section = (header_size + code_size + 3) & !3;
+        let mut more = more_sections;
+        while more {
+            let header = bytes(body, section, 4)?;
+            let flags = header[0];
+            if flags & 0x3f != 1 {
+                return Err(fail("unsupported method data section"));
+            }
+            let fat = flags & 0x40 != 0;
+            let size = if fat {
+                usize::from(header[1]) | usize::from(header[2]) << 8 | usize::from(header[3]) << 16
+            } else {
+                if header[2] != 0 || header[3] != 0 {
+                    return Err(fail("invalid small EH reserved bytes"));
+                }
+                usize::from(header[1])
+            };
+            let width = if fat { 24 } else { 12 };
+            if size < 4
+                || (size - 4) % width != 0
+                || (size - 4) / width == 0
+                || exception_regions.len() + (size - 4) / width > 64
+            {
+                return Err(fail("invalid or excessive EH section size"));
+            }
+            let data = bytes(body, section + 4, size - 4)?;
+            for row in data.chunks_exact(width) {
+                let (kind, try_offset, try_length, handler_offset, handler_length, payload) = if fat
+                {
+                    (
+                        u32_at(row, 0)?,
+                        u32_at(row, 4)?,
+                        u32_at(row, 8)?,
+                        u32_at(row, 12)?,
+                        u32_at(row, 16)?,
+                        u32_at(row, 20)?,
+                    )
+                } else {
+                    (
+                        u32::from(u16_at(row, 0)?),
+                        u32::from(u16_at(row, 2)?),
+                        u32::from(row[4]),
+                        u32::from(u16_at(row, 5)?),
+                        u32::from(row[7]),
+                        u32_at(row, 8)?,
+                    )
+                };
+                let valid_range = |start: u32, length: u32| {
+                    length != 0 && u64::from(start) + u64::from(length) <= code_size as u64
+                };
+                if !valid_range(try_offset, try_length)
+                    || !valid_range(handler_offset, handler_length)
+                {
+                    return Err(fail("EH region outside method code"));
+                }
+                let kind = match kind {
+                    0 if matches!(payload >> 24, 1 | 2 | 0x1b) && payload & 0xffffff != 0 => {
+                        ExceptionKind::Catch(payload)
+                    }
+                    1 if (payload as usize) < code_size => ExceptionKind::Filter(payload),
+                    2 if payload == 0 => ExceptionKind::Finally,
+                    4 if payload == 0 => ExceptionKind::Fault,
+                    _ => return Err(fail("invalid EH clause kind or payload")),
+                };
+                exception_regions.push(ExceptionRegion {
+                    try_offset: try_offset as usize,
+                    try_length: try_length as usize,
+                    handler_offset: handler_offset as usize,
+                    handler_length: handler_length as usize,
+                    kind,
+                });
+            }
+            more = flags & 0x80 != 0;
+            section = section
+                .checked_add(size)
+                .and_then(|n| n.checked_add(3))
+                .ok_or_else(|| fail("EH section overflow"))?
+                & !3;
         }
         Ok(MethodBody {
             rva,
@@ -249,6 +351,7 @@ impl<'a> Image<'a> {
             max_stack,
             init_locals,
             local_signature,
+            exception_regions,
             code: bytes(body, header_size, code_size)?,
         })
     }

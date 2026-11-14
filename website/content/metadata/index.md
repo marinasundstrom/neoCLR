@@ -187,3 +187,14 @@ label-array authoring writes ordinary CLI, extended CLI and native bodies. A Rav
 consumer of these functions runs in both engines; its match-lowering policy is
 unchanged. Native dispatch currently uses comparisons rather than a jump-table
 optimization. [Validation](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/cli-switch-20261114/README.md).
+
+
+### Development: cleanup regions
+
+Standard CLI small/fat EH sections can now be inspected and preserved. A bounded
+single, straight-line finally runs on normal `leave` exits in both execution engines.
+The `FinallyConsumer.rvn` sample
+imports cleanup functions; Raven's exception-free target policy is unchanged.
+Catch/filter/fault execution, general finally, authored EH editing and panic unwinding
+remain unsupported. See the [host metadata API reference](/docs/experimental-metadata/)
+for clause inspection and limits.

@@ -3415,3 +3415,10 @@ overloads on IILGenerator/MethodBuilder. These C# host APIs remain outside guest
 RavenDoc type selection; their complete manual member contract is in
 [the metadata reference](experimental-metadata.md#switch-authoring-and-persistence-2026-11-14).
 No guest reference/snapshot regeneration is needed; the fingerprint check passes.
+
+
+2026-11-14: Host-only `MethodDefinition.ExceptionRegions`, `CliExceptionRegion`,
+Rust PE clause views and leave/endfinally decoding are documented in the
+[manual metadata reference](experimental-metadata.md#cli-exception-region-inspection-2026-11-14).
+They remain excluded from guest RavenDoc selection because they target the C#/Rust
+host SDK, not guest assemblies. Guest reference artifacts are unchanged.

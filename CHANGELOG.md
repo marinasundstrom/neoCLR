@@ -8,6 +8,14 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Read standard small/fat/chained CLI EH sections and expose immutable C# clause
+  views with exact extended snapshot preservation. Admit one bounded normal-exit
+  finally using short/long leave and endfinally through existing operations in both
+  engines. Verify a Raven import consumer against .NET; preserve exception-free
+  guest semantics. Catch/filter/fault execution, panic unwinding, nested/general
+  finally and authored EH editing remain unsupported. Host Rust struct/enum users
+  must account for the new clause and instruction variants.
+
 - Add standard CLI switch tables to extended bodies, including signed offsets from
   the table end, I4 index validation, fallthrough and null/reference edge adapters.
   Add copied method-owned label-array authoring to the C# metadata API for ordinary

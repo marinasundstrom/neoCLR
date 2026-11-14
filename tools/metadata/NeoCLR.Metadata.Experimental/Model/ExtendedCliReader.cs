@@ -241,7 +241,7 @@ public sealed partial class AssemblyDefinition
                 ((int)m.Attributes & 0x10) != 0 && ((int)m.Attributes & 7) is 3 or 6 && m.ImplAttributes == 0,
                 "unsupported function declaration");
             var body = pe.GetMethodBody(m.RelativeVirtualAddress);
-            Require(body.ExceptionRegions.Length == 0, "body outside extended function profile");
+            var exceptionRegions = CliExceptionRegion.Read(body);
             Require(body.LocalSignature.IsNil || MetadataTokens.GetRowNumber(body.LocalSignature) <= reader.GetTableRowCount(TableIndex.StandAloneSig), "invalid local signature token");
             var signature = Signature(m.Signature);
             var parameterNames = new Dictionary<int, string>();
@@ -255,7 +255,7 @@ public sealed partial class AssemblyDefinition
                 string parameterName = Text(parameter.Name);
                 if (parameterName.Length != 0) parameterNames.Add(parameter.SequenceNumber - 1, parameterName);
             }
-            return new MethodRow(token, 0, name, (ushort)m.Attributes, 0, 0, [], false, [], signature, namespaces.GetValueOrDefault(token, ""), ParameterNames: parameterNames);
+            return new MethodRow(token, 0, name, (ushort)m.Attributes, 0, 0, [], false, [], signature, namespaces.GetValueOrDefault(token, ""), ParameterNames: parameterNames, ExceptionRegions: exceptionRegions);
         }).ToArray();
         Require(parameterOwners.Count == reader.GetTableRowCount(TableIndex.Param), "orphan Param rows");
         int memberOffset = reader.GetTableMetadataOffset(TableIndex.MemberRef), memberSize = reader.GetTableRowSize(TableIndex.MemberRef);
