@@ -22,11 +22,8 @@ public class WebApplication : Disposable {
     private val validator: RoutePattern
     private val ownedLogging: LoggerFactory
     private val logger: Logger
-    private val address: string
-    private val port: int
-    private val backlog: int
+    private val server: WebServer
     private val stopping = CancellationTokenSource()
-    private var server: HttpServer? = null
     private var started = false
     private var running = false
     private var disposed = false
@@ -37,14 +34,12 @@ public class WebApplication : Disposable {
     val Configuration: ConfigurationRoot
 
     internal init(services: ServiceProvider, configuration: ConfigurationRoot, logging: LoggerFactory,
-        logger: Logger, address: string, port: int, backlog: int) {
+        logger: Logger, server: WebServer) {
         Services = services
         Configuration = configuration
         ownedLogging = logging
         self.logger = logger
-        self.address = address
-        self.port = port
-        self.backlog = backlog
+        self.server = server
         validator = RoutePattern.Parse("/")!
         let Some(route) = validator.Match("/")! else { Panic("Empty route match unavailable") }
         emptyRoute = route
@@ -151,17 +146,17 @@ public class WebApplication : Disposable {
         return Register(EndpointDescriptor(method, parsed!, pattern, plan.Execute))
     }
 
-    /// Gets the listener's assigned port while running, including when configured with port zero.
+    /// Gets the selected provider's local TCP port while running; InvalidState if unsupported or unavailable.
     func GetLocalPort() -> Result<int, WebError> {
         if !running { return Failure(WebError.InvalidState) }
-        if server is HttpServer active {
+        if server is WebServerPort active {
             if let Ok(value) = active.GetLocalPort() { return Ok(value) }
         }
         return Failure(WebError.InvalidState)
     }
 
-    /// Freezes routes, opens the listener and returns its joined lifetime. Caller cancellation cancels the task.
-    /// Pre-cancellation opens no socket and leaves registration available. A listen attempt consumes the application.
+    /// Freezes endpoints, starts the selected server and returns its joined lifetime. Caller cancellation cancels the task.
+    /// Pre-cancellation does not invoke the provider and leaves registration available. A serve attempt consumes the application.
     func RunAsync(cancellationToken: CancellationToken = default) -> Task<Result<unit, WebError>> {
         if started || disposed {
             return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Failure(WebError.InvalidState))
@@ -173,15 +168,9 @@ public class WebApplication : Disposable {
         }
         started = true
         pipeline = BuildPipeline()
-        let listening = HttpServer.Listen(address, port, backlog)
-        if let Failure(error) = listening {
-            return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Failure(WebError.Transport(error)))
-        }
-        let active = listening!
-        server = active
         running = true
         let registration = cancellationToken.Register(self.Stop)
-        let pending = active.Serve(self.Dispatch, cancellationToken)
+        let pending = server.Serve(self.Dispatch, cancellationToken)
         let result = Promise<Result<unit, WebError>>()
         // Outcome adapter: cancellation must clear running and release registration too.
         pending.OnCompleted(() => {
@@ -191,22 +180,18 @@ public class WebApplication : Disposable {
             if pending.IsCancelled {
                 _ = result.Cancel()
             } else {
-                if let Failure(error) = pending.GetResult() {
-                    _ = result.Complete(Result<unit, WebError>.Failure(WebError.Transport(error)))
-                } else {
-                    _ = result.Complete(Result<unit, WebError>.Ok(()))
-                }
+                _ = result.Complete(pending.GetResult())
             }
         })
         return result.Task
     }
 
-    /// Closes connections and requests cooperative application cancellation; RunAsync joins started handlers.
+    /// Signals the selected provider and cooperative application cancellation; RunAsync joins started handlers.
     /// Calling Stop before RunAsync has no effect.
     func Stop() {
         if !running { return }
         stopping.Cancel()
-        if server is HttpServer active { active.Close() }
+        server.Stop()
     }
 
     private func Route(context: HttpContext) -> Task<Result<unit, WebError>> {
@@ -261,15 +246,14 @@ public class WebApplication : Disposable {
         return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
     }
 
-    private func Dispatch(transport: System.Web.Http.HttpContext) -> Task<Result<unit, HttpError>> {
-        let response = transport.Response
+    private func Dispatch(request: HttpServerRequest, response: HttpServerResponse, aborted: CancellationToken) -> Task<Result<unit, HttpError>> {
         let scope = Services.CreateScope()
         if let Failure(_) = scope {
             logger.LogError("Request scope creation failed")
             response.Respond(HttpStatusCode.InternalServerError, HttpStringContent("Internal server error"))
             return Task.FromResult<Result<unit, HttpError>>(Result<unit, HttpError>.Ok(()))
         }
-        let view = Neo.Web.HttpContext(transport, scope!, emptyRoute, stopping.Token)
+        let view = Neo.Web.HttpContext(request, response, aborted, scope!, emptyRoute, stopping.Token)
         let pending = pipeline!.Handler(view)
         let result = Promise<Result<unit, HttpError>>()
         // Outcome adapter: release the scope on success, typed failure and cancellation.
@@ -309,7 +293,6 @@ public class WebApplication : Disposable {
         ownedLogging.Dispose()
         Configuration.Dispose()
         stopping.Dispose()
-        server = null
     }
 }
 

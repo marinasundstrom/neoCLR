@@ -109,6 +109,24 @@ public class HttpServerRequest : Disposable {
         storedTarget = target
     }
 
+    /// Creates an already-decoded HTTP/1.1 request for server adapters and in-process tests.
+    /// Validates the origin-form target, authority and field syntax; copies headers.
+    /// On success the request owns content; on failure the caller retains it.
+    /// The adapter remains responsible for wire framing, Host consistency and protocol limits.
+    static func Create(method: HttpMethod, target: string, authority: string,
+        headers: Sequence<HttpHeader>, content: HttpContent, secure: bool = false) -> Result<HttpServerRequest, HttpError> {
+        if !target.StartsWith("/") || target.ContainsOrdinal("#") {
+            return Failure(HttpError.InvalidRequest("Expected an origin-form request target without a fragment"))
+        }
+        let fields = MutableHttpHeaderCollection.Create()
+        for header in headers { fields.Append(header.Name, header.Value)? }
+        let request = IncomingRequest(target, authority, secure)?
+        request.storedMethod = method
+        request.storedHeaders = HttpHeaderCollection.Snapshot(fields)
+        request.storedContent = content
+        return Ok(request)
+    }
+
     internal static func FromIncoming(method: HttpMethod, target: string, host: string, headers: Sequence<HttpHeader>, body: Sequence<byte>, secure: bool) -> Result<HttpServerRequest, HttpError> {
         let request = IncomingRequest(target, host, secure)?
         request.storedHeaders = headers

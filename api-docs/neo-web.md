@@ -77,8 +77,8 @@ The tested WebDemo uses it for an explicit port argument:
 _ = builder.Services.ConfigureWebServer(options => { options.Port = port })!
 ```
 
-Build resolves default `Options<WebServerOptions>`, validates and copies the three
-primitives into the application. It returns `WebError.InvalidOptions` for malformed
+Build resolves the selected `WebServer` and calls Validate. The default HttpWebServer
+adapter resolves `Options<WebServerOptions>`, validates and captures its three primitives. It returns `WebError.InvalidOptions` for malformed
 integers, overflow, empty/NUL addresses, a port outside 0–65535 or nonpositive backlog.
 A malformed configured integer is rejected even if a subsequent callback assigns
 that field. Callback terminal faults retain their existing contract. Resolution
@@ -99,6 +99,50 @@ Breaking migration: replace `builder.Server.Port = value` with
 The mutable `WebApplicationBuilder.Server` property is removed. Inspect startup
 settings through `app.Services.GetRequiredService<Options<WebServerOptions>>()!.Value`.
 This requires Neo.Options and its Configuration adapter in the development bundle.
+
+## Server providers (development, 2026-11-14)
+
+`WebServer` is the DI-selected provider of HTTP requests to Neo.Web's endpoint pipeline.
+It extends Disposable and exposes:
+
+| Member | Contract |
+| --- | --- |
+| `Validate() -> Result<unit, WebError>` | Called during Build. Validate captured startup settings without starting transport or dispatching requests. |
+| `Serve(endpoint, cancellationToken = default) -> Task<Result<unit, WebError>>` | Invoke the endpoint pipeline for requests and return a joined server lifetime. The callback type is `(HttpServerRequest, HttpServerResponse, CancellationToken) -> Task<Result<unit, HttpError>>`. |
+| `Stop()` | Immediately signal shutdown, stop new dispatch and request cancellation of active requests. Await Serve to join all callbacks. Idempotent; no effect before serving. |
+| `Dispose()` | Release provider resources after the lifetime completes. Active disposal is outside the supported contract and faults in the default provider. |
+
+Each callback borrows request, response and request-abort token until its task settles.
+The provider owns protocol parsing, transport, message cleanup and response delivery.
+Neo.Web owns routing, middleware, endpoint invocation, scoped DI and sanitized error
+responses. Normal completion does not cancel a request token. Caller cancellation
+cancels Serve only after every started callback settles. Stop without caller cancellation
+completes normally. Each provider instance serves one application; access is serialized.
+
+`HttpWebServer(options: Options<WebServerOptions>)` is the default implementation.
+It captures settings at construction, validates at Build, opens HttpServer only on
+Serve, and closes/releases its listener on all completion paths. Build registers its
+factory with TryAdd only if WebServer is unregistered. A replacement therefore does
+not resolve or validate HttpWebServer's options. Factory-created providers are owned
+by DI; instance registrations remain caller-owned.
+
+The tested in-process provider is registered through the ordinary DI API:
+
+```raven
+_ = builder.Services.AddSingleton<WebServer>(provider => Ok(server))!
+```
+
+There is no transport-specific context in this boundary. Implementations can construct
+requests with [HttpServerRequest.Create](http-messages.md#server-adapter-request-construction),
+provide an HttpServerResponse and cancellation token, and invoke the supplied pipeline
+without sockets. The [test provider](https://github.com/marinasundstrom/neoCLR/blob/main/extensions/Neo.Web/test/Neo.Web.Tests/ServerProviderTests.rvn)
+exercises the same routing and request scopes as real HTTP.
+
+`WebServerPort.GetLocalPort() -> Result<int, WebError>` is an optional capability.
+HttpWebServer supports it while serving; WebApplication.GetLocalPort returns
+InvalidState when the selected provider does not expose a local port or is not running.
+Other servers need not implement a meaningless TCP-port member. Richer addressing,
+readiness, additional protocols and IIS/external-host implementations remain future work.
 
 ## WebApplication
 

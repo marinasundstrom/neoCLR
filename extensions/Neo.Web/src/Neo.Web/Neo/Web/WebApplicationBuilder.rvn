@@ -65,17 +65,19 @@ public class WebApplicationBuilder : Disposable {
             logging.Dispose()
             return Failure(WebError.Services(loggingError))
         }
+        // Register the default only after application registrations; a custom server preserves its own options.
+        _ = services.TryAddSingleton<WebServer>(HttpWebServerFactory.Create)!
         let result = services.Build()
         if let Ok(provider) = result {
-            let configuredServer = provider.GetRequiredService<Options<WebServerOptions>>()
+            let configuredServer = provider.GetRequiredService<WebServer>()
             if let Failure(optionsError) = configuredServer {
                 provider.Dispose()
                 root.Dispose()
                 logging.Dispose()
                 return Failure(WebError.Services(optionsError))
             }
-            let server = configuredServer!.Value
-            if let Failure(validationError) = WebServerConfiguration.Validate(server) {
+            let server = configuredServer!
+            if let Failure(validationError) = server.Validate() {
                 provider.Dispose()
                 root.Dispose()
                 logging.Dispose()
@@ -85,7 +87,7 @@ public class WebApplicationBuilder : Disposable {
             if let Ok(factory) = selected {
                 transferred = true
                 return Ok(WebApplication(provider, root, logging, factory.CreateLogger("Neo.Web"),
-                    server.Address, server.Port, server.Backlog))
+                    server))
             }
             provider.Dispose()
             root.Dispose()

@@ -8,6 +8,15 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Select Neo.Web's server provider through DI. Add the minimal WebServer lifecycle,
+  optional WebServerPort capability and default options-configured HttpWebServer adapter.
+  Preserve endpoint routing, middleware and request scopes while allowing listener-free
+  pipeline tests and future alternative providers. Add validated HttpServerRequest.Create
+  for decoded-message construction with explicit content ownership. Default server options
+  are resolved only when that provider is selected. Twelve native framework tests,
+  31 independent sample HTTP checks and focused API/layout checks pass on macOS ARM64.
+  Document contracts, tradeoffs, ownership and current protocol/readiness gaps.
+
 - Revise the asynchronous file-logging design proposal to match neoCLR's async-first
   philosophy: ordinary names for task-returning I/O/lifecycle operations, explicit
   Sync alternatives, and a documented breaking default-provider migration. Preserve

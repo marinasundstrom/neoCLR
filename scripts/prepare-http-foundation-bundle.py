@@ -63,7 +63,8 @@ def main():
                     group.remove(item)
     for group in props.getroot().findall('ItemGroup'):
         for reference in list(group):
-            if reference.attrib.get('Include') == 'System.Web':
+            # Rebuilding the core HTTP library must not import downstream Neo.Web.
+            if reference.tag == 'Reference' and reference.attrib.get('Include') not in ('System.Runtime', 'System.Data', 'System.Networking'):
                 group.remove(reference)
     props.write(bundle / 'lib/BuildWeb.props')
     project = ET.Element('Project')

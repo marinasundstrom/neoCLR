@@ -16570,3 +16570,14 @@ BindConfiguration uses a concrete internal configuration-step adapter because th
 qualified bridge reports an undeclared local for a generic lambda nested inside a
 service factory closure. This preserves the intended deferred DI and named binding
 semantics without widening the public API or changing Raven compiler sources.
+
+### Server-provider adapter qualification (2026-11-14)
+
+The server slice uses explicit internal method-group adapters for the default DI
+factory and listener completion. Generated closures in the qualified Raven bridge
+reported a native evaluation-stack type mismatch with source-defined provider/error
+types; explicit adapters preserve typed callbacks and cancellation cleanup. Tests
+also annotate a retained HttpStringContent as its HttpContent base for disposal,
+since inherited Disposable lowering rejected the inferred derived type. No compiler
+change or permanent language constraint is introduced. The shared request factory
+and server interfaces remain ordinary native class-library APIs.

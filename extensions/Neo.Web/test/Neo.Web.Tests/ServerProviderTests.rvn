@@ -1,0 +1,204 @@
+module NeoClr.WebTests
+
+import System.*
+import System.Result.*
+import System.Optional.*
+import System.Concurrency.*
+import System.Concurrency.Tasks.*
+import Neo.Configuration.*
+import Neo.DependencyInjection.*
+import Neo.Web.*
+import Neo.Web.HttpContext
+import System.Web.Http.*
+import NeoClr.Testing.*
+
+// Test-only server provider: no socket, listener, client or HttpServer instance.
+class InProcessServer : WebServer {
+    private var endpoint: Optional<(HttpServerRequest, HttpServerResponse, CancellationToken) -> Task<Result<unit, HttpError>>> = None
+    private val lifetime = Promise<Result<unit, WebError>>()
+    private val aborted = CancellationTokenSource()
+    private var registration: Disposable? = null
+    private var token: CancellationToken = default
+    private var stopping = false
+    private var active = 0
+    var Disposed = false
+    var Validated = false
+    var ServeCalls = 0
+    var RejectStartup = false
+    func Validate() -> Result<unit, WebError> {
+        Validated = true
+        if RejectStartup { return Failure(WebError.InvalidOptions("test rejection")) }
+        return Ok(())
+    }
+    func Serve(handler: (HttpServerRequest, HttpServerResponse, CancellationToken) -> Task<Result<unit, HttpError>>,
+        cancellationToken: CancellationToken = default) -> Task<Result<unit, WebError>> {
+        if cancellationToken.IsCancellationRequested {
+            let cancelled = Promise<Result<unit, WebError>>()
+            _ = cancelled.Cancel()
+            return cancelled.Task
+        }
+        ServeCalls += 1
+        token = cancellationToken
+        endpoint = Some(handler)
+        registration = token.Register(self.Stop)
+        return lifetime.Task
+    }
+    func Send(method: HttpMethod, target: string) -> Task<Result<HttpServerResponse, HttpError>> {
+        let Some(handler) = endpoint else { Panic("Server has not started") }
+        if stopping { Panic("Server has stopped") }
+        let request = HttpServerRequest.Create(method, target, "test.local", HttpHeaderCollection.Empty, HttpStringContent(""))!
+        let response = HttpServerResponse()
+        active += 1
+        let pending = handler(request, response, aborted.Token)
+        let result = Promise<Result<HttpServerResponse, HttpError>>()
+        // Outcome adapter: retain messages and join dispatch even when the handler task is cancelled.
+        pending.OnCompleted(() => {
+            request.Dispose()
+            active -= 1
+            if pending.IsCancelled {
+                response.Dispose()
+                _ = result.Cancel()
+            } else if pending.GetResult() is Failure(let error) {
+                response.Dispose()
+                _ = result.Complete(Failure(error))
+            } else { _ = result.Complete(Ok(response)) }
+            CompleteStop()
+        })
+        return result.Task
+    }
+    func Stop() {
+        if stopping || endpoint is None { return }
+        stopping = true
+        aborted.Cancel()
+        CompleteStop()
+    }
+    private func CompleteStop() {
+        if !stopping || active != 0 { return }
+        if registration is Disposable owned { owned.Dispose() }
+        registration = null
+        endpoint = None
+        if token.IsCancellationRequested { _ = lifetime.Cancel() }
+        else { _ = lifetime.Complete(Ok(())) }
+    }
+    func Dispose() {
+        if active != 0 { Panic("Request still active") }
+        Disposed = true
+        aborted.Dispose()
+    }
+}
+
+class InProcessEndpoint {
+    val Tracker = Counts()
+    val Entered = Promise<unit>()
+    val Release = Promise<unit>()
+    var Trace = ""
+    var Aborted: CancellationToken = default
+    async func Around(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
+        _ = context.Services.GetRequiredService<ScopedProbe>()!
+        Trace += "before>"
+        let result = await next(context)
+        Trace += "<after"
+        return result
+    }
+    async func Handle(context: HttpContext) -> Task<Result<unit, WebError>> {
+        let scoped = context.Services.GetRequiredService<ScopedProbe>()!
+        Aborted = context.RequestAborted
+        if context.Request.Target == "/hold" {
+            _ = Entered.Complete(())
+            _ = await Release.Task
+        }
+        if scoped.Disposed { Panic("Scope disposed before endpoint completion") }
+        _ = context.Response.SetHeader("X-Target", context.Request.Target)!
+        if context.RouteValues.Get("id") is Ok(let value) {
+            _ = context.Response.SetHeader("X-Route", value)!
+        }
+        Trace += "endpoint"
+        context.RespondText("response from endpoint")
+        return Ok(())
+    }
+    func Bad(context: HttpContext) -> Task<Result<unit, WebError>> {
+        let failure: Result<unit, WebError> = Failure(WebError.BadRequest("private detail"))
+        return Task.FromResult(failure)
+    }
+}
+
+async func InProcessServerContract() -> Task<Result<unit, TestFailure>> {
+    let server = InProcessServer()
+    let endpoint = InProcessEndpoint()
+    use builder = WebApplication.CreateBuilder()
+    // A replacement must not resolve or validate the default HttpServer options.
+    _ = builder.Configuration.AddInMemoryCollection([ConfigurationEntry("Server:Port", "invalid")])
+    _ = builder.Services.AddSingleton<WebServer>(provider => Ok(server))!
+    _ = builder.Services.AddScoped<ScopedProbe>(provider => Ok(ScopedProbe(endpoint.Tracker)))!
+    let app = builder.Build()!
+    _ = Assert.True(server.Validated, "Selected provider validates at Build")?
+    _ = app.Use(endpoint.Around)!
+    _ = app.MapContext("GET", "/items/{id}", endpoint.Handle)!
+    _ = app.MapContext("GET", "/hold", endpoint.Handle)!
+    _ = app.MapContext("GET", "/bad", endpoint.Bad)!
+    use cancelled = CancellationTokenSource()
+    cancelled.Cancel()
+    let early = app.RunAsync(cancelled.Token)
+    _ = Assert.True(early.IsCancelled && server.ServeCalls == 0, "Pre-cancellation does not invoke provider")?
+    let lifetime = app.RunAsync()
+    _ = Assert.True(app.GetLocalPort() is Failure(_), "Port is an optional provider capability")?
+    use response = (await server.Send(HttpMethod.Get, "/items/42"))!
+    _ = Assert.Equal(200, (int)response.StatusCode)?
+    _ = Assert.Equal("42", response.GetHeaderValues("X-Route")[0])?
+    _ = Assert.Equal("before>endpoint<after", endpoint.Trace)?
+    _ = Assert.Equal(1, endpoint.Tracker.Created)?
+    _ = Assert.Equal(1, endpoint.Tracker.Disposed)?
+    _ = Assert.True(!endpoint.Aborted.IsCancellationRequested, "Normal request completion is not cancellation")?
+    use missing = (await server.Send(HttpMethod.Get, "/missing"))!
+    _ = Assert.Equal(404, (int)missing.StatusCode)?
+    use wrongMethod = (await server.Send(HttpMethod.Post, "/items/42"))!
+    _ = Assert.Equal(405, (int)wrongMethod.StatusCode)?
+    use bad = (await server.Send(HttpMethod.Get, "/bad"))!
+    _ = Assert.Equal(400, (int)bad.StatusCode)?
+    let pending = server.Send(HttpMethod.Get, "/hold")
+    _ = await endpoint.Entered.Task
+    app.Stop()
+    _ = Assert.True(endpoint.Aborted.IsCancellationRequested, "Provider cancels active request")?
+    _ = Assert.True(!lifetime.IsCompleted, "Lifetime joins the active pipeline")?
+    _ = Assert.Equal(endpoint.Tracker.Created - 1, endpoint.Tracker.Disposed)?
+    _ = endpoint.Release.Complete(())
+    use completed = (await pending)!
+    _ = (await lifetime)!
+    _ = Assert.Equal(endpoint.Tracker.Created, endpoint.Tracker.Disposed)?
+    app.Dispose()
+    return Assert.True(server.Disposed, "DI factory-created provider is disposed by application")
+}
+
+[Test]
+func `Server request factories validate targets and snapshot headers`() -> Result<unit, TestFailure> {
+    let fields = MutableHttpHeaderCollection.Create()
+    _ = fields.Append("X-Test", "before")!
+    use request = HttpServerRequest.Create(HttpMethod.Post, "/items?q=42", "test.local:8080", fields, HttpStringContent("abc"))!
+    _ = fields.Set("X-Test", "after")!
+    _ = Assert.Equal("before", request.GetHeaderValues("X-Test")[0])?
+    _ = Assert.Equal(3, request.Content.Length)?
+    use retained: HttpContent = HttpStringContent("retained on failure")
+    _ = Assert.True(HttpServerRequest.Create(HttpMethod.Get, "relative", "test.local", fields, retained) is Failure(_), "Reject non-origin target")?
+    _ = Assert.True(HttpServerRequest.Create(HttpMethod.Get, "/path#fragment", "test.local", fields, retained) is Failure(_), "Reject fragment")?
+    _ = Assert.True(HttpServerRequest.Create(HttpMethod.Get, "/", "bad host", fields, retained) is Failure(_), "Reject authority")?
+    let invalid = [HttpHeader("Invalid Name", "value")]
+    return Assert.True(HttpServerRequest.Create(HttpMethod.Get, "/", "test.local", invalid, retained) is Failure(_), "Reject invalid field syntax")
+}
+
+
+[Test]
+func `Server selection preserves external ownership and validation failures`() -> Result<unit, TestFailure> {
+    let supplied = InProcessServer()
+    use builder = WebApplication.CreateBuilder()
+    _ = builder.Services.AddSingleton<WebServer>(supplied)!
+    let app = builder.Build()!
+    app.Dispose()
+    _ = Assert.True(!supplied.Disposed, "Instance registration remains caller-owned")?
+    supplied.Dispose()
+    let rejected = InProcessServer()
+    rejected.RejectStartup = true
+    use invalid = WebApplication.CreateBuilder()
+    _ = invalid.Services.AddSingleton<WebServer>(provider => Ok(rejected))!
+    _ = Assert.True(invalid.Build() is Failure(WebError.InvalidOptions(_)), "Selected provider validation propagates")?
+    return Assert.True(rejected.Disposed, "Failed Build releases DI-owned provider")
+}

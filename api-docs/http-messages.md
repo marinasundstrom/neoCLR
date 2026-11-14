@@ -81,3 +81,19 @@ are additional public types and a breaking migration. HttpContent remains shared
 this slice, with server-specific body APIs open for later work. Deferred wrappers
 can reduce allocations, but throughput improvements must be measured against direct
 HttpServer handling; the API split alone establishes no speedup.
+
+## Server-adapter request construction
+
+Development (2026-11-14): `HttpServerRequest.Create(method: HttpMethod, target: string,
+authority: string, headers: Sequence<HttpHeader>, content: HttpContent, secure: bool = false)`
+returns `Result<HttpServerRequest, HttpError>`. This constructs an already-decoded
+HTTP/1.1 request for alternative server adapters and in-process tests.
+
+Target must be origin-form (beginning with `/`, no fragment). Existing authority/URI
+validation and limits apply. Field names/values are validated and independently copied;
+subsequent collection mutation does not affect the request. Content transfers to the
+request only on success and is disposed with it. On failure the caller still owns
+content. No content read occurs during construction. The method does not validate wire
+framing or reconcile Host/framing headers with authority/content: the protocol adapter
+must perform those checks before constructing an already-decoded request. Streaming
+content uses the existing HttpContent contracts; construction does not imply buffering.

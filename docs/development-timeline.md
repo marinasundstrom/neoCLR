@@ -1,5 +1,26 @@
 # Development conversation record
 
+## 2026-11-14 — Selectable server providers and listener-free pipeline tests
+
+- **Author:** HttpServer should become a DI implementation detail configured by options,
+  enabling alternative servers; requested the next bounded implementation and separate commit.
+  Compared deployment selection to Kestrel/IIS without requesting an IIS implementation.
+- **Author clarification:** A provider presents HttpServerRequest, invokes the framework
+  request handler/pipeline, and handles HttpServerResponse. Testing must exercise the
+  pipeline without running a real HTTP server. Preserve the endpoint-centered Neo.Web model.
+- **Assistant design/action:** Added WebServer (validation, joined Serve, Stop and disposal),
+  an optional local-port capability and an HttpWebServer default adapter. Build resolves
+  the selected provider through DI; replacements retain their own options and ownership.
+  Shared message objects replace concrete HttpServer context coupling at the boundary.
+  Added validated request construction and an in-process provider test covering the actual
+  routing/middleware/scoped-service pipeline. No legacy Startup/WebHost layer is introduced.
+- **Comparison and scope:** [Design](design/web-server-providers.md) compares ASP.NET Core
+  IServer and ASGI, records joined-lifetime/readiness tradeoffs and current protocol gaps.
+  [Qualification](validation/web-server-di-20261114/README.md) passes 12 native framework
+  tests, 31 sample HTTP checks and focused API/layout checks. No IIS or other production adapter,
+  throughput improvement or permanent roadmap reprioritization is claimed.
+
+
 ## 2026-11-14 — Async-first logging must fit neoCLR
 
 - **Author:** Reaffirmed “We are asynchronous by default”, preferred marking

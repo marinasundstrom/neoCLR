@@ -87,3 +87,13 @@ Build validates and captures startup values; reload does not rebind the listener
 The old mutable builder.Server property is removed. Neo.Options, its abstractions
 and Configuration adapter are now dependencies; no separate WebHost/Startup layer
 or general host abstraction is introduced. See the [API contract](../../api-docs/neo-web.md#webserveroptions).
+
+## Selectable server providers (development)
+
+WebApplication now resolves WebServer through DI. HttpWebServer is the default,
+options-configured adapter around System.Web.Http.HttpServer. Register a replacement
+WebServer before Build to use another transport or run the endpoint pipeline in
+process. The provider receives a request/response callback; Neo.Web retains routing,
+middleware and request scopes. See the [provider contract](../../api-docs/neo-web.md#server-providers-development-2026-11-14)
+and [listener-free pipeline test](test/Neo.Web.Tests/ServerProviderTests.rvn).
+No IIS or other production server implementation is included in this slice.

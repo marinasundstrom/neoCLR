@@ -1,0 +1,149 @@
+module Neo.Web
+
+import System.*
+import System.Result.*
+import System.Optional.*
+import System.Concurrency.*
+import System.Concurrency.Tasks.*
+import Neo.Options.*
+import Neo.DependencyInjection.*
+import System.Web.Http.*
+
+/// Supplies requests to the application's endpoint pipeline. Serialized, single-application lifetime.
+/// Owns request/response resources through callback completion and sends the resulting response.
+public interface WebServer : Disposable {
+    /// Validates captured startup settings without opening a listener or invoking the pipeline.
+    func Validate() -> Result<unit, WebError>
+    /// Starts serving and returns the joined lifetime. Every started callback must settle before completion.
+    /// Pre-cancellation must not start work. Caller cancellation cancels the joined task; Stop completes normally.
+    /// The callback borrows request/response/token until its task settles. Do not dispose them early.
+    func Serve(endpoint: (HttpServerRequest, HttpServerResponse, CancellationToken) -> Task<Result<unit, HttpError>>,
+        cancellationToken: CancellationToken = default) -> Task<Result<unit, WebError>>
+    /// Stops new dispatch, requests cancellation of active requests and initiates joined shutdown.
+    /// Immediate and idempotent; await Serve before disposal. Before Serve this has no effect.
+    func Stop()
+}
+
+/// Optional capability for servers exposing one local TCP port. Other servers need not implement it.
+public interface WebServerPort {
+    func GetLocalPort() -> Result<int, WebError>
+}
+
+/// Default DI-owned adapter for System.Web.Http.HttpServer. Captures options when constructed at Build.
+/// No socket opens until Serve. Dispose after the joined lifetime; active disposal faults.
+public class HttpWebServer : WebServer, WebServerPort {
+    private val address: string
+    private val port: int
+    private val backlog: int
+    private val validationError: Optional<WebError>
+    private var transport: HttpServer? = null
+    private var started = false
+    private var running = false
+    private var disposed = false
+
+    init(options: Options<WebServerOptions>) {
+        let settings = options.Value
+        if WebServerConfiguration.Validate(settings) is Failure(let error) { validationError = Some(error) }
+        else { validationError = None }
+        address = settings.Address
+        port = settings.Port
+        backlog = settings.Backlog
+    }
+    func Validate() -> Result<unit, WebError> {
+        if disposed || started { return Failure(WebError.InvalidState) }
+        if validationError is Some(let error) { return Failure(error) }
+        return Ok(())
+    }
+    func GetLocalPort() -> Result<int, WebError> {
+        if running && transport is HttpServer active {
+            if active.GetLocalPort() is Ok(let value) { return Ok(value) }
+        }
+        return Failure(WebError.InvalidState)
+    }
+    func Serve(endpoint: (HttpServerRequest, HttpServerResponse, CancellationToken) -> Task<Result<unit, HttpError>>,
+        cancellationToken: CancellationToken = default) -> Task<Result<unit, WebError>> {
+        if started || disposed {
+            let failure: Result<unit, WebError> = Failure(WebError.InvalidState)
+            return Task.FromResult(failure)
+        }
+        if cancellationToken.IsCancellationRequested {
+            let cancelled = Promise<Result<unit, WebError>>()
+            _ = cancelled.Cancel()
+            return cancelled.Task
+        }
+        started = true
+        if validationError is Some(let startupError) {
+            let failure: Result<unit, WebError> = Failure(startupError)
+            return Task.FromResult(failure)
+        }
+        let listening = HttpServer.Listen(address, port, backlog)
+        if listening is Failure(let listenError) {
+            let failure: Result<unit, WebError> = Failure(WebError.Transport(listenError))
+            return Task.FromResult(failure)
+        }
+        let active = listening!
+        transport = active
+        running = true
+        let adapter = HttpWebEndpoint(endpoint)
+        let pending = active.Serve(adapter.Invoke, cancellationToken)
+        let result = Promise<Result<unit, WebError>>()
+        // Outcome adapter: release the listener on success, failure and task cancellation.
+        let completion = HttpWebServerCompletion(self, active, pending, result)
+        pending.OnCompleted(completion.Invoke)
+        return result.Task
+    }
+    internal func Completed() {
+        transport = null
+        running = false
+    }
+    func Stop() {
+        if transport is HttpServer active { active.Close() }
+    }
+    func Dispose() {
+        if disposed { return }
+        if running { Panic("Stop and await Serve before disposing HttpWebServer") }
+        disposed = true
+        Stop()
+        transport = null
+    }
+}
+
+internal class HttpWebEndpoint {
+    private val endpoint: (HttpServerRequest, HttpServerResponse, CancellationToken) -> Task<Result<unit, HttpError>>
+    init(endpoint: (HttpServerRequest, HttpServerResponse, CancellationToken) -> Task<Result<unit, HttpError>>) {
+        self.endpoint = endpoint
+    }
+    func Invoke(context: System.Web.Http.HttpContext) -> Task<Result<unit, HttpError>> {
+        return endpoint(context.Request, context.Response, context.RequestAborted)
+    }
+}
+
+
+internal class HttpWebServerFactory {
+    static func Create(provider: ServiceProvider) -> Result<WebServer, ServiceError> {
+        let options = provider.GetRequiredService<Options<WebServerOptions>>()?
+        let server: WebServer = HttpWebServer(options)
+        return Ok(server)
+    }
+}
+
+internal class HttpWebServerCompletion {
+    private val owner: HttpWebServer
+    private val transport: HttpServer
+    private val pending: Task<Result<unit, HttpError>>
+    private val result: Promise<Result<unit, WebError>>
+    init(owner: HttpWebServer, transport: HttpServer, pending: Task<Result<unit, HttpError>>, result: Promise<Result<unit, WebError>>) {
+        self.owner = owner
+        self.transport = transport
+        self.pending = pending
+        self.result = result
+    }
+    func Invoke() {
+        transport.Close()
+        owner.Completed()
+        if pending.IsCancelled { _ = result.Cancel() }
+        else if pending.GetResult() is Failure(let completionError) {
+            _ = result.Complete(Failure(WebError.Transport(completionError)))
+        } else { _ = result.Complete(Ok(())) }
+    }
+}

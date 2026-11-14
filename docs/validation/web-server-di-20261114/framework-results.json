@@ -1,0 +1,87 @@
+{
+  "passed": true,
+  "sources": {
+    "extensions/Neo.Web/test/Neo.Web.Tests/Neo.Web.Tests.retention.json": "be62cce9d955e26b06c9d616e26da8f97cee36ac111bc54b40ca2a9ec04f8894",
+    "extensions/Neo.Web/test/Neo.Web.Tests/ServerProviderTests.rvn": "ce7e3579f97fcc5826de0ab84687c3d6a22af90e6c00fd391c076c0bbd7dc311",
+    "extensions/Neo.Web/test/Neo.Web.Tests/Tests.rvn": "d3bbd8001ac9e6a9c9e28655a7cd4b689170dd4816f7886bb64d9d21fe255193",
+    "extensions/Neo.Web/test/Neo.Web.Tests/ResultTests.rvn": "b538c6ae17da2be807bfb8fceabff7ca87bc27a97782d6ea183abf2368ac7078",
+    "extensions/Neo.Web/test/Neo.Web.Tests/Neo.Web.Tests.rvnproj": "446c7a4dfa88a4304a6a80b70509d75649d0e624578f5a613c6a7d972a2f1e05",
+    "extensions/Neo.Web/test/Neo.Web.Tests/AbortTests.rvn": "30b325ce17fb36df22c97cec33c8faf38664c33929b73e6ad05fecb164228a29",
+    "extensions/Neo.Web/test/Neo.Web.Tests/MiddlewareTests.rvn": "35952a6a2c340c833ab2d3889b6937319b4c54270c34f812d558a15cf1dd5253",
+    "extensions/Neo.Web/src/Neo.Web/Neo.Web.rvnproj": "dab3685382db8658dc573a1d6e3822e199129b96420d872240106d3b00337238",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/WebServer.rvn": "b1b855250c60cb8409bbddf696b0433272f96cf4cb427098748999d1704227f8",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/BindingAttributes.rvn": "24633a7fe2841ae34f5912c89d38d8b67dc16f6a57617f1d108357859e79911b",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/HttpResults.rvn": "06a003e215918b4d9a5c551339aeda8eaab073c21b8af5a452774abe75e222ef",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/WebApplication.rvn": "298dedf40426a7888a2ba8ba1353c87f8b65e123392acc38285d497f5fe26552",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/HandlerPlan.rvn": "24cfea4f34ff35209498f77c3391cff40eb8e29ea58c062fb84449afa235efd5",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/WebServerConfiguration.rvn": "d20935f7bf5201a680e2fa0eafc83dc38e68a5a5428526e25c066c4971a0f26d",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/EndpointDescriptor.rvn": "5f623e50e622992c320447669ae41412c15e0bbd8899b8176c4fa80cf37df24d",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/Middleware.rvn": "a7f89aa2e6239b93253b33fd5df69b6fd52a636a39c0e2287b4777d081541dbd",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/JsonBodyPlan.rvn": "91584869aa837e07f0b49c45c0db3419a819ac93e17c1067d7c6483e7a7c70e9",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/WebApplicationBuilder.rvn": "8e28938df73c314148f9ac3c60c41d59f84670a77543d1d799670344e2376469",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/WebContracts.rvn": "526809e7aa1aaf20362e26d427fc18c49c2e168dc1dc95b2d4547cd540a29f30",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/QueryValues.rvn": "d5467a857efe056d29f78cf6d14024df05f07da1a4b0fa3672743584bb2fd601",
+    "samples/web/appsettings.json": "49050e9e1eca2fb7197e04ca6c0bbfeaeb114a231001b81cd0d3205aea454ec7",
+    "samples/web/appsettings.Development.json": "0427e3878bfffbff496315d7e43aea92f28579c5627ccf2f572f4d511a6285b0",
+    "samples/web/test/WebDemo.Tests/Tests.rvn": "9329f4b075b08ff1a7894ccb9eb3a443dff10576b660b46b0e85480ee59455da",
+    "samples/web/test/WebDemo.Tests/WebDemo.Tests.rvnproj": "7ce16d2f38a4b2af99f693fb0c1a091c3708f43d1411f39493e624d1dc075364",
+    "samples/web/src/WebDemo.Logic/WebDemo.Logic.rvnproj": "cb4cc7eea1373f61a4e947a02efa11e52c3032da8dd745f97f1e03a2baca4bc7",
+    "samples/web/src/WebDemo.Logic/ResponseCache.rvn": "76d7fc50d5d262be5dc56f4e9bdaa09995219680e1ae9d4aa62cae673e9dc601",
+    "samples/web/src/WebDemo.Logic/Endpoints.rvn": "ca8e0820b1d6736322008af717fd7fb0e9753f2a90061a410c81eaf964e1c164",
+    "samples/web/src/WebDemo/WebDemo.retention.json": "e84a7d5bad34f27087590af3dc562535a9ada416f9b41c289ec683a9f37ca3f8",
+    "samples/web/src/WebDemo/Main.rvn": "b1e0d9002bcf3a517e0c1525aac5b176ef3a96a73f573999b21a9734b8464195",
+    "samples/web/src/WebDemo/WebDemo.rvnproj": "77ba19e05e39b3f2378c2fa8a1e61ca4712222c8333c6540a8af78438be4909c"
+  },
+  "commands": [
+    {
+      "name": "library",
+      "command": [
+        "dotnet",
+        "/Users/robert/Projects/neoclr/target/web-server-di-20261114/tests-final/bundle/sdk/tools/rvnc/rvnc.dll",
+        "neoclr",
+        "--project",
+        "/Users/robert/Projects/neoclr/target/web-server-di-20261114/tests-final/Neo.Web.rvnproj"
+      ],
+      "exitCode": 0
+    },
+    {
+      "name": "tests-build",
+      "command": [
+        "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+        "/Users/robert/Projects/neoclr/scripts/build-native-project.py",
+        "--profile",
+        "http",
+        "--bundle",
+        "/Users/robert/Projects/neoclr/target/web-server-di-20261114/tests-final/bundle",
+        "--project",
+        "/Users/robert/Projects/neoclr/extensions/Neo.Web/test/Neo.Web.Tests/Neo.Web.Tests.rvnproj",
+        "--aot",
+        "/Users/robert/Projects/neoclr/target/web-server-di-20261114/tests-final/bundle/bin/neoclr-codegen",
+        "--command-timeout",
+        "600",
+        "--output",
+        "/Users/robert/Projects/neoclr/target/web-server-di-20261114/tests-final/tests"
+      ],
+      "exitCode": 0
+    },
+    {
+      "name": "tests-native",
+      "command": [
+        "/Users/robert/Projects/neoclr/target/web-server-di-20261114/tests-final/tests/app"
+      ],
+      "exitCode": 0
+    }
+  ],
+  "cases": [
+    {
+      "name": "tests",
+      "mode": "native",
+      "passed": true,
+      "stdout": "PASS Builder exposes selected environment and permits final configuration overrides\nPASS Typed results preserve content and exhaustively describe response alternatives\nPASS Builder snapshots options and transfers ownership once\nPASS Invalid options and ambiguous routes fail without registration\nPASS Server settings bind before callbacks and remain startup values\nPASS Malformed server configuration returns recoverable build failures\nPASS HTTP consumer covers routing scopes cancellation and joined shutdown\nPASS Middleware wraps routing and retains one scope through completion\nPASS Peer disconnect cancels the injected request token while normal completion does not\nPASS Custom server executes the endpoint pipeline without sockets\nPASS Server request factories validate targets and snapshot headers\nPASS Server selection preserves external ownership and validation failures\nTests: 12, passed: 12, failed: 0, skipped: 0\n",
+      "stderr": ""
+    }
+  ],
+  "codegenSha256": "4f26a5ee82f07811f5daef5952b72c527b38c3b883b0998caeaed76f915a695d",
+  "originalManifestSha256": "269f8ef82d46142a32114f2dd1d355a43be419fc5875a9d7a89a371c72a697c3",
+  "compilerSha256": "19402b2945bb09360a64a4fe95d2259461753928cc7a680f8b9538d75df0d806"
+}

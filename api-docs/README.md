@@ -3306,3 +3306,11 @@ member; its existing extension-container supplement retains the declaration link
 WebApplicationBuilder.Server and include WebServerOptionsExtensions.ConfigureWebServer.
 WebServerOptions documents binding and startup capture. The extension container's
 supplement supplies its omitted native declaration-source link; no API is excluded.
+
+2026-11-14 server-provider slice: include WebServer, WebServerPort, HttpWebServer,
+and HttpServerRequest.Create from matching Neo.Web/System.Web assemblies. Supplements
+provide the omitted declaration links for the three provider types; the request factory
+has its generated source link. The API
+reference documents provider lifetime and callback ownership; the existing Neo.Web
+pipeline is retained. No signature is excluded. Public request construction supports
+alternative adapters without exposing internal protocol decoder entry points.

@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Author-directed server substitution (2026-11-14):** Extract HttpServer behind a
+DI-selected Neo.Web provider, retaining endpoint-based routing and options configuration.
+Include in-process pipeline tests without listeners. See the [contract comparison](design/web-server-providers.md).
+This bounded follow-up does not reorder milestones or qualify other production servers.
+
 **Author-directed logging/hosting followup (2026-11-13):** Add a minimal file
 provider, source-independent logging configuration and Neo.Web default settings
 layers, demonstrated in its sample. This extends the requested configuration

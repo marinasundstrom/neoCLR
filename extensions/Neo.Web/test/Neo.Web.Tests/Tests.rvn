@@ -351,6 +351,8 @@ async func Main() -> Task<int> {
     _ = await middleware
     let abort = AbortContract()
     _ = await abort
+    let inProcess = InProcessServerContract()
+    _ = await inProcess
     let suite = TestSuite()
     suite.Add("web.environment", "Builder exposes selected environment and permits final configuration overrides", `Builder exposes selected environment and permits final configuration overrides`)
     suite.Add("web.results", "Typed results preserve content and exhaustively describe response alternatives", `Typed results preserve content and exhaustively describe response alternatives`)
@@ -362,6 +364,9 @@ async func Main() -> Task<int> {
     suite.Add("web.http", "HTTP consumer covers routing scopes cancellation and joined shutdown", () => http.GetResult())
     suite.Add("web.middleware", "Middleware wraps routing and retains one scope through completion", () => middleware.GetResult())
     suite.Add("web.abort", "Peer disconnect cancels the injected request token while normal completion does not", () => abort.GetResult())
+    suite.Add("web.in-process", "Custom server executes the endpoint pipeline without sockets", () => inProcess.GetResult())
+    suite.Add("web.request-factory", "Server request factories validate targets and snapshot headers", `Server request factories validate targets and snapshot headers`)
+    suite.Add("web.server-selection", "Server selection preserves external ownership and validation failures", `Server selection preserves external ownership and validation failures`)
     return TestRunner.Run(suite, [])
 }
 

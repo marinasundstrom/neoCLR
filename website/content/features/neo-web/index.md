@@ -157,3 +157,13 @@ Port and Backlog from the `Server` configuration section, then applies ordered
 resolves typed options through DI and captures validated settings at Build. A reload
 does not rebind a running listener. This uses the existing builder and endpoint model.
 See the [server options API](/docs/neo-web.html#webserveroptions) and the reference app.
+
+## Server selection and pipeline testing
+
+Development: Neo.Web resolves a WebServer provider through DI. HttpWebServer wraps
+the existing HttpServer by default and consumes typed server options. A replacement
+can invoke the same endpoint pipeline in-process without sockets: routing, middleware,
+request scopes and response handling remain framework behavior. Server request and
+response messages cross the provider boundary; the concrete listener does not.
+See the [provider API](/docs/neo-web.html#server-providers-development-2026-11-14)
+and the [in-process test](https://github.com/marinasundstrom/neoCLR/blob/main/extensions/Neo.Web/test/Neo.Web.Tests/ServerProviderTests.rvn).
