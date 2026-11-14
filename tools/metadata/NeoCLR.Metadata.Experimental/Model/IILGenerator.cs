@@ -125,7 +125,7 @@ public interface IILGenerator
     void Call(NativeFunctionDefinition target);
     /// <summary>Appends return with the declared stack shape; no values may remain afterward.</summary>
     void Return();
-    /// <summary>Clears instructions for editing before another Write; local declarations and handles are retained.</summary>
+    /// <summary>Clears instructions and finally regions for editing before another Write; local declarations and handles are retained.</summary>
     void ClearBody();
     /// <summary>Loads a field from an exactly matching constructed receiver.</summary>
     void LoadField(ConstructedFieldReference field);
@@ -392,7 +392,7 @@ public interface IILGenerator
     /// <exception cref="InvalidDataException">Instruction limit exceeded; stack validation occurs on write.</exception>
     void LoadArrayLength();
     /// <summary>Appends an operand-free arithmetic, comparison, stack or return instruction.</summary>
-    /// <param name="opCode">Add, Sub, Mul, their _Ovf/_Ovf_Un checked forms, Conv_Ovf_* checked integer conversions, Div, Rem, And, Or, Xor, Shl, Shr, Ceq, Clt, Cgt, Clt_Un, Cgt_Un, Dup, Pop, Conv_I4, Conv_I8, Conv_U1, Conv_R4, Conv_R8, Neg, Not, Ldlen, ReferenceIsNull or Ret.</param>
+    /// <param name="opCode">Add, Sub, Mul, their _Ovf/_Ovf_Un checked forms, Conv_Ovf_* checked integer conversions, Div, Rem, And, Or, Xor, Shl, Shr, Ceq, Clt, Cgt, Clt_Un, Cgt_Un, Dup, Pop, Conv_I4, Conv_I8, Conv_U1, Conv_R4, Conv_R8, Neg, Not, Ldlen, ReferenceIsNull, Endfinally or Ret.</param>
     /// <exception cref="ArgumentException">Unknown opcode or an opcode requiring an operand.</exception>
     /// <exception cref="InvalidDataException">Instruction limit exceeded.</exception>
     /// <remarks>Stack and return-flow validation remains deferred until writing. Rejected emission does not change the body.</remarks>
@@ -498,7 +498,7 @@ public interface IILGenerator
     /// <exception cref="InvalidDataException">Instruction limit exceeded.</exception>
     void MarkLabel(BranchLabel label);
     /// <summary>Appends a branch. Conditional branches consume a Boolean comparison result.</summary>
-    /// <param name="opCode">Br, Brtrue or Brfalse.</param>
+    /// <param name="opCode">Br, Brtrue, Brfalse or Leave.</param>
     /// <param name="label">Destination owned by this method; it must be marked before writing.</param>
     /// <exception cref="ArgumentNullException">Label is null.</exception>
     /// <exception cref="ArgumentException">Foreign label or incorrect opcode.</exception>

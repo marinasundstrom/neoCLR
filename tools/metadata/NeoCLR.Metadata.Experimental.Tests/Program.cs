@@ -4,6 +4,8 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--finally-authoring", var authoringOutput]) { FinallyAuthoringChecks.Run(authoringOutput); return 0; }
+
 if (args is ["--finally", var finallyOutput]) { ExtendedFinallyChecks.Run(finallyOutput); return 0; }
 if (args is ["--finally-dotnet", var finallyConsumer, var finallyLibrary]) { ExtendedFinallyChecks.CheckRaven(finallyConsumer, finallyLibrary); return 0; }
 
@@ -684,6 +686,7 @@ if (args is ["--primitive-representation"]) { PrimitiveRepresentationChecks.Run(
 // Self-contained executable C# contract tests. No Python, runtime assembly load or external test package.
 var tests = new (string Name, Action Body)[]
 {
+    ("Finally region authoring", () => FinallyAuthoringChecks.Run()),
     ("Owned Object overrides", OwnedObjectOverrideChecks.Run),
     ("Native Object root slots", ObjectSlotChecks.Run),
     ("Native Object root authoring", ObjectRootChecks.Run),

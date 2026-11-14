@@ -42,3 +42,7 @@ pub fn host(name: &str, input: i32) -> Module {
     ];
     host
 }
+
+pub const AUTHORED_LIBRARY: &[u8] = include_bytes!("../fixtures/cli-finally-authored/Cleanup.dll");
+pub const AUTHORED_CONSUMER: &[u8] =
+    include_bytes!("../fixtures/cli-finally-authored/Consumer.dll");

@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-15",
+  "neoclr_baseline": "dd9847947f4c7a8bd09691b73a7e427a2ac4cf5e",
+  "raven_revision": "3a98c225c14b7d66a3f43363f9e99e7b307b3e3d",
+  "sha256": {
+    "tests/fixtures/cli-finally-authored/Cleanup.dll": "6cd016c677f7f62ad2dacf314a76589943b49a40d05d3226db05893da54da935",
+    "tests/fixtures/cli-finally-authored/Consumer.dll": "51e4910839ce528201edecc3c1a6431cf367e357d6f4348842d3c9f97fc7625e",
+    "tests/fixtures/cli-finally-authored/DotNet.dll": "6fffa1ca940b5fb43a8145176f229504f5d620bde0874cc26043244b2ef00408",
+    "target/finally-authoring-20261115/compiler/rvnc.dll": "5dc12f8db6528cdb5a6914f4b3503101dcfe5fe915f206dc0b25c504016f39f4",
+    "target/finally-authoring-20261115/compiler/Raven.CodeAnalysis.dll": "8e08d2ae3d1625b257c4a38d9504ce040e23ff08dd1fa27f05956255d6e2ecfd",
+    "target/finally-authoring-20261115/compiler/Raven.CodeAnalysis.NeoClr.dll": "593f1668c581745d2653ed06cb364f9400c079b34f346e0ecb034d7f07fe1b0a",
+    "target/finally-authoring-20261115/compiler/NeoCLR.Metadata.Experimental.dll": "9385f5fc8c82f18ff08e206660eddbfa3eec4824237d41df42a22cc37b4d9827",
+    "api-docs/reference/NeoCLR.CoreProbe.dll": "fda8cd409dc681f9b87afe49222762f82fc302b58d4f72c0c4134044c89204ab",
+    "samples/metadata-forwarding/FinallyConsumer.rvn": "985269c88f3e9815e0537c868bfcc0e7e4bab72cba660f1fabbcf90d1d57248f",
+    "tools/metadata/NeoCLR.Metadata.Experimental/Model/FinallyRegionDefinition.cs": "07281c5e606ab7c555fb565d803da51d53a17c23d0ea54b1c48f84aa50b9ba38"
+  }
+}

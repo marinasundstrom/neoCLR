@@ -910,3 +910,30 @@ CLI support, not an alternative exception semantic contract. The separate
 [synchronous panic cleanup proposal](../synchronous-panic-cleanup.md) remains unimplemented.
 
 [Validation, Raven sample and reproduction](../validation/cli-finally-20261114/README.md).
+
+
+## Symbolic finally authoring — 2026-11-15
+
+The bounded normal-exit cleanup profile now has a public authoring path. It follows
+.NET's [ControlFlowBuilder.AddFinallyRegion](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.metadata.ecma335.controlflowbuilder.addfinallyregion?view=net-10.0)
+four-label structure, with exclusive ends and method-owned handles. The canonical
+method body owns immutable symbolic region records, fitting the existing Cecil-like
+editable graph without introducing a block-building state machine. The benefit is
+explicit region/label inspection and reuse of current emitters; callers must mark
+boundaries and emit Leave/Endfinally themselves. Writing validates those obligations.
+
+Both CLI writers calculate region offsets after instruction layout, then use SRM's
+standard method-body encoder to choose small/fat EH clauses. No new #Nex features,
+custom EH flags or runtime instructions are introduced. Validation uses temporary
+per-leave cleanup copies and existing stack/local dataflow; original instructions
+and region handles remain unchanged. Native persistence has no EH representation
+and rejects these regions explicitly; extended CLI executes through the existing
+lowerer in both engines. Reference-only stubs omit executable regions as before.
+
+The author clarified the intended error model as Rust/Go-like, noting that explicit
+Result is already present in APIs. Result remains the recoverable-error mechanism;
+this authoring API does not introduce guest catch/throw or choose a panic-unwinding
+policy. The existing one-region, I4, non-faulting profile is an implementation limit,
+not a future error-handling or language rule. Broader cleanup and panic handling
+remain separate work. See [API contract](../../api-docs/experimental-metadata.md#finally-region-authoring-2026-11-15)
+and [evidence](../validation/finally-authoring-20261115/README.md).

@@ -195,6 +195,9 @@ public sealed partial class AssemblyBuilder
                     if (instruction.ConstructedField is { } field) ((SignatureType)field.DeclaringType).ValidateOwner(this, method.Signature.GenericParameterNames.Count, arity, complete: true);
                     instruction.Type?.ValidateOwner(this, method.Signature.GenericParameterNames.Count, arity, complete: true);
                 }
+                if (method.Definition.Body.FinallyRegions.Count != 0 &&
+                    (method.IsAbstract || method.Definition.ImplementationAttributes != 0 || method.Definition.NativeImport is not null))
+                    throw new InvalidDataException("finally requires an executable managed body");
                 if (method.Definition.NativeImport is { } import)
                 {
                     if (!method.IsStatic || method.IsAbstract || method.IsVirtual || method.IsConstructor || method.IsTypeInitializer || arity != 0 ||
@@ -849,7 +852,7 @@ public sealed partial class AssemblyBuilder
                     "function.invoke" => 5,
                     "switch" => checked(5 + 4 * method.Instructions[i].Labels!.Length),
                     "label" => 0,
-                    "type.token" or "object.unbox" or "reference.test" or "object.box" or "reference.cast" or "object.load" or "object.store" or "array.new" or "array.load" or "array.store" or "array.address" or "string" or "constant" or "call" or "call.virtual" or "call.generic" or "call.virtual.generic" or "call.constructed" or "call.virtual.constructed" or "new.object" or "new.constructed" or "field.address" or "field.load" or "field.store" or "field.import.load" or "field.import.store" or "branch" or "branch.true" or "branch.false" => 5,
+                    "type.token" or "object.unbox" or "reference.test" or "object.box" or "reference.cast" or "object.load" or "object.store" or "array.new" or "array.load" or "array.store" or "array.address" or "string" or "constant" or "call" or "call.virtual" or "call.generic" or "call.virtual.generic" or "call.constructed" or "call.virtual.constructed" or "new.object" or "new.constructed" or "field.address" or "field.load" or "field.store" or "field.import.load" or "field.import.store" or "branch" or "branch.true" or "branch.false" or "finally.leave" => 5,
                     "argument" or "argument.store" or "argument.address" or "local.load" or "local.store" or "local.address" => 4,
                     "local.initialize" => 6,
                     "equal" or "less" or "greater" or "less.unordered" or "greater.unordered" => 2,
@@ -903,10 +906,12 @@ public sealed partial class AssemblyBuilder
                         var switchBase = code.Count + 4 * instruction.Labels.Length;
                         foreach (var label in instruction.Labels) code.WriteInt32(offsets[labels[label]] - switchBase);
                         break;
+                    case "finally.end": code.WriteByte(0xdc); break;
+                    case "finally.leave":
                     case "branch":
                     case "branch.true":
                     case "branch.false":
-                        code.WriteByte(instruction.Op == "branch" ? (byte)0x38 : instruction.Op == "branch.true" ? (byte)0x3a : (byte)0x39);
+                        code.WriteByte(instruction.Op == "finally.leave" ? (byte)0xdd : instruction.Op == "branch" ? (byte)0x38 : instruction.Op == "branch.true" ? (byte)0x3a : (byte)0x39);
                         code.WriteInt32(offsets[labels[instruction.Value]] - (code.Count + 4)); break;
                     case "type.token": code.WriteByte(0xd0); code.WriteInt32(ElementToken(instruction.Type!)); break;
                     case "string": code.WriteByte(0x72); code.WriteInt32(MetadataTokens.GetToken(metadata.GetOrAddUserString(instruction.Text!))); break;
@@ -1013,8 +1018,8 @@ public sealed partial class AssemblyBuilder
                 foreach (var local in method.Locals) EncodeType(variables.AddVariable().Type(), local.SignatureType);
                 locals = metadata.AddStandaloneSignature(metadata.GetOrAddBlob(signature));
             }
-            int body = bodyEncoder.AddMethodBody(new InstructionEncoder(code), maxStack: referenceOnly ? 1 : Math.Max(method.IsConstructor ? 1 : 0, method.MaxStack),
-                localVariablesSignature: locals, attributes: MethodBodyAttributes.InitLocals);
+            int body = method.WriteCliBody(bodyEncoder, code, referenceOnly ? 1 : Math.Max(method.IsConstructor ? 1 : 0, method.MaxStack),
+                locals, MethodBodyAttributes.InitLocals, label => offsets[labels[label.Index]], referenceOnly);
             metadata.AddMethodDefinition((MethodAttributes)method.GetAttributes(accessors.Contains(method)),
                 (MethodImplAttributes)method.Definition.ImplementationAttributes, metadata.GetOrAddString(method.CliName), Signature(method), body, firstParameter);
             genericRows.Add((handles[method], MetadataTokens.GetRowNumber(handles[method]) * 2 + 1, method.Signature.GenericParameterNames));

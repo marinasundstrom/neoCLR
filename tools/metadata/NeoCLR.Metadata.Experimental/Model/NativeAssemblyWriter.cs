@@ -26,6 +26,8 @@ public sealed partial class AssemblyBuilder
     private byte[] WriteNativeCore(int maxImageSize)
     {
         var methods = ValidateGraph();
+        if (methods.Any(m => m.Definition.Body.FinallyRegions.Count != 0))
+            throw new InvalidDataException("finally regions require CLI output");
         if (importedReferences.Values.Any(r => r.ExtendedCli))
             throw new InvalidDataException("extended CLI dependencies require WriteExtendedCliAssembly output");
         if (externalGrapheme is not null && types.Any(t => t.NativeGrapheme))

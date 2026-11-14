@@ -3,25 +3,28 @@ mod fixture;
 use neoclr::{Limits, LoadedProgram, Value, metadata_container};
 #[test]
 fn raven_imports_normal_exit_finally() {
-    let consumer = fixture::CONSUMER;
-    let library = fixture::LIBRARY;
-    for (name, input, expected) in fixture::cases() {
-        let host = fixture::host(name, input);
-        let program = LoadedProgram::with_modules(
-            &host,
-            neoclr::library::system().unwrap(),
-            &[
-                metadata_container::decode(consumer).unwrap(),
-                metadata_container::decode(library).unwrap(),
-            ],
-        )
-        .unwrap();
-        program.verify().unwrap();
-        assert_eq!(
-            program.run(Limits::default()).unwrap().value,
-            Value::Int32(expected),
-            "{name}({input})"
-        );
+    for (consumer, library) in [
+        (fixture::CONSUMER, fixture::LIBRARY),
+        (fixture::AUTHORED_CONSUMER, fixture::AUTHORED_LIBRARY),
+    ] {
+        for (name, input, expected) in fixture::cases() {
+            let host = fixture::host(name, input);
+            let program = LoadedProgram::with_modules(
+                &host,
+                neoclr::library::system().unwrap(),
+                &[
+                    metadata_container::decode(consumer).unwrap(),
+                    metadata_container::decode(library).unwrap(),
+                ],
+            )
+            .unwrap();
+            program.verify().unwrap();
+            assert_eq!(
+                program.run(Limits::default()).unwrap().value,
+                Value::Int32(expected),
+                "{name}({input})"
+            );
+        }
     }
 }
 

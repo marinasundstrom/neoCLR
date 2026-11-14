@@ -216,12 +216,16 @@ public enum OpCode
 
     /// <summary>Consumes an I4 index and selects a label; unsigned out-of-range indices fall through.</summary>
     Switch,
+    /// <summary>Exits an authored try, clearing the stack and executing its finally (CLI output only).</summary>
+    Leave,
+    /// <summary>Ends straight-line finally cleanup with an empty stack (CLI output only).</summary>
+    Endfinally
 }
 
 public sealed partial class MethodBuilder
 {
     /// <summary>Appends an operand-free arithmetic, comparison, stack or return instruction.</summary>
-    /// <param name="opCode">Add, Sub, Mul, their _Ovf/_Ovf_Un checked forms, Conv_Ovf_* checked integer conversions, Div, Rem, And, Or, Xor, Shl, Shr, Ceq, Clt, Cgt, Dup, Pop, Conv_I4, Conv_I8, Conv_U1, Neg, Not, Ldlen, ReferenceIsNull or Ret.</param>
+    /// <param name="opCode">Add, Sub, Mul, their _Ovf/_Ovf_Un checked forms, Conv_Ovf_* checked integer conversions, Div, Rem, And, Or, Xor, Shl, Shr, Ceq, Clt, Cgt, Dup, Pop, Conv_I4, Conv_I8, Conv_U1, Neg, Not, Ldlen, ReferenceIsNull, Endfinally or Ret.</param>
     /// <exception cref="ArgumentException">Unknown opcode or an opcode requiring an operand.</exception>
     /// <exception cref="InvalidDataException">Instruction limit exceeded.</exception>
     /// <remarks>Stack and return-flow validation remains deferred until writing. Rejected emission does not change the body.</remarks>

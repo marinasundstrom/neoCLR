@@ -206,10 +206,12 @@ public sealed partial class AssemblyBuilder
                         var switchBase = code.Count + 4 * op.Labels.Length;
                         foreach (var label in op.Labels) { branches.Add((code.Count, label, switchBase)); code.WriteInt32(0); }
                         break;
+                    case "finally.end": code.WriteByte(0xdc); break;
+                    case "finally.leave":
                     case "branch":
                     case "branch.true":
                     case "branch.false":
-                        code.WriteByte(op.Op == "branch" ? (byte)0x38 : op.Op == "branch.true" ? (byte)0x3a : (byte)0x39);
+                        code.WriteByte(op.Op == "finally.leave" ? (byte)0xdd : op.Op == "branch" ? (byte)0x38 : op.Op == "branch.true" ? (byte)0x3a : (byte)0x39);
                         branches.Add((code.Count, op.Value, code.Count + 4));
                         code.WriteInt32(0);
                         break;
@@ -265,8 +267,7 @@ public sealed partial class AssemblyBuilder
                 foreach (var local in method.Locals) Type(blob, local.SignatureType, false);
                 locals = md.AddStandaloneSignature(md.GetOrAddBlob(blob));
             }
-            var rva = encoder.AddMethodBody(new InstructionEncoder(code), maxStack: method.MaxStack,
-                localVariablesSignature: locals, attributes: MethodBodyAttributes.None);
+            var rva = method.WriteCliBody(encoder, code, method.MaxStack, locals, MethodBodyAttributes.None, label => labels[label.Index]);
             var firstParameter = MetadataTokens.ParameterHandle(parameterCount + 1);
             foreach (var pair in method.Definition.ParameterNames.OrderBy(p => p.Key))
             {

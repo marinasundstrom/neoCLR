@@ -431,6 +431,7 @@ internal sealed class MethodILGenerator(MethodBuilder bodyBuilder) : IILGenerato
             OpCode.Sub => "subtract",
             OpCode.Mul => "multiply",
             OpCode.Ret => "return",
+            OpCode.Endfinally => "finally.end",
             _ => throw OperandError(opCode)
         }));
 
@@ -669,7 +670,7 @@ internal sealed class MethodILGenerator(MethodBuilder bodyBuilder) : IILGenerato
     public void Emit(OpCode opCode, BranchLabel label)
     {
         CheckLabel(label);
-        Append(new(opCode switch { OpCode.Br => "branch", OpCode.Brtrue => "branch.true", OpCode.Brfalse => "branch.false", _ => throw OperandError(opCode) }, label.Index));
+        Append(new(opCode switch { OpCode.Leave => "finally.leave", OpCode.Br => "branch", OpCode.Brtrue => "branch.true", OpCode.Brfalse => "branch.false", _ => throw OperandError(opCode) }, label.Index));
     }
 
     public void Emit(OpCode opCode, BranchLabel[] labels)

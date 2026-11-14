@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Finally authoring (2026-11-15):** The bounded normal-exit cleanup profile now
+supports symbolic region authoring and standard CLI persistence through the host
+metadata API. Result remains the recoverable-error contract; no guest exceptions
+or panic-unwinding policy are introduced.
+[Evidence](validation/finally-authoring-20261115/README.md).
+
 **Metadata regression audit (2026-11-14):** The twelve pre-existing C# metadata
 failures reported during cleanup qualification are fixed; see the
 [per-failure decisions and evidence](validation/metadata-fixes-20261114/README.md).

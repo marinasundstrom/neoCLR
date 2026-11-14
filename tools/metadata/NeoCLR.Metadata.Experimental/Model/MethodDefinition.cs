@@ -36,7 +36,7 @@ public sealed partial class MethodDefinition
         nativeNamespace = row.NativeNamespace;
     }
     /// <summary>Gets immutable loaded CLI exception clauses in metadata order.</summary>
-    /// <remarks>Empty for authored and native bodies, which do not yet author these clauses.
+    /// <remarks>Empty for authored and native bodies; authored symbolic regions are on Body.FinallyRegions.
     /// Preservation/inspection does not imply runtime catch/throw support. Writing a loaded
     /// extended snapshot retains its original clause encoding and instruction bytes.</remarks>
     public IReadOnlyList<CliExceptionRegion> ExceptionRegions { get; } = [];

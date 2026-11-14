@@ -195,7 +195,7 @@ Standard CLI small/fat EH sections can now be inspected and preserved. A bounded
 single, straight-line finally runs on normal `leave` exits in both execution engines.
 The `FinallyConsumer.rvn` sample
 imports cleanup functions; Raven's exception-free target policy is unchanged.
-Catch/filter/fault execution, general finally, authored EH editing and panic unwinding
+Catch/filter/fault execution, general finally, loaded-body editing and panic unwinding
 remain unsupported. See the [host metadata API reference](/docs/experimental-metadata/)
 for clause inspection and limits.
 
@@ -204,3 +204,13 @@ The development host metadata reader also preserves the full supported method
 component nesting depth in introspection and checks generic interface bounds using
 the selected nominal primitive owner. Invalid CLI Module bounds are rejected;
 reader size limits and Raven semantics are unchanged.
+
+
+### Development: authoring cleanup
+
+The host metadata API now authors the bounded finally profile using method-owned
+boundary labels and Leave/Endfinally. Ordinary and extended CLI writers preserve
+standard small/fat EH clauses; a Raven consumer is tested in both execution engines.
+Native-format output rejects these regions explicitly. Result continues to represent
+recoverable errors; this does not add guest exceptions or panic unwinding. See the
+[authoring API and example](/docs/experimental-metadata/#finally-region-authoring-2026-11-15).

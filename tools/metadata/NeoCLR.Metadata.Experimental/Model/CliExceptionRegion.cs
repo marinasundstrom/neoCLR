@@ -5,7 +5,7 @@ namespace NeoCLR.Metadata.Experimental.Model;
 
 /// <summary>Immutable CLI exception-clause metadata; inspection does not authorize execution.</summary>
 /// <remarks>Offsets and lengths are code-byte ranges, not instruction indices. Catch/filter/fault
-/// metadata can be preserved without enabling guest exceptions. Authored region editing is not yet exposed.</remarks>
+/// metadata can be preserved without enabling guest exceptions. Authored symbolic regions use MethodBodyDefinition.FinallyRegions; loaded clause editing is not exposed.</remarks>
 public sealed class CliExceptionRegion
 {
     private CliExceptionRegion(ExceptionRegion value)

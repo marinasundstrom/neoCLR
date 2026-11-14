@@ -3427,3 +3427,10 @@ host SDK, not guest assemblies. Guest reference artifacts are unchanged.
 2026-11-14 metadata failure audit: corrected host generic-bound validation and
 method-component introspection are covered in the manual metadata reference.
 No guest API selection or reference assembly changes are required.
+
+
+2026-11-15: Host-only `FinallyRegionDefinition`, `MethodBodyDefinition.FinallyRegions`
+and `AddFinallyRegion`, plus `OpCode.Leave`/`Endfinally`, are covered in the
+[manual metadata reference](experimental-metadata.md#finally-region-authoring-2026-11-15).
+These C#/Rust-host APIs remain outside guest RavenDoc selection. No guest API or
+reference assembly is added; validate the existing snapshot fingerprints.

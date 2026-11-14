@@ -23,7 +23,7 @@ public sealed partial class MethodBuilder
     /// <exception cref="InvalidDataException">Instruction limit exceeded.</exception>
     public void MarkLabel(BranchLabel label) => GetILGenerator().MarkLabel(label);
     /// <summary>Appends a branch. Conditional branches consume an Int32 value and test zero/nonzero.</summary>
-    /// <param name="opCode">Br, Brtrue or Brfalse.</param>
+    /// <param name="opCode">Br, Brtrue, Brfalse or Leave.</param>
     /// <param name="label">Destination owned by this method; it must be marked before writing.</param>
     /// <exception cref="ArgumentNullException">Label is null.</exception>
     /// <exception cref="ArgumentException">Foreign label or incorrect opcode.</exception>
@@ -66,12 +66,13 @@ public sealed partial class MethodBuilder
 
     internal void Validate()
     {
-        if (Instructions.Count == 0) throw new InvalidDataException("empty body");
-        var positions = LabelPositions();
+        var instructions = FinallyValidationInstructions(out var finallyHandler, out var finallyEnd);
+        if (instructions.Count == 0) throw new InvalidDataException("empty body");
+        var positions = instructions.Select((op, pc) => (op, pc)).Where(p => p.op.Op == "label").ToDictionary(p => p.op.Value, p => p.pc);
         // Check reference bounds even in unreachable code.
-        foreach (var instruction in Instructions)
+        foreach (var instruction in instructions)
         {
-            if (instruction.Op is "branch" or "branch.true" or "branch.false" && !positions.ContainsKey(instruction.Value))
+            if (instruction.Op is "finally.leave" or "branch" or "branch.true" or "branch.false" && !positions.ContainsKey(instruction.Value))
                 throw new InvalidDataException("unmarked branch label");
             if (instruction.Op == "switch" && instruction.Labels!.Any(label => !positions.ContainsKey(label)))
                 throw new InvalidDataException("unmarked switch label");
@@ -83,16 +84,16 @@ public sealed partial class MethodBuilder
                 Signature.TransportSignature.ParameterTypes[instruction.Value - (IsStatic ? 0 : 1)].ByReferenceElement is not null))
                 throw new InvalidDataException("argument address requires a by-value parameter slot");
         }
-        if (!IsStatic && !(IsConstructor && DeclaringType!.NativePrimitive == PrimitiveType.String) && Instructions.Any(i => i.Op == "argument.store" && i.Value == 0))
+        if (!IsStatic && !(IsConstructor && DeclaringType!.NativePrimitive == PrimitiveType.String) && instructions.Any(i => i.Op == "argument.store" && i.Value == 0))
             throw new InvalidDataException("receiver stores are unsupported");
         MaxStack = 0;
         FloatingComparisons.Clear();
         ReferenceComparisons.Clear();
-        var states = new FlowState?[Instructions.Count];
+        var states = new FlowState?[instructions.Count];
         var work = new Queue<int>();
         var initiallyAssigned = new bool[locals.Count + ParameterCount + (IsConstructor && DeclaringType!.IsValueType ? DeclaringType.Fields.Count : 0)];
         for (int i = 0; i < ParameterCount; i++) initiallyAssigned[locals.Count + i] = !Signature.TransportSignature.OutParameters.Contains(i);
-        var delegatesToSelf = IsConstructor && Instructions.Any(instruction =>
+        var delegatesToSelf = IsConstructor && instructions.Any(instruction =>
             instruction.Op is "call" or "call.constructed" && instruction.Target is { } target &&
             DeclaringType!.IsSameTypeConstructor(target, instruction.Type));
         states[0] = new([], initiallyAssigned, !(IsConstructor && (DeclaringType!.HasExplicitClassBase || delegatesToSelf))); work.Enqueue(0);
@@ -100,10 +101,10 @@ public sealed partial class MethodBuilder
         {
             var state = states[index]!;
             var baseInitialized = state.BaseInitialized;
-            if (Instructions[index].Op is "equal" or "less" or "greater" or "less.unordered" or "greater.unordered" && state.Stack.Length != 0)
+            if (instructions[index].Op is "equal" or "less" or "greater" or "less.unordered" or "greater.unordered" && state.Stack.Length != 0)
                 FloatingComparisons[index] = state.Stack[^1].Primitive is PrimitiveType.Single or PrimitiveType.Double;
             var stack = state.Stack.ToList(); var assigned = (bool[])state.Assigned.Clone();
-            var instruction = Instructions[index];
+            var instruction = instructions[index];
             // Boolean has distinct storage identity but uses the CLI Int32 stack category.
             void Pop(BodyValueType type, bool output = false, bool compositionCall = false)
             {
@@ -522,6 +523,10 @@ public sealed partial class MethodBuilder
                     for (int i = 0; i < count; i++) Pop(PrimitiveType.Int32);
                     stack.Add(PrimitiveType.Int32); break;
                 case "switch": case "branch.true": case "branch.false": Pop(PrimitiveType.Int32); break;
+                case "finally.leave": stack.Clear(); break;
+                case "finally.end":
+                    if (stack.Count != 0) throw new InvalidDataException("finally must end with empty stack");
+                    break;
                 case "branch": break;
                 case "fail":
                     if (stack.Count != 0) throw new InvalidDataException("terminal failure requires an empty stack");
@@ -541,7 +546,7 @@ public sealed partial class MethodBuilder
             MaxStack = Math.Max(MaxStack, stack.Count);
             void Merge(int target)
             {
-                if (target >= Instructions.Count) throw new InvalidDataException("reachable fallthrough outside method");
+                if (target >= instructions.Count) throw new InvalidDataException("reachable fallthrough outside method");
                 var next = new FlowState(stack.ToArray(), (bool[])assigned.Clone(), baseInitialized);
                 if (states[target] is { } previous)
                 {
@@ -552,12 +557,12 @@ public sealed partial class MethodBuilder
                 }
                 states[target] = next; work.Enqueue(target);
             }
-            if (instruction.Op is "branch" or "branch.true" or "branch.false") Merge(positions[instruction.Value]);
+            if (instruction.Op is "finally.leave" or "branch" or "branch.true" or "branch.false") Merge(positions[instruction.Value]);
             if (instruction.Op == "switch") foreach (var label in instruction.Labels!) Merge(positions[label]);
-            if (instruction.Op != "branch") Merge(index + 1);
+            if (instruction.Op is not ("branch" or "finally.leave")) Merge(index + 1);
         }
         for (int i = 0; i < states.Length; i++)
-            if (states[i] is null && Instructions[i].Op != "label")
+            if (states[i] is null && instructions[i].Op != "label" && !(i >= finallyHandler && i < finallyEnd))
                 throw new InvalidDataException("unreachable instruction");
     }
 }

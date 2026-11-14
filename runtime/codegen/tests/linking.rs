@@ -1691,8 +1691,10 @@ fn authored_native_switches_execute_natively() {
 mod cli_finally_fixture;
 #[test]
 fn raven_finally_imports_execute_natively() {
-    let consumer = cli_finally_fixture::CONSUMER;
-    let library = cli_finally_fixture::LIBRARY;
+    for (consumer, library) in [
+        (cli_finally_fixture::CONSUMER, cli_finally_fixture::LIBRARY),
+        (cli_finally_fixture::AUTHORED_CONSUMER, cli_finally_fixture::AUTHORED_LIBRARY),
+    ] {
         for (name, input, expected) in cli_finally_fixture::cases() {
             let host = cli_finally_fixture::host(name, input);
             let dir = Temp::new();
@@ -1711,4 +1713,5 @@ fn raven_finally_imports_execute_natively() {
             #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
             native_outcome(&dir, 0, Some(expected));
         }
+    }
 }

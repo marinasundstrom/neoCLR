@@ -11273,3 +11273,74 @@ method components at the existing nesting limit of 16. The synthetic outer funct
 view does not consume another persisted component. Nested function projection and
 signature construction limits remain unchanged. No public signature is added or
 renamed. See the [failure audit](../docs/validation/metadata-fixes-20261114/README.md).
+
+
+### Finally-region authoring — 2026-11-15
+
+Development host API: `MethodBodyDefinition.FinallyRegions` is a live read-only
+`IReadOnlyList<FinallyRegionDefinition>`. Add a region through:
+
+```csharp
+FinallyRegionDefinition AddFinallyRegion(
+    BranchLabel tryStart, BranchLabel tryEnd,
+    BranchLabel handlerStart, BranchLabel handlerEnd);
+```
+
+All four labels must belong to `body.Method`; they may be marked later. Null labels
+throw `ArgumentNullException`; foreign labels or a second region throw
+`ArgumentException` without modifying the collection. `FinallyRegionDefinition`
+has four immutable `BranchLabel` properties named `TryStart`, `TryEnd`,
+`HandlerStart`, `HandlerEnd`, and no public constructor. Ends are exclusive.
+`TryEnd` and `HandlerStart` must resolve to the same instruction; using the same
+label is simplest. `MethodDefinition.ExceptionRegions` remains a loaded-byte view;
+authored regions use `MethodDefinition.Body.FinallyRegions`.
+
+`OpCode.Leave` uses the existing `MethodBuilder.Emit(OpCode, BranchLabel)` and
+`IILGenerator.Emit(OpCode, BranchLabel)` overloads. It clears the evaluation stack
+and runs cleanup before the target continuation. `OpCode.Endfinally` uses the
+operand-free Emit overload and requires an empty stack. The writer emits standard
+long leave (0xdd) and endfinally (0xdc); readers also accept short leave.
+
+`Write()` and `WriteExtendedCliAssembly()` validate and emit ordinary small/fat CLI
+EH clauses. Validation throws `InvalidDataException` for unmarked or invalid
+boundaries, non-I4 signatures, wrong exits, unassigned cleanup inputs, invalid
+stacks, unsupported instructions or expansion-budget overflow. The admitted shape
+is one initial nonempty try, immediately followed by a straight-line finally and
+outside continuation. Only Leave may cross the try boundary. Methods must be
+nongeneric and static with ordinary managed implementation flags (zero); storage
+is Int32/UInt32/Boolean (or Void result). Arithmetic
+is unchecked; calls, division, allocations and other potentially faulting operations
+are rejected throughout the method. Cleanup expansion is bounded at 65536 validation
+instructions. The existing instruction/label/image limits still apply.
+
+`WriteNativeAssembly` and native binary wrappers reject authored finally regions
+with `InvalidDataException`; they never silently discard cleanup. CLI reference-only
+projections continue to use non-executable stubs without EH. Loaded extended
+snapshots preserve original region bytes. Loaded-body editing, nested/general
+finally, catch/throw and panic unwinding remain unsupported.
+
+`MethodBodyDefinition.ClearInstructions()`, `MethodBuilder.ClearBody()` and
+`IILGenerator.ClearBody()` remove regions along with instructions/label marks;
+locals and label handles remain. Re-mark labels and re-add regions to reuse them.
+
+```csharp
+var method = graph.AddFunction("Run", new(PrimitiveType.Int32, [PrimitiveType.Int32]));
+var value = method.DeclareInt32Local();
+var start = method.DefineLabel();
+var handler = method.DefineLabel();
+var exit = method.DefineLabel();
+method.Definition.Body.AddFinallyRegion(start, handler, handler, exit);
+method.MarkLabel(start);
+method.LoadArgument(0); method.StoreLocal(value);
+method.Emit(OpCode.Leave, exit);
+method.MarkLabel(handler);
+method.LoadLocal(value); method.LoadConstant(10); method.Add(); method.StoreLocal(value);
+method.Emit(OpCode.Endfinally);
+method.MarkLabel(exit);
+method.LoadLocal(value); method.Return();
+```
+
+This is the Run shape in the executable `FinallyAuthoringChecks` fixture (which
+also pushes a disposable stack value before Leave). See the
+[validation and Raven consumer](../docs/validation/finally-authoring-20261115/README.md).
+`Result` remains the recoverable-error contract; cleanup introduces no new error API.

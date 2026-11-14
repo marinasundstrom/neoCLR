@@ -25166,3 +25166,17 @@ clause views and a bounded single-finally normal-exit lowerer. A Raven import sa
 passes in both engines and .NET. This does not enable Raven try/catch emission or
 panic cleanup. Catch/filter/fault clauses are preserved but not executable; general
 finally and authored EH editing remain open. See [scope and evidence](validation/cli-finally-20261114/README.md).
+
+
+## 2026-11-15 — Cleanup authoring and explicit errors
+
+The author requested finally-region authoring, preservation of exception-free and
+Raven semantics, both-engine validation and a separate commit. During implementation
+the author clarified: “The semantics for error handling that we will aim for is more
+like Rust or Go”, then noted that explicit Result already exists in APIs.
+
+The assistant acknowledged Result as the existing recoverable-error contract and
+kept this slice limited to normal-exit cleanup metadata. The implementation uses
+four method-owned boundary labels and standard CLI Leave/Endfinally, without guest
+exceptions or a new error API. Panic unwinding is not selected or implemented by
+this work. [Validation and remaining limits](validation/finally-authoring-20261115/README.md).

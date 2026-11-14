@@ -6,6 +6,15 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-11-15
+
+- Add method-owned finally-region authoring with immutable label boundaries,
+  Leave/Endfinally emission and ordinary/extended CLI small/fat EH persistence.
+  Validate bounded non-faulting I4 cleanup with existing stack/local dataflow.
+  Clearing a body removes regions; native-format writing rejects them explicitly.
+  Verify public-API-authored cleanup through Raven in both engines and on .NET.
+  Result remains the error contract; catch/throw and panic unwinding are unchanged.
+
 ### 2026-11-14
 
 - Fix all 12 pre-existing metadata test failures: preserve local primitive owners
