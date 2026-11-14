@@ -132,7 +132,15 @@ thresholds continue to follow configuration reload.
 ## Typed options introduction
 
 `OptionsIntro` loads `options.json` and `NEOCLR_` environment overrides, binds
-AppSettings explicitly, and injects OptionsMonitor into GreetingService. A reload
+AppSettings explicitly, and injects OptionsMonitor into GreetingService.
+`services.AddGreeting(section, options => { options.Repeat = 3 })` is an application-specific
+ServiceCollection extension that registers the options and their consumer together.
+Its callback uses OptionsBuilder.Configure after binding, so code overrides apply
+when initial or reloaded settings are created. Repeat stays 3 even if JSON or the
+environment supplies another value.
+See `GreetingServiceCollectionExtensions.rvn` for AddOptions, Bind and service
+registration; GreetingService only receives its OptionsMonitor constructor dependency.
+A reload
 shows the difference between singleton cached options, an existing scoped snapshot,
 a new scope and the current monitor value. It changes an in-memory provider and
 leaves the JSON file untouched. DI owns monitor subscriptions; the configuration
@@ -151,13 +159,14 @@ cd samples/extensions
 Expected output with the checked-in file:
 
 ```text
-Initial: Hello from options (2)
+Initial: Hello from options (3)
 Reloaded: Updated
-Current: Updated (2)
+Current: Updated (3)
 Cached: Hello from options
 Existing scope: Hello from options
 New scope: Updated
 ```
 
-Set `NEOCLR_App__Greeting` or `NEOCLR_App__Repeat` to override the initial settings.
+Set `NEOCLR_App__Greeting` to override the initial greeting. The code lambda takes
+precedence over `NEOCLR_App__Repeat`.
 See [the options contracts](../../api-docs/options.md).

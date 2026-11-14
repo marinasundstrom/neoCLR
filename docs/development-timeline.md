@@ -46,6 +46,13 @@
   capacity was raised to 2,048 for the combined library graph, with boundary tests.
   Append and logger slices were committed separately as requested; Options is the
   next separate slice. No broader IO/Storage overhaul or permanent roadmap shift is implied.
+- **Author follow-up:** Requested an extension-method demonstration, then clarified
+  “Registering the options to DI”, followed by a request for a lambda like ASP.NET Core.
+  The assistant added a feature-level AddGreeting
+  ServiceCollection extension to the sample, registering typed options, binding and
+  the consumer together. Its configuration lambda runs after binding for every fresh
+  instance, including reload. GreetingService retains constructor injection of its monitor.
+  This follow-up is validated as a separate sample change and committed separately.
 
 ## 2026-11-13 — Design asynchronous file logging before implementation
 

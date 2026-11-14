@@ -34,17 +34,46 @@ No automatic reflection binder or constructor activation is implied. Bind once p
 configuration source/name to avoid duplicate notifications. The supplied section or
 root must outlive the provider; the adapter never disposes it.
 
-This excerpt is from the tested [OptionsIntro sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/extensions/src/OptionsIntro/Examples/Extensions/Introductions/Options/Main.rvn):
+The tested [OptionsIntro sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/OptionsIntro)
+encapsulates feature registration in a ServiceCollection extension. The composition
+root supplies the section and a configuration lambda, then builds DI:
 
 ```raven
-let options = services.AddOptions<AppSettings>(() => AppSettings())!
-_ = options.Bind(configuration.GetSection("App"), (section, value) => {
-    value.Greeting = section["Greeting"] ?? "Hello"
-    let repeat = Int32.Parse(section["Repeat"] ?? "1")!
-    value.Repeat = repeat
-    if value.Repeat < 1 { Panic("App:Repeat must be positive") }
+let services: ServiceCollection = DefaultServiceCollection()
+_ = services.AddGreeting(configuration.GetSection("App"), options => {
+    options.Repeat = 3
 })!
+use provider = services.Build()!
+let greeting = provider.GetRequiredService<GreetingService>()!
 ```
+
+The extension registers both options and their consumer. DI supplies the monitor
+through GreetingService's constructor; the service does not read configuration or
+locate its own dependencies:
+
+```raven
+internal extension GreetingServiceCollectionExtensions for ServiceCollection {
+    func AddGreeting(configuration: Configuration, configure: (AppSettings) -> Void) -> Result<unit, ServiceError> {
+        let options = self.AddOptions<AppSettings>(() => AppSettings())?
+        _ = options.Bind(configuration, (section, value) => {
+            value.Greeting = section["Greeting"] ?? "Hello"
+            let repeat = Int32.Parse(section["Repeat"] ?? "1")!
+            value.Repeat = repeat
+            if value.Repeat < 1 { Panic("App:Repeat must be positive") }
+        })?
+        _ = options.Configure(configure)?
+        return self.AddSingleton<GreetingService>(provider => {
+            let options = provider.GetRequiredService<OptionsMonitor<AppSettings>>()?
+            return Ok(GreetingService(options))
+        })
+    }
+}
+```
+
+The lambda runs after binding on every fresh options instance. Here the code setting
+`Repeat = 3` overrides both JSON's `2` and the sample validation's environment value
+`7`, including after reload. Each Configure step applies in registration order.
+Feature registration can expose this callback without adding a new options mechanism.
 
 ## Reload and ownership
 

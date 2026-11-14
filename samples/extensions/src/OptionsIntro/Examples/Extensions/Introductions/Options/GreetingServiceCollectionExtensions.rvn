@@ -1,0 +1,27 @@
+module Examples.Extensions.Introductions.TypedOptions
+
+import System.*
+import System.Result.*
+import Neo.Configuration.*
+import Neo.DependencyInjection.*
+import Neo.Options.*
+
+// A feature owns its options registration and the services consuming those options.
+// The caller owns configuration and must keep it alive until after provider disposal.
+internal extension GreetingServiceCollectionExtensions for ServiceCollection {
+    func AddGreeting(configuration: Configuration, configure: (AppSettings) -> Void) -> Result<unit, ServiceError> {
+        let options = self.AddOptions<AppSettings>(() => AppSettings())?
+        _ = options.Bind(configuration, (section, value) => {
+            value.Greeting = section["Greeting"] ?? "Hello"
+            let repeat = Int32.Parse(section["Repeat"] ?? "1")!
+            value.Repeat = repeat
+            if value.Repeat < 1 { Panic("App:Repeat must be positive") }
+        })?
+        // Code configuration runs after binding, including when reload creates a fresh value.
+        _ = options.Configure(configure)?
+        return self.AddSingleton<GreetingService>(provider => {
+            let options = provider.GetRequiredService<OptionsMonitor<AppSettings>>()?
+            return Ok(GreetingService(options))
+        })
+    }
+}

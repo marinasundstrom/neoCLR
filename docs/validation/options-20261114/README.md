@@ -53,3 +53,7 @@ facade imports remain bridge gaps documented in the [design](../../design/option
 Explicit factories and binding delegates are required. Automatic reflection binding,
 post-configuration, validation/startup validation and general change tokens remain
 unimplemented. See [the API contract](../../../api-docs/options.md).
+
+A subsequent [DI registration callback sample](../options-di-registration-20261114/README.md)
+encapsulates registration and applies a caller lambda after configuration binding.
+The evidence above remains the original foundation qualification.

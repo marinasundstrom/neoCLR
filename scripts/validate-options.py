@@ -60,10 +60,10 @@ try:
         for mode, command in commands.items():
             cwd = output / (name + '-' + mode + '-files')
             cwd.mkdir()
-            variants = [('default', env, 'Hello from options', 2)]
+            variants = [('default', env, 'Hello from options', 3)]
             if name == 'sample':
                 shutil.copyfile(ROOT / 'samples/extensions/options.json', cwd / 'options.json')
-                variants.append(('environment', {**env, 'NEOCLR_App__Greeting': 'Environment', 'NEOCLR_App__Repeat': '3'}, 'Environment', 3))
+                variants.append(('environment', {**env, 'NEOCLR_App__Greeting': 'Environment', 'NEOCLR_App__Repeat': '7'}, 'Environment', 3))
             for variant, environment, greeting, repeat in variants:
                 result = subprocess.run(command, cwd=cwd, env=environment, capture_output=True, text=True, timeout=180)
                 key = name + '-' + mode + '-' + variant

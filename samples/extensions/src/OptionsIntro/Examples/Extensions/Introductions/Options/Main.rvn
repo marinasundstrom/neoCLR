@@ -30,15 +30,8 @@ func Main() -> int {
     _ = builder.AddInMemoryCollection(ArrayList<ConfigurationEntry>())
     use configuration = builder.Build()
     let services: ServiceCollection = DefaultServiceCollection()
-    let options = services.AddOptions<AppSettings>(() => AppSettings())!
-    _ = options.Bind(configuration.GetSection("App"), (section, value) => {
-        value.Greeting = section["Greeting"] ?? "Hello"
-        let repeat = Int32.Parse(section["Repeat"] ?? "1")!
-        value.Repeat = repeat
-        if value.Repeat < 1 { Panic("App:Repeat must be positive") }
-    })!
-    _ = services.AddSingleton<GreetingService>(provider => {
-        return Ok(GreetingService(provider.GetRequiredService<OptionsMonitor<AppSettings>>()!))
+    _ = services.AddGreeting(configuration.GetSection("App"), options => {
+        options.Repeat = 3
     })!
     use provider = services.Build()!
     let cached = provider.GetRequiredService<Options<AppSettings>>()!

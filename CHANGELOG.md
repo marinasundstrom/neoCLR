@@ -28,8 +28,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 - Add the Neo.Options foundation: singleton default options, scoped named snapshots,
   reload-aware monitors, ordered configuration and explicit fresh-instance factories.
   Add DI registration and a Configuration binding/reload adapter, plus OptionsIntro
-  demonstrating JSON/environment settings and cache lifetimes. Keep reflection binding,
-  validation and post-configuration as documented gaps. Expand the native inventory
+  demonstrating JSON/environment settings and cache lifetimes. The sample registers
+  typed options and their consumer together through an AddGreeting DI extension,
+  accepting an options lambda applied after binding and reapplied on reload.
+  Keep reflection binding, validation and post-configuration as documented gaps. Expand the native inventory
   type budget to 2,048 for the combined graph and retain boundary checks. Include
   public API snapshots and feature guides for the connected configuration/options/logging
   foundations; reference-settings interface constraints remain a native bridge gap.
