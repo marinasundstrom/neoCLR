@@ -1194,3 +1194,29 @@ fn raven_explicit_module_tuple_forwarder_executes_natively() {
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     native(&dir, 84);
 }
+
+#[path = "../../../tests/support/cli_extended_locals.rs"]
+mod cli_extended_locals_fixture;
+#[test]
+fn raven_typed_locals_execute_natively() {
+    for (answer, expected) in [(false, 84), (true, 42)] {
+        let dir = Temp::new();
+        let result = invoke(
+            &dir,
+            &encode(&cli_extended_locals_fixture::host(answer)),
+            &[
+                cli_extended_locals_fixture::CONSUMER.to_vec(),
+                cli_extended_locals_fixture::LIBRARY.to_vec(),
+            ],
+            "@entry",
+            false,
+        );
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        native(&dir, expected);
+    }
+}

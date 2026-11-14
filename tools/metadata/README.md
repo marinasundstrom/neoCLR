@@ -458,3 +458,8 @@ and global declaration-module persistence plus malformed manifests. Extended CLI
 now admits DefineModule through required #Nex bit 0x10; ordinary CLI Module rows
 retain their physical-image meaning. Raven namespaced forwarding is qualified in
 both engines; no language semantics change.
+
+The metadata test driver `--extended-locals <output>` qualifies standard typed
+local signatures, snapshot preservation and invalid/unassigned-local rejection.
+Raven scalar/tuple consumers run in both engines. StandAloneSig is ordinary CLI
+metadata; no new extension bit or public API signature is introduced.

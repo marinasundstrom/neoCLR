@@ -11,7 +11,7 @@ public sealed partial class AssemblyBuilder
     /// <summary>Writes version-1 extended CLI tables, structural signatures and namespace functions.</summary>
     /// <returns>Owned PE bytes with authoritative CLI bodies and required #Nex relationships.</returns>
     /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
-    /// Supports ownerless nongeneric Int32/Boolean/tuple/scalar-union/interface-intersection/vector-array functions, argument loads, constants, calls and returns.
+    /// Supports ownerless nongeneric Int32/Boolean/tuple/scalar-union/interface-intersection/vector-array functions, argument loads, typed local loads/stores, constants, calls and returns.
     /// Interface declarations must be local, empty and nongeneric. Structural TypeSpec tokens are emitted for ldtoken.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
     /// <exception cref="InvalidDataException">Graph uses unsupported metadata, instructions or identities.</exception>
@@ -147,7 +147,7 @@ public sealed partial class AssemblyBuilder
         int parameterCount = 0;
         foreach (var method in methods)
         {
-            if (method.Locals.Count != 0 || method.Definition.ImplementationAttributes != 0 ||
+            if (method.Locals.Count > 256 || method.Definition.ImplementationAttributes != 0 ||
                 method.Definition.CustomAttributes.Count != 0 ||
                 method.Definition.ParameterDefaults.Count != 0 || method.Definition.NullableAnnotations.Count != 0 ||
                 method.Definition.SpecialConstraints.Count != 0 || method.Definition.TypeConstraints.Count != 0 || method.Definition.ParameterArrayIndex is not null ||
@@ -159,6 +159,8 @@ public sealed partial class AssemblyBuilder
             {
                 switch (op.Op)
                 {
+                    case "local.load": code.WriteByte(0xfe); code.WriteByte(0x0c); code.WriteUInt16(checked((ushort)op.Value)); break;
+                    case "local.store": code.WriteByte(0xfe); code.WriteByte(0x0e); code.WriteUInt16(checked((ushort)op.Value)); break;
                     case "argument": code.WriteByte(0xfe); code.WriteByte(9); code.WriteUInt16(checked((ushort)op.Value)); break;
                     case "constant": code.WriteByte(0x20); code.WriteInt32(op.Value); break;
                     case "call": code.WriteByte(0x28); code.WriteInt32(Target(op.Target!)); break;
@@ -170,7 +172,15 @@ public sealed partial class AssemblyBuilder
             }
             bodyBytes = checked(bodyBytes + code.Count);
             if (code.Count > 65536 || bodyBytes > 1024 * 1024) throw new InvalidDataException("extended CLI body budget exceeded");
-            var rva = encoder.AddMethodBody(new InstructionEncoder(code), maxStack: method.MaxStack, attributes: MethodBodyAttributes.None);
+            StandaloneSignatureHandle locals = default;
+            if (method.Locals.Count != 0)
+            {
+                var blob = new BlobBuilder(); blob.WriteByte(7); blob.WriteCompressedInteger(method.Locals.Count);
+                foreach (var local in method.Locals) Type(blob, local.SignatureType, false);
+                locals = md.AddStandaloneSignature(md.GetOrAddBlob(blob));
+            }
+            var rva = encoder.AddMethodBody(new InstructionEncoder(code), maxStack: method.MaxStack,
+                localVariablesSignature: locals, attributes: MethodBodyAttributes.None);
             var firstParameter = MetadataTokens.ParameterHandle(parameterCount + 1);
             foreach (var pair in method.Definition.ParameterNames.OrderBy(p => p.Key))
             {

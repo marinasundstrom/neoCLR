@@ -16771,3 +16771,9 @@ Logical-module follow-up (2026-11-14): required #Nex feature bit 0x10 now persis
 Raven's existing explicit declarations, including empty modules. The physical CLI
 Module row, source ownership and imported function scope are unchanged. Older
 readers reject the new feature. [Raven/both-engine validation](validation/extended-cli-modules-20261114/README.md).
+
+Typed-local follow-up (2026-11-14): the extended writer now admits Raven's existing
+local storage through ordinary StandAloneSig/LOCAL_SIG and CIL ldloc/stloc. Both
+engines execute scalar and imported-tuple locals without a compiler semantic
+change. Store-before-load checks remain; the writer does not default-initialize
+structural locals. [Evidence](validation/extended-cli-locals-20261114/README.md).

@@ -110,3 +110,7 @@ Explicit logical modules, including empty declarations, now persist in the
 development extended format. Namespaced Raven tuple forwarding is verified in
 both engines. Logical owners remain distinct from the physical CLI module; matching
 readers must support the new required extension bit.
+
+The development extended writer also supports typed locals through ordinary CLI
+local signatures. Raven scalar and tuple-local examples run in both engines;
+broader control flow and debug local scopes remain future work.

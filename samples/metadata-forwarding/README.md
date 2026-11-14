@@ -76,3 +76,18 @@ cargo test -p neoclr-codegen --test linking raven_explicit_module
 The nested-tuple result is 84 in both engines; logical names and the empty sibling
 survive. No `Example` parent is synthesized. The ordinary CLI Module row continues
 to describe the physical image. [Validation](../../docs/validation/extended-cli-modules-20261114/README.md).
+
+## Typed locals
+
+`ForwardLocals.rvn` uses scalar and structural-tuple locals. `Forward` stores the
+result of Echo, reassigns it through another imported call, then returns it; Answer
+returns an Int32 local. Compile with the same options and supplier as ForwardModule,
+using output name TupleConsumer.dll and a fresh output directory.
+
+```sh
+cargo test --test cli_extended_locals
+cargo test -p neoclr-codegen --test linking raven_typed_locals
+```
+
+The checked-in driver output uses standard local signatures; both engines return
+84/42. [Validation](../../docs/validation/extended-cli-locals-20261114/README.md).

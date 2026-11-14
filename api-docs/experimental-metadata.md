@@ -10815,9 +10815,9 @@ AssemblyDefinition overload writes its authored graph or copies a validated exte
 immutable snapshot; it does not convert an arbitrary loaded legacy image.
 
 The supported writer profile is ownerless nongeneric functions with Int32, Boolean, nested
-tuple, Int32/Boolean union and local-interface intersection parameters/results or explicit no-result returns, argument loads, constants,
+tuple, Int32/Boolean union and local-interface intersection parameters/results or explicit no-result returns, argument/local loads, local stores, constants,
 static calls and returns. Unsupported metadata (including types other than empty interfaces, attributes,
-constants, parameter defaults/modes/attributes, locals and generics)
+constants, parameter defaults/modes/attributes and generics)
 raises `InvalidDataException`; it is not silently discarded. Tuple names are
 preserved and do not become type identity. See the [wire contract](../../docs/design/extended-cli-v1.md)
 for exact limits and the distinction from ordinary CLR execution compatibility.
@@ -10958,3 +10958,21 @@ names, malformed indexes/counts and missing local namespace owners with
 new API signature is introduced; ordinary CLI projection still cannot preserve
 empty modules. [Encoding](../../docs/design/extended-cli-v1.md#explicit-logical-module-manifests-2026-11-14)
 and [Raven sample](../../samples/metadata-forwarding/ForwardModule.rvn).
+
+### Extended CLI typed locals — development 2026-11-14
+
+`MethodBuilder.DeclareLocal`, `LoadLocal`, `StoreLocal` and their existing
+MethodILGenerator equivalents now persist through `WriteExtendedCliAssembly` for
+types already admitted by its signature grammar. Standard StandAloneSig rows and
+method-header LocalVarSigTok preserve up to 256 local types per method. No public
+API signature changes. The writer rejects loads without a prior store through its
+existing graph validation; it emits InitLocals unset and does not infer defaults.
+
+`ReadExtendedCliAssembly` validates the local signature records and header tokens
+and preserves original bytes. It remains a declaration reader: this slice does not
+add loaded-body editing, local-name debug records, address-taking, pinned/byref locals
+or runtime instruction verification to it. Invalid signatures/unsupported metadata
+raise `InvalidDataException`; the runtime separately rejects invalid local indexes,
+unassigned loads and type mismatches.
+[Encoding and scope](../../docs/design/extended-cli-v1.md#typed-local-signatures-2026-11-14);
+[Raven sample](../../samples/metadata-forwarding/ForwardLocals.rvn).

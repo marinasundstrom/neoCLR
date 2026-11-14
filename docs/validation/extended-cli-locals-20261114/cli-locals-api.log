@@ -1,0 +1,1 @@
+PASS scalar/tuple/vector LOCAL_SIG persistence, snapshot, invalid metadata and unassigned-local rejection

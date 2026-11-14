@@ -162,3 +162,9 @@ is present. Names reuse #Strings, include empty modules, and must cover local
 owners. The physical CLI Module table still contains one image row. Earlier
 extended images remain inferred projections; older readers reject the new bit.
 See [the mapping](design/extended-cli-v1.md#explicit-logical-module-manifests-2026-11-14).
+
+Extended CLI now admits standard local signature rows and ldloc/stloc from the C#
+writer, reusing the runtime's existing typed local decoder and assignment checks.
+LOCAL_SIG contains the same bounded type grammar as method signatures. The C#
+declaration reader checks local blobs/header tokens and retains immutable bytes;
+instruction validation remains runtime-owned. [Details](design/extended-cli-v1.md#typed-local-signatures-2026-11-14).

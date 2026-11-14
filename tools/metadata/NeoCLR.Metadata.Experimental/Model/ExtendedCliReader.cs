@@ -63,12 +63,12 @@ public sealed partial class AssemblyDefinition
         var reader = pe.GetMetadataReader();
         for (int i = 0; i < 64; i++)
         {
-            if (i is 0 or 2 or 6 or 8 or 10 or 27 or 32 or 35) continue;
+            if (i is 0 or 2 or 6 or 8 or 10 or 17 or 27 or 32 or 35) continue;
             Require(reader.GetTableRowCount((TableIndex)i) == 0, "table outside extended function profile");
         }
         Require(reader.GetTableRowCount(TableIndex.Module) == 1 && reader.GetTableRowCount(TableIndex.TypeDef) is >= 1 and <= 1024 &&
             reader.GetTableRowCount(TableIndex.Assembly) == 1 && reader.MethodDefinitions.Count is > 0 and <= 4096 &&
-            reader.GetTableRowCount(TableIndex.Param) <= 4096 && reader.GetTableRowCount(TableIndex.TypeSpec) <= 4096 && reader.MemberReferences.Count <= 4096 && reader.AssemblyReferences.Count <= 4096, "invalid table cardinality");
+            reader.GetTableRowCount(TableIndex.StandAloneSig) <= 4096 && reader.GetTableRowCount(TableIndex.Param) <= 4096 && reader.GetTableRowCount(TableIndex.TypeSpec) <= 4096 && reader.MemberReferences.Count <= 4096 && reader.AssemblyReferences.Count <= 4096, "invalid table cardinality");
         var pseudo = reader.GetTypeDefinition(MetadataTokens.TypeDefinitionHandle(1));
         Require(reader.GetString(pseudo.Name) == "<Module>" && pseudo.Namespace.IsNil && pseudo.Attributes == 0 && pseudo.BaseType.IsNil &&
             pseudo.GetFields().Count == 0 && pseudo.GetMethods().Count == reader.MethodDefinitions.Count, "invalid global ownership");
@@ -193,6 +193,15 @@ public sealed partial class AssemblyDefinition
             Require(blob.RemainingBytes == 0, "trailing signature bytes");
             return new(result, parameters);
         }
+        for (int i = 1; i <= reader.GetTableRowCount(TableIndex.StandAloneSig); i++)
+        {
+            var local = reader.GetBlobReader(reader.GetStandaloneSignature(MetadataTokens.StandaloneSignatureHandle(i)).Signature);
+            Require(local.ReadByte() == 7, "requires LOCAL_SIG");
+            int localCount = Compressed(ref local);
+            Require(localCount <= 256, "local limit");
+            for (int j = 0; j < localCount; j++) _ = Type(ref local, false);
+            Require(local.RemainingBytes == 0, "trailing local signature bytes");
+        }
         var specifications = new List<NativeSignatureTypeRow>();
         var specificationBlobs = new HashSet<string>();
         for (int i = 1; i <= reader.GetTableRowCount(TableIndex.TypeSpec); i++)
@@ -229,7 +238,8 @@ public sealed partial class AssemblyDefinition
                 ((int)m.Attributes & 0x10) != 0 && ((int)m.Attributes & 7) is 3 or 6 && m.ImplAttributes == 0,
                 "unsupported function declaration");
             var body = pe.GetMethodBody(m.RelativeVirtualAddress);
-            Require(body.ExceptionRegions.Length == 0 && body.LocalSignature.IsNil, "body outside extended function profile");
+            Require(body.ExceptionRegions.Length == 0, "body outside extended function profile");
+            Require(body.LocalSignature.IsNil || MetadataTokens.GetRowNumber(body.LocalSignature) <= reader.GetTableRowCount(TableIndex.StandAloneSig), "invalid local signature token");
             var signature = Signature(m.Signature);
             var parameterNames = new Dictionary<int, string>();
             int previousSequence = 0;

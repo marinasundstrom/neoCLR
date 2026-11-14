@@ -64,6 +64,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   in #Nex with required feature bit 0x10 and ordinary #Strings indexes. Keep the
   physical CLI Module row unchanged; older readers reject the new bit. Qualify
   namespaced Raven tuple forwarding in both engines without semantic changes.
+  Add typed locals through standard StandAloneSig/LOCAL_SIG and ldloc/stloc, with
+  existing definite-assignment validation. Verify Raven scalar and imported-tuple
+  locals in both engines. No language or type-system changes; broader bodies and
+  debug local scopes remain outside this slice.
 
 - Move System.Value to System.Runtime.Value for runtime infrastructure; retain it as
   runtime-typed transport and add From<T>, Type, Is<T> and TryGet<T>. Preserve

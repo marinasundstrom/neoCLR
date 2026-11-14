@@ -1,0 +1,14 @@
+import Example.Values.*
+
+namespace Example.App {
+    public func Forward(value: ((int, int), int)) -> ((int, int), int) {
+        var result = Echo(value)
+        result = Echo(result)
+        return result
+    }
+
+    public func Answer() -> int {
+        var result = 42
+        return result
+    }
+}

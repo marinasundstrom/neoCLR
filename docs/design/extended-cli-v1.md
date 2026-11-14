@@ -53,6 +53,7 @@ neoCLR v1 only, not to ECMA or an unmodified CLR.
 | Metadata root version | `neoCLR.CLI.1`, NUL-terminated, padded to 4 bytes | Extended CLI recognition |
 | Stream | `#Nex` | Required extension version/features and function namespace relationships |
 | Standard table | Param (`0x08`) | Parameter names and source positions; ordinary MethodDef.ParamList ownership |
+| Standard table | StandAloneSig (`0x11`) | LOCAL_SIG blob referenced by a fat method header |
 | Standard table | TypeSpec (`0x1B`), one #Blob index per row | Token-addressable structural expression |
 | Standard IL | `ldtoken` (`0xD0`) with TypeSpec token | Existing runtime type handle |
 | Standard signature type code | `0x1D` (`SZARRAY`) followed by element type | Zero-based vector, recursively including jagged arrays |
@@ -228,7 +229,8 @@ The C# reader is a declaration reader, not an IL verifier. The Rust reader check
 instruction framing and typed stacks; linked runtime verification additionally
 checks dependencies and access. Unsupported producer metadata fails instead of being
 dropped: types other than empty interfaces, constants, attributes, parameter defaults/modes/attributes,
-locals, generics and other instructions remain outside the C# writer profile.
+generics and other instructions remain outside the C# writer profile. Typed locals
+and direct loads/stores are admitted as described below.
 
 ## Comparison and tradeoffs
 
@@ -379,3 +381,34 @@ forwarding and an empty sibling declaration are verified without a language,
 visibility, hierarchy or import-semantics change. General bodies, constants and
 full source-library output remain gaps. See
 [validation](../validation/extended-cli-modules-20261114/README.md).
+
+## Typed local signatures (2026-11-14)
+
+Extended output now uses ordinary StandAloneSig rows (table 0x11) for locals. Each
+local blob is `LOCAL_SIG (0x07), CompressedUInt count, Type[count]`; the element
+grammar is the same bounded scalar/structural/vector grammar as method signatures.
+The fat method header's LocalVarSigTok references that row. `ldloc` (FE 0C) and
+`stloc` (FE 0E) use ordinary UInt16 local indexes. No #Nex feature bit or neoCLR
+local opcode is needed. Old C# extended declaration readers reject this newly
+admitted table; the Rust runtime already understands these standard records.
+
+The profile permits at most 256 locals per body and 4096 StandAloneSig rows. Void,
+byref/pinned/modifier locals, unknown signatures, invalid header tokens and trailing
+blob bytes fail admission. The C# reader validates declarations and preserves the
+image, not instruction stack behavior or a newly exposed editable body view. The
+runtime validates indexes, types and assignment before loads; the writer uses its
+existing graph verifier for the same assignment rule. Loaded runtime functions
+retain local types. Debug local names/PDB scopes remain separate work.
+
+ECMA-335 II.22.36/II.23.2.6 define StandAloneSig/LocalVarSig; the .NET
+[body encoder](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.metadata.ecma335.methodbodystreamencoder.addmethodbody?view=net-10.0)
+accepts that token independently of InitLocals. This writer retains its explicit
+`MethodBodyAttributes.None` policy: Raven's admitted bodies store every local before
+loading it, and unassigned loads are rejected, rather than introducing default
+values for structural locals. InitLocals is a CLI flag, not a new neoCLR type rule.
+This slice does not add address-taking, explicit initialization, branching, exception
+regions, arithmetic or tuple construction to the extended writer.
+
+The Raven sample stores a tuple result, replaces it through another imported call,
+and returns it; a second function uses an Int32 local. Both execute unchanged in
+the interpreter and native engine. [Validation](../validation/extended-cli-locals-20261114/README.md).
