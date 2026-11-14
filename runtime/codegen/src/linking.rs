@@ -391,6 +391,7 @@ pub fn prepare(
         .map(|retention| retained_parameterless_bodies(retention, &methods))
         .transpose()?
         .unwrap_or_default();
+    super::reflection_enums::bind(&mut joined)?;
     if let Some(retention) = reflection_retention.as_mut() {
         reflection_roots.extend(super::reflection_properties::bind(
             &mut joined,

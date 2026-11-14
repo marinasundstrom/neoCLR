@@ -165,6 +165,7 @@ pub(crate) fn uses(module: &crate::Module, function: &Function) -> Result<Vec<Se
             crate::native::Binding::InvokeFunction
             | crate::native::Binding::ReflectionConstruct
             | crate::native::Binding::ReflectionCollection(_)
+            | crate::native::Binding::ReflectionEnum(_)
             | crate::native::Binding::ReflectionMember(_)
             | crate::native::Binding::ReflectionProperty(_) => RuntimeService::ReflectionExecution,
             crate::native::Binding::ReflectionConstructionCheck
@@ -274,6 +275,7 @@ pub(crate) fn uses(module: &crate::Module, function: &Function) -> Result<Vec<Se
             crate::native::Binding::InvokeFunction
                 | crate::native::Binding::ReflectionConstruct
                 | crate::native::Binding::ReflectionCollection(_)
+                | crate::native::Binding::ReflectionEnum(_)
                 | crate::native::Binding::ReflectionMember(_)
                 | crate::native::Binding::ReflectionProperty(_)
         ) {
@@ -331,6 +333,7 @@ pub(crate) fn uses(module: &crate::Module, function: &Function) -> Result<Vec<Se
                 | crate::native::Binding::Cryptography(_)
                 | crate::native::Binding::UnixTimeToLocal
                 | crate::native::Binding::ReflectionCollection(_)
+                | crate::native::Binding::ReflectionEnum(_)
                 | crate::native::Binding::ReflectionMember(_)
                 | crate::native::Binding::ReflectionMemberCheck(_)
                 | crate::native::Binding::TimeZoneMapLocal

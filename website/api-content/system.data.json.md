@@ -53,15 +53,17 @@ selects a converter on a type or property. Parameterless custom subclasses of th
 nongeneric `JsonConverterAttribute` base can override `CreateConverter`.
 
 See the [complete token/converter contract](/docs/json-converters.html) for precedence,
-options freezing, errors, current limits and null-mapping gaps. Union/hierarchy and
-enum-to-string converters remain future work.
+options freezing, errors, current limits and null-mapping gaps. Automatic structural/nominal union conversion remains future work.
 
 Development `JsonStringEnumConverter<TEnum>` provides opt-in enum names, flags and
 optional integer fallback through serializer options or converter attributes.
 See the [converter contract](/docs/json-converters.html) for Int32-backed enum scope
-and current array, naming-policy and union-mapping gaps.
+and current naming-policy and union-mapping gaps.
 
 Development class polymorphism uses explicit `JsonDerivedType` attributes and a
 string `$type` discriminator. Derived payloads retain inherited properties; unknown
 types are rejected. Open and closed class hierarchies use the same explicit policy.
 Automatic union/family discovery remains separate work.
+
+Development enums use numeric JSON by default at roots, properties and typed arrays.
+String conversion remains opt-in; numeric input is checked against Int32 bounds.

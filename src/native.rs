@@ -46,6 +46,7 @@ pub(crate) enum Binding {
     ReflectionSubclass,
     ReflectionArray(u8),
     ReflectionCollection(u8),
+    ReflectionEnum(bool),
     ReflectionPropertyCheck(bool),
     ReflectionProperty(bool),
     ObjectTypeHandle,
@@ -209,7 +210,8 @@ pub(crate) fn bind_in(module: &crate::Module, function: &Function) -> Result<Bin
                 | "neoCLR.Runtime.ReflectionArrayCreate"
                 | "neoCLR.Runtime.FunctionInfo"
         );
-    if relevant
+    if function.name.starts_with("neoCLR.Runtime.ReflectionEnum")
+        || relevant
         || function
             .name
             .starts_with("neoCLR.Runtime.ReflectionCollection")
@@ -350,6 +352,28 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
             return Err(Fault::new("reflection binding signature mismatch"));
         }
         return Ok(Binding::Reflection(query));
+    }
+    if matches!(
+        function.name.as_str(),
+        "neoCLR.Runtime.ReflectionEnumValue" | "neoCLR.Runtime.ReflectionEnumCreate"
+    ) {
+        let create = function.name.ends_with("Create");
+        let object = Type::from_name("System.Object");
+        let (parameters, returns) = if create {
+            (
+                vec![
+                    Type::from_name("System.Introspection.TypeInfo"),
+                    Type::Int32,
+                ],
+                object,
+            )
+        } else {
+            (vec![object], Type::Int32)
+        };
+        if function.parameters != parameters || function.returns != returns || function.no_result {
+            return Err(Fault::new("reflection enum signature mismatch"));
+        }
+        return Ok(Binding::ReflectionEnum(create));
     }
     for (kind, name) in ["Kind", "Count", "Get", "Key", "Create"].iter().enumerate() {
         if function.name != format!("neoCLR.Runtime.ReflectionCollection{name}") {

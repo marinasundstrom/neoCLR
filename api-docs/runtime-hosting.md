@@ -185,3 +185,25 @@ no target call: status 0 means valid, 2 unsupported signature, 6 invalid receive
 and 8 invalid arguments. JIT/AOT use the same closed-shape adapter as the interpreter.
 This internal status protocol supports the public Result-returning FunctionReflection
 facade and is not a stable host ABI.
+
+## Provisional enum conversion lowering (2026-11-14)
+
+```rust
+pub fn native_metadata::enum_conversion_plan(
+    module: &Module,
+    service: &metadata::Function,
+    owner: &metadata::Type,
+    create: bool,
+) -> Result<metadata::Function, Fault>;
+```
+
+Runtime/compiler implementation helper, not a stable hosting ABI or a guest API.
+Validates an exact private `ReflectionEnumCreate(TypeInfo, Int32) -> Object` service
+when `create` is true, or `ReflectionEnumValue(Object) -> Int32` otherwise. `owner`
+must identify an Int32-backed enum in the supplied module. Returns ordinary IL for
+exact enum construction/boxing or unboxing/numeric conversion, preserving the service
+signature and clearing InternalCall. Invalid types or modified service contracts
+return Fault. The plan neither executes code nor mutates inputs. Callers must use
+the matching module, select the exact enum before execution, and provide checked
+runtime TypeInfo for creation. This supports the [JSON numeric defaults](json-converters.md#jsonstringenumconvertertenum);
+it does not reinterpret an integer box as an enum or expose private field names.

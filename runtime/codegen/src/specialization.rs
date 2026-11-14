@@ -253,8 +253,11 @@ impl Specializer<'_> {
                 let lowered = self.lower(t)?;
                 if (matches!(**t, Type::ArrayRef(_))
                     || self.source.type_definition(t).is_some_and(|t| {
-                        (t.is_reference_type
-                            && t.representation == neoclr::metadata::Representation::Record)
+                        t.enum_info
+                            .as_ref()
+                            .is_some_and(|e| e.underlying == Type::Int32)
+                            || (t.is_reference_type
+                                && t.representation == neoclr::metadata::Representation::Record)
                             || t.representation == neoclr::metadata::Representation::Interface
                     }))
                     && let Some(owner) = super::selection::array_owner(self.source, t)
@@ -1313,9 +1316,12 @@ fn expand_validated(
                             matches!(element, Type::Byte | Type::String | Type::Char)
                                 || super::selection::scalar_array_element(&element)
                                 || input.type_definition(&element).is_some_and(|t| {
-                                    (t.is_reference_type
-                                        && t.representation
-                                            == neoclr::metadata::Representation::Record)
+                                    t.enum_info
+                                        .as_ref()
+                                        .is_some_and(|e| e.underlying == Type::Int32)
+                                        || (t.is_reference_type
+                                            && t.representation
+                                                == neoclr::metadata::Representation::Record)
                                         || t.representation
                                             == neoclr::metadata::Representation::Interface
                                 })
@@ -1727,8 +1733,11 @@ fn expand_validated(
                 && (matches!(shape.arguments[0], Type::String | Type::Char)
                     || super::selection::scalar_array_element(&shape.arguments[0])
                     || input.type_definition(&shape.arguments[0]).is_some_and(|t| {
-                        (t.is_reference_type
-                            && t.representation == neoclr::metadata::Representation::Record)
+                        t.enum_info
+                            .as_ref()
+                            .is_some_and(|e| e.underlying == Type::Int32)
+                            || (t.is_reference_type
+                                && t.representation == neoclr::metadata::Representation::Record)
                             || t.representation == neoclr::metadata::Representation::Interface
                     }))
         })

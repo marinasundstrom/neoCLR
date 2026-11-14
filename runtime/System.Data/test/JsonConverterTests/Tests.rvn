@@ -316,8 +316,40 @@ func `Enum integer policy covers quoted values bounds and unnamed output`() -> R
     return Assert.Equal("\"Red\"", JsonSerializer.Serialize<Color>(Color.Red, strict)!)
 }
 
+public class NumericColorEnvelope {
+    init() { }
+    var Value: Color = Color.Red
+}
+
+[Test]
+func `Enums default to numbers preserving the full Int32 domain`() -> Result<unit, TestFailure> {
+    let defaults = JsonSerializerOptions()
+    _ = Assert.Equal("1", JsonSerializer.Serialize<Color>(Color.Alias, defaults)!)?
+    _ = Assert.Equal("3", JsonSerializer.Serialize<Access>(Access.Read | Access.Write, defaults)!)?
+    for text in ["0", "42", "-2147483648", "2147483647"] {
+        let value = JsonSerializer.Deserialize<Color>(text)!
+        _ = Assert.Equal(text, JsonSerializer.Serialize<Color>(value, defaults)!)?
+        _ = Assert.Equal(text, JsonSerializer.Serialize(value)!)?
+    }
+    for text in ["2147483648", "-2147483649", "1.0", "1e0", "true", "null", "{}", "[]", "\"1\"", "\"Red\""] {
+        _ = Assert.True(JsonSerializer.Deserialize<Color>(text) is Failure(_), "Invalid numeric enum JSON")?
+    }
+    let values = JsonSerializer.Deserialize<Color[]>("[1,2,42]")!
+    _ = Assert.Equal("[1,2,42]", JsonSerializer.Serialize(values)!)?
+    let envelope = JsonSerializer.Deserialize<NumericColorEnvelope>("{\"Value\":2}")!
+    _ = Assert.True(envelope.Value == Color.Blue, "Numeric enum property")?
+    _ = Assert.Equal("{\"Value\":2}", JsonSerializer.Serialize(envelope)!)?
+    let options = JsonSerializerOptions()
+    _ = options.Converters.Add(JsonStringEnumConverter<Color>())!
+    _ = Assert.Equal("[\"Red\",\"Blue\",42]", JsonSerializer.Serialize(values, options)!)?
+    let named = JsonSerializer.Deserialize<Color[]>("[\"Red\",\"Blue\",42]", options)!
+    _ = Assert.True(named[1] == Color.Blue, "String converter in enum array")?
+    return Assert.Equal("{\"Value\":\"Blue\"}", JsonSerializer.Serialize(envelope, options)!)
+}
+
 func Main(arguments: string[]) -> int {
     let suite = TestSuite()
+    suite.Add("json.enums.defaults", "Enums default to numbers preserving the full Int32 domain", `Enums default to numbers preserving the full Int32 domain`)
     suite.Add("json.converters.nested", "Converters map root properties arrays and maps exactly once", `Converters map root properties arrays and maps exactly once`)
     suite.Add("json.converters.delegate", "Converters delegate nested values through the same options", `Converters delegate nested values through the same options`)
     suite.Add("json.converters.boundaries", "Converter boundaries reject underread overread and incomplete writes", `Converter boundaries reject underread overread and incomplete writes`)

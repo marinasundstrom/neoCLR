@@ -161,13 +161,13 @@ JIT and AOT. Empty records serialize as `{}`; fields alone are not JSON properti
 
 This adds serialization, not constructor mapping for record deserialization.
 Deserializing a non-scalar value record returns `UnsupportedMapping` before executing
-model constructors. Generic records, enum/union mapping, custom value-record array
+model constructors. Generic records, automatic union mapping, custom value-record array
 or collection elements, nonpublic model types and unsupported scalar properties
 remain outside the supported mapper subset. Existing bounds still apply.
 
 ## Provisional property rules
 
-- Map String, Int32 and Boolean public instance properties, plus nested nongeneric
+- Map String, Int32, Boolean and Int32-backed enum public instance properties, plus nested nongeneric
   reference objects, record structs for serialization, and typed arrays in development, with exact, case-sensitive
   names. No naming policy or attribute support; property order is not promised.
 - Serialize public getters, including read-only properties. Deserialize public
@@ -175,7 +175,7 @@ remain outside the supported mapper subset. Existing bounds still apply.
 - Every writable mapped property must be present on input. Unknown JSON fields are
   ignored; duplicate decoded names remain invalid. This strict presence rule differs
   from .NET's default treatment of non-required missing properties.
-- Reject CLR null references, unsupported collection families, Optional, enums, unsupported scalars
+- Reject CLR null references, unsupported collection families, Optional, unsupported scalars
   and indexers in participating properties. Int32 requires a checked integer token;
   fraction/exponent tokens are not coerced.
 
@@ -199,8 +199,8 @@ Terminal Faults from user accessors/constructors are not wrapped.
 
 Use `Deserialize<int[]>("[21,22]")` or `Deserialize<ReportPayload[]>(text)` for
 root arrays. Array-valued model properties use the same mapper; strings, Int32,
-Boolean, supported models and jagged arrays can be elements. String/Int32/Boolean
-also work as root values. The non-generic TypeInfo, borrowed stream, JsonContent
+Boolean, Int32-backed enums, supported models and jagged arrays can be elements.
+String/Int32/Boolean and enums also work as root values. The non-generic TypeInfo, borrowed stream, JsonContent
 and generic HTTP helper paths share this behavior.
 
 Order and empty arrays are preserved. When writing, each array admits at most 31
@@ -386,3 +386,8 @@ The current stream serializer uses a bounded UTF-8 text reader before parsing, s
 it still materializes document text. This is not yet an incremental JSON parser
 or an allocation-free path. Synchronous `JsonContent.Read` remains a buffered-only
 operation and must not be used for incoming streamed requests.
+
+Development enum mapping uses numeric JSON by default, with checked Int32 input and
+exact nominal enum reconstruction. It includes unnamed values, flags, model properties
+and typed enum arrays. `JsonStringEnumConverter<TEnum>` remains opt-in through options
+or attributes; see the [enum contract](json-converters.md#jsonstringenumconvertertenum).

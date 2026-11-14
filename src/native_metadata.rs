@@ -1430,3 +1430,13 @@ pub fn function_snapshot(
 ) -> Result<Value, Fault> {
     crate::reflection::bound_function_shape(module, shape, target, &Limits::default())
 }
+
+/// Generate an exact enum conversion adapter for a validated private service.
+pub fn enum_conversion_plan(
+    module: &Module,
+    service: &crate::metadata::Function,
+    owner: &Type,
+    create: bool,
+) -> Result<crate::metadata::Function, Fault> {
+    crate::reflection_enums::plan(module, service, owner, create)
+}

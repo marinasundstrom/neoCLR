@@ -26,10 +26,15 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   reflection accessors; reject underlying scalar boxes. Add options/sample and
   attribute-only closed-generic converter activation through retained constructors,
   native GetEnumNames snapshots with unsigned ordering/stable aliases, and update
-  the API reference. Eleven converter tests, the async sample, ten property tests
-  and eight backend contract checks pass on macOS ARM64.
-  Keep enum-array, naming-policy, union-boxing/case-metadata and hierarchy gaps
-  explicit; record the proposed endpoint response-serialization boundary.
+  the API reference.
+  Add numeric enum defaults for roots, properties and typed arrays, preserving the
+  full Int32 domain and converter precedence. Native enum arrays now use exact
+  boxing/unboxing; private checked runtime adapters keep storage details out of JSON.
+  Naming-policy, union-boxing/case-metadata and automatic family discovery remain
+  gaps; record the proposed endpoint response-serialization boundary. Sixteen native
+  converter tests, the async sample, focused interpreter enum test, four adapter
+  checks, mapper regression and API checks pass on macOS ARM64. The full interpreter
+  converter suite still hits a pre-existing type-valued attribute metadata failure.
 
 - Add the first System.Data.Json token/converter foundation following the .NET API
   review: owned Utf8JsonReader tokens, a validated buffered Utf8JsonWriter,

@@ -43,6 +43,17 @@
   [Qualification](validation/json-hierarchies-20261114/README.md) passes the fifteen-test
   converter suite, async sample, native/interpreter mapper corpus and focused backend/API checks.
 
+- **Subsequent assistant-selected scope:** After continuation, review the union
+  prerequisites and keep whole-union boxing/reconstruction separate rather than
+  erasing structural identity. Select numeric enum defaults and typed enum arrays
+  as the next bounded converter foundation. Preserve opt-in string conversion and
+  keep JSON code independent of enum storage fields through checked runtime adapters.
+  [Qualification](validation/json-numeric-enums-20261114/README.md) passes sixteen native
+  tests, the async sample and focused interpreter/runtime/backend/API checks. The
+  full interpreter converter suite exposes an attribute-metadata failure reproduced
+  with the previous committed bundle; it remains a separate gap. Union defaults and
+  Neo.Web negotiation remain open.
+
 ## 2026-11-14 — JSON foundation review with converters first
 
 - **Author:** Requested a review of the JSON API against .NET for the next slice;

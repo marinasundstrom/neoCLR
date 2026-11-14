@@ -384,3 +384,37 @@ Qualification also corrected an older admission error: TypeInfo.IsOpen describes
 inheritance extensibility, so it must not reject an ordinary open model/converter.
 Use ContainsGenericParameters to reject unbound identities. Raven sealed-family
 roots are abstract; a concrete registered member is required when reading them.
+
+### Numeric enum defaults and arrays (2026-11-14)
+
+The next bounded default-conversion slice follows [System.Text.Json's numeric enum default](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/customize-properties#enums-as-strings).
+Default mapping accepts integer JSON tokens in the Int32 domain and writes the
+underlying integer, including unnamed values, aliases and flags. Explicit converters
+still win. Numeric strings require an explicit converter; fractions/exponents are not
+coerced. The runtime's Int32-only enum representation remains a gap versus .NET's
+other underlying integer types. Typed enum arrays now use the existing exact enum
+boxing/unboxing path in native array reflection as well as the interpreter. Native
+specialization also retains the verified Array<T> backing for enum vectors, so Object
+views preserve their exact element identity. This does not enable arbitrary record
+arrays or value-array covariance.
+
+Two private source-owned adapters convert enum boxes to Int32 and construct exact
+enum boxes. The interpreter and native compiler share validated ordinary IL plans
+(`unbox.any`/`conv.i4` and enum construction/boxing). This keeps JSON policy managed
+and avoids reading private carrier fields or treating an enum box as an Int32 box.
+A managed-only implementation currently lacks nongeneric enum conversion; an FFI
+library would need access to private object/GC identity. Small runtime-owned adapters
+are therefore used provisionally, at the cost of an additional trusted binding and
+matching runtime/backend versions. Native dispatch is closed over input enum metadata;
+it does not resolve names from JSON or authorize arbitrary reflection construction.
+A future general Enum/Convert API can replace these private adapters without changing
+JSON contracts. No public enum API or compiler feature is added.
+
+Whole-union Object boxing still rejects structural boxed identity, and nominal unions
+still lack stable case/payload introspection. Those remain prerequisites for automatic
+union conversion; this slice does not work around them by exposing generated fields.
+
+[Numeric enum qualification](../validation/json-numeric-enums-20261114/README.md)
+records native and focused interpreter results. Full interpreter converter-suite
+qualification remains blocked by an existing type-valued attribute metadata failure,
+reproduced with the preceding hierarchy bundle; it is not covered by native success.

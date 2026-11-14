@@ -46,3 +46,6 @@ Run the focused suite and sample together with matching compiler/runtime artifac
 python3 scripts/validate-json-converters.py --bundle /absolute/path/to/bundle \
   --aot /absolute/path/to/neoclr-codegen --output target/json-converter-validation
 ```
+
+The sample first round-trips `Availability` as a numeric JSON value with default
+options, then registers `JsonStringEnumConverter<Availability>` to use names.

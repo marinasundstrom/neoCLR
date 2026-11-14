@@ -16637,3 +16637,14 @@ allocation and unchanged missing-retention faults. Synthetic execution identitie
 stay separate from reflected declarations; native metadata/provider code can replace
 this recipe-generation detail later. No per-method limit or retention authorization
 was broadened. The hierarchy qualification records the consumer and focused checks.
+
+### JSON numeric enum adapters — 2026-11-14
+
+Numeric defaults and enum arrays use existing Int32 enum metadata and exact nominal
+boxes. Raven `68481835e` and Runtime Contract configuration are unchanged. Two private
+System.Data InternalCalls use runtime nominal type descriptors and are implemented by shared checked IL recipes in interpreter
+and native selection; native dispatch admits known input enum definitions. The JSON
+library never reads CLI/native carrier field names. Runtime/backend versions must
+match; no generic attribute syntax, union boxing or additional underlying enum widths
+are implied. Future general Enum/Convert APIs can replace this private bridge while
+retaining the JSON numeric contract. Focused qualification is recorded separately.

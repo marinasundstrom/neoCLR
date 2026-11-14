@@ -6,9 +6,10 @@ attribute constants and a compiled sample. See the [contract and remaining gaps]
 and [comparison/follow-up sequence](design/json-api-foundation.md). The author next
 requests enum, structural/nominal union and hierarchy conversion and consideration
 of Neo.Web response-format selection. The subsequent enum-string slice adds explicit
-registration and exact enum-valued property access; union boxing/case metadata and
-reflection-created enum arrays remain prerequisites/gaps. The next slice adds explicit
+registration and exact enum-valued property access; whole-union boxing and
+nominal case introspection remain prerequisites/gaps. The next slice adds explicit
 JsonDerivedType class policies, including closed families and inherited model properties.
+Numeric enum defaults and exact typed enum arrays follow; string conversion stays opt-in.
 Automatic family discovery remains separate. These bounded slices do not reorder broader
 milestones; proposals are distinguished from implemented behavior.
 

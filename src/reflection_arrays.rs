@@ -37,7 +37,13 @@ pub(crate) fn adapter(
     let Type::ArrayRef(element) = &array else {
         return Err(Fault::new("array service requires a vector type"));
     };
-    if !crate::reflection_properties::supported_value(module, element) {
+    if !crate::reflection_properties::supported_value(module, element)
+        && !module.type_definition(element).is_some_and(|t| {
+            t.enum_info
+                .as_ref()
+                .is_some_and(|e| e.underlying == Type::Int32)
+        })
+    {
         return Err(Fault::new("unsupported array element type"));
     }
     let mut adapter = service.clone();

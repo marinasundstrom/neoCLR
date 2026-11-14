@@ -146,6 +146,26 @@
         "properties",
         "customAttributes"
       ]
+    },
+    {
+      "name": "NeoClr.JsonConverterTests.NumericColorEnvelope",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "NeoClr.JsonConverterTests.Color",
+      "retain": [
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "NeoClr.JsonConverterTests.Access",
+      "retain": [
+        "customAttributes"
+      ]
     }
   ]
 }

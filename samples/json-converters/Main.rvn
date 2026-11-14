@@ -9,6 +9,12 @@ import System.Result.*
 enum Availability { Available = 1, BackOrder = 2 }
 
 async func Run() -> Task<Result<string, JsonError>> {
+    // Numeric enum values are the default; names require explicit registration.
+    let numeric = JsonSerializer.Deserialize<Availability>("2")?
+    let numericJson = JsonSerializer.Serialize(numeric)?
+    if numeric != Availability.BackOrder || numericJson != "2" {
+        return Failure(JsonError.Converter("Unexpected numeric enum mapping"))
+    }
     let options = JsonSerializerOptions()
     _ = options.Converters.Add(JsonStringEnumConverter<Availability>())?
     _ = options.Converters.Add(ProductCodeConverter())?

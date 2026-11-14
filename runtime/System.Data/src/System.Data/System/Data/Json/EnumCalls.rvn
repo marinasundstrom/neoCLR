@@ -1,0 +1,12 @@
+module neoCLR.Runtime
+
+import System.*
+import System.Introspection.*
+import System.Runtime.CompilerServices.*
+
+// Exact enum boxing/conversion stays runtime-owned; JSON policy stays in the mapper.
+[MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func ReflectionEnumValue(value: Object) -> int;
+
+[MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func ReflectionEnumCreate(type: TypeInfo, value: int) -> Object;

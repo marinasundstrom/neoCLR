@@ -163,12 +163,19 @@ necessarily the input spelling. Both operations return the inherited typed Resul
 
 The current runtime supports Int32-backed enums. Naming policies, renamed members,
 a nongeneric converter factory and enum dictionary property names remain gaps.
-The generic converter is opt-in; it does not change the built-in enum policy.
+The generic converter is opt-in. Without an explicit converter, enums serialize as
+Int32 JSON numbers, including aliases, flags combinations and unnamed values.
+Deserialization accepts checked integer tokens throughout the Int32 domain. Strings
+(including quoted numbers), fractions, exponents, overflow and other token kinds fail.
+The same defaults apply to generic and runtime-type roots, properties and typed arrays.
+Property/options/type converters take precedence over these defaults.
 
 Nested enum-valued model properties are supported, including property converter
 attributes with a closed generic converter type and retained construction.
-Reflection-created enum arrays remain unsupported and may fault; this converter
-does not extend ArrayReflection admission.
+Typed enum arrays support both numeric defaults and registered string converters.
+Native builds require custom-attribute metadata for enum types consulted by converter
+resolution, plus the existing model property/constructor retention. Other underlying
+integer widths remain unsupported by the runtime.
 
 ## Explicit class hierarchies
 

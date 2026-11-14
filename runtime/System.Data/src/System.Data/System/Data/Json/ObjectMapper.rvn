@@ -31,7 +31,7 @@ internal class ObjectMapper {
     }
 
     private static func CheckType(type: TypeInfo, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        if IsNodeType(type) || type.Equals(typeof(string)) || type.Equals(typeof(int)) || type.Equals(typeof(bool)) {
+        if type.IsEnum || IsNodeType(type) || type.Equals(typeof(string)) || type.Equals(typeof(int)) || type.Equals(typeof(bool)) {
             return Ok(())
         }
         let collection = neoCLR.Runtime.ReflectionCollectionKind(type)
@@ -138,6 +138,11 @@ internal class ObjectMapper {
             }
         } else if !actual.Equals(type) {
             return Failure(JsonError.UnsupportedMapping("Polymorphic mapped value"))
+        }
+        if type.IsEnum {
+            let number = neoCLR.Runtime.ReflectionEnumValue(present)
+            let scalar = JsonNumber.Parse(number.ToString())?
+            return Ok(scalar)
         }
         if present is string text {
             return Ok(JsonString(text))
@@ -270,6 +275,13 @@ internal class ObjectMapper {
                 return Ok(flag.Value)
             }
             return Failure(JsonError.TypeMismatch("Boolean"))
+        }
+        if type.IsEnum {
+            if value is JsonNumber number {
+                let bits = number.AsInt32()?
+                return Ok(neoCLR.Runtime.ReflectionEnumCreate(type, bits))
+            }
+            return Failure(JsonError.TypeMismatch("enum Int32 number"))
         }
         if type.IsValueType {
             return Failure(JsonError.UnsupportedMapping("Value-record deserialization requires constructor mapping"))

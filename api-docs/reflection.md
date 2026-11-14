@@ -150,8 +150,10 @@ vector. Input element storage is copied; referenced objects retain identity. Ope
 use ordinary VM type, bounds, allocation and rooting checks. Invalid indexes, wrong
 boxed types, null array inputs, unbound descriptors and unsupported element types cause
 terminal runtime Faults; these methods do not return ReflectionError. Supported elements
-are the runtime's built-in numeric/Boolean/Character scalars and object-reference types,
-including arrays. Custom structs/unions and multidimensional arrays are unsupported.
+are the runtime's built-in numeric/Boolean/Character scalars, Int32-backed enums and
+object-reference types, including arrays. Enum elements require exact enum boxes; an
+Int32 box is not interchangeable with an enum box. Native enum vectors retain verified
+Array<T> backing and exact element identity through Object views. Custom structs/unions and multidimensional arrays are unsupported.
 
 Compared with [.NET Array](https://learn.microsoft.com/en-us/dotnet/api/system.array),
 which supplies instance GetValue/GetLength and length-based CreateInstance overloads,

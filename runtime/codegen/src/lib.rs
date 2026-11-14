@@ -29,6 +29,7 @@ mod native_layout;
 mod native_memory_profile;
 mod native_raven;
 mod reflection_arrays;
+mod reflection_enums;
 mod reflection_collections;
 mod reflection_construction;
 mod reflection_constructors;

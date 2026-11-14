@@ -14,6 +14,13 @@ pub(crate) fn retained_array_type(op: &Op) -> Option<&Type> {
 }
 
 pub fn support_root(input: &neoclr::Module) -> Result<usize, Error> {
+    type_info_handle_getter(input, "System.Introspection.RuntimeTypeInfo")
+}
+
+pub(crate) fn type_info_handle_getter(
+    input: &neoclr::Module,
+    provider_name: &str,
+) -> Result<usize, Error> {
     let providers: Vec<_> = input
         .types
         .iter()
@@ -21,7 +28,7 @@ pub fn support_root(input: &neoclr::Module) -> Result<usize, Error> {
             t.origin
                 .as_ref()
                 .map_or(t.name.as_str(), |o| o.name.as_str())
-                == "System.Introspection.RuntimeTypeInfo"
+                == provider_name
         })
         .collect();
     let [provider] = providers.as_slice() else {
@@ -233,7 +240,16 @@ pub fn bind(input: &mut neoclr::Module, report: &mut Value) -> Result<(), Error>
                     t.is_reference_type
                         || t.representation == neoclr::metadata::Representation::Interface
                 });
-            if (get || create) && !reference && !matches!(**element, Type::Int32 | Type::Boolean) {
+            let enum_element = input.type_definition(element).is_some_and(|t| {
+                t.enum_info
+                    .as_ref()
+                    .is_some_and(|e| e.underlying == Type::Int32)
+            });
+            if (get || create)
+                && !reference
+                && !matches!(**element, Type::Int32 | Type::Boolean)
+                && !enum_element
+            {
                 // Retaining metadata for an unsupported element (for example a
                 // JSON property that validation rejects) must not reject unrelated
                 // supported arrays. Unsupported access reaches the runtime fault

@@ -5,12 +5,12 @@
     "url": "https://github.com/marinasundstrom/neoCLR",
     "revision": "main"
   },
-  "sha256": "2a6ac4f763f99bbcc45d34950f456f11c19e988f54db748baad400f794390b04",
-  "librarySourceRevision": "json-foundation-build-source-sha256:bc5b1451d56eaa25b1fa882f287c5aada2a42050e607cc16f4f9380a999887ed",
+  "sha256": "4f94f82a6758297c051fbc1b62d78a1966a8afa37f19aef0d173a33604ebf3bb",
+  "librarySourceRevision": "json-foundation-build-source-sha256:c4ceef90d13c94909ad26448830daf78459ef266b2a27399d24f794210685b28",
   "compilerRevision": "68481835e",
   "libraryBuildEvidence": {
     "file": "json-foundation-build.json",
-    "sha256": "7d7a4d9170e13c76b306f826b66ec220d1e15916bdb0ac899cbbf242eb54bb58"
+    "sha256": "17fcdfeaf61d6dc8e0ede07d32f28b807786e777ae6acb0ead62954a852c3ff6"
   },
   "rendererRevision": "68481835e",
   "libraryArtifacts": {
@@ -30,7 +30,7 @@
     "Neo.Options.dll": "da0ec2eac456275cee87ad9eaaa321d0907ad9e0d3c756fba096625d7c0aa697",
     "Neo.Web.dll": "43e5965619840dbc491ed6f4642ded3f8e2f9473e1cce58b7a4fc58771fa97e5",
     "System.Data.PostgreSql.dll": "1c9a35895cdfb8e44cea087749e1da037ce50afecbd267afaa268a9efc4dcd99",
-    "System.Data.dll": "e3e2e67fe103062694c86f613702026fe75d639f7b352b7130f59c73143aed84",
+    "System.Data.dll": "1a27e0413ce8c4d0caed7060694ef841eeaa23bee05135a7943ab214cdce98b1",
     "System.Networking.dll": "c36a06307179f4399b6c0de4afa151c319dfd9309e093f7d19f581c40c9a5ee1",
     "System.Runtime.dll": "c1afa3584e818b1de6a2e21389741ef47662b2ba7c8b5e35d13a128b858ed7c7",
     "System.Web.dll": "cd96ab7d3191acd4f3e3ed42bc13d2cb1ca56aebd4e4b3b713f7c785b9906366",
@@ -38,7 +38,7 @@
   },
   "renderingEvidence": {
     "normalized-sidecars.json": "1b0556330e0a6048421c8cdb4ac53bd465cf2dc2562097d6f8458f55fa864386",
-    "restored-xml-comments.json": "91efae0626ebf691298148c664f0a6685c47e2aa84663dea9853e37da62e929d"
+    "restored-xml-comments.json": "0f0eb814b9dd8ed728dda470ddac2c4c06da268c7da3f44a5cecb26a8632422e"
   },
   "scope": "Reviewed native API rendering; legacy coverage gaps remain explicitly marked by the website overlay."
 }
