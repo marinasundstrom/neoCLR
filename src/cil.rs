@@ -51,6 +51,10 @@ pub enum Operation {
     Less,
     /// Standard signed CIL cgt (0xfe02).
     Greater,
+    /// CIL clt.un on the admitted I4 stack category.
+    LessUnsigned,
+    /// CIL cgt.un on the admitted I4 stack category.
+    GreaterUnsigned,
     /// CIL br/br.s; operand is an absolute byte offset in this method.
     Branch(usize),
     /// CIL brtrue/brtrue.s, testing nonzero; absolute byte offset.
@@ -79,6 +83,10 @@ pub enum Comparison {
     LessOrEqual,
     Greater,
     GreaterOrEqual,
+    LessUnsigned,
+    LessOrEqualUnsigned,
+    GreaterUnsigned,
+    GreaterOrEqualUnsigned,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -144,8 +152,8 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             0x15..=0x1e => Operation::Int32(i32::from(opcode) - 0x16),
             0x1f => Operation::Int32(i32::from(read(1)?[0] as i8)),
             0x20 => Operation::Int32(i32::from_le_bytes(read(4)?.try_into().unwrap())),
-            0x2b..=0x33 | 0x38..=0x40 => {
-                let displacement = if opcode <= 0x33 {
+            0x2b..=0x44 => {
+                let displacement = if opcode <= 0x37 {
                     i32::from(read(1)?[0] as i8)
                 } else {
                     i32::from_le_bytes(read(4)?.try_into().unwrap())
@@ -165,7 +173,11 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                             0x30 | 0x3d => Comparison::Greater,
                             0x31 | 0x3e => Comparison::LessOrEqual,
                             0x32 | 0x3f => Comparison::Less,
-                            _ => Comparison::NotEqual,
+                            0x33 | 0x40 => Comparison::NotEqual,
+                            0x34 | 0x41 => Comparison::GreaterOrEqualUnsigned,
+                            0x35 | 0x42 => Comparison::GreaterUnsigned,
+                            0x36 | 0x43 => Comparison::LessOrEqualUnsigned,
+                            _ => Comparison::LessUnsigned,
                         },
                         target as usize,
                     ),
@@ -231,6 +243,8 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                 0x01 => Operation::Equal,
                 0x04 => Operation::Less,
                 0x02 => Operation::Greater,
+                0x03 => Operation::GreaterUnsigned,
+                0x05 => Operation::LessUnsigned,
                 op @ (0x09 | 0x0c | 0x0e) => {
                     let index = u16::from_le_bytes(read(2)?.try_into().unwrap());
                     match op {

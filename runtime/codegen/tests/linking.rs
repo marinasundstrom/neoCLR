@@ -1497,3 +1497,26 @@ fn raven_comparison_branches_execute_natively_in_both_formats() {
         }
     }
 }
+
+#[path = "../../../tests/support/cli_unsigned_branches.rs"]
+mod cli_unsigned_branches_fixture;
+#[test]
+fn raven_unsigned_branches_execute_natively_in_both_formats() {
+    for image in [
+        cli_unsigned_branches_fixture::CONSUMER,
+        cli_unsigned_branches_fixture::NATIVE,
+    ] {
+        for (name, arguments, expected) in cli_unsigned_branches_fixture::cases() {
+            let host = cli_unsigned_branches_fixture::host(image, name, &arguments);
+            let dir = Temp::new();
+            let result = invoke(&dir, &encode(&host), &[image.to_vec()], "@entry", false);
+            assert!(
+                result.status.success(),
+                "{name}: {}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+            native_outcome(&dir, if expected.is_some() { 0 } else { 1 }, expected);
+        }
+    }
+}

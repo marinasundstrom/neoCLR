@@ -285,9 +285,14 @@ fn signed_comparisons_decode_with_two_byte_offsets() {
         vec![Operation::Equal, Operation::Less, Operation::Greater]
     );
     assert!(decode(&[0xfe]).is_err());
-    for opcode in [3, 5] {
-        assert!(decode(&[0xfe, opcode]).is_err());
-    }
+    assert_eq!(
+        decode(&[0xfe, 3, 0xfe, 5])
+            .unwrap()
+            .into_iter()
+            .map(|i| i.operation)
+            .collect::<Vec<_>>(),
+        vec![Operation::GreaterUnsigned, Operation::LessUnsigned]
+    );
 }
 
 #[test]
@@ -332,6 +337,10 @@ fn comparison_branches_validate_both_forms_and_backward_boundaries() {
         (0x31, Comparison::LessOrEqual),
         (0x32, Comparison::Less),
         (0x33, Comparison::NotEqual),
+        (0x34, Comparison::GreaterOrEqualUnsigned),
+        (0x35, Comparison::GreaterUnsigned),
+        (0x36, Comparison::LessOrEqualUnsigned),
+        (0x37, Comparison::LessUnsigned),
     ] {
         assert_eq!(
             decode(&[opcode, 0xfe]).unwrap()[0].operation,

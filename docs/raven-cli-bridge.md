@@ -16878,3 +16878,27 @@ negative values, equality and Int32 extremes. Native baseline uses the preceding
 compiler; extended output uses the matching writer. Decoder/reader tests cover
 all six direct opcodes in both forms. See
 [validation](validation/cli-comparison-branches-20261114/README.md).
+
+### Unsigned integer comparison branches (2026-11-14)
+
+Extended CLI bodies now support `bge.un`, `bgt.un`, `ble.un`, `blt.un` in short and
+long forms, plus `clt.un` and `cgt.un`. Operands are I4 bit patterns compared as
+unsigned 32-bit integers. Equality/inequality keep their existing encodings.
+The writer fuses adjacent unsigned comparison/conditional-branch pairs and stops
+at labels; nonadjacent comparisons remain standalone CIL operations. The nominal
+reader reuses existing unsigned runtime comparisons and CFG validation.
+
+The bounded extended signature profile also admits standard ELEMENT_TYPE_U4 (0x09)
+in the C# reader/writer and Rust reader. UInt32 declarations and storage remain
+UInt32; evaluation uses I4, including arguments, locals, calls and returns. No
+new #Nex flag, table, runtime opcode or Raven lowering is required. Existing scalar
+union alternatives remain restricted to Int32/Boolean; this slice does not expand
+union admission or the ordinary global-only straight-line importer.
+
+`UnsignedBranches.rvn` checks six relations with zero, equality, UInt32.MaxValue,
+0x80000000 and 0x7fffffff, including a UInt32 local and forwarding call. Native
+baseline and extended images execute unchanged in interpreter and native arm64:
+36 inputs per format (72 per engine). Runtime Contract settings, Raven semantics,
+native defaults and .NET behavior stay unchanged. Floating/unordered comparisons,
+reference comparisons, switch and EH remain gaps. See
+[validation](validation/cli-unsigned-branches-20261114/README.md).

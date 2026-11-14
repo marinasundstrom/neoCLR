@@ -11,7 +11,7 @@ public sealed partial class AssemblyBuilder
     /// <summary>Writes version-1 extended CLI tables, structural signatures and namespace functions.</summary>
     /// <returns>Owned PE bytes with authoritative CLI bodies and required #Nex relationships.</returns>
     /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
-    /// Supports ownerless nongeneric Int32/Boolean/tuple/scalar-union/interface-intersection/vector-array functions, argument loads, typed local loads/stores, constants, calls and returns.
+    /// Supports ownerless nongeneric Int32/UInt32/Boolean/tuple/scalar-union/interface-intersection/vector-array functions, argument loads, typed local loads/stores, constants, calls and returns.
     /// Interface declarations must be local, empty and nongeneric. Structural TypeSpec tokens are emitted for ldtoken.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
     /// <exception cref="InvalidDataException">Graph uses unsupported metadata, instructions or identities.</exception>
@@ -80,6 +80,7 @@ public sealed partial class AssemblyBuilder
                 foreach (var part in union.Constituents) Type(blob, part, false, depth + 1);
                 return;
             }
+            if (type.Primitive == PrimitiveType.UInt32) { blob.WriteByte(9); return; }
             if (type.Primitive == PrimitiveType.Int32) { blob.WriteByte(8); return; }
             if (allowVoid && type.Primitive == PrimitiveType.Void) { blob.WriteByte(1); return; }
             if (type.Tuple is not { } tuple || tuple.ElementTypes.Count is < 1 or > 256)
@@ -161,7 +162,7 @@ public sealed partial class AssemblyBuilder
             {
                 var op = method.Instructions[instructionIndex];
                 // Only adjacent operations can fuse: a label between them may be a branch entry.
-                if (op.Op is "equal" or "less" or "greater" && instructionIndex + 1 < method.Instructions.Count)
+                if (op.Op is "equal" or "less" or "greater" or "less.unordered" or "greater.unordered" && instructionIndex + 1 < method.Instructions.Count)
                 {
                     var next = method.Instructions[instructionIndex + 1];
                     if (next.Op is "branch.true" or "branch.false")
@@ -171,6 +172,8 @@ public sealed partial class AssemblyBuilder
                         {
                             "equal" => whenTrue ? (byte)0x3b : (byte)0x40,
                             "less" => whenTrue ? (byte)0x3f : (byte)0x3c,
+                            "less.unordered" => whenTrue ? (byte)0x44 : (byte)0x41,
+                            "greater.unordered" => whenTrue ? (byte)0x42 : (byte)0x43,
                             _ => whenTrue ? (byte)0x3d : (byte)0x3e,
                         });
                         branches.Add((code.Count, next.Value));
@@ -209,6 +212,8 @@ public sealed partial class AssemblyBuilder
                     case "divide": code.WriteByte(0x5b); break;
                     case "remainder": code.WriteByte(0x5d); break;
                     case "equal": code.WriteByte(0xfe); code.WriteByte(0x01); break;
+                    case "less.unordered": code.WriteByte(0xfe); code.WriteByte(0x05); break;
+                    case "greater.unordered": code.WriteByte(0xfe); code.WriteByte(0x03); break;
                     case "less": code.WriteByte(0xfe); code.WriteByte(0x04); break;
                     case "greater": code.WriteByte(0xfe); code.WriteByte(0x02); break;
                     case "duplicate": code.WriteByte(0x25); break;

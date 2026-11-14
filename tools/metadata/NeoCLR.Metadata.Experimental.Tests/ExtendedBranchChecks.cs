@@ -43,7 +43,9 @@ internal static class ExtendedBranchChecks
         foreach (var (comparison, whenTrue, opcode) in new[] {
             (OpCode.Ceq, true, 0x3b), (OpCode.Ceq, false, 0x40),
             (OpCode.Clt, true, 0x3f), (OpCode.Clt, false, 0x3c),
-            (OpCode.Cgt, true, 0x3d), (OpCode.Cgt, false, 0x3e) })
+            (OpCode.Cgt, true, 0x3d), (OpCode.Cgt, false, 0x3e),
+            (OpCode.Clt_Un, true, 0x44), (OpCode.Clt_Un, false, 0x41),
+            (OpCode.Cgt_Un, true, 0x42), (OpCode.Cgt_Un, false, 0x43) })
         {
             foreach (bool interveningLabel in new[] { false, true })
             {

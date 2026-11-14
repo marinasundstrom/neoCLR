@@ -1,0 +1,56 @@
+namespace Example.Branches {
+    func Echo(value: System.UInt32) -> System.UInt32 {
+        return value
+    }
+
+    public func Eq(left: System.UInt32, right: System.UInt32) -> int {
+        if left == right {
+            return 1
+        } else {
+            return 0
+        }
+    }
+
+    public func Ne(left: System.UInt32, right: System.UInt32) -> int {
+        if left != right {
+            return 1
+        } else {
+            return 0
+        }
+    }
+
+    public func Lt(left: System.UInt32, right: System.UInt32) -> int {
+        var saved = left
+        saved = Echo(saved)
+        if saved < right {
+            return 1
+        } else {
+            return 0
+        }
+    }
+
+    public func Le(left: System.UInt32, right: System.UInt32) -> int {
+        if left <= right {
+            return 1
+        } else {
+            return 0
+        }
+    }
+
+    public func Gt(left: System.UInt32, right: System.UInt32) -> int {
+        if left > right {
+            return 1
+        } else {
+            return 0
+        }
+    }
+
+    public func Ge(left: System.UInt32, right: System.UInt32) -> int {
+        if left >= right {
+            return 1
+        } else {
+            return 0
+        }
+    }
+
+}

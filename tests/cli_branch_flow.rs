@@ -130,6 +130,10 @@ fn comparison_branches_consume_two_i4_values_in_both_encodings() {
             (0x31, left <= right),
             (0x32, left < right),
             (0x33, left != right),
+            (0x34, left as u32 >= right as u32),
+            (0x35, left as u32 > right as u32),
+            (0x36, left as u32 <= right as u32),
+            (0x37, (left as u32) < right as u32),
         ] {
             for long in [false, true] {
                 let mut code = vec![0x20];

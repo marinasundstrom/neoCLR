@@ -11122,3 +11122,19 @@ at decoding; operand types and stack effects are verified during nominal loading
 Exhaustive host matches must handle the new variant. Only two I4 operands are
 admitted; unsigned ordering, floats and references remain gaps. See the
 [design and validation](../docs/design/extended-cli-v1.md#integer-comparison-branches-2026-11-14).
+
+### Unsigned comparison persistence — 2026-11-14
+
+The extended reader/writer accepts `PrimitiveType.UInt32` signatures using CLI
+ELEMENT_TYPE_U4. UInt32 signature/storage identity remains distinct from the I4
+stack category. `WriteExtendedCliAssembly()` persists Clt_Un/Cgt_Un and fuses
+adjacent conditional branches into unsigned comparison branches, stopping at labels.
+Snapshots preserve original bytes. Union alternatives remain Int32/Boolean only.
+
+Rust `cil::Operation` adds `LessUnsigned` and `GreaterUnsigned` for clt.un/cgt.un;
+`cil::Comparison` adds `LessUnsigned`, `LessOrEqualUnsigned`, `GreaterUnsigned`,
+`GreaterOrEqualUnsigned` for `BranchCompare`. Short/long forms share absolute CIL
+byte targets. Boundary, operand type and CFG errors retain existing failure paths.
+Exhaustive host matches need updating. Only I4 operands are admitted; .un does not
+qualify floating-point unordered behavior. See the
+[design](../docs/design/extended-cli-v1.md#unsigned-integer-comparison-branches-2026-11-14).

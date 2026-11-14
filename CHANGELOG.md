@@ -8,6 +8,14 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Add I4 unsigned comparison branches (`bge.un`, `bgt.un`, `ble.un`, `blt.un`)
+  in short/long CLI forms, plus `clt.un`/`cgt.un`. Persist unsigned comparison/branch
+  pairs without crossing labels. Extend C# and Rust metadata readers/writer with
+  standard UInt32 signatures (ELEMENT_TYPE_U4), retaining UInt32 declaration/storage
+  identity and I4 stack semantics. Verify Raven unsigned ordering, locals, calls
+  and returns in both engines. Rust decoder enums gain unsigned variants;
+  exhaustive matches need updating. Floating/unordered semantics remain a gap.
+
 - Support signed I4 comparison branches (`beq`, `bne.un`, `blt`, `ble`, `bgt`,
   `bge`) in short and long CLI encodings, with existing CFG checks. Fuse adjacent
   comparison/conditional-branch pairs during extended persistence without crossing

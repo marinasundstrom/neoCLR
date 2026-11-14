@@ -191,6 +191,7 @@ impl Types {
             }
             1 if allow_void => Ok(Type::Void),
             8 => Ok(Type::Int32),
+            9 if self.features != 0 => Ok(Type::UInt32),
             tag @ (0x11 | 0x12) => {
                 let token = c.compressed()?;
                 let ty = self.resolve(token)?;
@@ -844,7 +845,7 @@ fn target(f: &Function) -> FunctionRef {
     }
 }
 fn stack_type(ty: &Type) -> Type {
-    if *ty == Type::Boolean {
+    if matches!(ty, Type::Boolean | Type::UInt32) {
         Type::Int32
     } else {
         ty.clone()
@@ -998,8 +999,11 @@ fn lower_nominal(
                     _ => Instruction::BitXor,
                 });
             }
-            operation
-            @ (cil::Operation::Equal | cil::Operation::Less | cil::Operation::Greater) => {
+            operation @ (cil::Operation::Equal
+            | cil::Operation::Less
+            | cil::Operation::Greater
+            | cil::Operation::LessUnsigned
+            | cil::Operation::GreaterUnsigned) => {
                 let ty = pop(&mut stack)?;
                 if ty != Type::Int32 {
                     return Err(invalid("comparison requires matching Int32 stack operands"));
@@ -1009,6 +1013,8 @@ fn lower_nominal(
                 code.push(match operation {
                     cil::Operation::Equal => Instruction::Equal,
                     cil::Operation::Less => Instruction::Less,
+                    cil::Operation::LessUnsigned => Instruction::LessUnsigned,
+                    cil::Operation::GreaterUnsigned => Instruction::GreaterUnsigned,
                     _ => Instruction::Greater,
                 });
             }
@@ -1173,12 +1179,18 @@ fn lower_nominal(
                     Equal | NotEqual => Instruction::Equal,
                     Less | GreaterOrEqual => Instruction::Less,
                     Greater | LessOrEqual => Instruction::Greater,
+                    LessUnsigned | GreaterOrEqualUnsigned => Instruction::LessUnsigned,
+                    GreaterUnsigned | LessOrEqualUnsigned => Instruction::GreaterUnsigned,
                 });
                 code.push(match comparison {
-                    Equal | Less | Greater => Instruction::BranchTrue(offsets[&target]),
-                    NotEqual | GreaterOrEqual | LessOrEqual => {
-                        Instruction::BranchFalse(offsets[&target])
+                    Equal | Less | Greater | LessUnsigned | GreaterUnsigned => {
+                        Instruction::BranchTrue(offsets[&target])
                     }
+                    NotEqual
+                    | GreaterOrEqual
+                    | LessOrEqual
+                    | GreaterOrEqualUnsigned
+                    | LessOrEqualUnsigned => Instruction::BranchFalse(offsets[&target]),
                 });
             }
             cil::Operation::Branch(target) => code.push(Instruction::Branch(offsets[&target])),

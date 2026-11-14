@@ -671,3 +671,35 @@ not generalize to NaN: wider operand admission must revisit unordered semantics.
 Adjacent fusion saves an intermediate persisted comparison result; it does not
 promise a native performance improvement. Keeping semantic IR unchanged avoids
 new compiler/runtime contracts at the cost of expanding branches again at load.
+
+### Unsigned integer comparison branches (2026-11-14)
+
+Extended CLI bodies now support `bge.un`, `bgt.un`, `ble.un`, `blt.un` in short and
+long forms, plus `clt.un` and `cgt.un`. Operands are I4 bit patterns compared as
+unsigned 32-bit integers. Equality/inequality keep their existing encodings.
+The writer fuses adjacent unsigned comparison/conditional-branch pairs and stops
+at labels; nonadjacent comparisons remain standalone CIL operations. The nominal
+reader reuses existing unsigned runtime comparisons and CFG validation.
+
+The bounded extended signature profile also admits standard ELEMENT_TYPE_U4 (0x09)
+in the C# reader/writer and Rust reader. UInt32 declarations and storage remain
+UInt32; evaluation uses I4, including arguments, locals, calls and returns. No
+new #Nex flag, table, runtime opcode or Raven lowering is required. Existing scalar
+union alternatives remain restricted to Int32/Boolean; this slice does not expand
+union admission or the ordinary global-only straight-line importer.
+
+`UnsignedBranches.rvn` checks six relations with zero, equality, UInt32.MaxValue,
+0x80000000 and 0x7fffffff, including a UInt32 local and forwarding call. Native
+baseline and extended images execute unchanged in interpreter and native arm64:
+36 inputs per format (72 per engine). Runtime Contract settings, Raven semantics,
+native defaults and .NET behavior stay unchanged. Floating/unordered comparisons,
+reference comparisons, switch and EH remain gaps. See
+[validation](../validation/cli-unsigned-branches-20261114/README.md).
+
+This follows ECMA-335's I4 evaluation category and opcode-directed signedness;
+see [.NET bge.un](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.bge_un?view=net-6.0).
+For integers, the inverse of unsigned less-than is unsigned greater-or-equal.
+The .un suffix also has unordered floating-point behavior in CLI; that requires
+separate admission and NaN tests, not reinterpretation as integer semantics.
+Reusing runtime comparisons avoids new execution contracts; expansion at load
+means smaller persisted bodies are not a native-performance claim.

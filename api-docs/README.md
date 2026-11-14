@@ -3400,3 +3400,6 @@ lossless declaration snapshots.
 The 2026-11-14 comparison-branch slice adds Rust host decoder variants and changes
 C# persistence lowering, documented in `experimental-metadata.md`. Guest RavenDoc
 selection is unchanged; the host APIs remain in the manual reference.
+
+Unsigned branch decoder variants and UInt32 extended signatures (2026-11-14) are
+covered in the manual metadata reference; no guest RavenDoc selection changes.

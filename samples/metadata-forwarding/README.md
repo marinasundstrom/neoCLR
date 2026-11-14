@@ -134,3 +134,6 @@ divisions by zero. The reader additionally validates short branches and CFG join
 `ComparisonBranches.rvn` exercises all six signed integer relations at conditional
 branches. Native and extended fixtures execute in both engines; see
 [validation](../../docs/validation/cli-comparison-branches-20261114/README.md).
+
+`UnsignedBranches.rvn` tests UInt32 ordering across the sign bit, including locals,
+calls and returns. See [both-engine evidence](../../docs/validation/cli-unsigned-branches-20261114/README.md).
