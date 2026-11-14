@@ -17,8 +17,11 @@ with reference-identity execution in both engines
 ([evidence](validation/extended-cli-intersection-20261114/README.md)). Structural TypeSpec rows and ldtoken now reuse the same signature grammar
 ([evidence](validation/extended-cli-typespec-20261114/README.md)). Arrays, broader
 TypeSpec uses, interface/member-dispatch and wider dependencies remain gaps. Raven
-main preserves existing structural behavior, but its default legacy writer still
-rejects extended dependencies; porting-branch integration is deferred.
+main now supports opt-in extended output for global tuple/union forwarding libraries
+with standard Param names, verified across dependencies in both engines
+([evidence](validation/raven-extended-cli-20261114/README.md)). Default native output,
+project format selection, logical-module manifests and broader application output
+remain separate; porting-branch integration is deferred.
 
 **Author-directed Value foundation (2026-11-14):** Retain implicit object references
 and qualify exact structural Value transport plus a public facade before migrating

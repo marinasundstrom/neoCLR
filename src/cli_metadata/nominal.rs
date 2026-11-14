@@ -21,6 +21,7 @@ struct FieldRow {
     signature: usize,
 }
 struct MethodRow {
+    parameters: usize,
     flags: u16,
     name: String,
     signature: usize,
@@ -326,11 +327,20 @@ pub(super) fn decode(
             name: heaps.string(c.index(s)?)?,
             signature: c.index(b)?,
             rva,
+            parameters: c.u16()? as usize,
         };
-        if c.u16()? != 1 {
-            return Err(invalid("Param rows outside nominal profile"));
-        }
         methods.push(m);
+    }
+    let parameter_owners = owned_ranges(
+        &methods.iter().map(|m| m.parameters).collect::<Vec<_>>(),
+        rows[8],
+    )?;
+    let mut parameter_rows = vec![];
+    for _ in 0..rows[8] {
+        if c.u16()? != 0 {
+            return Err(invalid("Param flags outside profile"));
+        }
+        parameter_rows.push((c.u16()? as usize, heaps.string(c.index(s)?)?));
     }
     let mut members = vec![];
     for _ in 0..rows[10] {
@@ -618,6 +628,24 @@ pub(super) fn decode(
         o.full_name = Some(name.clone());
         o.member_access = Some(source_access(visibility));
         o.parameter_tokens = vec![0; count];
+        let mut parameter_names = if parameter_owners.contains(&i) {
+            vec![None; count]
+        } else {
+            vec![]
+        };
+        let mut previous_sequence = 0;
+        for (row, (sequence, name)) in parameter_rows
+            .iter()
+            .enumerate()
+            .filter(|(row, _)| parameter_owners[*row] == i)
+        {
+            if *sequence <= previous_sequence || *sequence > count {
+                return Err(invalid("invalid Param sequence"));
+            }
+            previous_sequence = *sequence;
+            o.parameter_tokens[sequence - 1] = 0x08000001 + row as u32;
+            parameter_names[sequence - 1] = (!name.is_empty()).then(|| name.clone());
+        }
         module.functions.push(Function {
             native_interface_slot: None,
             function_type: None,
@@ -633,7 +661,7 @@ pub(super) fn decode(
             owner: (owner != 0).then(|| Type::Named(types.definitions[owner].name.clone())),
             instance: ctor,
             parameters,
-            parameter_names: vec![],
+            parameter_names,
             parameter_defaults: vec![],
             out_parameters: vec![],
             out_when_true: vec![],

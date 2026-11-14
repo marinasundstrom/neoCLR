@@ -4,6 +4,8 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--extended-parameters", var parameterOutput]) { ExtendedParameterChecks.Run(parameterOutput); return 0; }
+
 if (args is ["--extended-typespecs", var typeSpecOutput]) { ExtendedTypeSpecChecks.Run(typeSpecOutput); return 0; }
 
 if (args is ["--extended-intersections", var intersectionOutput]) { ExtendedIntersectionChecks.Run(intersectionOutput); return 0; }

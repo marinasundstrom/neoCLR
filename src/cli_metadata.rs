@@ -254,6 +254,7 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
         | (1 << 2)
         | (1 << 4)
         | (1 << 6)
+        | (1 << 8)
         | (1 << 10)
         | (1 << 17)
         | (1 << 27)
@@ -305,6 +306,7 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
         || rows[2] > 1
         || rows[1] > 0
         || rows[4] > 0
+        || rows[8] > 0
         || rows[10] > 0
         || rows[35] > 0
     {

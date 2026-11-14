@@ -18,8 +18,10 @@ public sealed partial class AssemblyBuilder
     public byte[] WriteExtendedCliAssembly()
     {
         var methods = ValidateGraph();
+        if (Definition.DeclaredModuleNames is not null)
+            throw new InvalidDataException("extended CLI logical-module manifests are not supported");
         if (methods.Length == 0 || Identity.Culture.Length != 0 ||
-            Definition.CustomAttributes.Count != 0 || assemblyConstants.Count != 0 || Definition.DeclaredModuleNames is not null)
+            Definition.CustomAttributes.Count != 0 || assemblyConstants.Count != 0)
             throw new InvalidDataException("extended CLI profile requires neutral ownerless functions and optional empty interfaces");
         var md = new MetadataBuilder();
         md.AddModule(0, md.GetOrAddString(Identity.Name + ".dll"), md.GetOrAddGuid(mvid), default, default);
@@ -138,10 +140,11 @@ public sealed partial class AssemblyBuilder
         var bodies = new BlobBuilder();
         var encoder = new MethodBodyStreamEncoder(bodies);
         int bodyBytes = 0;
+        int parameterCount = 0;
         foreach (var method in methods)
         {
             if (method.Locals.Count != 0 || method.Definition.ImplementationAttributes != 0 ||
-                method.Definition.CustomAttributes.Count != 0 || method.Definition.ParameterNames.Count != 0 ||
+                method.Definition.CustomAttributes.Count != 0 ||
                 method.Definition.ParameterDefaults.Count != 0 || method.Definition.NullableAnnotations.Count != 0 ||
                 method.Definition.SpecialConstraints.Count != 0 || method.Definition.TypeConstraints.Count != 0 || method.Definition.ParameterArrayIndex is not null ||
                 method.Definition.ReturnCustomAttributes.Count != 0 || method.Definition.ParameterAttributes.Any(p => p.Value.Count != 0))
@@ -164,9 +167,15 @@ public sealed partial class AssemblyBuilder
             bodyBytes = checked(bodyBytes + code.Count);
             if (code.Count > 65536 || bodyBytes > 1024 * 1024) throw new InvalidDataException("extended CLI body budget exceeded");
             var rva = encoder.AddMethodBody(new InstructionEncoder(code), maxStack: method.MaxStack, attributes: MethodBodyAttributes.None);
+            var firstParameter = MetadataTokens.ParameterHandle(parameterCount + 1);
+            foreach (var pair in method.Definition.ParameterNames.OrderBy(p => p.Key))
+            {
+                if (++parameterCount > 4096) throw new InvalidDataException("Param table limit exceeded");
+                md.AddParameter(0, md.GetOrAddString(pair.Value), pair.Key + 1);
+            }
             var handle = md.AddMethodDefinition(MethodAttributes.Static | MethodAttributes.HideBySig |
                 (method.Visibility == MethodVisibility.Public ? MethodAttributes.Public : MethodAttributes.Assembly),
-                0, md.GetOrAddString(method.Name), signature, rva, MetadataTokens.ParameterHandle(1));
+                0, md.GetOrAddString(method.Name), signature, rva, firstParameter);
             Namespace(MetadataTokens.GetToken(handle), method.Namespace);
         }
         var entry = EntryPoint is null ? default : MetadataTokens.MethodDefinitionHandle(Array.IndexOf(methods, EntryPoint) + 1);

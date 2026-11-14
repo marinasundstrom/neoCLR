@@ -11,7 +11,9 @@ provides explicit `WriteExtendedCliAssembly` output and version-aware reads thro
 `AssemblyDefinition`. It covers namespace functions, scoped imports and nested named
 tuples, Int32/Boolean structural unions and empty-local-interface intersections without changing Raven's syntax or default producer format. Unsupported
 producer metadata fails; old formats remain supported. Structural TypeSpec rows and
-ldtoken now use the same grammar, with immutable token/signature views in the C# API. Earlier experiments below
+ldtoken now use the same grammar, with immutable token/signature views in the C# API.
+Standard Param rows preserve argument names. Raven main can explicitly select this
+output for bounded forwarding libraries; see [the tested sample](../../samples/metadata-forwarding/README.md). Earlier experiments below
 are historical context, not the intended permanent status of this API.
 
 

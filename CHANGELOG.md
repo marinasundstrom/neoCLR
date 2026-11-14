@@ -42,6 +42,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   external interface references remain outside the writer profile. Verify Raven
   unified main against the API and existing structural-values sample in both engines;
   retain the failing extended-dependency probe documenting its legacy writer gap.
+  Add ordinary Param rows for sparse argument names/tokens and checked ownership.
+  Raven main now offers explicit extended output for bounded global tuple/union
+  forwarding libraries, qualified across dependencies in both engines. Native output
+  remains the default; logical-module manifests and broader application output stay
+  unsupported. Rebuild C# Raven emitter hosts for its added output-format argument.
 
 - Move System.Value to System.Runtime.Value for runtime infrastructure; retain it as
   runtime-typed transport and add From<T>, Type, Is<T> and TryGet<T>. Preserve

@@ -45,6 +45,12 @@
   tuple dependency resolves but emission fails at the intentional legacy writer
   guard. This is an observed integration gap, not a claim of complete compiler
   migration. [Evidence](validation/extended-cli-typespec-20261114/README.md).
+- **Follow-through on continuation:** Added an explicit Raven output choice and
+  standard Param-name persistence. Raven-produced global tuple/union forwarders now
+  execute through extended dependencies in both engines. Native/default .NET output
+  remains unchanged; explicit namespace/module manifests are still rejected instead
+  of discarded. [Qualification](validation/raven-extended-cli-20261114/README.md).
+  Changes remain on unified main; the porting branch is untouched.
 - **Evidence:** [Validation](validation/extended-cli-v1-20261114/README.md). Broader
   profile migration, default Raven emission selection and full loaded-assembly
   editing remain distinct from this bounded persistence support.

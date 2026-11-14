@@ -10815,7 +10815,7 @@ immutable snapshot; it does not convert an arbitrary loaded legacy image.
 The supported writer profile is ownerless nongeneric functions with Int32, Boolean, nested
 tuple, Int32/Boolean union and local-interface intersection parameters/results or explicit no-result returns, argument loads, constants,
 static calls and returns. Unsupported metadata (including types other than empty interfaces, attributes,
-explicit module manifests, constants, parameter metadata, locals and generics)
+explicit module manifests, constants, parameter defaults/modes/attributes, locals and generics)
 raises `InvalidDataException`; it is not silently discarded. Tuple names are
 preserved and do not become type identity. See the [wire contract](../../docs/design/extended-cli-v1.md)
 for exact limits and the distinction from ordinary CLR execution compatibility.
@@ -10898,3 +10898,20 @@ blobs, invalid signatures and unsupported TypeSpec indirection raise
 `InvalidDataException`. The declaration reader does not verify instruction operands;
 the runtime rejects nil/out-of-range/non-TypeSpec ldtoken operands in this profile.
 See [the executable fixture](../../tests/fixtures/cli-typespec/README.md).
+
+### Extended CLI parameter names and Raven selection — development 2026-11-14
+
+Existing `MethodBuilder.SetParameterName(index, name)` /
+`MethodDefinition.ParameterNames` now round-trip through standard Param rows when
+using extended CLI output. Indices are zero-based in the API, one-based Sequence
+values on disk. Omitted names remain omitted, and names do not affect signature
+identity. Sparse sequences are supported; invalid ownership, ordering, flags or
+out-of-range sequences raise `InvalidDataException`. Return parameter rows, defaults,
+byref modes and parameter attributes remain outside this writer/reader profile.
+
+Raven hosts select `NeoClrOutputFormat.ExtendedCli` in `NeoClrEmitOptions`; the direct
+compiler flag is `--extended-cli`. See the
+[compiler API contract](https://github.com/marinasundstrom/raven/blob/main/docs/compiler/neoclr-extended-cli.md)
+and [tested forwarding samples](../../samples/metadata-forwarding/README.md).
+The default native format and ordinary .NET emission are unchanged. Unsupported
+logical-module manifests or bodies are rejected, never silently dropped.

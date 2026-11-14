@@ -1,3 +1,10 @@
+> Opt-in output update, 2026-11-14: Raven main now selects the bounded extended-CLI
+> writer with `NeoClrEmitOptions.OutputFormat` or direct `--extended-cli`. Global
+> tuple/union forwarders preserve parameter names and namespace imports and execute
+> in both engines. Default native output remains unchanged; explicit logical-module
+> manifests, project format selection and broader bodies remain pending. No Runtime
+> Contract or porting-branch change. See [qualification](validation/raven-extended-cli-20261114/README.md).
+
 > TypeSpec validation, 2026-11-14: Raven unified main `9b8d8f5a1` builds against
 > the extended metadata API; structural-values passes interpreter/native execution.
 > A Raven caller resolves the extended tuple dependency, then emits NEOMETA003 because

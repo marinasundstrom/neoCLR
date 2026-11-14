@@ -1132,3 +1132,31 @@ fn extended_cli_typespec_tokens_execute_natively() {
     }
     extended_reference_host(cli_intersection_fixture::wrapper(), &[INTERSECTION]);
 }
+
+#[path = "../../../tests/support/raven_extended_cli.rs"]
+mod raven_extended_cli_fixture;
+#[test]
+fn raven_extended_cli_forwarders_execute_natively() {
+    use raven_extended_cli_fixture as fixture;
+    let dir = Temp::new();
+    let result = invoke(
+        &dir,
+        &encode(&fixture::tuple_host()),
+        &[fixture::TUPLE.to_vec(), fixture::TUPLE_LIBRARY.to_vec()],
+        "@entry",
+        false,
+    );
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    native(&dir, 84);
+    for boolean in [false, true] {
+        extended_reference_host(
+            fixture::union_host(boolean),
+            &[fixture::UNION, fixture::UNION_LIBRARY],
+        );
+    }
+}

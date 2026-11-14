@@ -1,0 +1,17 @@
+{
+  "raven_commit": "1258c246273422f4e1dd86bf24512e4eb2a70563",
+  "neoclr_parent": "b2904b06c9eee1229bc588ac6e5af82ee5767739",
+  "sha256": {
+    "samples/metadata-forwarding/Forward.rvn": "fd7747589aec9f06e9f0a0c50fa3969d565de9c7e743d4a9010bd8128c19d8ba",
+    "samples/metadata-forwarding/ForwardUnion.rvn": "194f7f4545484c30a1a97e67df38c916426c425416a22bcc6dfe21b49b646c50",
+    "tests/fixtures/cli-typespec/tuple-library.dll": "3359dcf9a13e143eed30a881858b8789a008506359f7cbcccc78562d7aeddd5e",
+    "tests/fixtures/cli-typespec/union-library.dll": "f5ad818362e0aff2bf0efbefcec4c59562c4764d8c7a666dd542222e26d71e6b",
+    "tests/fixtures/raven-extended-cli/TupleConsumer.dll": "62ff70479042a54f8e8d7d8a79a7ac9a1031a8927e753664da9708c3346019bf",
+    "tests/fixtures/raven-extended-cli/UnionConsumer.dll": "0d80e5d7dd5f45f7889164e5658e96a0e60c0b70f9e1c8f9c95737b709e869d6",
+    "tests/fixtures/cli-authoritative/parameters.dll": "711918339316a10482e061afd250fca8dd19b758ce28cdb2d3274d20b48f74b6",
+    "target/structural-value-20261114/staging-final/bundle/lib/System.Runtime.dll": "7116198f289d4cbfc9d900317ddd175ebab8cf4ae4f3a05e082930c1a023c085",
+    "target/raven-extended-cli-20261114/compiler/rvnc.dll": "dbbf5ae98482df73504830f2cd0fb05800d7b65bbfbfd6db6881f813432d8252",
+    "target/raven-extended-cli-20261114/compiler/Raven.CodeAnalysis.NeoClr.dll": "27ad591d7829d6edfb128c0aa114928fcfc6f99ad2a708e013fde096e2026012",
+    "target/raven-extended-cli-20261114/compiler/NeoCLR.Metadata.Experimental.dll": "6b2486983f9b1e1c566bd5a2c273cf70b526aba7ae55481d7943f533be27f2d0"
+  }
+}

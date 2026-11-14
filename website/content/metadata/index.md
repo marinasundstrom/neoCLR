@@ -95,4 +95,7 @@ remain subsequent work. Intersections over empty local interface declarations no
 round-trip while preserving concrete reference identity in both engines. The
 interfaces are nominal TypeDefs; the intersection itself is a structural signature.
 Structural TypeSpec rows and ldtoken are now supported through the same signature
-grammar. Broader TypeSpec uses and Raven extended-output selection remain pending.
+grammar. Raven main now offers opt-in extended output for global tuple/union
+forwarding libraries, including standard Param names. Both engines execute the
+[tested forwarding samples](https://github.com/marinasundstrom/neoCLR/tree/main/samples/metadata-forwarding).
+Broader TypeSpec uses, logical-module manifests and general application output remain pending.

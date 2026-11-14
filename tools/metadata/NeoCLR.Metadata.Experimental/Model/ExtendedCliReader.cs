@@ -63,12 +63,12 @@ public sealed partial class AssemblyDefinition
         var reader = pe.GetMetadataReader();
         for (int i = 0; i < 64; i++)
         {
-            if (i is 0 or 2 or 6 or 10 or 27 or 32 or 35) continue;
+            if (i is 0 or 2 or 6 or 8 or 10 or 27 or 32 or 35) continue;
             Require(reader.GetTableRowCount((TableIndex)i) == 0, "table outside extended function profile");
         }
         Require(reader.GetTableRowCount(TableIndex.Module) == 1 && reader.GetTableRowCount(TableIndex.TypeDef) is >= 1 and <= 1024 &&
             reader.GetTableRowCount(TableIndex.Assembly) == 1 && reader.MethodDefinitions.Count is > 0 and <= 4096 &&
-            reader.GetTableRowCount(TableIndex.TypeSpec) <= 4096 && reader.MemberReferences.Count <= 4096 && reader.AssemblyReferences.Count <= 4096, "invalid table cardinality");
+            reader.GetTableRowCount(TableIndex.Param) <= 4096 && reader.GetTableRowCount(TableIndex.TypeSpec) <= 4096 && reader.MemberReferences.Count <= 4096 && reader.AssemblyReferences.Count <= 4096, "invalid table cardinality");
         var pseudo = reader.GetTypeDefinition(MetadataTokens.TypeDefinitionHandle(1));
         Require(reader.GetString(pseudo.Name) == "<Module>" && pseudo.Namespace.IsNil && pseudo.Attributes == 0 && pseudo.BaseType.IsNil &&
             pseudo.GetFields().Count == 0 && pseudo.GetMethods().Count == reader.MethodDefinitions.Count, "invalid global ownership");
@@ -202,17 +202,31 @@ public sealed partial class AssemblyDefinition
             return new ReferenceRow((uint)MetadataTokens.GetToken(h), Identity(Text(r.Name), r.Version, Text(r.Culture), reader.GetBlobBytes(r.PublicKeyOrToken), (uint)r.Flags));
         }).ToArray();
         Require(references.All(r => r.Identity.Name != identity.Name) && references.Select(r => r.Identity.Name).Distinct().Count() == references.Length, "duplicate/self assembly reference");
+        var parameterOwners = new HashSet<ParameterHandle>();
         var rows = reader.MethodDefinitions.Select(h =>
         {
             var m = reader.GetMethodDefinition(h); var token = (uint)MetadataTokens.GetToken(h);
             string name = Text(m.Name);
             Require(name.Length != 0 && !name.Contains('.') && (m.Attributes & ~(System.Reflection.MethodAttributes)0x97) == 0 &&
-                ((int)m.Attributes & 0x10) != 0 && ((int)m.Attributes & 7) is 3 or 6 && m.ImplAttributes == 0 && m.GetParameters().Count == 0,
+                ((int)m.Attributes & 0x10) != 0 && ((int)m.Attributes & 7) is 3 or 6 && m.ImplAttributes == 0,
                 "unsupported function declaration");
             var body = pe.GetMethodBody(m.RelativeVirtualAddress);
             Require(body.ExceptionRegions.Length == 0 && body.LocalSignature.IsNil, "body outside extended function profile");
-            return new MethodRow(token, 0, name, (ushort)m.Attributes, 0, 0, [], false, [], Signature(m.Signature), namespaces.GetValueOrDefault(token, ""));
+            var signature = Signature(m.Signature);
+            var parameterNames = new Dictionary<int, string>();
+            int previousSequence = 0;
+            foreach (var p in m.GetParameters())
+            {
+                var parameter = reader.GetParameter(p);
+                Require(parameterOwners.Add(p) && parameter.Attributes == 0 && parameter.SequenceNumber > previousSequence &&
+                    parameter.SequenceNumber <= signature.Parameters.Length, "invalid Param ownership, flags or sequence");
+                previousSequence = parameter.SequenceNumber;
+                string parameterName = Text(parameter.Name);
+                if (parameterName.Length != 0) parameterNames.Add(parameter.SequenceNumber - 1, parameterName);
+            }
+            return new MethodRow(token, 0, name, (ushort)m.Attributes, 0, 0, [], false, [], signature, namespaces.GetValueOrDefault(token, ""), ParameterNames: parameterNames);
         }).ToArray();
+        Require(parameterOwners.Count == reader.GetTableRowCount(TableIndex.Param), "orphan Param rows");
         int memberOffset = reader.GetTableMetadataOffset(TableIndex.MemberRef), memberSize = reader.GetTableRowSize(TableIndex.MemberRef);
         var members = new List<MemberReferenceRow>();
         foreach (var h in reader.MemberReferences)

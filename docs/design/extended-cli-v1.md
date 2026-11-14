@@ -52,6 +52,7 @@ neoCLR v1 only, not to ECMA or an unmodified CLR.
 | --- | --- | --- |
 | Metadata root version | `neoCLR.CLI.1`, NUL-terminated, padded to 4 bytes | Extended CLI recognition |
 | Stream | `#Nex` | Required extension version/features and function namespace relationships |
+| Standard table | Param (`0x08`) | Parameter names and source positions; ordinary MethodDef.ParamList ownership |
 | Standard table | TypeSpec (`0x1B`), one #Blob index per row | Token-addressable structural expression |
 | Standard IL | `ldtoken` (`0xD0`) with TypeSpec token | Existing runtime type handle |
 | Signature type code | `0x50` | Structural tuple expression |
@@ -220,7 +221,7 @@ qualified signature are rejected rather than silently selecting one.
 The C# reader is a declaration reader, not an IL verifier. The Rust reader checks
 instruction framing and typed stacks; linked runtime verification additionally
 checks dependencies and access. Unsupported producer metadata fails instead of being
-dropped: types other than empty interfaces, constants, explicit module manifests, attributes, parameter metadata,
+dropped: types other than empty interfaces, constants, explicit module manifests, attributes, parameter defaults/modes/attributes,
 locals, generics and other instructions remain outside the C# writer profile.
 
 ## Comparison and tradeoffs
@@ -283,3 +284,31 @@ A Raven source caller resolves an extended tuple library but is rejected by the
 legacy output writer (NEOMETA003). Migrating Raven's writer selection/admission is
 still required; this is not end-to-end Raven extended-CLI qualification. The Raven
 porting branch is deliberately untouched.
+
+## Raven output selection and Param rows (2026-11-14)
+
+Raven unified main now exposes `NeoClrEmitOptions.OutputFormat = ExtendedCli` via
+its constructor and direct `rvnc neoclr --extended-cli` source compilation. Native
+output stays the default. This selects persistence after the same semantic binding
+and portable body emission; unsupported metadata is diagnosed without fallback.
+No Runtime Contract, .NET target, object hierarchy or porting-branch change occurs.
+
+Parameter names use standard Param rows (ECMA-335 II.22.33): UInt16 flags = 0,
+UInt16 sequence (1..parameter count), and a #Strings index. MethodDef.ParamList
+owns consecutive ranges. Rows are ordered by increasing sequence; sparse names are
+allowed. Return rows (sequence 0), parameter modes, defaults and attributes remain
+outside this profile. Empty names retain tokens but project no descriptive name.
+All rows must have exactly one method owner. The runtime retains parameter names
+and source Param tokens; the C# reader projects the existing ParameterNames API.
+No new #Nex flag or private Param table layout is introduced. Older readers reject
+the previously unsupported table.
+
+[Raven-produced tuple and union forwarding samples](../../samples/metadata-forwarding/README.md)
+now execute across an extended dependency in both engines, with parameter names
+preserved. The samples are global functions calling namespaced imported functions.
+Raven explicit namespace/module declarations retain a logical-module manifest that
+this profile still rejects. General applications (including the previous tuple-
+construction probe), project format selection, nullable annotations and broader
+instructions remain unqualified. The earlier blanket writer-selection gap is closed
+for this opt-in bounded path; its historical receipts retain the observed failures.
+See [qualification](../validation/raven-extended-cli-20261114/README.md).

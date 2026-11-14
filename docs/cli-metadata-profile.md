@@ -143,3 +143,10 @@ The public low-level Rust CIL decoder exposes `Operation::LoadTypeToken(u32)` an
 checks non-nil type-token framing. Exhaustive host matches must handle the new
 variant. Extended executable admission separately requires a valid TypeSpec row;
 recognizing a token family does not imply admitting it for execution.
+
+Standard Param rows now preserve sparse argument names and source tokens through
+MethodDef.ParamList ownership. Flags must be zero and sequences must be increasing,
+nonzero and within the owning signature. Return rows/defaults/modes remain pending.
+This ordinary table support applies to nominal/scalar CLI admission as well as the
+extended profile. The new Raven opt-in output uses these rows; see
+[compiler/runtime qualification](validation/raven-extended-cli-20261114/README.md).

@@ -1,0 +1,5 @@
+import Example.Unions.*
+
+public func ForwardUnion(value: int | bool) -> int | bool {
+    return Echo(value)
+}

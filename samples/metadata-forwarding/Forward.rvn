@@ -1,0 +1,5 @@
+import Example.Values.*
+
+public func Forward(value: ((int, int), int)) -> ((int, int), int) {
+    return Echo(value)
+}
