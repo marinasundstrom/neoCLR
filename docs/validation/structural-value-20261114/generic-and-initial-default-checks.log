@@ -1,0 +1,90 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on artifact directory
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `neoclr` (lib) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 25.33s
+     Running tests/erased_inputs.rs (target/debug/deps/erased_inputs-40bbc49949470d14)
+
+running 6 tests
+test pointer_payloads_remain_unsupported_even_when_returned_by_guest_code ... ok
+test import_validates_shape_without_certifying_a_union_convention ... ok
+test import_depth_and_complexity_budgets_are_shared_across_erased_payloads ... ok
+test guest_constructed_ordinary_result_can_cross_the_host_boundary_again ... ok
+test nested_erasure_normalizes_scoped_record_tags_without_converting_primitives ... ok
+test malformed_erased_trees_are_rejected_before_guest_execution ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.50s
+
+     Running tests/generic_constraints.rs (target/debug/deps/generic_constraints-858294856a9aaade)
+
+running 10 tests
+test default_constructor_requirement_rejects_private_missing_and_abstract_classes ... ok
+test cli_compatible_reference_value_and_constructor_requirements_are_distinct ... ok
+test il_generic_calls_and_host_resolution_enforce_method_constraints ... ok
+test malformed_and_unimplemented_constraints_are_rejected ... ok
+test il_metadata_and_host_field_resolution_enforce_constraints_without_neo ... ok
+test owner_and_method_parameter_constraints_have_independent_indices ... ok
+test constraint_example_runs ... ok
+test neo_type_and_method_constraints_keep_value_and_reference_modes_separate ... ok
+test substituted_base_contracts_and_multiple_parameter_clauses_are_checked ... ok
+test neo_rejects_invalid_concrete_arguments_and_symbolic_forwarding_cannot_bypass_checks ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.05s
+
+     Running tests/generic_methods.rs (target/debug/deps/generic_methods-bc845166806dcc15)
+
+running 7 tests
+test colliding_closed_overloads_are_rejected_instead_of_picking_first ... ok
+test sample_roundtrips_with_indexed_method_signatures ... ok
+test symbolic_calls_in_generic_bodies_substitute_and_recursion_is_bounded ... ok
+test type_operands_in_generic_bodies_use_the_closed_argument ... ok
+test generic_receivers_locals_and_updates_preserve_copies ... ok
+test void_nesting_and_storage_conversions_work_across_method_calls ... ok
+test loader_validates_open_method_context_and_closed_calls ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.72s
+
+     Running tests/managed_initialization.rs (target/debug/deps/managed_initialization-0e980716713731cc)
+
+running 9 tests
+test recursive_and_excessive_default_shapes_are_rejected ... ok
+test constructor_can_default_its_receiver_then_initialize_fields ... ok
+test invalid_defaults_and_mismatched_destinations_are_rejected ... FAILED
+test nested_generic_defaults_and_recursive_pointer_fields_are_supported ... ok
+test initobj_does_not_invoke_constructors_or_require_field_visibility ... ok
+test resetting_an_owner_preserves_an_existing_field_alias ... ok
+test initobj_fulfills_outputs_without_reading_uninitialized_destinations ... FAILED
+test field_initialization_respects_output_paths ... ok
+test managed_defaults_have_exact_storage_types ... ok
+
+failures:
+
+---- invalid_defaults_and_mismatched_destinations_are_rejected stdout ----
+
+thread 'invalid_defaults_and_mismatched_destinations_are_rejected' (209771098) panicked at tests/managed_initialization.rs:145:9:
+System.Runtime.Value
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- initobj_fulfills_outputs_without_reading_uninitialized_destinations stdout ----
+
+thread 'initobj_fulfills_outputs_without_reading_uninitialized_destinations' (209771097) panicked at tests/managed_initialization.rs:113:14:
+called `Result::unwrap_err()` on an `Ok` value: Execution { value: Erased(Void), output: [], stdout: [], stderr: [], heap: ManagedHeap { collector: MarkSweep, tls: Resources { context: None, owners: {} }, objects: {}, arrays_dirty: false, array_usage: Mutex { data: Some(Usage { elements: 0, bytes: 0 }), poisoned: false, .. }, next_identity: 0, collections: 1, reclaimed: 0, peak_objects: 0, events: [CollectionEvent { sequence: 1, reason: ExecutionCompleted, roots: 0, before: 0, after: 0, reclaimed: 0 }] }, memory: PointerHeap { allocations: [], live_bytes: 0 }, native_libraries: None }
+
+
+failures:
+    initobj_fulfills_outputs_without_reading_uninitialized_destinations
+    invalid_defaults_and_mismatched_destinations_are_rejected
+
+test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.16s
+
+error: test failed, to rerun pass `--test managed_initialization`

@@ -1443,15 +1443,69 @@ fn structural_union_object_views_preserve_reference_identity_and_absence() {
     p.verify().unwrap();
     assert_eq!(p.run(Limits::default()).unwrap().value, Value::Int32(42));
     let p = program(
-        ".local union<Int32,Left> absent\nldloca absent\ninitobj union<Int32,Left>\nldloc absent\nbox union<Int32,Left>\nunbox.any union<Int32,Left>\nref.isnull\nbrfalse bad\nldc.i4 42\nret\nbad:\nldc.i4 0", "");
+        ".local union<Int32,Left> absent\nldloca absent\ninitobj union<Int32,Left>\nldloc absent\nbox union<Int32,Left>\nunbox.any union<Int32,Left>\nref.isnull\nbrfalse bad\nldc.i4 42\nret\nbad:\nldc.i4 0",
+        "",
+    );
     p.verify().unwrap();
     assert_eq!(p.run(Limits::default()).unwrap().value, Value::Int32(42));
 }
 
 #[test]
 fn structural_union_object_reconstruction_rejects_unrelated_values() {
-    let p = program("newobj Neither\nbox Neither\nunbox.any union<Int32,Left>\npop\nldc.i4 0", "");
+    let p = program(
+        "newobj Neither\nbox Neither\nunbox.any union<Int32,Left>\npop\nldc.i4 0",
+        "",
+    );
     p.verify().unwrap();
     let fault = p.run(Limits::default()).unwrap_err();
     assert_eq!(fault.code, neoclr::FaultCode::InvalidCast);
+}
+
+#[test]
+fn erased_structural_views_round_trip_exactly() {
+    for (value, ty, read) in [
+        (
+            "ldc.i4 42\nbox Int32\ncastclass union<Int32,Boolean>",
+            "union<Int32,Boolean>",
+            "unbox.any Int32",
+        ),
+        (
+            "ldc.i4 42\nnewobj Both\ncastclass intersection<Left,Right>",
+            "intersection<Left,Right>",
+            "castclass Left\ncallvirt instance Left::Get()",
+        ),
+        (
+            "ldc.i4 42\nldc.bool true\nnewobj tuple<Int32,Boolean>",
+            "tuple<Int32,Boolean>",
+            "ldfld 0",
+        ),
+    ] {
+        let p = program(
+            &format!(
+                "{value}\nvalue.pack {ty}\ndup\nvalue.is {ty}\nbrfalse fail\ndup\nvalue.is Int32\nbrtrue fail\nvalue.unpack {ty}\n{read}\nret\nfail:\npop\nldc.i4 -1"
+            ),
+            "",
+        );
+        p.verify().unwrap();
+        assert_eq!(p.run(Limits::default()).unwrap().value, Value::Int32(42));
+    }
+}
+
+#[test]
+fn erased_union_null_and_exact_mismatch_are_distinct() {
+    let p = program(
+        ".local union<Int32,Boolean> absent\nldloca absent\ninitobj union<Int32,Boolean>\nldloc absent\nvalue.pack union<Int32,Boolean>\nvalue.unpack union<Int32,Boolean>\nref.isnull\nbrfalse fail\nldc.i4 42\nret\nfail:\nldc.i4 -1",
+        "",
+    );
+    assert_eq!(p.run(Limits::default()).unwrap().value, Value::Int32(42));
+    let p = program(
+        "ldc.i4 42\nbox Int32\ncastclass union<Int32,Boolean>\nvalue.pack union<Int32,Boolean>\nvalue.unpack Int32",
+        "",
+    );
+    assert!(
+        p.run(Limits::default())
+            .unwrap_err()
+            .to_string()
+            .contains("erased value contains")
+    );
 }

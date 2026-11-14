@@ -13,7 +13,7 @@ internal static class PrimitiveRepresentationChecks
             TypeBuilder value;
             if (manual)
             {
-                var definition = new TypeDefinition("System", "Value", 0x109,
+                var definition = new TypeDefinition("System.Runtime", "Value", 0x109,
                     graph.Definition.MainModule.ImportReference(graph.CoreLibrary, "System", "ValueType"));
                 definition.SetNativePrimitive(PrimitiveType.Value);
                 graph.Definition.MainModule.Types.Add(definition);
@@ -21,7 +21,7 @@ internal static class PrimitiveRepresentationChecks
             }
             else
             {
-                value = graph.AddValueType("System", "Value");
+                value = graph.AddValueType("System.Runtime", "Value");
                 value.SetNativePrimitive(PrimitiveType.Value);
             }
             var identity = graph.AddFunction("Identity", new(value, new SignatureType[] { value }));
@@ -33,7 +33,7 @@ internal static class PrimitiveRepresentationChecks
                 signature.ParameterTypes.Single() != signature.ReturnType)
                 throw new Exception("source Value representation or signature lost");
             var consumer = new AssemblyBuilder(new("ImportedValueOwner", new(1, 0, 0, 0)), graph.CoreLibrary);
-            var external = consumer.CreateValueTypeReference(graph.Identity, graph.CoreLibrary, new string('A', 64), "System", "Value");
+            var external = consumer.CreateValueTypeReference(graph.Identity, graph.CoreLibrary, new string('A', 64), "System.Runtime", "Value");
             consumer.SetNativePrimitive(external, PrimitiveType.Value);
             var echo = consumer.AddFunction("Echo", new(external, [external]));
             echo.GetILGenerator().LoadArgument(0); echo.GetILGenerator().Return();
@@ -43,7 +43,7 @@ internal static class PrimitiveRepresentationChecks
             if (!ReferenceEquals(importedEcho.ReturnType, context.Resolve(snapshot.Identity).GetTypes().Single()) ||
                 !ReferenceEquals(importedEcho.ReturnType, importedEcho.GetParameters().Single().ParameterType))
                 throw new Exception("external erased Value lost its selected owner");
-            var competing = consumer.CreateValueTypeReference(new("Other", new(1, 0, 0, 0)), graph.CoreLibrary, new string('B', 64), "System", "Value");
+            var competing = consumer.CreateValueTypeReference(new("Other", new(1, 0, 0, 0)), graph.CoreLibrary, new string('B', 64), "System.Runtime", "Value");
             Reject<InvalidDataException>(() => consumer.SetNativePrimitive(competing, PrimitiveType.Value));
             Reject<ArgumentOutOfRangeException>(() => { SignatureType bare = PrimitiveType.Value; });
             value.AddField("Invalid", PrimitiveType.Int32);
@@ -143,8 +143,9 @@ internal static class PrimitiveRepresentationChecks
             Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(native)), "System", "Double");
         var importedIdentity = authored.CreateMethodReference(primitiveReference, "Identity", new(PrimitiveType.Double, []), nativePrimitive: PrimitiveType.Double);
         Reject<ArgumentException>(() => authored.CreateMethodReference(primitiveReference, "Identity", new(PrimitiveType.Double, []), nativePrimitive: PrimitiveType.Single));
-        Reject<InvalidDataException>(() => authored.CreateMethodReference(primitiveReference, "Identity", new(PrimitiveType.Double, [])));
-        Reject<InvalidDataException>(() => authored.CreateMethodReference(primitiveReference, "Other", new(PrimitiveType.Double, [])));
+        if (!ReferenceEquals(importedIdentity, authored.CreateMethodReference(primitiveReference, "Identity", new(PrimitiveType.Double, []))))
+            throw new Exception("registered primitive owner was not reused");
+        _ = authored.CreateMethodReference(primitiveReference, "Other", new(PrimitiveType.Double, []));
         Reject<InvalidDataException>(() => authored.Write());
         var authoredEntry = authored.AddFunction("Main", new(PrimitiveType.Int32, []));
         var authoredIL = authoredEntry.GetILGenerator();

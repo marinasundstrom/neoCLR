@@ -21,7 +21,7 @@ enum Trace {
     StringArray,
     ByteValues,
     Borrow(Vec<Slot>),
-    ErasedText { tag_lane: usize },
+    ErasedPayload { tag_lane: usize },
 }
 #[derive(Debug, PartialEq, Eq)]
 struct Slot {
@@ -63,7 +63,7 @@ fn slots(p: &Profile<'_>, ty: &Ty) -> Vec<Slot> {
         Ty::Erased => {
             return vec![Slot {
                 lane: 1,
-                trace: Trace::ErasedText { tag_lane: 0 },
+                trace: Trace::ErasedPayload { tag_lane: 0 },
             }];
         }
         Ty::Tuple(parts) | Ty::ValueUnion(parts) => {
@@ -81,7 +81,7 @@ fn slots(p: &Profile<'_>, ty: &Ty) -> Vec<Slot> {
                 }
                 for mut slot in part_slots {
                     slot.lane += offset;
-                    if let Trace::ErasedText { tag_lane } = &mut slot.trace {
+                    if let Trace::ErasedPayload { tag_lane } = &mut slot.trace {
                         *tag_lane += offset;
                     }
                     result.push(slot);
@@ -97,7 +97,7 @@ fn slots(p: &Profile<'_>, ty: &Ty) -> Vec<Slot> {
                 let ty = p.ty(&field.ty).expect("admitted field");
                 for mut slot in slots(p, &ty) {
                     slot.lane += offset;
-                    if let Trace::ErasedText { tag_lane } = &mut slot.trace {
+                    if let Trace::ErasedPayload { tag_lane } = &mut slot.trace {
                         *tag_lane += offset;
                     }
                     result.push(slot);
@@ -129,7 +129,7 @@ pub(super) fn seed_lanes(p: &Profile<'_>, ty: &Ty) -> Vec<usize> {
     let mut lanes = vec![];
     for slot in slots(p, ty) {
         lanes.push(slot.lane);
-        if let Trace::ErasedText { tag_lane } = slot.trace {
+        if let Trace::ErasedPayload { tag_lane } = slot.trace {
             lanes.push(tag_lane);
         }
     }
@@ -155,7 +155,7 @@ fn encode(slots: Vec<Slot>) -> Vec<Value> {
             Trace::StringArray => json!({"kind": "string-array", "elements": "initialized-text-slots"}),
             Trace::ByteValues => json!({"kind": "byte-values"}),
             Trace::Borrow(target) => json!({"kind": "managed-borrow", "requiresOwner": true, "pointeeSlots": encode(target)}),
-            Trace::ErasedText { tag_lane } => json!({"kind": "conditional-text", "tagLane": tag_lane, "tagValue": super::profile::erased_tag(&neoclr::metadata::Type::String).expect("admitted erased String")}),
+            Trace::ErasedPayload { tag_lane } => json!({"kind": "erased-payload", "tagLane": tag_lane, "textTag": 4, "snapshotTagMinimum": 32, "storage": "immutable-private-record-snapshot"}),
         };
         json!({"lane": slot.lane, "byteOffset": slot.lane * 8, "trace": recipe})
     }).collect()
@@ -278,7 +278,7 @@ mod tests {
             slots(&p, &Ty::Erased),
             vec![Slot {
                 lane: 1,
-                trace: Trace::ErasedText { tag_lane: 0 }
+                trace: Trace::ErasedPayload { tag_lane: 0 }
             }]
         );
         assert_eq!(

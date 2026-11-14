@@ -16696,3 +16696,38 @@ qualified `Outer+Case` names resolved through source declaring-type tokens, so e
 simple nested-name selectors must migrate. See the
 [qualification](validation/union-prerequisites-20261114/README.md) and
 [managed contract](../api-docs/unions.md#converter-prerequisites--development-2026-11-14).
+
+
+## Runtime-typed Value facade — 2026-11-14 development
+
+The source-owned System.Runtime.Value declaration now exposes explicit packing, represented
+TypeInfo, exact testing and optional extraction. Its selected native owner authorizes
+one additional internal PackValue<T> helper, emitted as ordinary value.pack IL.
+Raven's neoCLR target classifies explicit casts from that core Value owner as checked
+extraction and emits value.unpack; a similarly named application type does not qualify.
+The primitive-owner Runtime Contract key moves from System.Value to System.Runtime.Value. No implicit
+conversion or .NET target change is intended. Native metadata preserves the complete
+structural operand; executable CLI projection of these operations remains rejected.
+There is no new temporary Object encoding. Borrowed storage and unsupported native
+shapes remain rejected; nominal identity is not replaced with structural equivalence.
+
+The interpreter retains checked storage views. The native reference backend keeps
+primitive service tags and uses compilation-local exact identities plus immutable
+managed snapshots for composite payloads. This private representation is not a public
+ABI. The payload type query returns represented identity rather than active union or
+concrete reference identity. Future Reflection migration will consume this contract;
+reflection mutation/ref-out and a dynamic binder are not part of this slice.
+
+Owners: Raven native semantic/emission adapter, neoCLR metadata emitter, runtime
+interpreter and native reference backend. Validation: structural-values sample in
+both engines, structural interpreter suite, erased native regression and GC snapshot
+checks. See the [API contract](../api-docs/value.md).
+
+The facade also requires nonvirtual generic value-receiver calls. The native
+compiler capability now admits those calls through the existing managed-receiver
+path; the runtime verifier admits the matching bodies. Registered primitive owners
+remain canonical when authored member references omit a repeated designation.
+The consumer uses inferred packing for intersections (`Value.From(view)`): explicit
+intersection type arguments remain an unqualified Raven overload-resolution gap.
+`default(Value)` represents unit/Void, permitting inactive fields in generic
+containers such as Optional<Value>; it does not represent a typed null.

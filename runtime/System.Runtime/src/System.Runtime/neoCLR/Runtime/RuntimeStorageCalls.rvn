@@ -3,19 +3,19 @@ module neoCLR.Runtime
 import System.Runtime.CompilerServices.*
 
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func StorageList(path: string, maxItems: int) -> System.Value;
+internal extern func StorageList(path: string, maxItems: int) -> System.Runtime.Value;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func StorageNames(payload: System.Value) -> string[];
+internal extern func StorageNames(payload: System.Runtime.Value) -> string[];
 
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func StorageKind(path: string) -> System.Value;
+internal extern func StorageKind(path: string) -> System.Runtime.Value;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func WriteAllText(path: string, text: string, maxBytes: int) -> int;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ReadAllText(path: string, maxBytes: int) -> System.Value;
+internal extern func ReadAllText(path: string, maxBytes: int) -> System.Runtime.Value;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func PathCombine(left: string, right: string) -> string;
@@ -25,17 +25,17 @@ internal extern func PathGetFileName(path: string) -> string;
 
 // Invocation-owned watcher transport: Int64 handle, String packet, or Byte error.
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func FileWatch(operation: int, path: string, filter: string, handle: long, recursive: int) -> System.Value;
+internal extern func FileWatch(operation: int, path: string, filter: string, handle: long, recursive: int) -> System.Runtime.Value;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func AppendAllText(path: string, text: string, maxBytes: int) -> int;
 
 // Private native-copy append service; completion is dispatched on the owner queue.
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func FileAppendStart(path: string, text: string, maxBytes: int, callback: () -> System.Void) -> System.Value;
+internal extern func FileAppendStart(path: string, text: string, maxBytes: int, callback: () -> System.Void) -> System.Runtime.Value;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func FileAppendCancel(operation: long) -> bool;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func FileAppendResult(operation: long) -> System.Value;
+internal extern func FileAppendResult(operation: long) -> System.Runtime.Value;

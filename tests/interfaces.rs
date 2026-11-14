@@ -262,7 +262,7 @@ fn faults_report_concrete_callee_without_an_abstract_frame() {
 #[test]
 fn interface_views_cannot_be_reimported_through_host_erasure() {
     let extra = format!(
-        "{CELL}\n.function Create() -> InterfaceRef<Read>\nptr.null Cell\ninterface.borrow Read\nret\n.end\n.function Echo(System.Value value) -> System.Value\nldarg value\nret\n.end\n.function Direct(InterfaceRef<Read> value) -> InterfaceRef<Read>\nldarg value\nret\n.end"
+        "{CELL}\n.function Create() -> InterfaceRef<Read>\nptr.null Cell\ninterface.borrow Read\nret\n.end\n.function Echo(System.Runtime.Value value) -> System.Runtime.Value\nldarg value\nret\n.end\n.function Direct(InterfaceRef<Read> value) -> InterfaceRef<Read>\nldarg value\nret\n.end"
     );
     let p = program(&extra, "ldc.i4 0").unwrap();
     let view = p
@@ -272,7 +272,7 @@ fn interface_views_cannot_be_reimported_through_host_erasure() {
         .unwrap()
         .value;
     let echo = p
-        .resolve_function(&parse_function_ref("Echo(System.Value)").unwrap())
+        .resolve_function(&parse_function_ref("Echo(System.Runtime.Value)").unwrap())
         .unwrap();
     assert!(
         echo.invoke(vec![Value::Erased(Box::new(view))], Limits::default())

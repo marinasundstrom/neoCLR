@@ -277,7 +277,7 @@ static class LibraryImplementation
                         && !GenericUnionLibrary.IsFamily(type)
                         && !TupleBindings.IsDefinition(type)
                         && !CancellationBindings.IsTokenLayout(type)
-                        && !(ErrorCarrierLibrary.IsCarrier(type) && p.First.FieldType.FullName == "System.Value" && RuntimeSignatures.IsCore(p.First.FieldType.Scope))
+                        && !(ErrorCarrierLibrary.IsCarrier(type) && p.First.FieldType.FullName == "System.Runtime.Value" && RuntimeSignatures.IsCore(p.First.FieldType.Scope))
                         && !(owner == "System.Time.LocalDateTime" && p.First.FieldType.FullName is "System.Time.Date" or "System.Time.TimeOfDay"
                             && RuntimeSignatures.IsCore(p.First.FieldType.Scope)))))
                 throw new InvalidDataException($"Unsupported or mismatched value library layout: source sequential={type.IsSequentialLayout}, pack={type.PackingSize}, size={type.ClassSize}, fields={string.Join(',', type.Fields.Select(f => f.Name + ":" + f.FieldType.FullName))}; reference sequential={contract.IsSequentialLayout}, pack={contract.PackingSize}, size={contract.ClassSize}, fields={string.Join(',', contract.Fields.Select(f => f.Name + ":" + f.FieldType.FullName))}.");

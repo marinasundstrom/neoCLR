@@ -34,7 +34,7 @@ internal static class NativeErasedValueChecks
         {
             var changed = JsonNode.Parse(nativeBytes)!;
             var aliases = changed["assemblies"]![0]!["native_type_bindings"]!.AsArray();
-            var alias = aliases.Single(a => a!["native_name"]!.GetValue<string>() == "System.Value")!;
+            var alias = aliases.Single(a => a!["native_name"]!.GetValue<string>() == "System.Runtime.Value")!;
             if (invalid == "missing") aliases.Remove(alias);
             if (invalid == "namespace") alias["namespace"] = "Wrong";
             if (invalid == "category") alias["value_type"] = false;

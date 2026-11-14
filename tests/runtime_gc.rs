@@ -146,7 +146,7 @@ ret
 
 #[test]
 fn explicit_collection_reclaims_unreachable_cycles() {
-    let cycle = ".function Cycle() -> System.Value&\n.local System.Value& node\nldvoid\nvalue.pack Void\nheap.new\nstloc node\nldloc node\nldloc node\nvalue.pack System.Value&\nstobj System.Value\nldloc node\nret\n.end";
+    let cycle = ".function Cycle() -> System.Runtime.Value&\n.local System.Runtime.Value& node\nldvoid\nvalue.pack Void\nheap.new\nstloc node\nldloc node\nldloc node\nvalue.pack System.Runtime.Value&\nstobj System.Runtime.Value\nldloc node\nret\n.end";
     let result = program(cycle, "call Cycle()\npop\ncall neoCLR.Runtime.GCCollect()\ncall neoCLR.Runtime.GCHeapObjectCount()", "Int64").run(Limits::default()).unwrap();
     assert_eq!(result.value, Value::Int64(0));
     assert_eq!(result.heap.statistics().reclaimed_objects, 1);

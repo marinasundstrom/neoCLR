@@ -2,7 +2,7 @@ use neoclr::{
     Limits, LoadedProgram, Value, assemble, assembler::parse_function_ref, metadata::Type,
 };
 
-const ECHO: &str = ".module App\n.type Cell\n.field Number Int32\n.end\n.type Pair\n.field Left System.Value\n.field Right System.Value\n.end\n.function Echo(System.Value item) -> System.Value\nldarg item\nret\n.end";
+const ECHO: &str = ".module App\n.type Cell\n.field Number Int32\n.end\n.type Pair\n.field Left System.Runtime.Value\n.field Right System.Runtime.Value\n.end\n.function Echo(System.Runtime.Value item) -> System.Runtime.Value\nldarg item\nret\n.end";
 fn erased(value: Value) -> Value {
     Value::Erased(Box::new(value))
 }
@@ -40,7 +40,7 @@ fn nested_erasure_normalizes_scoped_record_tags_without_converting_primitives() 
     let module = assemble(ECHO).unwrap();
     let program = LoadedProgram::new(&module).unwrap();
     let echo = program
-        .resolve_function(&parse_function_ref("Echo(System.Value)").unwrap())
+        .resolve_function(&parse_function_ref("Echo(System.Runtime.Value)").unwrap())
         .unwrap();
     let input = erased(erased(cell(
         Type::Scoped {
@@ -71,7 +71,7 @@ fn malformed_erased_trees_are_rejected_before_guest_execution() {
     let module = assemble(ECHO).unwrap();
     let program = LoadedProgram::new(&module).unwrap();
     let echo = program
-        .resolve_function(&parse_function_ref("Echo(System.Value)").unwrap())
+        .resolve_function(&parse_function_ref("Echo(System.Runtime.Value)").unwrap())
         .unwrap();
     for input in [
         Value::Int32(1),
@@ -130,7 +130,7 @@ fn pointer_payloads_remain_unsupported_even_when_returned_by_guest_code() {
         .unwrap()
         .value;
     let echo = program
-        .resolve_function(&parse_function_ref("Echo(System.Value)").unwrap())
+        .resolve_function(&parse_function_ref("Echo(System.Runtime.Value)").unwrap())
         .unwrap();
     assert!(
         echo.invoke(vec![erased(pointer)], Limits::default())
@@ -145,7 +145,7 @@ fn import_depth_and_complexity_budgets_are_shared_across_erased_payloads() {
     let module = assemble(ECHO).unwrap();
     let program = LoadedProgram::new(&module).unwrap();
     let echo = program
-        .resolve_function(&parse_function_ref("Echo(System.Value)").unwrap())
+        .resolve_function(&parse_function_ref("Echo(System.Runtime.Value)").unwrap())
         .unwrap();
     let deep = (0..100).fold(Value::Void, |value, _| erased(value));
     let fault = echo.invoke(vec![deep], Limits::default()).unwrap_err();

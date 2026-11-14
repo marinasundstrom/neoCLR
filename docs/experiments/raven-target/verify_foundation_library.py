@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory(prefix='neoclr-foundation-library-') as tempora
         ('MutableMap', 'Collections.MutableMap', mutable, None),
         ('MissingParent', 'Collections.MutableMap', mutable.replace(' : Map<K, V>', ''), mismatch),
         ('WrongParent', 'Collections.MutableMap', mutable.replace(' : Map<K, V>', ' : Map<V, K>'), mismatch),
-        ('DefaultNativePayload', 'Storage.FileText', file_source.replace('RuntimeServices.ReadAllText(path, maxBytes)', 'default(System.Value)'), 'Read of uninitialized'),
+        ('DefaultNativePayload', 'Storage.FileText', file_source.replace('RuntimeServices.ReadAllText(path, maxBytes)', 'default(System.Runtime.Value)'), 'Read of uninitialized'),
         ('UnsupportedPayload', 'Storage.FileText', file_source.replace('UnpackValue<byte>', 'UnpackValue<long>'), 'Unsupported erased native payload type'),
         ('Local', 'LocalDateTime', local, None),
         ('Reordered', 'LocalDateTime', local.replace('private field StoredDate: Date\n    private field StoredTime: TimeOfDay', 'private field StoredTime: TimeOfDay\n    private field StoredDate: Date'), 'value library layout'),

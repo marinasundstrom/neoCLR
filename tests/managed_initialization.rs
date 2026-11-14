@@ -100,19 +100,17 @@ fn initobj_fulfills_outputs_without_reading_uninitialized_destinations() {
     .unwrap();
     p.verify().unwrap();
     assert_eq!(p.run(Limits::default()).unwrap().value, Value::Int32(0));
-    // The open method verifies, but unsupported defaults must still fault when
-    // its body is specialized and executed without running the verifier.
-    let bad = program(
+    // Generic default initialization supports the runtime carrier as unit.
+    let carrier = program(
         extra,
-        ".local System.Value value\nldloca value\ncall Defaults<System.Value>::Reset(System.Value&)\npop\nldloc value",
-        "System.Value",
+        ".local System.Runtime.Value value\nldloca value\ncall Defaults<System.Runtime.Value>::Reset(System.Runtime.Value&)\npop\nldloc value",
+        "System.Runtime.Value",
     )
     .unwrap();
-    assert!(
-        bad.run(Limits::default())
-            .unwrap_err()
-            .message
-            .contains("default initialization")
+    carrier.verify().unwrap();
+    assert_eq!(
+        carrier.run(Limits::default()).unwrap().value,
+        Value::Erased(Box::new(Value::Void))
     );
 }
 
@@ -136,12 +134,7 @@ fn field_initialization_respects_output_paths() {
 
 #[test]
 fn invalid_defaults_and_mismatched_destinations_are_rejected() {
-    for ty in [
-        "System.Value",
-        "RuntimeTypeHandle",
-        "Int32&",
-        "readonly Int32&",
-    ] {
+    for ty in ["RuntimeTypeHandle", "Int32&", "readonly Int32&"] {
         assert!(
             program(
                 "",
@@ -167,7 +160,7 @@ fn invalid_defaults_and_mismatched_destinations_are_rejected() {
     );
     assert!(
         program(
-            ".type Bad\n.field Payload System.Value\n.end",
+            ".type Bad\n.field Payload RuntimeTypeHandle\n.end",
             ".local Bad value\nldloca value\ninitobj Bad\nldvoid",
             "Void"
         )

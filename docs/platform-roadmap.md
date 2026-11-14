@@ -1,5 +1,13 @@
 # neoCLR platform roadmap
 
+**Author-directed Value foundation (2026-11-14):** Retain implicit object references
+and qualify exact structural Value transport plus a public facade before migrating
+Introspection/Reflection. See [the development contract](../api-docs/value.md). This
+supersedes the historical Value retirement direction. The facade and both-engine
+round-trips now pass [focused qualification](validation/structural-value-20261114/README.md);
+dynamic binding and reflection mutation remain separate work. This bounded slice does not reorder other milestones.
+
+
 **Author-directed JSON foundation (2026-11-14):** The initial .NET comparison is
 followed by the token/converter slice, options and attribute selection, native typeof
 attribute constants and a compiled sample. See the [contract and remaining gaps](../api-docs/json-converters.md)

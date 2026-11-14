@@ -10,7 +10,7 @@ internal static class ErasedValueChecks
         {
             var identity = new AssemblyIdentity("ValueOps", new(1, 0, 0, 0));
             var graph = new AssemblyBuilder(identity, new("Core", new(1, 0, 0, 0)));
-            var value = graph.AddValueType("System", "Value"); value.SetNativePrimitive(PrimitiveType.Value);
+            var value = graph.AddValueType("System.Runtime", "Value"); value.SetNativePrimitive(PrimitiveType.Value);
             var slice = graph.AddFunction("neoCLR.Runtime", "StringSliceUtf8", new(value, [PrimitiveType.String, PrimitiveType.Int32, PrimitiveType.Int32])); slice.SetInternalCall();
             var count = graph.AddFunction("neoCLR.Runtime", "StringByteCount", new(PrimitiveType.Int32, [PrimitiveType.String])); count.SetInternalCall();
             var unpack = graph.AddFunction("Unpack", new(SignatureType.MethodParameter(0), [value], ["T"]));
@@ -22,7 +22,7 @@ internal static class ErasedValueChecks
             main.Emit(OpCode.Ldc_Bool, !mismatch); main.Emit(OpCode.Ceq);
             var validTag = main.DefineLabel(); main.Emit(OpCode.Brtrue, validTag);
             main.LoadConstant(0); main.Return(); main.MarkLabel(validTag);
-            main.LoadLocal(payload); main.Call(unpack.MakeGenericInstance(PrimitiveType.String)); main.Call(count); main.LoadConstant(40); main.Add(); main.Return();
+            main.LoadLocal(payload); main.Call(unpack.MakeGenericInstance(PrimitiveType.String)); main.Emit(OpCode.ValuePack, PrimitiveType.String); main.Call(unpack.MakeGenericInstance(PrimitiveType.String)); main.Call(count); main.LoadConstant(40); main.Add(); main.Return();
             var image = RuntimeAssemblyContainer.WriteBinary(graph.WriteNativeAssembly(), graph.CoreLibrary);
             _ = AssemblyDefinition.ReadNativeAssembly(image);
             File.WriteAllBytes(Path.Combine(directory, mismatch ? "Mismatch.dll" : "Matching.dll"), image);

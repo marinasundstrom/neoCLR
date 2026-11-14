@@ -188,7 +188,7 @@ internal sealed class NativeImportBinding(AssemblyDefinition reference, NativeLi
         type.DeclaringType is null && type.Namespace == "System" && type.Name == "Character" && type.IsValueType && type.GenericArity == 0;
     internal static bool IsErasedValue(ImportedTypeReference type) => type.Owner.AuthoredPrimitiveOwner(type) == PrimitiveType.Value ||
         type.AssemblyIdentity.Equals(type.Owner.CoreLibrary) && type.Owner.NativeBindingFor(type.AssemblyIdentity)?.Library.ModuleName == "System" &&
-        type.DeclaringType is null && type.Namespace == "System" && type.Name == "Value" && type.IsValueType && type.GenericArity == 0;
+        type.DeclaringType is null && type.Namespace == "System.Runtime" && type.Name == "Value" && type.IsValueType && type.GenericArity == 0;
     private string TypeKey(SignatureType type)
     {
         if (type.ClassType is { NativeGrapheme: true }) return "Char";

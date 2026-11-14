@@ -1563,6 +1563,25 @@ fn static_owner_methods_work_in_whole_module_and_closed_world_modes() {
 }
 
 #[test]
+fn erased_default_represents_unit_in_both_engines() {
+    let m = neoclr::assemble(".module DefaultValue\n.type Box<T>\n.field Item T\n.end\n.function Copy<T>(!!0 value) -> !!0\nldarg value\nret\n.end\n.entry Main\n.function Main() -> Int32\n.local Value value\nldloca value\ninitobj Value\nldloc value\ncall Copy<Value>(Value)\nnewobj Box<Value>\nldfld 0\nvalue.is Void\nbrfalse Fail\nldloc value\nvalue.unpack Void\npop\nldc.i4 42\nret\nFail:\nldc.i4 0\nret\n.end").unwrap();
+    assert_eq!(
+        neoclr::run(&m, neoclr::Limits::default()).unwrap().value,
+        neoclr::Value::Int32(42)
+    );
+    let bytes = neoclr::metadata_container::write_module(&m).unwrap();
+    let temp = Temp::new();
+    let compiled = compile_mode(&bytes, &temp, "@entry", true);
+    assert!(
+        compiled.status.success(),
+        "{}",
+        String::from_utf8_lossy(&compiled.stderr)
+    );
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    native_mode(&bytes, 0, 0, 42, "@entry", true);
+}
+
+#[test]
 fn erased_primitives_preserve_exact_tags_copies_and_call_results() {
     let kinds = [
         ("Void", "ldvoid"),
@@ -1665,12 +1684,8 @@ fn wrong_erased_unpack_propagates_runtime_fault_without_publishing_result() {
 }
 
 #[test]
-fn erased_profile_rejects_defaults_uninitialized_slots_and_unsupported_payloads() {
+fn erased_profile_rejects_uninitialized_slots_and_unsupported_payloads() {
     for (locals, body) in [
-        (
-            ".local Value item\n",
-            "ldloca item\ninitobj Value\nldc.i4 0\nret",
-        ),
         (".local Value item\n", "ldloc item\nvalue.unpack Int32\nret"),
         ("", "ldc.i4 0\nret\nvalue.pack Char"),
         ("", "ldc.i4 0\nret\nvalue.is Value"),

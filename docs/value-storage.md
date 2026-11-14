@@ -1,4 +1,25 @@
-# Temporary explicit typed value storage
+# Explicit typed value storage
+
+## Retention and structural transport — 2026-11-14 development
+
+The author selected Value as the foundation for transporting nominal and structural
+values through future Introspection/Reflection APIs while keeping object references
+implicit. This supersedes the retirement direction below; it is preserved as history.
+The first slice adds a public pack/type/test/optional-extract facade and Raven explicit
+extraction casts, plus structural round-tripping in the interpreter and native
+reference profile. See [the current API](../api-docs/value.md).
+
+The native implementation now supports private immutable managed snapshots of admitted
+composite values in addition to existing inline primitive/string payloads. Old claims
+below that all native support is unspecified describe the original prototype, not
+current support. The default carrier represents unit/Void so generic containers can
+initialize inactive fields. No stable erased-storage ABI, mutable box identity
+or borrowed-lifetime extension is introduced. Reflection migration remains future work.
+
+## Historical prototype contract
+
+The following records the earlier System.Value contract; the development API above
+supersedes its namespace, default-value and native-support limitations.
 
 Current memory milestone: format 5 uses direct heap-backed T&. Ref and heap.load/store
 are removed; heap-only references can be stored in fields/erased payloads and returned
@@ -33,7 +54,7 @@ The [consistency review](object-model-review.md) retains Value temporarily while
 prioritizing Object's missing behavior. The retirement goal below remains a future
 migration, not authorization to remove live dependencies without replacements.
 
-## Retirement decision
+## Historical retirement decision (superseded 2026-11-14)
 
 System.Value is a temporary interpreter facility, not a permanent platform type.
 Remove it, its short alias, value.pack/value.is/value.unpack, and their dedicated

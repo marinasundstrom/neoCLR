@@ -5,7 +5,7 @@ use neoclr::{
 
 #[test]
 fn int64_native_protocol_and_exact_binding() {
-    let module = assemble(".module App\n.function Raw(String input) -> System.Value\nldarg input\ncall neoCLR.Runtime.ParseInt64(String)\nret\n.end").unwrap();
+    let module = assemble(".module App\n.function Raw(String input) -> System.Runtime.Value\nldarg input\ncall neoCLR.Runtime.ParseInt64(String)\nret\n.end").unwrap();
     let program = LoadedProgram::new(&module).unwrap();
     let raw = program
         .resolve_function(&parse_function_ref("Raw(String)").unwrap())

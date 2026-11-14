@@ -41,7 +41,7 @@ static class GenericUnionLibrary
             else
             {
                 if (type.HasFields) throw new InvalidDataException("Unexpected union bootstrap storage.");
-                if (IsCarrier(type)) type.Fields.Add(new FieldDefinition("Stored", FieldAttributes.Private, module.GetType("System.Value")));
+                if (IsCarrier(type)) type.Fields.Add(new FieldDefinition("Stored", FieldAttributes.Private, module.GetType("System.Runtime.Value")));
             }
         }
     }

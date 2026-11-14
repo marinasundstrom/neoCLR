@@ -1001,11 +1001,19 @@ pub fn bind(
                     Op::Equal,
                     Op::BranchFalse(0),
                 ]);
-                factory.emit(
-                    &neoclr::native_metadata::base_type(source, t).map_err(|e| e.to_string())?,
-                    &expected,
-                )?;
-                factory.body.push(Op::Return);
+                if matches!(t, Type::Union(_) | Type::Intersection(_)) {
+                    // Retaining a structural token must not eagerly execute an
+                    // unsupported nominal query from an unselected runtime branch.
+                    factory.body.push(Op::Fault(
+                        "composition member and hierarchy queries are not supported".into(),
+                    ));
+                } else {
+                    factory.emit(
+                        &neoclr::native_metadata::base_type(source, t).map_err(|e| e.to_string())?,
+                        &expected,
+                    )?;
+                    factory.body.push(Op::Return);
+                }
                 factory.body[branch] = Op::BranchFalse(factory.body.len());
             }
             factory.body.push(Op::Fault(

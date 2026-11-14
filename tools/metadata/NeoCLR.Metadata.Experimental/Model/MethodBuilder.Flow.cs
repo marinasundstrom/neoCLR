@@ -417,6 +417,8 @@ public sealed partial class MethodBuilder
                     if (stack.Count == 0 || stack[^1].PointerElement is null && stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.Boolean))
                         throw new InvalidDataException("equality requires matching numeric, Boolean or pointer operands");
                     var equalityType = stack[^1]; Pop(equalityType); Pop(equalityType); stack.Add(PrimitiveType.Boolean); break;
+                case "value.pack":
+                    Pop(instruction.Type!); stack.Add(PrimitiveType.Value); break;
                 case "value.is":
                 case "value.unpack":
                     Pop(PrimitiveType.Value);

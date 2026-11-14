@@ -1,0 +1,8 @@
+   Compiling neoclr-codegen v0.0.0 (/Users/robert/Projects/neoclr/runtime/codegen)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.28s
+     Running tests/values.rs (target/debug/deps/values-1ee645a55975e141)
+
+running 1 test
+test erased_default_represents_unit_in_both_engines ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 75 filtered out; finished in 2.42s

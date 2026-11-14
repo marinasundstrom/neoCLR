@@ -177,6 +177,7 @@ pub(crate) fn uses(module: &crate::Module, function: &Function) -> Result<Vec<Se
             | crate::native::Binding::Reflection(_)
             | crate::native::Binding::AssemblyInfo(_)
             | crate::native::Binding::ExecutingAssembly
+            | crate::native::Binding::ValueTypeHandle
             | crate::native::Binding::ObjectTypeHandle
             | crate::native::Binding::TypeName
             | crate::native::Binding::TypeEquals

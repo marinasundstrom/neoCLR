@@ -202,7 +202,7 @@ impl Union {
             format!("{}<{}>", self.name.text, self.generic_parameters.join(","))
         };
         let mut il = format!(
-            ".type {owner}\n.custom instance System.Runtime.CompilerServices.UnionAttribute::.ctor()\n.field private Stored System.Value\n"
+            ".type {owner}\n.custom instance System.Runtime.CompilerServices.UnionAttribute::.ctor()\n.field private Stored System.Runtime.Value\n"
         );
         if self.inline {
             for variant in &self.variants {

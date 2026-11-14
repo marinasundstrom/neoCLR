@@ -108,7 +108,7 @@ fn unsupported_reference_storage_and_parameter_rebinding_are_rejected() {
         (
             "",
             ".local Int32 value\nldloca value\nvalue.pack Int32&",
-            "System.Value",
+            "System.Runtime.Value",
         ),
         (
             ".function Bad(Int32& value) -> Void\nldarg value\nstarg value\nldvoid\nret\n.end",

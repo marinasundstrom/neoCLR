@@ -3336,3 +3336,15 @@ open generic cases, scoped lookup, retention and failures; structural Object tra
 is distinct from nominal carrier boxing. No new public type is excluded. The CLI
 aggregate remains the historical scaffold, with source fingerprints refreshed alongside
 the native snapshot; new members are supplied by the native production reference.
+
+
+## Runtime-typed Value (2026-11-14 development)
+
+The current native reference selects System.Runtime.Value and documents From, Type,
+Is and TryGet from the rebuilt source-owned library. The [manual contract](value.md)
+also documents the compiler's explicit extraction cast, lifetime rules and native
+limits. The historical CLI scaffold still contains the removed System.Value name;
+that exact type is excluded with a migration explanation in exclusions.json. The
+native renderer supplies the replacement and its members, not a placeholder. Source
+fingerprints are refreshed against the matching native reference; the CLI scaffold
+is not claimed to be a current executable library. Reflection migration is pending.

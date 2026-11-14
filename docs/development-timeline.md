@@ -1,5 +1,133 @@
 # Development conversation record
 
+## 2026-11-14 — Value categories independent of nominal ancestry (proposal)
+
+- **Author:** Questioned whether System.ValueType should determine value-type
+  classification. Nominal identity need not imply class inheritance, and a base
+  class should not decide inline representation or stack placement.
+- **Assistant review:** Existing native metadata already separates representation
+  and reference-type classification from ancestry. Generic value constraints use
+  those properties, while the inheritance layer admits a specially verified,
+  fieldless ValueType ancestry for nominal value records. This is a partial
+  separation, not evidence that all compiler and reflection paths are independent.
+- **Assistant proposal:** Make validated type-category metadata authoritative;
+  distinguish nominal/structural identity, value/reference semantics, inheritance,
+  and physical storage. Preserve implicit object references. ValueType could remain
+  a compatibility projection for boxed nominal values rather than determine native
+  classification. A decision to remove observable ancestry requires a separate
+  review of boxing, BaseType, assignability, generic constraints, dispatch and CLI
+  mappings. Structural intersections must retain their component semantics rather
+  than become copyable records merely because they are structural.
+- **Comparison:** [.NET ValueType](https://learn.microsoft.com/en-us/dotnet/api/system.valuetype?view=net-10.0)
+  combines ancestry and common value behavior, but does not imply stack-only storage;
+  unboxed values can reside within heap objects. Separating native category metadata
+  would clarify structural support at the cost of an explicit compatibility mapping.
+- **Status:** Design recommendation only; no ValueType ancestry redesign is included
+  in the current structural Value transport implementation.
+
+## 2026-11-14 — Implementing structural Value transport
+
+- **Author:** Selected the first slice: structural round-tripping and public facade
+  across both engines, tests, sample and a separate commit. Subsequently asked about
+  the name Any and requested explicit casts on Value.
+- **Assistant:** Recommended retaining Value as the existing runtime-typed carrier;
+  Any could suggest implicit universal conversions or dynamic operations. Added
+  From/Type/Is/TryGet and target-owned checked extraction casts, with no implicit
+  packing, reference coercion or union-alternative extraction. Ordinary object
+  references stay implicit. Keeping Value now supersedes the prior retirement plan.
+- **Author clarification:** Value is primarily for runtime infrastructure, not ordinary
+  application programming; move the public declaration to System.Runtime.Value.
+  The assistant adopted this placement, retaining the underlying Value IL encoding.
+  The author reaffirmed that this is important runtime infrastructure beyond JSON;
+  System.Runtime avoids suggesting that Value is an ordinary universal application
+  type. JSON, reflection and future dispatch are consumers of the same foundation.
+- **Implementation:** Interpreter packing validates and preserves structural storage
+  views. Native composite erasure uses private immutable managed snapshots, retaining
+  existing value-copy/reference-identity semantics and GC ownership. Runtime type
+  queries return the represented type. A small native compiler helper emits packing;
+  the metadata emitter preserves it and rejects executable CLI projection.
+- **Implementation finding:** Optional<Value> initializes inactive case storage. The
+  assistant defined default Value as represented unit/Void, replacing the proposed
+  no-default restriction, and added cross-engine validation. Generic value-receiver
+  methods also required verifier/compiler admission and canonical imported primitive
+  member ownership. Explicit intersection type arguments remain a compiler gap;
+  the consumer uses inferred packing.
+- **Validation/outcome:** Recorded with the [final slice evidence](validation/structural-value-20261114/README.md); Reflection API
+  migration and dynamic binding remain subsequent work. The Any name was discussed,
+  not adopted; no further author response on naming is inferred.
+
+## 2026-11-14 — Value-based reflection review (proposal)
+
+- **Author decision:** Keep ordinary object references implicit. Review the existing
+  Value contract and propose minimal changes for structural types, Introspection,
+  Reflection and future dynamic dispatch. The goal is Value instead of Object where
+  arbitrary values cross API boundaries; this is a review request, not implementation.
+- **Review findings:** `System.Value` currently has an empty intrinsic source
+  declaration. The IL contract has exact packing/testing/extraction, copy semantics,
+  no empty default, explicit nested packing and lifetime restrictions. Native codegen
+  has bounded erased-value support, so the older interpreter-only/unspecified-native
+  wording in `value-storage.md` needs reconciliation before migration. Reflection
+  receivers, arguments/results, function invocation and array elements use Object.
+  Introspection also uses Object for instance checks, constants, enum values and
+  attribute argument values. Descriptor equality remains ordinary Object behavior.
+- **Assistant proposal:** Retain Value as typed erasure, preserving the represented
+  closed type and complete structural value. Keep exact extraction separate from
+  reference assignability and conversion; retain object identity without adding box
+  identity. Expose represented type separately from any concrete object type or union
+  alternative. Add a small pack/type/test/checked-extract facade over the intrinsics.
+  Keep explicit nested packing semantics; ordinary passing of Value copies it.
+  Migrate arbitrary-value boundaries and runtime adapters together. Use explicit
+  absence for static receivers and a packed Void/unit result for no-result calls,
+  preserving typed null as a distinct payload. Keep Object on genuinely object-only
+  operations, including descriptor equality and managed-array identity.
+- **Mutation boundary:** Preserve ordinary object mutation. Reject mutating value
+  receivers/ref-out execution until a supported storage-reference/copyback contract
+  exists; do not silently mutate an erased copy. This is a staged implementation
+  gap, not a decision to prohibit value mutation permanently.
+- **Future dispatch:** Reuse Value and TypeInfo under a separate binder; no dynamic
+  language semantics, overload coercion or new universal object base in this slice.
+  Structural packing must preserve union identity/discriminant/payload, tuple shape,
+  and intersection view plus underlying identity. The recent Object adapter is an
+  active-value projection, not exact erasure.
+- **Proposed sequencing:** Qualify structural erasure and the public Value facade
+  across engines, then migrate Introspection and Reflection with focused consumers.
+  Test null versus absent receiver versus Void, exact mismatch, copy/identity, GC,
+  forbidden borrowed escape, retained metadata and unsupported native shapes. Revisit
+  the recorded retirement direction explicitly when adopting the implementation.
+- **Primary comparison (reviewed 2026-11-14):** [.NET MethodBase.Invoke](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.methodbase.invoke?view=net-10.0)
+  supplies the familiar object-based reflection baseline; [Rust Any](https://doc.rust-lang.org/std/any/trait.Any.html)
+  distinguishes type-erased access and lifetime restrictions; [the DLR](https://learn.microsoft.com/en-us/dotnet/framework/reflection-and-codedom/dynamic-language-runtime-overview)
+  and [IronLanguages implementation](https://github.com/IronLanguages/dlr)
+  support separating binding from storage. No claim of equivalent ownership models
+  or measured performance. A relevant API-review issue was not established in this
+  bounded review; detailed binder design remains deferred.
+- **Outcome:** Proposal only; no runtime, compiler or public API changes or tests.
+
+## 2026-11-14 — Value transport beyond Object (design discussion)
+
+- **Author question:** How should structural unions, intersections and tuples that
+  do not participate in Object inheritance cross APIs that would take object in
+  .NET? Should existing Value be used, and how would future dynamic dispatch fit?
+- **Assistant proposal:** Reconsider Value as an owned erased-value carrier,
+  preserving the represented type and complete value, independently of Object
+  inheritance. Reference payloads retain their identity; the carrier adds none.
+  Prefer generics for statically typed calls and reserve erased Value for genuinely
+  heterogeneous/reflection boundaries. Keep borrowed locations and ref/out mutation
+  separate from owned transport. Dynamic binding is a separate operation policy
+  with guarded call-site caches, not a storage mode built into Value.
+- **Important qualification:** Structural reference views can retain underlying
+  object identity, especially intersections. Object boxing is a possible adapter
+  even without payload inheritance, but the new active-payload-only structural
+  Object adapter loses the declared union view and should not define universal
+  reflection semantics.
+- **Prior position preserved:** `value-storage.md` explicitly records a retirement
+  decision for System.Value. Making it permanent would revise that direction;
+  this response is a proposal, not an author-approved reversal or an implementation.
+  Structural erasure needs cross-engine qualification and clear type/view, null,
+  copy and lifetime contracts before migration. No runtime/API changes in this turn.
+- **Research:** [.NET boxing](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/types/boxing-and-unboxing)
+  and [DLR binding/caching](https://learn.microsoft.com/en-us/dotnet/framework/reflection-and-codedom/dynamic-language-runtime-overview).
+
 ## 2026-11-14 — Union converter prerequisites
 
 - **Author:** “Implement the minimal prerequisites needed for structural and nominal

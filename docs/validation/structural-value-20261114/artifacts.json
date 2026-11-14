@@ -1,0 +1,15 @@
+{
+  "date": "2026-11-14",
+  "neoClrBaseRevision": "888e7ff24",
+  "ravenBaseRevision": "68481835e",
+  "compilerBuildLabel": "68481835e+runtime-value",
+  "libraryManifestSha256": "7b639dbaea6cba8a82a7667f260a073525e9e70a8fe73f210e6698dccb5bb2d9",
+  "libraryBuildEvidenceSha256": "edff23e1c436768bd549e18eadbce0346b98ef1963f1a2409dd2d7cd3ac8a7d6",
+  "bundleManifestSha256": "6aae6007135c7a4bad3fc14c594fbd94db8f20a6457f1ce02896be51fde003f6",
+  "runtimeSha256": "7d4ecce298494126b423b15c8f77f8a8a868d918cfe12f96b806bd5174341f02",
+  "aotSha256": "b344171340bf438f34489a2ad4edf1a123de7d0ae649908e7cec936f93ce5103",
+  "compilerSha256": "cb084e8076ceac0927d0d1011048efe8b7b2808b3757684749452c496e7332e9",
+  "nativeApiSnapshotSha256": "bd2d48397864d100c432e9c8808869e134fb3d94e51667f995e41561aa70069f",
+  "ravenSourceCommit": "9b8d8f5a1",
+  "sampleReportSha256": "9c5564ceb7cd5df3d455b3133c2ac3f0e76d970e77103002db75e935450b18db"
+}

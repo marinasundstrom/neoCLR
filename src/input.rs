@@ -109,7 +109,7 @@ impl Input {
         match self {
             Input::Erased => {
                 let Value::Erased(payload) = value else {
-                    return Err(Fault::new("expected explicit System.Value payload"));
+                    return Err(Fault::new("expected explicit System.Runtime.Value payload"));
                 };
                 let ty = match payload.as_ref() {
                     Value::Object { ty, .. } => crate::scope::normalize_type(module, ty)?,

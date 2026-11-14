@@ -107,7 +107,7 @@ static class SignatureProbe
             Check("String operator " + name, method.IsPublic && method.IsStatic && method.IsSpecialName
                 && binding is { Result: "Boolean" } && binding.Arguments.SequenceEqual(new[] { "String", "String" }));
         }
-        Check("Opaque Value metadata identity", GenericUnionBindings.Type(module.GetType("System.Value")) == "Value");
+        Check("Opaque Value metadata identity", GenericUnionBindings.Type(module.GetType("System.Runtime.Value")) == "Value");
         Check("Unsigned byte array load", ManagedArrayBindings.Type(new ArrayType(module.TypeSystem.Byte)) == "arrayref<Byte>");
         Reject("Array signedness mismatch", () => ManagedArrayBindings.CheckElement(Mono.Cecil.Cil.Code.Ldelem_I1, "Byte", null));
         Reject("Array token mismatch", () => ManagedArrayBindings.CheckElement(Mono.Cecil.Cil.Code.Stelem_Any, "Int32", "Double"));

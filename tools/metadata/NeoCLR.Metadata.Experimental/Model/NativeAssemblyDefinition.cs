@@ -395,12 +395,12 @@ public sealed partial class NativeAssemblyDefinition
                 else if (isPrimitive)
                 {
                     Require(nativeName.StartsWith("System.", StringComparison.Ordinal), "primitive requires canonical identity");
-                    primitive = nativeName == "System.Character" ? null : ReadPrimitive(nativeName[7..], nativeName == "System.Void");
+                    primitive = nativeName == "System.Character" ? null : ReadPrimitive(nativeName == "System.Runtime.Value" ? "Value" : nativeName[7..], nativeName == "System.Void");
                     Require((nativeName == "System.Character" || primitive is { } scalar && TypeDefinition.IsSupportedNativePrimitive(scalar)) && isValueType == (primitive != PrimitiveType.String) && !isStatic &&
                         declaringType < 0 && typeNames.Length == 0 && fieldRows.Count == 0 && enumMembers is null,
                         "invalid runtime primitive declaration");
                     Require(!primitiveReference || primitive is not null && baseInterfaces.Length == 0 && propertyElements.Length == 0, "invalid primitive reference contract");
-                    ns = "System"; name = nativeName[7..];
+                    ns = primitive == PrimitiveType.Value ? "System.Runtime" : "System"; name = primitive == PrimitiveType.Value ? "Value" : nativeName[7..];
                 }
                 else if (declaringType >= 0)
                 {
@@ -556,8 +556,8 @@ public sealed partial class NativeAssemblyDefinition
                     {
                         var localValue = signatureOwners.SingleOrDefault(t => t.NativePrimitive == PrimitiveType.Value);
                         if (localValue is not null) return localValue;
-                        Require(nativeTypeAliases.TryGetValue(("System.Value", 0), out var erased) && erased.ValueType && erased.Namespace == "System" && erased.Name == "Value" && erased.Declaring is null, "Value requires an explicit core value alias");
-                        return ImportExternalType(signatureGraph, "System.Value", 0, referenceIdentities, valueTypeReferences, nativeTypeAliases);
+                        Require(nativeTypeAliases.TryGetValue(("System.Runtime.Value", 0), out var erased) && erased.ValueType && erased.Namespace == "System.Runtime" && erased.Name == "Value" && erased.Declaring is null, "Value requires an explicit core value alias");
+                        return ImportExternalType(signatureGraph, "System.Runtime.Value", 0, referenceIdentities, valueTypeReferences, nativeTypeAliases);
                     }
                     if (element.GetString() == "Char")
                     {
@@ -885,7 +885,7 @@ public sealed partial class NativeAssemblyDefinition
                     var constructed = !primitiveOwner && owner.TryGetProperty("Constructed", out construction);
                     if (!primitiveOwner) Shape(owner, constructed ? "Constructed" : "Named");
                     if (constructed) Shape(construction, "definition", "arguments");
-                    var ownerName = primitiveOwner ? "System." + (owner.GetString() == "Char" ? "Character" : ReadPrimitive(owner.GetString(), false).ToString()) : constructed ? Text(construction, "definition") : Text(owner, "Named");
+                    var ownerName = primitiveOwner ? (owner.GetString() == "Value" ? "System.Runtime.Value" : "System." + (owner.GetString() == "Char" ? "Character" : ReadPrimitive(owner.GetString(), false).ToString())) : constructed ? Text(construction, "definition") : Text(owner, "Named");
                     ownerIndex = types.FindIndex(t => t.NativeName == ownerName); Require(ownerIndex >= 0, "missing native method owner");
                     Require(!types[ownerIndex].PrimitiveReference, "primitive reference cannot declare members");
                     Require(types[ownerIndex].EnumMembers is null && primitiveOwner == (types[ownerIndex].NativePrimitive is not null || types[ownerIndex].NativeGrapheme), "invalid native owner representation");
@@ -1222,7 +1222,7 @@ public sealed partial class NativeAssemblyDefinition
                                 Require(arguments[i].GetProperty("TypeParameter").GetInt32() == i, "property accessor requires canonical open owner");
                             }
                         }
-                        var ownerName = primitiveOwner ? "System." + (referenceOwner.GetString() == "Char" ? "Character" : ReadPrimitive(referenceOwner.GetString(), false).ToString()) : constructed ? Text(construction, "definition") : Text(referenceOwner, "Named");
+                        var ownerName = primitiveOwner ? (referenceOwner.GetString() == "Value" ? "System.Runtime.Value" : "System." + (referenceOwner.GetString() == "Char" ? "Character" : ReadPrimitive(referenceOwner.GetString(), false).ToString())) : constructed ? Text(construction, "definition") : Text(referenceOwner, "Named");
                         Require(ownerName == types[owner].NativeName && reference.GetProperty("instance").GetBoolean() == instance, "property accessor owner/instance mismatch");
                         var parameters = Array(reference, "parameters", 256).Select(p => ReadType(p, false, allowByReference: true, allowSelf: types[owner].IsInterface)).ToArray();
                         Require(parameters.SequenceEqual(setter ? indices.Append(valueType) : indices), "property accessor parameters mismatch");
@@ -1281,7 +1281,7 @@ public sealed partial class NativeAssemblyDefinition
             throw new InvalidDataException("inhabited Void projection requires the explicit core scope");
         if (nativeTypeAliases.TryGetValue(("System.Character", 0), out var charAlias) && !charAlias.Assembly.Equals(coreLibrary))
             throw new InvalidDataException("Char projection requires the explicit core scope");
-        if (nativeTypeAliases.TryGetValue(("System.Value", 0), out var erasedAlias) && !erasedAlias.Assembly.Equals(coreLibrary))
+        if (nativeTypeAliases.TryGetValue(("System.Runtime.Value", 0), out var erasedAlias) && !erasedAlias.Assembly.Equals(coreLibrary))
             throw new InvalidDataException("Value projection requires the explicit core scope");
         if (methods.Any(m => m.ExplicitInterfaces.Length != 0)) throw new NotSupportedException("explicit mappings require direct native import");
         var graph = new AssemblyBuilder(Identity, coreLibrary);
@@ -1293,7 +1293,7 @@ public sealed partial class NativeAssemblyDefinition
                 owners[i].AddBaseTypeConstraint(constraint.Parameter, owners[System.Array.FindIndex(types, t => t.NativeName == constraint.Bound)]);
         for (int i = 0; i < types.Length; i++)
             foreach (var (parameter, flags) in types[i].SpecialConstraints) owners[i].SetSpecialConstraints(parameter, flags);
-        SignatureType ProjectType(JsonElement type) => type.ValueKind == JsonValueKind.String ? type.GetString() == "Value" ? ProjectNamed("System.Value") : type.GetString() == "Char" ? ProjectNamed("System.Character") : type.GetString() == "Void" && (nativeTypeAliases.ContainsKey(("System.Void", 0)) || types.Any(t => t.NativePrimitive == PrimitiveType.Void)) ? ProjectNamed("System.Void") : (SignatureType)ReadPrimitive(type.GetString(), false)
+        SignatureType ProjectType(JsonElement type) => type.ValueKind == JsonValueKind.String ? type.GetString() == "Value" ? ProjectNamed("System.Runtime.Value") : type.GetString() == "Char" ? ProjectNamed("System.Character") : type.GetString() == "Void" && (nativeTypeAliases.ContainsKey(("System.Void", 0)) || types.Any(t => t.NativePrimitive == PrimitiveType.Void)) ? ProjectNamed("System.Void") : (SignatureType)ReadPrimitive(type.GetString(), false)
             : type.TryGetProperty("Function", out var function) ? SignatureType.Function(new MethodSignature(function.GetProperty("no_result").GetBoolean() ? PrimitiveType.Void : ProjectType(function.GetProperty("returns")), Array(function, "parameters", 16).Select(ProjectType)))
             : type.TryGetProperty("TypeParameter", out var parameter) ? SignatureType.TypeParameter(parameter.GetInt32())
             : type.TryGetProperty("Constructed", out var instance) ? ProjectConstruction(Text(instance, "definition"), Array(instance, "arguments", 32).Select(ProjectType).ToArray())

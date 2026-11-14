@@ -10,7 +10,7 @@ public sealed partial class AssemblyBuilder
     {
         ArgumentNullException.ThrowIfNull(type);
         if (!ReferenceEquals(type.Owner, this) || !TypeDefinition.IsSupportedNativePrimitive(primitive) || type.IsValueType != (primitive != PrimitiveType.String) ||
-            type.Namespace != "System" || type.Name != primitive.ToString() || type.GenericArity != 0 || type.DeclaringType is not null)
+            type.Namespace != (primitive == PrimitiveType.Value ? "System.Runtime" : "System") || type.Name != primitive.ToString() || type.GenericArity != 0 || type.DeclaringType is not null)
             throw new ArgumentException("invalid external primitive designation");
         if (authoredPrimitiveOwners.Any(p => p.Value == primitive && !Equals(p.Key, type)))
             throw new InvalidDataException("conflicting external primitive ownership");
@@ -72,8 +72,9 @@ public sealed partial class AssemblyBuilder
         if (!ReferenceEquals(declaringType.Owner, this) ||
             declaringType.TypeArguments.Count != 0 || !importedGraphs.TryGetValue(declaringType.AssemblyIdentity, out var graph))
             throw new ArgumentException("method requires an owned nominal definition", nameof(declaringType));
+        nativePrimitive ??= AuthoredPrimitiveOwner(declaringType);
         if (nativePrimitive is { } primitive && (!TypeDefinition.IsSupportedNativePrimitive(primitive) ||
-            declaringType.IsValueType != (primitive != PrimitiveType.String) || declaringType.Namespace != "System" || declaringType.Name != primitive.ToString() ||
+            declaringType.IsValueType != (primitive != PrimitiveType.String) || declaringType.Namespace != (primitive == PrimitiveType.Value ? "System.Runtime" : "System") || declaringType.Name != primitive.ToString() ||
             declaringType.GenericArity != 0 || declaringType.DeclaringType is not null || name == ".cctor" || name == ".ctor" && primitive != PrimitiveType.String ||
             isOverride && (primitive != PrimitiveType.String || isStatic || !MethodDefinition.IsObjectOverride(name, signature, CoreLibrary, NativeObjectRoot, ExternalObjectRoot))))
             throw new ArgumentException("invalid native primitive member owner", nameof(nativePrimitive));

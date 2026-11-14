@@ -86,12 +86,12 @@ def main():
     ownership = json.loads(ownership_path.read_text())
     if ownership['unit'] != {'assemblyName': 'System.Runtime', 'typeName': 'System.Void'}:
         raise ValueError('Unsupported unit ownership')
-    for name in ('System.Value', 'System.RuntimeTypeHandle'):
+    for name in ('System.Runtime.Value', 'System.RuntimeTypeHandle'):
         if ownership['nativePrimitives'].get(name) != 'System.Runtime':
             raise ValueError('Unsupported source primitive ownership: ' + name)
     source = ROOT / 'runtime/System.Runtime/src/System.Runtime/native/poc-seed.neoil'
     seed_text = source.read_text()
-    for name in ('System.RuntimeTypeHandle', 'System.Void', 'System.Value'):
+    for name in ('System.RuntimeTypeHandle', 'System.Void', 'System.Runtime.Value'):
         declaration = '.type ' + name + '\n.sealed\n.end\n'
         if seed_text.count(declaration) != 1:
             raise ValueError('Expected exactly one retained declaration: ' + name)

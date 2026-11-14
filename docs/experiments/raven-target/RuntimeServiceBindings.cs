@@ -197,7 +197,7 @@ static partial class RuntimeServiceBindings
         "Char" => "char",
         "Boolean" => "bool",
         "Int64" => "long",
-        "Value" => "System.Value",
+        "Value" => "System.Runtime.Value",
         "void" => "void",
         "IntPtr" => "System.IntPtr",
         "UIntPtr" => "System.UIntPtr",
@@ -210,7 +210,7 @@ static partial class RuntimeServiceBindings
     };
     static bool IsProperty(string name) => name is "CurrentTaskQueue" or "DefaultTaskQueue";
     public static string Declarations => "\n#nullable enable annotations\nnamespace Runtime.CompilerServices { public static class RuntimeServices { "
-        + string.Join(" ", Members.Select(m => IsProperty(m.Name) ? $"public static {CSharp(m.Result)} {m.Name} => default;" : $"public static {CSharp(m.Result)} {m.Name}({string.Join(',', m.Args.Select((t, i) => (m.Name.StartsWith("Reflection") && t == "arrayref<System.Object>" ? "object?[]" : CSharp(t)) + ((m.Name == "GCKeepAlive" || m.Name == "ObjectReferenceEquals" || m.Name == "ObjectEquals" && i == 1 || m.Name.StartsWith("Reflection") && t == "System.Object" && i >= 2) ? "?" : "") + " arg" + i))}) {(m.Result == "void" ? "{ }" : "=> default;")}")) + " public static System.RuntimeTypeHandle TypeHandle<T>() => default; public static bool IsValue<T>(System.Value value) => default; public static T UnpackValue<T>(System.Value value) => default; " + QueueDeclarations + " } public static class NativeReflection { public static int ReflectionConstructionCheck(System.RuntimeTypeHandle handle) => default; public static object ReflectionConstruct(System.RuntimeTypeHandle handle) => default; } }\n#nullable restore annotations\n";
+        + string.Join(" ", Members.Select(m => IsProperty(m.Name) ? $"public static {CSharp(m.Result)} {m.Name} => default;" : $"public static {CSharp(m.Result)} {m.Name}({string.Join(',', m.Args.Select((t, i) => (m.Name.StartsWith("Reflection") && t == "arrayref<System.Object>" ? "object?[]" : CSharp(t)) + ((m.Name == "GCKeepAlive" || m.Name == "ObjectReferenceEquals" || m.Name == "ObjectEquals" && i == 1 || m.Name.StartsWith("Reflection") && t == "System.Object" && i >= 2) ? "?" : "") + " arg" + i))}) {(m.Result == "void" ? "{ }" : "=> default;")}")) + " public static System.RuntimeTypeHandle TypeHandle<T>() => default; public static bool IsValue<T>(System.Runtime.Value value) => default; public static T UnpackValue<T>(System.Runtime.Value value) => default; " + QueueDeclarations + " } public static class NativeReflection { public static int ReflectionConstructionCheck(System.RuntimeTypeHandle handle) => default; public static object ReflectionConstruct(System.RuntimeTypeHandle handle) => default; } }\n#nullable restore annotations\n";
 
     public static ResultBindings.Binding? Bind(MethodReference reference, MethodDefinition definition)
     {
@@ -298,7 +298,7 @@ static partial class RuntimeServiceBindings
             || !definition.IsStatic || definition.IsVirtual || definition.GenericParameters.Count != 1
             || definition.GenericParameters[0].HasConstraints
             || definition.GenericParameters[0].Attributes != GenericParameterAttributes.NonVariant
-            || definition.Parameters.Count != 1 || definition.Parameters[0].ParameterType.FullName != "System.Value"
+            || definition.Parameters.Count != 1 || definition.Parameters[0].ParameterType.FullName != "System.Runtime.Value"
             || !RuntimeSignatures.IsCore(definition.Parameters[0].ParameterType.Scope)
             || (reference.Name == "IsValue" ? definition.ReturnType.MetadataType != MetadataType.Boolean
                 : definition.ReturnType is not GenericParameter parameter || parameter.Owner != definition || parameter.Position != 0))

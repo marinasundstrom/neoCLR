@@ -1135,7 +1135,7 @@ pub fn prepare(
         .enumerate()
         .filter(|(_, f)| {
             f.owner.as_ref().is_some_and(|owner| {
-                super::selection::projected_primitive(owner)
+                super::selection::projected_value_member(owner)
                     || *owner == neoclr::metadata::Type::String
             }) && !f.instance
                 && !f.receiver_byref
@@ -1184,7 +1184,7 @@ pub fn prepare(
         .filter(|(_, f)| {
             f.owner
                 .as_ref()
-                .is_some_and(super::selection::projected_primitive)
+                .is_some_and(super::selection::projected_value_member)
                 && f.instance
         })
         .map(|(i, f)| (i, f.owner.clone().unwrap()))
@@ -1594,6 +1594,7 @@ pub fn prepare(
         super::reflection_snapshots::select_function_snapshots(&selected, &mut report)?;
     }
     super::enum_queries::bind(&mut selected, &source_metadata, &mut report)?;
+    super::erased_values::bind(&mut selected, &mut report)?;
     super::union_objects::project(&mut selected, &mut report)?;
     super::boxing::project(&mut selected, &mut report)?;
     super::boxing::project_scalar_queries(&mut selected, &mut report)?;

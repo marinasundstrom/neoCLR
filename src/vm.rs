@@ -904,7 +904,10 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
                     && (!function.instance
                         || !function.body.is_empty()
                         || !function.generic_constraints.is_empty()))
-                || (function.instance && !class_owner && !nominal_interface_contract)
+                || (function.instance
+                    && !class_owner
+                    && !value_receiver
+                    && !nominal_interface_contract)
                 || (function.is_virtual && !nominal_interface_contract)
                 || (function.is_abstract && !nominal_interface_contract)
                 || (function.is_internal_call()
@@ -919,7 +922,7 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
                 || !function.interface_implementations.is_empty()
             {
                 return Err(Fault::new(
-                    "generic methods require nonvirtual class bodies or unconstrained bodyless instance interface contracts",
+                    "generic methods require nonvirtual class/value bodies or unconstrained bodyless instance interface contracts",
                 ));
             }
             for name in function.generic_parameters.iter().flatten() {
@@ -4383,12 +4386,12 @@ fn interpret_instructions_with_dispatch(
                     )));
                 }
                 Op::PackValue(ty) => {
-                    let value = frame.pop()?.erase(ty)?;
+                    let value = frame.pop()?.for_storage_in(module, ty)?.erase(ty)?;
                     frame.stack.push(value);
                 }
                 Op::IsValue(ty) | Op::UnpackValue(ty) => {
                     let Value::Erased(value) = frame.pop()? else {
-                        return Err(Fault::new("expected System.Value"));
+                        return Err(Fault::new("expected System.Runtime.Value"));
                     };
                     if matches!(op, Op::IsValue(_)) {
                         frame.stack.push(Value::Boolean(value.ty() == *ty));
@@ -6182,7 +6185,11 @@ fn interpret_instructions_with_dispatch(
                                 Value::Function(value)
                             }
                             Value::NullObjectReference(_) => Value::NullObjectReference(object),
-                            _ => return Err(Fault::new("union boxing requires a checked active value")),
+                            _ => {
+                                return Err(Fault::new(
+                                    "union boxing requires a checked active value",
+                                ));
+                            }
                         };
                         frame.stack.push(value);
                         return Ok(None);

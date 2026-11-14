@@ -86,10 +86,10 @@ def main():
         if name in ('full-owned-handle', 'runtime-owned'):
             library = manifest['libraries'][0]
             manifest['failure'] = dict(assemblyName=library['assemblyName'], namespaceName='System', functionName='Panic')
-            library['types'] = sorted(set(library['types']) | {'System.RuntimeTypeHandle', 'System.Void', 'System.Value'})
+            library['types'] = sorted(set(library['types']) | {'System.RuntimeTypeHandle', 'System.Void', 'System.Runtime.Value'})
             manifest['unit'] = dict(assemblyName=library['assemblyName'], typeName='System.Void')
             manifest['nativePrimitives']['System.RuntimeTypeHandle'] = library['assemblyName']
-            manifest['nativePrimitives']['System.Value'] = library['assemblyName']
+            manifest['nativePrimitives']['System.Runtime.Value'] = library['assemblyName']
             # Reuse the already implemented source-handle ownership contract. The
             # exact empty seed declaration must disappear when this owner is selected.
             seed_text = (ROOT / 'runtime/System.Runtime/src/System.Runtime/native/poc-seed.neoil').read_text()
@@ -100,7 +100,7 @@ def main():
             void_declaration = '.type System.Void\n.sealed\n.end\n'
             if seed_text.count(void_declaration) != 1:
                 raise ValueError('Expected exactly one retained Void declaration')
-            value_declaration = '.type System.Value\n.sealed\n.end\n'
+            value_declaration = '.type System.Runtime.Value\n.sealed\n.end\n'
             if seed_text.count(value_declaration) != 1:
                 raise ValueError('Expected exactly one retained Value declaration')
             seed_source.write_text(seed_text.replace(declaration, '').replace(void_declaration, '').replace(value_declaration, ''))

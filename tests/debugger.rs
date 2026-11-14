@@ -327,7 +327,7 @@ fn terminal_launch_source_step_memory_and_quit_commands_work() {
 
 #[test]
 fn snapshots_bound_large_payloads_and_do_not_follow_heap_cycles() {
-    let cycle = neoclr::assemble(".module A\n.entry Main\n.function Main() -> System.Value&\n.local System.Value& node\nldvoid\nvalue.pack Void\nheap.new\nstloc node\nldloc node\nldloc node\nvalue.pack System.Value&\nstobj System.Value\nldloc node\nret\n.end").unwrap();
+    let cycle = neoclr::assemble(".module A\n.entry Main\n.function Main() -> System.Runtime.Value&\n.local System.Runtime.Value& node\nldvoid\nvalue.pack Void\nheap.new\nstloc node\nldloc node\nldloc node\nvalue.pack System.Runtime.Value&\nstobj System.Runtime.Value\nldloc node\nret\n.end").unwrap();
     let (debugger, worker) = launch(cycle, Limits::default());
     let done = act(&debugger, DebugCommand::Continue);
     assert_eq!(done.status, "completed");

@@ -1,0 +1,120 @@
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `neoclr` (lib) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 17.31s
+     Running tests/managed_initialization.rs (target/debug/deps/managed_initialization-0e980716713731cc)
+
+running 9 tests
+test recursive_and_excessive_default_shapes_are_rejected ... ok
+test constructor_can_default_its_receiver_then_initialize_fields ... ok
+test initobj_does_not_invoke_constructors_or_require_field_visibility ... ok
+test nested_generic_defaults_and_recursive_pointer_fields_are_supported ... ok
+test resetting_an_owner_preserves_an_existing_field_alias ... ok
+test invalid_defaults_and_mismatched_destinations_are_rejected ... ok
+test initobj_fulfills_outputs_without_reading_uninitialized_destinations ... ok
+test field_initialization_respects_output_paths ... ok
+test managed_defaults_have_exact_storage_types ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 49.42s
+
+     Running tests/structural_compositions.rs (target/debug/deps/structural_compositions-dd1de7d8d024f481)
+
+running 73 tests
+test callable_union_requires_narrowing_and_rejects_callable_intersections ... ok
+test branching_into_compound_initialization_cannot_retype_a_local ... ok
+test callable_union_preserves_bound_receiver_during_collection ... ok
+test callable_union_can_contain_a_union_returning_function ... ok
+test boxed_nominal_value_union_preserves_copy_on_unbox ... ok
+test callback_union_signature_requires_exact_target ... ok
+test callable_union_roundtrips_and_narrows ... ok
+test callback_owner_substitution_checks_body_even_when_shape_has_no_union ... ok
+test closed_generic_intersection_preserves_arguments_and_interface_dispatch ... ok
+test composition_argument_interface_calls_remain_gated ... ok
+test callback_roundtrips_union_value_payload ... ok
+test closed_hierarchies_are_valid_intersection_bounds ... ok
+test canonicalization_happens_before_call_binding ... ok
+test boxed_values_do_not_enter_reference_only_compositions_through_object ... ok
+test callable_union_checks_exact_signature_and_null ... ok
+test boxed_value_and_reference_union_alternatives_roundtrip ... ok
+test composition_wrappers_reject_unsupported_storage_after_substitution ... ok
+test composition_arguments_preserve_inherited_interface_identity ... ok
+test compound_local_retains_allocation_across_collection ... ok
+test composition_wrappers_preserve_invariance_and_validate_field_writes ... ok
+test composition_type_tokens_are_runtime_known ... ok
+test composition_wrapper_constructor_and_instance_calls_preserve_payloads ... ok
+test direct_record_methods_transport_and_replace_union_fields ... ok
+test direct_record_union_fields_preserve_copies_on_replacement ... ok
+test composition_array_writes_and_element_identity_are_checked ... ok
+test compound_null_casts_and_type_tests_follow_reference_behavior ... ok
+test composition_interface_arguments_remain_invariant ... ok
+test function_with_union_signature_can_be_a_nominal_generic_argument ... ok
+test every_constituent_obeys_module_reference_and_access_checks ... ok
+test generic_callback_preserves_union_payload ... ok
+test compound_local_defaults_only_admit_immediate_initialization ... ok
+test erased_union_null_and_exact_mismatch_are_distinct ... ok
+test generic_composition_rejects_invalid_arguments_and_sealed_bounds ... ok
+test generic_value_factory_preserves_callers_parameter_scope ... ok
+test generic_union_casts_use_constructed_identity ... ok
+test generic_value_wrapper_retains_union_payload ... ok
+test erased_structural_views_round_trip_exactly ... ok
+test intersection_argument_return_and_local_preserve_dispatch ... ok
+test inhabited_unit_argument_coexists_with_union_storage ... ok
+test nested_reference_wrapper_preserves_union_payload_across_collection ... ok
+test intersection_managed_parameter_preserves_nominal_dispatch ... ok
+test managed_value_wrapper_replacement_preserves_prior_copy ... ok
+test nested_wrapper_method_payload_survives_collection ... ok
+test nominal_generic_call_checks_structural_arguments_without_parameters ... ok
+test incompatible_nominal_interface_cast_reports_invalid_cast ... ok
+test open_nominal_union_constituent_uses_declaring_type_scope ... ok
+test open_nominal_intersection_constituent_uses_method_scope ... ok
+test sealed_intersection_bounds_reject_before_normalization ... ok
+test open_nominal_union_constituent_uses_method_scope ... ok
+test serialized_compound_operand_checks_cannot_be_bypassed_by_parser_omission ... ok
+test serialized_composition_array_loads_without_opt_in ... ok
+test nominal_static_methods_preserve_composition_parameters_and_returns ... ok
+test saved_consumer_roundtrips_native_envelope_and_executes ... ok
+test reference_composition_arrays_preserve_payloads_and_gc_roots ... ok
+test serialized_wrapper_composition_loads_without_opt_in ... ok
+test reference_wrapper_stores_and_returns_composition_arguments ... ok
+test string_union_preserves_text_identity_through_storage_and_calls ... ok
+test reserved_composition_array_slots_require_initialization_and_bounds ... ok
+test structural_union_object_reconstruction_rejects_unrelated_values ... ok
+test string_union_rejects_wrong_payload_and_intersection_bounds ... ok
+test structural_union_object_roundtrip_preserves_active_value ... ok
+test union_managed_parameter_rejects_incompatible_write ... ok
+test union_managed_parameter_replaces_slot_without_changing_prior_copy ... ok
+test structural_union_object_views_preserve_reference_identity_and_absence ... ok
+test wrapper_call_admission_deduplicates_recursive_specializations ... ok
+test substituted_array_storage_uses_checked_reference_vectors ... ok
+test unsupported_shapes_and_address_operations_fail_admission ... ok
+test union_value_storage_requires_boxing_and_intersections_stay_reference_only ... ok
+test wrapper_method_substitution_checks_transitive_bodies ... ok
+test union_object_extraction_checks_payload_membership ... ok
+test union_requires_narrowing_and_checks_concrete_object ... ok
+test wrapper_calls_reject_wrong_receiver_payload_and_null ... ok
+test reference_class_composition_fields_preserve_payload_and_reject_addresses ... ok
+
+test result: ok. 73 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 53.88s
+
+     Running tests/value_storage.rs (target/debug/deps/value_storage-20373c02dcada557)
+
+running 10 tests
+test erasing_a_pointer_does_not_retain_its_allocation ... ok
+test generic_erasure_substitutes_small_primitive_storage_types ... ok
+test erasure_does_not_grant_native_layout_or_implicit_host_conversion ... ok
+test copied_erased_records_are_independent_values ... ok
+test recursive_erasure_is_bounded_without_using_native_allocation_limits ... ok
+test a_failed_query_returns_false_and_a_wrong_extraction_is_a_fault ... ok
+test ordinary_generic_carrier_round_trips_and_preserves_equal_payload_type_variants ... ok
+test absent_empty_payload_and_nested_carriers_need_no_default_values ... ok
+test erasure_is_explicit_and_operands_are_type_checked ... ok
+test erasure_preserves_storage_identity_then_normalizes_extraction_for_the_stack ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.39s

@@ -639,6 +639,8 @@ if (args is ["--object-root-slots-image", var rootImage]) { File.WriteAllBytes(r
 if (args is ["--object-root-slots"]) { ObjectSlotChecks.Run(); Console.WriteLine("PASS native Object root slots"); return 0; }
 if (args is ["--object-root"]) { ObjectRootChecks.Run(); Console.WriteLine("PASS native Object root authoring"); return 0; }
 
+if (args is ["--primitive-representation"]) { PrimitiveRepresentationChecks.Run(); Console.WriteLine("PASS native primitive representation"); return 0; }
+
 // Self-contained executable C# contract tests. No Python, runtime assembly load or external test package.
 var tests = new (string Name, Action Body)[]
 {

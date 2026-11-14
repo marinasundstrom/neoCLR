@@ -2186,13 +2186,14 @@ fn compile_with_driver<M: Module>(
             f.body.iter().any(|op| {
                 matches!(
                     op,
-                    Op::ReserveArray(
-                        neoclr::metadata::Type::Named(_)
-                            | neoclr::metadata::Type::Tuple(_)
-                            | neoclr::metadata::Type::Union(_)
-                            | neoclr::metadata::Type::Intersection(_)
-                            | neoclr::metadata::Type::ArrayRef(_)
-                    )
+                    Op::PackValue(_)
+                        | Op::ReserveArray(
+                            neoclr::metadata::Type::Named(_)
+                                | neoclr::metadata::Type::Tuple(_)
+                                | neoclr::metadata::Type::Union(_)
+                                | neoclr::metadata::Type::Intersection(_)
+                                | neoclr::metadata::Type::ArrayRef(_)
+                        )
                 )
             })
         }) {
@@ -5151,44 +5152,79 @@ fn compile_with_driver<M: Module>(
                             stack.push(b.ins().iconst(types::I64, identity as i64));
                         }
                         Op::PackValue(t) => {
-                            let payload = pop(&mut stack);
-                            let payload = normalize(&mut b, &p, &p.ty(t)?, &[payload])[0];
-                            let payload = match p.ty(t)? {
-                                Ty::Literal | Ty::Wide => payload,
-                                Ty::Double => b.ins().bitcast(types::I64, MemFlags::new(), payload),
-                                Ty::Single => {
-                                    let bits =
-                                        b.ins().bitcast(types::I32, MemFlags::new(), payload);
-                                    b.ins().uextend(types::I64, bits)
+                            let ty = p.ty(t)?;
+                            let values = stack.split_off(stack.len() - p.lanes(&ty));
+                            let values = normalize(&mut b, &p, &ty, &values);
+                            let tag = p.erased_tag(t)?;
+                            let payload = if tag >= 32 {
+                                // An immutable private snapshot, never exposed as Object identity.
+                                let arena = b.ins().iadd_imm(fault_context.unwrap(), 1048);
+                                let output = b.ins().stack_addr(types::I64, call_result, 0);
+                                let count = b.ins().iconst(types::I32, 1);
+                                let width = b.ins().iconst(types::I32, p.lanes(&ty) as i64);
+                                let service = module
+                                    .declare_func_in_func(record_array_service.unwrap(), b.func);
+                                let call = b.ins().call(service, &[arena, count, width, output]);
+                                let status = b.inst_results(call)[0];
+                                let failed = b.ins().icmp_imm(IntCC::NotEqual, status, 0);
+                                return_if_detailed(&mut b, failed, status, site.as_ref());
+                                let storage = b.ins().load(types::I64, MemFlags::new(), output, 0);
+                                let data = b.ins().iadd_imm(storage, 24);
+                                write_typed(&mut b, &p, &ty, data, &values);
+                                let initialized = b.ins().iconst(types::I8, 1);
+                                b.ins().store(
+                                    MemFlags::new(),
+                                    initialized,
+                                    storage,
+                                    (24 + p.lanes(&ty) * 8) as i32,
+                                );
+                                storage
+                            } else {
+                                let payload = values[0];
+                                match ty {
+                                    Ty::Literal | Ty::Wide => payload,
+                                    Ty::Double => {
+                                        b.ins().bitcast(types::I64, MemFlags::new(), payload)
+                                    }
+                                    Ty::Single => {
+                                        let bits =
+                                            b.ins().bitcast(types::I32, MemFlags::new(), payload);
+                                        b.ins().uextend(types::I64, bits)
+                                    }
+                                    _ => b.ins().uextend(types::I64, payload),
                                 }
-                                _ => b.ins().uextend(types::I64, payload),
                             };
-                            stack.push(b.ins().iconst(types::I32, profile::erased_tag(t)?));
+                            stack.push(b.ins().iconst(types::I32, tag));
                             stack.push(payload);
                         }
                         Op::IsValue(t) | Op::UnpackValue(t) => {
                             let payload = pop(&mut stack);
                             let tag = pop(&mut stack);
-                            let matches =
-                                b.ins().icmp_imm(IntCC::Equal, tag, profile::erased_tag(t)?);
+                            let matches = b.ins().icmp_imm(IntCC::Equal, tag, p.erased_tag(t)?);
                             if matches!(op, Op::IsValue(_)) {
                                 stack.push(b.ins().uextend(types::I32, matches));
                             } else {
                                 let wrong = b.ins().icmp_imm(IntCC::Equal, matches, 0);
                                 let status = b.ins().iconst(types::I32, 3); // RuntimeError
                                 return_if_detailed(&mut b, wrong, status, site.as_ref());
-                                let value = match p.ty(t)? {
-                                    Ty::Literal | Ty::Wide => payload,
-                                    Ty::Double => {
-                                        b.ins().bitcast(types::F64, MemFlags::new(), payload)
-                                    }
-                                    Ty::Single => {
-                                        let bits = b.ins().ireduce(types::I32, payload);
-                                        b.ins().bitcast(types::F32, MemFlags::new(), bits)
-                                    }
-                                    _ => b.ins().ireduce(types::I32, payload),
-                                };
-                                stack.push(normalize(&mut b, &p, &p.ty(t)?, &[value])[0]);
+                                if p.erased_tag(t)? >= 32 {
+                                    let data = b.ins().iadd_imm(payload, 24);
+                                    let values = read(&mut b, &p, &p.ty(t)?, data);
+                                    stack.extend(normalize(&mut b, &p, &p.ty(t)?, &values));
+                                } else {
+                                    let value = match p.ty(t)? {
+                                        Ty::Literal | Ty::Wide => payload,
+                                        Ty::Double => {
+                                            b.ins().bitcast(types::F64, MemFlags::new(), payload)
+                                        }
+                                        Ty::Single => {
+                                            let bits = b.ins().ireduce(types::I32, payload);
+                                            b.ins().bitcast(types::F32, MemFlags::new(), bits)
+                                        }
+                                        _ => b.ins().ireduce(types::I32, payload),
+                                    };
+                                    stack.push(normalize(&mut b, &p, &p.ty(t)?, &[value])[0]);
+                                }
                             }
                         }
                         Op::Arg(n) if stable_byrefs[*n].is_some() => {

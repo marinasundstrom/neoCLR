@@ -749,7 +749,7 @@ ret
 .function neoCLR.Runtime.RegisterTaskQueue<T>(T queue) -> Void
 .methodimpl InternalCall
 .end
-.type System.Value
+.type System.Runtime.Value
 .sealed
 .end
 

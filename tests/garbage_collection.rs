@@ -64,14 +64,14 @@ fn pending_allocation_operand_is_a_root() {
     let fault = program(
         "",
         "ldc.i4 42\nheap.new\nvalue.pack Int32&\nheap.new",
-        "System.Value&",
+        "System.Runtime.Value&",
     )
     .run(limits(1))
     .unwrap_err();
     assert!(fault.message.contains("heap object limit"), "{fault:?}");
 }
 
-const CYCLE: &str = ".function Cycle() -> System.Value&\n.local System.Value& node\nldvoid\nvalue.pack Void\nheap.new\nstloc node\nldloc node\nldloc node\nvalue.pack System.Value&\nstobj System.Value\nldloc node\nret\n.end";
+const CYCLE: &str = ".function Cycle() -> System.Runtime.Value&\n.local System.Runtime.Value& node\nldvoid\nvalue.pack Void\nheap.new\nstloc node\nldloc node\nldloc node\nvalue.pack System.Runtime.Value&\nstobj System.Runtime.Value\nldloc node\nret\n.end";
 
 #[test]
 fn unreachable_cycles_are_collected_under_allocation_pressure() {
@@ -85,7 +85,7 @@ fn unreachable_cycles_are_collected_under_allocation_pressure() {
 
 #[test]
 fn returned_cycles_remain_reachable_without_recursive_marking() {
-    let result = program(CYCLE, "call Cycle()", "System.Value&")
+    let result = program(CYCLE, "call Cycle()", "System.Runtime.Value&")
         .run(limits(1))
         .unwrap();
     assert_eq!(result.heap.len(), 1);
@@ -102,7 +102,7 @@ fn inline_records_erasure_and_transitive_heap_edges_are_traced() {
     let result = program(
         extra,
         "ldc.i4 42\nheap.new\nnewobj Holder\nvalue.pack Holder\nheap.new",
-        "System.Value&",
+        "System.Runtime.Value&",
     )
     .run(limits(2))
     .unwrap();

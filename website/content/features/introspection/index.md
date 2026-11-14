@@ -142,3 +142,8 @@ contain unbound parameters without itself being generic. Interpreted method
 discovery preserves these signature identities. Native discovery requires explicit
 method retention for the inspected declarations. It does not grant reflective
 invocation or runtime generic construction.
+
+Development: [System.Runtime.Value](/docs/value.html) now preserves nominal and structural
+values through explicit packing and exact extraction. Its Type property describes
+the represented type. Existing reflection execution APIs still take Object; their
+migration to Value is subsequent work. Ordinary object references remain implicit.

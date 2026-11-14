@@ -19,7 +19,7 @@ static class ErrorCarrierLibrary
         foreach (var type in module.Types.Where(IsCarrier))
         {
             if (type.HasFields) throw new InvalidDataException("Expected bootstrap carrier without storage.");
-            type.Fields.Add(new FieldDefinition("Stored", FieldAttributes.Private, module.GetType("System.Value")));
+            type.Fields.Add(new FieldDefinition("Stored", FieldAttributes.Private, module.GetType("System.Runtime.Value")));
             type.PackingSize = -1;
             type.ClassSize = -1;
             foreach (var nested in type.NestedTypes)
@@ -34,7 +34,7 @@ static class ErrorCarrierLibrary
         foreach (var type in new[] { source, core })
         {
             if (!type.IsValueType || type.HasGenericParameters || type.Fields.Count != 1
-                || type.Fields[0].Name != "Stored" || type.Fields[0].FieldType.FullName != "System.Value"
+                || type.Fields[0].Name != "Stored" || type.Fields[0].FieldType.FullName != "System.Runtime.Value"
                 || !RuntimeSignatures.IsCore(type.Fields[0].FieldType.Scope)
                 || type.NestedTypes.Count != ErrorBindings.Cases[type.FullName].Length
                 || type.NestedTypes.Any(n => !IsCase(n) || !n.IsNestedPublic || !n.IsValueType
@@ -59,7 +59,7 @@ static class ErrorCarrierLibrary
         // Read no uninitialized receiver: lower the checked single field assignment
         // to the existing value-constructor ABI, rather than a managed CLR address.
         if (method.Parameters.Count != 1 || body.Length != 9 || method.Body.Variables.Count != 1
-            || method.Body.Variables[0].VariableType.FullName != "System.Value"
+            || method.Body.Variables[0].VariableType.FullName != "System.Runtime.Value"
             || !RuntimeSignatures.IsCore(method.Body.Variables[0].VariableType.Scope)
             || body[0].OpCode.Code != Code.Ldarg_0 || body[1].OpCode.Code != Code.Call
             || body[1].Operand is not MethodReference parent || parent.Name != ".ctor" || !parent.HasThis

@@ -6,7 +6,7 @@ const CARRIER: &str = include_str!("../examples/ordinary_carrier.neoil");
 
 #[test]
 fn generic_erasure_substitutes_small_primitive_storage_types() {
-    let src = ".module App\n.entry Main\n.type Convert<T>\n.method static Pack(T item) -> System.Value\nldarg item\nvalue.pack T\nret\n.end\n.method static Read(System.Value item) -> T\nldarg item\nvalue.unpack T\nret\n.end\n.end\n.function Main() -> Int32\nldc.i4 257\ncall Convert<Byte>::Pack(Byte)\ncall Convert<Byte>::Read(System.Value)\nret\n.end";
+    let src = ".module App\n.entry Main\n.type Convert<T>\n.method static Pack(T item) -> System.Runtime.Value\nldarg item\nvalue.pack T\nret\n.end\n.method static Read(System.Runtime.Value item) -> T\nldarg item\nvalue.unpack T\nret\n.end\n.end\n.function Main() -> Int32\nldc.i4 257\ncall Convert<Byte>::Pack(Byte)\ncall Convert<Byte>::Read(System.Runtime.Value)\nret\n.end";
     let module = assemble(src).unwrap();
     let loaded = LoadedProgram::new(&module).unwrap();
     loaded.verify().unwrap();
@@ -19,7 +19,7 @@ fn generic_erasure_substitutes_small_primitive_storage_types() {
 #[test]
 fn erasing_a_pointer_does_not_retain_its_allocation() {
     let module = program(
-        ".local System.Value saved\nldc.i4 1\nheap.alloc Int32\ndup\nvalue.pack Int32*\nstloc saved\nheap.free\npop\nldloc saved\nvalue.unpack Int32*\nldobj Int32\nret",
+        ".local System.Runtime.Value saved\nldc.i4 1\nheap.alloc Int32\ndup\nvalue.pack Int32*\nstloc saved\nheap.free\npop\nldloc saved\nvalue.unpack Int32*\nldobj Int32\nret",
         "Int32",
     );
     let loaded = LoadedProgram::new(&module).unwrap();
@@ -120,8 +120,8 @@ fn a_failed_query_returns_false_and_a_wrong_extraction_is_a_fault() {
 #[test]
 fn erasure_is_explicit_and_operands_are_type_checked() {
     for (body, returns) in [
-        ("ldc.i4 42\nret", "System.Value"),
-        ("ldc.i4 42\nvalue.pack String\nret", "System.Value"),
+        ("ldc.i4 42\nret", "System.Runtime.Value"),
+        ("ldc.i4 42\nvalue.pack String\nret", "System.Runtime.Value"),
         ("ldc.i4 42\nvalue.is Int32\nret", "Boolean"),
         ("ldc.i4 42\nvalue.unpack Int32\nret", "Int32"),
     ] {
@@ -151,7 +151,7 @@ fn absent_empty_payload_and_nested_carriers_need_no_default_values() {
             true,
         ),
         (
-            "ldvoid\nnewobj Present<Void>\nvalue.pack Present<Void>\nnewobj Present<System.Value>\nvalue.pack Present<System.Value>\nvalue.unpack Present<System.Value>\nldfld 0\nvalue.is Present<Void>\nret",
+            "ldvoid\nnewobj Present<Void>\nvalue.pack Present<Void>\nnewobj Present<System.Runtime.Value>\nvalue.pack Present<System.Runtime.Value>\nvalue.unpack Present<System.Runtime.Value>\nldfld 0\nvalue.is Present<Void>\nret",
             true,
         ),
     ] {
@@ -169,7 +169,7 @@ fn absent_empty_payload_and_nested_carriers_need_no_default_values() {
 
 #[test]
 fn copied_erased_records_are_independent_values() {
-    let src = ".module App\n.entry Main\n.type Cell\n.field Number Int32\n.end\n.function Main() -> Int32\n.local System.Value original\nldc.i4 7\nnewobj Cell\nvalue.pack Cell\nstloc original\nldloc original\nvalue.unpack Cell\nldc.i4 42\nstfld 0\nvalue.pack Cell\npop\nldloc original\nvalue.unpack Cell\nldfld 0\nret\n.end";
+    let src = ".module App\n.entry Main\n.type Cell\n.field Number Int32\n.end\n.function Main() -> Int32\n.local System.Runtime.Value original\nldc.i4 7\nnewobj Cell\nvalue.pack Cell\nstloc original\nldloc original\nvalue.unpack Cell\nldc.i4 42\nstfld 0\nvalue.pack Cell\npop\nldloc original\nvalue.unpack Cell\nldfld 0\nret\n.end";
     let module = assemble(src).unwrap();
     let loaded = LoadedProgram::new(&module).unwrap();
     loaded.verify().unwrap();
@@ -182,15 +182,15 @@ fn copied_erased_records_are_independent_values() {
 #[test]
 fn erasure_does_not_grant_native_layout_or_implicit_host_conversion() {
     assert!(
-        assemble(".module App\n.function Main() -> Int32\nsizeof System.Value\nret\n.end").is_err()
+        assemble(".module App\n.function Main() -> Int32\nsizeof System.Runtime.Value\nret\n.end").is_err()
     );
     let module = assemble(
-        ".module App\n.function Echo(System.Value input) -> System.Value\nldarg input\nret\n.end",
+        ".module App\n.function Echo(System.Runtime.Value input) -> System.Runtime.Value\nldarg input\nret\n.end",
     )
     .unwrap();
     let loaded = LoadedProgram::new(&module).unwrap();
     let echo = loaded
-        .resolve_function(&parse_function_ref("Echo(System.Value)").unwrap())
+        .resolve_function(&parse_function_ref("Echo(System.Runtime.Value)").unwrap())
         .unwrap();
     assert!(
         echo.invoke(vec![Value::Int32(42)], Limits::default())
@@ -208,9 +208,9 @@ fn erasure_does_not_grant_native_layout_or_implicit_host_conversion() {
 #[test]
 fn recursive_erasure_is_bounded_without_using_native_allocation_limits() {
     let mut body = "ldvoid\nvalue.pack Void\n".to_owned();
-    body.push_str(&"value.pack System.Value\n".repeat(65));
+    body.push_str(&"value.pack System.Runtime.Value\n".repeat(65));
     body.push_str("ret");
-    let module = program(&body, "System.Value");
+    let module = program(&body, "System.Runtime.Value");
     let loaded = LoadedProgram::new(&module).unwrap();
     loaded.verify().unwrap();
     let fault = loaded.run(Limits::default()).unwrap_err();

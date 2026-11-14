@@ -8,6 +8,22 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Move System.Value to System.Runtime.Value for runtime infrastructure; retain it as
+  runtime-typed transport and add From<T>, Type, Is<T> and TryGet<T>. Preserve
+  structural union/intersection views and tuple shapes through
+  exact packing/extraction in both engines. Native composite payloads use private
+  immutable managed snapshots; existing object identity is preserved without public
+  box identity. Raven's neoCLR target adds explicit checked extraction casts; there
+  is no implicit packing or coercion. Add a sample and focused copy, null, mismatch,
+  metadata and collection checks. Default Value now represents unit/Void, supporting
+  inactive generic-container fields; admit Value generic arguments and nonvirtual
+  generic value-receiver methods.
+  Reuse registered primitive ownership when importing facade members; defer unsupported
+  structural base-type faults until queried rather than failing token retention.
+  Preserve tuple/intersection identity, shape and visibility in native type queries.
+  Use matching compiler/runtime/library artifacts;
+  Introspection/Reflection migration remains a subsequent slice.
+
 - Add union converter prerequisites: checked structural union Object transport and
   nominal GetUnionCases/UnionCaseInfo declaration metadata with scoped case identity.
   Reject malformed/duplicate case metadata without executing constructors. Add an

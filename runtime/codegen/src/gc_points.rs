@@ -193,6 +193,9 @@ pub(super) fn point(p: &Profile<'_>, op: &Op, stack: &[Ty]) -> Result<Option<Val
                 construct.then(|| p.args[callee][0].clone()),
             )
         }
+        Op::PackValue(t) if super::profile::erased_tag(t).is_err() => {
+            (1, "erased-snapshot", Some(Ty::Erased), None)
+        }
         Op::NewArray(t) | Op::ReserveArray(t) => (
             1,
             "array-allocation",

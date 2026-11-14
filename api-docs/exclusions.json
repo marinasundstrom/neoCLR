@@ -42,5 +42,6 @@
   "M:System.Web.Http.HttpClientResponse.GetContentType": "Legacy facade only: MediaType is native-reference-only. The complete native API includes this member; see /docs/http-headers.html for its checked media-type contract.",
   "M:System.Web.Http.HttpServerRequest.GetContentType": "Legacy facade only: MediaType is native-reference-only. The complete native API includes this member; see /docs/http-headers.html for its checked media-type contract.",
   "M:System.Web.Http.HttpServerResponse.GetContentType": "Legacy facade only: MediaType is native-reference-only. The complete native API includes this member; see /docs/http-headers.html for its checked media-type contract.",
-  "M:System.Web.Http.HttpHeaderCollection.GetContentType": "Legacy facade only: MediaType is native-reference-only. The complete native API includes this member; see /docs/http-headers.html for its checked media-type contract."
+  "M:System.Web.Http.HttpHeaderCollection.GetContentType": "Legacy facade only: MediaType is native-reference-only. The complete native API includes this member; see /docs/http-headers.html for its checked media-type contract.",
+  "T:System.Value": "Removed development name retained only in the historical CLI documentation scaffold. The current native API is System.Runtime.Value; see /docs/value.html."
 }

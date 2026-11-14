@@ -104,3 +104,5 @@ Development: [TLS stream APIs and HTTP integration](ssl-streams.md).
 The separate development [Neo.Signals extension](signals.html) documents its
 subscription-only view and signature-dependent publishing method. See also
 [typed function invocation](functions.html#typed-invocation-and-method-signatures-development).
+
+Development: [runtime-typed Value transport](value.md) covers structural packing, exact extraction and the public facade.

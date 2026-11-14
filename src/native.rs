@@ -50,6 +50,7 @@ pub(crate) enum Binding {
     ReflectionPropertyCheck(bool),
     ReflectionProperty(bool),
     ObjectTypeHandle,
+    ValueTypeHandle,
     ObjectReferenceEquals,
     ObjectEquals,
     ObjectIdentityHash,
@@ -1433,6 +1434,9 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
         ("neoCLR.Runtime.ObjectTypeHandle", [Type::Named(name)]) if name == "System.Object" => {
             (Binding::ObjectTypeHandle, Type::RuntimeTypeHandle)
         }
+        ("neoCLR.Runtime.ValueTypeHandle", [Type::Value]) => {
+            (Binding::ValueTypeHandle, Type::RuntimeTypeHandle)
+        }
         ("neoCLR.Runtime.TypeName", [Type::RuntimeTypeHandle]) => (Binding::TypeName, Type::String),
         (
             "neoCLR.Runtime.ReflectionSubclass",
@@ -1559,6 +1563,9 @@ impl Binding {
             (Self::FunctionInfo, [Value::NullObjectReference(_)]) => Err(Fault::coded(
                 crate::FaultCode::NullReference,
                 "Function inspection requires a non-null function value",
+            )),
+            (Self::ValueTypeHandle, [Value::Erased(value)]) => Ok(Value::RuntimeTypeHandle(
+                Box::new(crate::type_identity::describe_loaded(module, &value.ty())?),
             )),
             (Self::ObjectTypeHandle, [value]) => {
                 let concrete = match value {

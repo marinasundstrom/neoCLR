@@ -30,7 +30,7 @@ static class PrimitiveLibrary
         var marker = module.GetType("System.Runtime.CompilerServices.IsReadOnlyAttribute").Methods.Single(m => m.IsConstructor);
         // Empty compiler-facing declarations do not specify the runtime's opaque
         // handle/erased-value representation or introduce a one-byte ABI.
-        foreach (var name in new[] { "System.Value", "System.RuntimeTypeHandle" })
+        foreach (var name in new[] { "System.Runtime.Value", "System.RuntimeTypeHandle" })
         {
             var empty = module.GetType(name);
             if (empty.HasFields || empty.HasMethods) throw new InvalidDataException("Expected memberless intrinsic declaration.");

@@ -148,7 +148,7 @@ fn invalid_tokens_layouts_and_host_handle_imports_are_rejected() {
     ] {
         assert!(execute(body, "System.RuntimeTypeHandle").is_err(), "{body}");
     }
-    let source = ".module App\n.function Echo(System.Type type) -> System.Type\nldarg type\nret\n.end\n.function Erased(System.Value value) -> Void\nldvoid\nret\n.end";
+    let source = ".module App\n.function Echo(System.Type type) -> System.Type\nldarg type\nret\n.end\n.function Erased(System.Runtime.Value value) -> Void\nldvoid\nret\n.end";
     let program = LoadedProgram::new(&assemble(source).unwrap()).unwrap();
     assert!(
         program
@@ -159,7 +159,7 @@ fn invalid_tokens_layouts_and_host_handle_imports_are_rejected() {
     );
     let handle = execute("ldtoken Int32", "System.RuntimeTypeHandle").unwrap();
     let echo = program
-        .resolve_function(&parse_function_ref("Erased(System.Value)").unwrap())
+        .resolve_function(&parse_function_ref("Erased(System.Runtime.Value)").unwrap())
         .unwrap();
     let fault = echo
         .invoke(vec![Value::Erased(Box::new(handle))], Limits::default())

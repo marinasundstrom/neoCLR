@@ -293,12 +293,12 @@ internal sealed class MethodILGenerator(MethodBuilder bodyBuilder) : IILGenerato
             elementType.ValidateOwner(Assembly, Signature.GenericParameterNames.Count, DeclaringType?.GenericParameterNames.Count ?? 0);
             Append(new("object.unbox", Type: elementType)); return;
         }
-        if (opCode is OpCode.ValueIs or OpCode.ValueUnpack)
+        if (opCode is OpCode.ValuePack or OpCode.ValueIs or OpCode.ValueUnpack)
         {
             if (elementType.Primitive == PrimitiveType.Void || elementType.ByReferenceElement is not null || elementType.IsSelf || elementType.PointerElement is not null)
                 throw new ArgumentException("Value operation requires a storage type", nameof(elementType));
             elementType.ValidateOwner(Assembly, Signature.GenericParameterNames.Count, DeclaringType?.GenericParameterNames.Count ?? 0);
-            Append(new(opCode == OpCode.ValueIs ? "value.is" : "value.unpack", Type: elementType));
+            Append(new(opCode == OpCode.ValuePack ? "value.pack" : opCode == OpCode.ValueIs ? "value.is" : "value.unpack", Type: elementType));
             return;
         }
         if (opCode == OpCode.PointerCast)
@@ -607,7 +607,7 @@ internal sealed class MethodILGenerator(MethodBuilder bodyBuilder) : IILGenerato
         if (!baseConstructor && !baseMethod && opCode != (operand.IsConstructor ? OpCode.Newobj : operand.RequiresVirtualDispatch ? OpCode.Callvirt : OpCode.Call)) throw new ArgumentException("wrong dispatch opcode", nameof(opCode));
         if (!ReferenceEquals(operand.Owner, Assembly)) throw new ArgumentException("reference belongs to another output builder", nameof(operand));
         if (operand.Signature.GenericParameterNames.Count != 0 || operand.Target.DeclaringType?.GenericParameterNames.Count > 0) throw new ArgumentException("generic import must be instantiated", nameof(operand));
-        Append(new(baseConstructor || baseMethod ? "call" : operand.IsConstructor ? "new.object" : operand.RequiresVirtualDispatch ? "call.virtual" : "call", Target: operand.Target, Type: operand.IsStatic ? null : operand.Target.NativeImportPrimitiveOwner is { } primitive ? (SignatureType)primitive : (SignatureType)operand.DeclaringReference!));
+        Append(new(baseConstructor || baseMethod ? "call" : operand.IsConstructor ? "new.object" : operand.RequiresVirtualDispatch ? "call.virtual" : "call", Target: operand.Target, Type: operand.IsStatic ? null : operand.Target.NativeImportPrimitiveOwner is { } primitive && primitive is not (PrimitiveType.Value or PrimitiveType.Void) ? (SignatureType)primitive : (SignatureType)operand.DeclaringReference!));
     }
 
     public void Emit(OpCode opCode, NativeFunctionDefinition operand)

@@ -1,0 +1,63 @@
+module StructuralValuesDemo
+
+import System.*
+import System.Runtime.*
+import System.Optional.*
+
+public interface Named {
+    val Name: string { get }
+}
+public interface Numbered {
+    val Number: int { get }
+}
+public class Item: Named, Numbered {
+    val Name: string => "item"
+    val Number: int => 42
+}
+
+func RoundTrip<T>(input: T) -> T {
+    let value = Value.From<T>(input)
+    if !value.Is<T>() || !value.Type.Equals(typeof(T)) {
+        System.Panic("Represented type was lost")
+    }
+    return (T)value
+}
+
+func Main(args: string[]) -> int {
+    let initial: Value = default
+    if !initial.Is<System.Void>() || !initial.Type.Equals(typeof(System.Void)) { return 13 }
+    let packed = Value.From<int | bool>(42)
+    if args.Length > 0 {
+        // The active int is not the represented packed type: extraction must fail.
+        _ = (int)packed
+        return 99
+    }
+    if packed.Is<int>() || !packed.Is<int | bool>() { return 1 }
+    if packed.TryGet<int>() is Some(_) { return 2 }
+    let restored = RoundTrip<int | bool>(42)
+    if restored is int number {
+        if number != 42 { return 3 }
+    } else { return 4 }
+    let pair = RoundTrip<(int, string)>((42, "answer"))
+    if pair.Item1 != 42 || pair.Item2 != "answer" { return 5 }
+    let item = Item()
+    let view: Named & Numbered = item
+    let erasedView = Value.From(view)
+    if !erasedView.Type.Equals(typeof(Named & Numbered)) { return 12 }
+    let copy: Named & Numbered = (Named & Numbered)erasedView
+    if copy.Name != "item" || copy.Number != 42 { return 6 }
+    if !Object.ReferenceEquals(item, copy) { return 7 }
+    let absent: int | bool = default
+    let absentCopy = RoundTrip<int | bool>(absent)
+    if absentCopy is int _ || absentCopy is bool _ { return 8 }
+    let empty: Item? = null
+    let packedNull = Value.From<Item?>(empty)
+    if packedNull.TryGet<Item?>() is Some(let nullCopy) {
+        if !Object.ReferenceEquals(nullCopy, null) { return 10 }
+    } else { return 11 }
+    let nested = Value.From<Value>(packed)
+    let inner = nested.TryGet<Value>()!
+    if !inner.Is<int | bool>() { return 9 }
+    Console.WriteLine("Structural Value round-trips passed")
+    return 0
+}

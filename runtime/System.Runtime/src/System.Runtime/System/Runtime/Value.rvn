@@ -1,0 +1,36 @@
+module System.Runtime
+
+import System.*
+
+import System.Introspection.*
+import System.Optional.*
+
+/// <summary>A runtime-typed owned value, preserving nominal or structural type identity.</summary>
+/// <remarks>Development API. Copying preserves value semantics and existing reference identity.
+/// The default carrier represents unit (Void). Borrowed storage cannot escape through this carrier.
+/// Packing does not grant Object inheritance, dynamic dispatch or implicit conversions.</remarks>
+public struct Value {
+    /// <summary>Copies a complete value into a carrier preserving the exact type T.</summary>
+    /// <param name="value">An owned value; reference payloads retain their identity.</param>
+    /// <returns>A carrier. Explicitly packing Value creates a nested carrier.</returns>
+    static func From<T>(value: T) -> Value {
+        return neoCLR.Runtime.PackValue<T>(value)
+    }
+
+    /// <summary>The represented type, including structural shape and reference view.</summary>
+    val Type: TypeInfo => System.Runtime.RuntimeContext.Current.GetTypeInfoFromHandle(neoCLR.Runtime.ValueTypeHandle(self))
+
+    /// <summary>Tests exact represented-type identity, without conversion or union projection.</summary>
+    func Is<T>() -> bool {
+        return neoCLR.Runtime.IsValue<T>(self)
+    }
+
+    /// <summary>Returns a copy of the payload when its represented type is exactly T.</summary>
+    /// <returns>Some containing the value, including typed null, or None on a type mismatch.</returns>
+    func TryGet<T>() -> Optional<T> {
+        if neoCLR.Runtime.IsValue<T>(self) {
+            return Some(neoCLR.Runtime.UnpackValue<T>(self))
+        }
+        return None
+    }
+}

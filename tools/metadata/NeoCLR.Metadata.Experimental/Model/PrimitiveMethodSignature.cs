@@ -35,7 +35,7 @@ public enum PrimitiveType
     IntPtr,
     /// <summary>An unsigned native-width integer; CLI ELEMENT_TYPE_U.</summary>
     UIntPtr,
-    /// <summary>Native erased-value storage designation. Signatures use an explicitly owned System.Value declaration.</summary>
+    /// <summary>Native erased-value storage designation. Signatures use an explicitly owned System.Runtime.Value declaration.</summary>
     Value
 }
 

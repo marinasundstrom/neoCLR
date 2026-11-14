@@ -148,7 +148,7 @@ impl Type {
             "UIntPtr" | "nuint" | "System.UIntPtr" => Self::UIntPtr,
             "Boolean" | "boolean" | "bool" | "System.Boolean" => Self::Boolean,
             "String" | "string" | "System.String" => Self::String,
-            "Value" | "System.Value" => Self::Value,
+            "Value" | "System.Value" | "System.Runtime.Value" => Self::Value,
             "RuntimeTypeHandle" | "System.RuntimeTypeHandle" => Self::RuntimeTypeHandle,
             _ => Self::Named(name.into()),
         }
@@ -181,7 +181,7 @@ impl Type {
             Self::UIntPtr => Some("System.UIntPtr"),
             Self::Boolean => Some("System.Boolean"),
             Self::String => Some("System.String"),
-            Self::Value => Some("System.Value"),
+            Self::Value => Some("System.Runtime.Value"),
             Self::RuntimeTypeHandle => Some("System.RuntimeTypeHandle"),
             Self::Named(name)
             | Self::Constructed {

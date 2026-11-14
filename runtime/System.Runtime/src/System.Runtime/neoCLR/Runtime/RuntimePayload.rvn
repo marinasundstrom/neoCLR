@@ -6,6 +6,10 @@ import System.Runtime.CompilerServices.*
 
 module neoCLR.Runtime
 
-// The explicit System.Value owner supplies managed value.is/value.unpack bodies.
-internal extern func IsValue<T>(value: System.Value) -> bool;
-internal extern func UnpackValue<T>(value: System.Value) -> T;
+// The explicit System.Runtime.Value owner supplies managed value.is/value.unpack bodies.
+internal extern func PackValue<T>(value: T) -> System.Runtime.Value;
+internal extern func IsValue<T>(value: System.Runtime.Value) -> bool;
+internal extern func UnpackValue<T>(value: System.Runtime.Value) -> T;
+
+[MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func ValueTypeHandle(value: System.Runtime.Value) -> System.RuntimeTypeHandle;

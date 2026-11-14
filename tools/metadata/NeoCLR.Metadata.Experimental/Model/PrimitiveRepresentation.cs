@@ -16,7 +16,7 @@ public sealed partial class TypeDefinition
     {
         if (authoredFields is null) throw new InvalidOperationException("loaded primitive declarations are immutable");
         if (!IsSupportedNativePrimitive(primitive) || NativePrimitive is { } previous && previous != primitive ||
-            Namespace != "System" || Name != primitive.ToString() || IsValueType != (primitive != PrimitiveType.String) || GenericArity != 0 || DeclaringType is not null ||
+            Namespace != (primitive == PrimitiveType.Value ? "System.Runtime" : "System") || Name != primitive.ToString() || IsValueType != (primitive != PrimitiveType.String) || GenericArity != 0 || DeclaringType is not null ||
             (primitive == PrimitiveType.String ? (Attributes & 0xa0) != 0 : (Attributes & 0x1b8) != 0x108) || Fields.Any(f => !f.IsLiteral || primitive is not (PrimitiveType.Single or PrimitiveType.Double)) || Methods.Any(m => m.Name == ".cctor" || m.Name == ".ctor" && primitive != PrimitiveType.String))
             throw new ArgumentException("native primitive declaration requires its canonical System type category with no record storage or unsupported constructors", nameof(primitive));
         NativePrimitive = primitive;

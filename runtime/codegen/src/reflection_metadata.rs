@@ -133,7 +133,8 @@ pub fn catalogue(
 // metadata, never projected native layout, determines these language-visible facts.
 fn visible(source: &neoclr::Module, ty: &Type) -> bool {
     match ty {
-        Type::Union(parts) => parts.iter().all(|t| visible(source, t)),
+        Type::Union(parts) | Type::Intersection(parts) => parts.iter().all(|t| visible(source, t)),
+        Type::Tuple(parts) => parts.iter().all(|t| visible(source, t)),
         Type::Function(function) => function
             .parameters
             .iter()
@@ -168,13 +169,25 @@ pub(super) fn semantic_token(
     if token.is_primitive() {
         return Ok(token.clone());
     }
-    if let Type::Union(parts) = token {
-        return Ok(Type::Union(
-            parts
-                .iter()
-                .map(|part| semantic_token(input, report, part))
-                .collect::<Result<_, _>>()?,
+    if let Type::Tuple(parts) = token {
+        let elements = parts
+            .iter()
+            .map(|part| semantic_token(input, report, part))
+            .collect::<Result<_, _>>()?;
+        return Ok(Type::Tuple(
+            neoclr::metadata::TupleSignature::new(elements, parts.names().to_vec())
+                .map_err(|e| e.to_string())?,
         ));
+    }
+    if let Type::Union(parts) | Type::Intersection(parts) = token {
+        let parts = parts
+            .iter()
+            .map(|part| semantic_token(input, report, part))
+            .collect::<Result<_, _>>()?;
+        return Ok(match token {
+            Type::Union(_) => Type::Union(parts),
+            _ => Type::Intersection(parts),
+        });
     }
     if let Type::Function(function) = token {
         let mut function = function.clone();
@@ -224,13 +237,25 @@ fn native_token(input: &neoclr::Module, report: &Value, semantic: &Type) -> Resu
     if semantic.is_primitive() {
         return Ok(semantic.clone());
     }
-    if let Type::Union(parts) = semantic {
-        return Ok(Type::Union(
-            parts
-                .iter()
-                .map(|part| native_token(input, report, part))
-                .collect::<Result<_, _>>()?,
+    if let Type::Tuple(parts) = semantic {
+        let elements = parts
+            .iter()
+            .map(|part| native_token(input, report, part))
+            .collect::<Result<_, _>>()?;
+        return Ok(Type::Tuple(
+            neoclr::metadata::TupleSignature::new(elements, parts.names().to_vec())
+                .map_err(|e| e.to_string())?,
         ));
+    }
+    if let Type::Union(parts) | Type::Intersection(parts) = semantic {
+        let parts = parts
+            .iter()
+            .map(|part| native_token(input, report, part))
+            .collect::<Result<_, _>>()?;
+        return Ok(match semantic {
+            Type::Union(_) => Type::Union(parts),
+            _ => Type::Intersection(parts),
+        });
     }
     if let Type::Function(function) = semantic {
         let mut function = function.clone();
@@ -281,11 +306,13 @@ fn signature_name(ty: &Type) -> Result<String, Error> {
 fn shape(source: &neoclr::Module, ty: &Type) -> Result<[bool; 25], Error> {
     use neoclr::metadata::Representation;
     let Some(d) = source.type_definition(ty) else {
-        if matches!(ty, Type::Union(_)) {
+        if matches!(ty, Type::Union(_) | Type::Intersection(_) | Type::Tuple(_)) {
             let mut result = [false; 25];
-            result[7] = true;
+            result[7] = !matches!(ty, Type::Intersection(_));
             result[11] = visible(source, ty);
-            result[14] = true;
+            result[14] = matches!(ty, Type::Union(_));
+            result[15] = matches!(ty, Type::Intersection(_));
+            result[16] = matches!(ty, Type::Tuple(_));
             return Ok(result);
         }
         if matches!(ty, Type::Function(_)) {
@@ -764,7 +791,10 @@ pub fn bind_queries(
                 }
             };
             (name.to_owned(), arguments.len(), semantic)
-        } else if matches!(token, Type::Function(_) | Type::Union(_)) {
+        } else if matches!(
+            token,
+            Type::Function(_) | Type::Union(_) | Type::Intersection(_) | Type::Tuple(_)
+        ) {
             let semantic = semantic_token(input, report, token)?;
             let neoclr::Value::String(name) =
                 neoclr::native_metadata::display_name(source, &semantic)
@@ -1309,6 +1339,32 @@ mod tests {
         assert!(native_token(&input, &report, &open).is_err());
         let missing = Type::Union(vec![Type::Named("Missing".into()), Type::Int32]);
         assert!(native_token(&input, &report, &missing).is_err());
+    }
+
+    #[test]
+    fn tuple_and_intersection_tokens_preserve_identity_shape_and_visibility() {
+        for (semantic, shape_index, value_type) in [
+            (
+                Type::Tuple(vec![Type::Named("Original".into()), Type::Int32].into()),
+                16,
+                true,
+            ),
+            (
+                Type::Intersection(vec![Type::Named("Original".into())]),
+                15,
+                false,
+            ),
+        ] {
+            let (mut input, report) = query();
+            let native = native_token(&input, &report, &semantic).unwrap();
+            assert_eq!(semantic_token(&input, &report, &native).unwrap(), semantic);
+            let facts = shape(&input, &native).unwrap();
+            assert_eq!(facts[7], value_type);
+            assert!(facts[shape_index]);
+            assert!(!facts[12]);
+            input.types[0].visibility = neoclr::metadata::Visibility::Private;
+            assert!(!shape(&input, &native).unwrap()[11]);
+        }
     }
 
     #[test]

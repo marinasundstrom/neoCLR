@@ -48,6 +48,7 @@ fn build_default(module: &Module, ty: &Type, allow_uninitialized: bool) -> Resul
         }
         Ok(match ty {
             Type::Void => Value::Void,
+            Type::Value => Value::Erased(Box::new(Value::Void)),
             Type::Boolean => Value::Boolean(false),
             Type::SByte => Value::SByte(0),
             Type::Byte => Value::Byte(0),

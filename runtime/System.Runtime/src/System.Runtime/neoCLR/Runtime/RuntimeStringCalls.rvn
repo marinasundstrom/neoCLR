@@ -61,7 +61,7 @@ internal extern func CharCategory(arg0: uint) -> int;
 internal extern func StringByteCount(arg0: string) -> int;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func StringSliceUtf8(arg0: string, arg1: int, arg2: int) -> System.Value;
+internal extern func StringSliceUtf8(arg0: string, arg1: int, arg2: int) -> System.Runtime.Value;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func StringToUpperInvariant(arg0: string) -> string;
@@ -73,10 +73,10 @@ internal extern func StringToLowerInvariant(arg0: string) -> string;
 internal extern func StringHashOrdinalIgnoreCase(arg0: string) -> int;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func Utf8Decode(arg0: byte[]) -> System.Value;
+internal extern func Utf8Decode(arg0: byte[]) -> System.Runtime.Value;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func Utf8DecodeSlice(bytes: System.ReadOnlySlice<byte>) -> System.Value;
+internal extern func Utf8DecodeSlice(bytes: System.ReadOnlySlice<byte>) -> System.Runtime.Value;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func StringGraphemes(text: string) -> Character[];

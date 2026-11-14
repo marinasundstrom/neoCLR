@@ -720,6 +720,11 @@ pub(super) fn projected_primitive(ty: &Type) -> bool {
     SCALAR_PRIMITIVES.contains(ty)
 }
 
+// Value has intrinsic storage and managed facade members, but is not a scalar box.
+pub(super) fn projected_value_member(ty: &Type) -> bool {
+    projected_primitive(ty) || matches!(ty, Type::Value)
+}
+
 fn scalar_interface_targets(
     input: &neoclr::Module,
     contract: usize,

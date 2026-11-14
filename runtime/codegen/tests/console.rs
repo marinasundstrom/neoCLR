@@ -22,7 +22,7 @@ impl Drop for Temp {
         let _ = fs::remove_dir_all(&self.0);
     }
 }
-const SEED: &str = ".module System\n.references ()\n.function neoCLR.Runtime.ConsoleReadByte() -> System.Value\n.methodimpl InternalCall\n.end";
+const SEED: &str = ".module System\n.references ()\n.function neoCLR.Runtime.ConsoleReadByte() -> System.Runtime.Value\n.methodimpl InternalCall\n.end";
 const APP: &str = r#"
 .module App
 .function Calculate() -> Int32
@@ -180,7 +180,7 @@ fn duplicate_service_declarations_keep_the_callers_module_identity() {
     let dir = Temp::new();
     let mut modules = neoclr::assembler::assemble_modules(&[
         ".module App\n.function Calculate() -> Int32\ncall Read()\nvalue.unpack Byte\nconv.i4\nret\n.end",
-        ".module ConsoleLibrary\n.function Read() -> System.Value\ncall neoCLR.Runtime.ConsoleReadByte()\nret\n.end\n.function neoCLR.Runtime.ConsoleReadByte() -> System.Value\n.methodimpl InternalCall\n.end",
+        ".module ConsoleLibrary\n.function Read() -> System.Runtime.Value\ncall neoCLR.Runtime.ConsoleReadByte()\nret\n.end\n.function neoCLR.Runtime.ConsoleReadByte() -> System.Runtime.Value\n.methodimpl InternalCall\n.end",
     ]).unwrap();
     if let neoclr::metadata::Instruction::Call(target) = &mut modules[1].functions[0].body[0] {
         target.definition = None;
@@ -1409,10 +1409,10 @@ int main(int argc, char **argv) {
 const STREAM_SEED: &str = ".module System\n.references ()\n";
 const STREAM_APP: &str = r#"
 .module StreamOutput
-.function neoCLR.Runtime.ConsoleWriteBytes(Boolean error, arrayref<Byte> bytes, Int32 offset, Int32 count) -> System.Value
+.function neoCLR.Runtime.ConsoleWriteBytes(Boolean error, arrayref<Byte> bytes, Int32 offset, Int32 count) -> System.Runtime.Value
 .methodimpl InternalCall
 .end
-.function neoCLR.Runtime.ConsoleFlush(Boolean error) -> System.Value
+.function neoCLR.Runtime.ConsoleFlush(Boolean error) -> System.Runtime.Value
 .methodimpl InternalCall
 .end
 .function Calculate(Int32 mode) -> Int32
@@ -6165,8 +6165,24 @@ fn native_callback_arrays_reject_element_borrows_and_shape_substitution() {
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn native_record_arrays_preserve_snapshots_nested_references_and_faults() {
+    check_record_snapshots(include_str!(
+        "../../../docs/experiments/aot-console/record-arrays.neoil"
+    ));
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn native_erased_snapshots_preserve_copies_and_references_under_collection() {
+    let source = include_str!("../../../docs/experiments/aot-console/record-arrays.neoil").replace(
+        "newobj Cell",
+        "newobj Cell\nvalue.pack Cell\nvalue.pack Value\nvalue.unpack Value\nvalue.unpack Cell",
+    );
+    check_record_snapshots(&source);
+}
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn check_record_snapshots(source: &str) {
     let dir = Temp::new();
-    let source = include_str!("../../../docs/experiments/aot-console/record-arrays.neoil");
     let seed = neoclr::assemble(".module System\n.references ()\n").unwrap();
     let flags = ["--compile-system", "--reference-arena", "--native-gc"];
     let r = compile_source(&dir, &seed, source, &flags, false);

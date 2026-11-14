@@ -98,6 +98,33 @@ fn object_base_shape(t: &neoclr::metadata::TypeDef) -> bool {
 }
 
 impl<'a> Profile<'a> {
+    // Tags are compilation-local. Keep the native service primitive ABI unchanged.
+    pub(super) fn erased_tag(&self, ty: &Type) -> Result<i64, Error> {
+        if let Ok(tag) = erased_tag(ty) {
+            return Ok(tag);
+        }
+        fn owned(p: &Profile<'_>, ty: &Ty) -> bool {
+            match ty {
+                Ty::Address(_) | Ty::ByteMemory(_) => false,
+                Ty::Tuple(parts) | Ty::ValueUnion(parts) => parts.iter().all(|t| owned(p, t)),
+                Ty::Record(i) => p.input.types[*i]
+                    .fields
+                    .iter()
+                    .all(|f| p.ty(&f.ty).is_ok_and(|t| owned(p, &t))),
+                _ => true,
+            }
+        }
+        if !self.references || !owned(self, &self.ty(ty)?) {
+            return Err("erased payload requires owned storage in the reference profile".into());
+        }
+        let types = crate::erased_values::payload_types(self.input);
+        types
+            .iter()
+            .position(|t| t == ty)
+            .map(|i| i as i64 + 32)
+            .ok_or_else(|| "missing erased payload identity".into())
+    }
+
     // Profile admission receives independent optional projection tables; preserve explicit inputs.
     #[allow(clippy::too_many_arguments)]
     pub fn new(
@@ -245,7 +272,7 @@ impl<'a> Profile<'a> {
                 || (!t.is_reference_type && t.fields.len() > 16)
                 || t.fields.iter().any(|f| {
                     f.deferred
-                        || !(matches!(f.ty, Type::Single | Type::Double | Type::Int32 | Type::Byte | Type::SByte | Type::Int16 | Type::UInt16 | Type::UInt32 | Type::Int64 | Type::UInt64 | Type::IntPtr | Type::UIntPtr | Type::RuntimeTypeHandle | Type::Boolean | Type::Void | Type::String | Type::Char | Type::Named(_) | Type::Tuple(_))
+                        || !(matches!(f.ty, Type::Single | Type::Double | Type::Int32 | Type::Byte | Type::SByte | Type::Int16 | Type::UInt16 | Type::UInt32 | Type::Int64 | Type::UInt64 | Type::IntPtr | Type::UIntPtr | Type::RuntimeTypeHandle | Type::Boolean | Type::Void | Type::Value | Type::String | Type::Char | Type::Named(_) | Type::Tuple(_))
                             || (references && matches!(&f.ty, Type::Function(_) | Type::Union(_) | Type::Intersection(_)))
                             || (references && matches!(&f.ty, Type::ArrayRef(t) if matches!(**t, Type::Byte | Type::String | Type::Char | Type::Function(_) | Type::Named(_) | Type::Tuple(_) | Type::Union(_) | Type::Intersection(_) | Type::ArrayRef(_)) || crate::selection::scalar_array_element(t))))
                 })
@@ -456,7 +483,7 @@ impl<'a> Profile<'a> {
             for (index, t) in f.parameters.iter().enumerate() {
                 if let Type::ByRef(target) = t {
                     let projected_receiver = index == 0
-                        && crate::selection::projected_primitive(target)
+                        && crate::selection::projected_value_member(target)
                         && primitive_receivers.is_some_and(|indices| indices.contains(&i));
                     if !f.out_parameters.contains(&index) && !projected_receiver {
                         return Err(
@@ -1693,16 +1720,13 @@ impl<'a> Profile<'a> {
                     self.ty(&Type::ArrayRef(Box::new(t.clone())))?;
                 }
                 Op::PackValue(t) | Op::IsValue(t) | Op::UnpackValue(t) => {
-                    erased_tag(t)?;
+                    self.erased_tag(t)?;
                 }
                 Op::InitializeObject(Type::Array(t)) if **t == Type::Byte => {
                     return Err(fail(
                         pc,
                         "byte value arrays require an explicit native producer; default initialization is unsupported",
                     ));
-                }
-                Op::InitializeObject(Type::Value) => {
-                    return Err(fail(pc, "Value has no default initialization"));
                 }
                 Op::InitializeObject(t) | Op::LoadObject(t) | Op::StoreObject(t) | Op::New(t) => {
                     self.stored(t)?;

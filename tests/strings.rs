@@ -271,7 +271,7 @@ fn service_planning_distinguishes_il_members_from_string_runtime_helpers() {
 
 #[test]
 fn slice_errors_have_checked_case_accessors_and_native_statuses() {
-    let module = assemble(".module App\n.function Raw(String value, Int32 start, Int32 length) -> System.Value\nldarg value\nldarg start\nldarg length\ncall neoCLR.Runtime.StringSliceUtf8(String,Int32,Int32)\nret\n.end").unwrap();
+    let module = assemble(".module App\n.function Raw(String value, Int32 start, Int32 length) -> System.Runtime.Value\nldarg value\nldarg start\nldarg length\ncall neoCLR.Runtime.StringSliceUtf8(String,Int32,Int32)\nret\n.end").unwrap();
     let program = LoadedProgram::new(&module).unwrap();
     program.verify().unwrap();
     let resolve = |name: &str| {

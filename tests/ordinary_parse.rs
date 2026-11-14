@@ -111,7 +111,7 @@ fn parse_returns_typed_cases_for_boundaries_format_and_overflow() {
 
 #[test]
 fn native_parse_protocol_carries_only_erased_primitive_payloads() {
-    let module = assemble(".module App\n.function Raw(String input) -> System.Value\nldarg input\ncall neoCLR.Runtime.ParseInt32(String)\nret\n.end").unwrap();
+    let module = assemble(".module App\n.function Raw(String input) -> System.Runtime.Value\nldarg input\ncall neoCLR.Runtime.ParseInt32(String)\nret\n.end").unwrap();
     let program = LoadedProgram::new(&module).unwrap();
     let native = program
         .resolve_function(&parse_function_ref("Raw(String)").unwrap())

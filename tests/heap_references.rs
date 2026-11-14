@@ -105,7 +105,7 @@ fn frame_references_cannot_hide_in_fields_or_erased_payloads() {
             "newobj Holder",
             "Holder",
         ),
-        ("", "value.pack Int32&", "System.Value"),
+        ("", "value.pack Int32&", "System.Runtime.Value"),
         (
             ".type Holder\n.field Item Int32&\n.end",
             "newobj Holder\nheap.new",

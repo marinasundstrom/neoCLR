@@ -3,13 +3,13 @@ import System.Runtime.CompilerServices.*
 module neoCLR.Runtime
 
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ConsoleReadByte() -> System.Value;
+internal extern func ConsoleReadByte() -> System.Runtime.Value;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ConsoleWriteBytes(error: bool, source: System.ReadOnlySlice<byte>) -> System.Value;
+internal extern func ConsoleWriteBytes(error: bool, source: System.ReadOnlySlice<byte>) -> System.Runtime.Value;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ConsoleFlush(error: bool) -> System.Value;
+internal extern func ConsoleFlush(error: bool) -> System.Runtime.Value;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func WriteLine(value: string) -> System.Void;

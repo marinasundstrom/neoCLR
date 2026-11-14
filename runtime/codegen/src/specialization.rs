@@ -473,6 +473,7 @@ impl Specializer<'_> {
                     | Type::UInt16
                     | Type::Boolean
                     | Type::Void
+                    | Type::Value
                     | Type::String
                     | Type::Char
                     | Type::UInt32
@@ -1020,6 +1021,7 @@ fn validate_argument(ty: &Type, depth: usize) -> Result<(), Error> {
         | Type::IntPtr
         | Type::UIntPtr
         | Type::RuntimeTypeHandle
+        | Type::Value
         | Type::Named(_) => Ok(()),
         Type::ArrayRef(element) => validate_argument(element, depth + 1),
         Type::Function(shape) => {

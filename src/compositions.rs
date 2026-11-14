@@ -364,6 +364,9 @@ pub(crate) fn validate_surface(module: &Module) -> Result<(), Fault> {
                 {
                     check(ty)?;
                 }
+                Op::PackValue(ty) | Op::IsValue(ty) | Op::UnpackValue(ty) => {
+                    check(ty)?;
+                }
                 Op::CastClass(_) | Op::IsInstance(_) => (),
                 Op::BoxValue(ty) | Op::UnboxAny(ty) if matches!(ty, Type::Union(_)) => {
                     // The interpreter carries a union through its checked payload
