@@ -590,6 +590,10 @@ fn lower(
                     .ok_or_else(|| error("local index out of range"))? = true;
                 (1, 0, Some(Instruction::Store(index as usize)))
             }
+            cil::Operation::Add => (2, 1, Some(Instruction::Add)),
+            cil::Operation::Subtract => (2, 1, Some(Instruction::Sub)),
+            cil::Operation::Multiply => (2, 1, Some(Instruction::Mul)),
+            cil::Operation::Negate => (1, 1, Some(Instruction::Negate)),
             cil::Operation::Dup => (1, 2, Some(Instruction::Dup)),
             cil::Operation::Pop => (1, 0, Some(Instruction::Pop)),
             cil::Operation::Call(token) => {

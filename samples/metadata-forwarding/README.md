@@ -91,3 +91,9 @@ cargo test -p neoclr-codegen --test linking raven_typed_locals
 
 The checked-in driver output uses standard local signatures; both engines return
 84/42. [Validation](../../docs/validation/extended-cli-locals-20261114/README.md).
+
+
+`Arithmetic.rvn` demonstrates parameterized Int32 addition, subtraction,
+multiplication and negation through extended CLI output. The fixture tests ordinary
+values and wrapping boundaries in interpreter and native arm64; see
+[qualification](../../docs/validation/extended-cli-arithmetic-20261114/README.md).

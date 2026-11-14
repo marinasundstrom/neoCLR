@@ -16777,3 +16777,17 @@ local storage through ordinary StandAloneSig/LOCAL_SIG and CIL ldloc/stloc. Both
 engines execute scalar and imported-tuple locals without a compiler semantic
 change. Store-before-load checks remain; the writer does not default-initialize
 structural locals. [Evidence](validation/extended-cli-locals-20261114/README.md).
+
+
+### Extended CLI Int32 arithmetic (2026-11-14)
+
+Raven's existing Int32 add/subtract/multiply/negate emission now persists directly
+as standard CIL through the matching neoCLR extended writer. The reader lowers to
+the existing wrapping runtime operations, verified from parameterized Raven code
+in both engines. No bridge carrier, custom opcode or new #Nex bit is used; no
+information is lost for this subset. Runtime Contract configuration, binding and
+native/.NET defaults are unchanged. neoCLR owns persistence/reader expansion;
+Raven owns compiler emission and output selection. Division, checked arithmetic
+and other numeric types remain output-profile gaps. Matching readers/writers are
+required; no native type-system redesign or porting-branch merge is included.
+[Commands, revisions and evidence](validation/extended-cli-arithmetic-20261114/README.md).

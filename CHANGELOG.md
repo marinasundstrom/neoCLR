@@ -8,6 +8,13 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Extend CLI-authoritative bodies with standard Int32 add/sub/mul/neg encoding,
+  typed stack validation and wrapping semantics. Verify parameterized Raven code
+  and overflow boundaries in interpreter and native arm64. The public Rust CIL
+  operation enum gains four variants; exhaustive host matches need updating.
+  Checked arithmetic, division and other numeric operand types remain outside
+  this bounded profile. No new #Nex feature bit or Raven semantic change.
+
 - Correct the stale authored metadata reference test that rejected supported
   nonvirtual generic instance methods. Verify interning, separate owner/method
   type substitution and native call serialization, while retaining invalid-arity

@@ -114,3 +114,15 @@ readers must support the new required extension bit.
 The development extended writer also supports typed locals through ordinary CLI
 local signatures. Raven scalar and tuple-local examples run in both engines;
 broader control flow and debug local scopes remain future work.
+
+
+Development update (2026-11-14): the extended writer and runtime admit ordinary
+Int32 arithmetic using standard CIL add (0x58), sub (0x59), mul (0x5A) and neg
+(0x65). Binary operations pop right then left and push Int32; neg consumes one
+Int32. Overflow wraps, including negation of Int32.MinValue. No new extension bit
+is required. Checked arithmetic, division and wider numeric types remain gaps.
+The Rust low-level decoder adds `Operation::{Add, Subtract, Multiply, Negate}`;
+decode success establishes framing only, while metadata lowering checks operand
+types, stack bounds and returns. Existing C# IL-generator APIs retain their
+signatures. The C# declaration reader continues to preserve bodies without
+verifying their instruction stacks.

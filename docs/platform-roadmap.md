@@ -31,6 +31,8 @@ with namespaced Raven forwarding verified in both engines
 ([evidence](validation/extended-cli-modules-20261114/README.md)). Typed locals now
 use ordinary StandAloneSig rows and CIL loads/stores, with Raven scalar/tuple cases
 verified in both engines ([evidence](validation/extended-cli-locals-20261114/README.md)).
+Ordinary Int32 arithmetic now uses standard CIL add/sub/mul/neg, preserving wrapping
+behavior in Raven code in both engines ([evidence](validation/extended-cli-arithmetic-20261114/README.md)).
 General bodies and porting-branch integration remain deferred.
 
 **Author-directed Value foundation (2026-11-14):** Retain implicit object references

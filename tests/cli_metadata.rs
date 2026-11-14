@@ -171,3 +171,22 @@ fn cli_void_is_no_result_rather_than_an_inhabited_unit_return() {
     program.verify().unwrap();
     assert_eq!(program.run(Limits::default()).unwrap().value, Value::Void);
 }
+
+#[test]
+fn ordinary_cli_arithmetic_uses_the_same_wrapping_lowering() {
+    for (operations, expected) in [
+        (vec![0x1f, 20, 0x1f, 22, 0x58, 0x2a], 42),
+        (vec![0x1f, 50, 0x1e, 0x59, 0x2a], 42),
+        (vec![0x1c, 0x1d, 0x5a, 0x2a], 42),
+        (vec![0x1f, 214, 0x65, 0x2a], 42),
+        (vec![0x20, 255, 255, 255, 127, 0x17, 0x58, 0x2a], i32::MIN),
+    ] {
+        let mut image = IMAGE.to_vec();
+        let body = report("MainBodyOffset");
+        let code = report("MainCodeOffset");
+        image[body + 2..body + 4].copy_from_slice(&2u16.to_le_bytes());
+        image[body + 4..body + 8].copy_from_slice(&(operations.len() as u32).to_le_bytes());
+        image[code..code + operations.len()].copy_from_slice(&operations);
+        assert_eq!(run(&image), Value::Int32(expected));
+    }
+}

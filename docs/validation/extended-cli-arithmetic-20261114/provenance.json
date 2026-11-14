@@ -1,0 +1,12 @@
+{
+  "date": "2026-11-14",
+  "neoclr_base": "dfdca1a317feadc0269f54c0cea8b865278490b5",
+  "raven_revision": "dbc693bd946d12b0b8f2dfc9ed5ddf54c075eb4f",
+  "sha256": {
+    "samples/metadata-forwarding/Arithmetic.rvn": "8ab630c7fd817ae12b6d403f369287b890187424547ac642bf4a3fa7d9201b0c",
+    "tests/fixtures/cli-arithmetic/Arithmetic.dll": "7325be37e160bc7c005310a35ed73f1792cf3a82c26101439b772f68a158d454",
+    "target/structural-value-20261114/staging-final/bundle/lib/System.Runtime.dll": "7116198f289d4cbfc9d900317ddd175ebab8cf4ae4f3a05e082930c1a023c085",
+    "target/cli-arithmetic-20261114/compiler/rvnc.dll": "f38d1c5a2da81122a3c8a6692ea1c88b5d6ba8639507ed8c4702a4cccf404ee7",
+    "target/cli-arithmetic-20261114/compiler/NeoCLR.Metadata.Experimental.dll": "7bcc913cb80f54672571f3093ebeef9c4463660fc116d0dc649693c03d9d6ed9"
+  }
+}

@@ -893,6 +893,22 @@ fn lower_nominal(
                 stack.push(Type::RuntimeTypeHandle);
                 code.push(Instruction::LoadTypeToken(ty.clone()));
             }
+            operation @ (cil::Operation::Add
+            | cil::Operation::Subtract
+            | cil::Operation::Multiply
+            | cil::Operation::Negate) => {
+                expect(&mut stack, &Type::Int32)?;
+                if operation != cil::Operation::Negate {
+                    expect(&mut stack, &Type::Int32)?;
+                }
+                stack.push(Type::Int32);
+                code.push(match operation {
+                    cil::Operation::Add => Instruction::Add,
+                    cil::Operation::Subtract => Instruction::Sub,
+                    cil::Operation::Multiply => Instruction::Mul,
+                    _ => Instruction::Negate,
+                });
+            }
             cil::Operation::Nop => (),
             cil::Operation::Int32(v) => {
                 stack.push(Type::Int32);

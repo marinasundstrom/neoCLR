@@ -198,3 +198,25 @@ fn constructor_and_field_operands_preserve_standard_tokens() {
     assert!(decode(&[0x7d, 1, 0, 0, 6]).is_err());
     assert!(decode(&[0x73, 1, 0, 0, 4]).is_err());
 }
+
+#[test]
+fn ordinary_arithmetic_decodes_but_checked_and_division_remain_outside_profile() {
+    use neoclr::cil::{Operation, decode};
+    let operations: Vec<_> = decode(&[0x58, 0x59, 0x5a, 0x65])
+        .unwrap()
+        .into_iter()
+        .map(|i| i.operation)
+        .collect();
+    assert_eq!(
+        operations,
+        vec![
+            Operation::Add,
+            Operation::Subtract,
+            Operation::Multiply,
+            Operation::Negate
+        ]
+    );
+    for opcode in [0xd6, 0xd8, 0xda, 0x5b] {
+        assert!(decode(&[opcode]).is_err());
+    }
+}

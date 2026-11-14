@@ -168,3 +168,15 @@ writer, reusing the runtime's existing typed local decoder and assignment checks
 LOCAL_SIG contains the same bounded type grammar as method signatures. The C#
 declaration reader checks local blobs/header tokens and retains immutable bytes;
 instruction validation remains runtime-owned. [Details](design/extended-cli-v1.md#typed-local-signatures-2026-11-14).
+
+
+Development update (2026-11-14): the extended writer and runtime admit ordinary
+Int32 arithmetic using standard CIL add (0x58), sub (0x59), mul (0x5A) and neg
+(0x65). Binary operations pop right then left and push Int32; neg consumes one
+Int32. Overflow wraps, including negation of Int32.MinValue. No new extension bit
+is required. Checked arithmetic, division and wider numeric types remain gaps.
+The Rust low-level decoder adds `Operation::{Add, Subtract, Multiply, Negate}`;
+decode success establishes framing only, while metadata lowering checks operand
+types, stack bounds and returns. Existing C# IL-generator APIs retain their
+signatures. The C# declaration reader continues to preserve bodies without
+verifying their instruction stacks.

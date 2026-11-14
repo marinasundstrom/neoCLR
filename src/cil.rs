@@ -21,6 +21,14 @@ pub enum Operation {
     LoadLocal(u16),
     StoreLocal(u16),
     Int32(i32),
+    /// Standard CIL add (0x58); operand typing is validated by the loader.
+    Add,
+    /// Standard CIL sub (0x59), preserving left-minus-right order.
+    Subtract,
+    /// Standard CIL mul (0x5a).
+    Multiply,
+    /// Standard CIL neg (0x65), without checked overflow.
+    Negate,
     Dup,
     Pop,
     Call(u32),
@@ -94,6 +102,10 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             0x15..=0x1e => Operation::Int32(i32::from(opcode) - 0x16),
             0x1f => Operation::Int32(i32::from(read(1)?[0] as i8)),
             0x20 => Operation::Int32(i32::from_le_bytes(read(4)?.try_into().unwrap())),
+            0x58 => Operation::Add,
+            0x59 => Operation::Subtract,
+            0x5a => Operation::Multiply,
+            0x65 => Operation::Negate,
             0x25 => Operation::Dup,
             0x26 => Operation::Pop,
             0xd0 => {

@@ -1220,3 +1220,26 @@ fn raven_typed_locals_execute_natively() {
         native(&dir, expected);
     }
 }
+
+#[path = "../../../tests/support/cli_extended_arithmetic.rs"]
+mod cli_extended_arithmetic_fixture;
+#[test]
+fn raven_int32_arithmetic_executes_natively() {
+    for (name, arguments, expected) in cli_extended_arithmetic_fixture::cases() {
+        let dir = Temp::new();
+        let result = invoke(
+            &dir,
+            &encode(&cli_extended_arithmetic_fixture::host(name, &arguments)),
+            &[cli_extended_arithmetic_fixture::CONSUMER.to_vec()],
+            "@entry",
+            false,
+        );
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        native(&dir, expected);
+    }
+}

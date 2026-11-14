@@ -412,3 +412,30 @@ regions, arithmetic or tuple construction to the extended writer.
 The Raven sample stores a tuple result, replaces it through another imported call,
 and returns it; a second function uses an Int32 local. Both execute unchanged in
 the interpreter and native engine. [Validation](../validation/extended-cli-locals-20261114/README.md).
+
+
+## Ordinary Int32 arithmetic (2026-11-14)
+
+The writer maps existing add/subtract/multiply/negate graph operations onto ordinary
+CIL bytes 0x58/0x59/0x5A/0x65. Both ordinary scalar and nominal/extended readers
+lower them to existing runtime operations. Typed lowering requires Int32 operands;
+binary operations consume two, unary negation one, and each produces one Int32.
+Existing stack and return validation still applies. There is no new table,
+signature element, private instruction or required #Nex bit.
+
+This follows .NET's [unchecked addition](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.add)
+and [two's-complement negation](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.neg):
+integer overflow wraps; negating the minimum integer retains that value.
+Subtraction and multiplication use the same fixed-width wrapping runtime contract.
+Checked operators remain distinct and rejected by this output profile. Division,
+floating-point, Int64, native integers and pointer arithmetic remain gaps rather
+than semantic divergences. In particular, this bounded typed reader does not
+implement CLI's broader evaluation-stack normalization for Boolean/small integers.
+
+The benefit is direct persistence of Raven's existing Int32 expressions, using
+ordinary CLI instructions and unchanged Runtime Contract settings. The cost is
+another explicitly bounded body capability: this is still not a general CIL writer.
+Older runtime decoders reject these instructions; new public Rust Operation
+variants require downstream exhaustive matches to be updated. The C# reader's
+declaration-oriented contract and immutable byte preservation are unchanged.
+[Both-engine qualification](../validation/extended-cli-arithmetic-20261114/README.md).

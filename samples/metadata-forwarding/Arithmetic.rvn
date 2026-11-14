@@ -1,0 +1,17 @@
+namespace Example.Arithmetic {
+    public func Add(left: int, right: int) -> int {
+        return left + right
+    }
+
+    public func Subtract(left: int, right: int) -> int {
+        return left - right
+    }
+
+    public func Multiply(left: int, right: int) -> int {
+        return left * right
+    }
+
+    public func Negate(value: int) -> int {
+        return -value
+    }
+}
