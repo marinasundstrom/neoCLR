@@ -1,0 +1,96 @@
+Blocking waiting for file lock on artifact directory
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `normalize_nominal_scopes` is never used
+   --> src/scope.rs:181:15
+    |
+181 | pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib) generated 2 warnings
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.89s
+     Running tests/boolean_stack.rs (target/debug/deps/boolean_stack-b5b5be064e128379)
+
+running 2 tests
+test host_returns_retain_boolean_identity_and_noncanonical_bytes ... ok
+test cli_boolean_storage_and_stack_categories_are_distinct ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.78s
+
+     Running tests/cil.rs (target/debug/deps/cil-663f4c71ba88bc75)
+
+running 12 tests
+test signed_division_and_remainder_decode ... ok
+test ordinary_arithmetic_decodes_but_checked_and_unsigned_division_remain_outside_profile ... ok
+test standard_bitwise_opcodes_decode ... ok
+test slot_encodings_normalize_without_losing_offsets ... ok
+test integer_forms_preserve_signed_values ... ok
+test constructor_and_field_operands_preserve_standard_tokens ... ok
+test signed_comparisons_decode_with_two_byte_offsets ... ok
+test standard_signed_shift_opcodes_decode ... ok
+test static_corpus_preserves_byte_offsets_and_tokens ... ok
+test truncated_operands_report_the_start_of_the_instruction ... ok
+test invalid_tokens_unsupported_code_and_limits_are_rejected ... ok
+test dotnet_emitted_static_calls_decode_and_execute_in_neoclr ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.92s
+
+     Running tests/cli_booleans.rs (target/debug/deps/cli_booleans-e765a2fdda64ce64)
+
+running 1 test
+test raven_booleans_preserve_language_semantics ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.80s
+
+     Running tests/cli_extended_arithmetic.rs (target/debug/deps/cli_extended_arithmetic-0ca65660ede8a5d9)
+
+running 2 tests
+test arithmetic_rejects_wrong_types_underflow_and_checked_opcodes ... ok
+test raven_int32_arithmetic_preserves_order_and_wraps ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.87s
+
+     Running tests/cli_extended_bitwise.rs (target/debug/deps/cli_extended_bitwise-782d40d2e8224ca7)
+
+running 4 tests
+test complement_accepts_boolean_storage_as_int32_stack_operands ... ok
+test bitwise_rejects_mixed_types_underflow_and_unsupported_opcodes ... ok
+test raven_int32_bitwise_preserves_all_bits ... ok
+test raven_boolean_bitwise_truth_tables ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.75s
+
+     Running tests/cli_extended_comparisons.rs (target/debug/deps/cli_extended_comparisons-fba4e6d85acadbe5)
+
+running 3 tests
+test comparisons_reject_underflow_and_unsigned_opcodes_but_accept_boolean_integer_operands ... ok
+test ordinary_cli_comparison_results_remain_int32_values ... ok
+test raven_comparisons_preserve_boolean_results ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.43s
+
+     Running tests/cli_metadata.rs (target/debug/deps/cli_metadata-cc3943f2dc83ed30)
+
+running 13 tests
+test all_truncations_and_overlapping_streams_fail ... ok
+test cli_void_is_no_result_rather_than_an_inhabited_unit_return ... ok
+test local_initialization_is_cli_semantics_not_an_implicit_runtime_default ... ok
+test signatures_and_declared_stack_are_enforced_before_execution ... ok
+test tokens_and_heap_bounds_are_checked ... ok
+test unsupported_semantics_are_rejected_instead_of_silently_ignored ... ok
+test cli_body_bytes_are_authoritative ... ok
+test command_line_accepts_the_same_ordinary_cli_image ... ok
+test ordinary_cli_signed_division_preserves_results_and_faults ... ok
+test ordinary_cli_tables_and_bodies_execute_without_a_native_payload ... ok
+test ordinary_cli_bitwise_uses_the_same_lowering ... ok
+test ordinary_cli_shifts_preserve_sign_and_mask_counts ... ok
+test ordinary_cli_arithmetic_uses_the_same_wrapping_lowering ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.64s

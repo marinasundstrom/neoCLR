@@ -76,7 +76,7 @@ fn record_construction_and_fields_use_substituted_signatures() {
 fn arithmetic_conversion_and_branch_categories_match_the_runtime() {
     for body in [
         "ldc.i4 1\nldc.i8 2\nadd\nret",
-        "ldc.bool true\nneg\nret",
+        "ldstr \"bad\"\nneg\nret",
         "ldc.r8 1\nldc.r8 2\nadd.ovf\nret",
         "ldc.r8 1\nconv.r.un\nret",
         "ldc.i4 1\nldc.r8 2\nshl\nret",

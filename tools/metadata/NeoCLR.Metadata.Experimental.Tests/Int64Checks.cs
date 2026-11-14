@@ -37,7 +37,7 @@ internal static class Int64Checks
         graph.EntryPoint = maximum;
         Reject(() => graph.WriteNativeAssembly()); graph.EntryPoint = null;
         maximum.ClearBody(); maximum.Emit(OpCode.Ldc_Bool, true); maximum.Emit(OpCode.Conv_I8); maximum.Return();
-        Reject(() => graph.Write());
+        _ = graph.Write();
         maximum.ClearBody(); maximum.Emit(OpCode.Ldc_I8, 1L); maximum.LoadConstant(2); maximum.Add(); maximum.Return();
         Reject(() => graph.WriteNativeAssembly());
     }

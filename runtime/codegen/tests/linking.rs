@@ -1298,8 +1298,8 @@ fn raven_bitwise_executes_natively() {
 }
 
 #[test]
-fn raven_bitwise_profile_still_rejects_mixed_types_and_boolean_complement() {
-    for body in ["ldc.bool true\nldc.i4 1\nand", "ldc.bool true\nnot"] {
+fn bitwise_profile_rejects_non_integer_operands() {
+    for body in ["ldstr \"text\"\nldc.i4 1\nand", "ldstr \"text\"\nnot"] {
         let module = neoclr::assemble(&format!(
             ".module InvalidBitwise\n.entry Main\n.function Main() -> Boolean\n{body}\nret\n.end"
         ))
@@ -1414,5 +1414,43 @@ fn raven_comparisons_execute_natively_with_both_formats() {
         );
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
         native(&dir, expected);
+    }
+}
+
+#[path = "../../../tests/support/boolean_stack.rs"]
+mod boolean_stack_fixture;
+#[test]
+fn cli_boolean_stack_and_storage_execute_natively() {
+    for (name, source, expected) in boolean_stack_fixture::cases() {
+        let module = neoclr::assemble(source).unwrap();
+        let dir = Temp::new();
+        let result = invoke(&dir, &encode(&module), &[], "@entry", false);
+        assert!(
+            result.status.success(),
+            "{name}: {}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        native(&dir, expected);
+    }
+}
+
+#[path = "../../../tests/support/cli_booleans.rs"]
+mod cli_booleans_fixture;
+#[test]
+fn raven_booleans_execute_natively_in_both_formats() {
+    for image in [cli_booleans_fixture::CONSUMER, cli_booleans_fixture::NATIVE] {
+        for (name, arguments, expected) in cli_booleans_fixture::cases() {
+            let host = cli_booleans_fixture::host(image, name, &arguments);
+            let dir = Temp::new();
+            let result = invoke(&dir, &encode(&host), &[image.to_vec()], "@entry", false);
+            assert!(
+                result.status.success(),
+                "{name}: {}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+            native(&dir, i32::from(expected));
+        }
     }
 }

@@ -31,7 +31,6 @@ pub(super) enum Kind {
     NativeUInt,
     Pointer,
     LocalAddress(usize),
-    Boolean,
     Literal,
     Unit,
 }
@@ -49,7 +48,7 @@ pub(super) fn analyze(
         } else {
             match t {
                 Type::Int64 | Type::UInt64 => Kind::Int64,
-                Type::Boolean => Kind::Boolean,
+                Type::Boolean => Kind::Int32,
                 Type::Single => Kind::Single,
                 Type::Double => Kind::Double,
                 Type::IntPtr => Kind::NativeInt,
@@ -115,7 +114,8 @@ pub(super) fn analyze(
             Op::Store(index) if *index < function.locals.len() => (1, 0),
             Op::Dup => (1, 2),
             Op::Pop => (1, 0),
-            Op::Equal | Op::Less | Op::Greater => (2, 1),
+            Op::Equal | Op::Less | Op::Greater | Op::BitAnd | Op::BitOr | Op::BitXor => (2, 1),
+            Op::BitNot => (1, 1),
             Op::Add
             | Op::Sub
             | Op::Mul
@@ -192,7 +192,7 @@ pub(super) fn analyze(
             }
             Op::Equal | Op::BranchEqual(_) | Op::BranchNotEqual(_) => {
                 popped[0] == popped[1]
-                    && (matches!(popped[0], Kind::Int32 | Kind::Boolean)
+                    && (matches!(popped[0], Kind::Int32)
                         || (native_imports
                             && matches!(
                                 popped[0],
@@ -200,7 +200,7 @@ pub(super) fn analyze(
                             )))
             }
             Op::BranchTrue(_) | Op::BranchFalse(_) => {
-                matches!(popped[0], Kind::Int32 | Kind::Boolean)
+                matches!(popped[0], Kind::Int32)
                     || (native_imports
                         && matches!(
                             popped[0],
@@ -232,7 +232,7 @@ pub(super) fn analyze(
             Op::ConvertNativeUInt => stack.push(Kind::NativeUInt),
             Op::NullPointer(_) | Op::PointerCast(_) => stack.push(Kind::Pointer),
             Op::LocalAddress(index) => stack.push(Kind::LocalAddress(*index)),
-            Op::Bool(_) | Op::Equal | Op::Less | Op::Greater => stack.push(Kind::Boolean),
+            Op::Bool(_) | Op::Equal | Op::Less | Op::Greater => stack.push(Kind::Int32),
             Op::Call(target) if console_call(target) => stack.push(Kind::Unit),
             Op::Arg(index) => stack.push(kind(&function.parameters[*index])),
             Op::Load(index) => stack.push(kind(&function.locals[*index])),

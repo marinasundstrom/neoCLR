@@ -369,6 +369,13 @@ impl NativeCall {
             .into_iter()
             .enumerate()
             .map(|(i, value)| match value {
+                Value::BooleanBits(bits) => {
+                    match parameter_marshalling(import, i, &function.parameters[i]) {
+                        Some(NativeMarshalling::Bool8) => Ok(Value::Byte(u8::from(bits != 0))),
+                        Some(NativeMarshalling::Bool32) => Ok(Value::Int32(i32::from(bits != 0))),
+                        _ => Err(Fault::new("native Boolean requires explicit width")),
+                    }
+                }
                 Value::Boolean(value) => {
                     match parameter_marshalling(import, i, &function.parameters[i]) {
                         Some(NativeMarshalling::Bool8) => Ok(Value::Byte(u8::from(value))),

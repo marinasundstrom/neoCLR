@@ -27,3 +27,17 @@ pub(crate) fn managed_scalar_type(t: &Type) -> Option<cranelift_codegen::ir::Typ
         scalar_type(t)
     }
 }
+
+/// Preserve CLI unsigned-byte Boolean storage at private managed boundaries.
+pub(crate) fn storage(
+    builder: &mut cranelift_frontend::FunctionBuilder<'_>,
+    ty: &Type,
+    value: cranelift_codegen::ir::Value,
+) -> cranelift_codegen::ir::Value {
+    use cranelift_codegen::ir::InstBuilder;
+    if *ty == Type::Boolean {
+        builder.ins().band_imm(value, 255)
+    } else {
+        value
+    }
+}

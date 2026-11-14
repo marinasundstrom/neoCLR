@@ -101,7 +101,7 @@ fn invalid_pointer_operations_fault_with_instruction_locations() {
         ("ldc.i4 -1\nheap.alloc int32", "negative allocation"),
         ("ldc.i4 0\nheap.alloc int32\nldind.i4", "out of bounds"),
         (
-            "ldc.i4 1\nheap.alloc int32\nldc.bool true\nstind.i4",
+            "ldc.i4 1\nheap.alloc int32\nldc.i8 1\nstind.i4",
             "store type mismatch",
         ),
         (

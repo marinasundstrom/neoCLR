@@ -361,7 +361,7 @@ public interface IILGenerator
     /// <exception cref="ArgumentException">Unsupported target or scope.</exception>
     /// <exception cref="InvalidDataException">Instruction limit exceeded; input reference and native core binding validated on write.</exception>
     void IsInstance(SignatureType target);
-    /// <summary>Consumes an object, String, array or interface reference and pushes Boolean nullness.</summary>
+    /// <summary>Consumes an object, String, array or interface reference and pushes Int32 0/1 nullness.</summary>
     /// <remarks>CLI emits ldnull/ceq; native emits ref.isnull. This is identity nullness, not an overloaded equality call.</remarks>
     /// <exception cref="InvalidDataException">Instruction limit exceeded or input is not a reference on write.</exception>
     void IsNull();
@@ -446,7 +446,7 @@ public interface IILGenerator
     /// <exception cref="InvalidDataException">Unsupported module/signature or instruction limit exceeded.</exception>
     /// <remarks>Same matching-System runtime requirement as Call(NativeFunctionDefinition). Ordinary CLI output rejects this instruction.</remarks>
     void Emit(OpCode opCode, NativeFunctionDefinition operand);
-    /// <summary>Pushes a Boolean constant for branch conditions.</summary>
+    /// <summary>Pushes Int32 0 or 1 from a Boolean constant.</summary>
     /// <param name="opCode">Ldc_Bool.</param>
     /// <param name="operand">The Boolean value.</param>
     /// <exception cref="ArgumentException">Incorrect opcode.</exception>

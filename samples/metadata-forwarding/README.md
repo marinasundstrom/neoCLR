@@ -118,3 +118,9 @@ compares native and extended output in both engines, including terminal faults.
 Comparisons.rvn demonstrates Int32 equality/signed ordering, Boolean equality and
 a Boolean local. [Qualification](../../docs/validation/extended-cli-comparisons-20261114/README.md)
 compares native/extended Raven output and ordinary CLI Int32 results in both engines.
+
+
+Booleans.rvn demonstrates literals, negation, <=/>=/!=, Boolean locals and calls.
+[Qualification](../../docs/validation/cli-boolean-stack-20261114/README.md) compares
+native and extended output in both engines while low-level tests exercise CLI
+Boolean byte storage and Int32 evaluation semantics.

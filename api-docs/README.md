@@ -3385,3 +3385,8 @@ required; no unrelated website build is needed.
 The host-only C# TypeSpecification view and ModuleDefinition TypeSpec collection/lookup
 are covered in [the manual metadata API reference](experimental-metadata.md#structural-typespec-views--development-2026-11-14).
 They do not belong to the guest RavenDoc reference assembly; no guest API exclusion is added.
+
+
+2026-11-14: Boolean evaluation semantics and the host-only Rust Value::BooleanBits
+variant are covered by the manual experimental metadata reference and rustdoc.
+C# opcode XML summaries describe I4 results. No guest type selection changes.

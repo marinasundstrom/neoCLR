@@ -203,12 +203,12 @@ fn boolean_bit_operations_preserve_boolean_results() {
 }
 
 #[test]
-fn boolean_bit_operations_reject_mixed_types_and_boolean_arithmetic() {
+fn boolean_integer_operations_reject_incompatible_stack_categories() {
     for body in [
-        "ldc.bool true\nldc.i4 1\nand",
-        "ldc.i4 1\nldc.bool true\nor",
+        "ldc.bool true\nldc.i8 1\nand",
+        "ldc.i8 1\nldc.bool true\nor",
         "ldc.bool true\nldc.i8 1\nxor",
-        "ldc.bool true\nldc.bool false\nadd",
+        "ldc.bool true\nldc.i8 0\nadd",
     ] {
         let source =
             format!(".module Invalid\n.entry Main\n.function Main() -> bool\n{body}\nret\n.end");

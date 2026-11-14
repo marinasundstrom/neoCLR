@@ -383,6 +383,7 @@ pub(crate) fn trace(value: &Value, references: &mut Vec<usize>) {
             | Value::IntPtr(_)
             | Value::UIntPtr(_)
             | Value::Boolean(_)
+            | Value::BooleanBits(_)
             | Value::String(_)
             | Value::RuntimeTypeHandle(_)
             | Value::Pointer(_)

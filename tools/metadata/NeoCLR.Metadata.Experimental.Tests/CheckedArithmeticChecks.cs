@@ -104,13 +104,13 @@ internal static class CheckedArithmeticChecks
         {
             var graph = Create(new("Invalid", PrimitiveType.Int32, op, 1, 2, 3));
             var method = graph.EntryPoint!;
-            foreach (var invalid in new[] { "empty", "one", "mixed", "float", "bool" })
+            foreach (var invalid in new[] { "empty", "one", "mixed", "float", "string" })
             {
                 method.ClearBody();
                 if (invalid is "one" or "mixed") method.LoadConstant(1);
                 if (invalid == "mixed") method.Emit(OpCode.Ldc_I8, 2L);
                 if (invalid == "float") { method.GetILGenerator().Emit(OpCode.Ldc_R8, 1.0); method.GetILGenerator().Emit(OpCode.Ldc_R8, 2.0); }
-                if (invalid == "bool") { method.Emit(OpCode.Ldc_Bool, true); method.Emit(OpCode.Ldc_Bool, false); }
+                if (invalid == "string") { method.Emit(OpCode.Ldstr, "a"); method.Emit(OpCode.Ldstr, "b"); }
                 method.Emit(op); method.Emit(OpCode.Pop); method.LoadConstant(0); method.Return();
                 foreach (var write in new Func<byte[]>[] { graph.Write, graph.WriteNativeAssembly })
                 {

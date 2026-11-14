@@ -1,0 +1,3 @@
+PASS Boolean stack categories, locals, calls and comparison arithmetic
+PASS checked arithmetic: 108 CLI executions and native images; invalid stack categories rejected
+PASS checked conversions: 852 CLI executions and native images; invalid stacks rejected

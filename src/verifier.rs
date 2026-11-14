@@ -836,7 +836,7 @@ fn loaded(ty: &Type) -> StackType {
     match ty {
         TypeParameter(index) => StackType::NormalizedParameter(*index),
         MethodTypeParameter(index) => StackType::NormalizedMethodParameter(*index),
-        SByte | Byte | Int16 | UInt16 | UInt32 => StackType::Exact(Int32),
+        Boolean | SByte | Byte | Int16 | UInt16 | UInt32 => StackType::Exact(Int32),
         UInt64 => StackType::Exact(Int64),
         Single => StackType::Exact(Double),
         ReadOnlyByRef(target) => StackType::Readonly(ByRef(target.clone())),
@@ -856,8 +856,11 @@ fn stored(module: &Module, value: &StackType, target: &Type) -> Result<(), Fault
             return Ok(());
         }
     }
-    if exact(value).is_ok_and(|ty| ty == target || module.reference_assignable(ty, target))
-        || *value == loaded(target)
+    if exact(value).is_ok_and(|ty| {
+        ty == target
+            || module.reference_assignable(ty, target)
+            || loaded(target) == StackType::Exact(ty.clone())
+    }) || *value == loaded(target)
     {
         Ok(())
     } else {
@@ -871,7 +874,7 @@ fn stored(module: &Module, value: &StackType, target: &Type) -> Result<(), Fault
 fn exact(value: &StackType) -> Result<&Type, Fault> {
     match value {
         StackType::Exact(ty) | StackType::Readonly(ty) | StackType::Slot { ty, .. } => Ok(ty),
-        StackType::ConditionalOutput(_) => Ok(&Type::Boolean),
+        StackType::ConditionalOutput(_) => Ok(&Type::Int32),
         _ => Err(Fault::coded(
             crate::FaultCode::InvalidProgram,
             "operation requires a concrete stack type; open parameter normalization is unresolved",
@@ -1012,7 +1015,7 @@ fn typed_effect(
         Int(_) | SizeOf(_) | AlignOf(_) => one(T::Int32),
         Int64(_) => one(T::Int64),
         Float32 { .. } | Float64 { .. } => one(T::Double),
-        Bool(_) => one(T::Boolean),
+        Bool(_) => one(T::Int32),
         String(_) => one(T::String),
         Void => one(T::Void),
         Receiver {
@@ -1096,7 +1099,7 @@ fn typed_effect(
                 module.is_object_reference_type(exact(&values[0])?),
                 "ref.isnull requires an object reference",
             )?;
-            one(Type::Boolean)
+            one(Type::Int32)
         }
         CastClass(target) => {
             crate::arrays::check_cast(exact(&values[0])?, target)?;
@@ -1306,7 +1309,7 @@ fn typed_effect(
                     "ref.eq requires managed references",
                 )?;
             }
-            one(Type::Boolean)
+            one(Type::Int32)
         }
         ReferenceType => {
             require(
@@ -1321,7 +1324,7 @@ fn typed_effect(
         }
         IsValue(_) => {
             stored(module, &values[0], &Type::Value)?;
-            one(Type::Boolean)
+            one(Type::Int32)
         }
         UnpackValue(ty) => {
             stored(module, &values[0], &Type::Value)?;
@@ -1551,7 +1554,7 @@ fn typed_effect(
                 "equality requires matching stack types",
             )?;
             if matches!(op, Equal) {
-                one(T::Boolean)
+                one(T::Int32)
             } else {
                 Result::Ok(vec![])
             }
@@ -1560,8 +1563,7 @@ fn typed_effect(
             require(
                 matches!(
                     exact(&values[0])?,
-                    T::Boolean
-                        | T::Int32
+                    T::Int32
                         | T::Int64
                         | T::IntPtr
                         | T::UIntPtr
@@ -1640,10 +1642,7 @@ fn typed_effect(
                     | BranchLessEqualUnsigned(_)
             );
             require(
-                values[0] == values[1]
-                    && (integer(ty)
-                        || (floating && *ty == T::Double)
-                        || (matches!(op, BitAnd | BitOr | BitXor) && *ty == T::Boolean)),
+                values[0] == values[1] && (integer(ty) || (floating && *ty == T::Double)),
                 "invalid binary operand types",
             )?;
             if matches!(
@@ -1659,7 +1658,7 @@ fn typed_effect(
             ) {
                 Result::Ok(vec![])
             } else if matches!(op, Greater | GreaterUnsigned | Less | LessUnsigned) {
-                one(T::Boolean)
+                one(T::Int32)
             } else {
                 one(ty.clone())
             }

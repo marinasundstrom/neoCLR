@@ -1,0 +1,43 @@
+namespace Example.Booleans {
+    public func True() -> bool {
+        return true
+    }
+
+    public func False() -> bool {
+        return false
+    }
+
+    public func Negate(value: bool) -> bool {
+        return !value
+    }
+
+    public func NotEqual(left: int, right: int) -> bool {
+        return left != right
+    }
+
+    public func AtMost(left: int, right: int) -> bool {
+        return left <= right
+    }
+
+    public func AtLeast(left: int, right: int) -> bool {
+        return left >= right
+    }
+
+    public func WithLocal(value: bool) -> bool {
+        var result = true
+        result = value == result
+        return result
+    }
+
+    public func Combine(left: bool, right: bool) -> bool {
+        return left & right
+    }
+
+    public func WithCall(value: bool) -> bool {
+        return Combine(true, value)
+    }
+
+    public func WithFalse(value: bool) -> bool {
+        return value | false
+    }
+}

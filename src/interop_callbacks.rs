@@ -237,6 +237,12 @@ unsafe fn write_result(
             Value::UIntPtr(n) => result.cast::<usize>().write(n),
             Value::Single(n) => result.cast::<f32>().write(n),
             Value::Double(n) => result.cast::<f64>().write(n),
+            Value::BooleanBits(n) => match mapping {
+                Some(NativeMarshalling::Bool8 | NativeMarshalling::Bool32) => {
+                    result.cast::<libffi::low::ffi_arg>().write((n != 0) as _)
+                }
+                _ => return Err(Fault::new("callback Boolean requires explicit width")),
+            },
             Value::Boolean(n) => match mapping {
                 Some(NativeMarshalling::Bool8 | NativeMarshalling::Bool32) => {
                     result.cast::<libffi::low::ffi_arg>().write(n as _)

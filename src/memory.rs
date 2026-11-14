@@ -850,11 +850,7 @@ fn decode(
                 bytes.copy_from_slice(&allocation.bytes.slice()[offset..offset + 4]);
                 Ok(Value::Int32(i32::from_ne_bytes(bytes)))
             } else {
-                match allocation.bytes.slice()[offset] {
-                    0 => Ok(Value::Boolean(false)),
-                    1 => Ok(Value::Boolean(true)),
-                    _ => Err(Fault::new("invalid Boolean representation")),
-                }
+                Ok(Value::boolean_byte(allocation.bytes.slice()[offset]))
             }
         }
         _ => Err(Fault::new("unsupported memory read type")),
@@ -932,6 +928,10 @@ fn encode(
             let size = std::mem::size_of::<usize>();
             bytes[offset..offset + size].copy_from_slice(&bits.to_ne_bytes());
             initialized[offset..offset + size].fill(true);
+        }
+        Value::BooleanBits(bits) => {
+            bytes[offset] = *bits;
+            initialized[offset] = true;
         }
         Value::Boolean(b) => {
             bytes[offset] = u8::from(*b);

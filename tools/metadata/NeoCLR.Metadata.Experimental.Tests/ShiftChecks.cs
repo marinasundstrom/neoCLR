@@ -33,7 +33,8 @@ internal static class ShiftChecks
             var invalid = type.AddMethod("Invalid", new(valueType, []));
             invalid.LoadConstant(1); invalid.Emit(op); invalid.Return(); Reject();
             invalid.ClearBody(); invalid.LoadConstant(1); invalid.Emit(OpCode.Ldc_I8, 1L); invalid.Emit(op); invalid.Return(); Reject();
-            invalid.ClearBody(); invalid.Emit(OpCode.Ldc_Bool, true); invalid.LoadConstant(1); invalid.Emit(op); invalid.Return(); Reject();
+            invalid.ClearBody(); invalid.Emit(OpCode.Ldc_Bool, true); invalid.LoadConstant(1); invalid.Emit(op); invalid.Return();
+            if (wide) Reject(); else _ = graph.WriteNativeAssembly();
             void Reject()
             {
                 foreach (var write in new Func<byte[]>[] { graph.Write, graph.WriteNativeAssembly })

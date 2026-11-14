@@ -22,7 +22,7 @@ public sealed partial class MethodBuilder
     /// <exception cref="ArgumentException">Foreign or already marked label.</exception>
     /// <exception cref="InvalidDataException">Instruction limit exceeded.</exception>
     public void MarkLabel(BranchLabel label) => GetILGenerator().MarkLabel(label);
-    /// <summary>Appends a branch. Conditional branches consume a Boolean comparison result.</summary>
+    /// <summary>Appends a branch. Conditional branches consume an Int32 value and test zero/nonzero.</summary>
     /// <param name="opCode">Br, Brtrue or Brfalse.</param>
     /// <param name="label">Destination owned by this method; it must be marked before writing.</param>
     /// <exception cref="ArgumentNullException">Label is null.</exception>
@@ -40,7 +40,7 @@ public sealed partial class MethodBuilder
             : Class is { } owner ? owner : GenericInstance is { } generic ? generic
             : ImportedType is { } imported ? imported : ArrayElement is { } element ? SignatureType.ArrayOf(element) : null;
         internal static BodyValueType Receiver(TypeBuilder owner) => owner.IsValueType ? SignatureType.ByReference(owner.OpenSignature) : owner.OpenSignature;
-        public static implicit operator BodyValueType(PrimitiveType type) => new(type switch { PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.UInt32 => PrimitiveType.Int32, PrimitiveType.UInt64 => PrimitiveType.Int64, _ => type });
+        public static implicit operator BodyValueType(PrimitiveType type) => new(type switch { PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.UInt32 => PrimitiveType.Int32, PrimitiveType.UInt64 => PrimitiveType.Int64, _ => type });
         public static implicit operator BodyValueType(SignatureType type) => type.FunctionReturnOperand is not null ? new(PrimitiveType.Void, FunctionReturn: type) : type.Tuple is { } tuple ? new(PrimitiveType.Void, Tuple: tuple) : type.Composition is { } composition ? new(PrimitiveType.Void, Composition: composition) : type.ClassType?.NativePrimitive == PrimitiveType.Void ? new(PrimitiveType.Void) : type.ClassType?.NativePrimitive == PrimitiveType.Value || type.ImportedType is { } erased && NativeImportBinding.IsErasedValue(erased) ? new(PrimitiveType.Value) : type.PointerElement is { } pointer ? new(PrimitiveType.Void, PointerElement: pointer) : type.FunctionSignature is { } function ? new(PrimitiveType.Void, Function: function) : type.ByReferenceElement is { } target ? new(PrimitiveType.Void, ByReferenceElement: target) : type.ImportedType is { } imported ? new(PrimitiveType.Void, ImportedType: imported) : type.GenericInstance is { } instance ? new(PrimitiveType.Void, GenericInstance: instance) : type.TypeParameterIndex is { } ordinal ? new(PrimitiveType.Void, TypeParameter: ordinal) : type.MethodParameterIndex is { } index ? new(PrimitiveType.Void, MethodParameter: index) : type.ArrayElement is { } element ? new(PrimitiveType.Void, ArrayElement: element) : type.ClassType is { } c ? new(PrimitiveType.Void, c) : (BodyValueType)type.Primitive!.Value;
     }
     private BodyValueType ArgumentType(int index)
@@ -87,7 +87,7 @@ public sealed partial class MethodBuilder
             var baseInitialized = state.BaseInitialized;
             var stack = state.Stack.ToList(); var assigned = (bool[])state.Assigned.Clone();
             var instruction = Instructions[index];
-            // Preserve native primitive identity across stack operations and joins.
+            // Boolean has distinct storage identity but uses the CLI Int32 stack category.
             void Pop(BodyValueType type, bool output = false, bool compositionCall = false)
             {
                 if (stack.Count > 0 && stack[^1].ConstructionReceiver)
@@ -330,7 +330,7 @@ public sealed partial class MethodBuilder
                 case "argument": stack.Add(!baseInitialized && instruction.Value == 0 ? ArgumentType(0) with { ConstructionReceiver = true } : ArgumentType(instruction.Value)); break;
                 case "argument.address":
                     stack.Add(SignatureType.ByReference(Signature.TransportSignature.ParameterTypes[instruction.Value - (IsStatic ? 0 : 1)])); break;
-                case "boolean": stack.Add(PrimitiveType.Boolean); break;
+                case "boolean": stack.Add(PrimitiveType.Int32); break;
                 case "local.address": stack.Add(new BodyValueType(PrimitiveType.Void, AddressedLocal: instruction.Value)); break;
                 case "object.load":
                 case "object.store":
@@ -383,8 +383,8 @@ public sealed partial class MethodBuilder
                 case "and":
                 case "or":
                 case "xor":
-                    if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.Boolean))
-                        throw new InvalidDataException("bitwise operands require matching integer or Boolean types");
+                    if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64))
+                        throw new InvalidDataException("bitwise operands require matching integer evaluation types");
                     var bitwiseType = stack[^1]; Pop(bitwiseType); Pop(bitwiseType); stack.Add(bitwiseType); break;
                 case "add.checked":
                 case "add.checked.unsigned":
@@ -406,23 +406,23 @@ public sealed partial class MethodBuilder
                     if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.Single or PrimitiveType.Double))
                         throw new InvalidDataException("numeric operands required");
                     var integerType = stack[^1]; Pop(integerType); Pop(integerType);
-                    stack.Add(instruction.Op is "less" or "greater" ? PrimitiveType.Boolean : integerType); break;
+                    stack.Add(instruction.Op is "less" or "greater" ? PrimitiveType.Int32 : integerType); break;
                 case "less.unordered":
                 case "greater.unordered":
                     if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.Single or PrimitiveType.Double))
                         throw new InvalidDataException("unsigned/unordered comparison requires matching numeric operands");
                     var floatingType = stack[^1]; Pop(floatingType); Pop(floatingType);
-                    stack.Add(PrimitiveType.Boolean); break;
+                    stack.Add(PrimitiveType.Int32); break;
                 case "equal":
-                    if (stack.Count == 0 || stack[^1].PointerElement is null && stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.Boolean))
-                        throw new InvalidDataException("equality requires matching numeric, Boolean or pointer operands");
-                    var equalityType = stack[^1]; Pop(equalityType); Pop(equalityType); stack.Add(PrimitiveType.Boolean); break;
+                    if (stack.Count == 0 || stack[^1].PointerElement is null && stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.Single or PrimitiveType.Double))
+                        throw new InvalidDataException("equality requires matching numeric or pointer evaluation operands");
+                    var equalityType = stack[^1]; Pop(equalityType); Pop(equalityType); stack.Add(PrimitiveType.Int32); break;
                 case "value.pack":
                     Pop(instruction.Type!); stack.Add(PrimitiveType.Value); break;
                 case "value.is":
                 case "value.unpack":
                     Pop(PrimitiveType.Value);
-                    stack.Add(instruction.Op == "value.is" ? (SignatureType)PrimitiveType.Boolean : instruction.Type!);
+                    stack.Add(instruction.Op == "value.is" ? (SignatureType)PrimitiveType.Int32 : instruction.Type!);
                     break;
                 case "object.box":
                     Pop(instruction.Type!); stack.Add((SignatureType)Assembly.ObjectType); break;
@@ -435,7 +435,7 @@ public sealed partial class MethodBuilder
                         throw new InvalidDataException("reference operation requires a reference value");
                     if (instruction.Op == "reference.isnull") MaxStack = Math.Max(MaxStack, stack.Count + 1);
                     stack.RemoveAt(stack.Count - 1);
-                    stack.Add(instruction.Op == "reference.isnull" ? (SignatureType)PrimitiveType.Boolean
+                    stack.Add(instruction.Op == "reference.isnull" ? (SignatureType)PrimitiveType.Int32
                         : instruction.Op == "reference.test" && !IsReferenceSignature(instruction.Type!) ? (SignatureType)Assembly.ObjectType : instruction.Type!);
                     break;
                 case "function.bind":
@@ -496,7 +496,7 @@ public sealed partial class MethodBuilder
                     if (!instruction.NativeTarget!.TryGetStaticInt32Signature(out var count)) throw new InvalidDataException("invalid native call");
                     for (int i = 0; i < count; i++) Pop(PrimitiveType.Int32);
                     stack.Add(PrimitiveType.Int32); break;
-                case "branch.true": case "branch.false": Pop(PrimitiveType.Boolean); break;
+                case "branch.true": case "branch.false": Pop(PrimitiveType.Int32); break;
                 case "branch": break;
                 case "fail":
                     if (stack.Count != 0) throw new InvalidDataException("terminal failure requires an empty stack");

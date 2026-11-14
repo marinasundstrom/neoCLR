@@ -114,11 +114,10 @@ internal static class CheckedConversionChecks
         }
         foreach (var op in Enum.GetValues<OpCode>().Where(op => op.ToString().StartsWith("Conv_Ovf_")))
         {
-            foreach (var invalid in new[] { "empty", "bool", "string" })
+            foreach (var invalid in new[] { "empty", "string" })
             {
                 var graph = Graph();
                 var main = graph.AddType("", "Invalid").AddMethod("Main", new(PrimitiveType.Int32, []));
-                if (invalid == "bool") main.Emit(OpCode.Ldc_Bool, true);
                 if (invalid == "string") main.Emit(OpCode.Ldstr, "invalid");
                 main.Emit(op); main.Emit(OpCode.Pop); main.LoadConstant(0); main.Return();
                 graph.EntryPoint = main;

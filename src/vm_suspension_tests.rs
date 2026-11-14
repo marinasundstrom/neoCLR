@@ -1201,7 +1201,7 @@ ret
     assert!(frames.is_empty());
     assert_eq!(state.parked_activations.len(), 1);
     assert_eq!(
-        state.parked_activations[0].frames[0].stack,
+        state.parked_activations[0].frames[0].stack.as_slice(),
         vec![Value::Int32(10)]
     );
     let remaining = state.budget.remaining();

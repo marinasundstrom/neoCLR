@@ -46,7 +46,7 @@ fn ordinary_cli_comparison_results_remain_int32_values() {
 }
 
 #[test]
-fn comparisons_reject_underflow_mixed_types_boolean_ordering_and_unsigned_opcodes() {
+fn comparisons_reject_underflow_and_unsigned_opcodes_but_accept_boolean_integer_operands() {
     let sequence = [0xfe, 9, 0, 0, 0xfe, 9, 1, 0, 0xfe, 1, 0x2a];
     let positions: Vec<_> = fixture::CONSUMER
         .windows(sequence.len())
@@ -74,7 +74,7 @@ fn comparisons_reject_underflow_mixed_types_boolean_ordering_and_unsigned_opcode
     for operands in [[2, 8], [8, 2], [2, 2]] {
         let mut bad = fixture::CONSUMER.to_vec();
         bad[positions[0] + 4..positions[0] + 6].copy_from_slice(&operands);
-        // The both-Boolean variant makes ordered comparisons invalid.
-        assert!(metadata_container::decode(&bad).is_err());
+        // Boolean storage loads share the Int32 evaluation category.
+        assert!(metadata_container::decode(&bad).is_ok());
     }
 }

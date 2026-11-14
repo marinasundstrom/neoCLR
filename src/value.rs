@@ -21,6 +21,8 @@ pub enum Value {
     IntPtr(isize),
     UIntPtr(usize),
     Boolean(bool),
+    /// Noncanonical CLI Boolean storage byte; loads zero-extend to Int32.
+    BooleanBits(u8),
     /// Immutable UTF-8 text. Host-owned strings convert with `text.into()`.
     String(crate::StringValue),
     /// Opaque interpreter capability for explicitly admitted Slice/Memory metadata.
@@ -291,7 +293,7 @@ impl Value {
             Self::UInt64(_) => Type::UInt64,
             Self::IntPtr(_) => Type::IntPtr,
             Self::UIntPtr(_) => Type::UIntPtr,
-            Self::Boolean(_) => Type::Boolean,
+            Self::Boolean(_) | Self::BooleanBits(_) => Type::Boolean,
             Self::String(_) => Type::String,
             Self::MemoryView(view) => view.ty(),
             Self::Erased(_) => Type::Value,
@@ -322,9 +324,19 @@ impl Value {
         }
     }
 
+    pub(crate) fn boolean_byte(bits: u8) -> Self {
+        match bits {
+            0 => Self::Boolean(false),
+            1 => Self::Boolean(true),
+            other => Self::BooleanBits(other),
+        }
+    }
+
     /// Storage signatures remain precise; small integers load as Int32.
     pub(crate) fn on_stack(self) -> Self {
         match self {
+            Self::Boolean(n) => Self::Int32(i32::from(n)),
+            Self::BooleanBits(n) => Self::Int32(i32::from(n)),
             Self::Single(n) => Self::Double(n as f64),
             Self::SByte(n) => Self::Int32(n as _),
             Self::Byte(n) => Self::Int32(n as _),
@@ -387,6 +399,8 @@ impl Value {
     pub(crate) fn for_storage(self, ty: &Type) -> Result<Self, crate::Fault> {
         self.initialized()?;
         let mut value = match (&self, ty) {
+            (Self::BooleanBits(n), Type::Boolean) => Self::boolean_byte(*n),
+            (Self::Int32(n), Type::Boolean) => Self::boolean_byte(*n as u8),
             (Self::Double(n), Type::Single) => Self::Single(*n as f32),
             (Self::Int32(n), Type::SByte) => Self::SByte(*n as i8),
             (Self::Int32(n), Type::Byte) => Self::Byte(*n as u8),

@@ -8,13 +8,17 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
-- Persist Int32 equality/signed ordering and Boolean equality with standard CLI
-  ceq/clt/cgt. Preserve Raven Boolean results and locals; adapt ordinary scalar
-  CLI results to Int32 0/1 without new public conversion rules. Compare native
-  and extended Raven output in both engines. Public Rust Operation gains
-  Equal/Less/Greater; exhaustive matches need updating. Boolean literals,
-  negation, wider/unordered/reference comparisons and general CLI stack
-  normalization remain gaps. No #Nex change.
+- Align Boolean evaluation with CLI Int32 stack semantics in C# and Rust
+  verification, interpreter and native scalar/value/inlining paths. Comparisons
+  push 0/1; Boolean storage truncates to a byte and loads zero-extend. Preserve
+  declared/boxed/erased Boolean identity and Raven semantics; verify literals,
+  negation, comparisons, locals and calls from Raven in both engines. Remove the
+  scalar comparison adapter and emit Boolean literals as standard ldc.i4.0/1.
+  Rust Value gains BooleanBits(u8) for noncanonical bytes; exhaustive host matches
+  need updating. Raw IL relying on a distinct Boolean stack category must migrate.
+  Int32 ceq/clt/cgt persistence and public Rust Operation Equal/Less/Greater remain;
+  extended branches and wider/unordered/reference comparisons remain gaps. No #Nex
+  change or source-level Boolean/integer conversion.
 
 - Persist signed Int32 division/remainder with standard CLI div/rem. Preserve
   truncation, dividend-signed remainder and existing divide-by-zero/overflow

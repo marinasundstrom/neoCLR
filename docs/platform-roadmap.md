@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Author-directed Boolean alignment (2026-11-14):** CLI Int32 stack semantics now
+apply to Boolean loads and comparison results across verification and both engines.
+Storage identity remains Boolean; Raven semantics are preserved. This replaces the
+prior typed Boolean stack workaround without reprioritizing unrelated milestones.
+[Evidence and remaining gaps](validation/cli-boolean-stack-20261114/README.md).
+
 **Author-directed metadata migration (2026-11-14):** Prioritize the broader
 [CLI-authoritative migration](design/cli-authoritative-metadata.md) ahead of the
 pending independent ValueType classification slice. The first bounded reader

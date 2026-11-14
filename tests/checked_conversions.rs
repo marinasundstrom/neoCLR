@@ -168,7 +168,7 @@ fn floating_conversion_truncates_then_checks_exact_exclusive_bounds() {
 fn nonnumeric_values_and_malformed_checked_instructions_are_rejected() {
     for body in [
         "ldvoid\nconv.ovf.i4",
-        "ldc.bool true\nconv.ovf.i4",
+        "ldstr \"bad\"\nconv.ovf.i4",
         "ptr.null Int32\nconv.ovf.u",
     ] {
         let fault = execute("Void", body).unwrap_err();

@@ -560,3 +560,38 @@ Existing source/native/.NET behavior is unchanged. C# declaration reading still
 preserves bytes without verifying instruction stacks. Rust Operation adds
 Equal/Less/Greater; downstream exhaustive matches must be updated. Old runtimes
 reject the new instructions. [Both-engine qualification](../validation/extended-cli-comparisons-20261114/README.md).
+
+
+## Boolean evaluation-stack alignment — 2026-11-14
+
+Boolean keeps its declared signature (`ELEMENT_TYPE_BOOLEAN`, `0x02`), storage,
+boxing and introspection identity. Following ECMA-335 Partition III §1.1.1, loads
+zero-extend its unsigned byte to Int32; stores truncate to the low byte. Thus 258
+stored as Boolean loads as 2, and 256 loads as 0. Comparisons push Int32 0/1 and
+conditional branches test zero/nonzero. Bitwise operations operate on integer
+stack values; logical negation remains Raven's comparison-based lowering.
+
+This supersedes the Boolean-specific stack adaptation and restrictions recorded
+in the earlier arithmetic, bitwise and comparison slices above. The interpreter,
+Rust verifier, C# body verifier and native scalar/value paths (including inlining)
+share this contract. The scalar CLI comparison branch adapter is removed.
+`ldc.bool`/`OpCode.Ldc_Bool` remain authoring compatibility shorthands for Int32
+0/1; extended output writes ordinary `ldc.i4.0/1`. No new opcode, table or #Nex bit.
+
+Raven's source typing, operators, signatures, Runtime Contract configuration and
+native output default remain unchanged. This is a breaking correction for raw IL
+and host code that depended on a distinct Boolean evaluation category. Host Rust
+`Value::Boolean(bool)` remains canonical storage; `Value::BooleanBits(u8)` retains
+noncanonical bytes. Exhaustive host matches must handle the new variant. Boolean
+boxing/erasure preserve identity; this does not make a boxed Int32 a Boolean.
+Explicit native Bool8/Bool32 marshaling continues to normalize truth at the ABI.
+
+The benefit is one CLI integer evaluation contract, including ordinary comparison
+arithmetic, without private conversions. The cost is auditing storage boundaries
+and host representations. Extended input branches, wider/unordered comparisons
+and broader CLI method bodies remain profile gaps; this is not complete CLI support.
+
+Primary references: [ECMA-335, Partition III §1.1.1 and comparison instructions](https://www.ecma-international.org/wp-content/uploads/ECMA-335_6th_edition_june_2012.pdf),
+[.NET Boolean implementation](https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/Boolean.cs).
+[Sample](../../samples/metadata-forwarding/Booleans.rvn) and
+[qualification](../validation/cli-boolean-stack-20261114/README.md).

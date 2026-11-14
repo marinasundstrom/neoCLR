@@ -40,9 +40,9 @@ internal static class LocalChecks
         Reject<ArgumentException>(() => main.DeclareLocal(PrimitiveType.Void));
         Reject<ArgumentException>(() => main.DeclareLocal((PrimitiveType)99));
         main.ClearBody(); main.LoadConstant(1); main.StoreLocal(selected); main.LoadConstant(42); main.Return();
-        Reject<InvalidDataException>(() => assembly.Write());
+        _ = assembly.Write();
         main.ClearBody(); main.Emit(OpCode.Ldc_Bool, true); main.StoreLocal(local); main.LoadConstant(42); main.Return();
-        Reject<InvalidDataException>(() => assembly.WriteNativeAssembly());
+        _ = assembly.WriteNativeAssembly();
         main.ClearBody(); main.LoadLocal(selected); main.Emit(OpCode.Brtrue, done); main.MarkLabel(done); main.LoadConstant(42); main.Return();
         Reject<InvalidDataException>(() => assembly.Write());
         var other = assembly.AddFunction("Other"); other.LoadConstant(0); other.Return();

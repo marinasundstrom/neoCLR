@@ -843,13 +843,20 @@ fn target(f: &Function) -> FunctionRef {
         parameters: f.parameters.clone(),
     }
 }
+fn stack_type(ty: &Type) -> Type {
+    if *ty == Type::Boolean {
+        Type::Int32
+    } else {
+        ty.clone()
+    }
+}
 fn pop(stack: &mut Vec<Type>) -> Result<Type, Fault> {
     stack
         .pop()
         .ok_or_else(|| invalid("evaluation stack underflow"))
 }
 fn expect(stack: &mut Vec<Type>, ty: &Type) -> Result<(), Fault> {
-    if &pop(stack)? != ty {
+    if pop(stack)? != stack_type(ty) {
         return Err(invalid("CLI evaluation stack type mismatch"));
     }
     Ok(())
@@ -921,11 +928,11 @@ fn lower_nominal(
             }
             operation @ (cil::Operation::BitAnd | cil::Operation::BitOr | cil::Operation::BitXor) => {
                 let ty = stack.pop().ok_or_else(|| invalid("bitwise stack underflow"))?;
-                if !matches!(ty, Type::Int32 | Type::Boolean) {
-                    return Err(invalid("bitwise operands require Int32 or Boolean"));
+                if ty != Type::Int32 {
+                    return Err(invalid("bitwise operands require Int32 stack values"));
                 }
                 expect(&mut stack, &ty)?;
-                stack.push(ty);
+                stack.push(stack_type(&ty));
                 code.push(match operation {
                     cil::Operation::BitAnd => Instruction::BitAnd,
                     cil::Operation::BitOr => Instruction::BitOr,
@@ -934,13 +941,13 @@ fn lower_nominal(
             }
             operation @ (cil::Operation::Equal | cil::Operation::Less | cil::Operation::Greater) => {
                 let ty = pop(&mut stack)?;
-                if ty != Type::Int32 && !(operation == cil::Operation::Equal && ty == Type::Boolean) {
+                if ty != Type::Int32 {
                     return Err(invalid(
-                        "comparison requires matching Int32 operands or Boolean equality",
+                        "comparison requires matching Int32 stack operands",
                     ));
                 }
                 expect(&mut stack, &ty)?;
-                stack.push(Type::Boolean);
+                stack.push(Type::Int32);
                 code.push(match operation {
                     cil::Operation::Equal => Instruction::Equal,
                     cil::Operation::Less => Instruction::Less,
@@ -953,18 +960,17 @@ fn lower_nominal(
                 code.push(Instruction::Int(v));
             }
             cil::Operation::LoadArgument(i) => {
-                stack.push(
+                stack.push(stack_type(
                     args.get(i as usize)
-                        .ok_or_else(|| invalid("invalid argument index"))?
-                        .clone(),
-                );
+                        .ok_or_else(|| invalid("invalid argument index"))?,
+                ));
                 code.push(Instruction::Arg(i as usize));
             }
             cil::Operation::LoadLocal(i) => {
                 if initialized.get(i as usize) != Some(&true) {
                     return Err(invalid("uninitialized local"));
                 }
-                stack.push(f.locals[i as usize].clone());
+                stack.push(stack_type(&f.locals[i as usize]));
                 code.push(Instruction::Load(i as usize));
             }
             cil::Operation::StoreLocal(i) => {
@@ -1052,7 +1058,7 @@ fn lower_nominal(
                     }
                     code.push(Instruction::Call(target));
                     if let Some(ty) = result {
-                        stack.push(ty);
+                        stack.push(stack_type(&ty));
                     }
                 }
             }

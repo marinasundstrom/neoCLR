@@ -35,7 +35,7 @@ internal static class ReservedArrayChecks
         Reject(() => graph.EntryPoint!.ReserveArray(PrimitiveType.Void));
         var bad = new AssemblyBuilder(new("BadReserve", new Version(1, 0, 0, 0)), graph.CoreLibrary);
         var body = bad.AddFunction("Main"); bad.EntryPoint = body;
-        body.Emit(OpCode.Ldc_Bool, true); body.ReserveArray(PrimitiveType.Int32); body.LoadArrayLength(); body.Return();
+        body.Emit(OpCode.Ldstr, "invalid"); body.ReserveArray(PrimitiveType.Int32); body.LoadArrayLength(); body.Return();
         Reject(() => bad.WriteNativeAssembly());
     }
     internal static async Task RunRuntime(string runtime, string output)

@@ -223,3 +223,13 @@ wider comparisons remain gaps. Raven binding, Runtime Contract configuration,
 native defaults and .NET behavior are unchanged. neoCLR owns persistence/admission;
 Raven already emits these operations. Matching readers/writers are required.
 [Both-engine evidence and revisions](validation/extended-cli-comparisons-20261114/README.md).
+
+
+Development update (2026-11-14): Boolean now uses the CLI Int32 evaluation category
+in verification and both engines, while signatures/storage/boxing keep Boolean
+identity. Loads zero-extend one byte and stores truncate; comparisons push I4 0/1.
+Raven Boolean literals, negation and <=/>=/!= now persist with standard CLI
+instructions. This supersedes earlier Boolean stack restrictions and the scalar
+comparison adapter. Extended input branches and wider comparisons remain gaps.
+[Contract](design/extended-cli-v1.md#boolean-evaluation-stack-alignment--2026-11-14)
+and [Raven/native validation](validation/cli-boolean-stack-20261114/README.md).

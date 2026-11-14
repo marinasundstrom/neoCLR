@@ -26,19 +26,19 @@ public enum OpCode
     Ldloc,
     /// <summary>Stores a declared primitive local; requires a slot index or owned local.</summary>
     Stloc,
-    /// <summary>Compares matching Int32, Int64 or Boolean values for equality, pushing Boolean.</summary>
+    /// <summary>Compares matching numeric or pointer evaluation values for equality, pushing Int32 0 or 1.</summary>
     Ceq,
-    /// <summary>Compares two matching signed Int32 or Int64 values for less-than, pushing Boolean.</summary>
+    /// <summary>Compares two matching signed Int32 or Int64 values for less-than, pushing Int32 0 or 1.</summary>
     Clt,
-    /// <summary>Compares two matching signed Int32 or Int64 values for greater-than, pushing Boolean.</summary>
+    /// <summary>Compares two matching signed Int32 or Int64 values for greater-than, pushing Int32 0 or 1.</summary>
     Cgt,
     /// <summary>Branches unconditionally to a BranchLabel.</summary>
     Br,
-    /// <summary>Consumes Boolean and branches when true.</summary>
+    /// <summary>Consumes an Int32 evaluation value and branches when nonzero.</summary>
     Brtrue,
-    /// <summary>Consumes Boolean and branches when false.</summary>
+    /// <summary>Consumes an Int32 evaluation value and branches when zero.</summary>
     Brfalse,
-    /// <summary>Pushes a Boolean constant; requires a Boolean operand.</summary>
+    /// <summary>Pushes Int32 0 or 1; requires a Boolean operand.</summary>
     Ldc_Bool,
     /// <summary>Discards the top evaluation-stack value.</summary>
     Pop,
@@ -60,11 +60,11 @@ public enum OpCode
     Div,
     /// <summary>Computes signed Int32/Int64 remainder; zero faults at execution, and minimum/-1 follows the target runtime.</summary>
     Rem,
-    /// <summary>Bitwise AND of matching Int32/Int64 or Boolean operands.</summary>
+    /// <summary>Bitwise AND of matching Int32/Int64 evaluation operands; Boolean loads use Int32.</summary>
     And,
-    /// <summary>Bitwise OR of matching Int32/Int64 or Boolean operands.</summary>
+    /// <summary>Bitwise OR of matching Int32/Int64 evaluation operands; Boolean loads use Int32.</summary>
     Or,
-    /// <summary>Bitwise XOR of matching Int32/Int64 or Boolean operands.</summary>
+    /// <summary>Bitwise XOR of matching Int32/Int64 evaluation operands; Boolean loads use Int32.</summary>
     Xor,
     /// <summary>Shifts an Int32/Int64 value left by an Int32 count.</summary>
     Shl,
@@ -281,7 +281,7 @@ public sealed partial class MethodBuilder
     /// <remarks>Same matching-System runtime requirement as Call(NativeFunctionDefinition). Ordinary CLI output rejects this instruction.</remarks>
     public void Emit(OpCode opCode, NativeFunctionDefinition operand) => GetILGenerator().Emit(opCode, operand);
 
-    /// <summary>Pushes a Boolean constant for branch conditions.</summary>
+    /// <summary>Pushes Int32 0 or 1 from a Boolean constant.</summary>
     /// <param name="opCode">Ldc_Bool.</param>
     /// <param name="operand">The Boolean value.</param>
     /// <exception cref="ArgumentException">Incorrect opcode.</exception>

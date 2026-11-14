@@ -45,8 +45,7 @@ fn bitwise_rejects_mixed_types_underflow_and_unsupported_opcodes() {
     }
 
     // Shared binary signature: blob length, default call convention, two arguments,
-    // Int32 return and two Int32 parameters. Boolean is valid metadata but cannot
-    // mix with Int32 in this matching-operand bitwise contract.
+    // Int32 return and two Int32 parameters; replace one with String.
     let signature = [5, 0, 2, 8, 8, 8];
     let positions: Vec<_> = fixture::CONSUMER
         .windows(signature.len())
@@ -55,7 +54,7 @@ fn bitwise_rejects_mixed_types_underflow_and_unsupported_opcodes() {
         .collect();
     assert_eq!(positions.len(), 1);
     let mut bad = fixture::CONSUMER.to_vec();
-    bad[positions[0] + 4] = 2;
+    bad[positions[0] + 4] = 0x0e; // String cannot be an integer stack operand.
     assert!(metadata_container::decode(&bad).is_err());
 }
 
@@ -88,7 +87,7 @@ fn raven_boolean_bitwise_truth_tables() {
 }
 
 #[test]
-fn complement_rejects_boolean_operands() {
+fn complement_accepts_boolean_storage_as_int32_stack_operands() {
     let signature = [4, 0, 1, 8, 8];
     let positions: Vec<_> = fixture::CONSUMER
         .windows(signature.len())
@@ -99,5 +98,5 @@ fn complement_rejects_boolean_operands() {
     let mut bad = fixture::CONSUMER.to_vec();
     bad[positions[0] + 3] = 2;
     bad[positions[0] + 4] = 2;
-    assert!(metadata_container::decode(&bad).is_err());
+    assert!(metadata_container::decode(&bad).is_ok());
 }

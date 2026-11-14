@@ -33,7 +33,7 @@ internal static class UnaryIntegerChecks
             invalid.ClearBody(); invalid.Emit(op); invalid.Return();
             Reject(() => graph.Write());
             invalid.ClearBody(); invalid.Emit(OpCode.Ldc_Bool, true); invalid.Emit(op); invalid.Return();
-            Reject(() => graph.WriteNativeAssembly());
+            _ = graph.WriteNativeAssembly();
         }
     }
     private static void Reject(Action action)

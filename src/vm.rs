@@ -1879,9 +1879,29 @@ struct Frame {
     construction_storage: Option<crate::slots::Cell>,
     constructor_chained: bool,
     locals: Vec<crate::slots::Cell>,
-    stack: Vec<Value>,
+    stack: EvaluationStack,
     allocations: Vec<crate::memory::Pointer>,
     outputs: Vec<(crate::SlotReference, bool)>,
+}
+
+// The evaluation stack carries CLI categories, not declared storage types.
+#[derive(Debug, Default)]
+struct EvaluationStack(Vec<Value>);
+impl EvaluationStack {
+    fn push(&mut self, value: Value) {
+        self.0.push(value.on_stack());
+    }
+}
+impl std::ops::Deref for EvaluationStack {
+    type Target = Vec<Value>;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+impl std::ops::DerefMut for EvaluationStack {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
 }
 
 impl Frame {
@@ -1964,7 +1984,7 @@ impl Frame {
             construction_storage: None,
             constructor_chained: false,
             locals,
-            stack: vec![],
+            stack: EvaluationStack::default(),
             allocations: vec![],
             outputs,
         })
@@ -1994,7 +2014,8 @@ impl Frame {
         if self.stack.len() < types.len() {
             return Err(Fault::new("not enough arguments"));
         }
-        let args = self.stack.split_off(self.stack.len() - types.len());
+        let start = self.stack.len() - types.len();
+        let args = self.stack.split_off(start);
         args.into_iter()
             .zip(types)
             .map(|(value, ty)| value.for_storage_in(module, ty))
@@ -2479,7 +2500,7 @@ fn trace_frames(frames: &[Frame], roots: &mut Vec<usize>) {
         {
             cell.borrow().trace_heap(roots);
         }
-        for value in &frame.stack {
+        for value in frame.stack.iter() {
             crate::gc::trace(value, roots);
         }
     }
@@ -2651,7 +2672,7 @@ fn frame_array_usage(
         if let Some(cell) = &frame.construction_storage {
             cell.borrow().array_usage(&mut usage, limits)?;
         }
-        for value in &frame.stack {
+        for value in frame.stack.iter() {
             crate::arrays::measure(value, &mut usage, limits)?;
         }
     }
@@ -3575,7 +3596,6 @@ fn interpret_instructions_with_dispatch(
                 Op::Branch(i) => frame.pc = *i,
                 Op::BranchTrue(i) | Op::BranchFalse(i) => {
                     let condition = match frame.pop()? {
-                        Value::Boolean(value) => value,
                         Value::Int32(value) => value != 0,
                         Value::Int64(value) => value != 0,
                         Value::IntPtr(value) => value != 0,
@@ -3593,7 +3613,7 @@ fn interpret_instructions_with_dispatch(
 
                         _ => {
                             return Err(Fault::new(
-                                "conditional branch requires Boolean, integer, pointer, or managed reference",
+                                "conditional branch requires integer, pointer, or managed reference",
                             ));
                         }
                     };
@@ -5509,7 +5529,9 @@ fn interpret_instructions_with_dispatch(
                     assigned_reference(&value)?;
                     frame.check_reference_return(&value)?;
                     for (output, conditional) in &frame.outputs {
-                        if !conditional || value == Value::Boolean(true) {
+                        if !conditional
+                            || matches!(value, Value::Boolean(true) | Value::BooleanBits(1..=255))
+                        {
                             output.assigned()?;
                         }
                     }
@@ -6264,7 +6286,7 @@ fn interpret_instructions_with_dispatch(
                         value.check_suspension()?;
                     }
                 }
-                for value in &frame.stack {
+                for value in frame.stack.iter() {
                     value.check_suspension()?;
                 }
             }

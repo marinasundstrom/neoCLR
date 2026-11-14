@@ -151,6 +151,7 @@ unsigned and wider division remain gaps. See the
 
 Development extended output now supports Int32 equality and signed ordering plus
 Boolean equality. Raven Boolean results/locals and ordinary CLI Int32 comparison
-results are tested in both engines. Boolean literals, negation and broader CLI
-stack normalization remain gaps; see the
+results are tested in both engines. Boolean literals, negation and comparison-based
+<=/>=/!= now use CLI Int32 stack semantics, retaining Boolean storage identity.
+Extended branches and wider comparisons remain gaps; see the
 [host API reference](/docs/experimental-metadata/#extended-cli-persistence).

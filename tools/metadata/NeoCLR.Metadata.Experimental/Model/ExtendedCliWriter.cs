@@ -162,6 +162,7 @@ public sealed partial class AssemblyBuilder
                     case "local.load": code.WriteByte(0xfe); code.WriteByte(0x0c); code.WriteUInt16(checked((ushort)op.Value)); break;
                     case "local.store": code.WriteByte(0xfe); code.WriteByte(0x0e); code.WriteUInt16(checked((ushort)op.Value)); break;
                     case "argument": code.WriteByte(0xfe); code.WriteByte(9); code.WriteUInt16(checked((ushort)op.Value)); break;
+                    case "boolean": code.WriteByte(op.Value == 0 ? (byte)0x16 : (byte)0x17); break;
                     case "constant": code.WriteByte(0x20); code.WriteInt32(op.Value); break;
                     case "call": code.WriteByte(0x28); code.WriteInt32(Target(op.Target!)); break;
                     case "type.token": code.WriteByte(0xd0); code.WriteInt32(TypeToken(op.Type!)); break;

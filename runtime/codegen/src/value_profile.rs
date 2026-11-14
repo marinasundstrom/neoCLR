@@ -917,7 +917,7 @@ impl<'a> Profile<'a> {
         Ok(ty)
     }
     pub fn stack_type(t: &Ty) -> Ty {
-        if matches!(t, Ty::Byte | Ty::SByte | Ty::Short | Ty::UShort) {
+        if matches!(t, Ty::Bool | Ty::Byte | Ty::SByte | Ty::Short | Ty::UShort) {
             Ty::Int
         } else {
             t.clone()
@@ -925,7 +925,7 @@ impl<'a> Profile<'a> {
     }
     pub fn narrow_lanes(&self, t: &Ty) -> Vec<Option<(u8, bool)>> {
         match t {
-            Ty::Byte => vec![Some((8, false))],
+            Ty::Byte | Ty::Bool => vec![Some((8, false))],
             Ty::SByte => vec![Some((8, true))],
             Ty::Short => vec![Some((16, true))],
             Ty::UShort => vec![Some((16, false))],
@@ -1938,7 +1938,7 @@ impl<'a> Profile<'a> {
                         _ => Ty::Int,
                     });
                 }
-                Op::Bool(_) => stack.push(Ty::Bool),
+                Op::Bool(_) => stack.push(Ty::Int),
                 Op::Void => stack.push(Ty::Unit),
                 Op::LoadMetadataToken(index) => {
                     neoclr::native_metadata::descriptor(self.input, *index)
@@ -1961,7 +1961,7 @@ impl<'a> Profile<'a> {
                 }
                 Op::IsValue(_) => {
                     take(&mut stack, &Ty::Erased)?;
-                    stack.push(Ty::Bool);
+                    stack.push(Ty::Int);
                 }
                 Op::UnpackValue(t) => {
                     take(&mut stack, &Ty::Erased)?;
@@ -2119,7 +2119,7 @@ impl<'a> Profile<'a> {
                     ) {
                         return Err(fail(pc, "null test requires text or reference"));
                     }
-                    stack.push(Ty::Bool);
+                    stack.push(Ty::Int);
                 }
                 Op::ReferenceEqual => {
                     for _ in 0..2 {
@@ -2144,7 +2144,7 @@ impl<'a> Profile<'a> {
                             ));
                         }
                     }
-                    stack.push(Ty::Bool);
+                    stack.push(Ty::Int);
                 }
                 Op::NewArray(t) | Op::ReserveArray(t)
                     if crate::selection::scalar_array_element(t) =>
@@ -2364,8 +2364,8 @@ impl<'a> Profile<'a> {
                 }
                 Op::Fault(_) | Op::Branch(_) => (),
                 Op::BranchTrue(_) | Op::BranchFalse(_) => {
-                    if !matches!(pop(&mut stack)?, Ty::Int | Ty::Bool) {
-                        return Err(fail(pc, "branch requires Int32 or Boolean"));
+                    if !matches!(pop(&mut stack)?, Ty::Int) {
+                        return Err(fail(pc, "branch requires Int32"));
                     }
                 }
                 Op::Negate => {
@@ -2392,10 +2392,10 @@ impl<'a> Profile<'a> {
                 }
                 Op::BitAnd | Op::BitOr | Op::BitXor => {
                     let value = pop(&mut stack)?;
-                    if !matches!(value, Ty::Int | Ty::Wide | Ty::Size | Ty::Bool) {
+                    if !matches!(value, Ty::Int | Ty::Wide | Ty::Size) {
                         return Err(fail(
                             pc,
-                            "bitwise operation requires matching integer or Boolean operands",
+                            "bitwise operation requires matching integer operands",
                         ));
                     }
                     take(&mut stack, &value)?;
@@ -2449,17 +2449,16 @@ impl<'a> Profile<'a> {
                             | Ty::Wide
                             | Ty::Single
                             | Ty::Double
-                            | Ty::Bool
                             | Ty::Literal
                             | Ty::TypeToken
                     ) {
                         return Err(fail(
                             pc,
-                            "equality requires Int32, Int64/UInt64, Single/Double, Boolean, String or RuntimeTypeHandle",
+                            "equality requires Int32, Int64/UInt64, Single/Double, String or RuntimeTypeHandle",
                         ));
                     }
                     take(&mut stack, &t)?;
-                    stack.push(Ty::Bool);
+                    stack.push(Ty::Int);
                 }
                 Op::Greater | Op::Less | Op::GreaterUnsigned | Op::LessUnsigned => {
                     let t = pop(&mut stack)?;
@@ -2470,7 +2469,7 @@ impl<'a> Profile<'a> {
                         ));
                     }
                     take(&mut stack, &t)?;
-                    stack.push(Ty::Bool);
+                    stack.push(Ty::Int);
                 }
                 _ if flow::comparison(op).is_some() => {
                     let t = pop(&mut stack)?;
@@ -2486,16 +2485,7 @@ impl<'a> Profile<'a> {
                     take(&mut stack, &Ty::Int)?;
                     take(&mut stack, &Ty::Int)?;
                     if flow::comparison(op).is_none() {
-                        stack.push(
-                            if matches!(
-                                op,
-                                Op::Greater | Op::Less | Op::GreaterUnsigned | Op::LessUnsigned
-                            ) {
-                                Ty::Bool
-                            } else {
-                                Ty::Int
-                            },
-                        );
+                        stack.push(Ty::Int);
                     }
                 }
             }

@@ -10996,9 +10996,9 @@ verifying their instruction stacks.
 
 Existing MethodBuilder/MethodILGenerator bitwise APIs now persist through
 WriteExtendedCliAssembly using standard CIL and/or/xor/not. Int32 is supported by
-all four; binary and/or/xor also accept matching Boolean operands and return
-Boolean. No public C# signature changes or new #Nex bit. Existing graph validation
-rejects mixed operand types and Boolean complement. Unsupported wider signatures
+all four. Boolean loads use Int32 stack operands, including complement; declared
+Boolean results truncate on storage. No public C# signature changes or new #Nex bit.
+Graph validation rejects incompatible evaluation categories. Unsupported wider signatures
 still raise InvalidDataException. ReadExtendedCliAssembly preserves body bytes;
 typed runtime loading separately rejects stack underflow and type mismatches.
 
@@ -11046,18 +11046,38 @@ types, stack bounds and returns. Unsigned, wider and floating operands remain ga
 ### Extended CLI comparisons — development 2026-11-14
 
 Existing MethodBuilder.Emit with OpCode.Ceq/Clt/Cgt now persists through
-WriteExtendedCliAssembly for matching Int32 operands, plus Boolean equality.
-Graph and typed runtime results are Boolean; Boolean locals and return signatures
-are preserved. Mixed operand types and Boolean ordering reject. Unsupported graph
+WriteExtendedCliAssembly for matching Int32 stack operands, including Boolean
+loads. Graph and runtime comparison results are Int32 0/1; Boolean local and return
+signatures remain distinct storage contracts. Unsupported graph
 metadata/instructions raise InvalidDataException. C# public signatures and #Nex
 features are unchanged. ReadExtendedCliAssembly remains a declaration reader,
 preserving body bytes without instruction verification.
 
 Rust cil::Operation gains Equal, Less and Greater. decode validates instruction
 framing; loaders enforce types, stack bounds and returns. The ordinary scalar CLI
-loader adapts comparison results to Int32 0/1. Typed nominal/extended loading uses
-Boolean results and does not yet support arbitrary CLI Int32 consumers of those
-results. No general Boolean/integer conversion is introduced. Boolean literals,
-negation and wider/unordered/reference comparisons remain profile gaps.
+loader and typed nominal/extended loading directly use Int32 0/1 comparison
+results. Boolean literals and comparison-based negation are supported. Wider,
+unordered and reference comparisons remain extended profile gaps.
 [Sample](../../samples/metadata-forwarding/Comparisons.rvn) and
 [encoding/limitations](../../docs/design/extended-cli-v1.md#bounded-comparisons-2026-11-14).
+
+
+### Boolean stack and storage contract — development 2026-11-14
+
+`MethodBuilder.Emit(OpCode.Ldc_Bool, bool)` pushes Int32 0/1. `Ceq`, `Clt` and
+`Cgt` push Int32 0/1; `Brtrue`/`Brfalse` test nonzero/zero Int32 values in the C#
+body verifier. Primitive Boolean argument/local/field loads are Int32 evaluation
+values. Typed stores, calls and returns accept that category for Boolean storage;
+stores truncate to a byte and loads zero-extend. MethodBuilder and MethodILGenerator
+signatures are unchanged; all three persistence writers use the same graph contract.
+Extended output still rejects branches atomically with InvalidDataException.
+
+Host Rust `Value::BooleanBits(u8)` is the noncanonical storage representation;
+`Value::Boolean(bool)` remains the representation for ordinary false/true. Both
+report `Type::Boolean` through `ty()`. Runtime storage canonicalizes bytes 0/1 to
+Boolean(false/true); other bytes are preserved, including through erased values.
+Host exhaustive enum matches must be updated. This host-only enum is documented
+here and in rustdoc, not emitted as a guest RavenDoc type.
+
+[Contract and migration](../../docs/design/extended-cli-v1.md#boolean-evaluation-stack-alignment--2026-11-14),
+[tested Raven sample](../../samples/metadata-forwarding/Booleans.rvn).

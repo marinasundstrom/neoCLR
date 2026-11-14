@@ -46,7 +46,7 @@ internal static class PrimitiveSignatureChecks
         Reject<ArgumentException>(() => new PrimitiveMethodSignature((PrimitiveType)99, []));
         Reject<ArgumentException>(() => new PrimitiveMethodSignature(PrimitiveType.Void, Enumerable.Repeat(PrimitiveType.Int32, 257)));
         entry.ClearBody(); entry.LoadConstant(1); entry.Call(imported); entry.Return();
-        Reject<InvalidDataException>(() => consumer.Write());
+        _ = consumer.Write();
         entry.ClearBody(); entry.Emit(OpCode.Pop); entry.LoadConstant(42); entry.Return();
         Reject<InvalidDataException>(() => consumer.Write());
         Reject<InvalidDataException>(() => consumer.WriteNativeAssembly());

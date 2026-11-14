@@ -53,8 +53,7 @@ fn division_rejects_wrong_types_underflow_and_unsigned_opcodes() {
     assert!(metadata_container::decode(&bad).is_err());
 
     // Shared binary signature: blob length, default call convention, two arguments,
-    // Int32 return and two Int32 parameters. Boolean is valid metadata but cannot
-    // participate in this bounded Int32 division contract.
+    // Int32 return and two Int32 parameters. String cannot participate in integer evaluation.
     let signature = [5, 0, 2, 8, 8, 8];
     let positions: Vec<_> = fixture::CONSUMER
         .windows(signature.len())
@@ -64,7 +63,7 @@ fn division_rejects_wrong_types_underflow_and_unsigned_opcodes() {
     assert_eq!(positions.len(), 1);
     for operand in [4, 5] {
         let mut bad = fixture::CONSUMER.to_vec();
-        bad[positions[0] + operand] = 2;
+        bad[positions[0] + operand] = 0x0e;
         assert!(metadata_container::decode(&bad).is_err());
     }
 }

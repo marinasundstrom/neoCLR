@@ -52,10 +52,10 @@ internal static class BitOperationChecks
             var bad = type.AddMethod("Invalid");
             bad.LoadConstant(1); bad.Emit(op); bad.Return(); Reject();
             bad.ClearBody(); bad.LoadConstant(1); bad.Emit(OpCode.Ldc_I8, 2L); bad.Emit(op); bad.Return(); Reject();
-            bad.ClearBody(); bad.Emit(OpCode.Ldc_Bool, true); bad.LoadConstant(1); bad.Emit(op); bad.Return(); Reject();
-            bad.ClearBody(); bad.LoadConstant(1); bad.Emit(OpCode.Ldc_Bool, true); bad.Emit(op); bad.Return(); Reject();
-            // The result remains Boolean and cannot satisfy an Int32 return.
-            bad.ClearBody(); bad.Emit(OpCode.Ldc_Bool, true); bad.Emit(OpCode.Ldc_Bool, false); bad.Emit(op); bad.Return(); Reject();
+            bad.ClearBody(); bad.Emit(OpCode.Ldc_Bool, true); bad.LoadConstant(1); bad.Emit(op); bad.Return(); _ = graph.WriteNativeAssembly();
+            bad.ClearBody(); bad.LoadConstant(1); bad.Emit(OpCode.Ldc_Bool, true); bad.Emit(op); bad.Return(); _ = graph.WriteNativeAssembly();
+            // Boolean literals and bitwise results share the Int32 stack category.
+            bad.ClearBody(); bad.Emit(OpCode.Ldc_Bool, true); bad.Emit(OpCode.Ldc_Bool, false); bad.Emit(op); bad.Return(); _ = graph.WriteNativeAssembly();
             void Reject()
             {
                 foreach (var write in new Func<byte[]>[] { graph.Write, graph.WriteNativeAssembly })

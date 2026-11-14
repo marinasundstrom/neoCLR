@@ -25115,3 +25115,22 @@ constructor calls. The existing interpreter/verifier already allowed same-type
 chaining. Focused metadata checks and the native source-core consumer supply the
 bounded evidence recorded in `raven-cli-bridge.md`; native JIT/AOT and completion
 of the full compiler port remain outside that evidence.
+
+
+## 2026-11-14 — Use CLI Boolean evaluation semantics
+
+The author questioned special Boolean instruction semantics and directed building
+on the .NET runtime's instruction mechanics unless neoCLR needs an extension.
+The author then requested implementation across verification and both engines,
+preserving Raven semantics, validating Raven code and committing separately.
+The assistant adopted a distinct Boolean storage/signature identity with Int32
+stack values, byte truncation/zero-extension and ordinary comparison results.
+This replaces the prior assistant-implemented typed Boolean adaptation; no source
+Boolean-to-integer conversion was proposed for Raven.
+
+The implementation removes the scalar comparison adapter and updates interpreter,
+native scalar/value/inlining paths and C# metadata body validation. The Raven sample
+covers literals, negation, comparisons, locals and calls in both persistence formats.
+[Validation](validation/cli-boolean-stack-20261114/README.md) records bounded outcomes.
+General extended CLI branch ingestion and wider comparisons remain open. No
+Object/ValueType hierarchy redesign or structural-type semantics change is included.

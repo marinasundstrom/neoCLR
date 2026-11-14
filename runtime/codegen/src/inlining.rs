@@ -53,7 +53,11 @@ pub(crate) fn emit(b: &mut FunctionBuilder<'_>, f: &Function, arguments: &[Value
     let mut stack = Vec::new();
     for op in &f.body {
         match op {
-            Op::Arg(i) => stack.push(arguments[*i]),
+            Op::Arg(i) => stack.push(crate::scalar_abi::storage(
+                b,
+                &f.parameters[*i],
+                arguments[*i],
+            )),
             Op::Int(v) => stack.push(b.ins().iconst(types::I32, i64::from(*v))),
             Op::Bool(v) => stack.push(b.ins().iconst(types::I32, i64::from(*v))),
             Op::Add | Op::Sub | Op::Mul | Op::Equal | Op::Less | Op::Greater => {
@@ -75,7 +79,7 @@ pub(crate) fn emit(b: &mut FunctionBuilder<'_>, f: &Function, arguments: &[Value
                 };
                 stack.push(value);
             }
-            Op::Return => return stack.pop().unwrap(),
+            Op::Return => return crate::scalar_abi::storage(b, &f.returns, stack.pop().unwrap()),
             _ => unreachable!("eligible leaf"),
         }
     }

@@ -43,8 +43,7 @@ fn arithmetic_rejects_wrong_types_underflow_and_checked_opcodes() {
     assert!(metadata_container::decode(&bad).is_err());
 
     // Shared binary signature: blob length, default call convention, two arguments,
-    // Int32 return and two Int32 parameters. Boolean is valid metadata but cannot
-    // participate in this bounded Int32 arithmetic contract.
+    // Int32 return and two Int32 parameters; replace one with String.
     let signature = [5, 0, 2, 8, 8, 8];
     let positions: Vec<_> = fixture::CONSUMER
         .windows(signature.len())
@@ -53,6 +52,6 @@ fn arithmetic_rejects_wrong_types_underflow_and_checked_opcodes() {
         .collect();
     assert_eq!(positions.len(), 1);
     let mut bad = fixture::CONSUMER.to_vec();
-    bad[positions[0] + 4] = 2;
+    bad[positions[0] + 4] = 0x0e; // String cannot be an integer stack operand.
     assert!(metadata_container::decode(&bad).is_err());
 }

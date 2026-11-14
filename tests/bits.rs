@@ -170,7 +170,7 @@ fn invalid_operands_and_remainder_failures_fault_with_locations() {
         ("ldc.i4 -2147483648\nldc.i4 -1\nrem", "overflow"),
         ("ldc.i8 -9223372036854775808\nldc.i8 -1\nrem", "overflow"),
         ("ldvoid\nnot", "requires integer"),
-        ("ldc.bool true\nneg", "requires integer"),
+        ("ldstr \"bad\"\nneg", "requires integer"),
         ("ldc.i4 1\nldc.i8 1\nand", "matching integer types"),
         ("ldc.i4 1\nldc.i8 1\nshl", "shift count"),
         ("ldvoid\nldc.i4 1\nshr", "shift requires integer"),

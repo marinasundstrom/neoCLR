@@ -1,0 +1,11 @@
+Compiling neoclr-codegen v0.0.0 (/Users/robert/Projects/neoclr/runtime/codegen)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 46.71s
+     Running unittests src/lib.rs (target/debug/deps/neoclr_codegen-998c8f9905fce89d)
+
+running 4 tests
+test inlining::tests::qualification ... ignored, explicit optimization qualification; writes to NEOCLR_INLINE_EVIDENCE
+test inlining::tests::backend_optimization_defaults_to_speed ... ok
+test inlining::tests::policy_and_safety_boundaries ... ok
+test inlining::tests::jit_and_both_aot_targets_obey_default_and_overrides ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 266 filtered out; finished in 15.41s

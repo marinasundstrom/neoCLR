@@ -560,7 +560,6 @@ fn compile_scalar_impl<M: Module>(
                                 | flow::Kind::NativeInt
                                 | flow::Kind::NativeUInt => types::I64,
                                 flow::Kind::Int32
-                                | flow::Kind::Boolean
                                 | flow::Kind::Unit
                                 | flow::Kind::LocalAddress(_) => types::I32,
                             },
@@ -721,25 +720,42 @@ fn compile_scalar_impl<M: Module>(
                             module.declare_data_in_func(literals[&(index, pc)], builder.func);
                         stack.push(builder.ins().global_value(types::I64, data));
                     }
-                    Op::Arg(index) => stack.push(args[*index]),
+                    Op::Arg(index) => {
+                        let value = crate::scalar_abi::storage(
+                            &mut builder,
+                            &function.parameters[*index],
+                            args[*index],
+                        );
+                        stack.push(value);
+                    }
                     Op::Load(index) => {
                         stack.push(builder.use_var(Variable::from_u32(*index as u32)))
                     }
                     Op::Store(index) => {
                         let value = stack.pop().expect("validated stack");
+                        let value = crate::scalar_abi::storage(
+                            &mut builder, &function.locals[*index], value,
+                        );
                         builder.def_var(Variable::from_u32(*index as u32), value);
                     }
                     Op::Dup => stack.push(*stack.last().expect("validated stack")),
                     Op::Pop => {
                         stack.pop().expect("validated stack");
                     }
-                    Op::Add | Op::Sub | Op::Mul => {
+                    Op::BitNot => {
+                        let value = stack.pop().expect("validated stack");
+                        stack.push(builder.ins().bnot(value));
+                    }
+                    Op::Add | Op::Sub | Op::Mul | Op::BitAnd | Op::BitOr | Op::BitXor => {
                         let right = stack.pop().expect("validated stack");
                         let left = stack.pop().expect("validated stack");
                         let value = match op {
                             Op::Add => builder.ins().iadd(left, right),
                             Op::Sub => builder.ins().isub(left, right),
                             Op::Mul => builder.ins().imul(left, right),
+                            Op::BitAnd => builder.ins().band(left, right),
+                            Op::BitOr => builder.ins().bor(left, right),
+                            Op::BitXor => builder.ins().bxor(left, right),
                             _ => unreachable!(),
                         };
                         stack.push(value);
@@ -815,6 +831,9 @@ fn compile_scalar_impl<M: Module>(
                     Op::Return => {
                         if !function.no_result {
                             let result = stack.pop().expect("validated stack");
+                            let result = crate::scalar_abi::storage(
+                                &mut builder, &function.returns, result,
+                            );
                             builder.ins().store(MemFlags::new(), result, output, 0);
                         }
                         let success = builder.ins().iconst(types::I32, 0);
@@ -923,7 +942,8 @@ fn check_function(
     native_imports: bool,
 ) -> Result<flow::Stacks, Error> {
     let admitted = |t: &Type| {
-        *t == Type::Int32 || native_imports && crate::scalar_abi::managed_scalar_type(t).is_some()
+        matches!(t, Type::Int32 | Type::Boolean)
+            || native_imports && crate::scalar_abi::managed_scalar_type(t).is_some()
     };
     if function.owner.is_some()
         || function.instance

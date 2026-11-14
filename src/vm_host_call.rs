@@ -638,7 +638,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            frames[0].stack,
+            frames[0].stack.as_slice(),
             vec![Value::Erased(Box::new(Value::Int32(1)))]
         );
         assert_eq!(

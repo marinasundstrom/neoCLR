@@ -1,0 +1,16 @@
+{
+  "neoclr_parent": "5fe34ae038e36c1c404b4d44085d0e4cae802a46",
+  "neoclr_implementation": "commit containing this receipt",
+  "raven": "fa557fd88cf6c6d54cd4e220620c8dc5af417c90",
+  "native_fixture_compiler": "target/cli-comparisons-20261114/compiler/rvnc.dll (prior comparison slice)",
+  "sha256": {
+    "samples/metadata-forwarding/Booleans.rvn": "4333e537be1a3d8ceb2d74ad90745379644f1e33c9093374fcd958ad1c43bef4",
+    "tests/fixtures/cli-booleans/Booleans.dll": "a983e4722ce3ecd8bdfa07593bde2d03c5c53624ff8c04782daff1b8380266b7",
+    "tests/fixtures/cli-booleans/native/Booleans.dll": "5cb24520127959e9a73861b4a08f7149a67921c4b015f6fcc4fafafd5e2af747",
+    "tools/metadata/NeoCLR.Metadata.Experimental/Model/ExtendedCliWriter.cs": "0cbd625f7adb4a849696d837ff75452f4756837256fb0a19a99963b67c5941b6",
+    "target/cli-boolean-stack-20261114/compiler/rvnc.dll": "990f8f7792995ff5be06a6ca25e121d0739e3e340310bd516f374771df0fef9a",
+    "target/cli-boolean-stack-20261114/compiler/Raven.CodeAnalysis.NeoClr.dll": "00411f7448d8db013becf1b40cb7624e0b64089105b892106ab9356488baf1f5",
+    "target/cli-boolean-stack-20261114/compiler/NeoCLR.Metadata.Experimental.dll": "6cdb67856a31c833836256ded6b74f6e89e64df65affa8d6e538296fdeece994",
+    "target/structural-value-20261114/staging-final/bundle/lib/System.Runtime.dll": "7116198f289d4cbfc9d900317ddd175ebab8cf4ae4f3a05e082930c1a023c085"
+  }
+}

@@ -28,7 +28,7 @@ internal static class FlowChecks
         main.ClearBody(); main.Emit(OpCode.Br, done); main.Return();
         Reject<InvalidDataException>(() => assembly.Write());
         main.ClearBody(); main.LoadConstant(1); main.Emit(OpCode.Brtrue, done); main.MarkLabel(done); main.LoadConstant(0); main.Return();
-        Reject<InvalidDataException>(() => assembly.WriteNativeAssembly());
+        _ = assembly.WriteNativeAssembly();
         main.ClearBody(); main.Emit(OpCode.Ldc_Bool, true); main.Emit(OpCode.Brtrue, done);
         main.LoadConstant(42); main.StoreLocal(value); main.MarkLabel(done); main.LoadLocal(value); main.Return();
         Reject<InvalidDataException>(() => assembly.Write());
@@ -36,7 +36,7 @@ internal static class FlowChecks
         main.LoadConstant(42); main.MarkLabel(done); main.Return();
         Reject<InvalidDataException>(() => assembly.WriteNativeAssembly());
         main.ClearBody(); main.Emit(OpCode.Ldc_Bool, true); main.Return();
-        Reject<InvalidDataException>(() => assembly.Write());
+        if (!Equals(System.Reflection.Assembly.Load(assembly.Write()).EntryPoint!.Invoke(null, null), 1)) throw new Exception("Boolean literal has Int32 stack category");
     }
     private static void Reject<T>(Action action) where T : Exception
     {

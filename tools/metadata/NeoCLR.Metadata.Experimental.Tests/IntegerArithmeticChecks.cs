@@ -44,7 +44,9 @@ internal static class IntegerArithmeticChecks
         var bad = type.AddMethod("Invalid");
         bad.LoadConstant(1); bad.Emit(remainder ? OpCode.Rem : OpCode.Div); bad.Return(); Reject();
         bad.ClearBody(); bad.LoadConstant(1); bad.Emit(OpCode.Ldc_I8, 2L); bad.Emit(remainder ? OpCode.Rem : OpCode.Div); bad.Return(); Reject();
-        bad.ClearBody(); bad.Emit(OpCode.Ldc_Bool, true); bad.Emit(OpCode.Ldc_Bool, false); bad.Emit(remainder ? OpCode.Rem : OpCode.Div); bad.Return(); Reject();
+        bad.ClearBody(); bad.Emit(OpCode.Ldc_Bool, true); bad.Emit(OpCode.Ldc_Bool, false); bad.Emit(remainder ? OpCode.Rem : OpCode.Div); bad.Return();
+        // Valid integer evaluation operands; division by zero faults only at execution.
+        _ = graph.WriteNativeAssembly();
         void Reject()
         {
             foreach (var write in new Func<byte[]>[] { graph.Write, graph.WriteNativeAssembly })
