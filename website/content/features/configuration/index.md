@@ -97,3 +97,12 @@ and successful watched JSON replacements. Neo.Logging follows these notification
 automatically, including for cached loggers; malformed JSON retains the previous
 settings. The [API guide](/docs/configuration.html#reload-subscriptions-development-2026-11-13)
 describes owner-thread callbacks and disposal.
+
+## Typed options (development)
+
+Neo.Options connects configuration to DI-managed typed settings. Options caches the
+default value, OptionsSnapshot caches per scope, and OptionsMonitor replaces named
+values and notifies subscribers after reload. Explicit construction and binding
+delegates keep the initial contract small; automatic binding and validation pipelines
+remain future work. See the [API guide](/docs/options.html) and tested
+[OptionsIntro sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/OptionsIntro).

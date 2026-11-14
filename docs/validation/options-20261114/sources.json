@@ -1,0 +1,16 @@
+{
+  "extensions/Neo.Options/test/Neo.Options.Tests/Neo.Options.Tests.rvnproj": "2a87fcd5403cc0f5d7959990e7fdb82eb2f864cb823bea888358114ccb21a8df",
+  "extensions/Neo.Options/test/Neo.Options.Tests/NeoClr/RuntimeTests/Main.rvn": "a4b07f11e2e410452fb13133c4f4357f64eac25786585a424b18502c0c86c0f6",
+  "extensions/Neo.Options/src/Neo.Options.Configuration/Neo.Options.Configuration.rvnproj": "390983e33d506914932f41f4c79de0b427f5f9872b447f4a98b8a24f33c2527b",
+  "extensions/Neo.Options/src/Neo.Options.Configuration/Neo/Options/ConfigurationOptions.rvn": "93296d8219fba5337812741bf04d341ddbcad27133af6d329ba073b13c51e582",
+  "extensions/Neo.Options/src/Neo.Options/Neo.Options.rvnproj": "3496b0208fae75626b1f8ee95f1b4a96328ee724724b833d2d23a2960b1ca597",
+  "extensions/Neo.Options/src/Neo.Options/Neo/Options/DefaultOptions.rvn": "6127c4308d81b39d7bf63fc6b6278484e4c8fc17ede660975c8b332566131dde",
+  "extensions/Neo.Options/src/Neo.Options/Neo/Options/OptionsServices.rvn": "d40090ead00bc04b0206aa411a03ba46ea67b46a230bf66b645ed03e300c602e",
+  "extensions/Neo.Options/src/Neo.Options.Abstractions/Neo.Options.Abstractions.rvnproj": "3a8317ee6c19780685b3703a286e54a1bd03b689f3db603e88d010303d4f1fb6",
+  "extensions/Neo.Options/src/Neo.Options.Abstractions/Neo/Options/Contracts.rvn": "d05d1562dc40215d2855c4d3db7134035e9b399e677ffb23ba84539c4f07dc2c",
+  "samples/extensions/src/OptionsIntro/OptionsIntro.rvnproj": "2624eabd7782b85bdcdb5f07515085520acc497e473773b0cc53f313bbf853f1",
+  "samples/extensions/src/OptionsIntro/Examples/Extensions/Introductions/Options/Main.rvn": "e58f2a39e4cfced5ca460a10b481d0abea9cced2bcd2eb9f9ecebd86007a7e2e",
+  "runtime/codegen/src/linking.rs": "1c93dcebf62c05260f9e80cf575d8dcc98ac5870a977f41cc39920eabf2917e0",
+  "scripts/validate-options.py": "ddd50241a8a3aa9a7b15252e0084ef01fe15f0b34d747ddb5d4d84a6312f9141",
+  "samples/extensions/options.json": "15294c30f576f3a76c653281f92509ba4020d9cd46d2de1c8faff20b08055f86"
+}

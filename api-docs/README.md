@@ -3286,3 +3286,13 @@ LogWriteError, factory Flush/Stop and the explicit Sync provider/extensions from
 matching assemblies. Extension-container declaration links remain in supplements;
 no public signature is excluded. The audit tool can use `RavenBinaryRoot` to select
 the exact bundled compiler/renderer assemblies without rebuilding an unrelated Raven checkout.
+
+2026-11-14 Options foundation: select Neo.Options.Abstractions, Neo.Options and
+Neo.Options.Configuration in the native audit. All public types and members are
+rendered, including lifetimes, named configuration and reload APIs. The extension
+containers OptionsServiceCollectionExtensions and OptionsConfigurationExtensions
+and generic Options type declarations
+need manual declaration links in website/api-content; no signature is excluded.
+Interfaces omit class constraints because the qualified bridge rejects constrained
+generic interface metadata; implementations and builders retain them. This temporary
+coverage gap is documented in the options guide and bridge notes.

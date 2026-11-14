@@ -1,0 +1,29 @@
+module Neo.Options
+
+import System.*
+import System.Result.*
+import Neo.Configuration.*
+import Neo.DependencyInjection.*
+
+/// Adapts a caller-owned configuration section's recurring reloads to one options name.
+public class ConfigurationOptionsChangeSource<T: class> : OptionsChangeSource<T> {
+    private val configuration: Configuration
+    val Name: string
+    init(configuration: Configuration, name: string = "") {
+        self.configuration = configuration
+        Name = name
+    }
+    func Subscribe(callback: () -> Void) -> Disposable => configuration.SubscribeReload(callback)
+}
+
+/// Typed binding without reflection, recursive object activation or implicit conversion policies.
+public extension OptionsConfigurationExtensions<T: class> for OptionsBuilder<T> {
+    /// Appends a binding step and a reload source for this name. bind reads current configuration
+    /// whenever a fresh settings instance is created. Caller owns configuration beyond provider disposal.
+    /// Bind once per configuration source/name to avoid duplicate monitor notifications.
+    func Bind(configuration: Configuration, bind: (Configuration, T) -> Void) -> Result<unit, ServiceError> {
+        _ = self.Configure(value => bind(configuration, value))?
+        let source: OptionsChangeSource<T> = ConfigurationOptionsChangeSource<T>(configuration, self.Name)
+        return self.Services.AddSingleton<OptionsChangeSource<T>>(source)
+    }
+}

@@ -1,0 +1,50 @@
+module Neo.Options
+
+import System.*
+
+// The current native bridge rejects constrained generic interface declarations.
+// Implementations/builders retain reference-type constraints; interface T is contractually
+// a reference settings type until native interface constraint metadata is qualified.
+
+/// A default settings value. DI caches this view as a singleton, lazily on first access.
+public interface Options<T> {
+    val Value: T { get; }
+}
+
+/// Settings cached independently per name within one DI scope; reload does not mutate this cache.
+public interface OptionsSnapshot<T> : Options<T> {
+    /// Empty name selects the default. Names compare ordinally and case-sensitively.
+    func Get(name: string = "") -> T
+}
+
+/// Current named settings. Reload replaces values; previously returned objects stay unchanged.
+/// Owner-thread access only. Dispose releases source subscriptions, not the settings objects.
+public interface OptionsMonitor<T> : Disposable {
+    val CurrentValue: T { get; }
+    func Get(name: string = "") -> T
+    /// Registers recurring notifications after replacement. Dispose the handle to unsubscribe.
+    func OnChange(listener: (T, string) -> Void) -> Disposable
+}
+
+/// Constructs a fresh settings object and applies registered configuration actions in order.
+/// Creation/configuration callbacks must not resolve the same options recursively; faults propagate.
+public interface OptionsFactory<T> {
+    func Create(name: string) -> T
+}
+
+/// An ordered configuration step. Implementations choose which ordinal names they configure.
+public interface ConfigureOptions<T> {
+    func Configure(name: string, options: T)
+}
+
+/// Recurring owner-thread invalidation for one options name; no configuration-package dependency.
+public interface OptionsChangeSource<T> {
+    val Name: string { get; }
+    func Subscribe(callback: () -> Void) -> Disposable
+}
+
+/// A caller-supplied constant settings view; does not own or clone its value.
+public class OptionsValue<T: class> : Options<T> {
+    val Value: T
+    init(value: T) { Value = value }
+}

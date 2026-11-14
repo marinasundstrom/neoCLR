@@ -1,0 +1,56 @@
+module Neo.Options
+
+import System.*
+import System.Result.*
+import Neo.DependencyInjection.*
+
+/// Configures one ordinal options name through closed-generic DI registrations.
+public class OptionsBuilder<T: class> {
+    val Services: ServiceCollection
+    val Name: string
+    /// Normally created by AddOptions; does not build or own a provider.
+    init(services: ServiceCollection, name: string) {
+        Services = services
+        Name = name
+    }
+    /// Appends a configuration step for this name; steps execute in registration order.
+    func Configure(configure: (T) -> Void) -> Result<unit, ServiceError> {
+        let step: ConfigureOptions<T> = NamedConfigureOptions<T>(Name, configure)
+        return Services.AddSingleton<ConfigureOptions<T>>(step)
+    }
+    /// Appends a configuration step applying to every name.
+    func ConfigureAll(configure: (T) -> Void) -> Result<unit, ServiceError> {
+        let step: ConfigureOptions<T> = NamedConfigureOptions<T>(null, configure)
+        return Services.AddSingleton<ConfigureOptions<T>>(step)
+    }
+}
+
+/// Registers singleton Options/Monitor, scoped Snapshot and transient Factory for a closed T.
+public extension OptionsServiceCollectionExtensions for ServiceCollection {
+    /// Preserves existing services. The first default factory registration wins; create must return
+    /// a fresh reference object each time. No reflection constructor activation is required.
+    func AddOptions<T: class>(create: () -> T, name: string = "") -> Result<OptionsBuilder<T>, ServiceError> {
+        _ = self.TryAddTransient<OptionsFactory<T>>(provider => {
+            let steps = provider.GetServices<ConfigureOptions<T>>()?
+            let factory: OptionsFactory<T> = DefaultOptionsFactory<T>(create, steps)
+            return Ok(factory)
+        })?
+        _ = self.TryAddSingleton<Options<T>>(provider => {
+            let factory = provider.GetRequiredService<OptionsFactory<T>>()?
+            let options: Options<T> = DefaultOptionsManager<T>(factory)
+            return Ok(options)
+        })?
+        _ = self.TryAddScoped<OptionsSnapshot<T>>(provider => {
+            let factory = provider.GetRequiredService<OptionsFactory<T>>()?
+            let options: OptionsSnapshot<T> = DefaultOptionsManager<T>(factory)
+            return Ok(options)
+        })?
+        _ = self.TryAddSingleton<OptionsMonitor<T>>(provider => {
+            let factory = provider.GetRequiredService<OptionsFactory<T>>()?
+            let sources = provider.GetServices<OptionsChangeSource<T>>()?
+            let options: OptionsMonitor<T> = DefaultOptionsMonitor<T>(factory, sources)
+            return Ok(options)
+        })?
+        return Ok(OptionsBuilder<T>(self, name))
+    }
+}

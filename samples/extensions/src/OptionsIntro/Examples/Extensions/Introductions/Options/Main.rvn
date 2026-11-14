@@ -1,0 +1,62 @@
+module Examples.Extensions.Introductions.TypedOptions
+
+import System.*
+import System.Collections.*
+import System.Result.*
+import Neo.Configuration.*
+import Neo.DependencyInjection.*
+import Neo.Options.*
+
+class AppSettings {
+    var Greeting: string = "Hello"
+    var Repeat: int = 1
+}
+
+class GreetingService {
+    private val options: OptionsMonitor<AppSettings>
+    init(options: OptionsMonitor<AppSettings>) { self.options = options }
+    func Describe() -> string {
+        let value = options.CurrentValue
+        return value.Greeting + " (" + value.Repeat.ToString() + ")"
+    }
+}
+
+func Main() -> int {
+    let builder: ConfigurationBuilder = DefaultConfigurationBuilder()
+    _ = builder.AddJsonFile("options.json")
+    _ = builder.AddEnvironmentVariables("NEOCLR_")
+    // An initially empty last provider lets this demo override values in memory
+    // without rewriting the user's JSON file or changing process environment variables.
+    _ = builder.AddInMemoryCollection(ArrayList<ConfigurationEntry>())
+    use configuration = builder.Build()
+    let services: ServiceCollection = DefaultServiceCollection()
+    let options = services.AddOptions<AppSettings>(() => AppSettings())!
+    _ = options.Bind(configuration.GetSection("App"), (section, value) => {
+        value.Greeting = section["Greeting"] ?? "Hello"
+        let repeat = Int32.Parse(section["Repeat"] ?? "1")!
+        value.Repeat = repeat
+        if value.Repeat < 1 { Panic("App:Repeat must be positive") }
+    })!
+    _ = services.AddSingleton<GreetingService>(provider => {
+        return Ok(GreetingService(provider.GetRequiredService<OptionsMonitor<AppSettings>>()!))
+    })!
+    use provider = services.Build()!
+    let cached = provider.GetRequiredService<Options<AppSettings>>()!
+    let monitor = provider.GetRequiredService<OptionsMonitor<AppSettings>>()!
+    let greeting = provider.GetRequiredService<GreetingService>()!
+    use scope = provider.CreateScope()!
+    let snapshot = scope.GetRequiredService<OptionsSnapshot<AppSettings>>()!
+    // Force the lazy default and scoped values before reloading.
+    _ = cached.Value
+    _ = snapshot.Value
+    Console.WriteLine("Initial: " + greeting.Describe())
+    use subscription = monitor.OnChange((value, name) => Console.WriteLine("Reloaded: " + value.Greeting))
+    configuration["App:Greeting"] = "Updated"
+    configuration.Reload()
+    Console.WriteLine("Current: " + greeting.Describe())
+    Console.WriteLine("Cached: " + cached.Value.Greeting)
+    Console.WriteLine("Existing scope: " + snapshot.Value.Greeting)
+    use nextScope = provider.CreateScope()!
+    Console.WriteLine("New scope: " + nextScope.GetRequiredService<OptionsSnapshot<AppSettings>>()!.Value.Greeting)
+    return 0
+}

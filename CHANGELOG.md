@@ -25,6 +25,15 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   retain reloadable filters/paths, and drain the standalone and web samples on shutdown.
   Qualify contracts in interpreter/JIT/native and refresh the API reference.
 
+- Add the Neo.Options foundation: singleton default options, scoped named snapshots,
+  reload-aware monitors, ordered configuration and explicit fresh-instance factories.
+  Add DI registration and a Configuration binding/reload adapter, plus OptionsIntro
+  demonstrating JSON/environment settings and cache lifetimes. Keep reflection binding,
+  validation and post-configuration as documented gaps. Expand the native inventory
+  type budget to 2,048 for the combined graph and retain boundary checks. Include
+  public API snapshots and feature guides for the connected configuration/options/logging
+  foundations; reference-settings interface constraints remain a native bridge gap.
+
 ### 2026-11-13
 
 - Add development FileLoggerProvider and FileText.AppendAllText with UTF-8 append

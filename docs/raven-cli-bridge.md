@@ -16546,3 +16546,22 @@ The queued logger's factory uses indexed loops to await provider barriers. The
 qualified Raven bridge cannot lower a foreach disposal region spanning await
 (`BoundTryStatement`); this is a compiler gap, not an API restriction or a reason
 to expose callback-style lifecycle contracts. No Raven compiler change is made here.
+
+### Options foundation bridge gaps (2026-11-14)
+
+The qualified Raven 4f7619fd8-working native bridge rejects class-constrained generic
+interfaces with NEOMETA001. Options interfaces therefore leave T unconstrained while
+the supported contract, implementations and builders require reference settings.
+Restore native interface constraint metadata and qualify it before claiming value-type
+or full constraint enforcement. An explicit factory replaces constructor activation;
+no temporary CLI generic-name encoding is added. A same-name nongeneric Options helper
+also confused generic import arity, so the nonessential facade is omitted; OptionsValue
+provides direct wrapping. Empty collection literals in the sample and Result unwrap
+inside a property assignment also exceeded this bridge's lowering support; explicit
+collections and a local parsed value preserve the intended semantics. These are
+compiler gaps, not permanent platform restrictions. Raven compiler source is unchanged.
+
+The native load-set inventory budget increases from 1,024 to 2,048 types for the
+Options consumer graph (1,029 types at the previous rejection). Method limits remain
+8,192. Boundary tests preserve explicit rejection above both limits; the source-built
+code generator and matching bundle fingerprint identify the qualified implementation.

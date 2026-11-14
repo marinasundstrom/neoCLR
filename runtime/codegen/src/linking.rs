@@ -42,7 +42,7 @@ pub struct RuntimeContext {
 // This bounds full input metadata, before reachability selection. The current
 // class-library set alone contains more than 4,000 methods.
 const MAX_LOAD_SET_FUNCTIONS: usize = 8192;
-const MAX_LOAD_SET_TYPES: usize = 1024;
+const MAX_LOAD_SET_TYPES: usize = 2048;
 
 fn check_inventory_size(
     functions: usize,
@@ -2106,16 +2106,16 @@ mod inventory_bounds_tests {
     fn library_growth_keeps_explicit_load_set_limits() {
         // Five current libraries plus the async delimiter consumer: 4112/666.
         assert!(check_inventory_size(4112, 666, false).is_ok());
-        assert!(check_inventory_size(8192, 1024, true).is_ok());
+        assert!(check_inventory_size(8192, 2048, true).is_ok());
         let methods = check_inventory_size(8193, 666, false)
             .unwrap_err()
             .to_string();
         assert!(methods.contains("8193/8192 methods"));
-        let types = check_inventory_size(4112, 1025, true)
+        let types = check_inventory_size(4112, 2049, true)
             .unwrap_err()
             .to_string();
         assert!(types.contains("including System"));
-        assert!(types.contains("1025/1024 types"));
+        assert!(types.contains("2049/2048 types"));
     }
 }
 

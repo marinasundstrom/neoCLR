@@ -33,6 +33,7 @@ Media type structure, typed presets and Content-Type parsing are available in th
 | Tasks and concurrency | [System.Concurrency.Tasks](xref:System.Concurrency.Tasks) · [System.Concurrency](xref:System.Concurrency) |
 | Dependency injection | [Registration, resolution and lifetimes](dependency-injection.md) · Neo.DependencyInjection / Neo.DependencyInjection.Abstractions |
 | Configuration | [Providers, hierarchy and DI](configuration.md) · Neo.Configuration / Neo.Configuration.Abstractions |
+| Typed options | [Lifetimes, configuration binding and reload](options.md) · Neo.Options / Neo.Options.Abstractions / Neo.Options.Configuration |
 | Logging | [Structured state, factories and providers](logging.md) · Neo.Logging / Neo.Logging.Abstractions |
 | Localization | [Catalogue loading and fallback](localization.md) · Neo.Localization / Neo.Localization.Abstractions |
 | Dates and globalization | [System.Time](xref:System.Time) · [System.Globalization](xref:System.Globalization) |

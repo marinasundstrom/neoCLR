@@ -36,7 +36,16 @@
   Flush/Stop, observable loss/failure and graceful sample shutdown. All three execution
   modes pass focused contracts; standalone and web consumers pass on native macOS.
   See [evidence](validation/async-file-logging-20261114/README.md). Options remains
-  under qualification at this point.
+  under qualification at that point.
+- **Options outcome:** Implemented separate abstractions, implementation/DI and
+  Configuration adapter assemblies, plus OptionsIntro. The contract retains .NET's
+  singleton/scoped/monitor lifetimes, named caches and reload replacement. Explicit
+  factory/binding callbacks avoid reflection prerequisites; validation and automatic
+  binding remain gaps. Qualification and temporary compiler limitations are recorded
+  in [the evidence](validation/options-20261114/README.md). Native type inventory
+  capacity was raised to 2,048 for the combined library graph, with boundary tests.
+  Append and logger slices were committed separately as requested; Options is the
+  next separate slice. No broader IO/Storage overhaul or permanent roadmap shift is implied.
 
 ## 2026-11-13 — Design asynchronous file logging before implementation
 

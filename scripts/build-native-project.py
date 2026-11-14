@@ -368,6 +368,14 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         core_assemblies = ['System.Runtime', 'System.Data', 'System.Networking', 'System.Web']
         # Neo.Web is an optional final extension; all catalog hashes are still checked.
         selection = catalog.get('assemblyNames', [])
+        options = ('Neo.Options.Abstractions', 'Neo.Options', 'Neo.Options.Configuration')
+        if any(name in selection for name in options):
+            if any(selection.count(name) != 1 for name in options) or not all(
+                    name in selection for name in ('Neo.DependencyInjection.Abstractions', 'Neo.Configuration.Abstractions')):
+                raise ValueError('Neo.Options requires its complete library group and DI/Configuration abstractions')
+            # Normalize optional options libraries only for the legacy profile check;
+            # the original catalog still supplies every module and fingerprint.
+            selection = [name for name in selection if name not in options]
         if selection and selection[-1] == 'Neo.Web':
             if 'Neo.Configuration' not in selection or 'Neo.Logging' not in selection:
                 raise ValueError('Neo.Web requires configuration and logging libraries')

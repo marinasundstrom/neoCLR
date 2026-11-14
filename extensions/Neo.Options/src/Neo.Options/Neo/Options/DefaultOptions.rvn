@@ -1,0 +1,134 @@
+module Neo.Options
+
+import System.*
+import System.Collections.*
+import System.Optional.*
+
+/// A named configure action. Null name applies to every name; empty means only the default.
+public class NamedConfigureOptions<T: class> : ConfigureOptions<T> {
+    private val name: string?
+    private val configure: (T) -> Void
+    init(name: string?, configure: (T) -> Void) {
+        self.name = name
+        self.configure = configure
+    }
+    func Configure(requestedName: string, options: T) {
+        if name is string selected && selected != requestedName { return }
+        configure(options)
+    }
+}
+
+/// Uses an explicit fresh-instance factory, then ordered configuration steps.
+/// The step list is copied at construction; callbacks and their captured resources remain caller-owned.
+public class DefaultOptionsFactory<T: class> : OptionsFactory<T> {
+    private val create: () -> T
+    private val configurations: ArrayList<ConfigureOptions<T>>
+    init(create: () -> T, steps: Sequence<ConfigureOptions<T>>) {
+        self.create = create
+        self.configurations = ArrayList<ConfigureOptions<T>>()
+        for configuration in steps { configurations.Add(configuration) }
+    }
+    func Create(name: string) -> T {
+        let value = create()
+        for configuration in configurations { configuration.Configure(name, value) }
+        return value
+    }
+}
+
+/// Independent lazy cache by ordinal name. Used separately for singleton Options and scoped Snapshot.
+/// Published settings are caller-readable objects, not deep-immutable copies or owned disposables.
+public class DefaultOptionsManager<T: class> : OptionsSnapshot<T> {
+    private val factory: OptionsFactory<T>
+    private val values = HashMap<string, T>(StringComparer.Ordinal)
+    init(factory: OptionsFactory<T>) { self.factory = factory }
+    val Value: T => Get("")
+    func Get(name: string = "") -> T {
+        if values.Find(name) is Some(let existing) { return existing }
+        let value = factory.Create(name)
+        _ = values.TryAdd(name, value)
+        return value
+    }
+}
+
+/// Recreates changed names, publishes the new instance, then notifies listeners in registration order.
+/// The monitor owns subscription handles, not change sources, configuration roots or settings objects.
+public class DefaultOptionsMonitor<T: class> : OptionsMonitor<T> {
+    private var factory: Optional<OptionsFactory<T>>
+    private var values = HashMap<string, T>(StringComparer.Ordinal)
+    private var subscriptions = ArrayList<Disposable>()
+    private var listeners = ArrayList<OptionsListener<T>>()
+    private var disposed = false
+
+    init(factory: OptionsFactory<T>, sources: Sequence<OptionsChangeSource<T>>) {
+        self.factory = Some(factory)
+        for source in sources {
+            let callback = OptionsSourceCallback<T>(self, source.Name)
+            subscriptions.Add(source.Subscribe(callback.Invoke))
+        }
+    }
+    val CurrentValue: T => Get("")
+    func Get(name: string = "") -> T {
+        CheckActive()
+        if values.Find(name) is Some(let existing) { return existing }
+        let value = Create(name)
+        _ = values.TryAdd(name, value)
+        return value
+    }
+    func OnChange(listener: (T, string) -> Void) -> Disposable {
+        CheckActive()
+        let next = ArrayList<OptionsListener<T>>()
+        for current in listeners {
+            if current.Active { next.Add(current) }
+        }
+        let registration = OptionsListener<T>(listener)
+        next.Add(registration)
+        listeners = next
+        return registration
+    }
+    internal func Refresh(name: string) {
+        if disposed { return }
+        let value = Create(name)
+        values.Set(name, value)
+        let snapshot = listeners
+        for listener in snapshot { listener.Invoke(value, name) }
+    }
+    private func Create(name: string) -> T {
+        if factory is Some(let current) { return current.Create(name) }
+        Panic("OptionsMonitor is disposed")
+        return Create(name)
+    }
+    private func CheckActive() {
+        if disposed { Panic("OptionsMonitor is disposed") }
+    }
+    /// Idempotently detaches all sources/listeners and releases cached values and factory captures.
+    /// Access after disposal faults. Settings/configuration remain externally owned.
+    func Dispose() {
+        if disposed { return }
+        disposed = true
+        for subscription in subscriptions { subscription.Dispose() }
+        for listener in listeners { listener.Dispose() }
+        subscriptions = ArrayList<Disposable>()
+        listeners = ArrayList<OptionsListener<T>>()
+        values = HashMap<string, T>(StringComparer.Ordinal)
+        factory = None
+    }
+}
+
+internal class OptionsSourceCallback<T: class> {
+    private val monitor: DefaultOptionsMonitor<T>
+    private val name: string
+    init(monitor: DefaultOptionsMonitor<T>, name: string) {
+        self.monitor = monitor
+        self.name = name
+    }
+    func Invoke() { monitor.Refresh(name) }
+}
+internal class OptionsListener<T: class> : Disposable {
+    private var callback: Optional<(T, string) -> Void>
+    init(callback: (T, string) -> Void) { self.callback = Some(callback) }
+    val Active: bool => (callback is Some(_))
+    func Invoke(value: T, name: string) {
+        if callback is Some(let current) { current(value, name) }
+    }
+    func Dispose() { callback = None }
+}

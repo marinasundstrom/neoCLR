@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../../../runtime/NativeLibrary.props" />
+  <PropertyGroup><AssemblyName>Neo.Options.Configuration</AssemblyName></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Neo/**/*.rvn" />
+    <ProjectReference Include="../../../../runtime/System.Runtime/src/System.Runtime/System.Runtime.rvnproj" />
+    <ProjectReference Include="../Neo.Options.Abstractions/Neo.Options.Abstractions.rvnproj" />
+    <ProjectReference Include="../../../Neo.DependencyInjection/src/Neo.DependencyInjection.Abstractions/Neo.DependencyInjection.Abstractions.rvnproj" />
+    <ProjectReference Include="../Neo.Options/Neo.Options.rvnproj" />
+    <ProjectReference Include="../../../Neo.Configuration/src/Neo.Configuration.Abstractions/Neo.Configuration.Abstractions.rvnproj" />
+  </ItemGroup>
+</Project>

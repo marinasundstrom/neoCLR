@@ -44,7 +44,7 @@ class ClassLibraryLayout(unittest.TestCase):
         self.assertFalse(authored - owners.keys(), authored - owners.keys())
 
     def test_extension_abstractions_do_not_reference_implementations(self):
-        for component in ('Neo.DependencyInjection', 'Neo.Localization', 'Neo.Logging', 'Neo.Configuration'):
+        for component in ('Neo.DependencyInjection', 'Neo.Localization', 'Neo.Logging', 'Neo.Configuration', 'Neo.Options'):
             abstraction = ROOT / 'extensions' / component / 'src' / (component + '.Abstractions') / (component + '.Abstractions.rvnproj')
             references = [Path(item.attrib['Include']).stem for item in ET.parse(abstraction).findall('.//ProjectReference')]
             self.assertEqual(['System.Runtime'], references)
@@ -67,7 +67,7 @@ class ClassLibraryLayout(unittest.TestCase):
                     self.assertTrue(list(project.parent.glob(include)), (project, include))
 
     def test_extension_tests_are_separate_projects(self):
-        for name in ('Neo.DependencyInjection', 'Neo.Localization'):
+        for name in ('Neo.DependencyInjection', 'Neo.Localization', 'Neo.Options'):
             component = ROOT / 'extensions' / name
             source = component / 'src' / name / (name + '.rvnproj')
             tests = component / 'test' / (name + '.Tests') / (name + '.Tests.rvnproj')

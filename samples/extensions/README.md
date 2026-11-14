@@ -129,3 +129,35 @@ Dispose and checks the provider's DroppedEntries count. Flush/Stop wait for acce
 writes to finish; they do not request durable fsync. Use AddFileSync explicitly for
 blocking output. Queue size/byte limits are fixed at registration; Path and logging
 thresholds continue to follow configuration reload.
+## Typed options introduction
+
+`OptionsIntro` loads `options.json` and `NEOCLR_` environment overrides, binds
+AppSettings explicitly, and injects OptionsMonitor into GreetingService. A reload
+shows the difference between singleton cached options, an existing scoped snapshot,
+a new scope and the current monitor value. It changes an in-memory provider and
+leaves the JSON file untouched. DI owns monitor subscriptions; the configuration
+root remains alive until after provider disposal.
+
+```sh
+python3 scripts/build-native-project.py --profile http \
+  --bundle target/options-20261114/bundle \
+  --aot target/options-20261114/bundle/bin/neoclr-codegen \
+  --project samples/extensions/src/OptionsIntro/OptionsIntro.rvnproj \
+  --output target/options-intro
+cd samples/extensions
+../../target/options-intro/app
+```
+
+Expected output with the checked-in file:
+
+```text
+Initial: Hello from options (2)
+Reloaded: Updated
+Current: Updated (2)
+Cached: Hello from options
+Existing scope: Hello from options
+New scope: Updated
+```
+
+Set `NEOCLR_App__Greeting` or `NEOCLR_App__Repeat` to override the initial settings.
+See [the options contracts](../../api-docs/options.md).

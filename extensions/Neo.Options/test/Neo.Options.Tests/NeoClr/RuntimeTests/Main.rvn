@@ -1,0 +1,191 @@
+module NeoClr.RuntimeTests
+
+import System.*
+import System.Collections.*
+import System.Runtime.*
+import System.Result.*
+import Neo.Configuration.*
+import Neo.DependencyInjection.*
+import Neo.Options.*
+
+class Settings {
+    var Text: string = "base"
+    var Number: int = 1
+}
+class Count { var Value: int = 0 }
+class LateListener { var Handle: Disposable? = null }
+
+func Check(value: bool, message: string) {
+    if !value { Panic(message) }
+}
+
+class ManualSource : OptionsChangeSource<Settings> {
+    private val signal = ConfigurationReloadSignal()
+    val Name: string
+    var Active: int = 0
+    init(name: string) { Name = name }
+    func Subscribe(callback: () -> Void) -> Disposable {
+        Active += 1
+        return SourceRegistration(self, signal.SubscribeReload(callback))
+    }
+    func Notify() { signal.Notify() }
+}
+class SourceRegistration : Disposable {
+    private val source: ManualSource
+    private val inner: Disposable
+    private var disposed = false
+    init(source: ManualSource, inner: Disposable) { self.source = source; self.inner = inner }
+    func Dispose() {
+        if disposed { return }
+        disposed = true
+        inner.Dispose()
+        source.Active -= 1
+    }
+}
+
+func `Named configuration is ordered and DI caches match their lifetimes`() {
+    let services: ServiceCollection = DefaultServiceCollection()
+    let calls = Count()
+    let defaults = services.AddOptions<Settings>(() => {
+        calls.Value += 1
+        return Settings()
+    })!
+    _ = defaults.Configure(value => { value.Text = "first" })!
+    _ = defaults.Configure(value => { value.Text += "-second" })!
+    let ignoredFactory = Count()
+    let named = services.AddOptions<Settings>(() => {
+        ignoredFactory.Value += 1
+        return Settings()
+    }, "Named")!
+    _ = named.Configure(value => { value.Text = "named" })!
+    _ = defaults.ConfigureAll(value => { value.Text += "-all" })!
+    use provider = services.Build()!
+    let options = provider.GetRequiredService<Options<Settings>>()!
+    Check(calls.Value == 0, "Default value is lazy")
+    Check(options.Value.Text == "first-second-all", "Ordered default configuration")
+    Check(Object.ReferenceEquals(options, provider.GetRequiredService<Options<Settings>>()!), "Singleton wrapper")
+    Check(calls.Value == 1, "Singleton value cached")
+    Check(ignoredFactory.Value == 0, "First factory registration wins")
+    Check(provider.GetRequiredService<OptionsSnapshot<Settings>>() is Failure(ServiceError.ScopeRequired(_)), "Snapshot requires scope")
+    use scope = provider.CreateScope()!
+    let snapshot = scope.GetRequiredService<OptionsSnapshot<Settings>>()!
+    Check(snapshot.Get("Named").Text == "named-all", "Named configuration")
+    Check(snapshot.Get("named").Text == "base-all", "Names are ordinal case-sensitive")
+    Check(Object.ReferenceEquals(snapshot.Value, snapshot.Get("")), "Default is empty name")
+    Check(Object.ReferenceEquals(snapshot, scope.GetRequiredService<OptionsSnapshot<Settings>>()!), "Scoped wrapper")
+    use other = provider.CreateScope()!
+    let otherSnapshot = other.GetRequiredService<OptionsSnapshot<Settings>>()!
+    Check(!Object.ReferenceEquals(snapshot.Value, otherSnapshot.Value), "Scopes have independent values")
+    Check(!Object.ReferenceEquals(snapshot.Value, options.Value), "Singleton and snapshot caches differ")
+}
+
+func `Configuration reload replaces monitor values while existing caches remain stable`() {
+    let builder: ConfigurationBuilder = DefaultConfigurationBuilder()
+    _ = builder.AddInMemoryCollection([ConfigurationEntry("App:Text", "before"), ConfigurationEntry("App:Number", "12")])
+    use configuration = builder.Build()
+    let services: ServiceCollection = DefaultServiceCollection()
+    let options = services.AddOptions<Settings>(() => Settings())!
+    _ = options.Bind(configuration.GetSection("App"), (section, value) => {
+        value.Text = section["Text"] ?? "missing"
+        let number = Int32.Parse(section["Number"] ?? "0")!
+        value.Number = number
+    })!
+    let source = ManualSource("")
+    _ = services.AddSingleton<OptionsChangeSource<Settings>>(source)!
+    let provider = services.Build()!
+    let fixedOptions = provider.GetRequiredService<Options<Settings>>()!
+    let monitor = provider.GetRequiredService<OptionsMonitor<Settings>>()!
+    let initial = fixedOptions.Value
+    let oldCurrent = monitor.CurrentValue
+    let scope = provider.CreateScope()!
+    let snapshot = scope.GetRequiredService<OptionsSnapshot<Settings>>()!
+    let oldSnapshot = snapshot.Value
+    let count = Count()
+    let subscription = monitor.OnChange((value, name) => {
+        Check(name == "" && value.Text == "after" && value.Number == 34, "New settings notification")
+        Check(Object.ReferenceEquals(value, monitor.CurrentValue), "Published before notification")
+        count.Value += 1
+    })
+    configuration["App:Text"] = "after"
+    configuration["App:Number"] = "34"
+    Check(monitor.CurrentValue.Text == "before", "Set alone does not invalidate")
+    configuration.Reload()
+    Check(count.Value == 1 && monitor.CurrentValue.Text == "after", "Monitor follows reload")
+    Check(initial.Text == "before" && oldCurrent.Text == "before" && oldSnapshot.Text == "before", "Old instances not mutated")
+    Check(Object.ReferenceEquals(fixedOptions.Value, initial) && Object.ReferenceEquals(snapshot.Value, oldSnapshot), "Existing caches stable")
+    let nextScope = provider.CreateScope()!
+    Check(nextScope.GetRequiredService<OptionsSnapshot<Settings>>()!.Value.Text == "after", "New scope sees current settings")
+    subscription.Dispose()
+    configuration.Reload()
+    Check(count.Value == 1, "Listener disposal")
+    Check(source.Active == 1, "Container owns monitor subscription")
+    nextScope.Dispose()
+    scope.Dispose()
+    provider.Dispose()
+    Check(source.Active == 0, "Provider detaches monitor sources")
+    configuration.Reload()
+    Check(count.Value == 1, "Configuration remains usable after DI disposal")
+}
+
+func `Monitor invalidates one name and listener snapshots respect disposal`() {
+    let calls = Count()
+    let steps = ArrayList<ConfigureOptions<Settings>>()
+    let factory = DefaultOptionsFactory<Settings>(() => {
+        calls.Value += 1
+        let value = Settings()
+        value.Number = calls.Value
+        return value
+    }, steps)
+    let a = ManualSource("A")
+    let b = ManualSource("B")
+    let sources = ArrayList<OptionsChangeSource<Settings>>()
+    sources.Add(a)
+    sources.Add(b)
+    let monitor = DefaultOptionsMonitor<Settings>(factory, sources)
+    let oldA = monitor.Get("A")
+    let oldB = monitor.Get("B")
+    let notifications = ArrayList<string>()
+    let late = LateListener()
+    let first = monitor.OnChange((value, name) => {
+        notifications.Add("first")
+        if late.Handle is null {
+            late.Handle = monitor.OnChange((later, laterName) => notifications.Add("late"))
+        }
+    })
+    let second = monitor.OnChange((value, name) => notifications.Add("second"))
+    GC.Collect()
+    a.Notify()
+    Check(!Object.ReferenceEquals(oldA, monitor.Get("A")) && Object.ReferenceEquals(oldB, monitor.Get("B")), "Only changed name invalidated")
+    Check(notifications.Count == 2 && notifications[0] == "first" && notifications[1] == "second", "New listeners wait for next reload")
+    first.Dispose()
+    a.Notify()
+    Check(notifications.Count == 4 && notifications[2] == "second" && notifications[3] == "late", "Disposed listener skipped")
+    second.Dispose()
+    if late.Handle is Disposable handle { handle.Dispose() }
+    monitor.Dispose()
+    monitor.Dispose()
+    let previous = calls.Value
+    a.Notify()
+    b.Notify()
+    Check(a.Active == 0 && b.Active == 0 && calls.Value == previous, "Monitor disposal detaches all sources")
+}
+
+func `Existing registrations and explicit option values are preserved`() {
+    let services: ServiceCollection = DefaultServiceCollection()
+    let supplied = Settings()
+    supplied.Text = "supplied"
+    let wrapped = OptionsValue<Settings>(supplied)
+    _ = services.AddSingleton<Options<Settings>>(wrapped)!
+    _ = services.AddOptions<Settings>(() => Settings())!
+    use provider = services.Build()!
+    Check(Object.ReferenceEquals(provider.GetRequiredService<Options<Settings>>()!.Value, supplied), "TryAdd preserves caller options")
+}
+
+func Main() -> int {
+    `Named configuration is ordered and DI caches match their lifetimes`()
+    `Configuration reload replaces monitor values while existing caches remain stable`()
+    `Monitor invalidates one name and listener snapshots respect disposal`()
+    `Existing registrations and explicit option values are preserved`()
+    Console.WriteLine("options foundation contracts: PASS")
+    return 0
+}

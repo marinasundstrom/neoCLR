@@ -11,8 +11,10 @@ then selected implementation of the first slice: [asynchronous FileText append
 and blocking-helper migration](validation/async-file-append-20261114/README.md).
 The subsequently requested [bounded logger and lifecycle](validation/async-file-logging-20261114/README.md)
 are implemented; broader Storage changes remain proposals. This does not reorder milestones. The author subsequently selected a Neo.Options foundation
-with Configuration and DI support as follow-up work; compare its minimal contracts
-with Microsoft.Extensions.Options before implementing. See [qualification](validation/logging-configuration-20261113/README.md).
+with Configuration and DI support and a sample. The [Options foundation](validation/options-20261114/README.md)
+implements .NET-style lifetimes, names and reload replacement with explicit binding;
+automatic binding and validation remain gaps. The author described the combined aim
+as foundations for a .NET-like experience, retaining neoCLR ownership and async defaults. See [qualification](validation/logging-configuration-20261113/README.md).
 
 
 **Author-directed configuration foundation (2026-11-13):** Add the optional

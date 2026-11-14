@@ -1,5 +1,10 @@
 # Bounded UTF-8 file output
 
+Current development names (2026-11-14) are `System.Storage.FileText.WriteAllTextSync`
+and `AppendAllTextSync`; `FileText.AppendAllText` is task-returning native I/O.
+See [the current contract](../api-docs/storage-items.md#asynchronous-append-development-2026-11-14).
+The remainder preserves the original implementation record and historical names.
+
 Implemented 2026-09-08:
 `System.Storage.File.WriteAllText(String path, String text, Int32 maxBytes) -> Result<Void,FileWriteError>`.
 
