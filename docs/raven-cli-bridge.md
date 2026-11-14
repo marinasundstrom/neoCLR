@@ -16565,3 +16565,8 @@ The native load-set inventory budget increases from 1,024 to 2,048 types for the
 Options consumer graph (1,029 types at the previous rejection). Method limits remain
 8,192. Boundary tests preserve explicit rejection above both limits; the source-built
 code generator and matching bundle fingerprint identify the qualified implementation.
+
+BindConfiguration uses a concrete internal configuration-step adapter because the
+qualified bridge reports an undeclared local for a generic lambda nested inside a
+service factory closure. This preserves the intended deferred DI and named binding
+semantics without widening the public API or changing Raven compiler sources.

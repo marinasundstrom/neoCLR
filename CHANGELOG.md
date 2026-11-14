@@ -31,7 +31,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   demonstrating JSON/environment settings and cache lifetimes. The sample registers
   typed options and their consumer together through an AddGreeting DI extension,
   accepting an options lambda applied after binding and reapplied on reload.
-  Keep reflection binding, validation and post-configuration as documented gaps. Expand the native inventory
+  Add BindConfiguration to resolve a named section from DI without passing Configuration
+  into feature registration; preserve deferred resolution, reload and caller ownership.
+  Keep reflection binding, validation and post-configuration as documented gaps.
+  Expand the native inventory
   type budget to 2,048 for the combined graph and retain boundary checks. Include
   public API snapshots and feature guides for the connected configuration/options/logging
   foundations; reference-settings interface constraints remain a native bridge gap.

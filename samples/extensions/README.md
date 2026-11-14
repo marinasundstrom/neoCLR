@@ -133,12 +133,15 @@ thresholds continue to follow configuration reload.
 
 `OptionsIntro` loads `options.json` and `NEOCLR_` environment overrides, binds
 AppSettings explicitly, and injects OptionsMonitor into GreetingService.
-`services.AddGreeting(section, options => { options.Repeat = 3 })` is an application-specific
+`services.AddGreeting(options => { options.Repeat = 3 })` is an application-specific
 ServiceCollection extension that registers the options and their consumer together.
 Its callback uses OptionsBuilder.Configure after binding, so code overrides apply
 when initial or reloaded settings are created. Repeat stays 3 even if JSON or the
 environment supplies another value.
-See `GreetingServiceCollectionExtensions.rvn` for AddOptions, Bind and service
+The feature uses BindConfiguration("App") to resolve the configuration registered
+by the host in DI; it does not take a Configuration parameter. The standalone Main
+registers its root with AddConfiguration, which Neo.Web already does at Build.
+See `GreetingServiceCollectionExtensions.rvn` for AddOptions, BindConfiguration and service
 registration; GreetingService only receives its OptionsMonitor constructor dependency.
 A reload
 shows the difference between singleton cached options, an existing scoped snapshot,

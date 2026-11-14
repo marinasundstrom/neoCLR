@@ -36,13 +36,14 @@ root must outlive the provider; the adapter never disposes it.
 
 The tested [OptionsIntro sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/OptionsIntro)
 encapsulates feature registration in a ServiceCollection extension. The composition
-root supplies the section and a configuration lambda, then builds DI:
+root registers configuration once and supplies only a configuration lambda to the feature:
 
 ```raven
 let services: ServiceCollection = DefaultServiceCollection()
-_ = services.AddGreeting(configuration.GetSection("App"), options => {
+_ = services.AddGreeting(options => {
     options.Repeat = 3
 })!
+_ = services.AddConfiguration(configuration)!
 use provider = services.Build()!
 let greeting = provider.GetRequiredService<GreetingService>()!
 ```
@@ -53,9 +54,9 @@ locate its own dependencies:
 
 ```raven
 internal extension GreetingServiceCollectionExtensions for ServiceCollection {
-    func AddGreeting(configuration: Configuration, configure: (AppSettings) -> Void) -> Result<unit, ServiceError> {
+    func AddGreeting(configure: (AppSettings) -> Void) -> Result<unit, ServiceError> {
         let options = self.AddOptions<AppSettings>(() => AppSettings())?
-        _ = options.Bind(configuration, (section, value) => {
+        _ = options.BindConfiguration("App", (section, value) => {
             value.Greeting = section["Greeting"] ?? "Hello"
             let repeat = Int32.Parse(section["Repeat"] ?? "1")!
             value.Repeat = repeat
@@ -74,6 +75,17 @@ The lambda runs after binding on every fresh options instance. Here the code set
 `Repeat = 3` overrides both JSON's `2` and the sample validation's environment value
 `7`, including after reload. Each Configure step applies in registration order.
 Feature registration can expose this callback without adding a new options mechanism.
+
+`BindConfiguration(sectionPath, bind)` resolves the Configuration registered in DI.
+Empty path selects the root. Resolution is deferred until options are resolved;
+missing configuration or invalid lifetimes return the existing ServiceError through
+DI resolution. Binding remains typed and explicit. The adapter subscribes to the
+selected section's recurring reload source and preserves the builder's options name.
+Configuration registration may come after feature registration. Neo.Web already
+registers its root during Build, so feature extensions do not receive Configuration
+as a parameter or build an intermediate service provider. Standalone applications
+call AddConfiguration once, as above. Configuration ownership remains with the host.
+This follows [.NET's BindConfiguration contract](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.dependencyinjection.optionsbuilderconfigurationextensions.bindconfiguration).
 
 ## Reload and ownership
 

@@ -5,12 +5,12 @@
     "url": "https://github.com/marinasundstrom/neoCLR",
     "revision": "main"
   },
-  "sha256": "f43f62bfe13b3412c750f74c4ac4faa9f702d79f6dd509941b7d46003f80ffb3",
-  "librarySourceRevision": "options-source-sha256:4b192d2ac3c3a4084fef88fd26f1a9b0e3c4b1240213c23a68cc6f24a5799257",
+  "sha256": "eadca6d34b39eab436fa2bc74a20557aad4b8c2316c367820df43f8e234d1942",
+  "librarySourceRevision": "options-source-sha256:2e2b4b18d3b7d198315e36c0708d1f6a3dc4805876c39e4dad333778c4f026ea",
   "compilerRevision": "4f7619fd8-working",
   "libraryBuildEvidence": {
     "file": "build-evidence.json",
-    "sha256": "af17df067304318ff88d4b693775533b8e442e83c4684fe44edfca8ef8632b92"
+    "sha256": "84f0ba620b7b4183f18400f7ca0e94cf6843de4e730c7a669601248c37454dc1"
   },
   "rendererRevision": "binary-sha256:8816a2e1c918145cc0be1fea4ce3941f2f7c42ef2bf5e5691bedb69f383d3b8a",
   "libraryArtifacts": {
@@ -25,7 +25,7 @@
     "System.Networking.dll": "c36a06307179f4399b6c0de4afa151c319dfd9309e093f7d19f581c40c9a5ee1",
     "Neo.Configuration.EnvironmentVariables.dll": "840a9190584232898a4d8880a29c8fa7633ac4f61eb39a39e4fd540fd3c22063",
     "Neo.Configuration.Json.dll": "3625487fe7876361433230e371279629384f931b2482a253722b0e628d996c4c",
-    "Neo.Options.Configuration.dll": "015819fa3670e432a1cbcc106a9ff500554065962c7c954d4fc162b74ee2d58e",
+    "Neo.Options.Configuration.dll": "1cf9ed53d0d5cb29fb53699ca16dcf2178618560eb9679c743feed9420929349",
     "Neo.Logging.dll": "f1f69cbfddc7577749a13c3a2e144b009886c4dda4cb30211bcbb6272e3cd089",
     "Neo.Options.Abstractions.dll": "f90e44a653ba7b2abfee3b4f8d80c24f623e9b90db7149c63d074258a9afef15",
     "System.Runtime.dll": "c1afa3584e818b1de6a2e21389741ef47662b2ba7c8b5e35d13a128b858ed7c7",

@@ -181,11 +181,44 @@ func `Existing registrations and explicit option values are preserved`() {
     Check(Object.ReferenceEquals(provider.GetRequiredService<Options<Settings>>()!.Value, supplied), "TryAdd preserves caller options")
 }
 
+func `DI configuration binding resolves late registration and preserves named reload`() {
+    let builder: ConfigurationBuilder = DefaultConfigurationBuilder()
+    _ = builder.AddInMemoryCollection([ConfigurationEntry("App:Text", "before"), ConfigurationEntry("Text", "root")])
+    use configuration = builder.Build()
+    let services: ServiceCollection = DefaultServiceCollection()
+    let named = services.AddOptions<Settings>(() => Settings(), "feature")!
+    _ = named.BindConfiguration("App", (section, value) => { value.Text = section["Text"] ?? "missing" })!
+    _ = named.Configure(value => { value.Text += "-code" })!
+    let defaults = services.AddOptions<Settings>(() => Settings())!
+    _ = defaults.BindConfiguration("", (root, value) => { value.Text = root["Text"] ?? "missing" })!
+    // Like Neo.Web.Build, configuration may be registered after feature registration.
+    _ = services.AddConfiguration(configuration)!
+    let provider = services.Build()!
+    let monitor = provider.GetRequiredService<OptionsMonitor<Settings>>()!
+    Check(monitor.Get("feature").Text == "before-code", "Named section then callback")
+    Check(monitor.CurrentValue.Text == "root", "Empty section selects root")
+    let old = monitor.Get("feature")
+    configuration["App:Text"] = "after"
+    configuration.Reload()
+    Check(monitor.Get("feature").Text == "after-code", "DI binding reload reapplies code")
+    Check(old.Text == "before-code", "Previous value stable")
+    provider.Dispose()
+    configuration.Reload()
+    Check(configuration["App:Text"] == "after", "DI did not dispose supplied configuration")
+
+    let missing: ServiceCollection = DefaultServiceCollection()
+    let options = missing.AddOptions<Settings>(() => Settings())!
+    _ = options.BindConfiguration("App", (section, value) => { value.Text = "unused" })!
+    use noConfiguration = missing.Build()!
+    Check(noConfiguration.GetRequiredService<Options<Settings>>() is Failure(ServiceError.Missing(_)), "Missing configuration is a DI resolution error")
+}
+
 func Main() -> int {
     `Named configuration is ordered and DI caches match their lifetimes`()
     `Configuration reload replaces monitor values while existing caches remain stable`()
     `Monitor invalidates one name and listener snapshots respect disposal`()
     `Existing registrations and explicit option values are preserved`()
+    `DI configuration binding resolves late registration and preserves named reload`()
     Console.WriteLine("options foundation contracts: PASS")
     return 0
 }

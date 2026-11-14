@@ -30,9 +30,11 @@ func Main() -> int {
     _ = builder.AddInMemoryCollection(ArrayList<ConfigurationEntry>())
     use configuration = builder.Build()
     let services: ServiceCollection = DefaultServiceCollection()
-    _ = services.AddGreeting(configuration.GetSection("App"), options => {
+    _ = services.AddGreeting(options => {
         options.Repeat = 3
     })!
+    // A host such as Neo.Web registers Configuration automatically.
+    _ = services.AddConfiguration(configuration)!
     use provider = services.Build()!
     let cached = provider.GetRequiredService<Options<AppSettings>>()!
     let monitor = provider.GetRequiredService<OptionsMonitor<AppSettings>>()!

@@ -53,6 +53,13 @@
   the consumer together. Its configuration lambda runs after binding for every fresh
   instance, including reload. GreetingService retains constructor injection of its monitor.
   This follow-up is validated as a separate sample change and committed separately.
+- **Author clarification:** ASP.NET Core and later Neo.Web should make Configuration
+  available without passing it into feature registration. The assistant confirmed
+  Neo.Web already registers Configuration during Build, added deferred BindConfiguration,
+  and changed AddGreeting to accept only the options callback. Typed binding and
+  caller-owned roots remain explicit. Subsequent author direction requests actual
+  Neo.Web server options, some from appsettings.json, using ASP.NET Core as a baseline
+  while designing for Neo.Web; this is the next separate slice.
 
 ## 2026-11-13 — Design asynchronous file logging before implementation
 

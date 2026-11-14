@@ -72,3 +72,15 @@ not alternative platform semantics. Registration/configuration/monitor callbacks
 remain owner-thread operations, with terminal callback failures and no validation
 Result pipeline yet. There is no new synchronization contract or automatic logging
 rewiring through Options in this slice.
+
+## Configuration resolved through DI
+
+Author clarification: frameworks make Configuration available without passing it
+through feature-registration parameters. BindConfiguration(sectionPath, bind) now
+registers a transient named configuration step and a singleton reload source that
+resolve Configuration only during service resolution. This permits host registration
+at Build and avoids constructing an intermediate provider. Empty path binds the root;
+missing configuration follows existing ServiceError resolution. The application/host
+continues owning the root. The source baseline is [.NET 10 BindConfiguration](https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/Microsoft.Extensions.Options.ConfigurationExtensions/src/OptionsBuilderConfigurationExtensions.cs).
+Neo retains the explicit typed binding delegate instead of reflection binding.
+The sample's AddGreeting callback remains ordered after binding and reapplied on reload.

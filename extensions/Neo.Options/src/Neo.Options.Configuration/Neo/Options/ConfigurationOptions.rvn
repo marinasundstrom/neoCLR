@@ -26,4 +26,42 @@ public extension OptionsConfigurationExtensions<T: class> for OptionsBuilder<T> 
         let source: OptionsChangeSource<T> = ConfigurationOptionsChangeSource<T>(configuration, self.Name)
         return self.Services.AddSingleton<OptionsChangeSource<T>>(source)
     }
+
+    /// Binds a section of the Configuration registered in DI. Empty path selects the root.
+    /// Resolution is deferred until options are resolved, so hosts may register Configuration later.
+    /// Missing or invalid-lifetime Configuration registrations propagate ServiceError on resolution.
+    /// The supplied binding callback reads each fresh value; configuration remains externally owned.
+    func BindConfiguration(sectionPath: string, bind: (Configuration, T) -> Void) -> Result<unit, ServiceError> {
+        let name = self.Name
+        _ = self.Services.AddTransient<ConfigureOptions<T>>(provider => {
+            let configuration = provider.GetRequiredService<Configuration>()?
+            var section: Configuration = configuration
+            if !sectionPath.IsEmpty { section = configuration.GetSection(sectionPath) }
+            let step: ConfigureOptions<T> = ConfigurationConfigureOptions<T>(name, section, bind)
+            return Ok(step)
+        })?
+        return self.Services.AddSingleton<OptionsChangeSource<T>>(provider => {
+            let configuration = provider.GetRequiredService<Configuration>()?
+            var section: Configuration = configuration
+            if !sectionPath.IsEmpty { section = configuration.GetSection(sectionPath) }
+            let source: OptionsChangeSource<T> = ConfigurationOptionsChangeSource<T>(section, name)
+            return Ok(source)
+        })
+    }
+
+}
+
+// A concrete adapter avoids nested generic closure capture in the current native bridge.
+internal class ConfigurationConfigureOptions<T: class> : ConfigureOptions<T> {
+    private val name: string
+    private val section: Configuration
+    private val bind: (Configuration, T) -> Void
+    init(name: string, section: Configuration, bind: (Configuration, T) -> Void) {
+        self.name = name
+        self.section = section
+        self.bind = bind
+    }
+    func Configure(requestedName: string, value: T) {
+        if requestedName == name { bind(section, value) }
+    }
 }

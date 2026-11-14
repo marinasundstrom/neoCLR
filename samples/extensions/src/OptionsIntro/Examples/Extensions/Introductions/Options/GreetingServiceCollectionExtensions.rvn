@@ -7,11 +7,11 @@ import Neo.DependencyInjection.*
 import Neo.Options.*
 
 // A feature owns its options registration and the services consuming those options.
-// The caller owns configuration and must keep it alive until after provider disposal.
+// The host registers Configuration in DI and owns it beyond provider disposal.
 internal extension GreetingServiceCollectionExtensions for ServiceCollection {
-    func AddGreeting(configuration: Configuration, configure: (AppSettings) -> Void) -> Result<unit, ServiceError> {
+    func AddGreeting(configure: (AppSettings) -> Void) -> Result<unit, ServiceError> {
         let options = self.AddOptions<AppSettings>(() => AppSettings())?
-        _ = options.Bind(configuration, (section, value) => {
+        _ = options.BindConfiguration("App", (section, value) => {
             value.Greeting = section["Greeting"] ?? "Hello"
             let repeat = Int32.Parse(section["Repeat"] ?? "1")!
             value.Repeat = repeat

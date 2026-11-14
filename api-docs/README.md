@@ -3296,3 +3296,8 @@ need manual declaration links in website/api-content; no signature is excluded.
 Interfaces omit class constraints because the qualified bridge rejects constrained
 generic interface metadata; implementations and builders retain them. This temporary
 coverage gap is documented in the options guide and bridge notes.
+
+2026-11-14 DI configuration follow-up: OptionsConfigurationExtensions now includes
+BindConfiguration(sectionPath, bind), with deferred Configuration resolution and
+recurring named invalidation. The native snapshot and options guide cover the added
+member; its existing extension-container supplement retains the declaration link.
