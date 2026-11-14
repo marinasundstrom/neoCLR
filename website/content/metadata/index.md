@@ -87,3 +87,8 @@ execution engines support the bounded cross-assembly tuple fixture. Existing
 Raven language semantics and default emission are unchanged; unions, intersections
 and broader library migration remain subsequent work. See the
 [host API reference](/docs/experimental-metadata/#extended-cli-persistence).
+
+The development extended CLI profile also persists Int32/Boolean structural union
+signatures through the existing composition API. Both alternatives round-trip
+across assemblies in interpreter and native validation; wider union alternatives
+and intersection persistence remain subsequent work.

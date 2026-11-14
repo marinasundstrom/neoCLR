@@ -10,7 +10,9 @@ local nominal slice now imports classes/structs, fields and constructors with
 explicit core binding. The author-directed
 [extended CLI v1 slice](design/extended-cli-v1.md) adds tuple signature persistence
 and cross-assembly namespace functions through the C# metadata API and both engines.
-Continue with existing structural union/intersection encoding in separate slices;
+The scalar-union slice now preserves Int32/Boolean alternatives across assemblies
+in both engines ([evidence](validation/extended-cli-union-20261114/README.md)).
+Continue with existing intersection encoding in a separate slice;
 interface/member-dispatch and wider dependencies remain coverage gaps.
 
 **Author-directed Value foundation (2026-11-14):** Retain implicit object references

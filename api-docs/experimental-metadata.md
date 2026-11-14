@@ -10806,14 +10806,14 @@ public string Namespace { get; }
 ```
 
 `WriteExtendedCliAssembly` emits authoritative ECMA-style tables and executable IL,
-with versioned neoCLR tuple and namespace/import encodings. It returns owned PE
+with versioned neoCLR tuple, scalar-union and namespace/import encodings. It returns owned PE
 bytes. It consumes the existing graph: `AddFunction(namespace, name, signature)`,
 `SignatureType.Tuple`, named tuple shapes and imported method contracts. The
 AssemblyDefinition overload writes its authored graph or copies a validated extended
 immutable snapshot; it does not convert an arbitrary loaded legacy image.
 
-The supported writer profile is ownerless nongeneric functions with Int32/nested
-tuple parameters/results or explicit no-result returns, argument loads, constants,
+The supported writer profile is ownerless nongeneric functions with Int32, Boolean, nested
+tuple and Int32/Boolean union parameters/results or explicit no-result returns, argument loads, constants,
 static calls and returns. Unsupported metadata (including types, attributes,
 explicit module manifests, constants, parameter metadata, locals and generics)
 raises `InvalidDataException`; it is not silently discarded. Tuple names are
@@ -10849,3 +10849,10 @@ the consumer, and resolves the MemberRef through an explicit dependency resolver
 [Validation](../../docs/validation/extended-cli-v1-20261114/README.md) includes both
 runtime engines and malformed-image checks. Full loaded-snapshot editing and
 other structural encodings remain subsequent work.
+
+Extended CLI scalar unions use the existing `CreateExperimentalReferenceComposition`
+and `ImportExperimentalCompositionReference` APIs. Call
+`EnableExperimentalCompositionStorage(importedMethod)` before using an imported
+composition signature in an authored function. Alternatives retain set identity;
+reordering does not create a different type. Broader union alternatives remain
+outside this bounded writer profile.

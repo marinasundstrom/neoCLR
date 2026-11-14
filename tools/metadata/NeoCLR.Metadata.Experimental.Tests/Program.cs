@@ -4,6 +4,8 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--extended-unions", var unionOutput]) { ExtendedUnionChecks.Run(unionOutput); return 0; }
+
 if (args is ["--extended-cli", var extendedOutput]) { ExtendedCliChecks.Run(extendedOutput); return 0; }
 
 if (args is ["--type-attributes"]) { TypeAttributeChecks.Run(); return 0; }

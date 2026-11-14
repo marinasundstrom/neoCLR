@@ -92,7 +92,7 @@ fn offset(image: &[u8], name: &str) -> usize {
 #[test]
 fn extension_markers_features_and_relationships_fail_closed() {
     let ext = offset(fixture::CONSUMER, "#Nex");
-    for (at, value) in [(ext + 4, 2), (ext + 8, 7), (ext + 16, 0), (ext + 19, 4)] {
+    for (at, value) in [(ext + 4, 2), (ext + 8, 0x83), (ext + 16, 0), (ext + 19, 4)] {
         let mut bytes = fixture::CONSUMER.to_vec();
         bytes[at] = value;
         assert!(

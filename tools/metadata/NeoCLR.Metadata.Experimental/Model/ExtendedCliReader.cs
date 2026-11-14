@@ -18,9 +18,9 @@ public sealed partial class AssemblyDefinition
         return (byte[])image.Clone();
     }
 
-    /// <summary>Reads the version-1 extended CLI namespace-function/structural-tuple profile.</summary>
+    /// <summary>Reads the version-1 extended CLI namespace-function/structural-signature profile.</summary>
     /// <param name="image">Complete PE with neoCLR.CLI.1 marker and required #Nex stream.</param>
-    /// <returns>Immutable declarations using existing tuple and namespace APIs; Write preserves original bytes.</returns>
+    /// <returns>Immutable declarations using existing tuple, composition and namespace APIs; Write preserves original bytes.</returns>
     /// <remarks>No dependency loading or executable body verification. Signature and relationship metadata are checked.
     /// Imports remain assembly-scoped. Raven can import the returned definitions through its existing explicit import API.</remarks>
     /// <exception cref="InvalidDataException">Unsupported version, feature, table, signature or malformed relationship.</exception>
@@ -81,7 +81,8 @@ public sealed partial class AssemblyDefinition
         var ext = streams["#Nex"];
         int position = ext.Start;
         Require(ext.Length >= 16 && metadata.AsSpan(position, 4).SequenceEqual("NXMD"u8) && U16(position + 4) == 1 &&
-            U16(position + 6) == 0 && U32(position + 8) == 3, "unsupported extension version/features");
+            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~7u) == 0, "unsupported extension version/features");
+        uint features = U32(position + 8);
         int count = checked((int)U32(position + 12)); position += 16;
         Require(count <= 8192 && ext.Length == 16 + count * 8, "invalid extension length");
         var namespaces = new Dictionary<uint, string>();
@@ -105,6 +106,18 @@ public sealed partial class AssemblyDefinition
         {
             Require(depth <= 32, "signature depth exceeds 32");
             int tag = blob.ReadByte();
+            if (tag == 2) return new(PrimitiveType.Boolean, 0);
+            if (tag == 0x51)
+            {
+                Require((features & 4) != 0, "union requires feature bit");
+                int count = Compressed(ref blob); Require(count is >= 2 and <= 256, "invalid union arity");
+                var parts = new NativeSignatureTypeRow[count];
+                for (int i = 0; i < count; i++) parts[i] = Type(ref blob, false, depth + 1);
+                bool Valid(NativeSignatureTypeRow part) => part.Primitive is PrimitiveType.Int32 or PrimitiveType.Boolean ||
+                    part.CompositionKind == ReferenceCompositionKind.Union && part.Constituents!.All(Valid);
+                Require(parts.All(Valid), "unsupported union alternative");
+                return new(null, 0, CompositionKind: ReferenceCompositionKind.Union, Constituents: parts);
+            }
             if (tag == 8) return new(PrimitiveType.Int32, 0);
             if (tag == 1 && allowVoid) return new(PrimitiveType.Void, 0);
             Require(tag == 0x50, "unsupported extended signature");

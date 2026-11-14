@@ -84,7 +84,7 @@ fn qualified(namespace: String, name: String) -> Result<String, Fault> {
     })
 }
 struct Types {
-    extended: bool,
+    features: u32,
     definitions: Vec<Definition>,
     references: Vec<Reference>,
     assemblies: Vec<Assembly>,
@@ -137,7 +137,20 @@ impl Types {
             return Err(invalid("signature nesting exceeds 32"));
         }
         match c.u8()? {
-            0x50 if self.extended => {
+            0x51 if self.features & 4 != 0 => {
+                let count = c.compressed()?;
+                if !(2..=256).contains(&count) {
+                    return Err(invalid("invalid union arity"));
+                }
+                let mut parts = Vec::with_capacity(count);
+                for _ in 0..count {
+                    parts.push(self.signature_depth(c, false, depth + 1)?);
+                }
+                crate::compositions::check_shape(&Type::Union(parts.clone()))?;
+                Ok(crate::compositions::normalized(true, parts))
+            }
+            2 if self.features != 0 => Ok(Type::Boolean),
+            0x50 if self.features & 2 != 0 => {
                 let count = c.compressed()?;
                 if !(1..=256).contains(&count) {
                     return Err(invalid("invalid tuple arity"));
@@ -333,7 +346,7 @@ pub(super) fn decode(
         return Err(invalid("unexpected table data"));
     }
     let mut types = Types {
-        extended: extensions.is_some(),
+        features: extensions.as_ref().map_or(0, |e| e.features),
         definitions,
         references,
         assemblies,

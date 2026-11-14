@@ -8,10 +8,10 @@ namespace NeoCLR.Metadata.Experimental.Model;
 
 public sealed partial class AssemblyBuilder
 {
-    /// <summary>Writes version-1 extended CLI tables, tuple signatures and namespace functions.</summary>
+    /// <summary>Writes version-1 extended CLI tables, structural signatures and namespace functions.</summary>
     /// <returns>Owned PE bytes with authoritative CLI bodies and required #Nex relationships.</returns>
     /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
-    /// Supports ownerless nongeneric Int32/tuple functions, argument loads, constants, calls and returns.
+    /// Supports ownerless nongeneric Int32/Boolean/tuple/scalar-union functions, argument loads, constants, calls and returns.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
     /// <exception cref="InvalidDataException">Graph uses unsupported metadata, instructions or identities.</exception>
     public byte[] WriteExtendedCliAssembly()
@@ -24,6 +24,7 @@ public sealed partial class AssemblyBuilder
         md.AddModule(0, md.GetOrAddString(Identity.Name + ".dll"), md.GetOrAddGuid(mvid), default, default);
         md.AddAssembly(md.GetOrAddString(Identity.Name), Identity.Version, default, default, 0, AssemblyHashAlgorithm.None);
         md.AddTypeDefinition(0, default, md.GetOrAddString("<Module>"), default, MetadataTokens.FieldDefinitionHandle(1), MetadataTokens.MethodDefinitionHandle(1));
+        uint features = 3;
         var namespaces = new List<(int Token, string Namespace)>();
         var imports = new Dictionary<MethodBuilder, MemberReferenceHandle>();
         var assemblies = new Dictionary<AssemblyIdentity, AssemblyReferenceHandle>();
@@ -35,10 +36,21 @@ public sealed partial class AssemblyBuilder
         void Type(BlobBuilder blob, SignatureType type, bool allowVoid, int depth = 0)
         {
             if (depth > 32) throw new InvalidDataException("signature depth exceeds 32");
+            if (type.Primitive == PrimitiveType.Boolean) { blob.WriteByte(2); return; }
+            if (type.Composition is { Kind: ReferenceCompositionKind.Union } union)
+            {
+                if (union.Constituents.Count is < 2 or > 256) throw new InvalidDataException("union arity outside profile");
+                if (union.Constituents.Any(t => t.Primitive is not (PrimitiveType.Int32 or PrimitiveType.Boolean)))
+                    throw new InvalidDataException("extended union profile requires Int32/Boolean alternatives");
+                features |= 4;
+                blob.WriteByte(0x51); blob.WriteCompressedInteger(union.Constituents.Count);
+                foreach (var part in union.Constituents) Type(blob, part, false, depth + 1);
+                return;
+            }
             if (type.Primitive == PrimitiveType.Int32) { blob.WriteByte(8); return; }
             if (allowVoid && type.Primitive == PrimitiveType.Void) { blob.WriteByte(1); return; }
             if (type.Tuple is not { } tuple || tuple.ElementTypes.Count is < 1 or > 256)
-                throw new InvalidDataException("extended CLI signature outside Int32/tuple profile");
+                throw new InvalidDataException("extended CLI signature outside supported structural profile");
             blob.WriteByte(0x50); blob.WriteCompressedInteger(tuple.ElementTypes.Count);
             for (int i = 0; i < tuple.ElementTypes.Count; i++)
             {
@@ -135,7 +147,7 @@ public sealed partial class AssemblyBuilder
             for (int i = 0; i < parents.Count; i++) BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(offset + i * size), parents[i]);
         }
         var extension = new BlobBuilder(); extension.WriteBytes("NXMD"u8.ToArray());
-        extension.WriteUInt16(1); extension.WriteUInt16(0); extension.WriteUInt32(3);
+        extension.WriteUInt16(1); extension.WriteUInt16(0); extension.WriteUInt32(features);
         extension.WriteInt32(namespaces.Count);
         foreach (var row in namespaces) { extension.WriteInt32(row.Token); extension.WriteInt32(namespaceOffsets[row.Namespace]); }
         var result = ExtendedCliContainer.Attach(image, extension.ToArray());

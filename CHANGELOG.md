@@ -31,7 +31,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   gains an optional import contract; host literals and readers must be updated.
   Cover C# persistence/imports, interpreter/native execution and malformed input.
   Correct the pre-existing ValuePack/ValueIs XML summaries blocking the metadata
-  project's warnings-as-errors build.
+  project's warnings-as-errors build. Extend the same profile with scalar union
+  signatures, preserving Int32/Boolean alternatives, reordered identity and
+  existing composition import APIs across assemblies in both engines.
 
 - Move System.Value to System.Runtime.Value for runtime infrastructure; retain it as
   runtime-typed transport and add From<T>, Type, Is<T> and TryGet<T>. Preserve

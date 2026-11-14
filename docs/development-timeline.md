@@ -23,6 +23,9 @@
 - **Author follow-up:** Continue with the other structural types when this slice is
   done; commit subsequent slices separately. Union/intersection encodings are next,
   using existing semantic contracts rather than redesigning their type rules.
+- **Subsequent implementation:** Added scalar union persistence using the existing
+  composition API, preserving Int32/Boolean alternatives across assemblies in both
+  engines. [Evidence and native extraction limitation](validation/extended-cli-union-20261114/README.md).
 - **Evidence:** [Validation](validation/extended-cli-v1-20261114/README.md). Broader
   profile migration, default Raven emission selection and full loaded-assembly
   editing remain distinct from this bounded persistence support.

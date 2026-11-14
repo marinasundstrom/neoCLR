@@ -2,15 +2,20 @@
 use super::*;
 
 pub(super) struct Extensions {
+    pub(super) features: u32,
     namespaces: BTreeMap<u32, String>,
 }
 impl Extensions {
     pub(super) fn read(data: &[u8], heaps: &Heaps<'_>, rows: &[usize; 64]) -> Result<Self, Fault> {
         let mut c = Cursor::new(data);
-        if c.take(4)? != b"NXMD" || c.u16()? != 1 || c.u16()? != 0 || c.u32()? != 3 {
+        if c.take(4)? != b"NXMD" || c.u16()? != 1 || c.u16()? != 0 {
             return Err(invalid(
                 "unsupported extended metadata version or required features",
             ));
+        }
+        let features = c.u32()?;
+        if features & 3 != 3 || features & !7 != 0 {
+            return Err(invalid("unsupported required extension features"));
         }
         let count = c.u32()? as usize;
         if count > 8192 {
@@ -36,7 +41,10 @@ impl Extensions {
             }
         }
         c.end()?;
-        Ok(Self { namespaces })
+        Ok(Self {
+            features,
+            namespaces,
+        })
     }
     pub(super) fn namespace(&self, token: u32) -> String {
         self.namespaces.get(&token).cloned().unwrap_or_default()

@@ -1,4 +1,4 @@
-# Extended CLI v1: structural tuples and namespace functions
+# Extended CLI v1: structural signatures and namespace functions
 
 Development encoding, 2026-11-14. This is the first executable extension profile of
 [the CLI-authoritative migration](cli-authoritative-metadata.md), not a new type
@@ -53,9 +53,11 @@ neoCLR v1 only, not to ECMA or an unmodified CLR.
 | Metadata root version | `neoCLR.CLI.1`, NUL-terminated, padded to 4 bytes | Extended CLI recognition |
 | Stream | `#Nex` | Required extension version/features and function namespace relationships |
 | Signature type code | `0x50` | Structural tuple expression |
+| Signature type code | `0x51` | Structural union expression |
 | MemberRefParent coded-index tag | `5` | AssemblyRef-scoped global function import; `(AssemblyRef RID << 3) \| 5` |
 | #Nex feature bit | `0x1` | Namespace function relationships and AssemblyRef global imports |
 | #Nex feature bit | `0x2` | Structural tuple signatures |
+| #Nex feature bit | `0x4` | Structural union signatures |
 
 `#Nex` v1.0 has this exact layout, with no trailing bytes:
 
@@ -63,7 +65,7 @@ neoCLR v1 only, not to ECMA or an unmodified CLR.
 magic              byte[4] = "NXMD"
 major              UInt16  = 1
 minor              UInt16  = 0
-requiredFeatures   UInt32  = 3
+requiredFeatures   UInt32  = 3 (tuple profile) or 7 (union profile)
 relationshipCount  UInt32  (0..8192)
 relationships[relationshipCount]:
     functionToken  UInt32  (non-nil MethodDef or MemberRef token)
@@ -90,13 +92,22 @@ repeat elementCount times:
     Type                          (recursive signature expression)
 ```
 
-This first writer/reader contract admits Int32 (`0x08`), tuples, and result-only
+The writer/reader contract admits Int32 (`0x08`), Boolean (`0x02`), tuples, scalar
+unions, and result-only
 uninhabited CLI void (`0x01`). Nested tuples are supported to the existing depth
 limit of 32. Names use the existing tuple validation: no NUL, no empty explicit name,
 and unique effective names. Ordered types determine identity; names are descriptive
 per use site. A one-element tuple stays a tuple. There is no Tuple TypeDef, generic
 ValueTuple carrier, Object conversion or new boxing behavior. Inline UTF-8 names
 avoid dependence on a writer's deferred #Strings heap layout within signature blobs.
+
+A scalar union expression uses `0x51`, a compressed constituent count (2..256),
+and that many recursive type expressions. Feature bit `0x4` is required. This
+bounded producer profile admits Int32 and Boolean alternatives. Existing set
+identity applies: ordering is insignificant, nested unions flatten, duplicates
+collapse (including a singleton result). No nominal carrier, discriminator enum or
+boxing contract is added. Tuple alternatives remain outside existing union semantics.
+The C# producer normalizes through the existing composition API before emission.
 
 The structural grammar will also be usable from TypeSpec when that table is admitted.
 This slice emits inline method signatures; it does not claim TypeSpec or general
@@ -184,7 +195,7 @@ A signature extension preserves structural shape directly; encoding a nominal
 carrier would lose the established distinction. A separate relationship stream keeps
 ordinary table layouts intact while reserving room for later versioned records.
 Custom flags and table slots remain available where a concrete later feature needs
-them; v1 does not assign speculative union/intersection opcodes or nullability flags.
+them; v1 does not assign speculative intersection codes or nullability flags.
 No allocation or performance improvement is claimed.
 
 ## Next structural mappings
@@ -192,7 +203,7 @@ No allocation or performance improvement is claimed.
 | Concept | Intended placement | Status |
 | --- | --- | --- |
 | Structural tuple | Recursive signature expression, optional per-element names | This slice |
-| Structural union | Recursive signature expression using existing union identity/normalization | Next slice; no code assigned yet |
+| Structural union | `0x51` recursive signature expression, existing normalization | Int32/Boolean slice implemented |
 | Structural intersection | Recursive signature expression using existing reference-composition rules | Subsequent slice; no code assigned yet |
 | Nominal union cases | Relationships keyed to ordinary nominal definitions | Planned, distinct from structural union signatures |
 | Closed hierarchy | Relationships keyed to ordinary nominal definitions | Planned |
@@ -202,3 +213,6 @@ No allocation or performance improvement is claimed.
 [Fixture and commands](../../tests/fixtures/cli-authoritative/README.md) and
 [validation](../validation/extended-cli-v1-20261114/README.md) distinguish executed
 coverage from this future mapping.
+
+[Scalar-union validation](../validation/extended-cli-union-20261114/README.md) covers
+C# composition imports and both payload alternatives across assemblies in both engines.

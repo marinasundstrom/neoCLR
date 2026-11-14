@@ -48,3 +48,13 @@ uses the existing function/tuple/import APIs and the new persistence entry point
 `tuple-report.json` records table/blob offsets independently through .NET's
 System.Reflection.Metadata for malformed-image tests. GUIDs are per-authored-graph;
 regeneration preserves semantic shape, not byte-identical MVIDs.
+
+Scalar-union fixtures are generated with:
+
+```sh
+dotnet run --project tools/metadata/NeoCLR.Metadata.Experimental.Tests -- --extended-unions tests/fixtures/cli-authoritative
+```
+
+`UnionLibrary` and `UnionConsumer` forward Int32/Boolean unions with reversed
+parameter/result order, preserving existing set identity. See
+[validation](../../../docs/validation/extended-cli-union-20261114/README.md).
