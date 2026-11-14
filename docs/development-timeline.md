@@ -34,6 +34,17 @@
   nominal interfaces, validating concrete object reference identity in both engines.
   [Evidence](validation/extended-cli-intersection-20261114/README.md). No semantic or
   introspection redesign was performed.
+- **Next slice:** Implemented standard TypeSpec rows and ldtoken using the shared
+  structural grammar and existing runtime handles, plus immutable C# views.
+- **Author validation request:** Test code written in Raven targeting neoCLR (the
+  author clarified the initially transcribed “UCLR”). Use unified main, since Raven
+  is simultaneously being ported to Raven; integration into the port branch is later,
+  not part of this work.
+- **Assistant outcome:** Raven main builds against the updated API and its existing
+  structural-values sample passes both engines. A source caller of an extended
+  tuple dependency resolves but emission fails at the intentional legacy writer
+  guard. This is an observed integration gap, not a claim of complete compiler
+  migration. [Evidence](validation/extended-cli-typespec-20261114/README.md).
 - **Evidence:** [Validation](validation/extended-cli-v1-20261114/README.md). Broader
   profile migration, default Raven emission selection and full loaded-assembly
   editing remain distinct from this bounded persistence support.

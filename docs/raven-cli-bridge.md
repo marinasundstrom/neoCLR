@@ -1,3 +1,11 @@
+> TypeSpec validation, 2026-11-14: Raven unified main `9b8d8f5a1` builds against
+> the extended metadata API; structural-values passes interpreter/native execution.
+> A Raven caller resolves the extended tuple dependency, then emits NEOMETA003 because
+> its selected legacy writer rejects extended dependencies. No compiler source,
+> Runtime Contract setting or bridge semantics changed. Extended output selection
+> is still required; the porting branch remains untouched. See
+> [the exact coverage and commands](validation/extended-cli-typespec-20261114/README.md).
+
 > 2026-11-14 persistence update: the [extended CLI v1 profile](design/extended-cli-v1.md)
 > adds compiler-facing read/write and import support to the existing C# metadata
 > views. Raven source semantics and Runtime Contract configuration are unchanged;

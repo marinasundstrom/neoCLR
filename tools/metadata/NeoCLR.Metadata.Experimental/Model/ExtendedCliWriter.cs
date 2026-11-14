@@ -12,7 +12,7 @@ public sealed partial class AssemblyBuilder
     /// <returns>Owned PE bytes with authoritative CLI bodies and required #Nex relationships.</returns>
     /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
     /// Supports ownerless nongeneric Int32/Boolean/tuple/scalar-union/interface-intersection functions, argument loads, constants, calls and returns.
-    /// Interface declarations must be local, empty and nongeneric. General TypeSpec tokens remain unsupported.
+    /// Interface declarations must be local, empty and nongeneric. Structural TypeSpec tokens are emitted for ldtoken.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
     /// <exception cref="InvalidDataException">Graph uses unsupported metadata, instructions or identities.</exception>
     public byte[] WriteExtendedCliAssembly()
@@ -87,6 +87,21 @@ public sealed partial class AssemblyBuilder
                 Type(blob, tuple.ElementTypes[i], false, depth + 1);
             }
         }
+        var specifications = new Dictionary<BlobHandle, TypeSpecificationHandle>();
+        int TypeToken(SignatureType type)
+        {
+            if (type.Tuple is null && type.Composition is null)
+                throw new InvalidDataException("extended ldtoken requires a structural type");
+            var blob = new BlobBuilder(); Type(blob, type, false);
+            var signature = md.GetOrAddBlob(blob);
+            if (!specifications.TryGetValue(signature, out var handle))
+            {
+                if (specifications.Count >= 4096) throw new InvalidDataException("TypeSpec limit exceeded");
+                handle = md.AddTypeSpecification(signature);
+                specifications.Add(signature, handle);
+            }
+            return MetadataTokens.GetToken(handle);
+        }
         BlobHandle Signature(MethodBuilder method)
         {
             if (!method.IsStatic || method.DeclaringType is not null || method.Signature.GenericParameterNames.Count != 0 ||
@@ -140,6 +155,8 @@ public sealed partial class AssemblyBuilder
                     case "argument": code.WriteByte(0xfe); code.WriteByte(9); code.WriteUInt16(checked((ushort)op.Value)); break;
                     case "constant": code.WriteByte(0x20); code.WriteInt32(op.Value); break;
                     case "call": code.WriteByte(0x28); code.WriteInt32(Target(op.Target!)); break;
+                    case "type.token": code.WriteByte(0xd0); code.WriteInt32(TypeToken(op.Type!)); break;
+                    case "pop": code.WriteByte(0x26); break;
                     case "return": code.WriteByte(0x2a); break;
                     default: throw new InvalidDataException("extended CLI instruction outside profile: " + op.Op);
                 }

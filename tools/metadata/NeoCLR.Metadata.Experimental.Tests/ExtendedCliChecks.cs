@@ -10,7 +10,7 @@ internal static class ExtendedCliChecks
 {
     private sealed class Resolver(AssemblyDefinition assembly) : IAssemblyResolver
     { public AssemblyDefinition? Resolve(AssemblyIdentity identity) => assembly; }
-    internal static void Run(string output)
+    internal static void Run(string output, bool typeSpecs = false)
     {
         Directory.CreateDirectory(output);
         var core = new AssemblyIdentity("Core", new Version(1, 0, 0, 0));
@@ -19,6 +19,11 @@ internal static class ExtendedCliChecks
         var tuple = producer.CreateExperimentalTuple([pair, PrimitiveType.Int32], ["pair", "value"]);
         var input = producer.CreateExperimentalTuple([pair, PrimitiveType.Int32], ["data", "number"]);
         var echo = producer.AddFunction("Example.Values", "Echo", new MethodSignature(tuple, [input]));
+        if (typeSpecs)
+        {
+            echo.GetILGenerator().LoadTypeToken(input); echo.Emit(OpCode.Pop);
+            echo.GetILGenerator().LoadTypeToken(input); echo.Emit(OpCode.Pop);
+        }
         echo.LoadArgument(0); echo.Return();
         var other = producer.AddFunction("Other.Values", "Echo", new MethodSignature(tuple, [tuple]));
         other.LoadArgument(0); other.Return();

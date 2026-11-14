@@ -8,7 +8,7 @@ using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition
 
 internal static class ExtendedUnionChecks
 {
-    internal static void Run(string output)
+    internal static void Run(string output, bool typeSpecs = false)
     {
         Directory.CreateDirectory(output);
         var core = new AssemblyIdentity("Core", new Version(1, 0, 0, 0));
@@ -16,6 +16,11 @@ internal static class ExtendedUnionChecks
         var input = library.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Union, PrimitiveType.Int32, PrimitiveType.Boolean);
         var result = library.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Union, PrimitiveType.Boolean, PrimitiveType.Int32);
         var echo = library.AddFunction("Example.Unions", "Echo", new MethodSignature(result, [input]));
+        if (typeSpecs)
+        {
+            echo.GetILGenerator().LoadTypeToken(input); echo.Emit(OpCode.Pop);
+            echo.GetILGenerator().LoadTypeToken(input); echo.Emit(OpCode.Pop);
+        }
         echo.LoadArgument(0); echo.Return();
         var producer = library.WriteExtendedCliAssembly();
         var snapshot = AssemblyDefinition.ReadAssembly(producer);

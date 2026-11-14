@@ -85,6 +85,7 @@ fn qualified(namespace: String, name: String) -> Result<String, Fault> {
 }
 struct Types {
     features: u32,
+    specifications: Vec<Type>,
     definitions: Vec<Definition>,
     references: Vec<Reference>,
     assemblies: Vec<Assembly>,
@@ -343,6 +344,10 @@ pub(super) fn decode(
     for _ in 0..rows[17] {
         local_blobs.push(c.index(b)?);
     }
+    let mut spec_blobs = vec![];
+    for _ in 0..rows[27] {
+        spec_blobs.push(c.index(b)?);
+    }
     let a = assembly(&mut c, heaps, sizes, false)?;
     let mut assemblies = vec![];
     let mut names = HashSet::new();
@@ -363,6 +368,7 @@ pub(super) fn decode(
         references,
         assemblies,
         values: vec![false; rows[2]],
+        specifications: vec![],
     };
     let root = &types.definitions[0];
     if root.name != "<Module>" || root.flags != 0 || root.base != 0 {
@@ -409,6 +415,17 @@ pub(super) fn decode(
         } else if name != "System.Object" {
             return Err(invalid("invalid nominal base"));
         }
+    }
+    let mut seen_specs = HashSet::new();
+    for blob in spec_blobs {
+        let bytes = heaps.blob(blob)?;
+        if !matches!(bytes.first(), Some(0x50..=0x52)) || !seen_specs.insert(bytes) {
+            return Err(invalid("TypeSpec requires a unique structural signature"));
+        }
+        let mut signature = Cursor::new(bytes);
+        let ty = types.signature(&mut signature, false)?;
+        signature.end()?;
+        types.specifications.push(ty);
     }
     let field_owners = owned_ranges(
         &types
@@ -815,6 +832,17 @@ fn lower_nominal(
             return Err(invalid("instructions after return outside profile"));
         }
         match ins.operation {
+            cil::Operation::LoadTypeToken(token) => {
+                if token >> 24 != 0x1b {
+                    return Err(invalid("extended ldtoken requires TypeSpec"));
+                }
+                let ty = types
+                    .specifications
+                    .get((token & 0xffffff) as usize - 1)
+                    .ok_or_else(|| invalid("invalid TypeSpec token"))?;
+                stack.push(Type::RuntimeTypeHandle);
+                code.push(Instruction::LoadTypeToken(ty.clone()));
+            }
             cil::Operation::Nop => (),
             cil::Operation::Int32(v) => {
                 stack.push(Type::Int32);

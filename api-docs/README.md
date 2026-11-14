@@ -3381,3 +3381,7 @@ the source. The Rust `FunctionImport`/`FunctionRef.import` contract is covered i
 [runtime hosting](runtime-hosting.md#extended-cli-function-imports). No guest
 signatures or compiler bridge snapshot change. The API fingerprint check remains
 required; no unrelated website build is needed.
+
+The host-only C# TypeSpecification view and ModuleDefinition TypeSpec collection/lookup
+are covered in [the manual metadata API reference](experimental-metadata.md#structural-typespec-views--development-2026-11-14).
+They do not belong to the guest RavenDoc reference assembly; no guest API exclusion is added.

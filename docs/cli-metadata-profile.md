@@ -135,5 +135,11 @@ empty local interface declarations. These lower into existing structural type
 representations; interfaces retain ordinary nominal TypeDefs. See the
 [wire grammar and TypeSpec distinction](design/extended-cli-v1.md) and
 [intersection qualification](validation/extended-cli-intersection-20261114/README.md).
-General TypeSpec rows, interface implementation/member tables and broader C# producer
-admission remain pending.
+Structural TypeSpec rows and ldtoken are now admitted by the extended profile.
+Other TypeSpec uses, interface implementation/member tables and broader C# producer
+admission remain pending. See [TypeSpec validation](validation/extended-cli-typespec-20261114/README.md).
+
+The public low-level Rust CIL decoder exposes `Operation::LoadTypeToken(u32)` and
+checks non-nil type-token framing. Exhaustive host matches must handle the new
+variant. Extended executable admission separately requires a valid TypeSpec row;
+recognizing a token family does not imply admitting it for execution.

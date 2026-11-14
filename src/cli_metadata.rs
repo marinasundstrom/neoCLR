@@ -256,6 +256,7 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
         | (1 << 6)
         | (1 << 10)
         | (1 << 17)
+        | (1 << 27)
         | (1 << 32)
         | (1 << 35);
     if valid & !allowed != 0 {
@@ -297,6 +298,9 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
         .get("#Nex")
         .map(|data| extensions::Extensions::read(data, &heaps, &rows))
         .transpose()?;
+    if rows[27] != 0 && extensions.is_none() {
+        return Err(invalid("TypeSpec requires extended profile"));
+    }
     if extensions.is_some()
         || rows[2] > 1
         || rows[1] > 0

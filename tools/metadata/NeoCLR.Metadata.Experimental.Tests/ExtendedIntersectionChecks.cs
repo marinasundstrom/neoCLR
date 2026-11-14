@@ -7,7 +7,7 @@ using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition
 
 internal static class ExtendedIntersectionChecks
 {
-    internal static void Run(string output)
+    internal static void Run(string output, bool typeSpecs = false)
     {
         Directory.CreateDirectory(output);
         var library = new AssemblyBuilder(new("IntersectionLibrary", new Version(1, 0, 0, 0)), new("Core", new Version(1, 0, 0, 0)));
@@ -16,6 +16,11 @@ internal static class ExtendedIntersectionChecks
         var input = library.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Intersection, left, right);
         var result = library.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Intersection, right, left);
         var echo = library.AddFunction("Example.Views", "Echo", new MethodSignature(result, [input]));
+        if (typeSpecs)
+        {
+            echo.GetILGenerator().LoadTypeToken(input); echo.Emit(OpCode.Pop);
+            echo.GetILGenerator().LoadTypeToken(input); echo.Emit(OpCode.Pop);
+        }
         echo.LoadArgument(0);
         echo.Return();
         var image = library.Definition.WriteExtendedCliAssembly();

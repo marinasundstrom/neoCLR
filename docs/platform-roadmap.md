@@ -14,8 +14,11 @@ The scalar-union slice now preserves Int32/Boolean alternatives across assemblie
 in both engines ([evidence](validation/extended-cli-union-20261114/README.md)).
 The intersection slice adds empty interface TypeDefs and structural signatures,
 with reference-identity execution in both engines
-([evidence](validation/extended-cli-intersection-20261114/README.md)). General TypeSpec
-rows, arrays, interface/member-dispatch and wider dependencies remain coverage gaps.
+([evidence](validation/extended-cli-intersection-20261114/README.md)). Structural TypeSpec rows and ldtoken now reuse the same signature grammar
+([evidence](validation/extended-cli-typespec-20261114/README.md)). Arrays, broader
+TypeSpec uses, interface/member-dispatch and wider dependencies remain gaps. Raven
+main preserves existing structural behavior, but its default legacy writer still
+rejects extended dependencies; porting-branch integration is deferred.
 
 **Author-directed Value foundation (2026-11-14):** Retain implicit object references
 and qualify exact structural Value transport plus a public facade before migrating

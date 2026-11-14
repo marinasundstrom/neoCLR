@@ -10864,5 +10864,37 @@ ordinary TypeDefs and their signature uses CLASS + TypeDefOrRef. The intersectio
 itself is a recursive signature expression, retaining set identity. The reader
 returns ordinary `ModuleDefinition.Types` and composition signature views. External
 interface TypeRefs and interface members/implementations are unsupported in this
-writer profile and fail rather than being dropped. General TypeSpec-token support
-remains pending; no new carrier or introspection identity is introduced.
+writer profile and fail rather than being dropped. Structural TypeSpec-token support is documented below; no new carrier or
+introspection identity is introduced.
+
+### Structural TypeSpec views — development 2026-11-14
+
+```csharp
+public sealed class TypeSpecification
+{
+    public uint MetadataToken { get; }
+    public SignatureType Signature { get; }
+}
+// ModuleDefinition:
+public IReadOnlyList<TypeSpecification> TypeSpecifications { get; }
+public TypeSpecification? GetTypeSpecification(uint metadataToken);
+```
+
+These immutable views describe extended CLI TypeSpec rows in persisted order.
+`MetadataToken` is module-local (`0x1B000001` for the first row), not cross-assembly
+or runtime identity. `Signature` uses the same existing tuple/composition identity
+as an inline method signature. Lookup returns null for nil, absent or other-table
+tokens. Other reader profiles and authored graphs currently expose an empty list;
+rows are assigned during writing. This does not claim general ordinary-CLI TypeSpec
+reading or editable loaded instruction bodies.
+
+Use the existing `method.GetILGenerator().LoadTypeToken(structuralType)` followed
+by a supported consumer (currently `method.Emit(OpCode.Pop)` in the bounded writer).
+`WriteExtendedCliAssembly` emits one standard TypeSpec row for each distinct blob,
+reusing identical operands; it preserves tuple names in blobs. Supported roots are
+tuples and admitted unions/intersections, with the same component restrictions as
+inline signatures. Other roots/instructions, excessive limits, duplicate persisted
+blobs, invalid signatures and unsupported TypeSpec indirection raise
+`InvalidDataException`. The declaration reader does not verify instruction operands;
+the runtime rejects nil/out-of-range/non-TypeSpec ldtoken operands in this profile.
+See [the executable fixture](../../tests/fixtures/cli-typespec/README.md).

@@ -94,4 +94,5 @@ across assemblies in interpreter and native validation; wider union alternatives
 remain subsequent work. Intersections over empty local interface declarations now
 round-trip while preserving concrete reference identity in both engines. The
 interfaces are nominal TypeDefs; the intersection itself is a structural signature.
-General TypeSpec-token support remains pending.
+Structural TypeSpec rows and ldtoken are now supported through the same signature
+grammar. Broader TypeSpec uses and Raven extended-output selection remain pending.

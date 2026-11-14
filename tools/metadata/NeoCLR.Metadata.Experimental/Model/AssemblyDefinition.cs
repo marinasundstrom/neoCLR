@@ -60,7 +60,7 @@ public sealed partial class AssemblyDefinition
     /// <param name="expectedExtended">Require the neoCLR marker/profile by default; false admits ordinary CLI input.</param>
     /// <returns>An owned snapshot with no open stream or loaded runtime assembly.</returns>
     /// <exception cref="InvalidDataException">Invalid/unsupported artifact, missing assembly metadata, malformed declarations/identities, exceeded row limits or excessive decoded names/key data.</exception>
-    /// <remarks>Reads physical nominal references and callable signature blobs without automatically resolving dependencies. General signature decoding, bodies and TypeSpec interpretation remain separate.</remarks>
+    /// <remarks>Reads physical nominal references and callable signature blobs without automatically resolving dependencies. General ordinary-CLI signature decoding and body interpretation remain separate; recognized extended CLI exposes structural TypeSpec views.</remarks>
     public static AssemblyDefinition ReadAssembly(ReadOnlySpan<byte> image, bool expectedExtended = true)
         => ExtendedCliContainer.Recognizes(image) ? ReadExtendedCliAssembly(image) : ReadCore(image, expectedExtended, runtimeProjection: false);
 

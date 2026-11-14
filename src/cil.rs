@@ -29,6 +29,7 @@ pub enum Operation {
     StoreField(u32),
     Return,
     LoadString(u32),
+    LoadTypeToken(u32),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -95,6 +96,13 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             0x20 => Operation::Int32(i32::from_le_bytes(read(4)?.try_into().unwrap())),
             0x25 => Operation::Dup,
             0x26 => Operation::Pop,
+            0xd0 => {
+                let token = u32::from_le_bytes(read(4)?.try_into().unwrap());
+                if !matches!(token >> 24, 0x01 | 0x02 | 0x1b) || token & 0xffffff == 0 {
+                    return Err(error("ldtoken requires a non-nil type token"));
+                }
+                Operation::LoadTypeToken(token)
+            }
             0x28 | 0x73 => {
                 let token = u32::from_le_bytes(read(4)?.try_into().unwrap());
                 // MethodSpec is intentionally excluded with generic signatures.

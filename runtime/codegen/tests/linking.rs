@@ -1102,3 +1102,33 @@ fn extended_cli_interface_intersection_executes_natively() {
         &[cli_intersection_fixture::LIBRARY],
     );
 }
+
+#[test]
+fn extended_cli_typespec_tokens_execute_natively() {
+    const TUPLE: &[u8] = include_bytes!("../../../tests/fixtures/cli-typespec/tuple-library.dll");
+    const UNION: &[u8] = include_bytes!("../../../tests/fixtures/cli-typespec/union-library.dll");
+    const INTERSECTION: &[u8] =
+        include_bytes!("../../../tests/fixtures/cli-typespec/intersection-library.dll");
+    let dir = Temp::new();
+    let result = invoke(
+        &dir,
+        &encode(&cli_extended_fixture::wrapper()),
+        &[cli_extended_fixture::CONSUMER.to_vec(), TUPLE.to_vec()],
+        "@entry",
+        false,
+    );
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    native(&dir, 84);
+    for boolean in [false, true] {
+        extended_reference_host(
+            cli_union_fixture::wrapper(boolean),
+            &[cli_union_fixture::CONSUMER, UNION],
+        );
+    }
+    extended_reference_host(cli_intersection_fixture::wrapper(), &[INTERSECTION]);
+}

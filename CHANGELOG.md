@@ -35,8 +35,13 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   signatures, preserving Int32/Boolean alternatives, reordered identity and
   existing composition import APIs across assemblies in both engines. Add structural
   intersection signatures over ordinary empty interface TypeDefs, retaining set
-  identity and concrete object reference identity in both engines. General TypeSpec
-  tokens and external interface references remain outside the new writer profile.
+  identity and concrete object reference identity in both engines. Add standard
+  TypeSpec rows and ldtoken for structural expressions, immutable C# token/signature
+  views and checked runtime lowering in both engines. The public Rust CIL operation
+  enum gains LoadTypeToken; exhaustive host matches must account for it. Other TypeSpec uses and
+  external interface references remain outside the writer profile. Verify Raven
+  unified main against the API and existing structural-values sample in both engines;
+  retain the failing extended-dependency probe documenting its legacy writer gap.
 
 - Move System.Value to System.Runtime.Value for runtime infrastructure; retain it as
   runtime-typed transport and add From<T>, Type, Is<T> and TryGet<T>. Preserve

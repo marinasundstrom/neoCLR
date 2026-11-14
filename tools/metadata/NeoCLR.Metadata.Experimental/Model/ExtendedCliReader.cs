@@ -63,12 +63,12 @@ public sealed partial class AssemblyDefinition
         var reader = pe.GetMetadataReader();
         for (int i = 0; i < 64; i++)
         {
-            if (i is 0 or 2 or 6 or 10 or 32 or 35) continue;
+            if (i is 0 or 2 or 6 or 10 or 27 or 32 or 35) continue;
             Require(reader.GetTableRowCount((TableIndex)i) == 0, "table outside extended function profile");
         }
         Require(reader.GetTableRowCount(TableIndex.Module) == 1 && reader.GetTableRowCount(TableIndex.TypeDef) is >= 1 and <= 1024 &&
             reader.GetTableRowCount(TableIndex.Assembly) == 1 && reader.MethodDefinitions.Count is > 0 and <= 4096 &&
-            reader.MemberReferences.Count <= 4096 && reader.AssemblyReferences.Count <= 4096, "invalid table cardinality");
+            reader.GetTableRowCount(TableIndex.TypeSpec) <= 4096 && reader.MemberReferences.Count <= 4096 && reader.AssemblyReferences.Count <= 4096, "invalid table cardinality");
         var pseudo = reader.GetTypeDefinition(MetadataTokens.TypeDefinitionHandle(1));
         Require(reader.GetString(pseudo.Name) == "<Module>" && pseudo.Namespace.IsNil && pseudo.Attributes == 0 && pseudo.BaseType.IsNil &&
             pseudo.GetFields().Count == 0 && pseudo.GetMethods().Count == reader.MethodDefinitions.Count, "invalid global ownership");
@@ -175,6 +175,18 @@ public sealed partial class AssemblyDefinition
             Require(blob.RemainingBytes == 0, "trailing signature bytes");
             return new(result, parameters);
         }
+        var specifications = new List<NativeSignatureTypeRow>();
+        var specificationBlobs = new HashSet<string>();
+        for (int i = 1; i <= reader.GetTableRowCount(TableIndex.TypeSpec); i++)
+        {
+            var handle = reader.GetTypeSpecification(MetadataTokens.TypeSpecificationHandle(i)).Signature;
+            var bytes = reader.GetBlobBytes(handle);
+            Require(bytes.Length > 0 && bytes[0] is >= 0x50 and <= 0x52 && specificationBlobs.Add(Convert.ToHexString(bytes)),
+                "TypeSpec requires a unique structural signature");
+            var blob = reader.GetBlobReader(handle);
+            specifications.Add(Type(ref blob, false));
+            Require(blob.RemainingBytes == 0, "trailing TypeSpec bytes");
+        }
         AssemblyIdentity Identity(string name, Version version, string culture, byte[] key, uint flags)
         {
             Require(name.Length != 0 && culture.Length == 0 && flags == 0 && key.Length is 0 or 8, "unsupported assembly identity");
@@ -216,7 +228,9 @@ public sealed partial class AssemblyDefinition
         uint entry = (uint)pe.PEHeaders.CorHeader!.EntryPointTokenOrRelativeVirtualAddress;
         Require(entry == 0 || rows.Any(r => r.Token == entry && r.NativeSignature!.Parameters.Length == 0 &&
             r.NativeSignature.Result.Primitive is PrimitiveType.Int32 or PrimitiveType.Void), "invalid entry token/signature");
-        return new AssemblyDefinition(identity, Text(reader.GetModuleDefinition().Name), reader.GetGuid(reader.GetModuleDefinition().Mvid),
+        var result = new AssemblyDefinition(identity, Text(reader.GetModuleDefinition().Name), reader.GetGuid(reader.GetModuleDefinition().Mvid),
             types, [], [], rows, members, references, [], null, owned, entry) { IsNative = true, IsExtendedCli = true };
+        result.MainModule.SetTypeSpecifications(specifications);
+        return result;
     }
 }

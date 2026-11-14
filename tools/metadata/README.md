@@ -10,7 +10,8 @@ The [extended CLI v1 persistence profile](../../docs/design/extended-cli-v1.md)
 provides explicit `WriteExtendedCliAssembly` output and version-aware reads through
 `AssemblyDefinition`. It covers namespace functions, scoped imports and nested named
 tuples, Int32/Boolean structural unions and empty-local-interface intersections without changing Raven's syntax or default producer format. Unsupported
-producer metadata fails; old formats remain supported. Earlier experiments below
+producer metadata fails; old formats remain supported. Structural TypeSpec rows and
+ldtoken now use the same grammar, with immutable token/signature views in the C# API. Earlier experiments below
 are historical context, not the intended permanent status of this API.
 
 

@@ -1,0 +1,8 @@
+module CliTypeSpecConsumer
+
+import Example.Values.*
+
+func Main() -> int {
+    let pair = Echo(((20, 22), 42))
+    return pair.Item2
+}

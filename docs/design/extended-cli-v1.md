@@ -32,8 +32,8 @@ The PE CLI header points to one authoritative metadata root. Ordinary columns,
 heap indexes, row tokens and method-body RVAs retain ECMA-335 layout. The writer
 relocates that root and clears the old root bytes; it does not embed a second #Neo
 JSON/CBOR assembly or a throwing reference projection. IL instruction meanings are
-unchanged. This slice needs only argument loads, Int32 constants, static calls and
-returns; no tuple operation opcode is introduced. A host supplies a tuple value,
+unchanged. This profile uses argument loads, Int32 constants, static calls, structural
+`ldtoken`, `pop` and returns; no tuple operation opcode is introduced. A host supplies a tuple value,
 and the exported functions forward that same typed value across the assembly boundary.
 
 Both the `neoCLR.CLI.1` root marker and `#Nex` are required. Unknown marker versions,
@@ -52,6 +52,8 @@ neoCLR v1 only, not to ECMA or an unmodified CLR.
 | --- | --- | --- |
 | Metadata root version | `neoCLR.CLI.1`, NUL-terminated, padded to 4 bytes | Extended CLI recognition |
 | Stream | `#Nex` | Required extension version/features and function namespace relationships |
+| Standard table | TypeSpec (`0x1B`), one #Blob index per row | Token-addressable structural expression |
+| Standard IL | `ldtoken` (`0xD0`) with TypeSpec token | Existing runtime type handle |
 | Signature type code | `0x50` | Structural tuple expression |
 | Signature type code | `0x51` | Structural union expression |
 | Signature type code | `0x52` | Structural intersection expression |
@@ -132,9 +134,30 @@ the same runtime identity and existing TypeInfo/introspection view. There are no
 synthetic tuple/union/intersection carrier TypeDefs. This is the author-confirmed
 persistence direction, not a change to their type-system semantics.
 
-This slice emits inline method signatures; general TypeSpec rows and field/local/
-generic support remain pending in the C# profile. Arrays should use ordinary CLI
-SZARRAY/ARRAY signature expressions; nominal array views remain a separate concern.
+The TypeSpec slice now supports table `0x1B` for tuple, union and intersection
+expressions. Each row contains one ordinary #Blob index. The blob starts with the
+type expression, without a method calling-convention header. Root expressions must
+be structural; normalizing duplicates can recover an existing constituent identity.
+Repeated identical blobs share a row; tuple names remain per-use metadata and are
+not dropped merely because the type identities compare equal. Every row is decoded
+and validated, including unused rows. Limits remain 4096 rows, depth 32 and the
+existing signature/16 MiB image budgets. Duplicate blob rows fail admission.
+
+`ldtoken 0x1Brrrrrr` resolves the row to the same existing runtime Type and emits
+`LoadTypeToken(Type)` internally. The resulting RuntimeTypeHandle uses existing
+runtime semantics. Nil, other-table or out-of-range operands fail this bounded
+execution profile. TypeSpec references inside CLASS/VALUETYPE, bases, cyclic token
+indirections, and other token-bearing instructions remain unsupported. No new
+signature code or required-feature bit is needed for the ordinary table/instruction;
+the existing structural grammar still requires its feature bits. Earlier readers
+reject the previously unsupported table or instruction.
+
+`ModuleDefinition.TypeSpecifications` and `GetTypeSpecification(token)` expose
+immutable token/signature views in C#. Existing authored `LoadTypeToken` emits rows
+on demand. The declaration reader checks rows/signatures, not executable token
+operands; Rust admission checks instructions before execution. Field/local/generic
+writer support remains pending. Arrays should use ordinary CLI SZARRAY/ARRAY
+signature expressions; nominal array views remain a separate concern.
 
 ## Cross-assembly function mapping
 
@@ -242,3 +265,21 @@ C# composition imports and both payload alternatives across assemblies in both e
 
 [Intersection validation](../validation/extended-cli-intersection-20261114/README.md)
 checks interface rows, normalization and concrete reference identity in both engines.
+
+## TypeSpec research and Raven validation (2026-11-14)
+
+ECMA-335 II.22.39/II.23.2.14 describe the TypeSpec table/blob, and III.4.17 describes
+`ldtoken` returning RuntimeTypeHandle for type tokens. The
+[ECMA sixth edition](https://www.ecma-international.org/wp-content/uploads/ECMA-335_6th_edition_june_2012.pdf)
+and the [.NET signature provider contract](https://learn.microsoft.com/dotnet/api/system.reflection.metadata.isignaturetypeprovider-2.gettypefromspecification)
+support the separation between row token, decoded expression and runtime identity.
+neoCLR adds structural expression codes; it retains the standard table and token
+layout. An unmodified CLR cannot interpret these extended blobs.
+
+[TypeSpec validation](../validation/extended-cli-typespec-20261114/README.md) includes
+C# inspection, malformed metadata and interpreter/native execution. Raven unified
+main builds against this API and its structural-values sample passes both engines.
+A Raven source caller resolves an extended tuple library but is rejected by the
+legacy output writer (NEOMETA003). Migrating Raven's writer selection/admission is
+still required; this is not end-to-end Raven extended-CLI qualification. The Raven
+porting branch is deliberately untouched.
