@@ -455,6 +455,16 @@ pub fn prepare(
         super::reflection_snapshots::bind(&mut joined, &source_metadata, &types, &mut retention)?;
         reflection_retention = Some(retention);
     }
+    // Attribute snapshot helpers are private generated execution bodies, not
+    // newly reflected declarations. Keep the source-identity table aligned.
+    let metadata_snapshot_start = methods.len();
+    for index in metadata_snapshot_start..joined.functions.len() {
+        methods.push(MemberId {
+            module: "$runtime.metadata-snapshots".into(),
+            revision: app.revision.clone(),
+            index: (index - metadata_snapshot_start) as u32,
+        });
+    }
     let function_snapshot_start = joined.functions.len();
     let mut function_projections = vec![];
     let function_roots = super::reflection_snapshots::bind_functions(

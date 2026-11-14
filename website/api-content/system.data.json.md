@@ -60,3 +60,8 @@ Development `JsonStringEnumConverter<TEnum>` provides opt-in enum names, flags a
 optional integer fallback through serializer options or converter attributes.
 See the [converter contract](/docs/json-converters.html) for Int32-backed enum scope
 and current array, naming-policy and union-mapping gaps.
+
+Development class polymorphism uses explicit `JsonDerivedType` attributes and a
+string `$type` discriminator. Derived payloads retain inherited properties; unknown
+types are rejected. Open and closed class hierarchies use the same explicit policy.
+Automatic union/family discovery remains separate work.

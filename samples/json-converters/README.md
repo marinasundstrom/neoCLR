@@ -32,6 +32,10 @@ listener. Expected output:
 {"Featured":"A-1","Codes":["B-2"],"Aliases":{"new":"C-3"}}
 ```
 
+`Hierarchy.rvn` registers Circle and Label on Shape using JsonDerivedType attributes.
+Main reads a tagged circle and writes through the declared Shape contract, preserving
+the inherited Name property. Keep the base and derived models in the retention manifest.
+
 Options freeze on first use; copy them to make a different configuration. See the
 [API contract](../../api-docs/json-converters.md) for token boundaries, precedence,
 owned input, error behavior, provisional output limits and unsupported nullable mapping.

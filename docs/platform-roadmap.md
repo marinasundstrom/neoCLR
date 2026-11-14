@@ -7,7 +7,9 @@ and [comparison/follow-up sequence](design/json-api-foundation.md). The author n
 requests enum, structural/nominal union and hierarchy conversion and consideration
 of Neo.Web response-format selection. The subsequent enum-string slice adds explicit
 registration and exact enum-valued property access; union boxing/case metadata and
-reflection-created enum arrays remain prerequisites/gaps. These bounded slices do not reorder broader
+reflection-created enum arrays remain prerequisites/gaps. The next slice adds explicit
+JsonDerivedType class policies, including closed families and inherited model properties.
+Automatic family discovery remains separate. These bounded slices do not reorder broader
 milestones; proposals are distinguished from implemented behavior.
 
 **Author-directed server substitution (2026-11-14):** Extract HttpServer behind a

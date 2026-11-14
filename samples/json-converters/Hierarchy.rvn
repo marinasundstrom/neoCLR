@@ -1,0 +1,29 @@
+module JsonConvertersDemo
+
+import System.*
+import System.Data.Json.*
+
+// The declared Shape contract opts in exactly these two runtime classes.
+[JsonDerivedType(typeof(Shape), "shape")]
+[JsonDerivedType(typeof(Circle), "circle")]
+[JsonDerivedType(typeof(Label), "label")]
+public open class Shape {
+    init() { }
+    var Name: string = ""
+}
+
+public class Circle : Shape {
+    init(): base() { }
+    var Radius: int = 0
+}
+
+public class Label : Shape {
+    init(): base() { }
+    var Text: string = ""
+}
+
+public class ShapeEnvelope {
+    init() { }
+    var Item: Shape = Circle()
+    var Items: Shape[] = []
+}

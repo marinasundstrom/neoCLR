@@ -180,8 +180,8 @@ remain outside the supported mapper subset. Existing bounds still apply.
   fraction/exponent tokens are not coerced.
 
 Development nested writes require each property value to have its declared runtime
-type; polymorphic properties are rejected except for explicit JsonValue declarations
-and the supported collection interfaces described below. Reads use each declared class and its
+type unless an explicit JsonDerivedType policy, JsonValue declaration or supported
+collection interface admits the value. Reads use each declared class and its
 public parameterless constructor. Shared children serialize as repeated JSON objects;
 deserialization constructs independent instances rather than preserving identity.
 
@@ -205,8 +205,8 @@ and generic HTTP helper paths share this behavior.
 
 Order and empty arrays are preserved. When writing, each array admits at most 31
 elements; every object or array consumes a container level and contributes to the
-32-value output document bound. Element types are exact, with no coercion or polymorphic
-substitution. Null arrays/elements are rejected; missing writable array properties
+32-value output document bound. Element types retain their declared contract, with
+no coercion; explicit hierarchy policies permit polymorphic substitution. Null arrays/elements are rejected; missing writable array properties
 remain errors. Rectangular arrays and unsupported scalar elements remain outside
 this slice; supported collection elements use the rules below. Shared model elements
 serialize repeatedly and deserialize independently. Later element mapping failures may follow construction or conversion of earlier
@@ -235,7 +235,8 @@ constructed independently; shared references are not preserved.
 
 Arbitrary collection implementations, custom construction factories and non-string
 keys are unsupported. `Object` element declarations still do not infer JSON nodes.
-Custom converters can override these defaults. Automatic model inheritance, naming
+Custom converters can override these defaults. Inherited properties and explicit
+JsonDerivedType class policies are supported; automatic hierarchy discovery, naming
 policies and union mapping remain follow-up work. This is bounded development support, not general .NET serializer
 compatibility.
 

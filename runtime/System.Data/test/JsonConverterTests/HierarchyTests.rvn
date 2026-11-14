@@ -1,0 +1,92 @@
+module NeoClr.JsonConverterTests
+
+import System.*
+import System.Data.Json.*
+import System.Introspection.*
+import System.Result.*
+import NeoClr.Testing.*
+import JsonConvertersDemo.*
+
+public class UnregisteredShape : Shape {
+    init(): base() { }
+}
+
+[JsonDerivedType(typeof(TextMessage), "text")]
+public sealed class ClosedMessage {
+    init() { }
+    var Code: int = 0
+}
+public class TextMessage : ClosedMessage {
+    init(): base() { }
+    var Text: string = ""
+}
+
+[JsonDerivedType(typeof(DuplicateChild), "same")]
+[JsonDerivedType(typeof(DuplicateChild), "other")]
+public open class DuplicateBase {
+    init() { Panic("Invalid registration must fail before constructing") }
+}
+public class DuplicateChild : DuplicateBase {
+    init(): base() { }
+}
+
+class ShapeConverter : JsonConverter<Shape> {
+    init(): base() { }
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<Shape, JsonError> {
+        let name = reader.GetString()?
+        let value = Shape()
+        value.Name = name
+        return Ok(value)
+    }
+    override func Write(writer: Utf8JsonWriter, value: Shape, options: JsonSerializerOptions) -> Result<unit, JsonError> {
+        return writer.WriteStringValue(value.Name)
+    }
+}
+
+[Test]
+func `Declared hierarchy round trips derived and inherited properties`() -> Result<unit, TestFailure> {
+    let options = JsonSerializerOptions()
+    let shape = JsonSerializer.Deserialize<Shape>("{\"\$type\":\"circle\",\"Radius\":3,\"Name\":\"round\"}")!
+    _ = Assert.True(shape is Circle, "Declared base reconstructs an allowed derived class")?
+    _ = Assert.Equal("round", shape.Name)?
+    _ = Assert.Equal("{\"\$type\":\"circle\",\"Radius\":3,\"Name\":\"round\"}", JsonSerializer.Serialize<Shape>(shape, options)!)?
+    let baseResult = JsonSerializer.Deserialize<Shape>("{\"Name\":\"base\"}")
+    if let Failure(error) = baseResult { return Assert.True(false, error.ToString()) }
+    let baseValue = baseResult!
+    _ = Assert.True(baseValue.GetType().Equals(typeof(Shape)), "Missing metadata maps the base")?
+    _ = Assert.Equal("{\"\$type\":\"shape\",\"Name\":\"base\"}", JsonSerializer.Serialize<Shape>(baseValue, options)!)?
+    return Assert.Equal("{\"Radius\":3,\"Name\":\"round\"}", JsonSerializer.Serialize(shape)!)
+}
+
+[Test]
+func `Hierarchy conversion works in properties arrays and closed classes`() -> Result<unit, TestFailure> {
+    let value = JsonSerializer.Deserialize<ShapeEnvelope>("{\"Item\":{\"\$type\":\"label\",\"Text\":\"hello\",\"Name\":\"title\"},\"Items\":[{\"\$type\":\"circle\",\"Radius\":2,\"Name\":\"item\"}]}")!
+    _ = Assert.True(value.Item is Label && value.Items[0] is Circle, "Nested declared contracts")?
+    let text = JsonSerializer.Serialize(value)!
+    let restored = JsonSerializer.Deserialize<ShapeEnvelope>(text)!
+    _ = Assert.Equal("item", restored.Items[0].Name)?
+    let closedResult = JsonSerializer.Deserialize<ClosedMessage>("{\"\$type\":\"text\",\"Text\":\"message\",\"Code\":7}")
+    if let Failure(error) = closedResult { return Assert.True(false, error.ToString()) }
+    let closed = closedResult!
+    _ = Assert.True(typeof(ClosedMessage).IsClosedHierarchy && closed is TextMessage, "Explicit closed hierarchy")?
+    _ = Assert.Equal("{\"\$type\":\"text\",\"Text\":\"message\",\"Code\":7}", JsonSerializer.Serialize<ClosedMessage>(closed, JsonSerializerOptions())!)?
+    return Assert.True(JsonSerializer.Deserialize<ClosedMessage>("{\"Code\":1}") is Failure(_), "Closed roots are abstract and need a discriminator")
+}
+
+[Test]
+func `Hierarchy metadata rejects unknown malformed and conflicting registrations`() -> Result<unit, TestFailure> {
+    for input in ["{\"\$type\":\"unknown\"}", "{\"\$type\":1}", "{\"Name\":\"late\",\"\$type\":\"circle\",\"Radius\":1}", "{\"\$type\":\"circle\",\"\$type\":\"label\"}"] {
+        _ = Assert.True(JsonSerializer.Deserialize<Shape>(input) is Failure(_), "Reject invalid discriminator")?
+    }
+    _ = Assert.True(JsonSerializer.Serialize<Shape>(UnregisteredShape(), JsonSerializerOptions()) is Failure(JsonError.UnsupportedMapping(_)), "Unknown runtime type")?
+    return Assert.True(JsonSerializer.Deserialize<DuplicateBase>("{}") is Failure(JsonError.InvalidOptions(_)), "Invalid registration precedes construction")
+}
+
+[Test]
+func `Explicit converters take precedence over hierarchy metadata`() -> Result<unit, TestFailure> {
+    let options = JsonSerializerOptions()
+    _ = options.Converters.Add(ShapeConverter())!
+    let shape = JsonSerializer.Deserialize<Shape>("\"custom\"", options)!
+    _ = Assert.Equal("custom", shape.Name)?
+    return Assert.Equal("\"custom\"", JsonSerializer.Serialize<Shape>(shape, options)!)
+}

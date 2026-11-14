@@ -48,6 +48,38 @@
       "retain": [
         "constructors"
       ]
+    },
+    {
+      "name": "JsonConvertersDemo.Shape",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "JsonConvertersDemo.Circle",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "JsonConvertersDemo.Label",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "JsonConvertersDemo.ShapeEnvelope",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
     }
   ]
 }

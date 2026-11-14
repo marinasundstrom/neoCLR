@@ -1,0 +1,135 @@
+{
+  "passed": true,
+  "platform": "macOS ARM64",
+  "compilerRevision": "68481835e",
+  "converterTests": 15,
+  "snapshotTests": 10,
+  "sources": {
+    "samples/json-converters/Attributes.rvn": "5961fb987e48d728dd57ee4b484f13f7257abb1852851e6cd52c30784fce09e9",
+    "samples/json-converters/Hierarchy.rvn": "713253518bcb6d306f178a4d0c71fe25a2588c30199927950b3468dae57846e0",
+    "samples/json-converters/JsonConverters.retention.json": "0fc4d99318b0ff85ba111dbddb210b779926ea61ed05cee362299668ae0496c8",
+    "samples/json-converters/JsonConverters.rvnproj": "b6950b26ca67ca432011266f7ca5cc5cd2efc606079466e38c4513ee54e9a640",
+    "samples/json-converters/Main.rvn": "a0625aecaca605db6417cf7a0868abac88182c8cd028f5c44e3e281d3cdb486c",
+    "samples/json-converters/Models.rvn": "a4f2ed592782af7df190d38d751b9c82da63a9b8e0a82669a87144185d0ac90c",
+    "runtime/System.Data/test/JsonConverterTests/HierarchyTests.rvn": "d12d96a90ffb1d8e5e188fd62be9c446e1c2b7e21c9e05ef02250622001b455a",
+    "runtime/System.Data/test/JsonConverterTests/JsonConverterTests.retention.json": "09c57e0c073333d8b82aad345134a2a64a09c891f1eaf3c9411412662b1eafcd",
+    "runtime/System.Data/test/JsonConverterTests/JsonConverterTests.rvnproj": "d8dbefeb578b4cb3126a6f5ea716766d3975b506cdc8226f80161048dc99059c",
+    "runtime/System.Data/test/JsonConverterTests/Tests.rvn": "39a16e1dad04adc4b986c410917d46add2e8ade600f599a626d489cd2533b61c",
+    "runtime/System.Data/src/System.Data/System/Data/Json/CollectionAdapters.rvn": "4d30a9bda61237e5cda4c162fd616a7d63e9791ee1240bcfcd849cb97f70c8e4",
+    "runtime/System.Data/src/System.Data/System/Data/Json/CollectionCalls.rvn": "1de0763f9e856afc654343b324202ee5a4361fe9049067b73f4b8d0226b17cd4",
+    "runtime/System.Data/src/System.Data/System/Data/Json/JsonConverter.rvn": "62e16ac180bf21416f314834a3b08eb740ff9d95c8d88ca23e5f28a7f0d90023",
+    "runtime/System.Data/src/System.Data/System/Data/Json/JsonConverterAttribute.rvn": "fd24ce0d4bc2a70385ff7e0991373e9ca7cc2981720c5e81ccaeacf2b4cd86a4",
+    "runtime/System.Data/src/System.Data/System/Data/Json/JsonDerivedTypeAttribute.rvn": "6170eb10577e16002c610c9fb013e92bdbd89db05d61b00194bfea5673b6a888",
+    "runtime/System.Data/src/System.Data/System/Data/Json/JsonDocument.rvn": "c28df0eef3b61aa0b362124cb640b1cb81539cac58963e0be24b5f0fe5730afb",
+    "runtime/System.Data/src/System.Data/System/Data/Json/JsonDocumentOptions.rvn": "6023091a9f80f5b5956e6c0a38d6d83e9842b760d2ffc4fb8998b472b4707e3d",
+    "runtime/System.Data/src/System.Data/System/Data/Json/JsonError.rvn": "a51d1d1733b8fc9232389687d2f58144940b8f03eff972cb9f545bdd82668433",
+    "runtime/System.Data/src/System.Data/System/Data/Json/JsonPolymorphism.rvn": "8deee325a889ea5a15d56b70febe81e77164e6f4e78d8edd85b41cc733575d90",
+    "runtime/System.Data/src/System.Data/System/Data/Json/JsonSerializer.rvn": "a28da5a597af837fbb127077f49d2d63a910c2cd8d01c86c7244b1dac9df443c",
+    "runtime/System.Data/src/System.Data/System/Data/Json/JsonSerializerOptions.rvn": "260e64ccdffd2ed97023132cf8a8a5050a7f97630274e30e33e614635f0f02d8",
+    "runtime/System.Data/src/System.Data/System/Data/Json/JsonStringEnumConverter.rvn": "ac2d209e97ef05349ee69b89a298612f83dc9d8784bac82da77b2deb08116aa7",
+    "runtime/System.Data/src/System.Data/System/Data/Json/JsonSyntax.rvn": "429c18007a32a5f354663ae2ffeced6cc4ca3b54857bdaee28b56f1ae90e5d72",
+    "runtime/System.Data/src/System.Data/System/Data/Json/JsonValue.rvn": "617a1468e1a101aed17e86ba3c57b09d32f33594d017e6e6a838c2e59f543ffe",
+    "runtime/System.Data/src/System.Data/System/Data/Json/ObjectMapper.rvn": "92bda6b454cbead8c567fc0d9e672ff19333fb4d5c2c5d92e08c7cf56354101d",
+    "runtime/System.Data/src/System.Data/System/Data/Json/StringMapReader.rvn": "4b1549f35d1205f935334b1c2a64b61cb8c35bef339673ceafdc5557b1e61fe1",
+    "runtime/System.Data/src/System.Data/System/Data/Json/Utf8JsonReader.rvn": "9fbd48c85fb9e1dd10c4d25601f41a217ac20411e88e6489e907b772fdc7646b",
+    "runtime/System.Data/src/System.Data/System/Data/Json/Utf8JsonWriter.rvn": "d930f3c14517837292c1d3b07d9bd0a8258dffc4abe7e1dcc80078c0c24653fb",
+    "runtime/codegen/src/linking.rs": "082da402fda747b25dd85f53fcc482d7c6fb49e123193afa72b25df128ea02a4",
+    "runtime/codegen/src/reflection_snapshots.rs": "97c4794125aada268c23bd68a60242d95c9566bec35d3bb9a7b9066e28fd9d4e"
+  },
+  "artifacts": {
+    "target/json-hierarchies-20261114/build6/build-evidence.json": "7d7a4d9170e13c76b306f826b66ec220d1e15916bdb0ac899cbbf242eb54bb58",
+    "target/json-hierarchies-20261114/validation5/report.json": "e06c01783b0734d97cda5da1bbc9abf7e56f0f748f7fbdcfebd336617f94b221",
+    "target/json-hierarchies-20261114/mapper-regression/report.json": "7edf02a7a01f2f847604339d02c1b5a94409e25fffdb1a85ba5522488921b618",
+    "target/json-hierarchies-20261114/snapshot-tests2.log": "c91e6f5d8d4b18d773635c6eeb9c8abcef582e0ddc4e5a31af4f1051033dbaa5",
+    "target/json-hierarchies-20261114/audit.log": "111e8a056f3d479a495c5f3d613390e278ab7ee1cdba651a63f49c97c4aeb9bb",
+    "target/json-hierarchies-20261114/api-check.log": "4cb8d1fd9c31376815473df52b21ae7c0f3f6177cdb5b415223d150273f780eb"
+  },
+  "consumerResults": [
+    {
+      "command": [
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/validation5/tests/app"
+      ],
+      "exitCode": 0,
+      "stdout": "PASS Converters map root properties arrays and maps exactly once\nPASS Converters delegate nested values through the same options\nPASS Converter boundaries reject underread overread and incomplete writes\nPASS Options freeze and copies keep independent registration storage\nPASS Token reader owns data and preserves number text and cursor boundaries\nPASS Token writer validates structure and never finishes partial output\nPASS Property attributes precede options and type attributes\nPASS Registered scalar converters override defaults and can consume null\nPASS Incompatible attribute converters fail before invoking conversion\nPASS Enum strings preserve names aliases flags and nested values\nPASS Enum integer policy covers quoted values bounds and unnamed output\nPASS Declared hierarchy round trips derived and inherited properties\nPASS Hierarchy conversion works in properties arrays and closed classes\nPASS Hierarchy metadata rejects unknown malformed and conflicting registrations\nPASS Explicit converters take precedence over hierarchy metadata\nTests: 15, passed: 15, failed: 0, skipped: 0\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/validation5/sample/app"
+      ],
+      "exitCode": 0,
+      "stdout": "{\"Featured\":\"A-1\",\"Codes\":[\"B-2\"],\"Aliases\":{\"new\":\"C-3\"}}\n",
+      "stderr": ""
+    }
+  ],
+  "mapperResults": [
+    {
+      "mode": "native",
+      "command": [
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/mapper-regression/json executable only/app"
+      ],
+      "exitCode": 0,
+      "stdout": "{\"Name\":\"Caf\u00e9\",\"Count\":3,\"Active\":true}\n",
+      "stderr": ""
+    },
+    {
+      "mode": "interpreter",
+      "command": [
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/bin/neoclr",
+        "run",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/mapper-regression/json native output/app.dll",
+        "--execution",
+        "interpreter",
+        "--system",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/System.runtime.neox",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/System.Runtime.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/System.Data.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/System.Networking.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/System.Web.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/Neo.DependencyInjection.Abstractions.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/Neo.DependencyInjection.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/Neo.Localization.Abstractions.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/Neo.Localization.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/Neo.Logging.Abstractions.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/Neo.Logging.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/Neo.Configuration.Abstractions.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/Neo.Configuration.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/Neo.Configuration.Json.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/Neo.Configuration.EnvironmentVariables.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/Neo.Logging.Configuration.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/System.Data.PostgreSql.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/Neo.Web.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/Neo.Options.Abstractions.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/Neo.Options.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/Neo.Options.Configuration.dll",
+        "--object-root",
+        "/Users/robert/Projects/neoclr/target/json-hierarchies-20261114/build6/bundle/lib/System.Runtime.dll",
+        "--instructions",
+        "100000000"
+      ],
+      "exitCode": 0,
+      "stdout": "{\"Name\":\"Caf\u00e9\",\"Count\":3,\"Active\":true}\n",
+      "stderr": ""
+    }
+  ]
+}

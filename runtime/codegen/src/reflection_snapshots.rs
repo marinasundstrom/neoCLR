@@ -1474,27 +1474,66 @@ fn bind_attributes(
         }
         tokens.sort_unstable();
         tokens.dedup();
+        // Bound each generated body independently of the number of retained owners.
+        // The parent has already checked owner identity and retention; the helper
+        // preserves the exact per-owner target-token lookup and fresh snapshots.
+        let mut helper = Factory {
+            input: factory.input,
+            source: factory.source,
+            body: vec![],
+            locals: vec![],
+            trusted: vec![],
+        };
         for token in tokens {
             let token: i32 = token.try_into()?;
             if token == 0 {
                 continue;
             }
-            let skip = factory.body.len() + 3;
-            factory
+            let skip = helper.body.len() + 3;
+            helper
                 .body
-                .extend([Op::Arg(1), Op::Int(token), Op::Equal, Op::BranchFalse(0)]);
-            let recipe = neoclr::native_metadata::custom_attributes(factory.source, &owner, token)
+                .extend([Op::Arg(0), Op::Int(token), Op::Equal, Op::BranchFalse(0)]);
+            let recipe = neoclr::native_metadata::custom_attributes(helper.source, &owner, token)
                 .map_err(|e| e.to_string())?;
-            factory.emit(&recipe, expected)?;
-            factory.body.push(Op::Return);
-            factory.body[skip] = Op::BranchFalse(factory.body.len());
+            helper.emit(&recipe, expected)?;
+            helper.body.push(Op::Return);
+            helper.body[skip] = Op::BranchFalse(helper.body.len());
         }
-        // Valid retained owner, no annotation for this target (including token zero).
-        factory.body.extend([
+        helper.body.extend([
             Op::Int(0),
             Op::ReserveArray((**element).clone()),
             Op::Return,
         ]);
+        let index = helper.input.functions.len();
+        let mut function = helper.input.functions[service].clone();
+        function.name = format!("$runtime.attribute_snapshot_{index}");
+        function.definition = Some(neoclr::metadata::MemberId {
+            module: helper.input.name.clone(),
+            revision: helper.input.revision.clone(),
+            index: index as u32,
+        });
+        function.origin = None;
+        function.parameters = vec![Type::Int32];
+        function.parameter_names.clear();
+        function.parameter_defaults.clear();
+        function.sequence_points.clear();
+        function.impl_flags = 0;
+        function.body = helper.body;
+        function.locals = helper.locals;
+        function.local_names.clear();
+        let call = FunctionRef {
+            definition: function.definition.clone(),
+            name: function.name.clone(),
+            owner: None,
+            instance: false,
+            parameters: function.parameters.clone(),
+            generic_arguments: vec![],
+        };
+        factory.trusted.extend(helper.trusted);
+        helper.input.functions.push(function);
+        factory
+            .body
+            .extend([Op::Arg(1), Op::Call(call), Op::Return]);
         factory.body[branch] = Op::BranchFalse(factory.body.len());
     }
     factory.body.push(Op::Fault(

@@ -352,3 +352,35 @@ Native retention discovery includes attribute-only type constants, still gated b
 explicit constructor retention on the generic declaration. The enum property test
 uses a distinct enum with no options registration or executable converter creation,
 so it exercises this path independently.
+
+
+### Explicit class hierarchy slice (2026-11-14)
+
+Following the author's continuation, implement the next bounded converter capability:
+JsonDerivedTypeAttribute(TypeInfo, string), declared-base selection and the default
+$type property. This follows the [.NET polymorphism contract](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/polymorphism):
+known derived classes opt in, discriminators lead payload properties, missing metadata
+uses the base contract, and unknown discriminators/runtime subtypes fail. Explicit
+converters retain precedence. Open and closed class families use the same policy;
+closedness alone does not discover or authorize derived payloads.
+
+The mapper now enumerates inherited nongeneric model properties explicitly because
+current introspection queries return declared members only. Most-derived names win;
+base model property/custom-attribute retention is required. This changes derived
+object output and required input fields. Integer discriminators, interface/generic
+hierarchies, JsonPolymorphic options, fallback policies and automatic closed-family
+inference remain gaps. Existing missing-field/null/output limits remain unchanged.
+The explicit tagged-object policy does not choose a nominal-union wire format or
+repair structural-union boxing.
+
+A combined native consumer exposed the existing per-method instruction limit in
+attribute snapshot generation. Split the generated per-owner target lookup into
+private helper methods, retaining owner checks, target-token lookup, fresh snapshots
+and the original method-size limit. The benefit is bounded generated bodies as model
+count grows; the cost is an extra internal call per attribute query. This is no
+performance claim, public metadata change or expanded reflection authorization.
+
+Qualification also corrected an older admission error: TypeInfo.IsOpen describes
+inheritance extensibility, so it must not reject an ordinary open model/converter.
+Use ContainsGenericParameters to reject unbound identities. Raven sealed-family
+roots are abstract; a concrete registered member is required when reading them.

@@ -8,6 +8,18 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Add explicit JSON class polymorphism through JsonDerivedType attributes, string
+  $type discriminators and registered concrete types. Support nested values, arrays
+  and explicit closed families while preserving converter precedence and rejecting
+  unknown types/invalid metadata. Breaking: model mapping now includes inherited
+  nongeneric properties, so input and native-retention requirements include bases.
+  Correct generic-openness checks without rejecting extensible models/converters.
+  Split generated native attribute snapshots by owner to stay within existing
+  method limits. Update the sample, focused tests and API reference; automatic union
+  and closed-family discovery and Neo.Web format negotiation remain separate work.
+  Fifteen converter tests, the async sample, native/interpreter mapper regression,
+  ten backend snapshot tests and API snapshot checks pass on macOS ARM64.
+
 - Add opt-in JsonStringEnumConverter<TEnum> with case-insensitive names, aliases,
   flags and configurable integer fallback for Int32-backed enums. Support nested
   enum-valued model properties through exact nominal boxing in interpreter/native

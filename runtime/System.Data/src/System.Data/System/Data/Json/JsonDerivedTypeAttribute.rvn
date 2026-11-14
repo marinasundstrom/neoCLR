@@ -1,0 +1,19 @@
+module System.Data.Json
+
+import System.*
+import System.Introspection.*
+
+/// <summary>Opts a known class into JSON polymorphism on the annotated base class.</summary>
+/// <remarks>Use a unique string discriminator. Serialized metadata is named $type. Registrations are not inherited. Native models require explicit metadata, property and constructor retention.</remarks>
+[AttributeUsage(AttributeTargets.Class, AllowMultiple: true, Inherited: false)]
+public class JsonDerivedTypeAttribute : Attribute {
+    /// <summary>Registers a concrete, nongeneric class and its string discriminator.</summary>
+    init(derivedType: TypeInfo, typeDiscriminator: string) {
+        DerivedType = derivedType
+        TypeDiscriminator = typeDiscriminator
+    }
+    /// <summary>The explicitly admitted class.</summary>
+    val DerivedType: TypeInfo
+    /// <summary>The exact, case-sensitive wire identifier.</summary>
+    val TypeDiscriminator: string
+}

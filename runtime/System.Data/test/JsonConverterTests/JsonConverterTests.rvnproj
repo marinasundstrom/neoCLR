@@ -10,5 +10,7 @@
     <Compile Include="../../../../tools/testing/NeoCLR.Testing/NeoClr/Testing/*.rvn" />
     <Compile Include="../../../../samples/json-converters/Models.rvn" />
     <Compile Include="Tests.rvn" />
+    <Compile Include="HierarchyTests.rvn" />
+    <Compile Include="../../../../samples/json-converters/Hierarchy.rvn" />
   </ItemGroup>
 </Project>

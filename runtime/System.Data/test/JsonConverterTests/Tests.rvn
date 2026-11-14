@@ -75,7 +75,7 @@ public class AttributeCode {
     init(value: string) { Value = value }
     val Value: string
 }
-public class AttributeCodeConverter : JsonConverter<AttributeCode> {
+public open class AttributeCodeConverter : JsonConverter<AttributeCode> {
     init(): base() { }
     override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<AttributeCode, JsonError> {
         let text = reader.GetString()?
@@ -329,5 +329,9 @@ func Main(arguments: string[]) -> int {
     suite.Add("json.converters.invalid-attribute", "Incompatible attribute converters fail before invoking conversion", `Incompatible attribute converters fail before invoking conversion`)
     suite.Add("json.enums.names", "Enum strings preserve names aliases flags and nested values", `Enum strings preserve names aliases flags and nested values`)
     suite.Add("json.enums.integers", "Enum integer policy covers quoted values bounds and unnamed output", `Enum integer policy covers quoted values bounds and unnamed output`)
+    suite.Add("json.hierarchy.root", "Declared hierarchy round trips derived and inherited properties", `Declared hierarchy round trips derived and inherited properties`)
+    suite.Add("json.hierarchy.nested", "Hierarchy conversion works in properties arrays and closed classes", `Hierarchy conversion works in properties arrays and closed classes`)
+    suite.Add("json.hierarchy.errors", "Hierarchy metadata rejects unknown malformed and conflicting registrations", `Hierarchy metadata rejects unknown malformed and conflicting registrations`)
+    suite.Add("json.hierarchy.precedence", "Explicit converters take precedence over hierarchy metadata", `Explicit converters take precedence over hierarchy metadata`)
     return TestRunner.Run(suite, arguments)
 }

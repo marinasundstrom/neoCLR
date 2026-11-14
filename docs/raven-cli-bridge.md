@@ -16623,3 +16623,17 @@ the nongeneric TypeInfo.CreateInstance convenience path. The compiler revision a
 Runtime Contract configuration are unchanged. Attribute-only enum-converter
 coverage qualifies this path; no generic attribute syntax or arbitrary type-name
 activation is introduced.
+
+
+### JSON hierarchy consumer and native snapshot size — 2026-11-14
+
+The explicit JsonDerivedType consumer uses existing native type-valued attribute
+arguments and unchanged Raven Runtime Contract settings on compiler `68481835e`.
+It adds no union carrier encoding or compiler language feature. A larger retained
+model set exceeded the native profile's 8192-instruction method limit because all
+attribute recipes were emitted into one query. The backend now emits private
+per-owner target-token helpers after checking the retained owner, with fresh snapshot
+allocation and unchanged missing-retention faults. Synthetic execution identities
+stay separate from reflected declarations; native metadata/provider code can replace
+this recipe-generation detail later. No per-method limit or retention authorization
+was broadened. The hierarchy qualification records the consumer and focused checks.

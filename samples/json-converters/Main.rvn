@@ -26,6 +26,12 @@ async func Run() -> Task<Result<string, JsonError>> {
     if attributed.Featured.Value != "D-4" || attributed.Other.Value != "E-5" {
         return Failure(JsonError.Converter("Unexpected attribute mapping"))
     }
+    // Preserve the declared base type when selecting its discriminator policy.
+    let shape = JsonSerializer.Deserialize<Shape>("{\"\$type\":\"circle\",\"Radius\":3,\"Name\":\"round\"}")?
+    let shapeJson = JsonSerializer.Serialize<Shape>(shape, options)?
+    if !(shape is Circle) || shapeJson != "{\"\$type\":\"circle\",\"Radius\":3,\"Name\":\"round\"}" {
+        return Failure(JsonError.Converter("Unexpected hierarchy mapping"))
+    }
     let memory = MemoryStream()
     _ = await JsonSerializer.Serialize(memory, catalog, options)?
     _ = memory.Seek(0)!

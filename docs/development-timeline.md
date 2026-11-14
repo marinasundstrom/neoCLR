@@ -32,6 +32,17 @@
   separate numeric defaults, structural selection, nominal case metadata and explicit
   hierarchy policies from endpoint media-type selection.
 
+- **Next assistant-selected slice:** Following continuation, add explicit class
+  polymorphism with JsonDerivedType attributes and string $type discriminators,
+  including nested/array values and declared closed families. Walk inherited model
+  properties, preserve converter precedence and reject unknown types. Closed-family
+  inference and union wire formats remain separate work. Qualification exposed the
+  distinction between inheritance IsOpen and ContainsGenericParameters; correct the
+  old JSON admission test. Split native attribute snapshot bodies by owner after the
+  combined consumer exceeded the existing instruction limit, preserving retention.
+  [Qualification](validation/json-hierarchies-20261114/README.md) passes the fifteen-test
+  converter suite, async sample, native/interpreter mapper corpus and focused backend/API checks.
+
 ## 2026-11-14 — JSON foundation review with converters first
 
 - **Author:** Requested a review of the JSON API against .NET for the next slice;

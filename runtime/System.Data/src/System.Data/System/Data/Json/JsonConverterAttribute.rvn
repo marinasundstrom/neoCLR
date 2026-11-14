@@ -26,7 +26,7 @@ public open class JsonConverterAttribute : Attribute {
         let Some(selected) = converterType else {
             return Failure(JsonError.InvalidOptions("Converter attribute requires a type or factory"))
         }
-        if selected.IsOpen || !selected.AssignableTo(typeof(JsonConverter)) {
+        if selected.ContainsGenericParameters || !selected.AssignableTo(typeof(JsonConverter)) {
             return Failure(JsonError.InvalidOptions("Expected a closed JsonConverter type"))
         }
         // ConstructorInfo supports retained closed generic owners; the convenience

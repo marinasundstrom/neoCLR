@@ -74,6 +74,78 @@
       "retain": [
         "constructors"
       ]
+    },
+    {
+      "name": "JsonConvertersDemo.Shape",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "JsonConvertersDemo.Circle",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "JsonConvertersDemo.Label",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "JsonConvertersDemo.ShapeEnvelope",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "NeoClr.JsonConverterTests.UnregisteredShape",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "NeoClr.JsonConverterTests.ClosedMessage",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "NeoClr.JsonConverterTests.TextMessage",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "NeoClr.JsonConverterTests.DuplicateBase",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "NeoClr.JsonConverterTests.DuplicateChild",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
     }
   ]
 }

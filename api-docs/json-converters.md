@@ -43,7 +43,8 @@ separate follow-up; a future generic attribute can derive from this same base.
 
 Invalid, conflicting or incompatible attributes return `InvalidOptions`; failed
 construction preserves `JsonError.Reflection`. Inherited attribute lookup, interface/field attributes,
-open generic factories and automatic polymorphism are not implemented.
+open generic factories and automatic hierarchy discovery are not implemented.
+Explicit class polymorphism is described below.
 
 ## Options and serializer entry points
 
@@ -168,3 +169,55 @@ Nested enum-valued model properties are supported, including property converter
 attributes with a closed generic converter type and retained construction.
 Reflection-created enum arrays remain unsupported and may fault; this converter
 does not extend ArrayReflection admission.
+
+## Explicit class hierarchies
+
+`JsonDerivedTypeAttribute(derivedType: TypeInfo, typeDiscriminator: string)` registers
+one concrete nongeneric class on the annotated base class. `DerivedType` and
+`TypeDiscriminator` are read-only properties. Repeat the attribute for each allowed
+class. Registrations are not inherited. A concrete base may be registered too. Raven sealed-family roots are abstract, so
+they require a discriminator selecting a concrete member.
+
+```raven
+[JsonDerivedType(typeof(Circle), "circle")]
+public open class Shape {
+    init() { }
+    var Name: string = ""
+}
+public class Circle : Shape {
+    init(): base() { }
+    var Radius: int = 0
+}
+```
+
+Serialize through the declared base contract, for example
+`JsonSerializer.Serialize<Shape>(shape, options)`. Derived payloads begin with a
+string `$type` property, followed by their own and inherited mapped properties.
+The sample's circle becomes `{"$type":"circle","Radius":3,"Name":"round"}`.
+Root values, declared properties and supported collection elements use the same
+policy. A runtime-type serialization call uses that runtime type's own policy.
+
+Reading selects only an explicitly registered type. Unknown/nonstring discriminators,
+repeated metadata and metadata after payload properties fail. Without `$type`, the
+base's normal mapping applies; abstract bases cannot be constructed. An unregistered
+runtime subtype fails on write. Duplicate type/identifier registrations, unrelated,
+abstract or generic targets return `InvalidOptions`. A mapped `$type` property is
+unsupported. Names are case-sensitive; no assembly/type name is loaded from input.
+Custom property/options/type converters still take precedence over this policy.
+A selected derived converter must produce an object payload on write.
+
+Both open and closed Raven class hierarchies use this explicit registration. There
+is no inferred closed-family discovery, interface polymorphism, integer identifiers,
+custom discriminator property, unknown-type fallback or out-of-order metadata option.
+Union declarations are separate and remain unsupported by default mapping.
+
+**Mapping change:** ordinary object mapping now walks nongeneric base declarations
+and includes inherited properties, preferring the most-derived declaration for a
+repeated name. Retain properties and custom attributes for mapped classes and their
+base models, plus constructors for deserialization. Generic base properties remain
+unsupported. Existing required-field, nullable-value, depth and output quotas apply;
+this is not full System.Text.Json object-contract parity.
+
+Extensible (`open`) classes and converter implementations are admissible. Generic
+openness is checked through ContainsGenericParameters; IsOpen describes inheritance
+extensibility in neoCLR and is not a test for unbound generic arguments.
