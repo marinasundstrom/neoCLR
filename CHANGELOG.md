@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Correct the stale authored metadata reference test that rejected supported
+  nonvirtual generic instance methods. Verify interning, separate owner/method
+  type substitution and native call serialization, while retaining invalid-arity
+  and generic-virtual rejection checks. Production behavior is unchanged.
+
 - Start the author-directed CLI-authoritative metadata migration: load bounded
   ordinary PE/CLI global Int32 methods directly from tables, signatures and CIL
   bodies, retaining source method tokens and enforcing local initialization,

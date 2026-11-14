@@ -1,0 +1,5 @@
+Unhandled exception. System.Exception: expected ArgumentException
+   at AuthoredFunctionReferenceChecks.Reject[T](Action action) in /Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.Experimental.Tests/AuthoredFunctionReferenceChecks.cs:line 182
+   at AuthoredFunctionReferenceChecks.Run() in /Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.Experimental.Tests/AuthoredFunctionReferenceChecks.cs:line 46
+   at Program.<Main>$(String[] args) in /Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.Experimental.Tests/Program.cs:line 119
+   at Program.<Main>(String[] args)

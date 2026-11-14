@@ -43,7 +43,23 @@ internal static class AuthoredFunctionReferenceChecks
         Reject<ArgumentException>(() => app.CreateMethodReference(box, ".ctor", new MethodSignature(PrimitiveType.Int32, [])));
         Reject<ArgumentException>(() => app.CreateMethodReference(constructed, "Get", getterSignature));
         Reject<ArgumentException>(() => app.CreateMethodReference(box, "Bad", new MethodSignature(SignatureType.TypeParameter(1), [])));
-        Reject<ArgumentException>(() => app.CreateMethodReference(box, "GenericInstance", new MethodSignature(PrimitiveType.Void, [], ["T"])));
+        var genericSignature = new MethodSignature(SignatureType.MethodParameter(0),
+            [SignatureType.TypeParameter(0), SignatureType.MethodParameter(0)], ["U"]);
+        var genericInstance = app.CreateMethodReference(box, "GenericInstance", genericSignature);
+        if (genericInstance.IsStatic || genericInstance.RequiresVirtualDispatch ||
+            !ReferenceEquals(genericInstance, app.CreateMethodReference(box, "GenericInstance", genericSignature)))
+            throw new Exception("generic instance reference kind or interning");
+        var closedInstance = genericInstance.MakeConstructedReference([PrimitiveType.Int32], [PrimitiveType.Boolean]);
+        if (closedInstance.Signature.ReturnType != PrimitiveType.Boolean ||
+            !closedInstance.Signature.ParameterTypes.SequenceEqual(new SignatureType[] { PrimitiveType.Int32, PrimitiveType.Boolean }))
+            throw new Exception("generic owner and method substitution");
+        var genericForward = app.AddFunction("ForwardGenericInstance", new MethodSignature(PrimitiveType.Boolean,
+            [constructed, PrimitiveType.Int32, PrimitiveType.Boolean]));
+        genericForward.LoadArgument(0); genericForward.LoadArgument(1); genericForward.LoadArgument(2);
+        genericForward.Call(closedInstance); genericForward.Return();
+        Reject<ArgumentException>(() => genericInstance.MakeConstructedReference([PrimitiveType.Int32]));
+        Reject<ArgumentException>(() => genericInstance.MakeConstructedReference([], [PrimitiveType.Boolean]));
+        Reject<ArgumentException>(() => app.CreateMethodReference(box, "GenericVirtual", genericSignature, isVirtual: true));
         SignatureType nominal = constructed;
         var nominalCall = app.CreateFunctionReference(dependency, core, hash, "Example", "EchoBox", new MethodSignature(nominal, [nominal]));
         var forwarding = app.AddFunction("ForwardBox", new MethodSignature(nominal, [nominal]));
