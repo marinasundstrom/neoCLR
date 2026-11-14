@@ -38,6 +38,9 @@ pub struct Options {
     pub socket_listen: Vec<usize>,
     pub socket_local_port: Vec<usize>,
     pub socket_close: Vec<usize>,
+    pub file_append_start: Vec<usize>,
+    pub file_append_cancel: Vec<usize>,
+    pub file_append_result: Vec<usize>,
     pub dns_lookup: Vec<usize>,
     pub dns_lookup_until: Vec<usize>,
     pub dns_cancel: Vec<usize>,
@@ -545,6 +548,27 @@ impl Options {
                         r["name"].as_str()?.to_owned(),
                     ))
                 })
+                .collect(),
+            file_append_start: report
+                .and_then(|r| r["nativeBindings"].as_array())
+                .into_iter()
+                .flatten()
+                .filter(|r| r["implementation"] == "file-append-start-v1")
+                .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
+                .collect(),
+            file_append_cancel: report
+                .and_then(|r| r["nativeBindings"].as_array())
+                .into_iter()
+                .flatten()
+                .filter(|r| r["implementation"] == "file-append-cancel-v1")
+                .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
+                .collect(),
+            file_append_result: report
+                .and_then(|r| r["nativeBindings"].as_array())
+                .into_iter()
+                .flatten()
+                .filter(|r| r["implementation"] == "file-append-result-v1")
+                .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
                 .collect(),
             dns_lookup: report
                 .and_then(|r| r["nativeBindings"].as_array())

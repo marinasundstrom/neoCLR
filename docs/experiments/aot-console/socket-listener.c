@@ -66,6 +66,7 @@ static _Thread_local neoclr_socket_scope *head;
 static _Atomic uint64_t next_id = 1;
 #ifdef NEOCLR_NATIVE_GC
 static void release_client(neoclr_socket_scope *, unsigned);
+static void release_file_append(neoclr_socket_scope *, unsigned);
 #ifndef NEOCLR_SHARED_READY_QUEUE
 struct neoclr_runnable {
     struct neoclr_runnable *next;
@@ -231,6 +232,7 @@ int32_t neoclr_socket_scope_leave_v1(neoclr_socket_scope *scope) {
     for (unsigned i = 0; i < 64; i++) {
         if (scope->operations[i].callback && neoclr_gc_host_root_release_v1(scope->context, scope->operations[i].callback)) status = 3;
         release_client(scope, i);
+        release_file_append(scope, i);
         release_transfer(scope, i);
         memset(&scope->operations[i], 0, sizeof(scope->operations[i]));
     }
@@ -341,6 +343,7 @@ static uint64_t new_operation_id(void) {
     return id;
 }
 #include "socket-client-internal.h"
+#include "file-append-internal.h"
 /* One-shot timer roots remain valid until the next owner-thread poll. The host
  * must install/invoke each returned callback before polling again. */
 int32_t neoclr_timer_start_v1(int32_t milliseconds, void *callback,
@@ -462,6 +465,7 @@ static int32_t take_result(uint64_t operation, neoclr_aot_context *context, void
         if (neoclr_gc_host_root_release_v1(context, scope->operations[i].callback)) return 3;
         publish(output, scope->operations[i].tag, scope->operations[i].value);
         release_client(scope, i);
+        release_file_append(scope, i);
         release_transfer(scope, i);
         memset(&scope->operations[i], 0, sizeof(scope->operations[i]));
         return 0;
@@ -925,6 +929,13 @@ static int32_t socket_poll(neoclr_aot_context *context, uint64_t *callback) {
         if (i == first_timer) scope->operations[i].state = 2;
         if (scope->operations[i].state == 1 && (scope->operations[i].kind == 4 || scope->operations[i].kind == 5)) {
             if (poll_client(scope, i)) return -3;
+        }
+        if (scope->operations[i].state == 1 && scope->operations[i].kind == 10) {
+            int32_t result;
+            if (neoclr_file_work_poll(scope->operations[i].file, &result)) {
+                scope->operations[i].tag = 2; scope->operations[i].value = (uint64_t)result;
+                scope->operations[i].state = 2;
+            }
         }
         if (scope->operations[i].state == 1 && scope->operations[i].kind == 9) {
             unsigned slot = 0;

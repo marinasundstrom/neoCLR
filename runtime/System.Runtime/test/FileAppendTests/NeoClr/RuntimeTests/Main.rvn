@@ -1,0 +1,38 @@
+module NeoClr.RuntimeTests
+
+import System.*
+import System.Runtime.*
+import System.Concurrency.*
+import System.Concurrency.Tasks.*
+import System.Storage.*
+import System.Storage.FileText.*
+import System.Result.*
+
+func Check(value: bool, message: string) {
+    if !value { Panic(message) }
+}
+
+async func Main() -> Task<int> {
+    _ = WriteAllTextSync("append.txt", "seed", 4)!
+    // The owner remains able to run and collect while native copies are retained.
+    let pending = AppendAllText("append.txt", "雪\n", 4)
+    GC.Collect()
+    Check((await pending) is Ok(_), "UTF8 append failed")
+    Check((await pending) is Ok(_), "Repeated await lost its result")
+    Check(ReadAllTextSync("append.txt", 100)! == "seed雪\n", "Append changed existing bytes")
+    Check((await AppendAllText("append.txt", "overflow", 1)) is Failure(FileWriteError.TooLarge), "Preflight size")
+    Check((await AppendAllText("", "", 0)) is Failure(FileWriteError.InvalidPath), "Preflight path")
+    Check((await AppendAllText("absent.txt", "", -1)) is Failure(FileWriteError.InvalidLimit), "Preflight limit")
+    Check((await AppendAllText("missing-parent/file.txt", "", 0)) is Failure(FileWriteError.NotFound), "Missing parent")
+    Check((await AppendAllText(".", "", 0)) is Failure(FileWriteError.NotRegularFile), "Directory rejected")
+    Check(ReadAllTextSync("append.txt", 100)! == "seed雪\n", "Rejected append changed bytes")
+    use cancellation = CancellationTokenSource()
+    cancellation.Cancel()
+    let cancelled = AppendAllText("cancelled.txt", "discard", 7, cancellation.Token)
+    Check(cancelled.IsCompleted && cancelled.IsCancelled, "Pre-cancellation")
+    Check(ReadAllTextSync("cancelled.txt", 10) is Failure(FileReadError.NotFound), "Cancelled append created file")
+    Check((await AppendAllText("created.txt", "", 0)) is Ok(_), "Empty append creates file")
+    Check(ReadAllTextSync("created.txt", 0)! == "", "Empty append contents")
+    Console.WriteLine("file append managed contracts: PASS")
+    return 0
+}

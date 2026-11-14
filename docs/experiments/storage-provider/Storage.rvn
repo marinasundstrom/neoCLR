@@ -223,11 +223,11 @@ class HostStorage : StorageProvider {
     }
 
     func ReadText(path: Path, maxBytes: int) -> Result<string, FileReadError> {
-        return System.Storage.FileText.ReadAllText(Resolve(path), maxBytes)
+        return System.Storage.FileText.ReadAllTextSync(Resolve(path), maxBytes)
     }
 
     func WriteText(path: Path, text: string, maxBytes: int) -> Result<unit, FileWriteError> {
-        return System.Storage.FileText.WriteAllText(Resolve(path), text, maxBytes)
+        return System.Storage.FileText.WriteAllTextSync(Resolve(path), text, maxBytes)
     }
 }
 

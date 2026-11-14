@@ -1,5 +1,53 @@
 # Development conversation record
 
+## 2026-11-14 — Async-first logging must fit neoCLR
+
+- **Author:** Reaffirmed “We are asynchronous by default”, preferred marking
+  synchronous methods Sync, allowed breaking changes and renames, then required
+  the design to fit neoCLR’s philosophy.
+- **Assistant correction:** The first draft’s AppendAllTextAsync and opt-in buffered
+  default did not follow the existing async-first direction closely enough. Revised
+  it to ordinary task-returning append/flush/stop, explicit blocking Sync variants,
+  and an asynchronous FileLoggerProvider/AddFile default with a migration plan.
+- **Design boundaries:** Preserve immediate value/registration work, typed recoverable
+  failures, UTF-8 ownership, optional capabilities and explicit graceful shutdown.
+  Preserve the approved explicit Sync stream views and compiler disposal protocol;
+  do not mechanically rename everything or imply Task means nonblocking I/O.
+- **Outcome:** Updated [proposal](design/asynchronous-file-logging.md), including
+  staged file/Storage naming debt. Queue loss and disposal policies remain proposals.
+- **Author decision:** In response to the explicit design/implementation clarification,
+  selected “Implement the first slice”.
+- **Actions:** Implemented task-returning FileText.AppendAllText with native copied
+  inputs, bounded admission, owner completion and acknowledged cancellation; renamed
+  the blocking text helpers with Sync and migrated their maintained consumers.
+  Buffered logging, Flush/Stop and broader Storage changes remain subsequent work.
+  See [qualification](validation/async-file-append-20261114/README.md); this is not
+  blanket approval of the proposal's queue loss or disposal policies.
+- **Subsequent author direction:** After this slice, consider Neo.Options similar to
+  Microsoft.Extensions.Options; then explicitly implement its fundamentals,
+  including Configuration and DI support. The assistant accepted a bounded options
+  foundation as the next author-directed task; its API and implementation are not
+  yet claimed as completed here.
+
+
+## 2026-11-13 — Design asynchronous file logging before implementation
+
+- **Author:** Requested a review of current I/O/Storage against .NET and a proposal
+  for minimal changes supporting stable contracts before implementing async logging.
+- **Assistant findings:** Byte streams already return tasks, but the file provider
+  blocks inline; append streams and native handle-stream lowering are gaps. Storage
+  lookup/open remains synchronous. Whole-text append already has all-mode bindings.
+- **Assistant proposal:** Retain existing stream/Storage interfaces; add genuine
+  asynchronous whole-text append and an opt-in bounded logger with explicit
+  flush/stop, error/loss reporting and destination snapshots. Recommend observable
+  DropWrite over blocking the owner, and await stop before disposing buffered sinks.
+  These policy recommendations remain subject to author review.
+- **Actions/outcome:** Wrote the [source-backed proposal](design/asynchronous-file-logging.md),
+  including native-service/FFI alternatives, compatibility costs and validation gates.
+  No implementation, executable validation, API snapshot change or commit was made.
+  No broader Storage overhaul or permanent roadmap reprioritization is inferred.
+
+
 ## 2026-11-13 — Automatic logging reload and standalone file sample
 
 - **Author correction:** “Logging settings should update automatically when configuration

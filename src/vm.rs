@@ -5305,6 +5305,13 @@ fn interpret_instructions_with_dispatch(
                             scheduler.timers.invoke(operation, &args)?
                         } else if let crate::native::Binding::Tls(operation) = binding {
                             operation.invoke(&args, heap)?
+                        } else if let crate::native::Binding::FileAppend(operation) = binding {
+                            if default_task_queue.is_none() {
+                                return Err(Fault::new(
+                                    "File append requires the default TaskQueue",
+                                ));
+                            }
+                            scheduler.file_appends.invoke(operation, &args)?
                         } else if let crate::native::Binding::Resolve(operation) = binding {
                             if matches!(
                                 operation,

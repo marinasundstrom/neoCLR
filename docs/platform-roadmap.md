@@ -5,7 +5,14 @@ provider, source-independent logging configuration and Neo.Web default settings
 layers, demonstrated in its sample. This extends the requested configuration
 foundation without reordering milestones. A subsequent author correction adds
 automatic logging reload and a standalone file sample; asynchronous flushing and
-stable I/O contracts remain a design followup, not an authorized overhaul. See [qualification](validation/logging-configuration-20261113/README.md).
+stable I/O contracts now have a [review proposal](design/asynchronous-file-logging.md),
+revised 2026-11-14 for async defaults and explicit Sync alternatives. The author
+then selected implementation of the first slice: [asynchronous FileText append
+and blocking-helper migration](validation/async-file-append-20261114/README.md).
+Buffered logger lifecycle and broader Storage changes remain proposals; this does
+not reorder milestones. The author subsequently selected a Neo.Options foundation
+with Configuration and DI support as follow-up work; compare its minimal contracts
+with Microsoft.Extensions.Options before implementing. See [qualification](validation/logging-configuration-20261113/README.md).
 
 
 **Author-directed configuration foundation (2026-11-13):** Add the optional

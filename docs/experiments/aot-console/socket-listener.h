@@ -2,6 +2,7 @@
 #define NEOCLR_AOT_SOCKET_LISTENER_H
 #include "socket-os.h"
 #include "text-arena.h"
+#include "file-output.h"
 /* Private macOS/Windows socket experiment; GC builds additionally support polled accept/transfers. Host enters one stack-owned scope
  * per invocation and leaves it on EVERY terminal success/fault path before resetting
  * the context. Async work may outlive entry return inside that scope.
@@ -34,10 +35,11 @@ typedef struct neoclr_socket_scope {
     void *tls_config;
 #endif
     /* Private operations: state 1 pending, 2 ready, 3 delivered; kind 1 accept,
-     * 2 receive, 3 send, 4 connect, 5 DNS, 6 one-shot timer, 7 submitted runnable, 8 dormant registration, 9 read-closure observer. Transfer snapshots have a separate bounded native budget. */
+     * 2 receive, 3 send, 4 connect, 5 DNS, 6 one-shot timer, 7 submitted runnable, 8 dormant registration, 9 read-closure observer, 10 file append. Transfer snapshots have a separate bounded native budget. */
     struct { uint64_t id, listener, callback, tag, value, buffer_root, deadline;
         uint32_t state, kind, offset, count; unsigned char *buffer;
         neoclr_dns_work *dns;
+        neoclr_file_work *file;
         neoclr_socket_descriptor connecting;
         uint32_t addresses[16], address_count, next_address;
         uint16_t port;

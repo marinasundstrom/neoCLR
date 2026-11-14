@@ -79,6 +79,7 @@ pub(crate) fn uses(module: &crate::Module, function: &Function) -> Result<Vec<Se
             crate::native::Binding::Tls(_) => RuntimeService::Tls,
             crate::native::Binding::StackTraceCapture => RuntimeService::StackInspection,
             crate::native::Binding::Socket(_) => RuntimeService::SocketIo,
+            crate::native::Binding::FileAppend(_) => RuntimeService::FileOutput,
             crate::native::Binding::Resolve(_) => RuntimeService::NameResolution,
             #[cfg(test)]
             crate::native::Binding::TestSocketReceive => RuntimeService::TaskDispatch,
@@ -297,6 +298,7 @@ pub(crate) fn uses(module: &crate::Module, function: &Function) -> Result<Vec<Se
         if matches!(
             &binding,
             crate::native::Binding::NotifyWorker
+                | crate::native::Binding::FileAppend(crate::file_append::Operation::Start)
                 | crate::native::Binding::Resolve(
                     crate::name_resolution::Operation::Lookup
                         | crate::name_resolution::Operation::LookupUntil

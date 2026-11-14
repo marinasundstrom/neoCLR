@@ -77,12 +77,12 @@ InvalidPath. Missing paths/parents, permissions and non-regular files have dedic
 cases; remaining failures return ReadFailed or WriteFailed. Reads reject invalid
 UTF-8 and preserve a BOM as text.
 
-`FileText.ReadAllText(path: string, maxBytes: int) -> Result<string, FileReadError>`
+`FileText.ReadAllTextSync(path: string, maxBytes: int) -> Result<string, FileReadError>`
 is covered by the generated member reference.
 
-## WriteAllText
+## WriteAllTextSync
 
-`FileText.WriteAllText(path: string, text: string, maxBytes: int) -> Result<unit, FileWriteError>`
+`FileText.WriteAllTextSync(path: string, text: string, maxBytes: int) -> Result<unit, FileWriteError>`
 
 - `path`: native destination path, with host resolution rules.
 - `text`: text encoded as UTF-8; no BOM is added.
@@ -98,12 +98,12 @@ do not promise durability. Parent directories are not created.
 RavenDoc includes this unit-valued Result signature in the generated reference;
 this entry explains its write and error contract.
 
-Development native coverage: FileText.WriteAllText is available through the ARM64
-POC's explicit file-output binding. FileText.ReadAllText also has a bounded strict
+Development native coverage: FileText.WriteAllTextSync is available through the ARM64
+POC's explicit file-output binding. FileText.ReadAllTextSync also has a bounded strict
 UTF-8 binding. Development Windows console/HTTP profiles now admit that existing
 input binding, with wide native paths and handle closure before decoding; target
 package qualification is tracked in the [Windows host record](https://github.com/marinasundstrom/neoCLR/blob/main/docs/windows-native-host.md#bounded-utf-8-file-input-2026-10-30-development).
-Windows native file output remains unsupported by those profiles. Byte bounds, preflight preservation and Result contracts are unchanged;
+Windows native file output has an implemented adapter; Windows execution is not qualified by the append validation below. Byte bounds, preflight preservation and Result contracts are unchanged;
 these are synchronous host operations, not a general stream/provider backend.
 [Native validation and limitations](https://github.com/marinasundstrom/neoCLR/blob/main/docs/file-output.md#native-compilation-development-2026-10-08).
 
@@ -119,11 +119,48 @@ migration alone does not finish the proposal's resolved-item model.
 
 ## UTF-8 append (development, 2026-11-13)
 
-`FileText.AppendAllText(path: string, text: string, maxBytes: int) -> Result<Void, FileWriteError>`
+`FileText.AppendAllTextSync(path: string, text: string, maxBytes: int) -> Result<Void, FileWriteError>`
 appends UTF-8 bytes to a regular file, creating it if absent. It preserves existing
 content, adds neither BOM nor newline, and applies maxBytes to this append only.
-Validation and error cases follow WriteAllText; missing parent directories are not
+Validation and error cases follow WriteAllTextSync; missing parent directories are not
 created. Appends block, may leave a partial write on failure, and promise neither
 fsync durability nor whole-record multiwriter atomicity. Use a matching runtime,
 code generator and native file-output adapter. macOS interpreter/JIT/AOT are
 qualified; Windows adapter support is implemented but not exercised in this slice.
+
+## Asynchronous append (development, 2026-11-14)
+
+`FileText.AppendAllText(path: string, text: string, maxBytes: int, cancellationToken: CancellationToken = default) -> Task<Result<Void, FileWriteError>>`
+
+This is asynchronous by default. The blocking helpers are now named
+`ReadAllTextSync`, `WriteAllTextSync` and `AppendAllTextSync`; this is a breaking
+rename. Asynchronous whole-file reads/replacements are not yet supplied.
+
+Append preserves existing bytes, creates a missing regular file, and adds neither
+BOM nor newline. `maxBytes` bounds this append's UTF-8 bytes, not total file size.
+Preflight errors return the same typed cases as `AppendAllTextSync`. `Busy` means
+native admission failed without opening a file; it is safe to try again later.
+The current development service permits four native workers and 4 MiB of copied
+path/text bytes process-wide, and eight unconsumed operations per invocation.
+The native host also shares its 64-slot owner completion table with other services.
+These are implementation limits, not recommended logger batch sizes.
+
+An already-cancelled token returns a cancelled task without opening the file.
+Later cancellation is best effort: it is checked before opening and between
+64 KiB write chunks; an OS call already in progress cannot be interrupted. The task
+settles only after the worker stops and closes its handle. Cancellation or failure
+can leave a partial append, and cancellation can lose to completion. Observe a
+cancelled task through `Outcome`, as for other neoCLR tasks. Do not retry an
+uncertain partial append automatically.
+
+Success includes handle closure and detects close failures, but promises neither
+fsync durability nor atomic log records across independent writers. Relative paths
+use host resolution rules. Native workers own copied UTF-8; they never access the
+managed heap. Invocation teardown requests cancellation and releases callbacks;
+blocked work can outlive it, retaining bounded native capacity until it stops.
+
+The initial native adapter uses the existing invocation completion host; this is
+not a public socket dependency. Native builds need the file-output binding and a
+GC/owner completion host (the HTTP build profile supplies these). The stable public
+contract does not expose worker threads, native handles or callback adapters.
+See [implementation and qualification](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/async-file-append-20261114/README.md).

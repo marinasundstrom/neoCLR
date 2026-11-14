@@ -7,6 +7,8 @@ public union FileWriteError {
     case AccessDenied
     case NotRegularFile
     case TooLarge
+    /// Native append capacity is exhausted; no file was opened.
+    case Busy
     case WriteFailed
 
     override func ToString() -> string {
@@ -17,6 +19,7 @@ public union FileWriteError {
             AccessDenied => "AccessDenied"
             NotRegularFile => "NotRegularFile"
             TooLarge => "TooLarge"
+            Busy => "Busy"
             WriteFailed => "WriteFailed"
             _ => "Empty"
         }

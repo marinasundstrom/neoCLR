@@ -167,3 +167,69 @@ mod tests {
         }
     }
 }
+
+// Worker-only append. Cancellation is observed before opening and between writes;
+// the result is published only after close. Never retry a failed close.
+pub(crate) fn append_cancellable(
+    path: &str,
+    text: &str,
+    cancel: &std::sync::atomic::AtomicBool,
+) -> u8 {
+    use std::sync::atomic::Ordering;
+    if cancel.load(Ordering::Acquire) {
+        return 9;
+    }
+    let error = |e: std::io::Error| match e.kind() {
+        ErrorKind::NotFound => 3,
+        ErrorKind::PermissionDenied => 4,
+        ErrorKind::InvalidInput => 2,
+        ErrorKind::IsADirectory => 5,
+        _ => 6,
+    };
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).append(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NONBLOCK);
+    }
+    let mut file = match options.open(path) {
+        Ok(file) => file,
+        Err(e) => return error(e),
+    };
+    let mut status = match file.metadata() {
+        Ok(metadata) if !metadata.is_file() => 5,
+        Ok(_) => 0,
+        Err(e) => error(e),
+    };
+    let mut bytes = text.as_bytes();
+    while status == 0 {
+        if cancel.load(Ordering::Acquire) {
+            status = 9;
+            break;
+        }
+        if bytes.is_empty() {
+            break;
+        }
+        match file.write(&bytes[..bytes.len().min(65536)]) {
+            Ok(0) => status = 6,
+            Ok(count) => bytes = &bytes[count..],
+            Err(e) if e.kind() == ErrorKind::Interrupted => {}
+            Err(e) => status = error(e),
+        }
+    }
+    #[cfg(unix)]
+    let closed = {
+        use std::os::fd::IntoRawFd;
+        unsafe { libc::close(file.into_raw_fd()) == 0 }
+    };
+    #[cfg(windows)]
+    let closed = {
+        use std::os::windows::io::IntoRawHandle;
+        unsafe { windows_sys::Win32::Foundation::CloseHandle(file.into_raw_handle()) != 0 }
+    };
+    if !closed && status == 0 {
+        status = 6;
+    }
+    status
+}

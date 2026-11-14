@@ -365,7 +365,7 @@ func `File logging uses configuration paths preserves content and disables dispo
         ConfigurationEntry("Logging:LogLevel:Default", "Trace")
     ])
     use root = builder.Build()
-    _ = WriteAllText("logging-output.txt", "seed\n", 100)!
+    _ = WriteAllTextSync("logging-output.txt", "seed\n", 100)!
     let factory = DefaultLoggerFactory()
     _ = factory.AddConfiguration(root.GetSection("Logging"))
     factory.AddFile(root.GetSection("Logging:File"))
@@ -377,24 +377,24 @@ func `File logging uses configuration paths preserves content and disables dispo
     root["Logging:File:LogLevel:Default"] = "Debug"
     root.Reload()
     logger.LogDebug("new destination")
-    _ = Assert.Equal("debug: App.Files[0] new destination" + Environment.NewLine, ReadAllText("logging-reloaded.txt", 4096)!)?
+    _ = Assert.Equal("debug: App.Files[0] new destination" + Environment.NewLine, ReadAllTextSync("logging-reloaded.txt", 4096)!)?
     factory.Dispose()
     root["Logging:LogLevel:Default"] = "invalid after disposal"
     root.Reload()
     logger.LogCritical("disposed")
     _ = Assert.True(!logger.IsEnabled(LogLevel.Critical), "Disposed factory disables existing loggers")?
-    let text = ReadAllText("logging-output.txt", 4096)!
+    let text = ReadAllTextSync("logging-output.txt", 4096)!
     return Assert.Equal("seed\nwarn: App.Files[0] snow 雪" + Environment.NewLine + "error: App.Files[0] second" + Environment.NewLine, text)
 }
 
 [Test]
 func `File text appends create missing files and preflight failures preserve data`() -> Result<unit, TestFailure> {
-    _ = AppendAllText("logging-append.txt", "first", 5)!
-    _ = AppendAllText("logging-append.txt", "雪", 3)!
-    _ = Assert.True(AppendAllText("logging-append.txt", "overflow", 1) is Failure(_), "Limit checked before writing")?
-    _ = Assert.True(AppendAllText("", "", 0) is Failure(_), "Empty path rejected")?
-    _ = AppendAllText("logging-append.txt", "", 0)!
-    return Assert.Equal("first雪", ReadAllText("logging-append.txt", 100)!)
+    _ = AppendAllTextSync("logging-append.txt", "first", 5)!
+    _ = AppendAllTextSync("logging-append.txt", "雪", 3)!
+    _ = Assert.True(AppendAllTextSync("logging-append.txt", "overflow", 1) is Failure(_), "Limit checked before writing")?
+    _ = Assert.True(AppendAllTextSync("", "", 0) is Failure(_), "Empty path rejected")?
+    _ = AppendAllTextSync("logging-append.txt", "", 0)!
+    return Assert.Equal("first雪", ReadAllTextSync("logging-append.txt", 100)!)
 }
 
 [Test]

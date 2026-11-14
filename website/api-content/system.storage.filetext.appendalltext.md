@@ -1,8 +1,12 @@
 ---
-uid: M:System.Storage.FileText.AppendAllText(System.String,System.String,System.Int32)
+uid: M:System.Storage.FileText.AppendAllText(System.String,System.String,System.Int32,System.Concurrency.CancellationToken)
 ---
-## UTF-8 file append
+## Asynchronous UTF-8 append
 
-Appends without truncation, BOM or newline; maxBytes limits this write, not the
-whole file. See the [storage contract](/docs/storage-items.html#utf-8-append-development-2026-11-13)
+Appends through bounded native work, with optional cancellation. Busy and preflight
+errors leave the filesystem untouched. After admission, failure or cancellation
+can leave partial output; completion waits for handle closure. No BOM, newline,
+fsync durability or cross-writer record atomicity is promised.
+
+See the [full contract](/docs/storage-items.html#asynchronous-append-development-2026-11-14)
 and [declaration source](https://github.com/marinasundstrom/neoCLR/blob/main/runtime/System.Runtime/src/System.Runtime/System/Storage/FileText.rvn).

@@ -1,0 +1,22 @@
+{
+  "src/file_append.rs": "0dd0c683a9af9127f85314a0066a3d9cf7ba3085cc40eaeb56574865876f2926",
+  "src/file_io.rs": "a12892caa1c27b47e45aa685f6f21bee9c383b8306de0533bb2ecfa19137ec93",
+  "src/scheduler.rs": "9a10f564c318129d58ad35a1886a186106ccd9cb7a4792ef288cf437d5a90632",
+  "src/native.rs": "35cdb1f795b498f07fe5f14daad68d872ff5925f7dfe0ab8c5ec8385060e1384",
+  "src/vm.rs": "cf7ed25afb331b96da919e916a42f7ed0e9de4d15cfa5f40d9eb79eb41aa6781",
+  "src/services.rs": "0e22dd47cb77ebfe509abf94472bec72887d88e52d83f6baae57dcd014aa9893",
+  "runtime/codegen/src/bindings.rs": "939c33bf20c40089776c267edc5d61cddc4b58fa4d0135f562c33ad8778a638d",
+  "runtime/codegen/src/linking.rs": "440bb938a1b0f511777c928c8a2019c678d916fc96b6866bb87c3eb57e41aecf",
+  "runtime/codegen/src/values.rs": "08c3db9c0ba394c919b78bcc247f117c4f098e4bb120a14fb6179ede0151d8f8",
+  "runtime/codegen/src/fault_details.rs": "ba09911c3912fd86de08b493ea02417f350337f9bee98f779e29bdb4fc8500cc",
+  "runtime/codegen/src/gc_points.rs": "ec145650c6d6a6a6bd0a475f3695c2ddc1a28a5fad2de8a4837882aced32626a",
+  "docs/experiments/aot-console/file-output.c": "7afb7fc8cee8c2ade1f67d8f8d365a9b5e15de4ebf70996cafdaa936436e2df8",
+  "docs/experiments/aot-console/file-output.h": "458393e93c9b33aad6eeb4165f471ef4ce7615d584a3852b7074a85d397f2a00",
+  "docs/experiments/aot-console/file-append-internal.h": "931e65df4a26f57b111f02f8f20f36384c8d03963b0f446f5172354d401d926c",
+  "docs/experiments/aot-console/file-append-test.c": "56def60d10e393387946ba2abd865bafb139a7457d24342669dd1be0f6f1f3f4",
+  "docs/experiments/aot-console/socket-listener.c": "7b0b58bbd103c08fef97cfd89ad8f73b957b906a6ce8a4f72ff12b0ec3d9c8e7",
+  "docs/experiments/aot-console/socket-listener.h": "67d6829851114e16a55d11ce9e9ce0d3665d3ca630ea58565ce7af3e2495ba0b",
+  "runtime/System.Runtime/src/System.Runtime/System/Storage/FileText.rvn": "dac26fb6cc0e88c319009ae4fdf0c020fa6dfaa7a909bd242753739b5f5b6eb0",
+  "runtime/System.Runtime/src/System.Runtime/System/Storage/FileWriteError.rvn": "280e89edbbee413d7ca3cc69a653e2073ee3889e1acbf9b0fcb75f009e0157f8",
+  "runtime/System.Runtime/src/System.Runtime/neoCLR/Runtime/RuntimeStorageCalls.rvn": "2122fca46f76592fb796287e714a0a5f71f262f0d430eb1b956743daba86bcd0"
+}

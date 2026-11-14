@@ -266,7 +266,7 @@ class MixedApplication {
         // FileText is blocking. Task.Run uses the shared owner scheduler here;
         // this test deliberately does not pretend the operation is async I/O.
         let text = await Task.Run(() => {
-            let Ok(value) = FileText.ReadAllText("input.txt", 8192) else {
+            let Ok(value) = FileText.ReadAllTextSync("input.txt", 8192) else {
                 Panic("Mixed file read")
             }
             return value
@@ -280,7 +280,7 @@ class MixedApplication {
     async func Write(variant: int) -> Task<Result<HttpServerResponse, HttpError>> {
         let path = "output-" + variant.ToString() + ".txt"
         let result = await Task.Run(() => {
-            let Ok(_) = FileText.WriteAllText(path, "checked file payload", 8192) else {
+            let Ok(_) = FileText.WriteAllTextSync(path, "checked file payload", 8192) else {
                 Panic("Mixed file write")
             }
             return 42

@@ -4,15 +4,15 @@ import System.Storage.*
 import System.Storage.FileText.*
 
 func Main() {
-    match WriteAllText("storage-demo/text.txt", "värld", 16) {
+    match WriteAllTextSync("storage-demo/text.txt", "värld", 16) {
         Ok(_) => { }
         Failure(_) => Panic("Write failed")
     }
-    match WriteAllText("storage-demo/text.txt", "replacement", 1) {
+    match WriteAllTextSync("storage-demo/text.txt", "replacement", 1) {
         Failure(FileWriteError.TooLarge) => { }
         _ => Panic("Write bound was ignored")
     }
-    match ReadAllText("storage-demo/text.txt", 16) {
+    match ReadAllTextSync("storage-demo/text.txt", 16) {
         Ok(let text) => {
             if text != "värld" {
                 Panic("Rejected write changed the file")
@@ -20,11 +20,11 @@ func Main() {
         }
         Failure(_) => Panic("Read failed")
     }
-    match ReadAllText("storage-demo/text.txt", 1) {
+    match ReadAllTextSync("storage-demo/text.txt", 1) {
         Failure(FileReadError.TooLarge) => { }
         _ => Panic("Read bound was ignored")
     }
-    match ReadAllText("storage-demo/missing.txt", 16) {
+    match ReadAllTextSync("storage-demo/missing.txt", 16) {
         Failure(FileReadError.NotFound) => { }
         _ => Panic("Missing file status was lost")
     }

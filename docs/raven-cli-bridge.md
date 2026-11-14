@@ -16519,3 +16519,25 @@ selected-function budget. The bounded codegen and native root-probe tables now
 agree on 8,192 selected functions (including generic clones); type and metadata
 inventory limits are unchanged. The cross-layer budget contract tests and actual
 web consumer qualify this increase; it is not an unbounded specialization policy.
+
+
+## Asynchronous file append foundation (2026-11-14)
+
+FileText.AppendAllText uses the existing Task/Result/CancellationToken representation;
+Raven lowering and Runtime Contract configuration are unchanged. Private
+FileAppendStart/Cancel/Result InternalCalls bind exact signatures. Start returns an
+erased Int64 operation identity or Byte preflight/admission status; result returns
+a Byte completion status (0–8 write protocol including Busy, 9 cancellation).
+These tags/identities are temporary runtime adapter details, never public handles.
+
+The native semantic intent is bounded runtime-owned I/O with owner-queue completion,
+retained native UTF-8 copies, typed recovery and cancellation acknowledged only once
+work stops and the file handle closes. Interpreter scheduling and the native host
+implement this boundary. Native completion temporarily reuses the existing invocation
+host operation table; workers never hold guest pointers or execute managed code.
+The class-library callback adapter uses Promise pending the separately documented
+runtime completion bridge investigation. A native metadata/backend replacement must
+preserve ownership, cancellation and repeated Task observation rather than freeze
+these private tags or callback encoding. The runtime/storage owner maintains the
+binding and the codegen/host owner maintains publication/rooting. See
+[qualification and limitations](validation/async-file-append-20261114/README.md).

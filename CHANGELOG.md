@@ -6,6 +6,19 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-11-14
+
+- Revise the asynchronous file-logging design proposal to match neoCLR's async-first
+  philosophy: ordinary names for task-returning I/O/lifecycle operations, explicit
+  Sync alternatives, and a documented breaking default-provider migration. Preserve
+  immediate operations, typed recovery and explicit ownership. Implement the first
+  foundation slice: FileText.AppendAllText now returns a Task, runs bounded native
+  copied-input work, supports cancellation acknowledged after handle closure, and
+  reports FileWriteError.Busy without filesystem effects on admission rejection.
+  Breaking: blocking helpers become ReadAllTextSync, WriteAllTextSync and
+  AppendAllTextSync; migrate JSON configuration, localization and file logging callers.
+  Buffered logging/lifecycle and broader Storage migrations remain proposed work.
+
 ### 2026-11-13
 
 - Add development FileLoggerProvider and FileText.AppendAllText with UTF-8 append
@@ -19,7 +32,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   its former empty-source default; providers still require explicit registration.
   The web sample demonstrates layered settings and console/file logging; the new
   standalone FileLoggingIntro sample demonstrates JSON/environment file logging.
-  Asynchronous flushing remains a design followup around stable I/O contracts. File output
+  Record a source-backed asynchronous logging proposal: async append, bounded queues
+  and explicit flush/stop; no asynchronous logging is implemented yet. File output
   is synchronous with no rolling or background queue; use matching native helpers.
   Raise the matching native selected-function/root-probe budget to 8,192 for
   this combined web graph. Update contracts, research, API references and focused

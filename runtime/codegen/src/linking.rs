@@ -818,7 +818,8 @@ pub fn prepare(
     }
     let bind_file_output = context.is_some_and(|c| c.bind_file_output);
     if bind_file_output {
-        let rows = super::bindings::file_output(&mut selected, &report)?;
+        let mut rows = super::bindings::file_output(&mut selected, &report)?;
+        rows.extend(super::bindings::file_append(&mut selected, &report)?);
         report["nativeBindings"]
             .as_array_mut()
             .unwrap()

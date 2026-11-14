@@ -87,7 +87,7 @@ public class JsonLocalizerProvider {
     /// The provider closes the file before returning. No ambient culture, path inference or caching is applied.
     /// Use Read with an InputStream for asynchronous input.
     static func Load(path: string) -> Result<Localizer, LocalizationError> {
-        return match ReadAllText(path, 65536) {
+        return match ReadAllTextSync(path, 65536) {
             Ok(let text) => Create(text)
             Failure(let error) => Failure(LocalizationError.File(error))
         }

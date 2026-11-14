@@ -1,0 +1,64 @@
+{
+  "passed": true,
+  "cases": {
+    "native": {
+      "command": [
+        "/Users/robert/Projects/neoclr/target/async-file-append-20261114/managed-final/native/app"
+      ],
+      "returncode": 0,
+      "stdout": "file append managed contracts: PASS\n",
+      "stderr": ""
+    },
+    "interpreter": {
+      "command": [
+        "/Users/robert/Projects/neoclr/target/async-file-append-20261114/bundle/bin/neoclr",
+        "run",
+        "/Users/robert/Projects/neoclr/target/async-file-append-20261114/managed-final/native/app.dll",
+        "--system",
+        "/Users/robert/Projects/neoclr/target/async-file-append-20261114/bundle/lib/System.runtime.neox",
+        "--object-root",
+        "/Users/robert/Projects/neoclr/target/async-file-append-20261114/bundle/lib/System.Runtime.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/async-file-append-20261114/bundle/lib/System.Runtime.dll",
+        "--execution",
+        "interpreter",
+        "--instructions",
+        "100000000"
+      ],
+      "returncode": 0,
+      "stdout": "file append managed contracts: PASS\n",
+      "stderr": ""
+    },
+    "jit": {
+      "command": [
+        "/Users/robert/Projects/neoclr/target/async-file-append-20261114/bundle/bin/neoclr",
+        "run",
+        "/Users/robert/Projects/neoclr/target/async-file-append-20261114/managed-final/native/app.dll",
+        "--system",
+        "/Users/robert/Projects/neoclr/target/async-file-append-20261114/bundle/lib/System.runtime.neox",
+        "--object-root",
+        "/Users/robert/Projects/neoclr/target/async-file-append-20261114/bundle/lib/System.Runtime.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/async-file-append-20261114/bundle/lib/System.Runtime.dll",
+        "--execution",
+        "jit",
+        "--jit-host",
+        "/Users/robert/Projects/neoclr/target/async-file-append-20261114/bundle/bin/neoclr-jit-host.dylib",
+        "--jit-compiler",
+        "/Users/robert/Projects/neoclr/target/async-file-append-20261114/bundle/bin/neoclr-codegen"
+      ],
+      "returncode": 0,
+      "stdout": "file append managed contracts: PASS\n",
+      "stderr": "warning: DAM2004: dynamic-dispatch implementation bodies are not analyzed; reflection inside them may require explicit retention\n"
+    }
+  },
+  "bundleManifestSha256": "1be00cbd21fe5c2dc4527581afa3bc866fe06598f23d545615cc22daf12ac3d3",
+  "runtimeSha256": "db5915db7b3255c92c50c6e8a0b4be51e4ace0ef2ce3e85a9c5ce44744fbf76f",
+  "compilerSha256": "fa26c4dc7c7251f3c1181459190f8ab700492240d993d3a70c3e53a22bd7f7af",
+  "jitHostSha256": "20230b41e189333579a3705b6fa30bd37e3828367139633afe02e448d9050958",
+  "validatorSha256": "8c16a03563102edbf3f816c176b8800fbcee3d9da2e4715e4b9925b5d1336ca8",
+  "sources": {
+    "runtime/System.Runtime/test/FileAppendTests/FileAppendTests.rvnproj": "a0a628d253b612acec8f5ba60c27c0c38b743c152b615206a8c9de5acd3fe360",
+    "runtime/System.Runtime/test/FileAppendTests/NeoClr/RuntimeTests/Main.rvn": "7cd8fd7a8937968d791723451ff77c97782930fd501a66a3e13303080a38aa67"
+  }
+}

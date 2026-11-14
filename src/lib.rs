@@ -49,6 +49,7 @@ pub use gc::{CollectionEvent, CollectionReason, GarbageCollector, GcStatistics, 
 pub use slots::SlotReference;
 mod char_categories;
 mod cryptography;
+mod file_append;
 mod file_io;
 mod file_streams;
 mod intrinsic_objects;

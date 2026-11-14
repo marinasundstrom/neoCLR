@@ -662,6 +662,9 @@ fn compile_with_driver<M: Module>(
                         // DNS workers retain only native copies. Managed results
                         // initialize fresh noncollecting allocations, traced at
                         // owner remark; callbacks use host roots like accept.
+                        || d.file_append_start.contains(&i)
+                        || d.file_append_cancel.contains(&i)
+                        || d.file_append_result.contains(&i)
                         || d.dns_lookup.contains(&i)
                         || d.dns_lookup_until.contains(&i)
                         || d.dns_cancel.contains(&i)
@@ -1327,6 +1330,28 @@ fn compile_with_driver<M: Module>(
             (
                 &d.socket_transfer_result,
                 "neoclr_socket_transfer_result_v1",
+                vec![types::I64, types::I64, types::I64],
+            ),
+            (
+                &d.file_append_start,
+                "neoclr_file_append_start_v1",
+                vec![
+                    types::I64,
+                    types::I64,
+                    types::I32,
+                    types::I64,
+                    types::I64,
+                    types::I64,
+                ],
+            ),
+            (
+                &d.file_append_cancel,
+                "neoclr_file_append_cancel_v1",
+                vec![types::I64, types::I64, types::I64],
+            ),
+            (
+                &d.file_append_result,
+                "neoclr_file_append_result_v1",
                 vec![types::I64, types::I64, types::I64],
             ),
             (

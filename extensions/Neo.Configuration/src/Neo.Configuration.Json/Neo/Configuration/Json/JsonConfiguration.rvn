@@ -60,7 +60,7 @@ public class JsonConfigurationProvider : ConfigurationProvider, ConfigurationRel
         if ReloadOnChange && watcher is null {
             _ = StartWatching()?
         }
-        let text = match ReadAllText(Path, 2147483647) {
+        let text = match ReadAllTextSync(Path, 2147483647) {
             Ok(let value) => value
             Failure(FileReadError.NotFound) => {
                 if Optional {

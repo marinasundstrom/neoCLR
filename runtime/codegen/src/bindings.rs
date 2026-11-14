@@ -1334,13 +1334,50 @@ pub fn socket_accept(input: &mut neoclr::Module, selection: &Value) -> Result<Ve
 }
 
 pub fn socket_client(input: &mut neoclr::Module, selection: &Value) -> Result<Vec<Value>, Error> {
+    async_host_service(input, selection, false)
+}
+
+pub fn file_append(input: &mut neoclr::Module, selection: &Value) -> Result<Vec<Value>, Error> {
+    async_host_service(input, selection, true)
+}
+
+fn async_host_service(
+    input: &mut neoclr::Module,
+    selection: &Value,
+    files: bool,
+) -> Result<Vec<Value>, Error> {
     let mut bindings = vec![];
     let callback = neoclr::assembler::parse_type("fn<Void>").expect("fixed callback signature");
     for row in selection["functions"]
         .as_array()
         .ok_or("missing selection inventory")?
     {
+        if row["name"]
+            .as_str()
+            .is_some_and(|n| n.starts_with("neoCLR.Runtime.FileAppend"))
+            != files
+        {
+            continue;
+        }
         let (parameters, result, implementation, symbol) = match row["name"].as_str() {
+            Some("neoCLR.Runtime.FileAppendStart") => (
+                vec![Type::String, Type::String, Type::Int32, callback.clone()],
+                Type::Value,
+                "file-append-start-v1",
+                "neoclr_file_append_start_v1",
+            ),
+            Some("neoCLR.Runtime.FileAppendCancel") => (
+                vec![Type::Int64],
+                Type::Boolean,
+                "file-append-cancel-v1",
+                "neoclr_file_append_cancel_v1",
+            ),
+            Some("neoCLR.Runtime.FileAppendResult") => (
+                vec![Type::Int64],
+                Type::Value,
+                "file-append-result-v1",
+                "neoclr_file_append_result_v1",
+            ),
             Some("neoCLR.Runtime.DnsLookup") => (
                 vec![Type::String, callback.clone()],
                 Type::Value,
@@ -1427,7 +1464,7 @@ pub fn socket_client(input: &mut neoclr::Module, selection: &Value) -> Result<Ve
             || !f.readonly_parameters.is_empty()
         {
             return Err(
-                "native client binding requires exact reserved DNS/connect InternalCall contract"
+                "native asynchronous service binding requires exact reserved DNS/connect InternalCall contract"
                     .into(),
             );
         }
@@ -2327,6 +2364,7 @@ pub fn task_queue(
             r["name"].as_str().is_some_and(|n| {
                 n.starts_with("neoCLR.Runtime.Timer")
                     || n.starts_with("neoCLR.Runtime.Dns")
+                    || n.starts_with("neoCLR.Runtime.FileAppend")
                     || (n.starts_with("neoCLR.Runtime.Socket")
                         && !matches!(
                             n,

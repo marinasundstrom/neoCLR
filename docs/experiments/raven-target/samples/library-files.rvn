@@ -5,13 +5,13 @@ import System.Storage.*
 
 // Creates or replaces this file in the working directory.
 func Save(path: string, text: string, limit: int) -> Result<System.Void, FileWriteError> {
-    FileText.WriteAllText(path, text, limit)?
+    FileText.WriteAllTextSync(path, text, limit)?
     WriteLine("Written")
     return Ok(())
 }
 
 func Load(path: string, limit: int) -> Result<string, FileReadError> {
-    let text = FileText.ReadAllText(path, limit)?
+    let text = FileText.ReadAllTextSync(path, limit)?
     return Ok(text)
 }
 

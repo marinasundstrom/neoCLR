@@ -58,7 +58,7 @@ public class FileLoggerProvider : LoggerProvider {
         // Logger.Log is synchronous. Use the blocking file-text API directly,
         // without waiting on an asynchronous stream or retaining queued entries.
         let destination = ResolvePath()
-        if AppendAllText(destination, text + Environment.NewLine, 2147483647) is Failure(_) {
+        if AppendAllTextSync(destination, text + Environment.NewLine, 2147483647) is Failure(_) {
             Panic("Unable to append log file: " + destination)
         }
     }

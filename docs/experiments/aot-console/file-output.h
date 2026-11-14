@@ -12,4 +12,11 @@ int32_t neoclr_file_write_utf8_v1(const neoclr_aot_text *path,
     const neoclr_aot_text *text, int32_t limit, int32_t *output);
 int32_t neoclr_file_append_utf8_v1(const neoclr_aot_text *path,
     const neoclr_aot_text *text, int32_t limit, int32_t *output);
+/* Native-copy work; no managed pointers or callbacks cross to the worker. */
+typedef struct neoclr_file_work neoclr_file_work;
+neoclr_file_work *neoclr_file_work_create(const neoclr_aot_text *, const neoclr_aot_text *, int32_t, int32_t *);
+int neoclr_file_work_start(neoclr_file_work *);
+void neoclr_file_work_cancel(neoclr_file_work *);
+int neoclr_file_work_poll(neoclr_file_work *, int32_t *);
+void neoclr_file_work_release(neoclr_file_work *);
 #endif

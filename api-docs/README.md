@@ -3271,3 +3271,12 @@ ConfigurationReloadSource/ConfigurationReloadSignal types, root/section/JSON
 SubscribeReload members, SetFilter's owned-lifetime argument and the file provider's
 live-path constructor. The logging/configuration guides document subscriptions,
 disposal, notification ordering and deliberate differences from .NET change tokens.
+
+
+2026-11-14 asynchronous file append foundation: refresh the native snapshot from
+matching Runtime and migrated JSON/logging/localization assemblies. FileText now
+contains task-returning AppendAllText with optional CancellationToken, plus
+ReadAllTextSync, WriteAllTextSync and AppendAllTextSync; FileWriteError adds Busy.
+The module-member supplements preserve manual declaration links where RavenDoc's
+module mapping lacks them. No new public API is excluded. Buffered logging remains
+proposed; the existing FileLoggerProvider uses the explicit synchronous helper.

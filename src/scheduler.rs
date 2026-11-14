@@ -70,6 +70,17 @@ impl Source for crate::name_resolution::Resolver {
         self.trace_roots(roots);
     }
 }
+impl Source for crate::file_append::Appends {
+    fn poll(&mut self, _: &ManagedHeap) -> Result<Option<Value>, Fault> {
+        Ok(self.poll())
+    }
+    fn pending(&self) -> bool {
+        self.pending()
+    }
+    fn trace_roots(&self, roots: &mut Vec<usize>) {
+        self.trace_roots(roots);
+    }
+}
 
 impl Source for crate::timers::Timers {
     fn poll(&mut self, _: &ManagedHeap) -> Result<Option<Value>, Fault> {
@@ -134,6 +145,7 @@ pub(crate) enum CompletionState {
 pub(crate) struct Scheduler {
     pub(crate) workers: crate::workers::Workers,
     pub(crate) sockets: crate::socket_io::Sockets,
+    pub(crate) file_appends: crate::file_append::Appends,
     pub(crate) resolver: crate::name_resolution::Resolver,
     pub(crate) timers: crate::timers::Timers,
     destination: Option<i64>,
@@ -150,6 +162,7 @@ impl Default for Scheduler {
         Self {
             workers: crate::workers::Workers::with_wake(wake.clone()),
             sockets: Default::default(),
+            file_appends: crate::file_append::Appends::with_wake(wake.clone()),
             resolver: crate::name_resolution::Resolver::with_wake(wake.clone()),
             timers: Default::default(),
             destination: None,
@@ -188,6 +201,7 @@ impl Scheduler {
             &mut self.workers,
             &mut self.sockets,
             &mut self.resolver,
+            &mut self.file_appends,
             &mut self.timers,
         ];
         self.arbitration.poll(sources, heap)
@@ -323,6 +337,7 @@ impl Scheduler {
         Source::trace_roots(&self.workers, roots);
         Source::trace_roots(&self.sockets, roots);
         Source::trace_roots(&self.resolver, roots);
+        Source::trace_roots(&self.file_appends, roots);
         Source::trace_roots(&self.timers, roots);
     }
 

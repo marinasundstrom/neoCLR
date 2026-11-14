@@ -29,3 +29,13 @@ internal extern func FileWatch(operation: int, path: string, filter: string, han
 
 [MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func AppendAllText(path: string, text: string, maxBytes: int) -> int;
+
+// Private native-copy append service; completion is dispatched on the owner queue.
+[MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func FileAppendStart(path: string, text: string, maxBytes: int, callback: () -> System.Void) -> System.Value;
+
+[MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func FileAppendCancel(operation: long) -> bool;
+
+[MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func FileAppendResult(operation: long) -> System.Value;

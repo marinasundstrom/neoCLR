@@ -15,6 +15,7 @@ pub(crate) enum Binding {
     GcKeepAlive,
     Socket(crate::socket_io::Operation),
     Resolve(crate::name_resolution::Operation),
+    FileAppend(crate::file_append::Operation),
     Timer(crate::timers::Operation),
     #[cfg(test)]
     TestSocketReceive,
@@ -980,6 +981,22 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
                 Type::Value,
             )
         }
+        ("neoCLR.Runtime.FileAppendStart", [Type::String, Type::String, Type::Int32, callback])
+            if *callback == crate::assembler::parse_type("fn<Void>")? =>
+        {
+            (
+                Binding::FileAppend(crate::file_append::Operation::Start),
+                Type::Value,
+            )
+        }
+        ("neoCLR.Runtime.FileAppendCancel", [Type::Int64]) => (
+            Binding::FileAppend(crate::file_append::Operation::Cancel),
+            Type::Boolean,
+        ),
+        ("neoCLR.Runtime.FileAppendResult", [Type::Int64]) => (
+            Binding::FileAppend(crate::file_append::Operation::Result),
+            Type::Value,
+        ),
         ("neoCLR.Runtime.DnsLookup", [Type::String, callback])
             if *callback == crate::assembler::parse_type("fn<Void>")? =>
         {

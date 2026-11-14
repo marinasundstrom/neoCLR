@@ -1,16 +1,19 @@
 ---
 uid: N:System.Storage.FileText
 ---
-## Bounded whole-file text operations
+## Bounded UTF-8 file operations
 
-ReadAllText and WriteAllText are synchronous host-path helpers with an explicit
-maximum byte count. They return Result values with FileReadError or FileWriteError
-for expected path, access, encoding, size and I/O failures.
+Development: `AppendAllText` returns `Task<Result<Void, FileWriteError>>` and
+performs I/O on bounded native workers. It accepts an optional cancellation token.
+`ReadAllTextSync`, `WriteAllTextSync` and `AppendAllTextSync` are the explicit
+blocking alternatives. The Sync renames are breaking changes.
 
-Use these helpers for bounded whole-file operations. Use
-[streams](/docs/streams.html) when processing data incrementally, or
+All operations take explicit UTF-8 byte limits. Append's limit applies to that
+write, not the existing file. No BOM or newline is added. Expected failures use
+Result; asynchronous cancellation cancels the task. Busy rejects admission without
+filesystem effects. Later I/O failure or cancellation can leave partial output.
+
+See the [complete file contract](/docs/storage-items.html#asynchronous-append-development-2026-11-14)
+for parameters, limits, cancellation, ownership and native-host requirements.
+Use [streams](/docs/streams.html) for incremental processing or
 [storage providers](/docs/storage-provider.html) for provider-owned resources.
-
-Development: AppendAllText creates or appends UTF-8 without truncating existing
-content. Its byte limit applies to the append; no newline or BOM is added. See the
-[append contract](/docs/storage-items.html#utf-8-append-development-2026-11-13).
