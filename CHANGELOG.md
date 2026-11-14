@@ -33,7 +33,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   Correct the pre-existing ValuePack/ValueIs XML summaries blocking the metadata
   project's warnings-as-errors build. Extend the same profile with scalar union
   signatures, preserving Int32/Boolean alternatives, reordered identity and
-  existing composition import APIs across assemblies in both engines.
+  existing composition import APIs across assemblies in both engines. Add structural
+  intersection signatures over ordinary empty interface TypeDefs, retaining set
+  identity and concrete object reference identity in both engines. General TypeSpec
+  tokens and external interface references remain outside the new writer profile.
 
 - Move System.Value to System.Runtime.Value for runtime infrastructure; retain it as
   runtime-typed transport and add From<T>, Type, Is<T> and TryGet<T>. Preserve

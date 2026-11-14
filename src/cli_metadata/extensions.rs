@@ -14,7 +14,7 @@ impl Extensions {
             ));
         }
         let features = c.u32()?;
-        if features & 3 != 3 || features & !7 != 0 {
+        if features & 3 != 3 || features & !15 != 0 {
             return Err(invalid("unsupported required extension features"));
         }
         let count = c.u32()? as usize;

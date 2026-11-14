@@ -137,6 +137,18 @@ impl Types {
             return Err(invalid("signature nesting exceeds 32"));
         }
         match c.u8()? {
+            0x52 if self.features & 8 != 0 => {
+                let count = c.compressed()?;
+                if !(2..=256).contains(&count) {
+                    return Err(invalid("invalid intersection arity"));
+                }
+                let mut parts = Vec::with_capacity(count);
+                for _ in 0..count {
+                    parts.push(self.signature_depth(c, false, depth + 1)?);
+                }
+                crate::compositions::check_shape(&Type::Intersection(parts.clone()))?;
+                Ok(crate::compositions::normalized(false, parts))
+            }
             0x51 if self.features & 4 != 0 => {
                 let count = c.compressed()?;
                 if !(2..=256).contains(&count) {
@@ -370,11 +382,20 @@ pub(super) fn decode(
     for (i, d) in types.definitions.iter().enumerate().skip(1) {
         if !type_names.insert(&d.name)
             || d.name.starts_with("System.")
-            || d.flags & !0x00100119 != 0
+            || d.flags & !0x001001b9 != 0
             || d.flags & 7 > 1
             || d.flags & 0x18 == 0x10
         {
             return Err(invalid("unsupported nominal TypeDef flags/name/layout"));
+        }
+        if d.flags & 0x20 != 0 {
+            if types.features & 8 == 0 || d.flags & !0xa1 != 0 || d.flags & 0x80 == 0 || d.base != 0 {
+                return Err(invalid("unsupported interface declaration"));
+            }
+            continue;
+        }
+        if d.flags & 0x80 != 0 {
+            return Err(invalid("abstract classes outside nominal profile"));
         }
         let base = types.resolve(d.base)?;
         let Type::Scoped { name, .. } = base else {
@@ -442,6 +463,10 @@ pub(super) fn decode(
     };
     let mut field_indices = vec![0; fields.len()];
     for (i, d) in types.definitions.iter().enumerate().skip(1) {
+        let interface = d.flags & 0x20 != 0;
+        if interface && (field_owners.contains(&i) || method_owners.contains(&i)) {
+            return Err(invalid("extended interface must be empty"));
+        }
         let mut actual_fields = vec![];
         let mut o = origin(&a, &physical, d.name.clone(), 0x02000001 + i as u32);
         o.publicly_visible = Some(d.flags & 1 != 0);
@@ -482,7 +507,7 @@ pub(super) fn decode(
             native_string_view: false,
             primitive_reference: false,
             origin: Some(o),
-            is_reference_type: !types.values[i],
+            is_reference_type: !interface && !types.values[i],
             enum_info: None,
             visibility: if d.flags & 1 != 0 {
                 Visibility::Public
@@ -497,12 +522,20 @@ pub(super) fn decode(
             static_fields: vec![],
             literal_fields: vec![],
             implements: vec![],
-            base: Some(types.resolve(d.base)?),
+            base: if interface {
+                None
+            } else {
+                Some(types.resolve(d.base)?)
+            },
             is_abstract: false,
             is_sealed: d.flags & 0x100 != 0,
             is_closed_hierarchy: false,
             properties: vec![],
-            representation: crate::metadata::Representation::Record,
+            representation: if interface {
+                crate::metadata::Representation::Interface
+            } else {
+                crate::metadata::Representation::Record
+            },
             generic_parameters: vec![],
             generic_variance: vec![],
             generic_constraints: vec![],

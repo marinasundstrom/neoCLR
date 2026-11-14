@@ -58,3 +58,14 @@ dotnet run --project tools/metadata/NeoCLR.Metadata.Experimental.Tests -- --exte
 `UnionLibrary` and `UnionConsumer` forward Int32/Boolean unions with reversed
 parameter/result order, preserving existing set identity. See
 [validation](../../../docs/validation/extended-cli-union-20261114/README.md).
+
+The intersection fixture uses ordinary empty interface TypeDefs and a namespace
+function whose parameter/result are reordered intersections:
+
+```sh
+dotnet run --project tools/metadata/NeoCLR.Metadata.Experimental.Tests -- --extended-intersections tests/fixtures/cli-authoritative
+```
+
+The native host constructs an object implementing both interfaces; both engines
+verify its reference identity and field value across the call. See
+[validation](../../../docs/validation/extended-cli-intersection-20261114/README.md).

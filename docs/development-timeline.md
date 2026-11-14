@@ -26,6 +26,14 @@
 - **Subsequent implementation:** Added scalar union persistence using the existing
   composition API, preserving Int32/Boolean alternatives across assemblies in both
   engines. [Evidence and native extraction limitation](validation/extended-cli-union-20261114/README.md).
+- **Author clarification:** Structural tuples, unions, intersections and potentially
+  arrays should be signature/type-spec expressions, retaining their current runtime
+  introspection/TypeInfo representations. The assistant distinguished inline type
+  expressions from token-addressable TypeSpec rows; the latter remain pending.
+- **Subsequent implementation:** Added intersection signature persistence over empty
+  nominal interfaces, validating concrete object reference identity in both engines.
+  [Evidence](validation/extended-cli-intersection-20261114/README.md). No semantic or
+  introspection redesign was performed.
 - **Evidence:** [Validation](validation/extended-cli-v1-20261114/README.md). Broader
   profile migration, default Raven emission selection and full loaded-assembly
   editing remain distinct from this bounded persistence support.

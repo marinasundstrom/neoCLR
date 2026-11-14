@@ -129,3 +129,11 @@ fixture prefix. Existing legacy-container and PE/CIL tests remain regression che
 
 See [validation](validation/cli-authoritative-20261114/README.md) and the
 [fixture source](../tests/fixtures/cli-authoritative/generator/Program.cs).
+
+The extended profile now also admits scalar union signatures and intersections over
+empty local interface declarations. These lower into existing structural type
+representations; interfaces retain ordinary nominal TypeDefs. See the
+[wire grammar and TypeSpec distinction](design/extended-cli-v1.md) and
+[intersection qualification](validation/extended-cli-intersection-20261114/README.md).
+General TypeSpec rows, interface implementation/member tables and broader C# producer
+admission remain pending.

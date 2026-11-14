@@ -66,7 +66,7 @@ public sealed partial class AssemblyDefinition
             if (i is 0 or 2 or 6 or 10 or 32 or 35) continue;
             Require(reader.GetTableRowCount((TableIndex)i) == 0, "table outside extended function profile");
         }
-        Require(reader.GetTableRowCount(TableIndex.Module) == 1 && reader.GetTableRowCount(TableIndex.TypeDef) == 1 &&
+        Require(reader.GetTableRowCount(TableIndex.Module) == 1 && reader.GetTableRowCount(TableIndex.TypeDef) is >= 1 and <= 1024 &&
             reader.GetTableRowCount(TableIndex.Assembly) == 1 && reader.MethodDefinitions.Count is > 0 and <= 4096 &&
             reader.MemberReferences.Count <= 4096 && reader.AssemblyReferences.Count <= 4096, "invalid table cardinality");
         var pseudo = reader.GetTypeDefinition(MetadataTokens.TypeDefinitionHandle(1));
@@ -81,8 +81,19 @@ public sealed partial class AssemblyDefinition
         var ext = streams["#Nex"];
         int position = ext.Start;
         Require(ext.Length >= 16 && metadata.AsSpan(position, 4).SequenceEqual("NXMD"u8) && U16(position + 4) == 1 &&
-            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~7u) == 0, "unsupported extension version/features");
+            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~15u) == 0, "unsupported extension version/features");
         uint features = U32(position + 8);
+        var types = reader.TypeDefinitions.Skip(1).Select(h =>
+        {
+            var d = reader.GetTypeDefinition(h);
+            Require((features & 8) != 0 && (uint)d.Attributes is 0xa0 or 0xa1 && d.BaseType.IsNil &&
+                d.GetFields().Count == 0 && d.GetMethods().Count == 0, "requires empty local interface");
+            Require(Text(d.Name).Length != 0 && !Text(d.Name).Contains('.') && !Text(d.Name).Contains('`') &&
+                !Text(d.Name).Contains('+') && !Text(d.Namespace).Any(char.IsControl) &&
+                Text(d.Namespace) != "System" && !Text(d.Namespace).StartsWith("System.", StringComparison.Ordinal), "invalid interface name");
+            return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), 0, 0, (uint)d.Attributes, true, false, null);
+        }).ToArray();
+        Require(types.Select(t => (t.Namespace, t.Name)).Distinct().Count() == types.Length, "duplicate interface name");
         int count = checked((int)U32(position + 12)); position += 16;
         Require(count <= 8192 && ext.Length == 16 + count * 8, "invalid extension length");
         var namespaces = new Dictionary<uint, string>();
@@ -106,6 +117,23 @@ public sealed partial class AssemblyDefinition
         {
             Require(depth <= 32, "signature depth exceeds 32");
             int tag = blob.ReadByte();
+            if (tag == 0x12)
+            {
+                int coded = Compressed(ref blob);
+                Require((coded & 3) == 0 && (coded >> 2) >= 2 && (coded >> 2) <= types.Length + 1, "requires local interface token");
+                return new(null, 0x02000000u + (uint)(coded >> 2));
+            }
+            if (tag == 0x52)
+            {
+                Require((features & 8) != 0, "intersection requires feature bit");
+                int count = Compressed(ref blob); Require(count is >= 2 and <= 256, "invalid intersection arity");
+                var parts = new NativeSignatureTypeRow[count];
+                for (int i = 0; i < count; i++) parts[i] = Type(ref blob, false, depth + 1);
+                bool Valid(NativeSignatureTypeRow part) => part.TypeToken != 0 ||
+                    part.CompositionKind == ReferenceCompositionKind.Intersection && part.Constituents!.All(Valid);
+                Require(parts.All(Valid), "requires interface intersection alternatives");
+                return new(null, 0, CompositionKind: ReferenceCompositionKind.Intersection, Constituents: parts);
+            }
             if (tag == 2) return new(PrimitiveType.Boolean, 0);
             if (tag == 0x51)
             {
@@ -189,6 +217,6 @@ public sealed partial class AssemblyDefinition
         Require(entry == 0 || rows.Any(r => r.Token == entry && r.NativeSignature!.Parameters.Length == 0 &&
             r.NativeSignature.Result.Primitive is PrimitiveType.Int32 or PrimitiveType.Void), "invalid entry token/signature");
         return new AssemblyDefinition(identity, Text(reader.GetModuleDefinition().Name), reader.GetGuid(reader.GetModuleDefinition().Mvid),
-            [], [], [], rows, members, references, [], null, owned, entry) { IsNative = true, IsExtendedCli = true };
+            types, [], [], rows, members, references, [], null, owned, entry) { IsNative = true, IsExtendedCli = true };
     }
 }

@@ -1017,42 +1017,88 @@ fn extended_cli_namespace_tuple_imports_execute_natively() {
     native(&dir, 84);
 }
 
+fn extended_reference_host(mut host: neoclr::Module, libraries: &[&[u8]]) {
+    let dir = Temp::new();
+    let (seed, core, _) = cli_nominal_fixture::context();
+    host.types.retain(|t| t.name != "System.Object");
+    for ty in &mut host.types {
+        ty.definition = None;
+    }
+    fs::write(dir.0.join("seed.neox"), encode(&seed)).unwrap();
+    fs::write(dir.0.join("core.neox"), encode(&core)).unwrap();
+    fs::write(dir.0.join("app.neox"), encode(&host)).unwrap();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_neoclr-codegen"));
+    command
+        .arg("--closed-world")
+        .arg(dir.0.join("app.neox"))
+        .arg("@entry")
+        .arg(dir.0.join("app.o"))
+        .args(["--reference-arena", "--compile-system"])
+        .arg("--system")
+        .arg(dir.0.join("seed.neox"))
+        .arg("--module")
+        .arg(dir.0.join("core.neox"))
+        .arg("--object-root")
+        .arg(dir.0.join("core.neox"));
+    for (i, bytes) in libraries.iter().enumerate() {
+        let path = dir.0.join(format!("lib{i}.dll"));
+        fs::write(&path, bytes).unwrap();
+        command.arg("--module").arg(path);
+    }
+    let result = command.output().unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    {
+        let base =
+            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/experiments");
+        let result = Command::new("clang")
+            .args(["-arch", "arm64", "-std=c11", "-Wall", "-Wextra", "-Werror"])
+            .arg(base.join("aot-console/text-host.c"))
+            .arg(base.join("aot-console/text-arena.c"))
+            .arg(base.join("aot-fault-details/render.c"))
+            .arg(dir.0.join("app.o"))
+            .arg("-o")
+            .arg(dir.0.join("app"))
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        assert_eq!(
+            Command::new(dir.0.join("app"))
+                .output()
+                .unwrap()
+                .status
+                .code(),
+            Some(42)
+        );
+    }
+}
+
 #[path = "../../../tests/support/cli_union.rs"]
 mod cli_union_fixture;
 #[test]
 fn extended_cli_scalar_union_imports_execute_natively() {
     for boolean in [false, true] {
-        let dir = Temp::new();
-        let (seed, core, _) = cli_nominal_fixture::context();
-        let mut host = cli_union_fixture::wrapper(boolean);
-        host.types.clear();
-        fs::write(dir.0.join("seed.neox"), encode(&seed)).unwrap();
-        fs::write(dir.0.join("core.neox"), encode(&core)).unwrap();
-        fs::write(dir.0.join("app.neox"), encode(&host)).unwrap();
-        fs::write(dir.0.join("consumer.dll"), cli_union_fixture::CONSUMER).unwrap();
-        fs::write(dir.0.join("library.dll"), cli_union_fixture::LIBRARY).unwrap();
-        let result = Command::new(env!("CARGO_BIN_EXE_neoclr-codegen"))
-            .arg("--closed-world").arg(dir.0.join("app.neox")).arg("@entry")
-            .arg(dir.0.join("app.o")).args(["--reference-arena", "--compile-system"])
-            .arg("--system").arg(dir.0.join("seed.neox"))
-            .arg("--module").arg(dir.0.join("core.neox"))
-            .arg("--object-root").arg(dir.0.join("core.neox"))
-            .arg("--module").arg(dir.0.join("consumer.dll"))
-            .arg("--module").arg(dir.0.join("library.dll"))
-            .output().unwrap();
-        assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
-        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-        {
-            let base = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/experiments");
-            let result = Command::new("clang")
-                .args(["-arch", "arm64", "-std=c11", "-Wall", "-Wextra", "-Werror"])
-                .arg(base.join("aot-console/text-host.c"))
-                .arg(base.join("aot-console/text-arena.c"))
-                .arg(base.join("aot-fault-details/render.c"))
-                .arg(dir.0.join("app.o")).arg("-o").arg(dir.0.join("app"))
-                .output().unwrap();
-            assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
-            assert_eq!(Command::new(dir.0.join("app")).output().unwrap().status.code(), Some(42));
-        }
+        extended_reference_host(
+            cli_union_fixture::wrapper(boolean),
+            &[cli_union_fixture::CONSUMER, cli_union_fixture::LIBRARY],
+        );
     }
+}
+
+#[path = "../../../tests/support/cli_intersection.rs"]
+mod cli_intersection_fixture;
+#[test]
+fn extended_cli_interface_intersection_executes_natively() {
+    extended_reference_host(
+        cli_intersection_fixture::wrapper(),
+        &[cli_intersection_fixture::LIBRARY],
+    );
 }

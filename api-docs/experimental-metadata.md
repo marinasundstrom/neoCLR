@@ -10806,15 +10806,15 @@ public string Namespace { get; }
 ```
 
 `WriteExtendedCliAssembly` emits authoritative ECMA-style tables and executable IL,
-with versioned neoCLR tuple, scalar-union and namespace/import encodings. It returns owned PE
+with versioned neoCLR tuple, scalar-union, interface-intersection and namespace/import encodings. It returns owned PE
 bytes. It consumes the existing graph: `AddFunction(namespace, name, signature)`,
 `SignatureType.Tuple`, named tuple shapes and imported method contracts. The
 AssemblyDefinition overload writes its authored graph or copies a validated extended
 immutable snapshot; it does not convert an arbitrary loaded legacy image.
 
 The supported writer profile is ownerless nongeneric functions with Int32, Boolean, nested
-tuple and Int32/Boolean union parameters/results or explicit no-result returns, argument loads, constants,
-static calls and returns. Unsupported metadata (including types, attributes,
+tuple, Int32/Boolean union and local-interface intersection parameters/results or explicit no-result returns, argument loads, constants,
+static calls and returns. Unsupported metadata (including types other than empty interfaces, attributes,
 explicit module manifests, constants, parameter metadata, locals and generics)
 raises `InvalidDataException`; it is not silently discarded. Tuple names are
 preserved and do not become type identity. See the [wire contract](../../docs/design/extended-cli-v1.md)
@@ -10856,3 +10856,13 @@ and `ImportExperimentalCompositionReference` APIs. Call
 composition signature in an authored function. Alternatives retain set identity;
 reordering does not create a different type. Broader union alternatives remain
 outside this bounded writer profile.
+
+Extended CLI intersections use `CreateExperimentalReferenceComposition` with
+`ReferenceCompositionKind.Intersection` and owned nongeneric `AddInterface`
+definitions. Only empty interfaces without base interfaces are admitted; they are
+ordinary TypeDefs and their signature uses CLASS + TypeDefOrRef. The intersection
+itself is a recursive signature expression, retaining set identity. The reader
+returns ordinary `ModuleDefinition.Types` and composition signature views. External
+interface TypeRefs and interface members/implementations are unsupported in this
+writer profile and fail rather than being dropped. General TypeSpec-token support
+remains pending; no new carrier or introspection identity is introduced.

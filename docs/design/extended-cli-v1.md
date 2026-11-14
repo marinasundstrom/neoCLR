@@ -54,10 +54,12 @@ neoCLR v1 only, not to ECMA or an unmodified CLR.
 | Stream | `#Nex` | Required extension version/features and function namespace relationships |
 | Signature type code | `0x50` | Structural tuple expression |
 | Signature type code | `0x51` | Structural union expression |
+| Signature type code | `0x52` | Structural intersection expression |
 | MemberRefParent coded-index tag | `5` | AssemblyRef-scoped global function import; `(AssemblyRef RID << 3) \| 5` |
 | #Nex feature bit | `0x1` | Namespace function relationships and AssemblyRef global imports |
 | #Nex feature bit | `0x2` | Structural tuple signatures |
 | #Nex feature bit | `0x4` | Structural union signatures |
+| #Nex feature bit | `0x8` | Structural intersections and bounded empty interface declarations |
 
 `#Nex` v1.0 has this exact layout, with no trailing bytes:
 
@@ -65,7 +67,7 @@ neoCLR v1 only, not to ECMA or an unmodified CLR.
 magic              byte[4] = "NXMD"
 major              UInt16  = 1
 minor              UInt16  = 0
-requiredFeatures   UInt32  = 3 (tuple profile) or 7 (union profile)
+requiredFeatures   UInt32  = 3 | used extension bits (known mask 0xF)
 relationshipCount  UInt32  (0..8192)
 relationships[relationshipCount]:
     functionToken  UInt32  (non-nil MethodDef or MemberRef token)
@@ -109,9 +111,30 @@ collapse (including a singleton result). No nominal carrier, discriminator enum 
 boxing contract is added. Tuple alternatives remain outside existing union semantics.
 The C# producer normalizes through the existing composition API before emission.
 
-The structural grammar will also be usable from TypeSpec when that table is admitted.
-This slice emits inline method signatures; it does not claim TypeSpec or general
-field/local/generic support in the C# profile.
+An intersection expression uses `0x52`, a compressed constituent count (2..256),
+and recursive type expressions. Feature bit `0x8` is required. The C# profile admits
+local empty nongeneric interfaces as constituents, encoded with ordinary CLASS
+(`0x12`) followed by a TypeDefOrRef coded index. Reordered/nested intersections
+normalize using existing set identity, including duplicate/singleton collapse.
+
+The interfaces use ordinary TypeDef rows: Interface + Abstract and optional Public
+(`0xA0`/`0xA1`), nil Extends, no fields or methods. They retain nominal identity;
+the intersection does not gain a TypeDef. Interface inheritance, members, external
+interface TypeRefs and implementation declarations remain outside this writer.
+An existing native host supplies a concrete implementing object for execution tests.
+No Object/ValueType ancestry or existing interface representation rule changes.
+
+**Signature expression versus TypeSpec row:** these structural shapes belong to the
+signature grammar. A method/field signature can contain an expression inline. When
+an instruction or metadata relationship needs a token for a constructed/structural
+type, a TypeSpec row points to its signature blob. Both encodings must reconstruct
+the same runtime identity and existing TypeInfo/introspection view. There are no
+synthetic tuple/union/intersection carrier TypeDefs. This is the author-confirmed
+persistence direction, not a change to their type-system semantics.
+
+This slice emits inline method signatures; general TypeSpec rows and field/local/
+generic support remain pending in the C# profile. Arrays should use ordinary CLI
+SZARRAY/ARRAY signature expressions; nominal array views remain a separate concern.
 
 ## Cross-assembly function mapping
 
@@ -174,7 +197,7 @@ qualified signature are rejected rather than silently selecting one.
 The C# reader is a declaration reader, not an IL verifier. The Rust reader checks
 instruction framing and typed stacks; linked runtime verification additionally
 checks dependencies and access. Unsupported producer metadata fails instead of being
-dropped: types, constants, explicit module manifests, attributes, parameter metadata,
+dropped: types other than empty interfaces, constants, explicit module manifests, attributes, parameter metadata,
 locals, generics and other instructions remain outside the C# writer profile.
 
 ## Comparison and tradeoffs
@@ -195,7 +218,7 @@ A signature extension preserves structural shape directly; encoding a nominal
 carrier would lose the established distinction. A separate relationship stream keeps
 ordinary table layouts intact while reserving room for later versioned records.
 Custom flags and table slots remain available where a concrete later feature needs
-them; v1 does not assign speculative intersection codes or nullability flags.
+them; v1 does not assign speculative nullability flags.
 No allocation or performance improvement is claimed.
 
 ## Next structural mappings
@@ -204,7 +227,7 @@ No allocation or performance improvement is claimed.
 | --- | --- | --- |
 | Structural tuple | Recursive signature expression, optional per-element names | This slice |
 | Structural union | `0x51` recursive signature expression, existing normalization | Int32/Boolean slice implemented |
-| Structural intersection | Recursive signature expression using existing reference-composition rules | Subsequent slice; no code assigned yet |
+| Structural intersection | `0x52` recursive expression; ordinary CLASS tokens for nominal constituents | Empty local interface slice implemented |
 | Nominal union cases | Relationships keyed to ordinary nominal definitions | Planned, distinct from structural union signatures |
 | Closed hierarchy | Relationships keyed to ordinary nominal definitions | Planned |
 | Reference nullability | Applicable signature node | Planned; no optional-value redesign |
@@ -216,3 +239,6 @@ coverage from this future mapping.
 
 [Scalar-union validation](../validation/extended-cli-union-20261114/README.md) covers
 C# composition imports and both payload alternatives across assemblies in both engines.
+
+[Intersection validation](../validation/extended-cli-intersection-20261114/README.md)
+checks interface rows, normalization and concrete reference identity in both engines.

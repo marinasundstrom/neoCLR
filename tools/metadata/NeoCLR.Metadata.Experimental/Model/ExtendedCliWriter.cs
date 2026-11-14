@@ -11,20 +11,33 @@ public sealed partial class AssemblyBuilder
     /// <summary>Writes version-1 extended CLI tables, structural signatures and namespace functions.</summary>
     /// <returns>Owned PE bytes with authoritative CLI bodies and required #Nex relationships.</returns>
     /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
-    /// Supports ownerless nongeneric Int32/Boolean/tuple/scalar-union functions, argument loads, constants, calls and returns.
+    /// Supports ownerless nongeneric Int32/Boolean/tuple/scalar-union/interface-intersection functions, argument loads, constants, calls and returns.
+    /// Interface declarations must be local, empty and nongeneric. General TypeSpec tokens remain unsupported.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
     /// <exception cref="InvalidDataException">Graph uses unsupported metadata, instructions or identities.</exception>
     public byte[] WriteExtendedCliAssembly()
     {
         var methods = ValidateGraph();
-        if (types.Count != 0 || methods.Length == 0 || Identity.Culture.Length != 0 ||
+        if (methods.Length == 0 || Identity.Culture.Length != 0 ||
             Definition.CustomAttributes.Count != 0 || assemblyConstants.Count != 0 || Definition.DeclaredModuleNames is not null)
-            throw new InvalidDataException("extended CLI profile requires neutral ownerless functions");
+            throw new InvalidDataException("extended CLI profile requires neutral ownerless functions and optional empty interfaces");
         var md = new MetadataBuilder();
         md.AddModule(0, md.GetOrAddString(Identity.Name + ".dll"), md.GetOrAddGuid(mvid), default, default);
         md.AddAssembly(md.GetOrAddString(Identity.Name), Identity.Version, default, default, 0, AssemblyHashAlgorithm.None);
         md.AddTypeDefinition(0, default, md.GetOrAddString("<Module>"), default, MetadataTokens.FieldDefinitionHandle(1), MetadataTokens.MethodDefinitionHandle(1));
         uint features = 3;
+        foreach (var type in types)
+        {
+            var d = type.Definition;
+            if (!type.IsInterface || d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
+                type.GenericParameterNames.Count != 0 || type.Methods.Count != 0 || d.Fields.Count != 0 ||
+                d.Interfaces.Count != 0 || d.Properties.Count != 0 || d.CustomAttributes.Count != 0 ||
+                d.DeclaringType is not null || d.NestedTypes.Count != 0 || d.IsClosedHierarchy)
+                throw new InvalidDataException("extended CLI supports only empty local interfaces");
+            md.AddTypeDefinition((TypeAttributes)d.Attributes, md.GetOrAddString(type.Namespace), md.GetOrAddString(type.Name),
+                default, MetadataTokens.FieldDefinitionHandle(1), MetadataTokens.MethodDefinitionHandle(methods.Length + 1));
+            features |= 8;
+        }
         var namespaces = new List<(int Token, string Namespace)>();
         var imports = new Dictionary<MethodBuilder, MemberReferenceHandle>();
         var assemblies = new Dictionary<AssemblyIdentity, AssemblyReferenceHandle>();
@@ -36,6 +49,20 @@ public sealed partial class AssemblyBuilder
         void Type(BlobBuilder blob, SignatureType type, bool allowVoid, int depth = 0)
         {
             if (depth > 32) throw new InvalidDataException("signature depth exceeds 32");
+            if (type.ClassType is { IsInterface: true } contract && types.Contains(contract))
+            {
+                blob.WriteByte(0x12); blob.WriteCompressedInteger((types.IndexOf(contract) + 2) << 2); return;
+            }
+            if (type.Composition is { Kind: ReferenceCompositionKind.Intersection } intersection)
+            {
+                if (intersection.Constituents.Count is < 2 or > 256 ||
+                    intersection.Constituents.Any(t => t.ClassType is not { IsInterface: true } c || !types.Contains(c)))
+                    throw new InvalidDataException("extended intersection requires local empty interfaces");
+                features |= 8;
+                blob.WriteByte(0x52); blob.WriteCompressedInteger(intersection.Constituents.Count);
+                foreach (var part in intersection.Constituents) Type(blob, part, false, depth + 1);
+                return;
+            }
             if (type.Primitive == PrimitiveType.Boolean) { blob.WriteByte(2); return; }
             if (type.Composition is { Kind: ReferenceCompositionKind.Union } union)
             {

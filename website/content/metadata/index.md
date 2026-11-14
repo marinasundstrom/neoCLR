@@ -91,4 +91,7 @@ and broader library migration remain subsequent work. See the
 The development extended CLI profile also persists Int32/Boolean structural union
 signatures through the existing composition API. Both alternatives round-trip
 across assemblies in interpreter and native validation; wider union alternatives
-and intersection persistence remain subsequent work.
+remain subsequent work. Intersections over empty local interface declarations now
+round-trip while preserving concrete reference identity in both engines. The
+interfaces are nominal TypeDefs; the intersection itself is a structural signature.
+General TypeSpec-token support remains pending.

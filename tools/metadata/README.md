@@ -9,7 +9,7 @@ views are the semantic API; wire-format changes should stay behind those views.
 The [extended CLI v1 persistence profile](../../docs/design/extended-cli-v1.md)
 provides explicit `WriteExtendedCliAssembly` output and version-aware reads through
 `AssemblyDefinition`. It covers namespace functions, scoped imports and nested named
-tuples plus Int32/Boolean structural unions without changing Raven's syntax or default producer format. Unsupported
+tuples, Int32/Boolean structural unions and empty-local-interface intersections without changing Raven's syntax or default producer format. Unsupported
 producer metadata fails; old formats remain supported. Earlier experiments below
 are historical context, not the intended permanent status of this API.
 
