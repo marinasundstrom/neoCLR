@@ -11007,3 +11007,19 @@ function establishes instruction framing only; loaders enforce operand types,
 stack bounds and returns. Exhaustive host matches must handle the new variants.
 [Raven example](../../samples/metadata-forwarding/Bitwise.rvn) and
 [encoding/limits](../../docs/design/extended-cli-v1.md#bitwise-bodies-2026-11-14).
+
+
+### Extended CLI signed shifts — development 2026-11-14
+
+Existing MethodBuilder/MethodILGenerator ShiftLeft and ShiftRight methods now
+persist through WriteExtendedCliAssembly as standard shl/shr for Int32 values
+and Int32 counts. The result is Int32. Right shift propagates the sign bit;
+left shift discards high bits. Existing neoCLR execution masks counts with 31.
+No public C# signature or #Nex feature changes. Unsupported signatures/operations
+still raise InvalidDataException. Wider operands and unsigned shift remain gaps.
+
+Rust cil::Operation adds ShiftLeft and ShiftRight. decode checks framing; metadata
+loaders additionally reject wrong operand types, underflow, maxstack violations
+and invalid returns. ReadExtendedCliAssembly retains its declaration-only body
+contract. [Sample](../../samples/metadata-forwarding/Shifts.rvn) and
+[semantics/limits](../../docs/design/extended-cli-v1.md#signed-int32-shifts-2026-11-14).

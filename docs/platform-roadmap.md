@@ -36,6 +36,9 @@ behavior in Raven code in both engines ([evidence](validation/extended-cli-arith
 Bitwise Int32 and matching Boolean binary operators now use standard CIL,
 verified with Raven masks and truth tables in both engines
 ([evidence](validation/extended-cli-bitwise-20261114/README.md)).
+Int32 left/signed-right shifts now persist as shl/shr, with native and extended
+Raven output compared in both engines
+([evidence](validation/extended-cli-shifts-20261114/README.md)).
 General bodies and porting-branch integration remain deferred.
 
 **Author-directed Value foundation (2026-11-14):** Retain implicit object references

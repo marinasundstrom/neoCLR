@@ -239,3 +239,18 @@ fn standard_bitwise_opcodes_decode() {
         ]
     );
 }
+
+#[test]
+fn standard_signed_shift_opcodes_decode() {
+    use neoclr::cil::{Operation, decode};
+    let operations: Vec<_> = decode(&[0x62, 0x63])
+        .unwrap()
+        .into_iter()
+        .map(|i| i.operation)
+        .collect();
+    assert_eq!(
+        operations,
+        vec![Operation::ShiftLeft, Operation::ShiftRight]
+    );
+    assert!(decode(&[0x64]).is_err());
+}

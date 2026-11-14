@@ -16802,3 +16802,14 @@ admission; Raven's existing emitter supplies the graph operations. Wider integer
 enums and shifts remain outside this output profile. Matching writer/runtime
 versions are required; no porting-branch merge is included.
 [Qualification and revisions](validation/extended-cli-bitwise-20261114/README.md).
+
+
+Development update (2026-11-14): Int32 left/signed-right shifts now persist as
+ordinary CIL shl/shr, without a bridge carrier or #Nex change. No information is
+lost for this subset. Existing five-bit count masking and sign extension remain
+unchanged; unsigned/wider shifts remain profile gaps. Raven binding, Runtime
+Contract configuration, native output defaults and .NET target behavior are
+unchanged. neoCLR owns persistence/admission; Raven's existing emitter supplies
+the operations. Matching readers/writers are required. Native and extended Raven
+output are compared in both engines; no porting-branch integration is included.
+[Qualification and revisions](validation/extended-cli-shifts-20261114/README.md).

@@ -208,3 +208,21 @@ fn ordinary_cli_bitwise_uses_the_same_lowering() {
         assert_eq!(run(&image), Value::Int32(expected));
     }
 }
+
+#[test]
+fn ordinary_cli_shifts_preserve_sign_and_mask_counts() {
+    for (operations, expected) in [
+        (vec![0x1f, 21, 0x17, 0x62, 0x2a], 42),
+        (vec![0x1f, 253, 0x17, 0x63, 0x2a], -2),
+        (vec![0x17, 0x15, 0x62, 0x2a], i32::MIN),
+        (vec![0x1f, 214, 0x1f, 32, 0x63, 0x2a], -42),
+    ] {
+        let mut image = IMAGE.to_vec();
+        let body = report("MainBodyOffset");
+        let code = report("MainCodeOffset");
+        image[body + 2..body + 4].copy_from_slice(&2u16.to_le_bytes());
+        image[body + 4..body + 8].copy_from_slice(&(operations.len() as u32).to_le_bytes());
+        image[code..code + operations.len()].copy_from_slice(&operations);
+        assert_eq!(run(&image), Value::Int32(expected));
+    }
+}

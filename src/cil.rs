@@ -37,6 +37,10 @@ pub enum Operation {
     BitXor,
     /// Standard CIL not (0x66), the integer bitwise complement.
     BitNot,
+    /// Standard CIL shl (0x62).
+    ShiftLeft,
+    /// Standard CIL shr (0x63), sign-extending right shift.
+    ShiftRight,
     Dup,
     Pop,
     Call(u32),
@@ -117,6 +121,8 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             0x5f => Operation::BitAnd,
             0x60 => Operation::BitOr,
             0x61 => Operation::BitXor,
+            0x62 => Operation::ShiftLeft,
+            0x63 => Operation::ShiftRight,
             0x66 => Operation::BitNot,
             0x25 => Operation::Dup,
             0x26 => Operation::Pop,

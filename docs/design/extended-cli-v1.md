@@ -472,3 +472,32 @@ Qualification exposed an existing native value-profile admission gap: Boolean
 bitwise operations were rejected despite supported interpreter semantics and
 native lowering. This slice admits matching Boolean operands in that verifier;
 no lowering/ABI changes are needed. Truth tables exercise the actual native path.
+
+
+## Signed Int32 shifts (2026-11-14)
+
+Existing shift.left/shift.right graph operations persist as standard CIL shl
+(0x62) and shr (0x63). Both scalar and typed readers lower to existing runtime
+instructions. They pop an Int32 count followed by an Int32 value and push Int32.
+The writer's graph validation and runtime stack/type/maxstack checks remain active.
+No table, signature element, private instruction or required #Nex bit is added.
+
+.NET's [shl](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.shl)
+fills low bits with zero and discards high bits; [shr](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.shr)
+propagates the sign bit. Their CLI descriptions leave counts at least as wide as
+the value unspecified. neoCLR's existing engines mask Int32 counts with 31,
+including negative counts. This is retained platform behavior, matching
+[C# shift-count semantics](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/bitwise-and-shift-operators#shift-count-of-the-shift-operators),
+not a claim that ECMA-335 mandates masking. No source or runtime semantic change
+is needed. Native-output Raven artifacts built with the previous compiler and
+extended artifacts built with the new writer produce identical results in both
+engines, including counts 31, 32, 33, -1 and Int32.MinValue.
+
+The benefit is preserving existing Raven expressions directly in standard CLI
+bodies. The cost is continued explicit profile limits: unsigned right shift,
+Int64/native-sized values and native-sized counts remain unsupported here, even
+where other runtime formats support them. Older readers reject the newly admitted
+opcodes. Public Rust Operation adds ShiftLeft/ShiftRight; exhaustive matches need
+updating. C# APIs retain their signatures and declaration reading still preserves
+body bytes without instruction validation.
+[Qualification](../validation/extended-cli-shifts-20261114/README.md).

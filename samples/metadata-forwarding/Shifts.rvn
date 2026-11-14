@@ -1,0 +1,9 @@
+namespace Example.Shifts {
+    public func Left(value: int, count: int) -> int {
+        return value << count
+    }
+
+    public func Right(value: int, count: int) -> int {
+        return value >> count
+    }
+}

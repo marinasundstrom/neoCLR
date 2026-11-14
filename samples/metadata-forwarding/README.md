@@ -102,3 +102,9 @@ values and wrapping boundaries in interpreter and native arm64; see
 Bitwise.rvn demonstrates parameterized Int32 bitwise operations and eager Boolean
 AND/OR/XOR. [Qualification](../../docs/validation/extended-cli-bitwise-20261114/README.md)
 covers masks, sign bits, complement and complete Boolean truth tables in both engines.
+
+
+Shifts.rvn demonstrates parameterized Int32 left and signed-right shifts.
+[Qualification](../../docs/validation/extended-cli-shifts-20261114/README.md)
+compares native and extended output in both engines, including negative and
+oversized counts under the existing five-bit masking rule.

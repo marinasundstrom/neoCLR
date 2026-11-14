@@ -1305,3 +1305,31 @@ fn raven_bitwise_profile_still_rejects_mixed_types_and_boolean_complement() {
         );
     }
 }
+
+#[path = "../../../tests/support/cli_extended_shifts.rs"]
+mod cli_extended_shifts_fixture;
+#[test]
+fn raven_shifts_execute_natively_with_both_persistence_formats() {
+    for image in [
+        cli_extended_shifts_fixture::CONSUMER,
+        cli_extended_shifts_fixture::NATIVE,
+    ] {
+        for (name, arguments, expected) in cli_extended_shifts_fixture::cases() {
+            let dir = Temp::new();
+            let result = invoke(
+                &dir,
+                &encode(&cli_extended_shifts_fixture::host(image, name, &arguments)),
+                &[image.to_vec()],
+                "@entry",
+                false,
+            );
+            assert!(
+                result.status.success(),
+                "{}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+            native(&dir, expected);
+        }
+    }
+}

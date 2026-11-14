@@ -133,3 +133,10 @@ complement, plus Boolean AND/OR/XOR. Raven masks, sign bits and Boolean truth ta
 are verified in both engines using standard CLI instructions. Wider integers,
 enums and shifts remain outside this profile. See the
 [host API reference](/docs/experimental-metadata/#extended-cli-persistence).
+
+
+Int32 left and signed-right shifts are also supported in development extended
+output through standard CLI shl/shr. Tests compare native and extended Raven
+output in both engines, including sign extension and masked shift counts.
+Unsigned and wider shifts remain gaps. See the
+[host API reference](/docs/experimental-metadata/#extended-cli-persistence).

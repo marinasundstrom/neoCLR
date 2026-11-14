@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Persist Int32 left and signed-right shifts as standard CLI shl/shr. Preserve
+  existing sign extension, discarded bits and five-bit count masking; compare
+  Raven native and extended output in both execution engines. Public Rust CIL
+  Operation adds ShiftLeft/ShiftRight, requiring exhaustive-match updates. No
+  #Nex changes; unsigned shifts and wider operands remain profile gaps.
+
 - Add standard CLI bitwise and/or/xor/not persistence for Int32, plus matching
   Boolean and/or/xor. Preserve Raven's existing operators and runtime value types;
   verify masks, sign bits, complement and Boolean truth tables in both engines.
