@@ -139,6 +139,9 @@ impl Types {
             return Err(invalid("signature nesting exceeds 32"));
         }
         match c.u8()? {
+            0x1d if self.features != 0 => Ok(Type::ArrayRef(Box::new(
+                self.signature_depth(c, false, depth + 1)?,
+            ))),
             0x52 if self.features & 8 != 0 => {
                 let count = c.compressed()?;
                 if !(2..=256).contains(&count) {
@@ -429,7 +432,7 @@ pub(super) fn decode(
     let mut seen_specs = HashSet::new();
     for blob in spec_blobs {
         let bytes = heaps.blob(blob)?;
-        if !matches!(bytes.first(), Some(0x50..=0x52)) || !seen_specs.insert(bytes) {
+        if !matches!(bytes.first(), Some(0x1d | 0x50..=0x52)) || !seen_specs.insert(bytes) {
             return Err(invalid("TypeSpec requires a unique structural signature"));
         }
         let mut signature = Cursor::new(bytes);

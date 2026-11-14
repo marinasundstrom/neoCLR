@@ -55,6 +55,7 @@ neoCLR v1 only, not to ECMA or an unmodified CLR.
 | Standard table | Param (`0x08`) | Parameter names and source positions; ordinary MethodDef.ParamList ownership |
 | Standard table | TypeSpec (`0x1B`), one #Blob index per row | Token-addressable structural expression |
 | Standard IL | `ldtoken` (`0xD0`) with TypeSpec token | Existing runtime type handle |
+| Standard signature type code | `0x1D` (`SZARRAY`) followed by element type | Zero-based vector, recursively including jagged arrays |
 | Signature type code | `0x50` | Structural tuple expression |
 | Signature type code | `0x51` | Structural union expression |
 | Signature type code | `0x52` | Structural intersection expression |
@@ -255,7 +256,7 @@ No allocation or performance improvement is claimed.
 | Nominal union cases | Relationships keyed to ordinary nominal definitions | Planned, distinct from structural union signatures |
 | Closed hierarchy | Relationships keyed to ordinary nominal definitions | Planned |
 | Reference nullability | Applicable signature node | Planned; no optional-value redesign |
-| Array signatures | Ordinary SZARRAY/ARRAY encoding | Broader admission pending; views/type-system review deferred |
+| Array signatures | Ordinary SZARRAY encoding | Vectors/jagged arrays implemented; ARRAY shapes and views/type-system review deferred |
 
 [Fixture and commands](../../tests/fixtures/cli-authoritative/README.md) and
 [validation](../validation/extended-cli-v1-20261114/README.md) distinguish executed
@@ -312,3 +313,33 @@ construction probe), project format selection, nullable annotations and broader
 instructions remain unqualified. The earlier blanket writer-selection gap is closed
 for this opt-in bounded path; its historical receipts retain the observed failures.
 See [qualification](../validation/raven-extended-cli-20261114/README.md).
+
+## Vector arrays (2026-11-14)
+
+The extended profile now admits `SZARRAY` (`0x1D`) followed by the recursively
+encoded element type, both inline and in TypeSpec blobs. `int[]` is `1D 08`;
+`int[][]` is `1D 1D 08`. No new neoCLR signature code, nominal array TypeDef,
+custom attribute or #Nex feature bit is assigned. TypeSpec tokens still identify
+expressions; repeated identical blobs share a row. Element types must satisfy the
+existing bounded profile and recursion limit; Void elements and truncated signatures
+fail. General `ARRAY` (`0x14`) rank/size/lower-bound shapes and custom modifiers
+remain unsupported, not reinterpreted as vectors. Admission is currently limited
+to the explicitly recognized extended profile; this does not widen ordinary CLI
+application loading or add array instructions to the writer.
+
+This follows ECMA-335 II.23.2.12/II.23.2.14 and the .NET
+[signature codes](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.metadata.signaturetypecode?view=net-10.0)
+and [SZ-array type provider](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.metadata.iszarraytypeprovider-1.getszarraytype).
+Keeping the ordinary encoding avoids a neoCLR-only array representation on disk;
+arrays containing structural extension elements still need an extension-aware reader.
+There is no runtime array-view, covariance, hierarchy or allocation-policy change.
+
+The C# API keeps `SignatureType.ArrayOf` / `ArrayElement`; Rust keeps `Type::ArrayRef`.
+Tests cover vectors, jagged signatures, arrays of named tuples, TypeSpec identity,
+malformed elements and original-reference mutation across calls in both engines.
+Raven main emits the `int[]` forwarding sample without compiler changes when built
+against the matching metadata API. Its callable-import profile rejects `int[][]`
+with NEOMETA001; that is a compiler gap, not a metadata or language restriction.
+The existing tuple factory also excludes array-valued tuple elements; this slice
+qualifies arrays of tuples without broadening that factory contract.
+See [validation](../validation/extended-cli-arrays-20261114/README.md).

@@ -1,0 +1,5 @@
+import Example.Arrays.*
+
+public func ForwardArray(value: int[]) -> int[] {
+    return Echo(value)
+}

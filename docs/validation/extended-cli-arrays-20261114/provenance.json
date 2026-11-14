@@ -1,0 +1,15 @@
+{
+  "raven_compiler_revision": "1258c2462",
+  "raven_documentation_revision": "ce3f93499e4aca046d834851e57b9a849e16c27d",
+  "neoclr_parent": "6ea1ce8a13e18a448ec1cf9ad1586b7081b42c3e",
+  "sha256": {
+    "samples/metadata-forwarding/ForwardArray.rvn": "d7c0d68c9e73f54cdb7480ac61e55e5232b38d07f6308b8c0221ff9139828f24",
+    "docs/validation/extended-cli-arrays-20261114/UnsupportedJagged.rvn": "6f3781618b3c794c8c9baaa2eae520246affe85215b2584e5b595dc7398c939a",
+    "tests/fixtures/cli-arrays/array-library.dll": "27704e99a93362d5d84d7109dd71c01901093bbbb23f4f5a3c0794e3080090a6",
+    "tests/fixtures/cli-arrays/ArrayConsumer.dll": "eaec5f2eea966508cef996b44fb81b4f068d02d64c7fdf9e6b4208cb324f00bf",
+    "target/structural-value-20261114/staging-final/bundle/lib/System.Runtime.dll": "7116198f289d4cbfc9d900317ddd175ebab8cf4ae4f3a05e082930c1a023c085",
+    "target/cli-array-20261114/compiler/rvnc.dll": "4973a8d873f84cfeda247ea731ef623c3f31b6c02aaa45a1bb1eb2e2f18b9367",
+    "target/cli-array-20261114/compiler/Raven.CodeAnalysis.NeoClr.dll": "276f64cd2ca375461f42e79d42f6ad7bfc30373534e5f29b60e3f20537433506",
+    "target/cli-array-20261114/compiler/NeoCLR.Metadata.Experimental.dll": "4dc339f13b7806d99ae49c1021b1df3a450b77d7dc014c6c0c89bc5800ca9643"
+  }
+}

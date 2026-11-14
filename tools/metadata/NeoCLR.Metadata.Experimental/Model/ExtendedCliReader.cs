@@ -117,6 +117,7 @@ public sealed partial class AssemblyDefinition
         {
             Require(depth <= 32, "signature depth exceeds 32");
             int tag = blob.ReadByte();
+            if (tag == 0x1d) return new(null, 0, Element: Type(ref blob, false, depth + 1));
             if (tag == 0x12)
             {
                 int coded = Compressed(ref blob);
@@ -181,7 +182,7 @@ public sealed partial class AssemblyDefinition
         {
             var handle = reader.GetTypeSpecification(MetadataTokens.TypeSpecificationHandle(i)).Signature;
             var bytes = reader.GetBlobBytes(handle);
-            Require(bytes.Length > 0 && bytes[0] is >= 0x50 and <= 0x52 && specificationBlobs.Add(Convert.ToHexString(bytes)),
+            Require(bytes.Length > 0 && (bytes[0] is 0x1d or >= 0x50 and <= 0x52) && specificationBlobs.Add(Convert.ToHexString(bytes)),
                 "TypeSpec requires a unique structural signature");
             var blob = reader.GetBlobReader(handle);
             specifications.Add(Type(ref blob, false));

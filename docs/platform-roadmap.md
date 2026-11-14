@@ -15,9 +15,13 @@ in both engines ([evidence](validation/extended-cli-union-20261114/README.md)).
 The intersection slice adds empty interface TypeDefs and structural signatures,
 with reference-identity execution in both engines
 ([evidence](validation/extended-cli-intersection-20261114/README.md)). Structural TypeSpec rows and ldtoken now reuse the same signature grammar
-([evidence](validation/extended-cli-typespec-20261114/README.md)). Arrays, broader
-TypeSpec uses, interface/member-dispatch and wider dependencies remain gaps. Raven
-main now supports opt-in extended output for global tuple/union forwarding libraries
+([evidence](validation/extended-cli-typespec-20261114/README.md)). Vector/jagged array
+signatures now use ordinary SZARRAY encoding, with array
+TypeSpec identity and reference-preserving forwarding in both engines
+([evidence](validation/extended-cli-arrays-20261114/README.md)). Multidimensional
+arrays, broader TypeSpec uses, interface/member-dispatch and wider dependencies
+remain gaps. Raven main now supports opt-in extended output for global
+tuple/union/vector-array forwarding libraries
 with standard Param names, verified across dependencies in both engines
 ([evidence](validation/raven-extended-cli-20261114/README.md)). Default native output,
 project format selection, logical-module manifests and broader application output

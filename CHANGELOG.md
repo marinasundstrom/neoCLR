@@ -47,6 +47,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   forwarding libraries, qualified across dependencies in both engines. Native output
   remains the default; logical-module manifests and broader application output stay
   unsupported. Rebuild C# Raven emitter hosts for its added output-format argument.
+  Persist vector/jagged arrays with standard SZARRAY signatures and TypeSpecs,
+  preserving existing reference identity in both engines. Add a Raven vector-array
+  forwarding sample; multidimensional shapes and Raven jagged callable imports
+  remain gaps. No array-view or type-system changes are included.
 
 - Move System.Value to System.Runtime.Value for runtime infrastructure; retain it as
   runtime-typed transport and add From<T>, Type, Is<T> and TryGet<T>. Preserve

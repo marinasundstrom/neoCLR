@@ -10915,3 +10915,20 @@ compiler flag is `--extended-cli`. See the
 and [tested forwarding samples](../../samples/metadata-forwarding/README.md).
 The default native format and ordinary .NET emission are unchanged. Unsupported
 logical-module manifests or bodies are rejected, never silently dropped.
+
+### Extended CLI vector signatures — development 2026-11-14
+
+`WriteExtendedCliAssembly` and `ReadExtendedCliAssembly` now preserve existing
+`SignatureType.ArrayOf(element)` / `ArrayElement` shapes using standard SZARRAY
+encoding. This includes nested vectors and arrays of supported tuple elements.
+`MethodILGenerator.LoadTypeToken` accepts these array shapes and emits TypeSpec
+tokens; `ModuleDefinition.TypeSpecifications` exposes their signatures. No public
+signature or array semantics change.
+
+Void elements, malformed/truncated signatures and general multidimensional ARRAY
+shapes fail with `InvalidDataException` at the persistence boundary. Existing
+element restrictions and signature nesting limits remain in force. No array
+construction/access instructions are added to this bounded writer; execution tests
+supply arrays through a host. Tuple factories retain their existing element limits.
+[Wire format and limitations](../../docs/design/extended-cli-v1.md#vector-arrays-2026-11-14);
+[tested Raven source](../../samples/metadata-forwarding/ForwardArray.rvn).

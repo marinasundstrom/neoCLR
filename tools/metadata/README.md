@@ -446,3 +446,9 @@ introspection exposes `GetCustomAttributes`. Native/CLI read, write and referenc
 projection preserve attributes through optional GenericParam origin tokens.
 See the [API contract](../../api-docs/experimental-metadata.md#generic-parameter-custom-attributes-development-2026-10-28).
 Run `--generic-attributes` for roundtrip, immutability and malformed-identity checks.
+
+Development update (2026-11-14): extended CLI vector/jagged signatures now use
+standard SZARRAY and TypeSpec rows, preserving existing array references. Raven
+main's `--extended-cli` vector forwarder is qualified in both engines; jagged
+callable imports remain a Raven capability gap. Multidimensional ARRAY shapes and
+array-view/type-system changes are outside this slice.

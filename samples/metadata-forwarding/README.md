@@ -40,3 +40,23 @@ functions are supported; dropping a source namespace/module declaration's manife
 is not. Project-format selection, general tuple construction, parameter defaults,
 nullable annotations and external interface references remain subsequent work.
 The porting branch is not used or modified.
+
+## Vector arrays
+
+`ForwardArray.rvn` forwards `int[]` through `Example.Arrays.Echo`. Build its supplier
+with the metadata test driver's `--extended-arrays tests/fixtures/cli-arrays`, then:
+
+```sh
+dotnet /path/to/rvnc.dll neoclr --extended-cli --library \
+  --native-core-reference /path/to/bundle/lib/System.Runtime.dll \
+  --reference tests/fixtures/cli-arrays/array-library.dll \
+  -o /fresh/output/ArrayConsumer.dll samples/metadata-forwarding/ForwardArray.rvn
+
+cargo test --test cli_arrays
+cargo test -p neoclr-codegen --test linking extended_cli_array_forwarders
+```
+
+Mutation after forwarding is visible through the original reference (result 42).
+The supplier also demonstrates jagged-array forwarding and array TypeSpecs; Raven's
+jagged callable-import profile remains unsupported (NEOMETA001).
+[Validation](../../docs/validation/extended-cli-arrays-20261114/README.md).

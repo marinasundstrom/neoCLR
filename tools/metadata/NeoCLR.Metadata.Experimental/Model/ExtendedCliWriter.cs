@@ -11,7 +11,7 @@ public sealed partial class AssemblyBuilder
     /// <summary>Writes version-1 extended CLI tables, structural signatures and namespace functions.</summary>
     /// <returns>Owned PE bytes with authoritative CLI bodies and required #Nex relationships.</returns>
     /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
-    /// Supports ownerless nongeneric Int32/Boolean/tuple/scalar-union/interface-intersection functions, argument loads, constants, calls and returns.
+    /// Supports ownerless nongeneric Int32/Boolean/tuple/scalar-union/interface-intersection/vector-array functions, argument loads, constants, calls and returns.
     /// Interface declarations must be local, empty and nongeneric. Structural TypeSpec tokens are emitted for ldtoken.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
     /// <exception cref="InvalidDataException">Graph uses unsupported metadata, instructions or identities.</exception>
@@ -65,6 +65,10 @@ public sealed partial class AssemblyBuilder
                 foreach (var part in intersection.Constituents) Type(blob, part, false, depth + 1);
                 return;
             }
+            if (type.ArrayElement is { } element)
+            {
+                blob.WriteByte(0x1d); Type(blob, element, false, depth + 1); return;
+            }
             if (type.Primitive == PrimitiveType.Boolean) { blob.WriteByte(2); return; }
             if (type.Composition is { Kind: ReferenceCompositionKind.Union } union)
             {
@@ -92,7 +96,7 @@ public sealed partial class AssemblyBuilder
         var specifications = new Dictionary<BlobHandle, TypeSpecificationHandle>();
         int TypeToken(SignatureType type)
         {
-            if (type.Tuple is null && type.Composition is null)
+            if (type.Tuple is null && type.Composition is null && type.ArrayElement is null)
                 throw new InvalidDataException("extended ldtoken requires a structural type");
             var blob = new BlobBuilder(); Type(blob, type, false);
             var signature = md.GetOrAddBlob(blob);

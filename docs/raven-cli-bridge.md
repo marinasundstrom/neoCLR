@@ -16753,3 +16753,9 @@ The consumer uses inferred packing for intersections (`Value.From(view)`): expli
 intersection type arguments remain an unqualified Raven overload-resolution gap.
 `default(Value)` represents unit/Void, permitting inactive fields in generic
 containers such as Optional<Value>; it does not represent a typed null.
+
+Development update (2026-11-14): extended CLI vector/jagged signatures now use
+standard SZARRAY and TypeSpec rows, preserving existing array references. Raven
+main's `--extended-cli` vector forwarder is qualified in both engines; jagged
+callable imports remain a Raven capability gap. Multidimensional ARRAY shapes and
+array-view/type-system changes are outside this slice.

@@ -99,3 +99,8 @@ grammar. Raven main now offers opt-in extended output for global tuple/union
 forwarding libraries, including standard Param names. Both engines execute the
 [tested forwarding samples](https://github.com/marinasundstrom/neoCLR/tree/main/samples/metadata-forwarding).
 Broader TypeSpec uses, logical-module manifests and general application output remain pending.
+
+Development metadata also persists vector and jagged-array signatures with standard
+CLI SZARRAY encoding. A Raven vector forwarding sample runs in both engines;
+multidimensional shapes and Raven jagged-array callable imports remain gaps.
+This does not change the runtime array model.

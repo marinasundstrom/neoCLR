@@ -1,0 +1,1 @@
+/Users/robert/Projects/neoclr/docs/validation/extended-cli-arrays-20261114/UnsupportedJagged.rvn(3,54): error NEOMETA001: Native emission does not support native callable requires a supported symbol-only emission contract: static func EchoJagged(value: int[][]) -> int[][].

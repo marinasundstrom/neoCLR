@@ -1,0 +1,83 @@
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `normalize_nominal_scopes` is never used
+   --> src/scope.rs:181:15
+    |
+181 | pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib) generated 2 warnings
+warning: constant `LIBRARY` is never used
+ --> tests/support/cli_extended.rs:5:11
+  |
+5 | pub const LIBRARY: &[u8] = include_bytes!("../fixtures/cli-authoritative/tuple-library.dll");
+  |           ^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `CONSUMER` is never used
+ --> tests/support/cli_extended.rs:6:11
+  |
+6 | pub const CONSUMER: &[u8] = include_bytes!("../fixtures/cli-authoritative/tuple-consumer.dll");
+  |           ^^^^^^^^
+
+warning: constant `LIBRARY` is never used
+ --> tests/support/cli_union.rs:5:11
+  |
+5 | pub const LIBRARY: &[u8] = include_bytes!("../fixtures/cli-authoritative/union-library.dll");
+  |           ^^^^^^^
+
+warning: constant `CONSUMER` is never used
+ --> tests/support/cli_union.rs:6:11
+  |
+6 | pub const CONSUMER: &[u8] = include_bytes!("../fixtures/cli-authoritative/union-consumer.dll");
+  |           ^^^^^^^^
+
+warning: constant `LIBRARY` is never used
+ --> tests/support/cli_intersection.rs:5:11
+  |
+5 | pub const LIBRARY: &[u8] = include_bytes!("../fixtures/cli-authoritative/intersection-library.dll");
+  |           ^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `LIBRARY` is never used
+ --> tests/support/cli_extended.rs:5:11
+  |
+5 | pub const LIBRARY: &[u8] = include_bytes!("../fixtures/cli-authoritative/tuple-library.dll");
+  |           ^^^^^^^
+
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+warning: `neoclr` (test "raven_extended_cli") generated 4 warnings
+warning: `neoclr` (test "cli_typespec") generated 3 warnings (1 duplicate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.38s
+     Running tests/cli_arrays.rs (target/debug/deps/cli_arrays-3b99a37402f4e918)
+
+running 3 tests
+test malformed_and_multidimensional_array_signatures_are_rejected ... ok
+test array_typespec_tokens_keep_shape_and_introspection_identity ... ok
+test extended_vectors_and_raven_forwarders_preserve_array_identity ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+
+     Running tests/cli_typespec.rs (target/debug/deps/cli_typespec-7a12625e57f84b62)
+
+running 3 tests
+test malformed_typespec_rows_blobs_and_instruction_tokens_are_rejected ... ok
+test decoded_typespec_handles_match_existing_introspection_descriptors ... ok
+test structural_typespec_tokens_recover_inline_identity_and_execute ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.37s
+
+     Running tests/raven_extended_cli.rs (target/debug/deps/raven_extended_cli-0385cb78065d70dd)
+
+running 1 test
+test raven_main_emits_executable_structural_forwarders_with_parameter_names ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s

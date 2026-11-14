@@ -1,0 +1,5 @@
+import Example.Arrays.*
+
+public func ForwardJagged(value: int[][]) -> int[][] {
+    return EchoJagged(value)
+}
