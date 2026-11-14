@@ -11023,3 +11023,21 @@ loaders additionally reject wrong operand types, underflow, maxstack violations
 and invalid returns. ReadExtendedCliAssembly retains its declaration-only body
 contract. [Sample](../../samples/metadata-forwarding/Shifts.rvn) and
 [semantics/limits](../../docs/design/extended-cli-v1.md#signed-int32-shifts-2026-11-14).
+
+
+### Extended CLI signed division — development 2026-11-14
+
+Existing MethodBuilder/MethodILGenerator Divide and Remainder methods now persist
+through WriteExtendedCliAssembly as standard div/rem for matching Int32 operands.
+The result is Int32. Division truncates toward zero; remainder keeps the dividend's
+sign. Zero divisors fault at execution with DivideByZero; minimum-value/-1 faults
+with ArithmeticOverflow for both operations under existing neoCLR semantics.
+Ordinary CLI output still follows its executing CLR's remainder edge behavior.
+
+No public C# signature or #Nex changes. Wrong graph operands/unsupported signatures
+raise InvalidDataException; valid expressions that will fault are still writable.
+ReadExtendedCliAssembly preserves body bytes without executing/verifying instructions.
+Rust cil::Operation adds Divide/Remainder. decode checks framing; loaders enforce
+types, stack bounds and returns. Unsigned, wider and floating operands remain gaps.
+[Sample](../../samples/metadata-forwarding/Division.rvn) and
+[contract/compatibility](../../docs/design/extended-cli-v1.md#signed-int32-division-and-remainder-2026-11-14).

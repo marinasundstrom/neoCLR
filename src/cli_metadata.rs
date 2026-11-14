@@ -600,6 +600,8 @@ fn lower(
             cil::Operation::BitNot => (1, 1, Some(Instruction::BitNot)),
             cil::Operation::ShiftLeft => (2, 1, Some(Instruction::ShiftLeft)),
             cil::Operation::ShiftRight => (2, 1, Some(Instruction::ShiftRight)),
+            cil::Operation::Divide => (2, 1, Some(Instruction::Divide)),
+            cil::Operation::Remainder => (2, 1, Some(Instruction::Remainder)),
             cil::Operation::Dup => (1, 2, Some(Instruction::Dup)),
             cil::Operation::Pop => (1, 0, Some(Instruction::Pop)),
             cil::Operation::Call(token) => {

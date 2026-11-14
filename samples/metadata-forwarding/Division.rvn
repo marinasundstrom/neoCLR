@@ -1,0 +1,9 @@
+namespace Example.Division {
+    public func Divide(left: int, right: int) -> int {
+        return left / right
+    }
+
+    public func Remainder(left: int, right: int) -> int {
+        return left % right
+    }
+}

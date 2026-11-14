@@ -16813,3 +16813,14 @@ unchanged. neoCLR owns persistence/admission; Raven's existing emitter supplies
 the operations. Matching readers/writers are required. Native and extended Raven
 output are compared in both engines; no porting-branch integration is included.
 [Qualification and revisions](validation/extended-cli-shifts-20261114/README.md).
+
+
+Development update (2026-11-14): signed Int32 division/remainder now persist as
+standard div/rem without a carrier or #Nex change. Existing neoCLR result and
+fault semantics are preserved, including ArithmeticOverflow for minimum % -1;
+this is not a claim of identical remainder edge behavior on every CLR. No supported
+information is lost. Raven binding, Runtime Contract configuration, native default
+output and .NET target semantics are unchanged. neoCLR owns persistence/admission;
+Raven already emits these operations. Unsigned/wider division and comparisons
+remain gaps. Matching readers/writers are required; no porting-branch merge.
+[Both-engine qualification](validation/extended-cli-division-20261114/README.md).

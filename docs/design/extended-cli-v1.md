@@ -501,3 +501,30 @@ opcodes. Public Rust Operation adds ShiftLeft/ShiftRight; exhaustive matches nee
 updating. C# APIs retain their signatures and declaration reading still preserves
 body bytes without instruction validation.
 [Qualification](../validation/extended-cli-shifts-20261114/README.md).
+
+
+## Signed Int32 division and remainder (2026-11-14)
+
+Existing divide/remainder graph operations persist as standard div (0x5B) and rem
+(0x5D). Both scalar and typed readers consume two Int32 values, preserving
+left/right order, and produce Int32. Typed stack validation, maxstack and return
+checks remain in force. No table, signature extension or #Nex bit is added.
+
+.NET [div](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.div)
+truncates toward zero and faults for zero divisors or an unrepresentable quotient.
+[rem](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.rem)
+uses the dividend's sign; its documented minimum-value/-1 behavior has platform
+qualifications. neoCLR's existing runtime consistently reports DivideByZero for
+zero divisors and ArithmeticOverflow for both minimum/-1 operations. This slice
+retains those outcomes in both engines. In particular, it does not promise the
+zero remainder some CLR implementations return for minimum % -1. That existing
+edge-case difference remains a compatibility consideration, not an improvement
+introduced by metadata alignment. This slice does not revisit runtime semantics.
+
+The benefit is faithful persistence of existing Raven expressions and terminal
+faults. The cost is continuing bounded admission: unsigned/wider/floating operands,
+checked arithmetic, comparisons and general control flow remain gaps. No recovery
+or exception model is introduced. Rust Operation adds Divide/Remainder; exhaustive
+matches need updating. C# APIs retain their signatures and declaration-only reader
+contract; verification does not pre-execute division. Ordinary .NET output retains
+its host CLR behavior. [Native/extended Raven comparison](../validation/extended-cli-division-20261114/README.md).

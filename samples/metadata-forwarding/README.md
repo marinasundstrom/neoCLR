@@ -108,3 +108,8 @@ Shifts.rvn demonstrates parameterized Int32 left and signed-right shifts.
 [Qualification](../../docs/validation/extended-cli-shifts-20261114/README.md)
 compares native and extended output in both engines, including negative and
 oversized counts under the existing five-bit masking rule.
+
+
+Division.rvn demonstrates signed Int32 division/remainder. Its
+[qualification](../../docs/validation/extended-cli-division-20261114/README.md)
+compares native and extended output in both engines, including terminal faults.

@@ -39,6 +39,9 @@ verified with Raven masks and truth tables in both engines
 Int32 left/signed-right shifts now persist as shl/shr, with native and extended
 Raven output compared in both engines
 ([evidence](validation/extended-cli-shifts-20261114/README.md)).
+Signed Int32 div/rem now preserve results and fault codes across native and
+extended Raven output in both engines
+([evidence](validation/extended-cli-division-20261114/README.md)).
 General bodies and porting-branch integration remain deferred.
 
 **Author-directed Value foundation (2026-11-14):** Retain implicit object references

@@ -55,8 +55,15 @@ fn modules() -> Vec<neoclr::Module> {
 }
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn native(dir: &Temp, value: i32) {
+    native_outcome(dir, 0, Some(value));
+}
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn native_outcome(dir: &Temp, status: i32, value: Option<i32>) {
+    let check_value = value
+        .map(|v| format!(" || result != {v}"))
+        .unwrap_or_default();
     let host = dir.0.join("host.c");
-    fs::write(&host, format!("#include <stdint.h>\nextern int32_t neoclr_entry_v2(int32_t,int32_t*);\nint main(void) {{ int32_t result=-1; return neoclr_entry_v2(0,&result) || result != {value}; }}\n")).unwrap();
+    fs::write(&host, format!("#include <stdint.h>\nextern int32_t neoclr_entry_v2(int32_t,int32_t*);\nint main(void) {{ int32_t result=-1; return neoclr_entry_v2(0,&result) != {status}{check_value}; }}\n")).unwrap();
     let exe = dir.0.join("app");
     let result = Command::new("clang")
         .args(["-arch", "arm64", "-Wall", "-Wextra", "-Werror"])
@@ -1330,6 +1337,41 @@ fn raven_shifts_execute_natively_with_both_persistence_formats() {
             );
             #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
             native(&dir, expected);
+        }
+    }
+}
+
+#[path = "../../../tests/support/cli_extended_division.rs"]
+mod cli_extended_division_fixture;
+#[test]
+fn raven_division_executes_natively_with_results_and_faults() {
+    for image in [
+        cli_extended_division_fixture::CONSUMER,
+        cli_extended_division_fixture::NATIVE,
+    ] {
+        for (name, arguments, expected) in cli_extended_division_fixture::cases() {
+            let dir = Temp::new();
+            let result = invoke(
+                &dir,
+                &encode(&cli_extended_division_fixture::host(
+                    image, name, &arguments,
+                )),
+                &[image.to_vec()],
+                "@entry",
+                false,
+            );
+            assert!(
+                result.status.success(),
+                "{}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+            match expected {
+                Ok(value) => native(&dir, value),
+                Err(neoclr::FaultCode::DivideByZero) => native_outcome(&dir, 1, None),
+                Err(neoclr::FaultCode::ArithmeticOverflow) => native_outcome(&dir, 2, None),
+                Err(other) => panic!("unexpected test fault {other:?}"),
+            }
         }
     }
 }

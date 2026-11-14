@@ -140,3 +140,10 @@ output through standard CLI shl/shr. Tests compare native and extended Raven
 output in both engines, including sign extension and masked shift counts.
 Unsigned and wider shifts remain gaps. See the
 [host API reference](/docs/experimental-metadata/#extended-cli-persistence).
+
+
+Development extended output also supports signed Int32 division and remainder.
+Raven native/extended comparisons cover results and existing terminal fault codes
+in both engines. The minimum-value remainder edge retains neoCLR's overflow fault;
+unsigned and wider division remain gaps. See the
+[host API reference](/docs/experimental-metadata/#extended-cli-persistence).

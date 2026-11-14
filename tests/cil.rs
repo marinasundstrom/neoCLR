@@ -200,7 +200,7 @@ fn constructor_and_field_operands_preserve_standard_tokens() {
 }
 
 #[test]
-fn ordinary_arithmetic_decodes_but_checked_and_division_remain_outside_profile() {
+fn ordinary_arithmetic_decodes_but_checked_and_unsigned_division_remain_outside_profile() {
     use neoclr::cil::{Operation, decode};
     let operations: Vec<_> = decode(&[0x58, 0x59, 0x5a, 0x65])
         .unwrap()
@@ -216,7 +216,7 @@ fn ordinary_arithmetic_decodes_but_checked_and_division_remain_outside_profile()
             Operation::Negate
         ]
     );
-    for opcode in [0xd6, 0xd8, 0xda, 0x5b] {
+    for opcode in [0xd6, 0xd8, 0xda, 0x5c] {
         assert!(decode(&[opcode]).is_err());
     }
 }
@@ -253,4 +253,18 @@ fn standard_signed_shift_opcodes_decode() {
         vec![Operation::ShiftLeft, Operation::ShiftRight]
     );
     assert!(decode(&[0x64]).is_err());
+}
+
+#[test]
+fn signed_division_and_remainder_decode() {
+    use neoclr::cil::{Operation, decode};
+    let operations: Vec<_> = decode(&[0x5b, 0x5d])
+        .unwrap()
+        .into_iter()
+        .map(|i| i.operation)
+        .collect();
+    assert_eq!(operations, vec![Operation::Divide, Operation::Remainder]);
+    for opcode in [0x5c, 0x5e] {
+        assert!(decode(&[opcode]).is_err());
+    }
 }

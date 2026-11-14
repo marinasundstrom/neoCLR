@@ -40,7 +40,7 @@ fn shifts_reject_wrong_types_underflow_and_unsupported_opcodes() {
         .collect();
     assert_eq!(positions.len(), 1);
     let at = positions[0];
-    for opcode in [0x64, 0x5b] {
+    for opcode in [0x64, 0x5c] {
         let mut bad = fixture::CONSUMER.to_vec();
         bad[at + 8] = opcode;
         assert!(metadata_container::decode(&bad).is_err());

@@ -226,3 +226,36 @@ fn ordinary_cli_shifts_preserve_sign_and_mask_counts() {
         assert_eq!(run(&image), Value::Int32(expected));
     }
 }
+
+#[test]
+fn ordinary_cli_signed_division_preserves_results_and_faults() {
+    for (operations, expected) in [
+        (vec![0x1f, 249, 0x19, 0x5b, 0x2a], Ok(Value::Int32(-2))),
+        (vec![0x1f, 249, 0x19, 0x5d, 0x2a], Ok(Value::Int32(-1))),
+        (
+            vec![0x17, 0x16, 0x5b, 0x2a],
+            Err(neoclr::FaultCode::DivideByZero),
+        ),
+        (
+            vec![0x17, 0x16, 0x5d, 0x2a],
+            Err(neoclr::FaultCode::DivideByZero),
+        ),
+    ] {
+        let mut image = IMAGE.to_vec();
+        let body = report("MainBodyOffset");
+        let code = report("MainCodeOffset");
+        image[body + 2..body + 4].copy_from_slice(&2u16.to_le_bytes());
+        image[body + 4..body + 8].copy_from_slice(&(operations.len() as u32).to_le_bytes());
+        image[code..code + operations.len()].copy_from_slice(&operations);
+        let module = metadata_container::decode(&image).unwrap();
+        let program = LoadedProgram::new(&module).unwrap();
+        program.verify().unwrap();
+        assert_eq!(
+            program
+                .run(Limits::default())
+                .map(|execution| execution.value)
+                .map_err(|fault| fault.code),
+            expected
+        );
+    }
+}

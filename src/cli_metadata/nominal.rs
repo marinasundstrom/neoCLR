@@ -899,7 +899,9 @@ fn lower_nominal(
             | cil::Operation::Negate
             | cil::Operation::BitNot
             | cil::Operation::ShiftLeft
-            | cil::Operation::ShiftRight) => {
+            | cil::Operation::ShiftRight
+            | cil::Operation::Divide
+            | cil::Operation::Remainder) => {
                 expect(&mut stack, &Type::Int32)?;
                 if !matches!(operation, cil::Operation::Negate | cil::Operation::BitNot) {
                     expect(&mut stack, &Type::Int32)?;
@@ -912,6 +914,8 @@ fn lower_nominal(
                     cil::Operation::BitNot => Instruction::BitNot,
                     cil::Operation::ShiftLeft => Instruction::ShiftLeft,
                     cil::Operation::ShiftRight => Instruction::ShiftRight,
+                    cil::Operation::Divide => Instruction::Divide,
+                    cil::Operation::Remainder => Instruction::Remainder,
                     _ => Instruction::Negate,
                 });
             }

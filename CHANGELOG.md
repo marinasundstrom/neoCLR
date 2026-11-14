@@ -8,6 +8,13 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Persist signed Int32 division/remainder with standard CLI div/rem. Preserve
+  truncation, dividend-signed remainder and existing divide-by-zero/overflow
+  faults, including neoCLR's minimum-value remainder by -1 behavior. Compare
+  Raven native and extended output in both engines. Public Rust Operation gains
+  Divide/Remainder; exhaustive host matches need updating. Unsigned and wider
+  division remain profile gaps. Update unsupported-op tests accordingly.
+
 - Persist Int32 left and signed-right shifts as standard CLI shl/shr. Preserve
   existing sign extension, discarded bits and five-bit count masking; compare
   Raven native and extended output in both execution engines. Public Rust CIL

@@ -41,6 +41,10 @@ pub enum Operation {
     ShiftLeft,
     /// Standard CIL shr (0x63), sign-extending right shift.
     ShiftRight,
+    /// Standard signed CIL div (0x5b).
+    Divide,
+    /// Standard signed CIL rem (0x5d).
+    Remainder,
     Dup,
     Pop,
     Call(u32),
@@ -114,6 +118,8 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             0x15..=0x1e => Operation::Int32(i32::from(opcode) - 0x16),
             0x1f => Operation::Int32(i32::from(read(1)?[0] as i8)),
             0x20 => Operation::Int32(i32::from_le_bytes(read(4)?.try_into().unwrap())),
+            0x5b => Operation::Divide,
+            0x5d => Operation::Remainder,
             0x58 => Operation::Add,
             0x59 => Operation::Subtract,
             0x5a => Operation::Multiply,
