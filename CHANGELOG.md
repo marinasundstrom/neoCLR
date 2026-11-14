@@ -8,6 +8,15 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Persist extended CLI labels and br/brtrue/brfalse using standard relative
+  displacements; accept long and short branch forms with instruction-boundary
+  checks. Add bounded typed CFG/local-assignment validation and remap reachable
+  execution bodies, retaining original bytes in declaration snapshots. Preserve
+  Raven loop control and short-circuit semantics in both engines and persistence
+  formats. Rust cil::Operation gains Branch/BranchTrue/BranchFalse offset variants;
+  exhaustive host matches need updating. No #Nex change. Comparison branches,
+  switch and exception flow remain gaps.
+
 - Align Boolean evaluation with CLI Int32 stack semantics in C# and Rust
   verification, interpreter and native scalar/value/inlining paths. Comparisons
   push 0/1; Boolean storage truncates to a byte and loads zero-extend. Preserve

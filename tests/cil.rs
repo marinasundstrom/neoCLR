@@ -105,7 +105,7 @@ fn invalid_tokens_unsupported_code_and_limits_are_rejected() {
     }
     // Also reject unsupported instructions in unreachable bytes after ret.
     for code in [
-        vec![0x2a, 0x2b, 0],
+        vec![0x2a, 0x45, 0],
         vec![0xfe, 0x14],
         vec![0x6f],
         vec![0xff],
@@ -287,5 +287,37 @@ fn signed_comparisons_decode_with_two_byte_offsets() {
     assert!(decode(&[0xfe]).is_err());
     for opcode in [3, 5] {
         assert!(decode(&[0xfe, opcode]).is_err());
+    }
+}
+
+#[test]
+fn branches_resolve_signed_displacements_from_the_end_of_the_operand() {
+    for (short, long, expected) in [
+        (0x2b, 0x38, Op::Branch(0)),
+        (0x2c, 0x39, Op::BranchFalse(0)),
+        (0x2d, 0x3a, Op::BranchTrue(0)),
+    ] {
+        assert_eq!(decode(&[short, 0xfe]).unwrap()[0].operation, expected);
+        assert_eq!(
+            decode(&[long, 0xfb, 0xff, 0xff, 0xff]).unwrap()[0].operation,
+            expected
+        );
+        let forward = decode(&[short, 0, 0x2a]).unwrap();
+        assert_eq!(forward[1].offset, 2);
+    }
+}
+
+#[test]
+fn branches_reject_truncation_overflow_and_non_instruction_targets() {
+    for code in [
+        vec![0x2b],
+        vec![0x38, 0, 0, 0],
+        vec![0x2b, 0],    // One past end.
+        vec![0x2b, 0xfd], // Before start.
+        vec![0x38, 0xff, 0xff, 0xff, 0x7f, 0x2a],
+        vec![0x2b, 1, 0x20, 0, 0, 0, 0, 0x2a], // Into ldc.i4 operand.
+        vec![0x2a, 0x2b, 1, 0xfe, 1, 0x2a],    // Unreachable branch into opcode suffix.
+    ] {
+        assert!(decode(&code).is_err(), "{code:?}");
     }
 }

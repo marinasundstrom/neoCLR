@@ -233,3 +233,14 @@ instructions. This supersedes earlier Boolean stack restrictions and the scalar
 comparison adapter. Extended input branches and wider comparisons remain gaps.
 [Contract](design/extended-cli-v1.md#boolean-evaluation-stack-alignment--2026-11-14)
 and [Raven/native validation](validation/cli-boolean-stack-20261114/README.md).
+
+
+Development update (2026-11-14): extended CLI labels and br/brtrue/brfalse now use
+standard signed relative offsets; short forms are accepted on input. The reader
+checks typed control-flow joins, definite local assignment, backedges, maxstack
+and branch boundaries. Both engines preserve Raven conditionals, early returns,
+loops, break/continue and short-circuit behavior, including skipped faults.
+No #Nex change or compiler semantic change. Direct comparison branches, switch
+and exception flow remain gaps; the scalar-only ordinary reader is unchanged.
+[Contract](design/extended-cli-v1.md#branch-bodies--2026-11-14) and
+[validation](validation/cli-branches-20261114/README.md).

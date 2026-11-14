@@ -11070,7 +11070,7 @@ body verifier. Primitive Boolean argument/local/field loads are Int32 evaluation
 values. Typed stores, calls and returns accept that category for Boolean storage;
 stores truncate to a byte and loads zero-extend. MethodBuilder and MethodILGenerator
 signatures are unchanged; all three persistence writers use the same graph contract.
-Extended output still rejects branches atomically with InvalidDataException.
+Extended output supports br/brtrue/brfalse; unsupported body features still reject atomically with InvalidDataException.
 
 Host Rust `Value::BooleanBits(u8)` is the noncanonical storage representation;
 `Value::Boolean(bool)` remains the representation for ordinary false/true. Both
@@ -11081,3 +11081,30 @@ here and in rustdoc, not emitted as a guest RavenDoc type.
 
 [Contract and migration](../../docs/design/extended-cli-v1.md#boolean-evaluation-stack-alignment--2026-11-14),
 [tested Raven sample](../../samples/metadata-forwarding/Booleans.rvn).
+
+
+### Extended CLI branch bodies — development 2026-11-14
+
+`MethodBuilder.DefineLabel()`, `MarkLabel(BranchLabel)` and
+`Emit(OpCode.Br | OpCode.Brtrue | OpCode.Brfalse, BranchLabel)` now persist through
+`WriteExtendedCliAssembly()`. The equivalent `IILGenerator` methods are unchanged.
+Conditional branches consume Int32 stack values (including Boolean loads), testing
+zero/nonzero. `OpCode.Dup` persists as standard CLI dup. Foreign/unmarked labels,
+invalid joins and reachable fallthrough reject under existing graph validation;
+writer targets at or past the end of the body throw `InvalidDataException`.
+Emission uses long branches; no displacement-relaxation API is introduced.
+
+Public Rust `cil::Operation` adds `Branch(usize)`, `BranchTrue(usize)` and
+`BranchFalse(usize)`. The operand is an absolute CIL byte offset after decoding,
+not a runtime instruction index. `cil::decode` accepts long and short forms and
+rejects non-boundary/out-of-method destinations with `DecodeError` at the branch.
+Existing exhaustive host matches must handle the new variants. Token resolution,
+maxstack and typed CFG checks belong to executable loading; declaration readers
+retain bytes without verifying execution. Unreachable bytes remain in snapshots.
+
+The nominal/extended loader now checks branch joins and assignment through loops,
+with bounded work/state budgets. The ordinary scalar-only loader is unchanged.
+Direct comparison branches, switch, exception flow and broader condition categories
+remain gaps. No guest API/RavenDoc selection or #Nex change.
+[Contract and limits](../../docs/design/extended-cli-v1.md#branch-bodies--2026-11-14),
+[tested sample](../../samples/metadata-forwarding/Branches.rvn).

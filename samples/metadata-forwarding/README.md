@@ -124,3 +124,9 @@ Booleans.rvn demonstrates literals, negation, <=/>=/!=, Boolean locals and calls
 [Qualification](../../docs/validation/cli-boolean-stack-20261114/README.md) compares
 native and extended output in both engines while low-level tests exercise CLI
 Boolean byte storage and Int32 evaluation semantics.
+
+
+Branches.rvn demonstrates conditionals, early returns, loops, break/continue and
+short-circuit expressions. [Qualification](../../docs/validation/cli-branches-20261114/README.md)
+compares both persistence formats in both engines, including skipped and executed
+divisions by zero. The reader additionally validates short branches and CFG joins.

@@ -155,10 +155,20 @@ public sealed partial class AssemblyBuilder
                 throw new InvalidDataException("extended CLI method metadata outside profile");
             var signature = Signature(method);
             var code = new BlobBuilder();
+            var branches = new List<(int Operand, int Label)>();
+            var labels = new Dictionary<int, int>();
             foreach (var op in method.Instructions)
             {
                 switch (op.Op)
                 {
+                    case "label": labels.Add(op.Value, code.Count); break;
+                    case "branch":
+                    case "branch.true":
+                    case "branch.false":
+                        code.WriteByte(op.Op == "branch" ? (byte)0x38 : op.Op == "branch.true" ? (byte)0x3a : (byte)0x39);
+                        branches.Add((code.Count, op.Value));
+                        code.WriteInt32(0);
+                        break;
                     case "local.load": code.WriteByte(0xfe); code.WriteByte(0x0c); code.WriteUInt16(checked((ushort)op.Value)); break;
                     case "local.store": code.WriteByte(0xfe); code.WriteByte(0x0e); code.WriteUInt16(checked((ushort)op.Value)); break;
                     case "argument": code.WriteByte(0xfe); code.WriteByte(9); code.WriteUInt16(checked((ushort)op.Value)); break;
@@ -181,10 +191,23 @@ public sealed partial class AssemblyBuilder
                     case "equal": code.WriteByte(0xfe); code.WriteByte(0x01); break;
                     case "less": code.WriteByte(0xfe); code.WriteByte(0x04); break;
                     case "greater": code.WriteByte(0xfe); code.WriteByte(0x02); break;
+                    case "duplicate": code.WriteByte(0x25); break;
                     case "pop": code.WriteByte(0x26); break;
                     case "return": code.WriteByte(0x2a); break;
                     default: throw new InvalidDataException("extended CLI instruction outside profile: " + op.Op);
                 }
+            }
+            if (branches.Count != 0)
+            {
+                var bytes = code.ToArray();
+                foreach (var (operand, label) in branches)
+                {
+                    if (!labels.TryGetValue(label, out var target) || target >= bytes.Length)
+                        throw new InvalidDataException("extended CLI branch target outside body");
+                    System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(operand, 4), target - (operand + 4));
+                }
+                code = new BlobBuilder();
+                code.WriteBytes(bytes);
             }
             bodyBytes = checked(bodyBytes + code.Count);
             if (code.Count > 65536 || bodyBytes > 1024 * 1024) throw new InvalidDataException("extended CLI body budget exceeded");

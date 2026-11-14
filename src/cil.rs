@@ -51,6 +51,12 @@ pub enum Operation {
     Less,
     /// Standard signed CIL cgt (0xfe02).
     Greater,
+    /// CIL br/br.s; operand is an absolute byte offset in this method.
+    Branch(usize),
+    /// CIL brtrue/brtrue.s, testing nonzero; absolute byte offset.
+    BranchTrue(usize),
+    /// CIL brfalse/brfalse.s, testing zero; absolute byte offset.
+    BranchFalse(usize),
     Dup,
     Pop,
     Call(u32),
@@ -77,7 +83,8 @@ impl std::error::Error for DecodeError {}
 
 /// Decode a complete code stream, rejecting unsupported bytes even after `ret`.
 ///
-/// A successful decode establishes instruction framing only. In particular, token
+/// A successful decode establishes instruction framing and in-method branch
+/// boundaries. In particular, token
 /// existence, MemberRef method/field signatures, static-call eligibility, local and
 /// argument bounds, maxstack, and valid returns still require metadata and verification.
 pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
@@ -124,6 +131,22 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             0x15..=0x1e => Operation::Int32(i32::from(opcode) - 0x16),
             0x1f => Operation::Int32(i32::from(read(1)?[0] as i8)),
             0x20 => Operation::Int32(i32::from_le_bytes(read(4)?.try_into().unwrap())),
+            0x2b..=0x2d | 0x38..=0x3a => {
+                let displacement = if opcode <= 0x2d {
+                    i32::from(read(1)?[0] as i8)
+                } else {
+                    i32::from_le_bytes(read(4)?.try_into().unwrap())
+                };
+                let target = cursor as i64 + i64::from(displacement);
+                if target < 0 || target >= code.len() as i64 {
+                    return Err(error("branch target outside method"));
+                }
+                match opcode {
+                    0x2b | 0x38 => Operation::Branch(target as usize),
+                    0x2c | 0x39 => Operation::BranchFalse(target as usize),
+                    _ => Operation::BranchTrue(target as usize),
+                }
+            }
             0x5b => Operation::Divide,
             0x5d => Operation::Remainder,
             0x58 => Operation::Add,
@@ -197,6 +220,19 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             op => return Err(error(&format!("unsupported opcode 0x{op:02x}"))),
         };
         result.push(Instruction { offset, operation });
+    }
+    for instruction in &result {
+        if let Operation::Branch(target)
+        | Operation::BranchTrue(target)
+        | Operation::BranchFalse(target) = instruction.operation
+        {
+            if result.binary_search_by_key(&target, |i| i.offset).is_err() {
+                return Err(DecodeError {
+                    offset: instruction.offset,
+                    message: "branch target is not an instruction boundary".into(),
+                });
+            }
+        }
     }
     Ok(result)
 }

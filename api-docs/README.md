@@ -3390,3 +3390,9 @@ They do not belong to the guest RavenDoc reference assembly; no guest API exclus
 2026-11-14: Boolean evaluation semantics and the host-only Rust Value::BooleanBits
 variant are covered by the manual experimental metadata reference and rustdoc.
 C# opcode XML summaries describe I4 results. No guest type selection changes.
+
+
+2026-11-14: Extended CLI label/branch persistence and the host-only Rust CIL branch
+variants are covered in the manual experimental metadata reference and rustdoc.
+No guest API/type selection changes; executable CFG validation is distinct from
+lossless declaration snapshots.

@@ -1,0 +1,61 @@
+namespace Example.Branches {
+    public func Choose(value: bool) -> int {
+        if value {
+            return 42
+        } else {
+            return 7
+        }
+    }
+
+    public func Sum(limit: int) -> int {
+        var total = 0
+        var index = 0
+        while index < limit {
+            total = total + index
+            index = index + 1
+        }
+        return total
+    }
+
+    public func Scan(limit: int) -> int {
+        var total = 0
+        var index = 0
+        while index < limit {
+            index = index + 1
+            if index == 2 {
+                continue
+            }
+            if index > 4 {
+                break
+            }
+            total = total + index
+        }
+        return total
+    }
+
+    public func Select(left: int, right: int) -> int {
+        var selected = left
+        if left < right {
+            selected = right
+        }
+        return selected
+    }
+
+    public func ShortAnd(value: bool, divisor: int) -> bool {
+        return value && 10 / divisor > 1
+    }
+
+    public func ShortOr(value: bool, divisor: int) -> bool {
+        return value || 10 / divisor > 1
+    }
+
+    public func Nested(value: int) -> int {
+        if value < 0 {
+            return -1
+        }
+        if value == 0 {
+            return 0
+        }
+        return 1
+    }
+}

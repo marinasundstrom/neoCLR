@@ -1,0 +1,16 @@
+{
+  "date": "2026-11-14",
+  "neoclr_parent": "8d4edd9b5894b202ae66bde59cefe631bba00a53",
+  "raven_commit": "9d97a1b5c078b826b9c7bad75134d99f99e330b8",
+  "sha256": {
+    "tests/fixtures/cli-branches/Branches.dll": "c978ae2e9570462ecc768839e1dcad06ac7c3f683d2f6afa059e24a2fd6f8658",
+    "tests/fixtures/cli-branches/flow.dll": "5cb9cc0f9c902d616a455471827e06358c71ad549650f90d98dd4c566bca879b",
+    "tests/fixtures/cli-branches/authored-branches.dll": "9c2226b809025dfe5fc22db3f56d980855e85f6de1c4de96c86e92bdde58e67b",
+    "tests/fixtures/cli-branches/native/Branches.dll": "216c37ac5f5788ab14bdf4b3022ffb8d1350a69aed77ab846ef528b519461eac",
+    "tests/fixtures/cli-branches/flow-report.json": "998c71dd11e4c09e1c8242c6bbd6bb7aa28006e5efeab51524bb6e3f84d91f0a",
+    "samples/metadata-forwarding/Branches.rvn": "e81c5bab08ed49bdb518f6a22264467485f26a898741b4f4494a6b5a903dc2e3",
+    "tools/metadata/NeoCLR.Metadata.Experimental/Model/ExtendedCliWriter.cs": "9bd9507119e2b474b236d2929390baf83e261375cfefa837b038e90d8a5dbca3",
+    "target/cli-branches-20261114/compiler/rvnc.dll": "54f74949ec245e3fd7110d857cf8941cd5cbd5445f0236ee0ee4b3be37c25571",
+    "target/cli-boolean-stack-20261114/compiler/rvnc.dll": "990f8f7792995ff5be06a6ca25e121d0739e3e340310bd516f374771df0fef9a"
+  }
+}

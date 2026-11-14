@@ -872,23 +872,78 @@ fn lower_nominal(
 ) -> Result<Vec<Instruction>, Fault> {
     let f = &module.functions[index];
     let args = f.argument_types();
-    let mut stack = vec![];
-    let mut code = vec![];
-    let mut initialized = vec![body.init_locals; f.locals.len()];
-    let mut returned = false;
+    let instructions = body.decode().map_err(invalid)?;
+    let offsets: std::collections::BTreeMap<_, _> = instructions
+        .iter()
+        .enumerate()
+        .map(|(i, instruction)| (instruction.offset, i))
+        .collect();
+    let mut prefix = vec![];
     if body.init_locals {
         for (i, ty) in f.locals.iter().enumerate() {
-            code.extend([
+            prefix.extend([
                 Instruction::LocalAddress(i),
                 Instruction::InitializeObject(ty.clone()),
             ]);
         }
     }
-    for ins in body.decode().map_err(invalid)? {
-        if returned {
-            return Err(invalid("instructions after return outside profile"));
-        }
+    // Validate framing/targets even for unreachable instructions. Execution lowering
+    // retains reachable instructions; declaration reading preserves original bytes.
+    for ins in &instructions {
         match ins.operation {
+            cil::Operation::LoadString(_) => {
+                return Err(invalid("instruction outside nominal profile"));
+            }
+            cil::Operation::LoadTypeToken(t)
+                if t >> 24 != 0x1b || (t & 0xffffff) as usize > types.specifications.len() =>
+            {
+                return Err(invalid("invalid TypeSpec token"));
+            }
+            cil::Operation::Call(t) | cil::Operation::Construct(t) => {
+                let count = if t >> 24 == 6 {
+                    module.functions.len()
+                } else {
+                    external.len()
+                };
+                if (t & 0xffffff) as usize > count {
+                    return Err(invalid("invalid method token"));
+                }
+                if matches!(ins.operation, cil::Operation::Construct(_)) && t >> 24 != 6 {
+                    return Err(invalid("newobj requires local constructor"));
+                }
+            }
+            cil::Operation::LoadField(t) | cil::Operation::StoreField(t)
+                if t >> 24 != 4 || (t & 0xffffff) as usize > field_owners.len() =>
+            {
+                return Err(invalid("invalid Field token"));
+            }
+            cil::Operation::LoadArgument(i) if i as usize >= args.len() => {
+                return Err(invalid("invalid argument index"));
+            }
+            cil::Operation::LoadLocal(i) | cil::Operation::StoreLocal(i)
+                if i as usize >= f.locals.len() =>
+            {
+                return Err(invalid("invalid local index"));
+            }
+            _ => (),
+        }
+    }
+    let mut states = vec![None; instructions.len()];
+    states[0] = Some((Vec::<Type>::new(), vec![body.init_locals; f.locals.len()]));
+    let mut pending = std::collections::VecDeque::from([0usize]);
+    let mut chunks = vec![vec![]; instructions.len()];
+    let mut steps = 0usize;
+    let mut state_slots = f.locals.len();
+    while let Some(pc) = pending.pop_front() {
+        let state = states[pc].as_ref().unwrap();
+        steps += 1 + state.0.len() + state.1.len();
+        if steps > 1_048_576 {
+            return Err(invalid("control-flow work budget exceeded"));
+        }
+        let ins = &instructions[pc];
+        let (mut stack, mut initialized) = state.clone();
+        let mut code = vec![];
+        match ins.operation.clone() {
             cil::Operation::LoadTypeToken(token) => {
                 if token >> 24 != 0x1b {
                     return Err(invalid("extended ldtoken requires TypeSpec"));
@@ -926,8 +981,12 @@ fn lower_nominal(
                     _ => Instruction::Negate,
                 });
             }
-            operation @ (cil::Operation::BitAnd | cil::Operation::BitOr | cil::Operation::BitXor) => {
-                let ty = stack.pop().ok_or_else(|| invalid("bitwise stack underflow"))?;
+            operation @ (cil::Operation::BitAnd
+            | cil::Operation::BitOr
+            | cil::Operation::BitXor) => {
+                let ty = stack
+                    .pop()
+                    .ok_or_else(|| invalid("bitwise stack underflow"))?;
                 if ty != Type::Int32 {
                     return Err(invalid("bitwise operands require Int32 stack values"));
                 }
@@ -939,12 +998,11 @@ fn lower_nominal(
                     _ => Instruction::BitXor,
                 });
             }
-            operation @ (cil::Operation::Equal | cil::Operation::Less | cil::Operation::Greater) => {
+            operation
+            @ (cil::Operation::Equal | cil::Operation::Less | cil::Operation::Greater) => {
                 let ty = pop(&mut stack)?;
                 if ty != Type::Int32 {
-                    return Err(invalid(
-                        "comparison requires matching Int32 stack operands",
-                    ));
+                    return Err(invalid("comparison requires matching Int32 stack operands"));
                 }
                 expect(&mut stack, &ty)?;
                 stack.push(Type::Int32);
@@ -1106,16 +1164,77 @@ fn lower_nominal(
                     return Err(invalid("return stack mismatch"));
                 }
                 code.push(Instruction::Return);
-                returned = true;
+            }
+            cil::Operation::Branch(target) => code.push(Instruction::Branch(offsets[&target])),
+            cil::Operation::BranchTrue(target) | cil::Operation::BranchFalse(target) => {
+                expect(&mut stack, &Type::Int32)?;
+                code.push(if matches!(ins.operation, cil::Operation::BranchTrue(_)) {
+                    Instruction::BranchTrue(offsets[&target])
+                } else {
+                    Instruction::BranchFalse(offsets[&target])
+                });
             }
             _ => return Err(invalid("instruction outside nominal profile")),
         }
         if stack.len() > body.max_stack as usize {
             return Err(invalid("declared maxstack exceeded"));
         }
+        chunks[pc] = code;
+        let successors = match ins.operation {
+            cil::Operation::Return => vec![],
+            cil::Operation::Branch(target) => vec![offsets[&target]],
+            cil::Operation::BranchTrue(target) | cil::Operation::BranchFalse(target) => {
+                vec![offsets[&target], pc + 1]
+            }
+            _ => vec![pc + 1],
+        };
+        for next in successors {
+            if next >= instructions.len() {
+                return Err(invalid("reachable fallthrough outside method"));
+            }
+            match &mut states[next] {
+                Some((previous_stack, previous_initialized)) => {
+                    if *previous_stack != stack {
+                        return Err(invalid("incompatible evaluation stacks at branch join"));
+                    }
+                    let mut changed = false;
+                    for (previous, current) in previous_initialized.iter_mut().zip(&initialized) {
+                        if *previous && !*current {
+                            *previous = false;
+                            changed = true;
+                        }
+                    }
+                    if changed {
+                        pending.push_back(next);
+                    }
+                }
+                slot @ None => {
+                    state_slots += stack.len() + initialized.len();
+                    if state_slots > 1_048_576 {
+                        return Err(invalid("control-flow state budget exceeded"));
+                    }
+                    *slot = Some((stack.clone(), initialized.clone()));
+                    pending.push_back(next);
+                }
+            }
+        }
     }
-    if !returned {
-        return Err(invalid("missing return"));
+    let mut positions = Vec::with_capacity(chunks.len());
+    let mut position = prefix.len();
+    for chunk in &chunks {
+        positions.push(position);
+        position += chunk.len();
     }
-    Ok(code)
+    for chunk in chunks {
+        for mut instruction in chunk {
+            match &mut instruction {
+                Instruction::Branch(target)
+                | Instruction::BranchTrue(target)
+                | Instruction::BranchFalse(target) => *target = positions[*target],
+                _ => (),
+            }
+            prefix.push(instruction);
+        }
+    }
+    Ok(prefix)
 }

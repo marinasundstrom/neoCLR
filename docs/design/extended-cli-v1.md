@@ -595,3 +595,47 @@ Primary references: [ECMA-335, Partition III §1.1.1 and comparison instructions
 [.NET Boolean implementation](https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/Boolean.cs).
 [Sample](../../samples/metadata-forwarding/Booleans.rvn) and
 [qualification](../validation/cli-boolean-stack-20261114/README.md).
+
+
+## Branch bodies — 2026-11-14
+
+Extended CLI bodies now persist labels and unconditional/zero/nonzero branches as
+standard `br` (`0x38`), `brfalse` (`0x39`) and `brtrue` (`0x3a`). Operands are signed
+32-bit displacements from the end of the branch instruction. The decoder also
+accepts their signed-byte short forms (`0x2b`–`0x2d`), resolves absolute byte offsets
+and rejects destinations outside the method or inside an opcode/operand. No new
+signature, table, metadata version or #Nex feature bit is needed. The writer uses
+long forms for simple, stable fixups; the cost is three extra bytes per branch
+compared with an eligible short form. `dup` also persists as standard `0x25`.
+
+The nominal/extended reader uses bounded control-flow analysis instead of a linear
+stack walk. Reachable predecessors must agree on stack height and exact evaluation
+categories; definite local assignment intersects incoming paths and reaches a fixed
+point through backedges. It rejects reachable fallthrough, bad returns, underflow,
+maxstack overflow and uninitialized reads. Infinite closed loops need no return.
+At most 1,048,576 stored stack/local slots and 1,048,576 units of analysis work
+(including visited stack/local slots) are admitted per method, in addition to the
+existing 64 KiB code limit. These are bounded-reader limits, not language semantics.
+
+Execution lowering removes unreachable instructions and remaps byte targets to
+runtime instruction indices, accounting for removed NOPs and generated initlocals
+instructions. Decoder framing/branch targets and supported opcode/token/slot bounds
+are checked even in unreachable bytes; stack typing concerns reachable flow.
+Declaration snapshots preserve the complete original body bytes. This avoids
+inventing stack states for dead blocks; executable instruction indices are not
+original CIL byte offsets. Exception regions remain outside the admitted profile.
+
+Raven binding, short-circuit evaluation, loop control, type identity and Runtime
+Contract settings are unchanged. Both engines execute the existing runtime branch
+instructions. This supersedes the previous extended-input branch gap. Direct
+comparison branches (`beq`, `bge`, etc.), `switch`, `leave`, exception flow and
+reference/native-integer conditions remain gaps in this bounded extended profile.
+Conditions currently use the supported Int32 evaluation category, including
+Boolean loads. The ordinary global scalar-only reader remains straight-line;
+the nominal/extended path is the path expanded by this slice.
+
+Primary references: [ECMA-335, Partition III branch instructions](https://www.ecma-international.org/wp-content/uploads/ECMA-335_6th_edition_june_2012.pdf),
+[.NET br](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.br),
+[.NET brtrue](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.brtrue).
+[Sample](../../samples/metadata-forwarding/Branches.rvn) and
+[qualification](../validation/cli-branches-20261114/README.md).

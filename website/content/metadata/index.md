@@ -153,5 +153,7 @@ Development extended output now supports Int32 equality and signed ordering plus
 Boolean equality. Raven Boolean results/locals and ordinary CLI Int32 comparison
 results are tested in both engines. Boolean literals, negation and comparison-based
 <=/>=/!= now use CLI Int32 stack semantics, retaining Boolean storage identity.
-Extended branches and wider comparisons remain gaps; see the
+Extended br/brtrue/brfalse now support Raven conditionals, loops and short-circuit
+evaluation in both engines. Direct comparison branches, switch and exception flow
+remain gaps; see the
 [host API reference](/docs/experimental-metadata/#extended-cli-persistence).
