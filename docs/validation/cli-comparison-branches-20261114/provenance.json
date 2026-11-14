@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-14",
+  "neoclr_parent": "16f8a19ed5fdde416c8b66cb87eb4b1fb782bf31",
+  "raven_tested_source": "9d97a1b5c",
+  "raven_documentation_commit": "621731afb323f68cd57e5dd3e7976cef7fd4b03f",
+  "sha256": {
+    "tests/fixtures/cli-comparison-branches/Branches.dll": "2d97de3a255ac235ca28e625913225b41a71a693e7cba0ed22da72196067306c",
+    "tests/fixtures/cli-comparison-branches/native/Branches.dll": "8a2ce889abb49d58477f0eaa088aeb03140bf85c26136b71baec10b3096ccbdc",
+    "tests/fixtures/cli-comparison-branches/bodies.json": "6f1bc495062e90fa4378a1dc27e8e4256dbb8eaf52b75d6377b8018c7a448a01",
+    "samples/metadata-forwarding/ComparisonBranches.rvn": "5dc480abc2ef73166341a2f651e39e9a854c52d41c409bb906615f5e180fb85c",
+    "tools/metadata/NeoCLR.Metadata.Experimental/Model/ExtendedCliWriter.cs": "10ac18161bda4f076f8934a736c6b6c30d3efd09d98624d1c12ea9d1521db102",
+    "target/cli-branches-20261114/compiler/rvnc.dll": "54f74949ec245e3fd7110d857cf8941cd5cbd5445f0236ee0ee4b3be37c25571",
+    "target/cli-branches-20261114/compiler/NeoCLR.Metadata.Experimental.dll": "93373f66422f5e69c895dcccdefa5d1095c8b2a8523e7783006bb5a4a7b3cc34",
+    "target/cli-comparison-branches-20261114/compiler/rvnc.dll": "8629d1ea1ebfe4d591c9a94686b9abf7ebf4d838b9fa7aacab4e808714e55fbb",
+    "target/cli-comparison-branches-20261114/compiler/NeoCLR.Metadata.Experimental.dll": "8e720164961f332bd51dd3af081005359d1e8ef139119002f22711ca6a3b4960"
+  }
+}

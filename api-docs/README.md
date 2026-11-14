@@ -3396,3 +3396,7 @@ C# opcode XML summaries describe I4 results. No guest type selection changes.
 variants are covered in the manual experimental metadata reference and rustdoc.
 No guest API/type selection changes; executable CFG validation is distinct from
 lossless declaration snapshots.
+
+The 2026-11-14 comparison-branch slice adds Rust host decoder variants and changes
+C# persistence lowering, documented in `experimental-metadata.md`. Guest RavenDoc
+selection is unchanged; the host APIs remain in the manual reference.

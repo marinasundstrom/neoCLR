@@ -113,3 +113,66 @@ fn a_closed_loop_does_not_require_an_unreachable_return() {
         .unwrap_err();
     assert!(error.message.contains("instruction"), "{error}");
 }
+
+#[test]
+fn comparison_branches_consume_two_i4_values_in_both_encodings() {
+    for (left, right) in [
+        (-1i32, 0i32),
+        (0, -1),
+        (1, 1),
+        (i32::MIN, i32::MAX),
+        (i32::MAX, i32::MIN),
+    ] {
+        for (short, expected) in [
+            (0x2e, left == right),
+            (0x2f, left >= right),
+            (0x30, left > right),
+            (0x31, left <= right),
+            (0x32, left < right),
+            (0x33, left != right),
+        ] {
+            for long in [false, true] {
+                let mut code = vec![0x20];
+                code.extend(left.to_le_bytes());
+                code.push(0x20);
+                code.extend(right.to_le_bytes());
+                code.push(if long { short + 13 } else { short });
+                if long {
+                    code.extend(2i32.to_le_bytes());
+                } else {
+                    code.push(2);
+                }
+                code.extend([0x16, 0x2a, 0x17, 0x2a]);
+                let module = metadata_container::decode(&image(&code, 2, false)).unwrap();
+                let program = LoadedProgram::new(&module).unwrap();
+                program.verify().unwrap();
+                assert_eq!(
+                    program.run(Limits::default()).unwrap().value,
+                    Value::Int32(i32::from(expected)),
+                    "{short:x} {long} {left} {right}"
+                );
+            }
+        }
+    }
+    // Backward comparison branch: initialized counter reaches three.
+    let module = metadata_container::decode(&image(
+        &[
+            0x16, 0x0a, 0x06, 0x17, 0x58, 0x0a, 0x06, 0x19, 0x32, 0xf8, 0x06, 0x2a,
+        ],
+        2,
+        false,
+    ))
+    .unwrap();
+    let program = LoadedProgram::new(&module).unwrap();
+    program.verify().unwrap();
+    assert_eq!(
+        program.run(Limits::default()).unwrap().value,
+        Value::Int32(3)
+    );
+    for code in [
+        vec![0x17, 0x2e, 0, 0x16, 0x2a],
+        vec![0xd0, 1, 0, 0, 0x1b, 0x17, 0x2e, 0, 0x16, 0x2a],
+    ] {
+        assert!(metadata_container::decode(&image(&code, 2, false)).is_err());
+    }
+}

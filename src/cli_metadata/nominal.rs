@@ -1165,6 +1165,22 @@ fn lower_nominal(
                 }
                 code.push(Instruction::Return);
             }
+            cil::Operation::BranchCompare(comparison, target) => {
+                expect(&mut stack, &Type::Int32)?;
+                expect(&mut stack, &Type::Int32)?;
+                use cil::Comparison::*;
+                code.push(match comparison {
+                    Equal | NotEqual => Instruction::Equal,
+                    Less | GreaterOrEqual => Instruction::Less,
+                    Greater | LessOrEqual => Instruction::Greater,
+                });
+                code.push(match comparison {
+                    Equal | Less | Greater => Instruction::BranchTrue(offsets[&target]),
+                    NotEqual | GreaterOrEqual | LessOrEqual => {
+                        Instruction::BranchFalse(offsets[&target])
+                    }
+                });
+            }
             cil::Operation::Branch(target) => code.push(Instruction::Branch(offsets[&target])),
             cil::Operation::BranchTrue(target) | cil::Operation::BranchFalse(target) => {
                 expect(&mut stack, &Type::Int32)?;
@@ -1183,7 +1199,9 @@ fn lower_nominal(
         let successors = match ins.operation {
             cil::Operation::Return => vec![],
             cil::Operation::Branch(target) => vec![offsets[&target]],
-            cil::Operation::BranchTrue(target) | cil::Operation::BranchFalse(target) => {
+            cil::Operation::BranchTrue(target)
+            | cil::Operation::BranchFalse(target)
+            | cil::Operation::BranchCompare(_, target) => {
                 vec![offsets[&target], pc + 1]
             }
             _ => vec![pc + 1],

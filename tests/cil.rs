@@ -321,3 +321,32 @@ fn branches_reject_truncation_overflow_and_non_instruction_targets() {
         assert!(decode(&code).is_err(), "{code:?}");
     }
 }
+
+#[test]
+fn comparison_branches_validate_both_forms_and_backward_boundaries() {
+    use neoclr::cil::{Comparison, Operation, decode};
+    for (opcode, comparison) in [
+        (0x2e, Comparison::Equal),
+        (0x2f, Comparison::GreaterOrEqual),
+        (0x30, Comparison::Greater),
+        (0x31, Comparison::LessOrEqual),
+        (0x32, Comparison::Less),
+        (0x33, Comparison::NotEqual),
+    ] {
+        assert_eq!(
+            decode(&[opcode, 0xfe]).unwrap()[0].operation,
+            Operation::BranchCompare(comparison, 0)
+        );
+        let mut long = vec![opcode + 13];
+        long.extend((-5i32).to_le_bytes());
+        assert_eq!(
+            decode(&long).unwrap()[0].operation,
+            Operation::BranchCompare(comparison, 0)
+        );
+        assert!(decode(&[opcode]).is_err());
+        assert!(decode(&[opcode, 0]).is_err());
+        assert!(decode(&[opcode, 0xff]).is_err());
+        assert!(decode(&[opcode + 13, 0, 0, 0]).is_err());
+        assert!(decode(&[opcode + 13, 0xff, 0xff, 0xff, 0x7f]).is_err());
+    }
+}

@@ -4,6 +4,8 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--comparison-branch-report", var comparisonInput, var comparisonOutput]) { ExtendedBranchChecks.Report(comparisonInput, comparisonOutput); return 0; }
+
 if (args is ["--extended-branches", var branchOutput]) { ExtendedBranchChecks.Run(branchOutput); return 0; }
 
 if (args is ["--boolean-stack"]) { FlowChecks.Run(); LocalChecks.Run(); UnaryIntegerChecks.Run(); BitOperationChecks.Run(); ShiftChecks.Run(); IntegerArithmeticChecks.Division(); IntegerArithmeticChecks.Remainder(); BooleanStackChecks.Run(); CheckedArithmeticChecks.Run(); CheckedConversionChecks.Run(); Int64Checks.Run(); PrimitiveSignatureChecks.Run(); ReservedArrayChecks.Run(); return 0; }

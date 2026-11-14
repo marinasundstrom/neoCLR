@@ -130,3 +130,7 @@ Branches.rvn demonstrates conditionals, early returns, loops, break/continue and
 short-circuit expressions. [Qualification](../../docs/validation/cli-branches-20261114/README.md)
 compares both persistence formats in both engines, including skipped and executed
 divisions by zero. The reader additionally validates short branches and CFG joins.
+
+`ComparisonBranches.rvn` exercises all six signed integer relations at conditional
+branches. Native and extended fixtures execute in both engines; see
+[validation](../../docs/validation/cli-comparison-branches-20261114/README.md).

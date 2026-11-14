@@ -1,0 +1,50 @@
+namespace Example.Branches {
+    public func Eq(left: int, right: int) -> int {
+        if left == right {
+            return 1
+        } else {
+            return 0
+        }
+    }
+
+    public func Ne(left: int, right: int) -> int {
+        if left != right {
+            return 1
+        } else {
+            return 0
+        }
+    }
+
+    public func Lt(left: int, right: int) -> int {
+        if left < right {
+            return 1
+        } else {
+            return 0
+        }
+    }
+
+    public func Le(left: int, right: int) -> int {
+        if left <= right {
+            return 1
+        } else {
+            return 0
+        }
+    }
+
+    public func Gt(left: int, right: int) -> int {
+        if left > right {
+            return 1
+        } else {
+            return 0
+        }
+    }
+
+    public func Ge(left: int, right: int) -> int {
+        if left >= right {
+            return 1
+        } else {
+            return 0
+        }
+    }
+
+}

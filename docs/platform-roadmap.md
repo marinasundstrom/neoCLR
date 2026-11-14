@@ -3,7 +3,9 @@
 **Author-directed branch persistence (2026-11-14):** Extended CLI br/brtrue/brfalse
 and short-form input now use standard relative offsets with typed CFG validation.
 Raven conditionals, loops and short-circuit expressions run in both engines;
-comparison branches, switch and exception flow remain gaps.
+signed I4 comparison branches are now also supported (see the
+[comparison evidence](validation/cli-comparison-branches-20261114/README.md));
+unsigned ordering, floating/reference comparisons, switch and exception flow remain gaps.
 [Evidence](validation/cli-branches-20261114/README.md).
 
 **Author-directed Boolean alignment (2026-11-14):** CLI Int32 stack semantics now

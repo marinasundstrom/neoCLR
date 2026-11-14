@@ -8,6 +8,14 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Support signed I4 comparison branches (`beq`, `bne.un`, `blt`, `ble`, `bgt`,
+  `bge`) in short and long CLI encodings, with existing CFG checks. Fuse adjacent
+  comparison/conditional-branch pairs during extended persistence without crossing
+  labels. Preserve Raven comparisons in native and extended output in both engines.
+  Public Rust `cil::Comparison` and `Operation::BranchCompare` expose decoded
+  predicates/byte targets; exhaustive matches must account for the new variant.
+  Unsigned ordering, floating/reference comparisons, switch and EH remain gaps.
+
 - Persist extended CLI labels and br/brtrue/brfalse using standard relative
   displacements; accept long and short branch forms with instruction-boundary
   checks. Add bounded typed CFG/local-assignment validation and remap reachable

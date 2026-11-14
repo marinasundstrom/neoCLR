@@ -157,8 +157,28 @@ public sealed partial class AssemblyBuilder
             var code = new BlobBuilder();
             var branches = new List<(int Operand, int Label)>();
             var labels = new Dictionary<int, int>();
-            foreach (var op in method.Instructions)
+            for (var instructionIndex = 0; instructionIndex < method.Instructions.Count; instructionIndex++)
             {
+                var op = method.Instructions[instructionIndex];
+                // Only adjacent operations can fuse: a label between them may be a branch entry.
+                if (op.Op is "equal" or "less" or "greater" && instructionIndex + 1 < method.Instructions.Count)
+                {
+                    var next = method.Instructions[instructionIndex + 1];
+                    if (next.Op is "branch.true" or "branch.false")
+                    {
+                        var whenTrue = next.Op == "branch.true";
+                        code.WriteByte(op.Op switch
+                        {
+                            "equal" => whenTrue ? (byte)0x3b : (byte)0x40,
+                            "less" => whenTrue ? (byte)0x3f : (byte)0x3c,
+                            _ => whenTrue ? (byte)0x3d : (byte)0x3e,
+                        });
+                        branches.Add((code.Count, next.Value));
+                        code.WriteInt32(0);
+                        instructionIndex++;
+                        continue;
+                    }
+                }
                 switch (op.Op)
                 {
                     case "label": labels.Add(op.Value, code.Count); break;

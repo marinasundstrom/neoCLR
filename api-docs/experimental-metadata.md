@@ -11108,3 +11108,17 @@ Direct comparison branches, switch, exception flow and broader condition categor
 remain gaps. No guest API/RavenDoc selection or #Nex change.
 [Contract and limits](../../docs/design/extended-cli-v1.md#branch-bodies--2026-11-14),
 [tested sample](../../samples/metadata-forwarding/Branches.rvn).
+
+### Comparison branch persistence — 2026-11-14
+
+`AssemblyBuilder.WriteExtendedCliAssembly()` now fuses adjacent Ceq/Clt/Cgt and
+Brtrue/Brfalse operations into standard signed I4 comparison branches. Labels
+prevent fusion. Authoring APIs and validation remain unchanged; snapshots preserve
+original bodies. The Rust decoder adds public `cil::Comparison` variants `Equal`,
+`NotEqual`, `Less`, `LessOrEqual`, `Greater`, `GreaterOrEqual` and
+`Operation::BranchCompare(Comparison, usize)`, where the second field is an absolute
+CIL byte offset. Short/long encodings share these variants. Invalid targets fail
+at decoding; operand types and stack effects are verified during nominal loading.
+Exhaustive host matches must handle the new variant. Only two I4 operands are
+admitted; unsigned ordering, floats and references remain gaps. See the
+[design and validation](../docs/design/extended-cli-v1.md#integer-comparison-branches-2026-11-14).

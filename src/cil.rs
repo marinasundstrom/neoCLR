@@ -57,6 +57,8 @@ pub enum Operation {
     BranchTrue(usize),
     /// CIL brfalse/brfalse.s, testing zero; absolute byte offset.
     BranchFalse(usize),
+    /// Integer comparison branch; target is an absolute CIL byte offset.
+    BranchCompare(Comparison, usize),
     Dup,
     Pop,
     Call(u32),
@@ -66,6 +68,17 @@ pub enum Operation {
     Return,
     LoadString(u32),
     LoadTypeToken(u32),
+}
+
+/// Comparisons admitted by the bounded integer branch profile.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Comparison {
+    Equal,
+    NotEqual,
+    Less,
+    LessOrEqual,
+    Greater,
+    GreaterOrEqual,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -131,8 +144,8 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             0x15..=0x1e => Operation::Int32(i32::from(opcode) - 0x16),
             0x1f => Operation::Int32(i32::from(read(1)?[0] as i8)),
             0x20 => Operation::Int32(i32::from_le_bytes(read(4)?.try_into().unwrap())),
-            0x2b..=0x2d | 0x38..=0x3a => {
-                let displacement = if opcode <= 0x2d {
+            0x2b..=0x33 | 0x38..=0x40 => {
+                let displacement = if opcode <= 0x33 {
                     i32::from(read(1)?[0] as i8)
                 } else {
                     i32::from_le_bytes(read(4)?.try_into().unwrap())
@@ -144,7 +157,18 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                 match opcode {
                     0x2b | 0x38 => Operation::Branch(target as usize),
                     0x2c | 0x39 => Operation::BranchFalse(target as usize),
-                    _ => Operation::BranchTrue(target as usize),
+                    0x2d | 0x3a => Operation::BranchTrue(target as usize),
+                    op => Operation::BranchCompare(
+                        match op {
+                            0x2e | 0x3b => Comparison::Equal,
+                            0x2f | 0x3c => Comparison::GreaterOrEqual,
+                            0x30 | 0x3d => Comparison::Greater,
+                            0x31 | 0x3e => Comparison::LessOrEqual,
+                            0x32 | 0x3f => Comparison::Less,
+                            _ => Comparison::NotEqual,
+                        },
+                        target as usize,
+                    ),
                 }
             }
             0x5b => Operation::Divide,
@@ -224,7 +248,8 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
     for instruction in &result {
         if let Operation::Branch(target)
         | Operation::BranchTrue(target)
-        | Operation::BranchFalse(target) = instruction.operation
+        | Operation::BranchFalse(target)
+        | Operation::BranchCompare(_, target) = instruction.operation
         {
             if result.binary_search_by_key(&target, |i| i.offset).is_err() {
                 return Err(DecodeError {

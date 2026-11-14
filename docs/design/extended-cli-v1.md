@@ -639,3 +639,35 @@ Primary references: [ECMA-335, Partition III branch instructions](https://www.ec
 [.NET brtrue](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.brtrue).
 [Sample](../../samples/metadata-forwarding/Branches.rvn) and
 [qualification](../validation/cli-branches-20261114/README.md).
+
+### Integer comparison branches (2026-11-14)
+
+Extended CLI persistence now fuses adjacent `equal`, `less` or `greater` plus
+`branch.true`/`branch.false` into long `beq`/`bne.un`, `blt`/`bge` or `bgt`/`ble`.
+Labels prevent fusion so branch entry points remain intact. This is persistence
+lowering only: Raven semantics, Runtime Contract settings and native defaults stay
+unchanged. No metadata table, signature, carrier or #Nex extension is introduced.
+
+The nominal/extended reader accepts both short and long forms with two I4 operands,
+left-before-right ordering and the existing boundary, CFG, local-assignment and
+maxstack checks. It lowers into existing compare/conditional-branch instructions;
+both engines need no new opcode. `bne.un` here supports integer inequality only.
+Unsigned ordering, floating-point/unordered and reference comparisons, switch and
+exception flow remain unsupported gaps. The ordinary global-only scalar reader
+remains straight-line; this is not broader CLI admission.
+
+Qualification uses `samples/metadata-forwarding/ComparisonBranches.rvn`, 36 inputs
+in each persistence format in each engine, covering all six Raven relations,
+negative values, equality and Int32 extremes. Native baseline uses the preceding
+compiler; extended output uses the matching writer. Decoder/reader tests cover
+all six direct opcodes in both forms. See
+[validation](../validation/cli-comparison-branches-20261114/README.md).
+
+The mapping follows ECMA-335 III.3 branch semantics; see Microsoft's
+[bge documentation](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.bge)
+and [bne.un documentation](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.bne_un).
+For the admitted I4 operands, inverse signed comparisons are exact. This would
+not generalize to NaN: wider operand admission must revisit unordered semantics.
+Adjacent fusion saves an intermediate persisted comparison result; it does not
+promise a native performance improvement. Keeping semantic IR unchanged avoids
+new compiler/runtime contracts at the cost of expanding branches again at load.
