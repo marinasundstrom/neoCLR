@@ -2392,10 +2392,10 @@ impl<'a> Profile<'a> {
                 }
                 Op::BitAnd | Op::BitOr | Op::BitXor => {
                     let value = pop(&mut stack)?;
-                    if !matches!(value, Ty::Int | Ty::Wide | Ty::Size) {
+                    if !matches!(value, Ty::Int | Ty::Wide | Ty::Size | Ty::Bool) {
                         return Err(fail(
                             pc,
-                            "bitwise operation requires matching integer operands",
+                            "bitwise operation requires matching integer or Boolean operands",
                         ));
                     }
                     take(&mut stack, &value)?;

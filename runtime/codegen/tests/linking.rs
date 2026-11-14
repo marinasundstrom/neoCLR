@@ -1243,3 +1243,65 @@ fn raven_int32_arithmetic_executes_natively() {
         native(&dir, expected);
     }
 }
+
+#[path = "../../../tests/support/cli_extended_bitwise.rs"]
+mod cli_extended_bitwise_fixture;
+#[test]
+fn raven_bitwise_executes_natively() {
+    let mut cases: Vec<_> = cli_extended_bitwise_fixture::cases()
+        .into_iter()
+        .map(|(name, arguments, expected)| {
+            (
+                cli_extended_bitwise_fixture::host(name, &arguments),
+                expected,
+            )
+        })
+        .collect();
+    for left in [false, true] {
+        for right in [false, true] {
+            for (name, expected) in [
+                ("AndBoolean", left & right),
+                ("OrBoolean", left | right),
+                ("XorBoolean", left ^ right),
+            ] {
+                cases.push((
+                    cli_extended_bitwise_fixture::boolean_host(name, left, right),
+                    i32::from(expected),
+                ));
+            }
+        }
+    }
+    for (host, expected) in cases {
+        let dir = Temp::new();
+        let result = invoke(
+            &dir,
+            &encode(&host),
+            &[cli_extended_bitwise_fixture::CONSUMER.to_vec()],
+            "@entry",
+            false,
+        );
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        native(&dir, expected);
+    }
+}
+
+#[test]
+fn raven_bitwise_profile_still_rejects_mixed_types_and_boolean_complement() {
+    for body in ["ldc.bool true\nldc.i4 1\nand", "ldc.bool true\nnot"] {
+        let module = neoclr::assemble(&format!(
+            ".module InvalidBitwise\n.entry Main\n.function Main() -> Boolean\n{body}\nret\n.end"
+        ))
+        .unwrap();
+        let dir = Temp::new();
+        let result = invoke(&dir, &encode(&module), &[], "@entry", false);
+        assert!(
+            !result.status.success(),
+            "invalid native bitwise operands admitted"
+        );
+    }
+}

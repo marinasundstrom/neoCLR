@@ -439,3 +439,36 @@ Older runtime decoders reject these instructions; new public Rust Operation
 variants require downstream exhaustive matches to be updated. The C# reader's
 declaration-oriented contract and immutable byte preservation are unchanged.
 [Both-engine qualification](../validation/extended-cli-arithmetic-20261114/README.md).
+
+
+## Bitwise bodies (2026-11-14)
+
+Existing graph and/or/xor/complement operations persist as ordinary CIL 0x5F,
+0x60, 0x61 and 0x66. Int32 operations preserve all 32 bits; binary operands must
+match. The typed reader also preserves Boolean and/or/xor as Boolean operations,
+consistent with Raven's eager Boolean operators. Complement requires Int32.
+The ordinary scalar reader admits the same four instructions for its Int32-only
+signatures. No table, signature tag or required #Nex bit changes.
+
+This follows .NET's [integer bitwise AND](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.and)
+and [integer complement](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.not).
+CLI represents Boolean evaluation values as int32; neoCLR retains its existing
+Boolean runtime type and requires matching operands rather than introducing
+implicit Boolean/integer interchange. This is a bounded typed adaptation, not a
+new Raven semantic rule or general CLI stack normalization. It preserves source
+Boolean results and needs no wrapper allocation. The cost is that other valid CLI
+integer-normalization cases remain unsupported. No overflow or exception contract
+is introduced by these operations.
+
+Runtime decoding checks underflow, operand types, maxstack and return types. C#
+declaration reading still preserves original bytes without verifying instruction
+stacks. Existing graph validation checks typed writer input. Rust's public
+Operation enum gains BitAnd/BitOr/BitXor/BitNot, requiring exhaustive-match updates.
+Older runtime readers reject these opcodes. Shifts, wider integers and enum
+operators remain gaps. [Raven source and both-engine evidence](../validation/extended-cli-bitwise-20261114/README.md).
+
+
+Qualification exposed an existing native value-profile admission gap: Boolean
+bitwise operations were rejected despite supported interpreter semantics and
+native lowering. This slice admits matching Boolean operands in that verifier;
+no lowering/ABI changes are needed. Truth tables exercise the actual native path.

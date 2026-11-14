@@ -169,6 +169,10 @@ public sealed partial class AssemblyBuilder
                     case "subtract": code.WriteByte(0x59); break;
                     case "multiply": code.WriteByte(0x5a); break;
                     case "negate": code.WriteByte(0x65); break;
+                    case "and": code.WriteByte(0x5f); break;
+                    case "or": code.WriteByte(0x60); break;
+                    case "xor": code.WriteByte(0x61); break;
+                    case "complement": code.WriteByte(0x66); break;
                     case "pop": code.WriteByte(0x26); break;
                     case "return": code.WriteByte(0x2a); break;
                     default: throw new InvalidDataException("extended CLI instruction outside profile: " + op.Op);

@@ -190,3 +190,21 @@ fn ordinary_cli_arithmetic_uses_the_same_wrapping_lowering() {
         assert_eq!(run(&image), Value::Int32(expected));
     }
 }
+
+#[test]
+fn ordinary_cli_bitwise_uses_the_same_lowering() {
+    for (operations, expected) in [
+        (vec![0x1f, 63, 0x1f, 42, 0x5f, 0x2a], 42),
+        (vec![0x1f, 32, 0x1f, 10, 0x60, 0x2a], 42),
+        (vec![0x1f, 63, 0x1f, 21, 0x61, 0x2a], 42),
+        (vec![0x16, 0x66, 0x2a], -1),
+    ] {
+        let mut image = IMAGE.to_vec();
+        let body = report("MainBodyOffset");
+        let code = report("MainCodeOffset");
+        image[body + 2..body + 4].copy_from_slice(&2u16.to_le_bytes());
+        image[body + 4..body + 8].copy_from_slice(&(operations.len() as u32).to_le_bytes());
+        image[code..code + operations.len()].copy_from_slice(&operations);
+        assert_eq!(run(&image), Value::Int32(expected));
+    }
+}

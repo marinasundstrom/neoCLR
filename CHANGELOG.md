@@ -8,6 +8,15 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Add standard CLI bitwise and/or/xor/not persistence for Int32, plus matching
+  Boolean and/or/xor. Preserve Raven's existing operators and runtime value types;
+  verify masks, sign bits, complement and Boolean truth tables in both engines.
+  Fix native value-profile admission of matching Boolean bitwise operands,
+  reusing existing lowering and retaining mixed-type rejection.
+  Public Rust CIL Operation gains BitAnd/BitOr/BitXor/BitNot variants; exhaustive
+  host matches need updating. No new #Nex bit. Mixed operands, Boolean complement,
+  wider integers, enum operators and shifts remain outside this bounded profile.
+
 - Extend CLI-authoritative bodies with standard Int32 add/sub/mul/neg encoding,
   typed stack validation and wrapping semantics. Verify parameterized Raven code
   and overflow boundaries in interpreter and native arm64. The public Rust CIL

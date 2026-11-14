@@ -97,3 +97,8 @@ The checked-in driver output uses standard local signatures; both engines return
 multiplication and negation through extended CLI output. The fixture tests ordinary
 values and wrapping boundaries in interpreter and native arm64; see
 [qualification](../../docs/validation/extended-cli-arithmetic-20261114/README.md).
+
+
+Bitwise.rvn demonstrates parameterized Int32 bitwise operations and eager Boolean
+AND/OR/XOR. [Qualification](../../docs/validation/extended-cli-bitwise-20261114/README.md)
+covers masks, sign bits, complement and complete Boolean truth tables in both engines.

@@ -29,6 +29,14 @@ pub enum Operation {
     Multiply,
     /// Standard CIL neg (0x65), without checked overflow.
     Negate,
+    /// Standard CIL and (0x5f).
+    BitAnd,
+    /// Standard CIL or (0x60).
+    BitOr,
+    /// Standard CIL xor (0x61).
+    BitXor,
+    /// Standard CIL not (0x66), the integer bitwise complement.
+    BitNot,
     Dup,
     Pop,
     Call(u32),
@@ -106,6 +114,10 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             0x59 => Operation::Subtract,
             0x5a => Operation::Multiply,
             0x65 => Operation::Negate,
+            0x5f => Operation::BitAnd,
+            0x60 => Operation::BitOr,
+            0x61 => Operation::BitXor,
+            0x66 => Operation::BitNot,
             0x25 => Operation::Dup,
             0x26 => Operation::Pop,
             0xd0 => {

@@ -16791,3 +16791,14 @@ Raven owns compiler emission and output selection. Division, checked arithmetic
 and other numeric types remain output-profile gaps. Matching readers/writers are
 required; no native type-system redesign or porting-branch merge is included.
 [Commands, revisions and evidence](validation/extended-cli-arithmetic-20261114/README.md).
+
+
+Development update (2026-11-14): standard CIL and/or/xor/not now persist Int32
+bitwise expressions; matching Boolean and/or/xor retain Boolean results. Mixed
+operands and Boolean complement reject. No new #Nex bit or carrier encoding is
+needed. Raven binding, Runtime Contract configuration, native output defaults and
+.NET target semantics remain unchanged. neoCLR owns persistence and runtime
+admission; Raven's existing emitter supplies the graph operations. Wider integers,
+enums and shifts remain outside this output profile. Matching writer/runtime
+versions are required; no porting-branch merge is included.
+[Qualification and revisions](validation/extended-cli-bitwise-20261114/README.md).

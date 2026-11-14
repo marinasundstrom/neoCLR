@@ -896,9 +896,10 @@ fn lower_nominal(
             operation @ (cil::Operation::Add
             | cil::Operation::Subtract
             | cil::Operation::Multiply
-            | cil::Operation::Negate) => {
+            | cil::Operation::Negate
+            | cil::Operation::BitNot) => {
                 expect(&mut stack, &Type::Int32)?;
-                if operation != cil::Operation::Negate {
+                if !matches!(operation, cil::Operation::Negate | cil::Operation::BitNot) {
                     expect(&mut stack, &Type::Int32)?;
                 }
                 stack.push(Type::Int32);
@@ -906,7 +907,21 @@ fn lower_nominal(
                     cil::Operation::Add => Instruction::Add,
                     cil::Operation::Subtract => Instruction::Sub,
                     cil::Operation::Multiply => Instruction::Mul,
+                    cil::Operation::BitNot => Instruction::BitNot,
                     _ => Instruction::Negate,
+                });
+            }
+            operation @ (cil::Operation::BitAnd | cil::Operation::BitOr | cil::Operation::BitXor) => {
+                let ty = stack.pop().ok_or_else(|| invalid("bitwise stack underflow"))?;
+                if !matches!(ty, Type::Int32 | Type::Boolean) {
+                    return Err(invalid("bitwise operands require Int32 or Boolean"));
+                }
+                expect(&mut stack, &ty)?;
+                stack.push(ty);
+                code.push(match operation {
+                    cil::Operation::BitAnd => Instruction::BitAnd,
+                    cil::Operation::BitOr => Instruction::BitOr,
+                    _ => Instruction::BitXor,
                 });
             }
             cil::Operation::Nop => (),

@@ -180,3 +180,14 @@ decode success establishes framing only, while metadata lowering checks operand
 types, stack bounds and returns. Existing C# IL-generator APIs retain their
 signatures. The C# declaration reader continues to preserve bodies without
 verifying their instruction stacks.
+
+
+Development update (2026-11-14): standard CIL and/or/xor/not now persist Int32
+bitwise expressions; matching Boolean and/or/xor retain Boolean results. Mixed
+operands and Boolean complement reject. No new #Nex bit or carrier encoding is
+needed. Raven binding, Runtime Contract configuration, native output defaults and
+.NET target semantics remain unchanged. neoCLR owns persistence and runtime
+admission; Raven's existing emitter supplies the graph operations. Wider integers,
+enums and shifts remain outside this output profile. Matching writer/runtime
+versions are required; no porting-branch merge is included.
+[Qualification and revisions](validation/extended-cli-bitwise-20261114/README.md).

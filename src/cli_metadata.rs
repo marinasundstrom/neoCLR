@@ -594,6 +594,10 @@ fn lower(
             cil::Operation::Subtract => (2, 1, Some(Instruction::Sub)),
             cil::Operation::Multiply => (2, 1, Some(Instruction::Mul)),
             cil::Operation::Negate => (1, 1, Some(Instruction::Negate)),
+            cil::Operation::BitAnd => (2, 1, Some(Instruction::BitAnd)),
+            cil::Operation::BitOr => (2, 1, Some(Instruction::BitOr)),
+            cil::Operation::BitXor => (2, 1, Some(Instruction::BitXor)),
+            cil::Operation::BitNot => (1, 1, Some(Instruction::BitNot)),
             cil::Operation::Dup => (1, 2, Some(Instruction::Dup)),
             cil::Operation::Pop => (1, 0, Some(Instruction::Pop)),
             cil::Operation::Call(token) => {

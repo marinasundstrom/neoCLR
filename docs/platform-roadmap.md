@@ -33,6 +33,9 @@ use ordinary StandAloneSig rows and CIL loads/stores, with Raven scalar/tuple ca
 verified in both engines ([evidence](validation/extended-cli-locals-20261114/README.md)).
 Ordinary Int32 arithmetic now uses standard CIL add/sub/mul/neg, preserving wrapping
 behavior in Raven code in both engines ([evidence](validation/extended-cli-arithmetic-20261114/README.md)).
+Bitwise Int32 and matching Boolean binary operators now use standard CIL,
+verified with Raven masks and truth tables in both engines
+([evidence](validation/extended-cli-bitwise-20261114/README.md)).
 General bodies and porting-branch integration remain deferred.
 
 **Author-directed Value foundation (2026-11-14):** Retain implicit object references

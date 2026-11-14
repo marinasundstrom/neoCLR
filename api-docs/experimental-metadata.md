@@ -10990,3 +10990,20 @@ decode success establishes framing only, while metadata lowering checks operand
 types, stack bounds and returns. Existing C# IL-generator APIs retain their
 signatures. The C# declaration reader continues to preserve bodies without
 verifying their instruction stacks.
+
+
+### Extended CLI bitwise bodies — development 2026-11-14
+
+Existing MethodBuilder/MethodILGenerator bitwise APIs now persist through
+WriteExtendedCliAssembly using standard CIL and/or/xor/not. Int32 is supported by
+all four; binary and/or/xor also accept matching Boolean operands and return
+Boolean. No public C# signature changes or new #Nex bit. Existing graph validation
+rejects mixed operand types and Boolean complement. Unsupported wider signatures
+still raise InvalidDataException. ReadExtendedCliAssembly preserves body bytes;
+typed runtime loading separately rejects stack underflow and type mismatches.
+
+Rust cil::Operation adds BitAnd, BitOr, BitXor and BitNot. The low-level decode
+function establishes instruction framing only; loaders enforce operand types,
+stack bounds and returns. Exhaustive host matches must handle the new variants.
+[Raven example](../../samples/metadata-forwarding/Bitwise.rvn) and
+[encoding/limits](../../docs/design/extended-cli-v1.md#bitwise-bodies-2026-11-14).

@@ -1,0 +1,12 @@
+{
+  "date": "2026-11-14",
+  "neoclr_base": "d459d60078dc454aa013b572d7f65275eaccacc3",
+  "raven_revision": "fd3a8bcffd2a30324f3a4cc03465b9fa77d383f4",
+  "sha256": {
+    "samples/metadata-forwarding/Bitwise.rvn": "6f8f8541bdfa7e4504add3b069815b0d24c75f24806866f9d19d791fec9db191",
+    "tests/fixtures/cli-bitwise/Bitwise.dll": "f40cf28ada14f0158fbaa0587f9ff06182f40a1787b3d95a639bd285d43ac01b",
+    "target/structural-value-20261114/staging-final/bundle/lib/System.Runtime.dll": "7116198f289d4cbfc9d900317ddd175ebab8cf4ae4f3a05e082930c1a023c085",
+    "target/cli-bitwise-20261114/compiler/rvnc.dll": "a35236b63c86e0f413c9e32b1b2b0dc7fce2d0bff996ed4d2346a986e5eb2c15",
+    "target/cli-bitwise-20261114/compiler/NeoCLR.Metadata.Experimental.dll": "43f233585671fa88f6cd5f2d0481e2839b9f24a171c9b627016c6bd0d3f1d4d2"
+  }
+}

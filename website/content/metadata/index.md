@@ -126,3 +126,10 @@ decode success establishes framing only, while metadata lowering checks operand
 types, stack bounds and returns. Existing C# IL-generator APIs retain their
 signatures. The C# declaration reader continues to preserve bodies without
 verifying their instruction stacks.
+
+
+Development extended output now also supports Int32 bitwise AND, OR, XOR and
+complement, plus Boolean AND/OR/XOR. Raven masks, sign bits and Boolean truth tables
+are verified in both engines using standard CLI instructions. Wider integers,
+enums and shifts remain outside this profile. See the
+[host API reference](/docs/experimental-metadata/#extended-cli-persistence).

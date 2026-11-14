@@ -220,3 +220,22 @@ fn ordinary_arithmetic_decodes_but_checked_and_division_remain_outside_profile()
         assert!(decode(&[opcode]).is_err());
     }
 }
+
+#[test]
+fn standard_bitwise_opcodes_decode() {
+    use neoclr::cil::{Operation, decode};
+    let operations: Vec<_> = decode(&[0x5f, 0x60, 0x61, 0x66])
+        .unwrap()
+        .into_iter()
+        .map(|i| i.operation)
+        .collect();
+    assert_eq!(
+        operations,
+        vec![
+            Operation::BitAnd,
+            Operation::BitOr,
+            Operation::BitXor,
+            Operation::BitNot
+        ]
+    );
+}

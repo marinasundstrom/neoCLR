@@ -1,0 +1,29 @@
+namespace Example.Bitwise {
+    public func And(left: int, right: int) -> int {
+        return left & right
+    }
+
+    public func Or(left: int, right: int) -> int {
+        return left | right
+    }
+
+    public func Xor(left: int, right: int) -> int {
+        return left ^ right
+    }
+
+    public func Complement(value: int) -> int {
+        return ~value
+    }
+
+    public func AndBoolean(left: bool, right: bool) -> bool {
+        return left & right
+    }
+
+    public func OrBoolean(left: bool, right: bool) -> bool {
+        return left | right
+    }
+
+    public func XorBoolean(left: bool, right: bool) -> bool {
+        return left ^ right
+    }
+}
