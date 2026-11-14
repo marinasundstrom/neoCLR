@@ -6235,6 +6235,13 @@ fn compile_with_driver<M: Module>(
                             };
                             stack.push(b.ins().uextend(types::I32, bool8));
                         }
+                        Op::Switch(targets) => {
+                            let index = pop(&mut stack);
+                            super::emit_switch(
+                                &mut b, index, targets, &blocks, pc + 1, &args(&stack),
+                            );
+                            continue;
+                        }
                         Op::Branch(n) => {
                             b.ins().jump(blocks[*n], &args(&stack));
                             continue;

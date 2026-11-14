@@ -105,7 +105,7 @@ fn invalid_tokens_unsupported_code_and_limits_are_rejected() {
     }
     // Also reject unsupported instructions in unreachable bytes after ret.
     for code in [
-        vec![0x2a, 0x45, 0],
+        vec![0x2a, 0xdd, 0],
         vec![0xfe, 0x14],
         vec![0x6f],
         vec![0xff],
@@ -394,4 +394,30 @@ fn floating_constants_preserve_bits_and_reject_truncation() {
 #[test]
 fn ldnull_has_standard_single_byte_encoding() {
     assert_eq!(decode(&[0x14]).unwrap()[0].operation, Op::LoadNull);
+}
+
+#[test]
+fn switch_offsets_share_the_end_of_the_table_and_require_instruction_boundaries() {
+    use neoclr::cil::{Operation, decode};
+    let code = [
+        0x16, 0x45, 2, 0, 0, 0, 0, 0, 0, 0, 0xf2, 0xff, 0xff, 0xff, 0x2a,
+    ];
+    assert_eq!(
+        decode(&code).unwrap()[1].operation,
+        Operation::Switch(vec![14, 0])
+    );
+    assert_eq!(
+        decode(&[0x45, 0, 0, 0, 0, 0x2a]).unwrap()[0].operation,
+        Operation::Switch(vec![])
+    );
+    for bytes in [
+        vec![0x45],
+        vec![0x45, 0xff, 0xff, 0xff, 0xff],
+        vec![0x45, 1, 0, 0, 0, 0, 0, 0],
+        vec![0x45, 1, 0, 0, 0, 0, 0, 0, 0], // target past method
+        vec![0x45, 1, 0, 0, 0, 0xff, 0xff, 0xff, 0xff, 0x2a], // into table
+        vec![0x2a, 0x45, 1, 0, 0, 0, 0, 0, 0, 0], // invalid unreachable switch
+    ] {
+        assert!(decode(&bytes).is_err(), "{bytes:?}");
+    }
 }

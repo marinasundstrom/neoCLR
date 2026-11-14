@@ -13,7 +13,9 @@ reference identity/null comparisons are now supported in the bounded profile
 ([evidence](validation/cli-reference-branches-20261114/README.md));
 general literal-null storage/call/return flows and null/reference joins are now supported
 ([evidence](validation/cli-null-flows-20261114/README.md));
-switch, exception flow and broader reference-type joins remain gaps.
+switch tables are now supported in the bounded profile
+([evidence](validation/cli-switch-20261114/README.md));
+exception flow and broader reference-type joins remain gaps.
 [Evidence](validation/cli-branches-20261114/README.md).
 
 **Author-directed Boolean alignment (2026-11-14):** CLI Int32 stack semantics now

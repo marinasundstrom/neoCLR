@@ -214,6 +214,8 @@ public enum OpCode
     /// <summary>Converts a numeric value to UIntPtr with overflow checking and unsigned integer source interpretation.</summary>
     Conv_Ovf_U_Un,
 
+    /// <summary>Consumes an I4 index and selects a label; unsigned out-of-range indices fall through.</summary>
+    Switch,
 }
 
 public sealed partial class MethodBuilder

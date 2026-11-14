@@ -1,0 +1,9 @@
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+   Compiling neoclr-codegen v0.0.0 (/Users/robert/Projects/neoclr/runtime/codegen)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.26s
+     Running tests/scalar.rs (target/debug/deps/scalar-c3182556867b6ab4)
+
+running 1 test
+test native_switch_preserves_live_stack_and_unsigned_fallthrough ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 6.72s

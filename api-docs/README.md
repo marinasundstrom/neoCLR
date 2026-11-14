@@ -3409,3 +3409,9 @@ Floating decoder literals, F stack semantics and extended Single/Double signatur
 
 Reference Ceq/null admission and the Rust LoadNull variant (2026-11-14) are covered
 in the manual metadata reference. Guest RavenDoc selection is unchanged.
+
+Development switch authoring adds host-SDK `OpCode.Switch` and label-array Emit
+overloads on IILGenerator/MethodBuilder. These C# host APIs remain outside guest
+RavenDoc type selection; their complete manual member contract is in
+[the metadata reference](experimental-metadata.md#switch-authoring-and-persistence-2026-11-14).
+No guest reference/snapshot regeneration is needed; the fingerprint check passes.

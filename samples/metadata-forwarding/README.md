@@ -144,3 +144,12 @@ signed zero and infinities, with local/call boundaries. See
 
 `ReferenceBranches.rvn` checks array identity and null tests. The same source runs
 on .NET and in both neoCLR engines; see [evidence](../../docs/validation/cli-reference-branches-20261114/README.md).
+
+## Switch imports
+
+`SwitchConsumer.rvn` imports the authored `Switches.dll` fixture and exercises real
+CLI switch tables through calls, locals and conditionals. It does not force a change
+to Raven match lowering. Select `--core-reference api-docs/reference/NeoCLR.CoreProbe.dll`
+and `--reference tests/fixtures/cli-switch/Switches.dll` for extended output; native
+output uses `tests/fixtures/cli-switch/native/Switches.dll`. The .NET fixture has a
+static facade for ordinary imports. See [commands and results](../../docs/validation/cli-switch-20261114/README.md).

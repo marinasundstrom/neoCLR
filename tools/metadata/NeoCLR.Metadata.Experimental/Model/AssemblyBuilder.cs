@@ -847,6 +847,7 @@ public sealed partial class AssemblyBuilder
                     "fail" => 11,
                     "function.bind" => method.Instructions[i].Target!.IsStatic || method.Instructions[i].Target!.IsAbstract ? 12 : 11,
                     "function.invoke" => 5,
+                    "switch" => checked(5 + 4 * method.Instructions[i].Labels!.Length),
                     "label" => 0,
                     "type.token" or "object.unbox" or "reference.test" or "object.box" or "reference.cast" or "object.load" or "object.store" or "array.new" or "array.load" or "array.store" or "array.address" or "string" or "constant" or "call" or "call.virtual" or "call.generic" or "call.virtual.generic" or "call.constructed" or "call.virtual.constructed" or "new.object" or "new.constructed" or "field.address" or "field.load" or "field.store" or "field.import.load" or "field.import.store" or "branch" or "branch.true" or "branch.false" => 5,
                     "argument" or "argument.store" or "argument.address" or "local.load" or "local.store" or "local.address" => 4,
@@ -897,6 +898,11 @@ public sealed partial class AssemblyBuilder
                     case "less.unordered": code.WriteByte(0xfe); code.WriteByte(0x05); break;
                     case "greater.unordered": code.WriteByte(0xfe); code.WriteByte(0x03); break;
                     case "greater": code.WriteByte(0xfe); code.WriteByte(0x02); break;
+                    case "switch":
+                        code.WriteByte(0x45); code.WriteInt32(instruction.Labels!.Length);
+                        var switchBase = code.Count + 4 * instruction.Labels.Length;
+                        foreach (var label in instruction.Labels) code.WriteInt32(offsets[labels[label]] - switchBase);
+                        break;
                     case "branch":
                     case "branch.true":
                     case "branch.false":
@@ -1255,7 +1261,7 @@ public enum MethodVisibility
 /// <summary>Typed Int32/Int64/Boolean/String body construction; invalid control-flow contracts fail before emission.</summary>
 public sealed partial class MethodBuilder
 {
-    internal sealed record Operation(string Op, int Value = 0, MethodBuilder? Target = null, string? Text = null, NativeFunctionDefinition? NativeTarget = null, long LongValue = 0, FieldBuilder? Field = null, SignatureType? Type = null, GenericMethodInstance? GenericTarget = null, ConstructedMethodReference? ConstructedTarget = null, ConstructedFieldReference? ConstructedField = null, ImportedFieldReference? ImportedField = null, ImportedConstructedFieldReference? ImportedConstructedField = null, TypeBuilder? ConstrainedOwner = null, ImportedMethodReference? ConstrainedReference = null, ImportedConstructedMethodReference? ConstrainedConstructedReference = null);
+    internal sealed record Operation(string Op, int Value = 0, MethodBuilder? Target = null, string? Text = null, NativeFunctionDefinition? NativeTarget = null, long LongValue = 0, FieldBuilder? Field = null, SignatureType? Type = null, GenericMethodInstance? GenericTarget = null, ConstructedMethodReference? ConstructedTarget = null, ConstructedFieldReference? ConstructedField = null, ImportedFieldReference? ImportedField = null, ImportedConstructedFieldReference? ImportedConstructedField = null, TypeBuilder? ConstrainedOwner = null, ImportedMethodReference? ConstrainedReference = null, ImportedConstructedMethodReference? ConstrainedConstructedReference = null, int[]? Labels = null);
     internal List<Operation> Instructions => Definition.Body.Instructions;
     internal int MaxStack { get; private set; }
     internal MethodBuilder(AssemblyBuilder assembly, TypeBuilder? owner, string name, int count, bool result)

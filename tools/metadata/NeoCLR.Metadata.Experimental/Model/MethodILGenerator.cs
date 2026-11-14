@@ -672,6 +672,15 @@ internal sealed class MethodILGenerator(MethodBuilder bodyBuilder) : IILGenerato
         Append(new(opCode switch { OpCode.Br => "branch", OpCode.Brtrue => "branch.true", OpCode.Brfalse => "branch.false", _ => throw OperandError(opCode) }, label.Index));
     }
 
+    public void Emit(OpCode opCode, BranchLabel[] labels)
+    {
+        ArgumentNullException.ThrowIfNull(labels);
+        if (opCode != OpCode.Switch) throw OperandError(opCode);
+        if (labels.Length > 16382) throw new ArgumentException("switch table exceeds bounded CLI body limit", nameof(labels));
+        foreach (var label in labels) CheckLabel(label);
+        Append(new("switch", Labels: labels.Select(label => label.Index).ToArray()));
+    }
+
     private void CheckLabel(BranchLabel label)
     {
         ArgumentNullException.ThrowIfNull(label);

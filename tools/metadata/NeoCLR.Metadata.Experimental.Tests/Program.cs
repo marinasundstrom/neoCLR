@@ -4,6 +4,10 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--switch-dotnet", var switchConsumer, var switchLibrary]) { ExtendedSwitchChecks.CheckRavenDotNet(switchConsumer, switchLibrary); return 0; }
+
+if (args is ["--switch", var switchOutput]) { ExtendedSwitchChecks.Run(switchOutput); return 0; }
+
 if (args is ["--null-flows", var nullOutput]) { ExtendedNullFlowChecks.Run(nullOutput); return 0; }
 if (args is ["--null-dotnet", var nullInput]) { ExtendedNullFlowChecks.CheckRavenDotNet(nullInput); return 0; }
 

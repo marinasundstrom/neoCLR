@@ -8,6 +8,15 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Add standard CLI switch tables to extended bodies, including signed offsets from
+  the table end, I4 index validation, fallthrough and null/reference edge adapters.
+  Add copied method-owned label-array authoring to the C# metadata API for ordinary
+  CLI, extended CLI and native output. Complete native switch admission/emission
+  using comparison dispatch, preserving live stacks and backward edges. Verify a
+  Raven namespace-function consumer in both engines and persistence formats, plus
+  .NET execution through a static facade over the same switch bodies. Raven match
+  lowering and Runtime Contract defaults remain unchanged; EH remains a gap.
+
 - Extend standard CLI ldnull to admitted reference locals, arguments, returns and
   null/reference control-flow joins, including backedges. Materialize destination
   null storage and edge adapters using existing runtime operations in both engines;

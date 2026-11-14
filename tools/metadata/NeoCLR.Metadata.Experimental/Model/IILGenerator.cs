@@ -504,6 +504,13 @@ public interface IILGenerator
     /// <exception cref="ArgumentException">Foreign label or incorrect opcode.</exception>
     /// <exception cref="InvalidDataException">Instruction limit exceeded.</exception>
     void Emit(OpCode opCode, BranchLabel label);
+
+    /// <summary>Emits Switch with copied, method-owned labels; an out-of-range I4 index falls through.</summary>
+    /// <param name="opCode">Must be OpCode.Switch.</param>
+    /// <param name="labels">Zero-based targets; empty and repeated targets are permitted.</param>
+    /// <exception cref="ArgumentException">Wrong opcode, foreign label or more than 16382 targets.</exception>
+    /// <exception cref="ArgumentNullException">Null array or label.</exception>
+    void Emit(OpCode opCode, BranchLabel[] labels);
     /// <summary>Loads an owned local address, including an as-yet uninitialized local.</summary>
     /// <param name="local">Local belonging to this method.</param>
     /// <exception cref="ArgumentException">Foreign local.</exception>

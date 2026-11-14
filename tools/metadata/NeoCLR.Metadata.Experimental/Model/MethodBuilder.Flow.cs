@@ -30,6 +30,13 @@ public sealed partial class MethodBuilder
     /// <exception cref="InvalidDataException">Instruction limit exceeded.</exception>
     public void Emit(OpCode opCode, BranchLabel label) => GetILGenerator().Emit(opCode, label);
 
+    /// <summary>Emits Switch with copied, method-owned labels; an out-of-range I4 index falls through.</summary>
+    /// <param name="opCode">Must be OpCode.Switch.</param>
+    /// <param name="labels">Zero-based targets; empty and repeated targets are permitted.</param>
+    /// <exception cref="ArgumentException">Wrong opcode, foreign label or more than 16382 targets.</exception>
+    /// <exception cref="ArgumentNullException">Null array or label.</exception>
+    public void Emit(OpCode opCode, BranchLabel[] labels) => GetILGenerator().Emit(opCode, labels);
+
     internal Dictionary<int, int> LabelPositions()
         => Instructions.Select((instruction, index) => (instruction, index)).Where(p => p.instruction.Op == "label")
             .ToDictionary(p => p.instruction.Value, p => p.index);
@@ -66,6 +73,8 @@ public sealed partial class MethodBuilder
         {
             if (instruction.Op is "branch" or "branch.true" or "branch.false" && !positions.ContainsKey(instruction.Value))
                 throw new InvalidDataException("unmarked branch label");
+            if (instruction.Op == "switch" && instruction.Labels!.Any(label => !positions.ContainsKey(label)))
+                throw new InvalidDataException("unmarked switch label");
             if (instruction.Op is "local.load" or "local.store" or "local.address" && (instruction.Value < 0 || instruction.Value >= locals.Count))
                 throw new InvalidDataException("local outside declarations");
             if (instruction.Op is "argument" or "argument.store" or "argument.address" && (instruction.Value < 0 || instruction.Value >= ArgumentCount))
@@ -512,7 +521,7 @@ public sealed partial class MethodBuilder
                     if (!instruction.NativeTarget!.TryGetStaticInt32Signature(out var count)) throw new InvalidDataException("invalid native call");
                     for (int i = 0; i < count; i++) Pop(PrimitiveType.Int32);
                     stack.Add(PrimitiveType.Int32); break;
-                case "branch.true": case "branch.false": Pop(PrimitiveType.Int32); break;
+                case "switch": case "branch.true": case "branch.false": Pop(PrimitiveType.Int32); break;
                 case "branch": break;
                 case "fail":
                     if (stack.Count != 0) throw new InvalidDataException("terminal failure requires an empty stack");
@@ -544,6 +553,7 @@ public sealed partial class MethodBuilder
                 states[target] = next; work.Enqueue(target);
             }
             if (instruction.Op is "branch" or "branch.true" or "branch.false") Merge(positions[instruction.Value]);
+            if (instruction.Op == "switch") foreach (var label in instruction.Labels!) Merge(positions[label]);
             if (instruction.Op != "branch") Merge(index + 1);
         }
         for (int i = 0; i < states.Length; i++)

@@ -1,0 +1,23 @@
+import Example.Tables.*
+
+namespace Example.SwitchConsumer {
+    public func Choose(value: int) -> int {
+        return Select(value)
+    }
+
+    public func EmptyTable(value: int) -> int {
+        return Empty(value)
+    }
+
+    public func Iterate(value: int) -> int {
+        return Loop(value)
+    }
+
+    public func Combined(value: int) -> int {
+        let selected = Select(value)
+        if selected == 99 {
+            return Empty(value)
+        }
+        return selected + Loop(value)
+    }
+}

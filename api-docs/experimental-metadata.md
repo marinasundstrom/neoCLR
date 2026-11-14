@@ -11188,3 +11188,35 @@ locals and lowered instructions are bounded. Nullable signature annotations and
 common-supertype joins between different reference types remain outside the profile.
 See [design and limits](../docs/design/extended-cli-v1.md#general-literal-null-flows-2026-11-14)
 and [executable evidence](../docs/validation/cli-null-flows-20261114/README.md).
+
+### Switch authoring and persistence — 2026-11-14
+
+`OpCode.Switch` selects the new `IILGenerator.Emit(OpCode opCode, BranchLabel[] labels)`
+and `MethodBuilder.Emit(OpCode opCode, BranchLabel[] labels)` overloads. They return
+void, copy the array and require labels owned by that method. Null arrays/elements
+throw `ArgumentNullException`; other opcodes, foreign labels and arrays longer than
+16382 throw `ArgumentException`. Empty/repeated targets are valid. Unmarked labels,
+non-I4 selectors, invalid stack joins and missing local assignments fail writing
+with `InvalidDataException`. Existing aggregate/body limits still apply.
+
+```csharp
+var zero = method.DefineLabel();
+method.LoadArgument(0);
+method.Emit(OpCode.Switch, new[] { zero });
+method.LoadConstant(99); method.Return(); // Includes negative and >=1 indices.
+method.MarkLabel(zero);
+method.LoadConstant(10); method.Return();
+```
+
+`Write`, `WriteExtendedCliAssembly` and native writers preserve case order and the
+out-of-range fallthrough path. CLI offsets share the complete table's end as base;
+native targets are instruction indices. The extended read/write snapshot retains
+original bytes. No guest API, runtime opcode or metadata flag is introduced.
+
+Rust `cil::Operation::Switch(Vec<usize>)` exposes absolute method byte offsets,
+including duplicates. Exhaustive decoder matches need this variant. Decoding rejects
+truncated/overflowing tables, out-of-body and non-boundary targets even in unreachable
+bytes; the metadata loader additionally checks I4 stack typing, assignment, joins,
+fallthrough and bounded edge work. Native scalar/value codegen now supports the
+existing runtime switch through comparison dispatch. See
+[design and limitations](../docs/design/extended-cli-v1.md#switch-tables-2026-11-14).

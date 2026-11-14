@@ -364,6 +364,7 @@ public sealed partial class AssemblyBuilder
             {
                 "equal" when method.ReferenceComparisons.Contains(index) => new object[] { new { op = "ref.eq" } },
                 "label" => Array.Empty<object>(),
+                "switch" => new object[] { new { op = "switch", arg = instruction.Labels!.Select(label => offsets[labels[label]]).ToArray() } },
                 "branch" or "branch.true" or "branch.false" => new object[] {
                     new { op = instruction.Op == "branch" ? "br" : instruction.Op == "branch.true" ? "brtrue" : "brfalse", arg = offsets[labels[instruction.Value]] }
                 },

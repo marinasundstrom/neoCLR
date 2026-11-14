@@ -827,3 +827,46 @@ both neoCLR engines/formats, exact CIL CLR oracle cases, live-stack joins/backed
 ordered arguments, nested arrays, invalid value consumers and snapshot fidelity.
 Common-supertype joins between different non-null reference signatures, general
 object cgt.un, switch and EH remain unqualified; this slice does not promise them.
+
+### Switch tables (2026-11-14)
+
+The reader admits opcode `45`: a UInt32 count and signed Int32 displacements,
+all relative to the byte immediately after the complete table. It validates the
+whole table before allocating target storage, then checks every target against
+instruction boundaries, including unreachable input. Empty and repeated targets
+are valid. The I4 index is consumed; negative values and values at least the table
+length fall through. This follows [the shipped .NET switch instruction](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.switch?view=net-10.0)
+and ECMA-335 III.3.66. It is neither a source-language match construct nor a change
+to Raven matching, overload resolution or exhaustiveness semantics.
+
+Each table target and the default edge participate in typed-stack and definite-
+assignment analysis. Null/reference reconciliation applies separately to every
+edge, retaining repeated entries and the default path. Edge fan-out now counts
+against the existing 1,048,576 CFG work budget before copying states. Existing
+64-KiB body and lowered-instruction limits remain. No new #Nex feature or signature
+encoding; snapshots retain original table bytes.
+
+C# authoring adds `OpCode.Switch` and `Emit(OpCode, BranchLabel[])` on IILGenerator
+and MethodBuilder. The implementation copies method-owned labels, admits empty/
+repeated entries and rejects null/foreign labels and more than 16382 entries.
+Labels must be marked; stack and initialization validation covers all successors.
+Ordinary and extended CLI writers compute displacements from the shared table end;
+native writing resolves labels to existing runtime Switch instruction indices.
+Existing OpCode numeric values remain stable; they are not persisted CLI opcodes.
+
+The interpreter already implements runtime Switch. Native scalar/value admission,
+flow/alias analysis, constructor-prefix backedge detection and code emission now
+cover it. Native emission uses an equality chain with the same surviving stack
+arguments on each edge. This avoids a new runtime ABI or dependency on jump-table
+block-argument support. Cost is linear dispatch and code size; a native jump-table
+optimization is deferred, and no performance claim is made. The existing Windows
+stack experiment remains restricted; this receipt qualifies macOS arm64.
+
+The Raven sample imports namespace-level functions containing actual switch
+instructions. Extended and native consumers use suppliers in their respective
+formats; native imports pin the compiled supplier's identity. Ordinary .NET uses
+an explicit static facade over the same CLI functions because its ordinary Raven
+import path does not understand the temporary namespaced-global projection. The
+same consumer source then runs unchanged. This is a fixture adapter, not a new
+compiler/runtime namespace rule. No Raven compiler code or Runtime Contract change.
+See [evidence](../validation/cli-switch-20261114/README.md).

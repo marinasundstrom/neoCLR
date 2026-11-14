@@ -158,7 +158,7 @@ public sealed partial class AssemblyBuilder
                 throw new InvalidDataException("extended CLI method metadata outside profile");
             var signature = Signature(method);
             var code = new BlobBuilder();
-            var branches = new List<(int Operand, int Label)>();
+            var branches = new List<(int Operand, int Label, int Base)>();
             var labels = new Dictionary<int, int>();
             var localUses = method.Instructions.Where(i => i.Op is "local.address" or "local.load" or "local.store")
                 .GroupBy(i => i.Value).ToDictionary(g => g.Key, g => g.Count());
@@ -190,7 +190,7 @@ public sealed partial class AssemblyBuilder
                             "greater.unordered" => whenTrue ? (byte)0x42 : floating ? (byte)0x3e : (byte)0x43,
                             _ => whenTrue ? (byte)0x3d : floating ? (byte)0x43 : (byte)0x3e,
                         });
-                        branches.Add((code.Count, next.Value));
+                        branches.Add((code.Count, next.Value, code.Count + 4));
                         code.WriteInt32(0);
                         instructionIndex++;
                         continue;
@@ -201,11 +201,16 @@ public sealed partial class AssemblyBuilder
                     case "constantSingle": code.WriteByte(0x22); code.WriteInt32(op.Value); break;
                     case "constantDouble": code.WriteByte(0x23); code.WriteInt64(op.LongValue); break;
                     case "label": labels.Add(op.Value, code.Count); break;
+                    case "switch":
+                        code.WriteByte(0x45); code.WriteInt32(op.Labels!.Length);
+                        var switchBase = code.Count + 4 * op.Labels.Length;
+                        foreach (var label in op.Labels) { branches.Add((code.Count, label, switchBase)); code.WriteInt32(0); }
+                        break;
                     case "branch":
                     case "branch.true":
                     case "branch.false":
                         code.WriteByte(op.Op == "branch" ? (byte)0x38 : op.Op == "branch.true" ? (byte)0x3a : (byte)0x39);
-                        branches.Add((code.Count, op.Value));
+                        branches.Add((code.Count, op.Value, code.Count + 4));
                         code.WriteInt32(0);
                         break;
                     case "local.load": code.WriteByte(0xfe); code.WriteByte(0x0c); code.WriteUInt16(checked((ushort)op.Value)); break;
@@ -242,11 +247,11 @@ public sealed partial class AssemblyBuilder
             if (branches.Count != 0)
             {
                 var bytes = code.ToArray();
-                foreach (var (operand, label) in branches)
+                foreach (var (operand, label, branchBase) in branches)
                 {
                     if (!labels.TryGetValue(label, out var target) || target >= bytes.Length)
                         throw new InvalidDataException("extended CLI branch target outside body");
-                    System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(operand, 4), target - (operand + 4));
+                    System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(operand, 4), target - branchBase);
                 }
                 code = new BlobBuilder();
                 code.WriteBytes(bytes);

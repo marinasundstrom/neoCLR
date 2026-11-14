@@ -1617,3 +1617,72 @@ fn authored_null_defaults_execute_natively() {
         );
     }
 }
+
+#[path = "../../../tests/support/cli_switch.rs"]
+mod cli_switch_fixture;
+#[test]
+fn raven_switch_imports_execute_natively() {
+    for (consumer, library) in [
+        (cli_switch_fixture::CONSUMER, cli_switch_fixture::LIBRARY),
+        (
+            cli_switch_fixture::NATIVE_CONSUMER,
+            cli_switch_fixture::NATIVE_LIBRARY,
+        ),
+    ] {
+        for (name, input, expected) in cli_switch_fixture::cases() {
+            let host = cli_switch_fixture::host(consumer, name, input);
+            let dir = Temp::new();
+            let result = invoke(
+                &dir,
+                &encode(&host),
+                &[consumer.to_vec(), library.to_vec()],
+                "@entry",
+                false,
+            );
+            assert!(
+                result.status.success(),
+                "{name}: {}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+            native_outcome(&dir, 0, Some(expected));
+        }
+    }
+}
+#[test]
+fn switch_null_edges_execute_natively() {
+    for (code, choose, null) in cli_switch_fixture::null_switch_cases() {
+        let image = cli_null_flows_fixture::raw_image(&code);
+        extended_reference_host(cli_null_flows_fixture::raw_host(choose, null), &[&image]);
+    }
+}
+
+#[test]
+fn authored_native_switches_execute_natively() {
+    for (name, input, expected) in cli_switch_fixture::cases()
+        .into_iter()
+        .filter(|c| c.0 != "Combined")
+    {
+        let name = match name {
+            "Choose" => "Select",
+            "EmptyTable" => "Empty",
+            _ => "Loop",
+        };
+        let host = cli_switch_fixture::host(cli_switch_fixture::NATIVE_LIBRARY, name, input);
+        let dir = Temp::new();
+        let result = invoke(
+            &dir,
+            &encode(&host),
+            &[cli_switch_fixture::NATIVE_LIBRARY.to_vec()],
+            "@entry",
+            false,
+        );
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        native_outcome(&dir, 0, Some(expected));
+    }
+}

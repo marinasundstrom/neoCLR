@@ -140,12 +140,13 @@ pub(super) fn analyze(
             Op::Return => (usize::from(!function.no_result), 0),
             Op::Fault(_) => (0, 0),
             Op::Branch(_) => (0, 0),
-            Op::BranchTrue(_) | Op::BranchFalse(_) => (1, 0),
+            Op::Switch(_) | Op::BranchTrue(_) | Op::BranchFalse(_) => (1, 0),
             _ if comparison(op).is_some() => (2, 0),
             _ => return Err(fail(pc, "unsupported instruction")),
         };
         let successors = match op {
             Op::Return | Op::Fault(_) => vec![],
+            Op::Switch(targets) => targets.iter().copied().chain([pc + 1]).collect(),
             Op::Branch(target) => vec![*target],
             Op::BranchTrue(target) | Op::BranchFalse(target) => vec![*target, pc + 1],
             _ if comparison(op).is_some() => vec![comparison(op).unwrap().0, pc + 1],

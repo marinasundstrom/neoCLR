@@ -69,6 +69,8 @@ pub enum Operation {
     BranchFalse(usize),
     /// Numeric comparison branch; target is an absolute CIL byte offset.
     BranchCompare(Comparison, usize),
+    /// CLI switch targets as absolute method byte offsets; out-of-range I4 falls through.
+    Switch(Vec<usize>),
     Dup,
     Pop,
     Call(u32),
@@ -161,6 +163,23 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             0x20 => Operation::Int32(i32::from_le_bytes(read(4)?.try_into().unwrap())),
             0x22 => Operation::Float32(u32::from_le_bytes(read(4)?.try_into().unwrap())),
             0x23 => Operation::Float64(u64::from_le_bytes(read(8)?.try_into().unwrap())),
+            0x45 => {
+                let count = u32::from_le_bytes(read(4)?.try_into().unwrap()) as usize;
+                let size = count
+                    .checked_mul(4)
+                    .ok_or_else(|| error("switch table size overflow"))?;
+                let table = read(size)?;
+                let base = cursor as i64;
+                let mut targets = Vec::with_capacity(count);
+                for entry in table.chunks_exact(4) {
+                    let target = base + i64::from(i32::from_le_bytes(entry.try_into().unwrap()));
+                    if target < 0 || target >= code.len() as i64 {
+                        return Err(error("switch target outside method"));
+                    }
+                    targets.push(target as usize);
+                }
+                Operation::Switch(targets)
+            }
             0x2b..=0x44 => {
                 let displacement = if opcode <= 0x37 {
                     i32::from(read(1)?[0] as i8)
@@ -269,11 +288,15 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
         result.push(Instruction { offset, operation });
     }
     for instruction in &result {
-        if let Operation::Branch(target)
-        | Operation::BranchTrue(target)
-        | Operation::BranchFalse(target)
-        | Operation::BranchCompare(_, target) = instruction.operation
-        {
+        let targets: &[usize] = match &instruction.operation {
+            Operation::Branch(target)
+            | Operation::BranchTrue(target)
+            | Operation::BranchFalse(target)
+            | Operation::BranchCompare(_, target) => std::slice::from_ref(target),
+            Operation::Switch(targets) => targets,
+            _ => &[],
+        };
+        for &target in targets {
             if result.binary_search_by_key(&target, |i| i.offset).is_err() {
                 return Err(DecodeError {
                     offset: instruction.offset,

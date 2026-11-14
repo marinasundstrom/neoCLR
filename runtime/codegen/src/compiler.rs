@@ -840,6 +840,13 @@ fn compile_scalar_impl<M: Module>(
                         builder.ins().return_(&[success]);
                         continue;
                     }
+                    Op::Switch(targets) => {
+                        let index = stack.pop().expect("validated switch index");
+                        emit_switch(
+                            &mut builder, index, targets, &blocks, pc + 1, &block_args(&stack),
+                        );
+                        continue;
+                    }
                     Op::Branch(target) => {
                         builder.ins().jump(blocks[*target], &block_args(&stack));
                         continue;
@@ -1108,4 +1115,25 @@ pub(super) fn prepare_calls(context: &mut cranelift_codegen::Context, long_range
             function.colocated = false;
         }
     }
+}
+
+// Bounded comparison dispatch preserves CLI unsigned-index/fallthrough semantics.
+// Each case passes the same remaining evaluation stack to its destination.
+fn emit_switch(
+    builder: &mut FunctionBuilder<'_>,
+    index: ir::Value,
+    targets: &[usize],
+    blocks: &[ir::Block],
+    fallthrough: usize,
+    arguments: &[ir::BlockArg],
+) {
+    for (case, target) in targets.iter().enumerate() {
+        let next = builder.create_block();
+        let matches = builder.ins().icmp_imm(IntCC::Equal, index, case as i64);
+        builder
+            .ins()
+            .brif(matches, blocks[*target], arguments, next, &[]);
+        builder.switch_to_block(next);
+    }
+    builder.ins().jump(blocks[fallthrough], arguments);
 }

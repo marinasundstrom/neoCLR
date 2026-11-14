@@ -1080,3 +1080,18 @@ fn jit_rejects_a_foreign_target_before_loading_inputs() {
             .contains("JIT target must match the executing host")
     );
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn native_switch_preserves_live_stack_and_unsigned_fallthrough() {
+    let source = ".module Switch\n.function Calculate(Int32 value) -> Int32\nldc.i4 40\nldarg value\nswitch (First, Shared, Shared)\nldc.i4 9\nbr Join\nFirst:\nldc.i4 1\nbr Join\nShared:\nldc.i4 2\nJoin:\nadd\nret\n.end\n";
+    assert_native_parity(source, &[i32::MIN, -1, 0, 1, 2, 3, i32::MAX], |x| {
+        40 + match x {
+            0 => 1,
+            1 | 2 => 2,
+            _ => 9,
+        }
+    });
+    let empty = ".module Empty\n.function Calculate(Int32 value) -> Int32\nldc.i4 42\nldarg value\nswitch ()\nret\n.end\n";
+    assert_native_parity(empty, &[-1, 0, i32::MAX], |_| 42);
+}

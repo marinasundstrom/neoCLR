@@ -1388,6 +1388,12 @@ fn lower_nominal(
                     | LessOrEqualUnsigned => Instruction::BranchFalse(offsets[&target]),
                 });
             }
+            cil::Operation::Switch(targets) => {
+                expect(&mut stack, &Type::Int32)?;
+                code.push(Instruction::Switch(
+                    targets.iter().map(|t| offsets[t]).collect(),
+                ));
+            }
             cil::Operation::Branch(target) => code.push(Instruction::Branch(offsets[&target])),
             cil::Operation::BranchTrue(target) | cil::Operation::BranchFalse(target) => {
                 let condition = pop(&mut stack)?;
@@ -1414,16 +1420,29 @@ fn lower_nominal(
             return Err(invalid("declared maxstack exceeded"));
         }
         chunks[pc] = code;
-        let successors = match ins.operation {
+        let successors = match &ins.operation {
             cil::Operation::Return => vec![],
-            cil::Operation::Branch(target) => vec![offsets[&target]],
+            cil::Operation::Branch(target) => vec![offsets[target]],
             cil::Operation::BranchTrue(target)
             | cil::Operation::BranchFalse(target)
             | cil::Operation::BranchCompare(_, target) => {
-                vec![offsets[&target], pc + 1]
+                vec![offsets[target], pc + 1]
+            }
+            cil::Operation::Switch(targets) => {
+                targets.iter().map(|t| offsets[t]).chain([pc + 1]).collect()
             }
             _ => vec![pc + 1],
         };
+        // A table can fan out to many edges; include edge merge work in the
+        // existing budget before copying stacks or constructing null adapters.
+        steps = steps
+            .checked_add(
+                successors
+                    .len()
+                    .saturating_mul(1 + stack.len() + initialized.len()),
+            )
+            .filter(|work| *work <= 1_048_576)
+            .ok_or_else(|| invalid("control-flow edge budget exceeded"))?;
         outputs[pc] = stack.clone();
         edges[pc] = successors.clone();
         for next in successors {
@@ -1484,7 +1503,16 @@ fn lower_nominal(
                     | cil::Operation::BranchFalse(_)
                     | cil::Operation::BranchCompare(_, _)
             );
-            if branch && edge == 0 {
+            if matches!(&instructions[pc].operation, cil::Operation::Switch(targets) if edge < targets.len())
+            {
+                let target = chunks.len();
+                adapter.push(Instruction::Branch(next));
+                match chunks[pc].last_mut().unwrap() {
+                    Instruction::Switch(targets) => targets[edge] = target,
+                    _ => unreachable!(),
+                }
+                chunks.push(adapter);
+            } else if branch && edge == 0 {
                 let target = chunks.len();
                 adapter.push(Instruction::Branch(next));
                 match chunks[pc].last_mut().unwrap() {
@@ -1526,6 +1554,11 @@ fn lower_nominal(
                 Instruction::Branch(target)
                 | Instruction::BranchTrue(target)
                 | Instruction::BranchFalse(target) => *target = positions[*target],
+                Instruction::Switch(targets) => {
+                    for target in targets {
+                        *target = positions[*target];
+                    }
+                }
                 _ => (),
             }
             prefix.push(instruction);

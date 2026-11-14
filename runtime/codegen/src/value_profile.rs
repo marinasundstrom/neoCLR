@@ -1492,6 +1492,7 @@ impl<'a> Profile<'a> {
                 | Op::Store(_)
                 | Op::StoreArg(_)
                 | Op::BranchTrue(_)
+                | Op::Switch(_)
                 | Op::BranchFalse(_) => {
                     state.stack.pop();
                 }
@@ -1518,6 +1519,7 @@ impl<'a> Profile<'a> {
                 }
             }
             let successors = match op {
+                Op::Switch(targets) => targets.iter().copied().chain([pc + 1]).collect(),
                 Op::Branch(n) => vec![*n],
                 Op::BranchTrue(n) | Op::BranchFalse(n) => vec![*n, pc + 1],
                 _ if flow::comparison(op).is_some() => {
@@ -1621,6 +1623,7 @@ impl<'a> Profile<'a> {
                 | Op::Fault(_)
                 | Op::Branch(_)
                 | Op::BranchTrue(_)
+                | Op::Switch(_)
                 | Op::BranchFalse(_)
                 | Op::Equal
                 | Op::Greater
@@ -2363,7 +2366,7 @@ impl<'a> Profile<'a> {
                     }
                 }
                 Op::Fault(_) | Op::Branch(_) => (),
-                Op::BranchTrue(_) | Op::BranchFalse(_) => {
+                Op::Switch(_) | Op::BranchTrue(_) | Op::BranchFalse(_) => {
                     if !matches!(pop(&mut stack)?, Ty::Int) {
                         return Err(fail(pc, "branch requires Int32"));
                     }
@@ -2491,6 +2494,7 @@ impl<'a> Profile<'a> {
             }
             let successors = match op {
                 Op::Return | Op::Fault(_) => vec![],
+                Op::Switch(targets) => targets.iter().copied().chain([pc + 1]).collect(),
                 Op::Branch(n) => vec![*n],
                 Op::BranchTrue(n) | Op::BranchFalse(n) => vec![*n, pc + 1],
                 _ if flow::comparison(op).is_some() => {
@@ -2578,8 +2582,10 @@ fn leading_base_initializer(
                     && arguments == target.parameters.len() =>
             {
                 // A later branch cannot re-enter the initialization prefix.
-                if body.iter().skip(pc + 1).any(|op| matches!(op,
-                    Op::Branch(target) | Op::BranchTrue(target) | Op::BranchFalse(target) if *target <= pc)) {
+                if body.iter().skip(pc + 1).any(|op| {
+                    matches!(op, Op::Branch(target) | Op::BranchTrue(target) | Op::BranchFalse(target) if *target <= pc)
+                        || matches!(op, Op::Switch(targets) if targets.iter().any(|target| *target <= pc))
+                }) {
                     return None;
                 }
                 return Some(pc);
