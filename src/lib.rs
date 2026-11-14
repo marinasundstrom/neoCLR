@@ -8,6 +8,7 @@ mod memory_views;
 pub use memory_views::MemoryView;
 pub mod assembler;
 pub mod cil;
+mod cli_metadata;
 mod compositions;
 mod union_metadata;
 mod constraints;

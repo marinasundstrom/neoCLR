@@ -1,8 +1,12 @@
-//! Experimental PE/#Neo native execution transport. CLI bodies are never executed.
+//! PE metadata admission: legacy #Neo transport and a bounded CLI-authoritative profile.
 //! The digest binds metadata streams for consistency; it is not authentication.
 use crate::{Fault, Module, pe};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashSet};
+
+fn invalid_pe(error: pe::Error) -> Fault {
+    Fault::new(format!("CLI PE: {error}"))
+}
 
 fn invalid(message: &str) -> Fault {
     Fault::new(format!("native metadata container: {message}"))
@@ -248,7 +252,7 @@ fn execution_payload_profile(envelope: &[u8], library: bool) -> Result<(u16, &[u
     Ok((version, bytes))
 }
 
-/// Decode and apply the legacy load validation, including bundled System linking.
+/// Decode either supported PE profile and apply bundled-System load validation.
 /// Use ModuleInput::MetadataPe for explicit dependency sets; LoadedProgram handles
 /// their admission, preparation and typed verification.
 pub fn load(image: &[u8]) -> Result<Module, Fault> {
@@ -257,10 +261,20 @@ pub fn load(image: &[u8]) -> Result<Module, Fault> {
     Ok(module)
 }
 
-/// Decode a recognized container into the native module model. Schema 2 uses direct
-/// binary deserialization; schema 1 remains compatible. Does not link or verify bodies.
+/// Decode PE metadata into the runtime model without executing application code.
+/// A #Neo stream/marker selects the legacy native payload. Otherwise, the bounded
+/// CLI profile reads ordinary tables, signatures and method bodies directly.
+/// Unsupported required semantics fail without falling back between formats.
+/// CLI stack framing is checked here; linking and full runtime verification remain
+/// the caller's responsibility. See docs/cli-metadata-profile.md for admission limits.
 pub fn decode(image: &[u8]) -> Result<Module, Fault> {
-    decode_payload(payload(image)?)
+    let pe = pe::Image::parse(image, pe::Profile::StaticCallsV1).map_err(invalid_pe)?;
+    let streams = crate::cli_metadata::streams(&pe)?;
+    if streams.legacy_marker || streams.entries.contains_key("#Neo") {
+        decode_payload(payload(image)?)
+    } else {
+        crate::cli_metadata::decode(&pe, streams)
+    }
 }
 
 /// Encode a format-5 module as an owned standalone schema-3/4 NEOX assembly.

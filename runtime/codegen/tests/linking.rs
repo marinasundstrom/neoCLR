@@ -915,3 +915,25 @@ fn system_code_opt_in_does_not_enable_internal_calls_or_nonpublic_access() {
         assert!(!dir.0.join("app.o").exists());
     }
 }
+
+#[test]
+fn ordinary_cli_tables_and_bodies_drive_native_selection() {
+    let dir = Temp::new();
+    let image = include_bytes!("../../../tests/fixtures/cli-authoritative/scalar.dll");
+    let inspected = invoke(&dir, image, &[], "@entry", true);
+    assert!(
+        inspected.status.success(),
+        "{}",
+        String::from_utf8_lossy(&inspected.stderr)
+    );
+    let inspection: serde_json::Value = serde_json::from_slice(&inspected.stdout).unwrap();
+    assert_eq!(inspection["admission"]["accepted"], true, "{inspection}");
+    let result = invoke(&dir, image, &[], "@entry", false);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    native(&dir, 42);
+}

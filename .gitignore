@@ -67,3 +67,6 @@
 
 /samples/file-watcher/**/bin/
 /samples/file-watcher/**/obj/
+
+/tests/fixtures/cli-authoritative/generator/bin/
+/tests/fixtures/cli-authoritative/generator/obj/

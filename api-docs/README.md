@@ -3348,3 +3348,13 @@ that exact type is excluded with a migration explanation in exclusions.json. The
 native renderer supplies the replacement and its members, not a placeholder. Source
 fingerprints are refreshed against the matching native reference; the CLI scaffold
 is not claimed to be a current executable library. Reflection migration is pending.
+
+## CLI-authoritative PE admission (2026-11-14)
+
+The existing Rust `metadata_container::decode`/`load` and `ModuleInput::MetadataPe`
+now admit a bounded ordinary CLI profile in addition to legacy #Neo. Their expanded
+contract, errors and sample are covered by [runtime hosting](runtime-hosting.md#pe-metadata-admission-development-2026-11-14)
+and the [reader profile](../docs/cli-metadata-profile.md). These host functions are
+outside RavenDoc's guest-type inventory; no guest declarations, selection entries,
+reference assembly or snapshot signatures change. Validate the existing snapshot
+with `python3 scripts/build-api-docs.py --check`.

@@ -1,5 +1,49 @@
 # Development conversation record
 
+## 2026-11-14 — Prioritize CLI-authoritative metadata and explicit extensions
+
+- **Author:** Initially requested independent ValueType classification with existing
+  ancestry preserved, tests and a separate commit. Asked what metadata stores,
+  reaffirmed CLI-like structure with neoCLR extensions, then explicitly prioritized
+  format realignment. Selected the broader CLI-authoritative migration over a
+  type-classification-only change.
+- **Assistant review:** The current native CBOR/JSON execution payload duplicates
+  ordinary declarations and bodies; CLI metadata in that transport is a projection.
+  The requested direction was already recorded but deferred for integration work.
+- **Action:** Shelved the uncommitted classification work in git stash under
+  `Deferred ValueType classification slice before CLI metadata migration`. Its
+  interpreter tests passed; its new native fixture was still failing setup/admission
+  and the slice was not committed or represented as completed. Began a bounded
+  ordinary CLI reader using existing PE/CIL framing, followed by an explicit
+  extension migration plan. No Raven producer changes in this first reader slice.
+- **Author and assistant design exchange:** Ordinary CLI tables should be enhanced,
+  not replaced by a parallel assembly model. The assistant proposed TypeDef-linked
+  category/case/hierarchy relationships, extended structural signatures and explicit
+  required-feature negotiation. Breaking experimental artifact changes are acceptable;
+  numeric production encodings and migration completion remain unassigned.
+- **Author clarification:** Move type-system facts such as nullability from custom
+  attributes into metadata. Corrected the assistant's Option spelling to existing
+  `Optional<T>` and clarified that nullable reference types exist for interop.
+  **Response:** Preserve Optional<T> as native absence; interop reference nullability
+  belongs on signature nodes. Native nullable-value support is not selected; CLI
+  Nullable<T> adapter/rejection policy and enforcement remain open.
+- **Author clarification:** A value type can implement Number without belonging to
+  Object's hierarchy, even though the Number interface itself participates there.
+  **Response:** Keep InterfaceImpl conformance separate from concrete class ancestry;
+  interface/object-facing carriers and conversions require an explicit later contract.
+- **Subsequent author decision:** First establish the .NET-like metadata/type system,
+  retaining Object and ValueType as ancestry for value types including primitives.
+  Align metadata and add extensions now; revisit the type-system redesign later.
+  **Response:** Preserve the earlier discussion as deferred proposals and remove
+  independent classification/ancestry redesign from migration requirements.
+- **Evidence and remaining work:** [Migration design](design/cli-authoritative-metadata.md)
+  and [first reader profile](cli-metadata-profile.md). The first bounded reader
+  passes 47 focused tests, including interpreter/CLI and native execution of the
+  same .NET-emitted image; existing ancestry tests pass unchanged. See
+  [validation](validation/cli-authoritative-20261114/README.md). The first profile does not
+  implement nominal/structural extensions, remove observable ancestry, replace the
+  library cohort, or establish full CLR execution compatibility.
+
 ## 2026-11-14 — Value categories independent of nominal ancestry (proposal)
 
 - **Author:** Questioned whether System.ValueType should determine value-type

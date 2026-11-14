@@ -9,6 +9,15 @@ now transports #Neo and tests ordinary reader behavior. This opening section rec
 a bounded Raven/runtime integration. See the [current assessment](../experiments/extended-cli-metadata/state-assessment-2026-10-01.md)
 for implemented coverage. Production numeric encodings remain unassigned.
 
+## CLI-authoritative migration selected — 2026-11-14
+
+The author explicitly selected the broader migration before the pending ValueType
+classification slice. This supersedes the earlier integration-first deferral for
+this work. See the [current migration plan](cli-authoritative-metadata.md) for the
+mapping of ordinary declarations and neoCLR extensions, optionality/interop policy,
+and the bounded first executable profile. Historical entries below retain their
+original scope and reported outcomes.
+
 ## Assembly-level members and qualified names (2026-10-08)
 
 Author clarification: types, functions and constants can be assembly-level members.

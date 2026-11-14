@@ -17,7 +17,7 @@ const USAGE: &str = "Usage:
   neoclr check <input> [--module <input>]... [--system <input>]
   neoclr verify <input> [--module <input>]... [--system <input>]
 Object ownership (development): --object-root <module-input> selects System.Object from an explicit --module; requires --system.
-Inputs: .neo is the high-level subset, .neoil is IL source, PE/#Neo and standalone NEOX containers carry native metadata; otherwise JSON artifacts.";
+Inputs: .neo is the high-level subset, .neoil is IL source, PE accepts the bounded ordinary CLI profile or legacy #Neo; standalone NEOX carries native metadata; otherwise JSON artifacts.";
 
 enum Input {
     Text(String),

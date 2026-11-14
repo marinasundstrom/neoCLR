@@ -1,0 +1,9 @@
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+   Compiling neoclr-codegen v0.0.0 (/Users/robert/Projects/neoclr/runtime/codegen)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 18.97s
+     Running tests/linking.rs (target/debug/deps/linking-d16f1c9d30579468)
+
+running 1 test
+test ordinary_cli_tables_and_bodies_drive_native_selection ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 2.38s

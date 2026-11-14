@@ -20,7 +20,17 @@ the same name without becoming the same owner.
 <a id="what-an-artifact-contains"></a>
 <a id="neox-framing-and-payload"></a>
 
-## The artifact layers
+## CLI-authoritative migration in development
+
+A first bounded runtime reader now executes ordinary CLI global integer methods
+from their tables, signatures and method bodies, without a #Neo payload. It checks
+local calls, stack bounds and local initialization; unsupported metadata is rejected.
+The same emitted fixture runs in .NET. This starts a broader migration toward CLI
+metadata with explicit neoCLR extensions; general CLI assembly support and those
+extensions are not yet implemented by this reader. The existing Object/ValueType
+hierarchy is preserved. [Reader contract and example](https://github.com/marinasundstrom/neoCLR/blob/main/docs/cli-metadata-profile.md).
+
+## The existing native artifact layers
 
 ![PE transport, NEOX framing, execution encoding and semantic module](../metadata-format.svg)
 

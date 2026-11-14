@@ -6,6 +6,31 @@ title: Experimental runtime hosting
 Development API (2026-10-05), on `codex/extended-cli-metadata`. These Rust APIs are
 host-only; they are not guest System members or a stable native hosting ABI.
 
+## PE metadata admission (development, 2026-11-14)
+
+```rust
+pub fn metadata_container::decode(image: &[u8]) -> Result<Module, Fault>;
+pub fn metadata_container::load(image: &[u8]) -> Result<Module, Fault>;
+```
+
+`image` is a complete PE metadata image. `decode` now accepts the bounded ordinary
+CLI profile as well as recognized legacy #Neo containers. In the ordinary profile,
+CLI tables, signatures, local MethodDef tokens and method bodies are authoritative;
+there is no duplicate native payload. It retains assembly/module identity and source
+method tokens, validates stack/local/return rules, and returns the internal runtime
+Module without executing code. Full linking and runtime verification remain separate.
+
+`load` adds existing bundled-System validation. For explicit dependency sets, pass
+`assembler::ModuleInput::MetadataPe(image)` to `assembler::read_modules`, then create
+and verify a LoadedProgram. The input variant name covers both supported PE formats.
+Malformed images, unsupported tables/signatures/instructions or unknown streams return
+Fault. A #Neo marker/stream selects the legacy path and cannot fall back to ordinary
+CLI after a validation failure. Existing NEOX/JSON inputs remain supported separately.
+
+The first ordinary profile admits only scalar global methods, local calls and Int32
+locals. It is not general .NET assembly loading; see the [full limits and executable
+example](../docs/cli-metadata-profile.md). No managed type/member signatures change.
+
 ## Explicit Object-root loading
 
 ```rust

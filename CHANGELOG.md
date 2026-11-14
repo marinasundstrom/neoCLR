@@ -8,6 +8,15 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Start the author-directed CLI-authoritative metadata migration: load bounded
+  ordinary PE/CLI global Int32 methods directly from tables, signatures and CIL
+  bodies, retaining source method tokens and enforcing local initialization,
+  stack bounds and token resolution. Unsupported tables/streams/signatures fail
+  explicitly; legacy #Neo/NEOX remains supported without cross-format fallback.
+  Add an independently emitted .NET comparison fixture, interpreter/native execution
+  checks and malformed-input tests; preserve existing Object/ValueType ancestry.
+  Document the broader extension mapping; defer the uncommitted ValueType slice.
+
 - Move System.Value to System.Runtime.Value for runtime infrastructure; retain it as
   runtime-typed transport and add From<T>, Type, Is<T> and TryGet<T>. Preserve
   structural union/intersection views and tuple shapes through

@@ -1,0 +1,12 @@
+{
+  "GeneratorRuntime": ".NET 10.0.0",
+  "ClrResult": 42,
+  "MetadataOffset": 620,
+  "MainBodyOffset": 596,
+  "MainCodeOffset": 608,
+  "MainSignatureOffset": 10,
+  "IdentitySignatureOffset": 5,
+  "MainRva": 8276,
+  "MaxStack": 1,
+  "EntryToken": 100663298
+}

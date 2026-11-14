@@ -1,0 +1,590 @@
+//! CLI-authoritative admission profile: global Int32 methods and local static calls.
+//! This is intentionally a bounded importer, not a fallback for unknown extensions.
+use crate::{
+    Fault, Module, cil,
+    metadata::{Function, FunctionRef, Instruction, Type, Visibility},
+    pe,
+};
+use std::collections::{BTreeMap, HashSet};
+
+fn invalid(message: impl std::fmt::Display) -> Fault {
+    Fault::new(format!("CLI metadata: {message}"))
+}
+struct Cursor<'a> {
+    data: &'a [u8],
+    offset: usize,
+}
+impl<'a> Cursor<'a> {
+    fn new(data: &'a [u8]) -> Self {
+        Self { data, offset: 0 }
+    }
+    fn take(&mut self, count: usize) -> Result<&'a [u8], Fault> {
+        let end = self
+            .offset
+            .checked_add(count)
+            .ok_or_else(|| invalid("range overflow"))?;
+        let value = self
+            .data
+            .get(self.offset..end)
+            .ok_or_else(|| invalid("truncated metadata"))?;
+        self.offset = end;
+        Ok(value)
+    }
+    fn u8(&mut self) -> Result<u8, Fault> {
+        Ok(self.take(1)?[0])
+    }
+    fn u16(&mut self) -> Result<u16, Fault> {
+        Ok(u16::from_le_bytes(self.take(2)?.try_into().unwrap()))
+    }
+    fn u32(&mut self) -> Result<u32, Fault> {
+        Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()))
+    }
+    fn u64(&mut self) -> Result<u64, Fault> {
+        Ok(u64::from_le_bytes(self.take(8)?.try_into().unwrap()))
+    }
+    fn index(&mut self, wide: bool) -> Result<usize, Fault> {
+        Ok(if wide {
+            self.u32()? as usize
+        } else {
+            self.u16()? as usize
+        })
+    }
+    fn compressed(&mut self) -> Result<usize, Fault> {
+        let first = self.u8()?;
+        match first {
+            0..=0x7f => Ok(first as usize),
+            0x80..=0xbf => {
+                let n = ((first as usize & 0x3f) << 8) | self.u8()? as usize;
+                if n < 0x80 {
+                    return Err(invalid("nonminimal compressed integer"));
+                }
+                Ok(n)
+            }
+            0xc0..=0xdf => {
+                let rest = self.take(3)?;
+                let n = ((first as usize & 0x1f) << 24)
+                    | ((rest[0] as usize) << 16)
+                    | ((rest[1] as usize) << 8)
+                    | rest[2] as usize;
+                if n < 0x4000 {
+                    return Err(invalid("nonminimal compressed integer"));
+                }
+                Ok(n)
+            }
+            _ => Err(invalid("invalid compressed integer")),
+        }
+    }
+    fn end(&self) -> Result<(), Fault> {
+        if self.offset != self.data.len() {
+            return Err(invalid("trailing signature data"));
+        }
+        Ok(())
+    }
+}
+
+pub(crate) struct Streams<'a> {
+    pub legacy_marker: bool,
+    pub entries: BTreeMap<&'a str, &'a [u8]>,
+}
+/// Validate the directory before selecting an authoritative format. Never retry a
+/// malformed or unknown #Neo image as ordinary CLI metadata.
+pub(crate) fn streams<'a>(image: &'a pe::Image<'_>) -> Result<Streams<'a>, Fault> {
+    let data = image.metadata();
+    let mut c = Cursor::new(data);
+    if c.take(4)? != b"BSJB" || c.u16()? != 1 || c.u16()? != 1 || c.u32()? != 0 {
+        return Err(invalid("unsupported metadata root"));
+    }
+    let size = c.u32()? as usize;
+    if size == 0 || size > 256 || size % 4 != 0 {
+        return Err(invalid("invalid version size"));
+    }
+    let version = c.take(size)?;
+    let zero = version
+        .iter()
+        .position(|b| *b == 0)
+        .ok_or_else(|| invalid("unterminated version"))?;
+    if version[zero..].iter().any(|b| *b != 0) {
+        return Err(invalid("invalid version padding"));
+    }
+    let legacy_marker = version[..zero].starts_with(b"neoCLR.NEOX.");
+    if c.u16()? != 0 {
+        return Err(invalid("unsupported metadata flags"));
+    }
+    let count = c.u16()? as usize;
+    if count == 0 || count > 16 {
+        return Err(invalid("invalid stream count"));
+    }
+    let mut entries = BTreeMap::new();
+    let mut ranges = Vec::new();
+    for _ in 0..count {
+        let offset = c.u32()? as usize;
+        let length = c.u32()? as usize;
+        let start = c.offset;
+        while c.u8()? != 0 {
+            if c.offset - start >= 32 {
+                return Err(invalid("stream name too long"));
+            }
+        }
+        let name = std::str::from_utf8(&data[start..c.offset - 1]).map_err(invalid)?;
+        if name.is_empty() || !name.is_ascii() {
+            return Err(invalid("invalid stream name"));
+        }
+        while c.offset % 4 != 0 {
+            if c.u8()? != 0 {
+                return Err(invalid("invalid stream padding"));
+            }
+        }
+        let end = offset
+            .checked_add(length)
+            .ok_or_else(|| invalid("stream overflow"))?;
+        let value = data
+            .get(offset..end)
+            .ok_or_else(|| invalid("stream outside metadata"))?;
+        if offset % 4 != 0 || entries.insert(name, value).is_some() {
+            return Err(invalid("unaligned or duplicate stream"));
+        }
+        ranges.push((offset, end));
+    }
+    ranges.sort_unstable();
+    let mut end = c.offset;
+    for (start, next) in ranges {
+        if start < end {
+            return Err(invalid("overlapping metadata streams"));
+        }
+        end = next;
+    }
+    Ok(Streams {
+        legacy_marker,
+        entries,
+    })
+}
+
+struct Heaps<'a> {
+    strings: &'a [u8],
+    blobs: &'a [u8],
+    guids: &'a [u8],
+}
+impl Heaps<'_> {
+    fn string(&self, index: usize) -> Result<String, Fault> {
+        let tail = self
+            .strings
+            .get(index..)
+            .ok_or_else(|| invalid("string index outside heap"))?;
+        let count = tail
+            .iter()
+            .position(|b| *b == 0)
+            .ok_or_else(|| invalid("unterminated heap string"))?;
+        if count > 1024 {
+            return Err(invalid("name exceeds profile limit"));
+        }
+        Ok(std::str::from_utf8(&tail[..count])
+            .map_err(invalid)?
+            .to_owned())
+    }
+    fn blob(&self, index: usize) -> Result<&[u8], Fault> {
+        let mut c = Cursor::new(
+            self.blobs
+                .get(index..)
+                .ok_or_else(|| invalid("blob index outside heap"))?,
+        );
+        let size = c.compressed()?;
+        c.take(size)
+    }
+}
+struct Method {
+    name: String,
+    parameters: usize,
+    no_result: bool,
+    rva: u32,
+    visibility: Visibility,
+}
+
+pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Module, Fault> {
+    if streams.legacy_marker
+        || streams
+            .entries
+            .keys()
+            .any(|name| !matches!(*name, "#~" | "#Strings" | "#Blob" | "#GUID" | "#US"))
+    {
+        return Err(invalid("unsupported metadata stream or required extension"));
+    }
+    let get = |name| {
+        streams
+            .entries
+            .get(name)
+            .copied()
+            .ok_or_else(|| invalid(format!("missing {name} heap/stream")))
+    };
+    let heaps = Heaps {
+        strings: get("#Strings")?,
+        blobs: get("#Blob")?,
+        guids: get("#GUID")?,
+    };
+    if heaps.strings.first() != Some(&0)
+        || heaps.blobs.first() != Some(&0)
+        || heaps.guids.len() % 16 != 0
+    {
+        return Err(invalid("invalid heap framing"));
+    }
+    let mut tables = Cursor::new(get("#~")?);
+    if tables.u32()? != 0 || tables.u8()? != 2 || tables.u8()? != 0 {
+        return Err(invalid("unsupported tables version"));
+    }
+    let sizes = tables.u8()?;
+    if sizes & !7 != 0 || tables.u8()? != 1 {
+        return Err(invalid("unsupported table flags"));
+    }
+    let valid = tables.u64()?;
+    let _sorted = tables.u64()?;
+    let allowed = (1u64 << 0) | (1 << 2) | (1 << 6) | (1 << 17) | (1 << 32);
+    if valid & !allowed != 0 {
+        return Err(invalid("unsupported table in scalar global-method profile"));
+    }
+    let mut rows = [0usize; 64];
+    for (i, row) in rows.iter_mut().enumerate() {
+        if valid & (1 << i) != 0 {
+            *row = tables.u32()? as usize;
+        }
+        if *row > 4096 {
+            return Err(invalid("table exceeds 4096-row profile limit"));
+        }
+    }
+    if rows[0] != 1 || rows[2] != 1 || rows[6] == 0 || rows[32] != 1 {
+        return Err(invalid(
+            "profile requires one module, module pseudo-type and assembly, with methods",
+        ));
+    }
+    let s = sizes & 1 != 0;
+    let g = sizes & 2 != 0;
+    let b = sizes & 4 != 0;
+    // Module: generation, name, MVID, EncId, EncBaseId.
+    if tables.u16()? != 0 {
+        return Err(invalid("edit-and-continue modules are unsupported"));
+    }
+    let physical_name = heaps.string(tables.index(s)?)?;
+    let mvid = tables.index(g)?;
+    if physical_name.is_empty()
+        || mvid == 0
+        || mvid > heaps.guids.len() / 16
+        || tables.index(g)? != 0
+        || tables.index(g)? != 0
+    {
+        return Err(invalid("invalid Module row"));
+    }
+    // TypeDef: only the standard <Module> pseudo-type is admitted in this slice.
+    if tables.u32()? != 0
+        || heaps.string(tables.index(s)?)? != "<Module>"
+        || !heaps.string(tables.index(s)?)?.is_empty()
+        || tables.u16()? != 0
+        || tables.u16()? != 1
+        || tables.u16()? != 1
+    {
+        return Err(invalid(
+            "profile requires the ordinary global module pseudo-type",
+        ));
+    }
+    let mut methods = Vec::new();
+    let mut overloads = HashSet::new();
+    for _ in 0..rows[6] {
+        let rva = tables.u32()?;
+        let implementation = tables.u16()?;
+        let flags = tables.u16()?;
+        let name = heaps.string(tables.index(s)?)?;
+        let signature = tables.index(b)?;
+        let params = tables.u16()?;
+        // Plain static managed IL; visibility is meaningful and retained. No
+        // virtuals, synchronization, P/Invoke, constructors or special semantics.
+        if implementation != 0
+            || flags & !0x97 != 0
+            || flags & 0x10 == 0
+            || !matches!(flags & 7, 1 | 3 | 6)
+            || params != 1
+            || name.is_empty()
+        {
+            return Err(invalid("unsupported MethodDef flags or parameter metadata"));
+        }
+        let mut sig = Cursor::new(heaps.blob(signature)?);
+        if sig.u8()? != 0 {
+            return Err(invalid(
+                "profile requires nongeneric static default signatures",
+            ));
+        }
+        let parameters = sig.compressed()?;
+        if parameters > 256 {
+            return Err(invalid("too many parameters"));
+        }
+        let no_result = match sig.u8()? {
+            1 => true,
+            8 => false,
+            _ => return Err(invalid("unsupported return signature")),
+        };
+        for _ in 0..parameters {
+            if sig.u8()? != 8 {
+                return Err(invalid("profile parameters must be Int32"));
+            }
+        }
+        sig.end()?;
+        if !overloads.insert((name.clone(), parameters)) {
+            return Err(invalid("duplicate method signature"));
+        }
+        methods.push(Method {
+            name,
+            parameters,
+            no_result,
+            rva,
+            visibility: match flags & 7 {
+                1 => Visibility::Private,
+                3 => Visibility::Internal,
+                _ => Visibility::Public,
+            },
+        });
+    }
+    let mut locals = Vec::new();
+    for _ in 0..rows[17] {
+        let mut sig = Cursor::new(heaps.blob(tables.index(b)?)?);
+        if sig.u8()? != 7 {
+            return Err(invalid("unsupported standalone signature"));
+        }
+        let count = sig.compressed()?;
+        if count > 256 {
+            return Err(invalid("too many locals"));
+        }
+        for _ in 0..count {
+            if sig.u8()? != 8 {
+                return Err(invalid("profile locals must be Int32"));
+            }
+        }
+        sig.end()?;
+        locals.push(count);
+    }
+    let hash = tables.u32()?;
+    if !matches!(hash, 0 | 0x8004) {
+        return Err(invalid("unsupported assembly hash algorithm"));
+    }
+    let version = format!(
+        "{}.{}.{}.{}",
+        tables.u16()?,
+        tables.u16()?,
+        tables.u16()?,
+        tables.u16()?
+    );
+    if tables.u32()? != 0 || !heaps.blob(tables.index(b)?)?.is_empty() {
+        return Err(invalid("profile requires unsigned assembly"));
+    }
+    let name = heaps.string(tables.index(s)?)?;
+    if name.is_empty() || !heaps.string(tables.index(s)?)?.is_empty() {
+        return Err(invalid("profile requires a named neutral assembly"));
+    }
+    let trailing = &tables.data[tables.offset..];
+    // CLI writers may append a zero sentinel plus alignment padding.
+    if trailing.len() > 4 || trailing.iter().any(|v| *v != 0) {
+        return Err(invalid("unexpected table data"));
+    }
+    let full_name = format!("{name}, Version={version}, Culture=neutral, PublicKeyToken=null");
+    let mut module = Module {
+        native_descriptors: vec![],
+        friend_access: Default::default(),
+        object_root: None,
+        assemblies: vec![crate::metadata_origin::AssemblyMetadata {
+            custom_attributes: vec![],
+            declaration_modules: None,
+            name: name.clone(),
+            full_name: full_name.clone(),
+            modules: vec![physical_name.clone()],
+            references: vec![],
+            value_type_references: vec![],
+            native_module_bindings: vec![],
+            native_type_bindings: vec![],
+            array_backing: None,
+            constants: vec![],
+        }],
+        format: 5,
+        name,
+        revision: Some(version),
+        references: Some(vec![]),
+        entry: String::new(),
+        types: vec![],
+        functions: vec![],
+    };
+    let mut body_budget = 1024 * 1024usize;
+    for (index, method) in methods.iter().enumerate() {
+        let body = image.method_body(method.rva).map_err(invalid)?;
+        body_budget = body_budget
+            .checked_sub(body.code.len())
+            .ok_or_else(|| invalid("cumulative method bodies exceed 1 MiB profile limit"))?;
+        let count = match body.local_signature {
+            Some(token) => *locals
+                .get((token & 0xffffff) as usize - 1)
+                .ok_or_else(|| invalid("invalid local signature token"))?,
+            None => 0,
+        };
+        let code = lower(&body, method, &methods, count)?;
+        let origin = crate::metadata_origin::MetadataOrigin {
+            full_name: Some(method.name.clone()),
+            assembly: full_name.clone(),
+            module: physical_name.clone(),
+            name: method.name.clone(),
+            token: 0x06000001 + index as u32,
+            publicly_visible: None,
+            member_access: Some(match method.visibility {
+                Visibility::Private => crate::metadata_origin::SourceAccess::Private,
+                Visibility::Internal => crate::metadata_origin::SourceAccess::Assembly,
+                _ => crate::metadata_origin::SourceAccess::Public,
+            }),
+            declaring_type_token: None,
+            field_tokens: vec![],
+            field_access: vec![],
+            field_readonly: vec![],
+            property_tokens: vec![],
+            parameter_tokens: vec![0; method.parameters],
+            return_token: None,
+            generic_parameter_tokens: vec![],
+            nullable_annotations: vec![],
+        };
+        module.functions.push(Function {
+            native_interface_slot: None,
+            function_type: None,
+            boxed_arguments: None,
+            value_default_slot: None,
+            namespace: String::new(),
+            sequence_points: vec![],
+            visibility: method.visibility,
+            definition: None,
+            custom_attributes: vec![],
+            origin: Some(origin),
+            name: method.name.clone(),
+            owner: None,
+            instance: false,
+            parameters: vec![Type::Int32; method.parameters],
+            parameter_names: vec![],
+            parameter_defaults: vec![],
+            out_parameters: vec![],
+            out_when_true: vec![],
+            readonly_parameters: vec![],
+            receiver_byref: false,
+            receiver_readonly: false,
+            is_virtual: false,
+            is_override: false,
+            interface_implementations: vec![],
+            generic_constraints: vec![],
+            generic_parameters: vec![],
+            generic_arguments: vec![],
+            is_abstract: false,
+            no_result: method.no_result,
+            returns: if method.no_result {
+                Type::Void
+            } else {
+                Type::Int32
+            },
+            locals: vec![Type::Int32; count],
+            local_names: vec![],
+            body: code,
+            impl_flags: 0,
+            pinvoke: None,
+        });
+    }
+    if let Some(token) = image.entry_point_token {
+        let method = methods
+            .get((token & 0xffffff) as usize - 1)
+            .ok_or_else(|| invalid("invalid entry point token"))?;
+        if method.parameters != 0 {
+            return Err(invalid("profile entry point must have no parameters"));
+        }
+        module.entry = method.name.clone();
+    }
+    Ok(module)
+}
+
+fn lower(
+    body: &pe::MethodBody<'_>,
+    method: &Method,
+    methods: &[Method],
+    locals: usize,
+) -> Result<Vec<Instruction>, Fault> {
+    let mut code = Vec::new();
+    let mut initialized = vec![body.init_locals; locals];
+    if body.init_locals {
+        for index in 0..locals {
+            code.extend([Instruction::Int(0), Instruction::Store(index)]);
+        }
+    }
+    let mut stack = 0usize;
+    let mut returned = false;
+    for instruction in body.decode().map_err(invalid)? {
+        let error = |message| {
+            invalid(format!(
+                "{} IL_{:04x}: {message}",
+                method.name, instruction.offset
+            ))
+        };
+        if returned {
+            return Err(error("instructions after return are outside this profile"));
+        }
+        let (pop, push, lowered) = match instruction.operation {
+            cil::Operation::Nop => (0, 0, None),
+            cil::Operation::Int32(value) => (0, 1, Some(Instruction::Int(value))),
+            cil::Operation::LoadArgument(index) => {
+                if index as usize >= method.parameters {
+                    return Err(error("argument index out of range"));
+                }
+                (0, 1, Some(Instruction::Arg(index as usize)))
+            }
+            cil::Operation::LoadLocal(index) => {
+                if initialized.get(index as usize) != Some(&true) {
+                    return Err(error("uninitialized or invalid local"));
+                }
+                (0, 1, Some(Instruction::Load(index as usize)))
+            }
+            cil::Operation::StoreLocal(index) => {
+                *initialized
+                    .get_mut(index as usize)
+                    .ok_or_else(|| error("local index out of range"))? = true;
+                (1, 0, Some(Instruction::Store(index as usize)))
+            }
+            cil::Operation::Dup => (1, 2, Some(Instruction::Dup)),
+            cil::Operation::Pop => (1, 0, Some(Instruction::Pop)),
+            cil::Operation::Call(token) => {
+                if token >> 24 != 6 {
+                    return Err(error("profile requires local MethodDef calls"));
+                }
+                let target = methods
+                    .get((token & 0xffffff) as usize - 1)
+                    .ok_or_else(|| error("unknown method token"))?;
+                (
+                    target.parameters,
+                    usize::from(!target.no_result),
+                    Some(Instruction::Call(FunctionRef {
+                        definition: None,
+                        name: target.name.clone(),
+                        owner: None,
+                        instance: false,
+                        generic_arguments: vec![],
+                        parameters: vec![Type::Int32; target.parameters],
+                    })),
+                )
+            }
+            cil::Operation::Return => {
+                if stack != usize::from(!method.no_result) {
+                    return Err(error("return stack does not match signature"));
+                }
+                returned = true;
+                (stack, 0, Some(Instruction::Return))
+            }
+            _ => return Err(error("instruction outside scalar global-method profile")),
+        };
+        stack = stack
+            .checked_sub(pop)
+            .ok_or_else(|| error("evaluation stack underflow"))?
+            + push;
+        if stack > body.max_stack as usize {
+            return Err(error("declared maxstack exceeded"));
+        }
+        if let Some(instruction) = lowered {
+            code.push(instruction);
+        }
+    }
+    if !returned {
+        return Err(invalid(format!("{}: missing return", method.name)));
+    }
+    Ok(code)
+}

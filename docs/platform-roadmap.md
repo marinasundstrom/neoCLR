@@ -1,5 +1,12 @@
 # neoCLR platform roadmap
 
+**Author-directed metadata migration (2026-11-14):** Prioritize the broader
+[CLI-authoritative migration](design/cli-authoritative-metadata.md) ahead of the
+pending independent ValueType classification slice. The first bounded reader
+profile uses ordinary CLI tables, signatures and bodies; it does not yet replace
+existing native library payloads or qualify structural extensions. Preserve the
+.NET-like Object/ValueType hierarchy; type-system redesign is deferred.
+
 **Author-directed Value foundation (2026-11-14):** Retain implicit object references
 and qualify exact structural Value transport plus a public facade before migrating
 Introspection/Reflection. See [the development contract](../api-docs/value.md). This

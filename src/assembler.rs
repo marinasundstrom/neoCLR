@@ -33,7 +33,7 @@ pub fn assemble_modules(sources: &[&str]) -> Result<Vec<Module>, Fault> {
 pub enum ModuleInput<'a> {
     Source(&'a str),
     Json(&'a str),
-    /// Experimental recognized PE/#Neo native metadata container.
+    /// PE metadata: recognized legacy #Neo or the bounded ordinary CLI profile.
     MetadataPe(&'a [u8]),
     /// Standalone NEOX native module, without a CLI reference projection.
     NativeEnvelope(&'a [u8]),

@@ -7,6 +7,16 @@ CLI-derived direction and unresolved representation choices.
 
 ![PE, NEOX, execution schema and semantic model layers](../website/metadata-format.svg)
 
+## CLI-authoritative migration (development, 2026-11-14)
+
+The runtime now also admits a [bounded ordinary CLI profile](cli-metadata-profile.md)
+directly from PE tables, signatures and method bodies. Those images have no #Neo
+execution payload. Existing #Neo/NEOX libraries retain their legacy encoding;
+the descriptions below refer to that transport. Unknown extensions are rejected,
+not retried as ordinary CLI. The broader [migration design](design/cli-authoritative-metadata.md)
+records the author-directed move to ordinary CLI authority with explicit neoCLR
+extensions; general nominal declarations and structural extensions remain pending.
+
 ## Branch-only reference compositions
 
 On `codex/structural-union-intersection`, the optional Cargo feature
