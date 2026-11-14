@@ -180,3 +180,78 @@ fn comparison_branches_consume_two_i4_values_in_both_encodings() {
         assert!(metadata_container::decode(&image(&code, 2, false)).is_err());
     }
 }
+
+#[test]
+fn floating_branches_match_cli_ordered_and_unordered_predicates() {
+    for (left, right) in [(f64::NAN, 0.0), (0.0, f64::NAN), (-0.0, 0.0)] {
+        let unordered = left.is_nan() || right.is_nan();
+        for (short, expected) in [
+            (0x2e, left == right),
+            (0x2f, left >= right),
+            (0x30, left > right),
+            (0x31, left <= right),
+            (0x32, left < right),
+            (0x33, left != right),
+            (0x34, unordered || left >= right),
+            (0x35, unordered || left > right),
+            (0x36, unordered || left <= right),
+            (0x37, unordered || left < right),
+        ] {
+            for single in [false, true] {
+                for long in [false, true] {
+                    let mut code = vec![];
+                    for value in [left, right] {
+                        if single {
+                            code.push(0x22);
+                            code.extend((value as f32).to_bits().to_le_bytes());
+                        } else {
+                            code.push(0x23);
+                            code.extend(value.to_bits().to_le_bytes());
+                        }
+                    }
+                    code.push(if long { short + 13 } else { short });
+                    if long {
+                        code.extend(2i32.to_le_bytes());
+                    } else {
+                        code.push(2);
+                    }
+                    code.extend([0x16, 0x2a, 0x17, 0x2a]);
+                    let module = metadata_container::decode(&image(&code, 2, false)).unwrap();
+                    let program = LoadedProgram::new(&module).unwrap();
+                    program.verify().unwrap();
+                    assert_eq!(
+                        program.run(Limits::default()).unwrap().value,
+                        Value::Int32(i32::from(expected)),
+                        "{short:x} {single} {long} {left} {right}"
+                    );
+                }
+            }
+        }
+    }
+    // Integer and floating stack categories must not mix at a comparison.
+    assert!(
+        metadata_container::decode(&image(
+            &[0x22, 0, 0, 0, 0, 0x16, 0x2e, 0, 0x16, 0x2a],
+            2,
+            false
+        ))
+        .is_err()
+    );
+    // Single and Double both load onto F, so this is a valid mixed-storage comparison.
+    let module = metadata_container::decode(&image(
+        &[
+            0x22, 0, 0, 0, 0, 0x23, 0, 0, 0, 0, 0, 0, 0, 0, 0xfe, 1, 0x2a,
+        ],
+        2,
+        false,
+    ))
+    .unwrap();
+    assert_eq!(
+        LoadedProgram::new(&module)
+            .unwrap()
+            .run(Limits::default())
+            .unwrap()
+            .value,
+        Value::Int32(1)
+    );
+}

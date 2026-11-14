@@ -11138,3 +11138,20 @@ byte targets. Boundary, operand type and CFG errors retain existing failure path
 Exhaustive host matches need updating. Only I4 operands are admitted; .un does not
 qualify floating-point unordered behavior. See the
 [design](../docs/design/extended-cli-v1.md#unsigned-integer-comparison-branches-2026-11-14).
+
+### Floating comparison persistence — 2026-11-14
+
+Extended reader/writer APIs admit PrimitiveType.Single and Double via ordinary
+CLI tags, preserving their declaration/storage identity. Ldc_R4/Ldc_R8 preserve
+encoded bits. Single/Double share F during graph validation, matching CLR stack
+semantics; this now permits mixed-storage comparisons. Existing method authoring
+contracts remain unchanged. Typed comparison/branch fusion handles NaN and never
+crosses labels; snapshots retain original bytes.
+
+Rust `cil::Operation::Float32(u32)` / `Float64(u64)` expose exact literal bits.
+`LessUnsigned`/`GreaterUnsigned` and unsigned `Comparison` variants also represent
+CLI unordered floating comparisons. The loader accepts matching I4 or F operands,
+rejecting mixed integer/F stacks. Branch targets remain absolute byte offsets.
+Exhaustive decoder matches need the two literal variants. Reference comparisons,
+EH, switch and broader floating body admission remain gaps. See the
+[design](../docs/design/extended-cli-v1.md#floating-comparison-branches-2026-11-14).

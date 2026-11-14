@@ -137,3 +137,7 @@ branches. Native and extended fixtures execute in both engines; see
 
 `UnsignedBranches.rvn` tests UInt32 ordering across the sign bit, including locals,
 calls and returns. See [both-engine evidence](../../docs/validation/cli-unsigned-branches-20261114/README.md).
+
+`FloatingBranches.rvn` tests six relations for Single and Double, including NaN,
+signed zero and infinities, with local/call boundaries. See
+[both-engine evidence](../../docs/validation/cli-floating-branches-20261114/README.md).

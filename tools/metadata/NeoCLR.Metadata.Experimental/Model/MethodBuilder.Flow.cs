@@ -40,7 +40,7 @@ public sealed partial class MethodBuilder
             : Class is { } owner ? owner : GenericInstance is { } generic ? generic
             : ImportedType is { } imported ? imported : ArrayElement is { } element ? SignatureType.ArrayOf(element) : null;
         internal static BodyValueType Receiver(TypeBuilder owner) => owner.IsValueType ? SignatureType.ByReference(owner.OpenSignature) : owner.OpenSignature;
-        public static implicit operator BodyValueType(PrimitiveType type) => new(type switch { PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.UInt32 => PrimitiveType.Int32, PrimitiveType.UInt64 => PrimitiveType.Int64, _ => type });
+        public static implicit operator BodyValueType(PrimitiveType type) => new(type switch { PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.UInt32 => PrimitiveType.Int32, PrimitiveType.UInt64 => PrimitiveType.Int64, PrimitiveType.Single => PrimitiveType.Double, _ => type });
         public static implicit operator BodyValueType(SignatureType type) => type.FunctionReturnOperand is not null ? new(PrimitiveType.Void, FunctionReturn: type) : type.Tuple is { } tuple ? new(PrimitiveType.Void, Tuple: tuple) : type.Composition is { } composition ? new(PrimitiveType.Void, Composition: composition) : type.ClassType?.NativePrimitive == PrimitiveType.Void ? new(PrimitiveType.Void) : type.ClassType?.NativePrimitive == PrimitiveType.Value || type.ImportedType is { } erased && NativeImportBinding.IsErasedValue(erased) ? new(PrimitiveType.Value) : type.PointerElement is { } pointer ? new(PrimitiveType.Void, PointerElement: pointer) : type.FunctionSignature is { } function ? new(PrimitiveType.Void, Function: function) : type.ByReferenceElement is { } target ? new(PrimitiveType.Void, ByReferenceElement: target) : type.ImportedType is { } imported ? new(PrimitiveType.Void, ImportedType: imported) : type.GenericInstance is { } instance ? new(PrimitiveType.Void, GenericInstance: instance) : type.TypeParameterIndex is { } ordinal ? new(PrimitiveType.Void, TypeParameter: ordinal) : type.MethodParameterIndex is { } index ? new(PrimitiveType.Void, MethodParameter: index) : type.ArrayElement is { } element ? new(PrimitiveType.Void, ArrayElement: element) : type.ClassType is { } c ? new(PrimitiveType.Void, c) : (BodyValueType)type.Primitive!.Value;
     }
     private BodyValueType ArgumentType(int index)
@@ -52,6 +52,9 @@ public sealed partial class MethodBuilder
     }
     private static BodyValueType LocalType(LocalDefinition local) => local.SignatureType;
     private sealed record FlowState(BodyValueType[] Stack, bool[] Assigned, bool BaseInitialized);
+
+    // Refreshed by validation; only reachable, typed comparisons may be fused.
+    internal Dictionary<int, bool> FloatingComparisons { get; } = [];
 
     internal void Validate()
     {
@@ -73,6 +76,7 @@ public sealed partial class MethodBuilder
         if (!IsStatic && !(IsConstructor && DeclaringType!.NativePrimitive == PrimitiveType.String) && Instructions.Any(i => i.Op == "argument.store" && i.Value == 0))
             throw new InvalidDataException("receiver stores are unsupported");
         MaxStack = 0;
+        FloatingComparisons.Clear();
         var states = new FlowState?[Instructions.Count];
         var work = new Queue<int>();
         var initiallyAssigned = new bool[locals.Count + ParameterCount + (IsConstructor && DeclaringType!.IsValueType ? DeclaringType.Fields.Count : 0)];
@@ -85,6 +89,8 @@ public sealed partial class MethodBuilder
         {
             var state = states[index]!;
             var baseInitialized = state.BaseInitialized;
+            if (Instructions[index].Op is "equal" or "less" or "greater" or "less.unordered" or "greater.unordered" && state.Stack.Length != 0)
+                FloatingComparisons[index] = state.Stack[^1].Primitive is PrimitiveType.Single or PrimitiveType.Double;
             var stack = state.Stack.ToList(); var assigned = (bool[])state.Assigned.Clone();
             var instruction = Instructions[index];
             // Boolean has distinct storage identity but uses the CLI Int32 stack category.

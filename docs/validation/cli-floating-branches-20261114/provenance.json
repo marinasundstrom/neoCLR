@@ -1,0 +1,19 @@
+{
+  "date": "2026-11-14",
+  "neoclr_parent": "466f8b7c8f340a0327087b8199fea0d59b218e8d",
+  "raven_tested_source": "451510341",
+  "raven_documentation_commit": "53527453e584b7f0ad7c417f17df457270a96040",
+  "sha256": {
+    "tests/fixtures/cli-floating-branches/Branches.dll": "d0ef6d7c094a0ce036da8db200c04297df26192ae35272a19fdca3d47217494b",
+    "tests/fixtures/cli-floating-branches/native/Branches.dll": "72a69d36de4f393f89c2eae28b4b4bb4e2786ca903d19a89b426dfacf53eab14",
+    "tests/fixtures/cli-floating-branches/bodies.json": "48270bc25c67e1e89d1119b432ddae81027ad9b9c379b0d4cc41791bf16f3a35",
+    "samples/metadata-forwarding/FloatingBranches.rvn": "781bbe3143d41f536546a59c25ddefdb907f297acc8d06b29481f3758352eb1a",
+    "tools/metadata/NeoCLR.Metadata.Experimental/Model/ExtendedCliReader.cs": "80309c934f4b48f3dabc2e9b2379e6f38537421501fd17409285e256238ba97b",
+    "tools/metadata/NeoCLR.Metadata.Experimental/Model/ExtendedCliWriter.cs": "64cd3e7a5d9b5bbc40e2e76baf91d5503e39a572e7bc22a6d61d50076840e768",
+    "tools/metadata/NeoCLR.Metadata.Experimental/Model/MethodBuilder.Flow.cs": "ab6217a9fbc7f8a22fa7fb8adc44d5bc7e0820f7652b22a1e91ac98213d24bee",
+    "target/cli-unsigned-branches-20261114/compiler/rvnc.dll": "b0200d241c2e4015dc88b3bf0aa33207678648eacd1319386597c329fa40737d",
+    "target/cli-unsigned-branches-20261114/compiler/NeoCLR.Metadata.Experimental.dll": "1cba70f6a8a36be35acbeb93ff18e7c5cc4766a8277e0a282b6a8a26c7b3a998",
+    "target/cli-floating-branches-20261114/compiler/rvnc.dll": "3dc19f754540764a4361032a5b0bb729a2dbd8823acf854f614f551c09b0ea0c",
+    "target/cli-floating-branches-20261114/compiler/NeoCLR.Metadata.Experimental.dll": "038609c0ca1b4002ff22883add695a961f8a602dd0903fad69d66e2f1f877fe5"
+  }
+}

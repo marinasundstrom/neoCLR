@@ -16902,3 +16902,28 @@ baseline and extended images execute unchanged in interpreter and native arm64:
 native defaults and .NET behavior stay unchanged. Floating/unordered comparisons,
 reference comparisons, switch and EH remain gaps. See
 [validation](validation/cli-unsigned-branches-20261114/README.md).
+
+### Floating comparison branches (2026-11-14)
+
+The bounded extended profile now admits standard Single/Double signature tags
+0x0c/0x0d, ldc.r4/ldc.r8 with exact IEEE bits, and ordered/unordered comparisons.
+Single storage loads onto F, represented by the runtime's existing binary64 stack
+category; declaration and storage types remain distinct. C# graph verification
+also normalizes Single/Double to F, including mixed-storage comparisons.
+
+Writer fusion uses operand types from fresh graph validation. For floats,
+clt + brfalse becomes bge.un, while clt.un + brfalse becomes bge; cgt has the
+corresponding ble mappings. Integer mappings stay unchanged. Labels and unvisited
+instructions prevent fusion. The reader applies the inverse type-aware mapping
+into existing runtime comparisons. This retains .NET NaN behavior, signed-zero
+equality and infinity ordering without a new runtime instruction or #Nex feature.
+
+Raven's six relations are tested for Single and Double using NaN in either/both
+positions, signed zero, infinities, equal and ordered finite values, plus locals
+and forwarding calls/returns. Source semantics, Runtime Contract configuration,
+native defaults and ordinary .NET emission remain unchanged. See
+[validation](validation/cli-floating-branches-20261114/README.md).
+Reference comparisons, switch, EH and broader floating arithmetic/conversion body
+admission remain gaps. This does not expand scalar-union alternatives or the
+ordinary global-only importer. Binary64 internal F is existing runtime behavior;
+NaN payload propagation is not a new execution guarantee (encoded bits are retained).

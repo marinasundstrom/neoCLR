@@ -8,6 +8,14 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Support Single/Double signatures, exact ldc.r4/ldc.r8 bits and ordered/unordered
+  comparison branches in extended CLI bodies. Use CLI F stack semantics and typed
+  branch fusion so inclusive floating branches handle NaN like .NET. Preserve
+  Raven comparison, local, call and return behavior in both engines. Rust decoder
+  adds Float32/Float64 bit operands; existing unsigned predicate names also cover
+  unordered floats. C# validation now treats Single/Double as one F stack category.
+  Reference comparisons, switch, EH and broader floating body admission remain gaps.
+
 - Add I4 unsigned comparison branches (`bge.un`, `bgt.un`, `ble.un`, `blt.un`)
   in short/long CLI forms, plus `clt.un`/`cgt.un`. Persist unsigned comparison/branch
   pairs without crossing labels. Extend C# and Rust metadata readers/writer with

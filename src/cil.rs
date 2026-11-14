@@ -21,6 +21,10 @@ pub enum Operation {
     LoadLocal(u16),
     StoreLocal(u16),
     Int32(i32),
+    /// CIL ldc.r4, preserving the encoded IEEE-754 bits.
+    Float32(u32),
+    /// CIL ldc.r8, preserving the encoded IEEE-754 bits.
+    Float64(u64),
     /// Standard CIL add (0x58); operand typing is validated by the loader.
     Add,
     /// Standard CIL sub (0x59), preserving left-minus-right order.
@@ -51,9 +55,9 @@ pub enum Operation {
     Less,
     /// Standard signed CIL cgt (0xfe02).
     Greater,
-    /// CIL clt.un on the admitted I4 stack category.
+    /// CIL clt.un: unsigned I4 or unordered floating comparison.
     LessUnsigned,
-    /// CIL cgt.un on the admitted I4 stack category.
+    /// CIL cgt.un: unsigned I4 or unordered floating comparison.
     GreaterUnsigned,
     /// CIL br/br.s; operand is an absolute byte offset in this method.
     Branch(usize),
@@ -61,7 +65,7 @@ pub enum Operation {
     BranchTrue(usize),
     /// CIL brfalse/brfalse.s, testing zero; absolute byte offset.
     BranchFalse(usize),
-    /// Integer comparison branch; target is an absolute CIL byte offset.
+    /// Numeric comparison branch; target is an absolute CIL byte offset.
     BranchCompare(Comparison, usize),
     Dup,
     Pop,
@@ -74,7 +78,7 @@ pub enum Operation {
     LoadTypeToken(u32),
 }
 
-/// Comparisons admitted by the bounded integer branch profile.
+/// CLI numeric branch predicates. Unsigned variants also include unordered floats.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Comparison {
     Equal,
@@ -152,6 +156,8 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             0x15..=0x1e => Operation::Int32(i32::from(opcode) - 0x16),
             0x1f => Operation::Int32(i32::from(read(1)?[0] as i8)),
             0x20 => Operation::Int32(i32::from_le_bytes(read(4)?.try_into().unwrap())),
+            0x22 => Operation::Float32(u32::from_le_bytes(read(4)?.try_into().unwrap())),
+            0x23 => Operation::Float64(u64::from_le_bytes(read(8)?.try_into().unwrap())),
             0x2b..=0x44 => {
                 let displacement = if opcode <= 0x37 {
                     i32::from(read(1)?[0] as i8)

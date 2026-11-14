@@ -192,6 +192,8 @@ impl Types {
             1 if allow_void => Ok(Type::Void),
             8 => Ok(Type::Int32),
             9 if self.features != 0 => Ok(Type::UInt32),
+            12 if self.features != 0 => Ok(Type::Single),
+            13 if self.features != 0 => Ok(Type::Double),
             tag @ (0x11 | 0x12) => {
                 let token = c.compressed()?;
                 let ty = self.resolve(token)?;
@@ -847,6 +849,8 @@ fn target(f: &Function) -> FunctionRef {
 fn stack_type(ty: &Type) -> Type {
     if matches!(ty, Type::Boolean | Type::UInt32) {
         Type::Int32
+    } else if *ty == Type::Single {
+        Type::Double
     } else {
         ty.clone()
     }
@@ -1005,8 +1009,8 @@ fn lower_nominal(
             | cil::Operation::LessUnsigned
             | cil::Operation::GreaterUnsigned) => {
                 let ty = pop(&mut stack)?;
-                if ty != Type::Int32 {
-                    return Err(invalid("comparison requires matching Int32 stack operands"));
+                if !matches!(ty, Type::Int32 | Type::Double) {
+                    return Err(invalid("comparison requires matching I4 or F operands"));
                 }
                 expect(&mut stack, &ty)?;
                 stack.push(Type::Int32);
@@ -1022,6 +1026,14 @@ fn lower_nominal(
             cil::Operation::Int32(v) => {
                 stack.push(Type::Int32);
                 code.push(Instruction::Int(v));
+            }
+            cil::Operation::Float32(bits) => {
+                stack.push(Type::Double);
+                code.push(Instruction::Float32 { bits });
+            }
+            cil::Operation::Float64(bits) => {
+                stack.push(Type::Double);
+                code.push(Instruction::Float64 { bits });
             }
             cil::Operation::LoadArgument(i) => {
                 stack.push(stack_type(
@@ -1172,10 +1184,19 @@ fn lower_nominal(
                 code.push(Instruction::Return);
             }
             cil::Operation::BranchCompare(comparison, target) => {
-                expect(&mut stack, &Type::Int32)?;
-                expect(&mut stack, &Type::Int32)?;
+                let ty = pop(&mut stack)?;
+                if !matches!(ty, Type::Int32 | Type::Double) {
+                    return Err(invalid(
+                        "comparison branch requires matching I4 or F operands",
+                    ));
+                }
+                expect(&mut stack, &ty)?;
                 use cil::Comparison::*;
                 code.push(match comparison {
+                    GreaterOrEqual if ty == Type::Double => Instruction::LessUnsigned,
+                    LessOrEqual if ty == Type::Double => Instruction::GreaterUnsigned,
+                    GreaterOrEqualUnsigned if ty == Type::Double => Instruction::Less,
+                    LessOrEqualUnsigned if ty == Type::Double => Instruction::Greater,
                     Equal | NotEqual => Instruction::Equal,
                     Less | GreaterOrEqual => Instruction::Less,
                     Greater | LessOrEqual => Instruction::Greater,

@@ -11,7 +11,7 @@ public sealed partial class AssemblyBuilder
     /// <summary>Writes version-1 extended CLI tables, structural signatures and namespace functions.</summary>
     /// <returns>Owned PE bytes with authoritative CLI bodies and required #Nex relationships.</returns>
     /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
-    /// Supports ownerless nongeneric Int32/UInt32/Boolean/tuple/scalar-union/interface-intersection/vector-array functions, argument loads, typed local loads/stores, constants, calls and returns.
+    /// Supports ownerless nongeneric Int32/UInt32/Single/Double/Boolean/tuple/scalar-union/interface-intersection/vector-array functions, argument loads, typed local loads/stores, constants, calls and returns.
     /// Interface declarations must be local, empty and nongeneric. Structural TypeSpec tokens are emitted for ldtoken.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
     /// <exception cref="InvalidDataException">Graph uses unsupported metadata, instructions or identities.</exception>
@@ -80,6 +80,8 @@ public sealed partial class AssemblyBuilder
                 foreach (var part in union.Constituents) Type(blob, part, false, depth + 1);
                 return;
             }
+            if (type.Primitive == PrimitiveType.Single) { blob.WriteByte(12); return; }
+            if (type.Primitive == PrimitiveType.Double) { blob.WriteByte(13); return; }
             if (type.Primitive == PrimitiveType.UInt32) { blob.WriteByte(9); return; }
             if (type.Primitive == PrimitiveType.Int32) { blob.WriteByte(8); return; }
             if (allowVoid && type.Primitive == PrimitiveType.Void) { blob.WriteByte(1); return; }
@@ -165,16 +167,16 @@ public sealed partial class AssemblyBuilder
                 if (op.Op is "equal" or "less" or "greater" or "less.unordered" or "greater.unordered" && instructionIndex + 1 < method.Instructions.Count)
                 {
                     var next = method.Instructions[instructionIndex + 1];
-                    if (next.Op is "branch.true" or "branch.false")
+                    if (next.Op is "branch.true" or "branch.false" && method.FloatingComparisons.TryGetValue(instructionIndex, out var floating))
                     {
                         var whenTrue = next.Op == "branch.true";
                         code.WriteByte(op.Op switch
                         {
                             "equal" => whenTrue ? (byte)0x3b : (byte)0x40,
-                            "less" => whenTrue ? (byte)0x3f : (byte)0x3c,
-                            "less.unordered" => whenTrue ? (byte)0x44 : (byte)0x41,
-                            "greater.unordered" => whenTrue ? (byte)0x42 : (byte)0x43,
-                            _ => whenTrue ? (byte)0x3d : (byte)0x3e,
+                            "less" => whenTrue ? (byte)0x3f : floating ? (byte)0x41 : (byte)0x3c,
+                            "less.unordered" => whenTrue ? (byte)0x44 : floating ? (byte)0x3c : (byte)0x41,
+                            "greater.unordered" => whenTrue ? (byte)0x42 : floating ? (byte)0x3e : (byte)0x43,
+                            _ => whenTrue ? (byte)0x3d : floating ? (byte)0x43 : (byte)0x3e,
                         });
                         branches.Add((code.Count, next.Value));
                         code.WriteInt32(0);
@@ -184,6 +186,8 @@ public sealed partial class AssemblyBuilder
                 }
                 switch (op.Op)
                 {
+                    case "constantSingle": code.WriteByte(0x22); code.WriteInt32(op.Value); break;
+                    case "constantDouble": code.WriteByte(0x23); code.WriteInt64(op.LongValue); break;
                     case "label": labels.Add(op.Value, code.Count); break;
                     case "branch":
                     case "branch.true":

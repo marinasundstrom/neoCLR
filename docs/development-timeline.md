@@ -1,5 +1,22 @@
 # Development conversation record
 
+## 2026-11-14 — Default to CLR instructions and semantics
+
+- **Author:** During the floating metadata slice, directed that Raven encode IL using
+  the same instructions for neoCLR and .NET CLR unless an intentional divergence
+  exists; reiterated, “Unless we have something to improve we should stick to .NET semantics.”
+- **Assistant:** Agreed to treat missing support as a gap and require a concrete
+  benefit, documentation and validation for any proposed divergence. Identified
+  NaN-sensitive inclusive branch mappings as a case requiring operand-type-aware
+  persistence, not a neoCLR-specific comparison rule.
+- **Action:** Added standard floating signatures/literals, shared F validation and
+  typed ordered/unordered branch mappings. Tests compare C# authoring with .NET
+  execution and Raven native/extended output in both neoCLR engines. Results and
+  remaining admission gaps are recorded in the
+  [validation receipt](validation/cli-floating-branches-20261114/README.md).
+- **Open:** Reference comparisons, switch, EH and broader floating bodies remain
+  separate work; no type-system redesign or new semantic divergence was adopted.
+
 ## 2026-11-14 — Extended CLI persistence and the metadata API's role
 
 - **Author:** Clarified that the format should keep ECMA-335's tables and structure,

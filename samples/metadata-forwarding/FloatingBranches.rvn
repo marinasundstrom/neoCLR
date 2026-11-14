@@ -1,0 +1,60 @@
+namespace Example.Branches {
+    func EchoSingle(value: System.Single) -> System.Single {
+        return value
+    }
+
+    public func Single(left: System.Single, right: System.Single) -> int {
+        var value = left
+        value = EchoSingle(value)
+        var result = 0
+        if value == right {
+            result = result + 1
+        }
+        if value != right {
+            result = result + 2
+        }
+        if value < right {
+            result = result + 4
+        }
+        if value <= right {
+            result = result + 8
+        }
+        if value > right {
+            result = result + 16
+        }
+        if value >= right {
+            result = result + 32
+        }
+        return result
+    }
+
+    func EchoDouble(value: System.Double) -> System.Double {
+        return value
+    }
+
+    public func Double(left: System.Double, right: System.Double) -> int {
+        var value = left
+        value = EchoDouble(value)
+        var result = 0
+        if value == right {
+            result = result + 1
+        }
+        if value != right {
+            result = result + 2
+        }
+        if value < right {
+            result = result + 4
+        }
+        if value <= right {
+            result = result + 8
+        }
+        if value > right {
+            result = result + 16
+        }
+        if value >= right {
+            result = result + 32
+        }
+        return result
+    }
+
+}

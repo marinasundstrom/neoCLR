@@ -3403,3 +3403,6 @@ selection is unchanged; the host APIs remain in the manual reference.
 
 Unsigned branch decoder variants and UInt32 extended signatures (2026-11-14) are
 covered in the manual metadata reference; no guest RavenDoc selection changes.
+
+Floating decoder literals, F stack semantics and extended Single/Double signatures
+(2026-11-14) are covered in the manual metadata reference; guest selection is unchanged.

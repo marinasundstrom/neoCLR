@@ -4,6 +4,8 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--floating-branches"]) { ExtendedFloatingBranchChecks.Run(); return 0; }
+
 if (args is ["--comparison-branch-report", var comparisonInput, var comparisonOutput]) { ExtendedBranchChecks.Report(comparisonInput, comparisonOutput); return 0; }
 
 if (args is ["--extended-branches", var branchOutput]) { ExtendedBranchChecks.Run(branchOutput); return 0; }

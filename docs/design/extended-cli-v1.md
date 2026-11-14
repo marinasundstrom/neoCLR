@@ -703,3 +703,38 @@ The .un suffix also has unordered floating-point behavior in CLI; that requires
 separate admission and NaN tests, not reinterpretation as integer semantics.
 Reusing runtime comparisons avoids new execution contracts; expansion at load
 means smaller persisted bodies are not a native-performance claim.
+
+### Floating comparison branches (2026-11-14)
+
+The bounded extended profile now admits standard Single/Double signature tags
+0x0c/0x0d, ldc.r4/ldc.r8 with exact IEEE bits, and ordered/unordered comparisons.
+Single storage loads onto F, represented by the runtime's existing binary64 stack
+category; declaration and storage types remain distinct. C# graph verification
+also normalizes Single/Double to F, including mixed-storage comparisons.
+
+Writer fusion uses operand types from fresh graph validation. For floats,
+clt + brfalse becomes bge.un, while clt.un + brfalse becomes bge; cgt has the
+corresponding ble mappings. Integer mappings stay unchanged. Labels and unvisited
+instructions prevent fusion. The reader applies the inverse type-aware mapping
+into existing runtime comparisons. This retains .NET NaN behavior, signed-zero
+equality and infinity ordering without a new runtime instruction or #Nex feature.
+
+Raven's six relations are tested for Single and Double using NaN in either/both
+positions, signed zero, infinities, equal and ordered finite values, plus locals
+and forwarding calls/returns. Source semantics, Runtime Contract configuration,
+native defaults and ordinary .NET emission remain unchanged. See
+[validation](../validation/cli-floating-branches-20261114/README.md).
+Reference comparisons, switch, EH and broader floating arithmetic/conversion body
+admission remain gaps. This does not expand scalar-union alternatives or the
+ordinary global-only importer. Binary64 internal F is existing runtime behavior;
+NaN payload propagation is not a new execution guarantee (encoded bits are retained).
+
+Author clarification: use the same CLI instructions and .NET semantics unless an
+intentional, justified improvement is established. This slice closes admission gaps;
+it introduces no semantic divergence. Primary references:
+[.NET bge](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.bge?view=netcore-3.1),
+[.NET bge.un](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.bge_un?view=net-6.0),
+and ECMA-335 III.3. Float inverse predicates must account for unordered operands.
+Reusing validation's operand categories avoids heuristic inference from method
+signatures, which would fail in bodies mixing integer and float comparisons. The
+internal map is cleared on every validation and reused only by the subsequent writer.

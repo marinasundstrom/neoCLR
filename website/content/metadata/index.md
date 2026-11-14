@@ -154,16 +154,20 @@ Boolean equality. Raven Boolean results/locals and ordinary CLI Int32 comparison
 results are tested in both engines. Boolean literals, negation and comparison-based
 <=/>=/!= now use CLI Int32 stack semantics, retaining Boolean storage identity.
 Extended br/brtrue/brfalse now support Raven conditionals, loops and short-circuit
-evaluation in both engines. Floating/reference comparisons, switch and exception flow
+evaluation in both engines. Reference comparisons, switch and exception flow
 remain gaps; see the
 [host API reference](/docs/experimental-metadata/#extended-cli-persistence).
 
 Development metadata support also includes signed I4 comparison branches in short
 and long forms. Raven's six integer relations retain their behavior in both engines.
-Floating/reference comparisons, switch and exception flow remain
+Reference comparisons, switch and exception flow remain
 gaps; see the [validation record](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/cli-comparison-branches-20261114/README.md).
 
 Development support now includes unsigned I4 comparison branches, clt.un/cgt.un,
 and standard UInt32 signatures with I4 stack semantics. Tested Raven examples cover
-high-bit ordering, UInt32 locals, calls and returns in both engines. Floating-point
-unordered behavior remains unqualified. [Validation](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/cli-unsigned-branches-20261114/README.md).
+high-bit ordering, UInt32 locals, calls and returns in both engines. Floating-point ordered/unordered comparisons are now qualified below. [Validation](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/cli-unsigned-branches-20261114/README.md).
+
+Development extended metadata supports Single/Double signatures, exact floating
+literal bits, and .NET ordered/unordered comparison branches. Tested Raven examples
+cover NaN, signed zero, infinities, locals and calls in both engines. Reference
+comparisons, switch and EH remain gaps. [Validation](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/cli-floating-branches-20261114/README.md).

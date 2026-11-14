@@ -359,3 +359,34 @@ fn comparison_branches_validate_both_forms_and_backward_boundaries() {
         assert!(decode(&[opcode + 13, 0xff, 0xff, 0xff, 0x7f]).is_err());
     }
 }
+
+#[test]
+fn floating_constants_preserve_bits_and_reject_truncation() {
+    use neoclr::cil::{Operation, decode};
+    for bits in [0x80000000u32, 0x7fc00123, 0x7f800000] {
+        let mut code = vec![0x22];
+        code.extend(bits.to_le_bytes());
+        assert_eq!(
+            decode(&code).unwrap()[0].operation,
+            Operation::Float32(bits)
+        );
+        for end in 1..code.len() {
+            assert!(decode(&code[..end]).is_err());
+        }
+    }
+    for bits in [
+        0x8000000000000000u64,
+        0x7ff8000000000123,
+        0x7ff0000000000000,
+    ] {
+        let mut code = vec![0x23];
+        code.extend(bits.to_le_bytes());
+        assert_eq!(
+            decode(&code).unwrap()[0].operation,
+            Operation::Float64(bits)
+        );
+        for end in 1..code.len() {
+            assert!(decode(&code[..end]).is_err());
+        }
+    }
+}
