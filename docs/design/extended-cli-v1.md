@@ -528,3 +528,35 @@ or exception model is introduced. Rust Operation adds Divide/Remainder; exhausti
 matches need updating. C# APIs retain their signatures and declaration-only reader
 contract; verification does not pre-execute division. Ordinary .NET output retains
 its host CLR behavior. [Native/extended Raven comparison](../validation/extended-cli-division-20261114/README.md).
+
+
+## Bounded comparisons (2026-11-14)
+
+Existing equal/less/greater operations persist as ceq (FE 01), clt (FE 04) and
+cgt (FE 02). The typed reader admits matching Int32 operands for all three and
+matching Boolean operands for equality. It preserves the existing Boolean runtime
+result, including Boolean local storage and Boolean call/return signatures. Mixed
+operands, Boolean ordering and unsigned/unordered comparisons reject. No table,
+signature extension or required #Nex bit is introduced.
+
+.NET [ceq](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.ceq),
+[clt](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.clt)
+and [cgt](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.cgt)
+push Int32 0/1. neoCLR's comparison operations produce Boolean. The ordinary
+Int32-only CLI loader therefore lowers each comparison into the existing Boolean
+comparison followed by a small internal branch selecting Int32 0 or 1. This
+preserves other stack values and arithmetic consumption without changing public
+Boolean/integer conversion rules. These are generated runtime instructions, not
+newly admitted CIL branches; input branch validation remains outside the profile.
+Typed nominal/extended loading still uses strict Boolean results and does not yet
+normalize comparisons into arbitrary Int32 consumers. That is a temporary CLI
+coverage gap, not a new metadata semantic rule.
+
+The benefit is persisting Raven's existing typed comparisons using standard bytes.
+The cost is two bounded result adaptations until general CLI evaluation-stack
+normalization is implemented. Boolean literals, logical negation, <=/>=/!= lowering,
+wider/floating/reference comparisons and general branches remain unqualified.
+Existing source/native/.NET behavior is unchanged. C# declaration reading still
+preserves bytes without verifying instruction stacks. Rust Operation adds
+Equal/Less/Greater; downstream exhaustive matches must be updated. Old runtimes
+reject the new instructions. [Both-engine qualification](../validation/extended-cli-comparisons-20261114/README.md).

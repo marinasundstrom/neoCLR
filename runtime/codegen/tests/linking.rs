@@ -1375,3 +1375,44 @@ fn raven_division_executes_natively_with_results_and_faults() {
         }
     }
 }
+
+#[path = "../../../tests/support/cli_extended_comparisons.rs"]
+mod cli_extended_comparisons_fixture;
+#[test]
+fn raven_comparisons_execute_natively_with_both_formats() {
+    for image in [
+        cli_extended_comparisons_fixture::CONSUMER,
+        cli_extended_comparisons_fixture::NATIVE,
+    ] {
+        for (name, arguments, expected) in cli_extended_comparisons_fixture::cases() {
+            let dir = Temp::new();
+            let result = invoke(
+                &dir,
+                &encode(&cli_extended_comparisons_fixture::host(
+                    image, name, &arguments,
+                )),
+                &[image.to_vec()],
+                "@entry",
+                false,
+            );
+            assert!(
+                result.status.success(),
+                "{}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+            native(&dir, i32::from(expected));
+        }
+    }
+    for (image, expected) in cli_extended_comparisons_fixture::scalar_cases() {
+        let dir = Temp::new();
+        let result = invoke(&dir, &image, &[], "@entry", false);
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        native(&dir, expected);
+    }
+}

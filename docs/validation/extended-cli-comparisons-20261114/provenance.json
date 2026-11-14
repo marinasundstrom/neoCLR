@@ -1,0 +1,15 @@
+{
+  "date": "2026-11-14",
+  "core_selection": "existing host-primitive bootstrap for both formats",
+  "neoclr_base": "8fc87532d624b215c1d3bc337c8efad326d15a45",
+  "raven_revision": "3b2643dd6173990114f5ab801d56d3d024aa4218",
+  "sha256": {
+    "samples/metadata-forwarding/Comparisons.rvn": "a8ae135e68a337e65058d8525bd89d1d5d7c2a46b42b3e3a71d1d8866fa4993c",
+    "tests/fixtures/cli-comparisons/Comparisons.dll": "1d37fa981ba1d0bea181557b14d7495c3f99308690d9a4eb60024558fc72e905",
+    "tests/fixtures/cli-comparisons/native/Comparisons.dll": "6a34d99124e04a00f91a1dbd994bc9b30f86ecf9e4fc72807f9091ad484f153f",
+    "target/cli-comparisons-20261114/compiler/rvnc.dll": "80feb2ca92561c8456309017517a99e08aed6520430577ee94d3b7969d959042",
+    "target/cli-comparisons-20261114/compiler/NeoCLR.Metadata.Experimental.dll": "b8f37beb29b4edd8d5cc8d0de43439c299621e13c356f4dbb7444900446fda56",
+    "target/cli-division-20261114/compiler/rvnc.dll": "f7b20c50eca9c758d39d34e8514e5b6ba188899651a43db54e99e84c0fb7abb7",
+    "target/cli-division-20261114/compiler/NeoCLR.Metadata.Experimental.dll": "7afea0dbfff733950b9d960f5f541763e96484f7d8429536a8a3c34f4fbc6d1e"
+  }
+}

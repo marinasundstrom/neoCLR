@@ -213,3 +213,13 @@ output and .NET target semantics are unchanged. neoCLR owns persistence/admissio
 Raven already emits these operations. Unsigned/wider division and comparisons
 remain gaps. Matching readers/writers are required; no porting-branch merge.
 [Both-engine qualification](validation/extended-cli-division-20261114/README.md).
+
+
+Development update (2026-11-14): ceq/clt/cgt persist matching Int32 comparisons and
+Boolean equality. Typed Raven results remain Boolean; ordinary scalar CLI loading
+adapts results to Int32 0/1. No carrier, #Nex bit or source/runtime type-system
+change. General CLI stack normalization, Boolean literals/negation, unsigned and
+wider comparisons remain gaps. Raven binding, Runtime Contract configuration,
+native defaults and .NET behavior are unchanged. neoCLR owns persistence/admission;
+Raven already emits these operations. Matching readers/writers are required.
+[Both-engine evidence and revisions](validation/extended-cli-comparisons-20261114/README.md).

@@ -8,6 +8,14 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Persist Int32 equality/signed ordering and Boolean equality with standard CLI
+  ceq/clt/cgt. Preserve Raven Boolean results and locals; adapt ordinary scalar
+  CLI results to Int32 0/1 without new public conversion rules. Compare native
+  and extended Raven output in both engines. Public Rust Operation gains
+  Equal/Less/Greater; exhaustive matches need updating. Boolean literals,
+  negation, wider/unordered/reference comparisons and general CLI stack
+  normalization remain gaps. No #Nex change.
+
 - Persist signed Int32 division/remainder with standard CLI div/rem. Preserve
   truncation, dividend-signed remainder and existing divide-by-zero/overflow
   faults, including neoCLR's minimum-value remainder by -1 behavior. Compare

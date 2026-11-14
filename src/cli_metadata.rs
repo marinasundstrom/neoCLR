@@ -602,6 +602,23 @@ fn lower(
             cil::Operation::ShiftRight => (2, 1, Some(Instruction::ShiftRight)),
             cil::Operation::Divide => (2, 1, Some(Instruction::Divide)),
             cil::Operation::Remainder => (2, 1, Some(Instruction::Remainder)),
+            operation @ (cil::Operation::Equal | cil::Operation::Less | cil::Operation::Greater) => {
+                // CLI comparisons yield int32, whereas runtime comparisons yield
+                // Boolean. Adapt locally without widening public conversion rules.
+                let start = code.len();
+                code.extend([
+                    match operation {
+                        cil::Operation::Equal => Instruction::Equal,
+                        cil::Operation::Less => Instruction::Less,
+                        _ => Instruction::Greater,
+                    },
+                    Instruction::BranchFalse(start + 4),
+                    Instruction::Int(1),
+                    Instruction::Branch(start + 5),
+                    Instruction::Int(0),
+                ]);
+                (2, 1, None)
+            }
             cil::Operation::Dup => (1, 2, Some(Instruction::Dup)),
             cil::Operation::Pop => (1, 0, Some(Instruction::Pop)),
             cil::Operation::Call(token) => {

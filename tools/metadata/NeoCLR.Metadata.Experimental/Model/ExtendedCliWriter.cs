@@ -177,6 +177,9 @@ public sealed partial class AssemblyBuilder
                     case "shift.right": code.WriteByte(0x63); break;
                     case "divide": code.WriteByte(0x5b); break;
                     case "remainder": code.WriteByte(0x5d); break;
+                    case "equal": code.WriteByte(0xfe); code.WriteByte(0x01); break;
+                    case "less": code.WriteByte(0xfe); code.WriteByte(0x04); break;
+                    case "greater": code.WriteByte(0xfe); code.WriteByte(0x02); break;
                     case "pop": code.WriteByte(0x26); break;
                     case "return": code.WriteByte(0x2a); break;
                     default: throw new InvalidDataException("extended CLI instruction outside profile: " + op.Op);

@@ -42,6 +42,9 @@ Raven output compared in both engines
 Signed Int32 div/rem now preserve results and fault codes across native and
 extended Raven output in both engines
 ([evidence](validation/extended-cli-division-20261114/README.md)).
+Int32 equality/signed ordering and Boolean equality now use ceq/clt/cgt, with
+Boolean locals and ordinary scalar 0/1 results verified in both engines
+([evidence](validation/extended-cli-comparisons-20261114/README.md)).
 General bodies and porting-branch integration remain deferred.
 
 **Author-directed Value foundation (2026-11-14):** Retain implicit object references

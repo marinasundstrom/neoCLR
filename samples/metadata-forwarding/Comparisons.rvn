@@ -1,0 +1,22 @@
+namespace Example.Comparisons {
+    public func Equal(left: int, right: int) -> bool {
+        return left == right
+    }
+
+    public func Less(left: int, right: int) -> bool {
+        return left < right
+    }
+
+    public func Greater(left: int, right: int) -> bool {
+        return left > right
+    }
+
+    public func EqualBoolean(left: bool, right: bool) -> bool {
+        return left == right
+    }
+
+    public func ThroughLocal(left: int, right: int) -> bool {
+        var result = left < right
+        return result
+    }
+}

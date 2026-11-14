@@ -11041,3 +11041,23 @@ Rust cil::Operation adds Divide/Remainder. decode checks framing; loaders enforc
 types, stack bounds and returns. Unsigned, wider and floating operands remain gaps.
 [Sample](../../samples/metadata-forwarding/Division.rvn) and
 [contract/compatibility](../../docs/design/extended-cli-v1.md#signed-int32-division-and-remainder-2026-11-14).
+
+
+### Extended CLI comparisons — development 2026-11-14
+
+Existing MethodBuilder.Emit with OpCode.Ceq/Clt/Cgt now persists through
+WriteExtendedCliAssembly for matching Int32 operands, plus Boolean equality.
+Graph and typed runtime results are Boolean; Boolean locals and return signatures
+are preserved. Mixed operand types and Boolean ordering reject. Unsupported graph
+metadata/instructions raise InvalidDataException. C# public signatures and #Nex
+features are unchanged. ReadExtendedCliAssembly remains a declaration reader,
+preserving body bytes without instruction verification.
+
+Rust cil::Operation gains Equal, Less and Greater. decode validates instruction
+framing; loaders enforce types, stack bounds and returns. The ordinary scalar CLI
+loader adapts comparison results to Int32 0/1. Typed nominal/extended loading uses
+Boolean results and does not yet support arbitrary CLI Int32 consumers of those
+results. No general Boolean/integer conversion is introduced. Boolean literals,
+negation and wider/unordered/reference comparisons remain profile gaps.
+[Sample](../../samples/metadata-forwarding/Comparisons.rvn) and
+[encoding/limitations](../../docs/design/extended-cli-v1.md#bounded-comparisons-2026-11-14).

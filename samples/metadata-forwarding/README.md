@@ -113,3 +113,8 @@ oversized counts under the existing five-bit masking rule.
 Division.rvn demonstrates signed Int32 division/remainder. Its
 [qualification](../../docs/validation/extended-cli-division-20261114/README.md)
 compares native and extended output in both engines, including terminal faults.
+
+
+Comparisons.rvn demonstrates Int32 equality/signed ordering, Boolean equality and
+a Boolean local. [Qualification](../../docs/validation/extended-cli-comparisons-20261114/README.md)
+compares native/extended Raven output and ordinary CLI Int32 results in both engines.

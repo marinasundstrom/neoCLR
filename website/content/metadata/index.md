@@ -147,3 +147,10 @@ Raven native/extended comparisons cover results and existing terminal fault code
 in both engines. The minimum-value remainder edge retains neoCLR's overflow fault;
 unsigned and wider division remain gaps. See the
 [host API reference](/docs/experimental-metadata/#extended-cli-persistence).
+
+
+Development extended output now supports Int32 equality and signed ordering plus
+Boolean equality. Raven Boolean results/locals and ordinary CLI Int32 comparison
+results are tested in both engines. Boolean literals, negation and broader CLI
+stack normalization remain gaps; see the
+[host API reference](/docs/experimental-metadata/#extended-cli-persistence).

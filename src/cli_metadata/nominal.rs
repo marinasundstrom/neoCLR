@@ -932,6 +932,21 @@ fn lower_nominal(
                     _ => Instruction::BitXor,
                 });
             }
+            operation @ (cil::Operation::Equal | cil::Operation::Less | cil::Operation::Greater) => {
+                let ty = pop(&mut stack)?;
+                if ty != Type::Int32 && !(operation == cil::Operation::Equal && ty == Type::Boolean) {
+                    return Err(invalid(
+                        "comparison requires matching Int32 operands or Boolean equality",
+                    ));
+                }
+                expect(&mut stack, &ty)?;
+                stack.push(Type::Boolean);
+                code.push(match operation {
+                    cil::Operation::Equal => Instruction::Equal,
+                    cil::Operation::Less => Instruction::Less,
+                    _ => Instruction::Greater,
+                });
+            }
             cil::Operation::Nop => (),
             cil::Operation::Int32(v) => {
                 stack.push(Type::Int32);

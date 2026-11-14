@@ -268,3 +268,24 @@ fn signed_division_and_remainder_decode() {
         assert!(decode(&[opcode]).is_err());
     }
 }
+
+#[test]
+fn signed_comparisons_decode_with_two_byte_offsets() {
+    use neoclr::cil::{Operation, decode};
+    let instructions = decode(&[0xfe, 1, 0xfe, 4, 0xfe, 2]).unwrap();
+    assert_eq!(
+        instructions.iter().map(|i| i.offset).collect::<Vec<_>>(),
+        vec![0, 2, 4]
+    );
+    assert_eq!(
+        instructions
+            .into_iter()
+            .map(|i| i.operation)
+            .collect::<Vec<_>>(),
+        vec![Operation::Equal, Operation::Less, Operation::Greater]
+    );
+    assert!(decode(&[0xfe]).is_err());
+    for opcode in [3, 5] {
+        assert!(decode(&[0xfe, opcode]).is_err());
+    }
+}

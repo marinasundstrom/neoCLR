@@ -45,6 +45,12 @@ pub enum Operation {
     Divide,
     /// Standard signed CIL rem (0x5d).
     Remainder,
+    /// Standard CIL ceq (0xfe01).
+    Equal,
+    /// Standard signed CIL clt (0xfe04).
+    Less,
+    /// Standard signed CIL cgt (0xfe02).
+    Greater,
     Dup,
     Pop,
     Call(u32),
@@ -175,6 +181,9 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                 Operation::LoadString(token)
             }
             0xfe => match read(1)?[0] {
+                0x01 => Operation::Equal,
+                0x04 => Operation::Less,
+                0x02 => Operation::Greater,
                 op @ (0x09 | 0x0c | 0x0e) => {
                     let index = u16::from_le_bytes(read(2)?.try_into().unwrap());
                     match op {
