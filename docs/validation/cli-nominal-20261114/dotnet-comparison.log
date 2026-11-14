@@ -1,0 +1,2 @@
+CLI tables and bodies emitted; CLR returned 42
+Nominal CLI: CLR class=42, struct=42; core=System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e

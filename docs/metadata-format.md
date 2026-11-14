@@ -15,7 +15,10 @@ execution payload. Existing #Neo/NEOX libraries retain their legacy encoding;
 the descriptions below refer to that transport. Unknown extensions are rejected,
 not retried as ordinary CLI. The broader [migration design](design/cli-authoritative-metadata.md)
 records the author-directed move to ordinary CLI authority with explicit neoCLR
-extensions; general nominal declarations and structural extensions remain pending.
+extensions. Local classes/structs, Int32 instance fields and constructors are now
+admitted with explicit core identity; broader nominal and structural features remain
+pending. The runtime model's new assembly-identity reference form needs matching
+native readers, while ordinary CLI table/signature encoding remains unchanged.
 
 ## Branch-only reference compositions
 

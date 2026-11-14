@@ -15,7 +15,14 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   explicitly; legacy #Neo/NEOX remains supported without cross-format fallback.
   Add an independently emitted .NET comparison fixture, interpreter/native execution
   checks and malformed-input tests; preserve existing Object/ValueType ancestry.
-  Document the broader extension mapping; defer the uncommitted ValueType slice.
+  Extend admission to local nongeneric classes/structs, Int32 fields, constructors
+  and checked CLASS/VALUETYPE signatures with explicit core assembly identity.
+  Share checked scope normalization before native relocation; preserve Object and
+  ValueType ancestry in both engines. New Rust ModuleReference::Assembly requires
+  matching native readers and updates to exhaustive host matches; existing inputs
+  retain their behavior. Correct two pre-existing native-linking test expectations
+  exposed by the focused regression run. Document the extension mapping and defer
+  type-system redesign.
 
 - Move System.Value to System.Runtime.Value for runtime infrastructure; retain it as
   runtime-typed transport and add From<T>, Type, Is<T> and TryGet<T>. Preserve

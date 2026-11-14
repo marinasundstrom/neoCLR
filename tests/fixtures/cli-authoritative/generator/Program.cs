@@ -45,3 +45,4 @@ File.WriteAllText(Path.Combine(output, "report.json"), JsonSerializer.Serialize(
     EntryToken = MetadataTokens.GetToken(main)
 }, new JsonSerializerOptions { WriteIndented = true }) + "\n");
 Console.WriteLine($"CLI tables and bodies emitted; CLR returned {value}");
+Nominal.Write(output);

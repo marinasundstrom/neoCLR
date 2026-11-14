@@ -1,4 +1,4 @@
-# First CLI-authoritative reader profile
+# CLI-authoritative reader profiles
 
 Development slice, 2026-11-14. Ordinary CLI bytes are authoritative for this profile:
 the runtime reads tables, heaps, signatures and method bodies directly. It lowers
@@ -6,7 +6,7 @@ validated input into its internal execution model without a generated JSON file,
 compiler subprocess or duplicate #Neo payload. This starts the broader
 [migration](design/cli-authoritative-metadata.md), not general .NET assembly support.
 
-## Admitted input
+## Shared framing and original scalar profile
 
 - The existing bounded PE32/I386 IL-only container reader, with a 16 MiB image limit.
   This is a portable IL container profile, not a restriction to x86 execution.
@@ -27,10 +27,61 @@ compiler subprocess or duplicate #Neo payload. This starts the broader
   each body to 64 KiB and cumulative body bytes to 1 MiB.
 
 All declarations and bodies are checked, including unused methods. Unsupported
-ordinary CLI facilities are coverage gaps, not revised semantics. TypeRef, fields,
-ordinary nominal TypeDefs, external calls, generics, custom attributes, exception
-handling, structural extensions and signed images are not admitted yet. No
-ValueType ancestry change or new nullability semantics is implemented here.
+ordinary CLI facilities are coverage gaps, not revised semantics. The nominal
+profile below extends table/signature admission. Generics, arbitrary external calls,
+custom attributes, exception handling, structural extensions and signed images remain
+outside these profiles. No ValueType ancestry or nullability semantics change.
+
+## Local nominal profile (2026-11-14)
+
+The reader now admits ordinary TypeDef, TypeRef, AssemblyRef, Field and constructor
+MethodDef rows. Local nongeneric classes extend the supplied System.Object; local
+sealed structs extend its System.ValueType. Extends is retained, not erased or
+replaced with independent category flags. Sequential/auto layout with Int32 instance
+fields is admitted; explicit/packed layouts and other field types are later work.
+No runtime foundation is selected by a name alone.
+
+CLASS/VALUETYPE signature uses must agree with local declarations. Nominal types
+can appear in parameters, results and locals. Local static calls, constructors via
+newobj, and field loads/stores preserve declaration ownership. Constructor receivers
+use existing runtime value-address/reference rules; lowering removes the runtime's
+inhabited-unit result after a value-address field store because CLI stfld has no
+result. InitLocals initializes nominal locals through the existing default-value
+contract. General reference conversions, instance dispatch, local inheritance chains,
+interfaces, enums, static/readonly fields and explicit address instructions remain
+outside this bounded importer.
+
+Only external Object/ValueType TypeRefs and the Object constructor MemberRef are
+currently admitted. The constructor call is executed, not discarded. Core assembly
+references retain name, exact version, culture and public-key token in the source
+manifest. `ModuleReference::Assembly` additionally requires the supplied module's
+matching assembly identity at linking; the requirement survives native transport.
+This is identity matching, not signature authentication or an implicit alias to
+bundled System. This profile uses exact neutral identities and accepts token-only
+AssemblyRef keys; broader CLI identity/forwarding policies are not implemented.
+
+Nominal consumers supply an explicit native foundation and select its Object root
+through existing host/CLI options. The test foundation implements that existing
+runtime contract; it is not a translated/full CLR core library. The loader still
+validates the selected Object and fieldless ValueType shapes and ancestry. Existing
+primitive boxing/ancestry tests remain unchanged. Native selection now normalizes
+scoped type uses through the interpreter's checked binder after original load-set
+verification and before row relocation, preserving identity checks across engines.
+That projection retains existing nominal array signatures for the compiler's separate
+array handling; it does not introduce array-view semantics.
+
+The independent `nominal.dll` fixture constructs Demo.Cell and Demo.Pair, passes
+them through typed identity methods, stores/reloads locals and reads their fields.
+Both paths return 42 in .NET, the interpreter and native macOS arm64 execution.
+Tests also reject category mismatches, wrong field owners, malformed ownership and
+base rows, invalid scopes/constructor references, wrong core identity, missing
+foundations and malformed ValueType ancestry. See
+[nominal validation](validation/cli-nominal-20261114/README.md).
+
+Compatibility: the new Rust ModuleReference enum variant can require host source
+updates for exhaustive matches. Native envelopes containing the new assembly
+identity requirement need matching readers; existing Name/Exact forms retain their
+behavior. No managed API, CLI wire encoding or Raven producer configuration changes.
 
 ## Format selection and runtime APIs
 

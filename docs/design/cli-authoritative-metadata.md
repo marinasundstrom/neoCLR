@@ -11,7 +11,9 @@ and type system first: retain Object and ValueType ancestry for value types,
 including primitive types, while aligning metadata and adding neoCLR extensions.
 Independent classification, ancestry removal and interface-carrier redesign are
 **deferred proposals**, not requirements for this migration. Earlier discussion is
-retained below with that status. Optionality/interop notes remain design input;
+retained below with that status. The author explicitly reaffirmed that array-view
+and other type-system questions are deferred: metadata alignment and fitting
+extensions into its structure are the primary goal. Optionality/interop notes remain design input;
 this reader slice changes none of those semantics.
 
 ## Authority and compatibility
@@ -39,6 +41,7 @@ to keeping two competing authoritative definitions indefinitely.
 | Nominal identity | Definition ownership and scoped references, with existing CLI handles/tokens local to each image |
 | Ancestry | TypeDef.Extends and InterfaceImpl relationships |
 | Independent nominal category (deferred) | Possible TypeDef-associated extension; current migration retains CLI classification and ancestry |
+| Arrays | CLI SZARRAY/ARRAY signatures; the relationship with nominal Array<T> and array-view semantics is deferred |
 | Structural tuple, union, intersection | Extended type-expression grammar, usable through TypeSpec and member signature positions; no synthetic nominal TypeDef |
 | Nominal union | TypeDef identity plus explicit case relationships and payload signatures |
 | Closed hierarchy | Existing inheritance plus a permitted-descendant relationship extension |
@@ -136,8 +139,11 @@ size, allocation or throughput improvement is claimed.
    signatures and method bodies, without #Neo or generated JSON. Exercise local
    method tokens, signatures, entry point and stack validation with independently
    emitted fixtures. Reject unsupported tables and instructions explicitly.
-2. Expand authoritative declarations/references, nominal signatures and member
-   relationships. Preserve scoped source tokens and implement selected dependencies.
+2. Local nominal slice implemented: TypeDef/TypeRef/AssemblyRef, Int32 instance
+   fields, constructors and exact nominal signatures. Existing Object/ValueType
+   hierarchy is retained; explicit native core foundations are required. Broader
+   dependencies, instance dispatch and interface relationships remain pending.
+   See [profile](../cli-metadata-profile.md#local-nominal-profile-2026-11-14).
 3. Specify and implement required extension negotiation while preserving the
    .NET-like type system. Independent category/ancestry changes require the later
    type-system review requested by the author.
@@ -149,3 +155,28 @@ size, allocation or throughput improvement is claimed.
 Each step is a separate bounded commit. This sequence starts the broader migration;
 it does not claim complete CLI loading, CLR compatibility or extension support in
 the first executable profile. Existing native consumers remain usable meanwhile.
+
+## Baseline and deferred array discussion (2026-11-14)
+
+The author reaffirmed .NET metadata and behavior for ordinary concepts, except where
+neoCLR already deliberately differs (such as structural types), before pursuing
+further improvements. Arrays should likewise retain familiar CLI encoding. The
+author clarified that neoCLR arrays are structural and existing generic Array<T>
+is their nominally typed form for member access. Proposed array admission should
+therefore use SZARRAY/ARRAY for structural shapes and ordinary generic signatures
+for Array<T>, with an explicit runtime relationship. This clarification does not add
+array admission to the nominal slice or change array identity/storage behavior.
+
+Nominal implementation uses ECMA-335 II.22 (AssemblyRef, TypeRef, TypeDef, Field,
+MethodDef, MemberRef), II.23.2 (signatures) and III newobj/ldfld/stfld semantics as
+reviewed 2026-11-14. It rejects unsupported metadata instead of silently flattening
+Extends or inferring a field from an ordinal on an unrelated receiver. The source
+scope fix in native selection is a general metadata-resolution correction exposed
+by this importer; it does not change Raven's CLI bridge or runtime contract options.
+
+The author further clarified Array<T> as a nominal view over the managed reference
+produced by runtime array creation. The runtime array remains structural; the
+compiler exposes the reference through Array<T> for language-level member access.
+The view does not imply an element copy or a second array allocation. The author subsequently deferred these type-system and view questions. This remains
+design discussion, not a selected contract or implementation requirement. Future
+metadata work should preserve existing semantics while aligning array encoding.

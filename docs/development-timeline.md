@@ -1,5 +1,34 @@
 # Development conversation record
 
+## 2026-11-14 — Nominal CLI admission with the existing type hierarchy
+
+- **Author:** Requested the next nominal slice, preservation of .NET-like
+  Object/ValueType ancestry, class/struct tests in both engines and a separate commit.
+  Reaffirmed ordinary .NET metadata/behavior as the baseline before improvements.
+- **Assistant implementation:** Added bounded ordinary nominal tables, instance
+  Int32 fields, exact CLASS/VALUETYPE signatures and constructors. External core
+  identities are retained and must match the explicitly supplied foundation;
+  the existing host-selected Object/ValueType validation remains authoritative.
+- **Finding/action:** Native selection compared a scoped TypeRef owner directly with
+  its resolved nominal name after interpreter verification. Added a checked scope
+  normalization projection before native relocation, using the runtime binder.
+  This is a general native metadata-resolution fix; no Raven producer changes.
+- **Author array clarification:** Arrays should retain CLI-like encoding; neoCLR's
+  arrays are structural, with generic Array<T> supplying a nominal member-access
+  form. **Assistant response:** Record SZARRAY/ARRAY structural encoding plus an
+  ordinary generic member surface and explicit runtime relationship for the later
+  array slice. The author further described array creation returning a managed
+  reference, with the compiler presenting Array<T> as its nominal view. The assistant
+  recorded that view over the same storage, without implying an element copy or
+  second array. The author then explicitly reaffirmed metadata alignment and fitting
+  extensions as the primary goal, deferring type-system questions including array
+  views. The assistant recorded this as deferred discussion, not a selected runtime
+  design. No array semantics or admission changes in this nominal slice.
+- **Evidence and remaining scope:** [Profile](cli-metadata-profile.md) and
+  [validation](validation/cli-nominal-20261114/README.md). General dependencies,
+  interfaces, instance dispatch, generics and array admission remain subsequent
+  work; independent classification/ancestry redesign remains deferred.
+
 ## 2026-11-14 — Prioritize CLI-authoritative metadata and explicit extensions
 
 - **Author:** Initially requested independent ValueType classification with existing

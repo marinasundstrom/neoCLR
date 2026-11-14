@@ -109,7 +109,7 @@ fn tokens_and_heap_bounds_are_checked() {
 fn unsupported_semantics_are_rejected_instead_of_silently_ignored() {
     let mut image = IMAGE.to_vec();
     let tables = stream(&image, "#~").0;
-    image[tables + 8] |= 1 << 4; // Field table: not yet in the admitted profile.
+    image[tables + 9] |= 1 << 1; // InterfaceImpl: not yet in the admitted profile.
     rejects(&image, "unsupported table");
     let mut image = IMAGE.to_vec();
     let directory = stream(&image, "#US").1;

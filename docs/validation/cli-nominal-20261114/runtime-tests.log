@@ -1,0 +1,105 @@
+    Blocking waiting for file lock on artifact directory
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `normalize_nominal_scopes` is never used
+   --> src/scope.rs:181:15
+    |
+181 | pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib) generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 32.69s
+     Running tests/cil.rs (target/debug/deps/cil-663f4c71ba88bc75)
+
+running 7 tests
+test slot_encodings_normalize_without_losing_offsets ... ok
+test static_corpus_preserves_byte_offsets_and_tokens ... ok
+test integer_forms_preserve_signed_values ... ok
+test truncated_operands_report_the_start_of_the_instruction ... ok
+test constructor_and_field_operands_preserve_standard_tokens ... ok
+test invalid_tokens_unsupported_code_and_limits_are_rejected ... ok
+test dotnet_emitted_static_calls_decode_and_execute_in_neoclr ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running tests/cli_metadata.rs (target/debug/deps/cli_metadata-cc3943f2dc83ed30)
+
+running 9 tests
+test tokens_and_heap_bounds_are_checked ... ok
+test signatures_and_declared_stack_are_enforced_before_execution ... ok
+test unsupported_semantics_are_rejected_instead_of_silently_ignored ... ok
+test all_truncations_and_overlapping_streams_fail ... ok
+test local_initialization_is_cli_semantics_not_an_implicit_runtime_default ... ok
+test cli_body_bytes_are_authoritative ... ok
+test cli_void_is_no_result_rather_than_an_inhabited_unit_return ... ok
+test ordinary_cli_tables_and_bodies_execute_without_a_native_payload ... ok
+test command_line_accepts_the_same_ordinary_cli_image ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
+
+     Running tests/cli_nominal.rs (target/debug/deps/cli_nominal-4ef6ca413fe7f5fb)
+
+running 6 tests
+test signatures_must_agree_with_class_and_value_declarations ... ok
+test field_tokens_retain_declaring_type_identity ... ok
+test malformed_bases_ranges_scopes_and_constructor_references_are_rejected ... ok
+test assembly_identity_requirement_survives_native_transport_round_trip ... ok
+test external_core_identity_and_selected_foundation_are_required ... ok
+test cli_classes_and_structs_preserve_ancestry_and_execute ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/metadata_container.rs (target/debug/deps/metadata_container-23b901d2c831c05a)
+
+running 6 tests
+test truncated_and_changed_metadata_fail_before_admission ... ok
+test csharp_library_container_preserves_double_operand_bits ... ok
+test translated_native_envelope_preserves_generic_library_metadata ... ok
+test explicit_translated_library_binding_preserves_runtime_calls ... ok
+test api_produced_pe_loads_native_declarations_and_executes ... ok
+test binary_and_json_containers_decode_to_identical_runtime_metadata ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
+
+     Running tests/object_root_identity.rs (target/debug/deps/object_root_identity-3efaa6e5d3cdce56)
+
+running 20 tests
+test boxed_value_record_can_be_tested_and_cast_through_value_type ... ok
+test boxed_display_uses_the_loaded_root_definition ... ok
+test boxed_primitive_can_be_tested_and_cast_through_value_type ... ok
+test enum_ancestry_requires_the_selected_fieldless_foundations ... ok
+test binary_load_set_preserves_selected_seed_root_dispatch ... ok
+test binary_artifacts_require_host_root_selection_again ... ok
+test explicit_value_type_ancestry_preserves_boxed_object_override ... ok
+test explicit_root_rejects_wrong_identity_shape_and_incomplete_slots ... ok
+test external_object_spelling_does_not_select_a_new_runtime_root ... ok
+test explicit_selection_honors_revision_and_cannot_be_injected_in_json ... ok
+test boxed_equality_and_hashing_use_the_loaded_root_definition ... ok
+test explicit_external_root_executes_boxing_and_rootless_override_dispatch ... ok
+test root_slots_cannot_be_called_through_the_wrong_scope ... ok
+test value_record_ancestry_requires_the_selected_fieldless_foundation ... ok
+test selected_root_allows_validated_seed_dependencies ... ok
+test rootless_override_uses_the_loaded_root_slot ... ok
+test raven_source_object_root_and_override_execute ... ok
+test metadata_api_authored_root_slots_load_and_execute ... ok
+test metadata_api_owned_root_overrides_execute ... ok
+test root_slot_identity_does_not_relax_duplicate_or_forged_ownership ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/pe.rs (target/debug/deps/pe-d681a32ce100e3ac)
+
+running 4 tests
+test method_headers_reject_extra_sections_bad_tokens_and_sizes ... ok
+test malformed_headers_and_overlapping_sections_are_rejected ... ok
+test reads_dotnet_pe_and_tiny_and_fat_bodies ... ok
+test every_truncated_fixture_prefix_fails_without_panicking ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

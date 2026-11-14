@@ -1,4 +1,4 @@
-//! CLI-authoritative admission profile: global Int32 methods and local static calls.
+//! CLI-authoritative admission: bounded scalar and local nominal profiles.
 //! This is intentionally a bounded importer, not a fallback for unknown extensions.
 use crate::{
     Fault, Module, cil,
@@ -6,6 +6,7 @@ use crate::{
     pe,
 };
 use std::collections::{BTreeMap, HashSet};
+mod nominal;
 
 fn invalid(message: impl std::fmt::Display) -> Fault {
     Fault::new(format!("CLI metadata: {message}"))
@@ -236,9 +237,17 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
     }
     let valid = tables.u64()?;
     let _sorted = tables.u64()?;
-    let allowed = (1u64 << 0) | (1 << 2) | (1 << 6) | (1 << 17) | (1 << 32);
+    let allowed = (1u64 << 0)
+        | (1 << 1)
+        | (1 << 2)
+        | (1 << 4)
+        | (1 << 6)
+        | (1 << 10)
+        | (1 << 17)
+        | (1 << 32)
+        | (1 << 35);
     if valid & !allowed != 0 {
-        return Err(invalid("unsupported table in scalar global-method profile"));
+        return Err(invalid("unsupported table in CLI admission profile"));
     }
     let mut rows = [0usize; 64];
     for (i, row) in rows.iter_mut().enumerate() {
@@ -249,7 +258,7 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
             return Err(invalid("table exceeds 4096-row profile limit"));
         }
     }
-    if rows[0] != 1 || rows[2] != 1 || rows[6] == 0 || rows[32] != 1 {
+    if rows[0] != 1 || rows[2] == 0 || rows[6] == 0 || rows[32] != 1 {
         return Err(invalid(
             "profile requires one module, module pseudo-type and assembly, with methods",
         ));
@@ -270,6 +279,9 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
         || tables.index(g)? != 0
     {
         return Err(invalid("invalid Module row"));
+    }
+    if rows[2] > 1 || rows[1] > 0 || rows[4] > 0 || rows[10] > 0 || rows[35] > 0 {
+        return nominal::decode(image, &heaps, tables, &rows, sizes, physical_name);
     }
     // TypeDef: only the standard <Module> pseudo-type is admitted in this slice.
     if tables.u32()? != 0

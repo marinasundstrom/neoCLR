@@ -1,0 +1,839 @@
+//! Bounded local nominal declarations. Core definitions are supplied explicitly;
+//! their names alone cannot establish the runtime Object/ValueType foundation.
+use super::*;
+use crate::metadata::{Field, ModuleReference, TypeDef};
+use crate::metadata_origin::{AssemblyMetadata, MetadataOrigin, SourceAccess};
+
+struct Definition {
+    flags: u32,
+    name: String,
+    base: usize,
+    fields: usize,
+    methods: usize,
+}
+struct Reference {
+    scope: usize,
+    name: String,
+}
+struct FieldRow {
+    flags: u16,
+    name: String,
+    signature: usize,
+}
+struct MethodRow {
+    flags: u16,
+    name: String,
+    signature: usize,
+    rva: u32,
+}
+struct Member {
+    parent: usize,
+    name: String,
+    signature: usize,
+}
+struct Assembly {
+    name: String,
+    version: String,
+    full: String,
+}
+fn assembly(
+    c: &mut Cursor<'_>,
+    heaps: &Heaps<'_>,
+    sizes: u8,
+    reference: bool,
+) -> Result<Assembly, Fault> {
+    if !reference && !matches!(c.u32()?, 0 | 0x8004) {
+        return Err(invalid("unsupported assembly hash algorithm"));
+    }
+    let version = format!("{}.{}.{}.{}", c.u16()?, c.u16()?, c.u16()?, c.u16()?);
+    if c.u32()? != 0 {
+        return Err(invalid("unsupported assembly identity flags"));
+    }
+    let key = heaps.blob(c.index(sizes & 4 != 0)?)?;
+    if (!reference && !key.is_empty()) || (reference && !matches!(key.len(), 0 | 8)) {
+        return Err(invalid("unsupported assembly public key/token"));
+    }
+    let name = heaps.string(c.index(sizes & 1 != 0)?)?;
+    if name.is_empty() || !heaps.string(c.index(sizes & 1 != 0)?)?.is_empty() {
+        return Err(invalid("profile requires neutral assembly identity"));
+    }
+    if reference && !heaps.blob(c.index(sizes & 4 != 0)?)?.is_empty() {
+        return Err(invalid("assembly reference hash unsupported"));
+    }
+    let token = if key.is_empty() {
+        "null".into()
+    } else {
+        key.iter().map(|b| format!("{b:02x}")).collect::<String>()
+    };
+    let full = format!("{name}, Version={version}, Culture=neutral, PublicKeyToken={token}");
+    Ok(Assembly {
+        name,
+        version,
+        full,
+    })
+}
+fn qualified(namespace: String, name: String) -> Result<String, Fault> {
+    if name.is_empty() || name.contains(['.', '`', '+']) || namespace.chars().any(char::is_control)
+    {
+        return Err(invalid("unsupported nominal metadata name"));
+    }
+    Ok(if namespace.is_empty() {
+        name
+    } else {
+        format!("{namespace}.{name}")
+    })
+}
+struct Types {
+    definitions: Vec<Definition>,
+    references: Vec<Reference>,
+    assemblies: Vec<Assembly>,
+    values: Vec<bool>,
+}
+impl Types {
+    fn resolve(&self, coded: usize) -> Result<Type, Fault> {
+        let row = (coded >> 2)
+            .checked_sub(1)
+            .ok_or_else(|| invalid("nil type token"))?;
+        match coded & 3 {
+            0 => {
+                let d = self
+                    .definitions
+                    .get(row)
+                    .filter(|_| row > 0)
+                    .ok_or_else(|| invalid("invalid TypeDef token"))?;
+                Ok(Type::Named(d.name.clone()))
+            }
+            1 => {
+                let r = self
+                    .references
+                    .get(row)
+                    .ok_or_else(|| invalid("invalid TypeRef token"))?;
+                let a = self
+                    .assemblies
+                    .get(r.scope)
+                    .ok_or_else(|| invalid("invalid ResolutionScope"))?;
+                Ok(Type::Scoped {
+                    module: a.name.clone(),
+                    name: r.name.clone(),
+                    arguments: vec![],
+                })
+            }
+            _ => Err(invalid(
+                "TypeSpec/unknown type token outside nominal profile",
+            )),
+        }
+    }
+    fn signature(&self, c: &mut Cursor<'_>, allow_void: bool) -> Result<Type, Fault> {
+        match c.u8()? {
+            1 if allow_void => Ok(Type::Void),
+            8 => Ok(Type::Int32),
+            tag @ (0x11 | 0x12) => {
+                let token = c.compressed()?;
+                let ty = self.resolve(token)?;
+                // External signature types are limited to the explicitly supplied
+                // core reference classes. Local declaration category is authoritative.
+                let value = if token & 3 == 0 {
+                    self.values[(token >> 2) - 1]
+                } else {
+                    false
+                };
+                if value != (tag == 0x11) {
+                    return Err(invalid(
+                        "CLASS/VALUETYPE signature disagrees with declaration",
+                    ));
+                }
+                Ok(ty)
+            }
+            _ => Err(invalid("unsupported nominal signature")),
+        }
+    }
+    fn value(&self, ty: &Type) -> bool {
+        *ty == Type::Int32
+            || self
+                .definitions
+                .iter()
+                .zip(&self.values)
+                .any(|(d, v)| *v && ty == &Type::Named(d.name.clone()))
+    }
+}
+fn origin(a: &Assembly, physical: &str, name: String, token: u32) -> MetadataOrigin {
+    MetadataOrigin {
+        full_name: Some(name.clone()),
+        assembly: a.full.clone(),
+        module: physical.into(),
+        name,
+        token,
+        publicly_visible: None,
+        member_access: None,
+        declaring_type_token: None,
+        field_tokens: vec![],
+        field_access: vec![],
+        field_readonly: vec![],
+        property_tokens: vec![],
+        parameter_tokens: vec![],
+        return_token: None,
+        generic_parameter_tokens: vec![],
+        nullable_annotations: vec![],
+    }
+}
+fn access(flags: u16) -> Result<Visibility, Fault> {
+    match flags & 7 {
+        1 => Ok(Visibility::Private),
+        3 => Ok(Visibility::Internal),
+        6 => Ok(Visibility::Public),
+        _ => Err(invalid("unsupported member accessibility")),
+    }
+}
+fn source_access(v: Visibility) -> SourceAccess {
+    match v {
+        Visibility::Private => SourceAccess::Private,
+        Visibility::Internal => SourceAccess::Assembly,
+        _ => SourceAccess::Public,
+    }
+}
+fn owned_ranges(starts: &[usize], count: usize) -> Result<Vec<usize>, Fault> {
+    if starts.first() != Some(&1)
+        || starts.iter().any(|s| *s == 0 || *s > count + 1)
+        || starts.windows(2).any(|w| w[0] > w[1])
+    {
+        return Err(invalid("invalid member ownership ranges"));
+    }
+    let mut owners = vec![0; count];
+    for i in 0..starts.len() {
+        for owner in &mut owners[starts[i] - 1..starts.get(i + 1).copied().unwrap_or(count + 1) - 1]
+        {
+            *owner = i;
+        }
+    }
+    Ok(owners)
+}
+
+pub(super) fn decode(
+    image: &pe::Image<'_>,
+    heaps: &Heaps<'_>,
+    mut c: Cursor<'_>,
+    rows: &[usize; 64],
+    sizes: u8,
+    physical: String,
+) -> Result<Module, Fault> {
+    let s = sizes & 1 != 0;
+    let b = sizes & 4 != 0;
+    // Every admitted table has <=4096 rows, so all simple and these coded indexes
+    // fit in two bytes. Heap widths still follow the CLI flags.
+    let mut references = vec![];
+    for _ in 0..rows[1] {
+        let scope = c.u16()? as usize;
+        let name = heaps.string(c.index(s)?)?;
+        let ns = heaps.string(c.index(s)?)?;
+        if scope & 3 != 2 || scope >> 2 == 0 {
+            return Err(invalid("TypeRef requires AssemblyRef ResolutionScope"));
+        }
+        references.push(Reference {
+            scope: (scope >> 2) - 1,
+            name: qualified(ns, name)?,
+        });
+    }
+    let mut definitions = vec![];
+    for _ in 0..rows[2] {
+        let flags = c.u32()?;
+        let name = heaps.string(c.index(s)?)?;
+        let ns = heaps.string(c.index(s)?)?;
+        definitions.push(Definition {
+            flags,
+            name: qualified(ns, name)?,
+            base: c.u16()? as usize,
+            fields: c.u16()? as usize,
+            methods: c.u16()? as usize,
+        });
+    }
+    let mut fields = vec![];
+    for _ in 0..rows[4] {
+        fields.push(FieldRow {
+            flags: c.u16()?,
+            name: heaps.string(c.index(s)?)?,
+            signature: c.index(b)?,
+        });
+    }
+    let mut methods = vec![];
+    for _ in 0..rows[6] {
+        let rva = c.u32()?;
+        if c.u16()? != 0 {
+            return Err(invalid("unsupported method implementation flags"));
+        }
+        let m = MethodRow {
+            flags: c.u16()?,
+            name: heaps.string(c.index(s)?)?,
+            signature: c.index(b)?,
+            rva,
+        };
+        if c.u16()? != 1 {
+            return Err(invalid("Param rows outside nominal profile"));
+        }
+        methods.push(m);
+    }
+    let mut members = vec![];
+    for _ in 0..rows[10] {
+        members.push(Member {
+            parent: c.u16()? as usize,
+            name: heaps.string(c.index(s)?)?,
+            signature: c.index(b)?,
+        });
+    }
+    let mut local_blobs = vec![];
+    for _ in 0..rows[17] {
+        local_blobs.push(c.index(b)?);
+    }
+    let a = assembly(&mut c, heaps, sizes, false)?;
+    let mut assemblies = vec![];
+    let mut names = HashSet::new();
+    for _ in 0..rows[35] {
+        let reference = assembly(&mut c, heaps, sizes, true)?;
+        if reference.name == a.name || !names.insert(reference.name.clone()) {
+            return Err(invalid("duplicate/self assembly reference"));
+        }
+        assemblies.push(reference);
+    }
+    let trailing = &c.data[c.offset..];
+    if trailing.len() > 4 || trailing.iter().any(|v| *v != 0) {
+        return Err(invalid("unexpected table data"));
+    }
+    let mut types = Types {
+        definitions,
+        references,
+        assemblies,
+        values: vec![false; rows[2]],
+    };
+    let root = &types.definitions[0];
+    if root.name != "<Module>" || root.flags != 0 || root.base != 0 {
+        return Err(invalid("invalid module pseudo-type"));
+    }
+    // This slice imports the core references, not a CLR core library. Exact assembly
+    // identity is retained and checked at linking; host-selected root checks enforce
+    // the actual runtime foundation. No implicit binding to bundled System occurs.
+    for r in &types.references {
+        if r.scope >= types.assemblies.len()
+            || !matches!(r.name.as_str(), "System.Object" | "System.ValueType")
+        {
+            return Err(invalid("only Object/ValueType external types admitted"));
+        }
+    }
+    let mut type_names = HashSet::new();
+    for (i, d) in types.definitions.iter().enumerate().skip(1) {
+        if !type_names.insert(&d.name)
+            || d.name.starts_with("System.")
+            || d.flags & !0x00100119 != 0
+            || d.flags & 7 > 1
+            || d.flags & 0x18 == 0x10
+        {
+            return Err(invalid("unsupported nominal TypeDef flags/name/layout"));
+        }
+        let base = types.resolve(d.base)?;
+        let Type::Scoped { name, .. } = base else {
+            return Err(invalid("nominal profile requires direct core ancestry"));
+        };
+        if name == "System.ValueType" {
+            if d.flags & 0x100 == 0 {
+                return Err(invalid("CLI value types must be sealed"));
+            }
+            types.values[i] = true;
+        } else if name != "System.Object" {
+            return Err(invalid("invalid nominal base"));
+        }
+    }
+    let field_owners = owned_ranges(
+        &types
+            .definitions
+            .iter()
+            .map(|d| d.fields)
+            .collect::<Vec<_>>(),
+        fields.len(),
+    )?;
+    let method_owners = owned_ranges(
+        &types
+            .definitions
+            .iter()
+            .map(|d| d.methods)
+            .collect::<Vec<_>>(),
+        methods.len(),
+    )?;
+    let mut module = Module {
+        native_descriptors: vec![],
+        friend_access: Default::default(),
+        object_root: None,
+        assemblies: vec![AssemblyMetadata {
+            custom_attributes: vec![],
+            declaration_modules: None,
+            name: a.name.clone(),
+            full_name: a.full.clone(),
+            modules: vec![physical.clone()],
+            references: types.assemblies.iter().map(|r| r.full.clone()).collect(),
+            value_type_references: vec![],
+            native_module_bindings: vec![],
+            native_type_bindings: vec![],
+            array_backing: None,
+            constants: vec![],
+        }],
+        format: 5,
+        name: a.name.clone(),
+        revision: Some(a.version.clone()),
+        references: Some(
+            types
+                .assemblies
+                .iter()
+                .map(|r| ModuleReference::Assembly {
+                    name: r.name.clone(),
+                    revision: r.version.clone(),
+                    assembly: r.full.clone(),
+                })
+                .collect(),
+        ),
+        entry: String::new(),
+        types: vec![],
+        functions: vec![],
+    };
+    let mut field_indices = vec![0; fields.len()];
+    for (i, d) in types.definitions.iter().enumerate().skip(1) {
+        let mut actual_fields = vec![];
+        let mut o = origin(&a, &physical, d.name.clone(), 0x02000001 + i as u32);
+        o.publicly_visible = Some(d.flags & 1 != 0);
+        let mut names = HashSet::new();
+        for (f, row) in fields
+            .iter()
+            .enumerate()
+            .filter(|(f, _)| field_owners[*f] == i)
+        {
+            if row.flags & !7 != 0 || row.name.is_empty() || !names.insert(&row.name) {
+                return Err(invalid("unsupported/duplicate field"));
+            }
+            let visibility = access(row.flags)?;
+            let mut sig = Cursor::new(heaps.blob(row.signature)?);
+            if sig.u8()? != 6 || types.signature(&mut sig, false)? != Type::Int32 {
+                return Err(invalid("profile fields must be Int32"));
+            }
+            sig.end()?;
+            field_indices[f] = actual_fields.len();
+            actual_fields.push(Field {
+                deferred: false,
+                visibility,
+                name: row.name.clone(),
+                ty: Type::Int32,
+            });
+            o.field_tokens.push(0x04000001 + f as u32);
+            o.field_access.push(source_access(visibility));
+            o.field_readonly.push(false);
+        }
+        module.types.push(TypeDef {
+            memory_view: None,
+            before_field_init: d.flags & 0x100000 != 0,
+            native_interface: None,
+            native_object_root: false,
+            native_array_element: None,
+            #[cfg(feature = "native-metadata")]
+            native_memory_view_element: None,
+            native_string_view: false,
+            primitive_reference: false,
+            origin: Some(o),
+            is_reference_type: !types.values[i],
+            enum_info: None,
+            visibility: if d.flags & 1 != 0 {
+                Visibility::Public
+            } else {
+                Visibility::Internal
+            },
+            definition: None,
+            declaring_type: None,
+            custom_attributes: vec![],
+            name: d.name.clone(),
+            fields: actual_fields,
+            static_fields: vec![],
+            literal_fields: vec![],
+            implements: vec![],
+            base: Some(types.resolve(d.base)?),
+            is_abstract: false,
+            is_sealed: d.flags & 0x100 != 0,
+            is_closed_hierarchy: false,
+            properties: vec![],
+            representation: crate::metadata::Representation::Record,
+            generic_parameters: vec![],
+            generic_variance: vec![],
+            generic_constraints: vec![],
+            packing: None,
+            minimum_size: None,
+        });
+    }
+    if field_owners.contains(&0) {
+        return Err(invalid("global fields outside profile"));
+    }
+    let mut overloads = HashSet::new();
+    for (i, m) in methods.iter().enumerate() {
+        let owner = method_owners[i];
+        let ctor = m.name == ".ctor";
+        if m.name.is_empty()
+            || m.flags & !0x1897 != 0
+            || (ctor && (owner == 0 || m.flags & 0x1810 != 0x1800))
+            || (!ctor && m.flags & 0x1810 != 0x10)
+        {
+            return Err(invalid("unsupported MethodDef flags/constructor"));
+        }
+        let visibility = access(m.flags)?;
+        let mut sig = Cursor::new(heaps.blob(m.signature)?);
+        if sig.u8()? != if ctor { 0x20 } else { 0 } {
+            return Err(invalid("method signature/flags disagree"));
+        }
+        let count = sig.compressed()?;
+        if count > 256 {
+            return Err(invalid("too many parameters"));
+        }
+        let returns = types.signature(&mut sig, true)?;
+        if ctor && returns != Type::Void {
+            return Err(invalid("constructor must return void"));
+        }
+        let mut parameters = vec![];
+        for _ in 0..count {
+            parameters.push(types.signature(&mut sig, false)?);
+        }
+        sig.end()?;
+        if !overloads.insert((owner, m.name.clone(), parameters.clone())) {
+            return Err(invalid("duplicate method signature"));
+        }
+        let name = if owner == 0 {
+            m.name.clone()
+        } else {
+            format!("{}.{}", types.definitions[owner].name, m.name)
+        };
+        let mut o = origin(&a, &physical, m.name.clone(), 0x06000001 + i as u32);
+        o.full_name = Some(name.clone());
+        o.member_access = Some(source_access(visibility));
+        o.parameter_tokens = vec![0; count];
+        module.functions.push(Function {
+            native_interface_slot: None,
+            function_type: None,
+            boxed_arguments: None,
+            value_default_slot: None,
+            namespace: String::new(),
+            sequence_points: vec![],
+            visibility,
+            definition: None,
+            custom_attributes: vec![],
+            origin: Some(o),
+            name,
+            owner: (owner != 0).then(|| Type::Named(types.definitions[owner].name.clone())),
+            instance: ctor,
+            parameters,
+            parameter_names: vec![],
+            parameter_defaults: vec![],
+            out_parameters: vec![],
+            out_when_true: vec![],
+            readonly_parameters: vec![],
+            receiver_byref: ctor && types.values[owner],
+            receiver_readonly: false,
+            is_virtual: false,
+            is_override: false,
+            interface_implementations: vec![],
+            generic_constraints: vec![],
+            generic_parameters: vec![],
+            generic_arguments: vec![],
+            is_abstract: false,
+            no_result: returns == Type::Void,
+            returns,
+            locals: vec![],
+            local_names: vec![],
+            body: vec![],
+            impl_flags: 0,
+            pinvoke: None,
+        });
+    }
+    let mut external = vec![];
+    for member in members {
+        if member.parent & 7 != 1 || member.parent >> 3 == 0 {
+            return Err(invalid("unsupported MemberRef owner"));
+        }
+        let owner = types.resolve(((member.parent >> 3) << 2) | 1)?;
+        if !matches!(&owner,Type::Scoped{name,..} if name=="System.Object")
+            || member.name != ".ctor"
+            || heaps.blob(member.signature)? != [0x20, 0, 1]
+        {
+            return Err(invalid("only Object constructor MemberRef admitted"));
+        }
+        external.push(FunctionRef {
+            definition: None,
+            name: "System.Object..ctor".into(),
+            owner: Some(owner),
+            instance: true,
+            generic_arguments: vec![],
+            parameters: vec![],
+        });
+    }
+    let mut locals = vec![];
+    for blob in local_blobs {
+        let mut sig = Cursor::new(heaps.blob(blob)?);
+        if sig.u8()? != 7 {
+            return Err(invalid("invalid local signature"));
+        }
+        let count = sig.compressed()?;
+        if count > 256 {
+            return Err(invalid("too many locals"));
+        }
+        let mut list = vec![];
+        for _ in 0..count {
+            list.push(types.signature(&mut sig, false)?);
+        }
+        sig.end()?;
+        locals.push(list);
+    }
+    let mut budget = 1024 * 1024usize;
+    for (i, m) in methods.iter().enumerate() {
+        let body = image.method_body(m.rva).map_err(invalid)?;
+        budget = budget
+            .checked_sub(body.code.len())
+            .ok_or_else(|| invalid("cumulative body limit"))?;
+        module.functions[i].locals = match body.local_signature {
+            Some(t) => locals
+                .get((t & 0xffffff) as usize - 1)
+                .ok_or_else(|| invalid("invalid local signature token"))?
+                .clone(),
+            None => vec![],
+        };
+        let code = lower_nominal(
+            &module,
+            i,
+            &body,
+            &types,
+            &external,
+            &field_owners,
+            &field_indices,
+        )?;
+        module.functions[i].body = code;
+    }
+    if let Some(token) = image.entry_point_token {
+        let f = module
+            .functions
+            .get((token & 0xffffff) as usize - 1)
+            .ok_or_else(|| invalid("invalid entry token"))?;
+        if f.instance || !f.parameters.is_empty() || !matches!(f.returns, Type::Int32 | Type::Void)
+        {
+            return Err(invalid("invalid entry signature"));
+        }
+        module.entry = f.name.clone();
+    }
+    Ok(module)
+}
+
+fn target(f: &Function) -> FunctionRef {
+    FunctionRef {
+        definition: None,
+        name: f.name.clone(),
+        owner: f.owner.clone(),
+        instance: f.instance,
+        generic_arguments: vec![],
+        parameters: f.parameters.clone(),
+    }
+}
+fn pop(stack: &mut Vec<Type>) -> Result<Type, Fault> {
+    stack
+        .pop()
+        .ok_or_else(|| invalid("evaluation stack underflow"))
+}
+fn expect(stack: &mut Vec<Type>, ty: &Type) -> Result<(), Fault> {
+    if &pop(stack)? != ty {
+        return Err(invalid("CLI evaluation stack type mismatch"));
+    }
+    Ok(())
+}
+fn lower_nominal(
+    module: &Module,
+    index: usize,
+    body: &pe::MethodBody<'_>,
+    types: &Types,
+    external: &[FunctionRef],
+    field_owners: &[usize],
+    field_indices: &[usize],
+) -> Result<Vec<Instruction>, Fault> {
+    let f = &module.functions[index];
+    let args = f.argument_types();
+    let mut stack = vec![];
+    let mut code = vec![];
+    let mut initialized = vec![body.init_locals; f.locals.len()];
+    let mut returned = false;
+    if body.init_locals {
+        for (i, ty) in f.locals.iter().enumerate() {
+            code.extend([
+                Instruction::LocalAddress(i),
+                Instruction::InitializeObject(ty.clone()),
+            ]);
+        }
+    }
+    for ins in body.decode().map_err(invalid)? {
+        if returned {
+            return Err(invalid("instructions after return outside profile"));
+        }
+        match ins.operation {
+            cil::Operation::Nop => (),
+            cil::Operation::Int32(v) => {
+                stack.push(Type::Int32);
+                code.push(Instruction::Int(v));
+            }
+            cil::Operation::LoadArgument(i) => {
+                stack.push(
+                    args.get(i as usize)
+                        .ok_or_else(|| invalid("invalid argument index"))?
+                        .clone(),
+                );
+                code.push(Instruction::Arg(i as usize));
+            }
+            cil::Operation::LoadLocal(i) => {
+                if initialized.get(i as usize) != Some(&true) {
+                    return Err(invalid("uninitialized local"));
+                }
+                stack.push(f.locals[i as usize].clone());
+                code.push(Instruction::Load(i as usize));
+            }
+            cil::Operation::StoreLocal(i) => {
+                let ty = f
+                    .locals
+                    .get(i as usize)
+                    .ok_or_else(|| invalid("invalid local index"))?;
+                expect(&mut stack, ty)?;
+                initialized[i as usize] = true;
+                code.push(Instruction::Store(i as usize));
+            }
+            cil::Operation::Dup => {
+                stack.push(
+                    stack
+                        .last()
+                        .ok_or_else(|| invalid("stack underflow"))?
+                        .clone(),
+                );
+                code.push(Instruction::Dup);
+            }
+            cil::Operation::Pop => {
+                pop(&mut stack)?;
+                code.push(Instruction::Pop);
+            }
+            cil::Operation::Call(t) | cil::Operation::Construct(t) => {
+                let construct = matches!(ins.operation, cil::Operation::Construct(_));
+                let (target, result) = if t >> 24 == 6 {
+                    let callee = module
+                        .functions
+                        .get((t & 0xffffff) as usize - 1)
+                        .ok_or_else(|| invalid("invalid MethodDef token"))?;
+                    (
+                        target(callee),
+                        (!callee.no_result).then(|| callee.returns.clone()),
+                    )
+                } else {
+                    (
+                        external
+                            .get((t & 0xffffff) as usize - 1)
+                            .ok_or_else(|| invalid("invalid MemberRef token"))?
+                            .clone(),
+                        None,
+                    )
+                };
+                if construct
+                    && (!target.instance || !target.name.ends_with("..ctor") || t >> 24 != 6)
+                {
+                    return Err(invalid("newobj requires local constructor"));
+                }
+                for ty in target.parameters.iter().rev() {
+                    expect(&mut stack, ty)?;
+                }
+                if construct {
+                    stack.push(target.owner.clone().unwrap());
+                    code.push(Instruction::Construct(target));
+                } else {
+                    if target.instance {
+                        let owner = target.owner.as_ref().unwrap();
+                        let receiver = pop(&mut stack)?;
+                        // Only the declared class constructor can call its direct
+                        // core Object constructor. No general base-call erasure.
+                        if t >> 24 == 10 {
+                            let current = f
+                                .owner
+                                .as_ref()
+                                .and_then(|ty| module.type_definition(ty))
+                                .ok_or_else(|| {
+                                    invalid("base constructor requires instance owner")
+                                })?;
+                            if !f.instance
+                                || !f.name.ends_with("..ctor")
+                                || !current.is_reference_type
+                                || current.base.as_ref() != Some(owner)
+                                || f.owner.as_ref() != Some(&receiver)
+                            {
+                                return Err(invalid("invalid Object base constructor call"));
+                            }
+                        } else {
+                            let expected = if types.value(owner) {
+                                Type::ByRef(Box::new(owner.clone()))
+                            } else {
+                                owner.clone()
+                            };
+                            if receiver != expected {
+                                return Err(invalid("constructor receiver mismatch"));
+                            }
+                        }
+                    }
+                    code.push(Instruction::Call(target));
+                    if let Some(ty) = result {
+                        stack.push(ty);
+                    }
+                }
+            }
+            cil::Operation::LoadField(t) | cil::Operation::StoreField(t) => {
+                if t >> 24 != 4 {
+                    return Err(invalid("field access requires local Field token"));
+                }
+                let row = (t & 0xffffff) as usize - 1;
+                let owner = *field_owners
+                    .get(row)
+                    .ok_or_else(|| invalid("invalid Field token"))?;
+                if owner == 0 {
+                    return Err(invalid("global field unsupported"));
+                }
+                let field_ty = Type::Named(types.definitions[owner].name.clone());
+                let store = matches!(ins.operation, cil::Operation::StoreField(_));
+                if store {
+                    expect(&mut stack, &Type::Int32)?;
+                }
+                let receiver = pop(&mut stack)?;
+                let byref = receiver == Type::ByRef(Box::new(field_ty.clone()));
+                if receiver != field_ty && !byref {
+                    return Err(invalid("Field token owner differs from receiver"));
+                }
+                if store && types.values[owner] && !byref {
+                    return Err(invalid("value field store requires address"));
+                }
+                code.push(if store {
+                    Instruction::SetField(field_indices[row])
+                } else {
+                    Instruction::Field(field_indices[row])
+                });
+                if store && byref {
+                    code.push(Instruction::Pop);
+                } // native stfld-byref returns inhabited unit; CLI does not.
+                if !store {
+                    stack.push(Type::Int32);
+                }
+            }
+            cil::Operation::Return => {
+                if !f.no_result {
+                    expect(&mut stack, &f.returns)?;
+                }
+                if !stack.is_empty() {
+                    return Err(invalid("return stack mismatch"));
+                }
+                code.push(Instruction::Return);
+                returned = true;
+            }
+            _ => return Err(invalid("instruction outside nominal profile")),
+        }
+        if stack.len() > body.max_stack as usize {
+            return Err(invalid("declared maxstack exceeded"));
+        }
+    }
+    if !returned {
+        return Err(invalid("missing return"));
+    }
+    Ok(code)
+}

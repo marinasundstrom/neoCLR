@@ -5,7 +5,9 @@
 pending independent ValueType classification slice. The first bounded reader
 profile uses ordinary CLI tables, signatures and bodies; it does not yet replace
 existing native library payloads or qualify structural extensions. Preserve the
-.NET-like Object/ValueType hierarchy; type-system redesign is deferred.
+.NET-like Object/ValueType hierarchy; type-system redesign is deferred. The next
+local nominal slice now imports classes/structs, fields and constructors with
+explicit core binding; interface/member-dispatch and wider dependencies remain next.
 
 **Author-directed Value foundation (2026-11-14):** Retain implicit object references
 and qualify exact structural Value transport plus a public facade before migrating

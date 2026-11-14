@@ -1,0 +1,51 @@
+{
+  "CoreName": "System.Private.CoreLib",
+  "CoreVersion": "10.0.0.0",
+  "CoreIdentity": "System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e",
+  "ClassResult": 42,
+  "StructResult": 42,
+  "MetadataOffset": 688,
+  "TypeDefOffset": 878,
+  "TypeDefRowSize": 14,
+  "TypeRefOffset": 866,
+  "MemberRefOffset": 1016,
+  "BlobOffset": 1256,
+  "Methods": [
+    {
+      "Token": 100663297,
+      "Name": "ClassMain",
+      "Signature": 27,
+      "CodeOffset": 604
+    },
+    {
+      "Token": 100663298,
+      "Name": "StructMain",
+      "Signature": 27,
+      "CodeOffset": 636
+    },
+    {
+      "Token": 100663299,
+      "Name": "ClassIdentity",
+      "Signature": 31,
+      "CodeOffset": 657
+    },
+    {
+      "Token": 100663300,
+      "Name": "StructIdentity",
+      "Signature": 38,
+      "CodeOffset": 660
+    },
+    {
+      "Token": 100663301,
+      "Name": ".ctor",
+      "Signature": 45,
+      "CodeOffset": 663
+    },
+    {
+      "Token": 100663302,
+      "Name": ".ctor",
+      "Signature": 45,
+      "CodeOffset": 678
+    }
+  ]
+}

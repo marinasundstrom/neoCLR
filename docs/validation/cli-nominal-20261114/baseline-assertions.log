@@ -1,0 +1,30 @@
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+   Compiling neoclr-codegen v0.0.0 (/Users/robert/Projects/neoclr/runtime/codegen)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.48s
+     Running tests/linking.rs (target/debug/deps/linking-d16f1c9d30579468)
+
+running 2 tests
+test explicit_system_code_compiles_managed_seed_helpers_and_reports_source_identity ... FAILED
+test generic_method_specialization_rejects_bad_identity_access_and_shapes ... FAILED
+
+failures:
+
+---- explicit_system_code_compiles_managed_seed_helpers_and_reports_source_identity stdout ----
+
+thread 'explicit_system_code_compiles_managed_seed_helpers_and_reports_source_identity' (209966252) panicked at runtime/codegen/tests/linking.rs:874:9:
+assertion failed: String::from_utf8_lossy(&rejected.stderr).contains("--compile-system")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- generic_method_specialization_rejects_bad_identity_access_and_shapes stdout ----
+
+thread 'generic_method_specialization_rejects_bad_identity_access_and_shapes' (209966253) panicked at runtime/codegen/tests/linking.rs:815:9:
+accepted case 5
+
+
+failures:
+    explicit_system_code_compiles_managed_seed_helpers_and_reports_source_identity
+    generic_method_specialization_rejects_bad_identity_access_and_shapes
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 18 filtered out; finished in 3.04s
+
+error: test failed, to rerun pass `-p neoclr-codegen --test linking`

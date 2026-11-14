@@ -3,6 +3,15 @@
 //! It does not invoke user code or grant executable reflection rights.
 use crate::{Fault, Limits, Module, Value, metadata::Type};
 
+/// Normalize scoped type uses against definition identities in an explicit context.
+/// This is a compiler projection after original load-set verification, not a
+/// substitute for reference, accessibility, ancestry or body verification.
+/// Returns a copy; source artifacts and definition identities remain unchanged.
+/// Preserves nominal Array<T> views for the compiler's existing array projection.
+pub fn normalize_scoped_types(context: &Module, source: &Module) -> Result<Module, Fault> {
+    crate::scope::normalize_nominal_scopes(context, source)
+}
+
 /// Use the runtime's relationship rules before native identity lowering.
 pub fn assignable(module: &Module, source: &Type, target: &Type) -> Result<bool, Fault> {
     crate::type_relationships::assignable(module, source, target)
@@ -1446,4 +1455,42 @@ pub fn union_cases(module: &Module, owner: &Type) -> Result<Value, Fault> {
     crate::reflection::Query::UnionCases.invoke_profile(module,
         &[Value::RuntimeTypeHandle(Box::new(crate::type_identity::describe_loaded(module, owner)?))],
         &Limits::default(), true)
+}
+
+#[cfg(test)]
+mod scoped_projection_tests {
+    use super::*;
+
+    #[test]
+    fn scoped_binding_preserves_nominal_array_views_and_checks_owner() {
+        let context = crate::assemble(".module Scope\n.type class Cell\n.end\n").unwrap();
+        let mut source = crate::assemble(
+            ".module App\n.function Identity(Int32 item) -> Int32\nldarg item\nret\n.end\n",
+        )
+        .unwrap();
+        let array = Type::Constructed {
+            definition: "System.Array".into(),
+            arguments: vec![Type::Scoped {
+                module: "Scope".into(),
+                name: "Cell".into(),
+                arguments: vec![],
+            }],
+        };
+        source.functions[0].parameters[0] = array.clone();
+        source.functions[0].returns = array.clone();
+        let projected = normalize_scoped_types(&context, &source).unwrap();
+        let expected = Type::Constructed {
+            definition: "System.Array".into(),
+            arguments: vec![Type::Named("Cell".into())],
+        };
+        assert_eq!(projected.functions[0].parameters[0], expected);
+        assert_eq!(projected.functions[0].returns, expected);
+        assert_eq!(source.functions[0].parameters[0], array);
+        source.functions[0].parameters[0] = Type::Scoped {
+            module: "Wrong".into(),
+            name: "Cell".into(),
+            arguments: vec![],
+        };
+        assert!(normalize_scoped_types(&context, &source).is_err());
+    }
 }

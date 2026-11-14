@@ -3358,3 +3358,13 @@ and the [reader profile](../docs/cli-metadata-profile.md). These host functions 
 outside RavenDoc's guest-type inventory; no guest declarations, selection entries,
 reference assembly or snapshot signatures change. Validate the existing snapshot
 with `python3 scripts/build-api-docs.py --check`.
+
+## Nominal CLI admission and scope projection (2026-11-14)
+
+The expanded PE reader behavior, Rust ModuleReference::Assembly variant and
+native_metadata::normalize_scoped_types compiler helper are documented in
+[runtime hosting](runtime-hosting.md#cli-assembly-identity-and-native-scope-projection-2026-11-14)
+and the [nominal profile](../docs/cli-metadata-profile.md#local-nominal-profile-2026-11-14).
+These Rust host/compiler APIs cannot be extracted from guest reference assemblies
+by RavenDoc. No guest type selection or signatures change; the existing API snapshot
+is checked. Older native readers reject the new assembly-identity reference form.

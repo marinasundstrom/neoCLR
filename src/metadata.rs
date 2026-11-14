@@ -303,7 +303,8 @@ pub struct TypeDef {
     pub primitive_reference: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub origin: Option<crate::metadata_origin::MetadataOrigin>,
-    /// Internal nominal classification; a future CLI reader derives this from standard metadata.
+    /// Native nominal classification. CLI admission derives it from declared ancestry;
+    /// linking validates the supplied Object/ValueType foundations.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub is_reference_type: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1761,24 +1762,30 @@ impl Module {
     }
 }
 
-/// A name-only dependency or an exact revision requirement (no version ranges).
+/// A name-only dependency, exact revision, or CLI assembly identity requirement.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
 pub enum ModuleReference {
     Name(String),
     Exact { name: String, revision: String },
+    /// CLI identity requirement; the supplied module must retain this assembly manifest.
+    Assembly {
+        name: String,
+        revision: String,
+        assembly: String,
+    },
 }
 
 impl ModuleReference {
     pub fn name(&self) -> &str {
         match self {
-            Self::Name(name) | Self::Exact { name, .. } => name,
+            Self::Name(name) | Self::Exact { name, .. } | Self::Assembly { name, .. } => name,
         }
     }
     pub fn revision(&self) -> Option<&str> {
         match self {
             Self::Name(_) => None,
-            Self::Exact { revision, .. } => Some(revision),
+            Self::Exact { revision, .. } | Self::Assembly { revision, .. } => Some(revision),
         }
     }
 }

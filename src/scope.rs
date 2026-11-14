@@ -5,11 +5,24 @@ use crate::{
 };
 
 pub(crate) fn normalize_type(context: &Module, ty: &Type) -> Result<Type, Fault> {
-    fn bind(context: &Module, ty: &Type, depth: usize) -> Result<Type, Fault> {
+    normalize_type_profile(context, ty, false)
+}
+
+fn normalize_type_profile(
+    context: &Module,
+    ty: &Type,
+    preserve_array_views: bool,
+) -> Result<Type, Fault> {
+    fn bind(
+        context: &Module,
+        ty: &Type,
+        depth: usize,
+        preserve_array_views: bool,
+    ) -> Result<Type, Fault> {
         if depth > 32 {
             return Err(Fault::new("type nesting exceeds 32"));
         }
-        let nested = |ty: &Type| bind(context, ty, depth + 1);
+        let nested = |ty: &Type| bind(context, ty, depth + 1, preserve_array_views);
         let normalized = match ty {
             Type::Tuple(parts) => {
                 if parts.is_empty() || parts.len() > 256 {
@@ -107,9 +120,13 @@ pub(crate) fn normalize_type(context: &Module, ty: &Type) -> Result<Type, Fault>
             Type::InterfaceRef(t) => Type::InterfaceRef(Box::new(nested(t)?)),
             other => other.clone(),
         };
-        canonical_array(context, normalized)
+        if preserve_array_views {
+            Ok(normalized)
+        } else {
+            canonical_array(context, normalized)
+        }
     }
-    bind(context, ty, 0)
+    bind(context, ty, 0, preserve_array_views)
 }
 
 // Keep CLI array signatures and the generic library name on one storage identity.
@@ -131,7 +148,11 @@ fn canonical_array(context: &Module, ty: Type) -> Result<Type, Fault> {
     Ok(ty)
 }
 
-fn attributes(context: &Module, attributes: &mut [CustomAttribute]) -> Result<(), Fault> {
+fn attributes(
+    context: &Module,
+    attributes: &mut [CustomAttribute],
+    preserve_array_views: bool,
+) -> Result<(), Fault> {
     for attribute in attributes {
         for value in attribute
             .arguments
@@ -139,49 +160,74 @@ fn attributes(context: &Module, attributes: &mut [CustomAttribute]) -> Result<()
             .chain(attribute.named_arguments.iter_mut().map(|a| &mut a.value))
         {
             if let crate::metadata::AttributeArgument::Type(ty) = value {
-                *ty = normalize_type(context, ty)?;
+                *ty = normalize_type_profile(context, ty, preserve_array_views)?;
             }
         }
         let target = &mut attribute.constructor;
         if let Some(owner) = &mut target.owner {
-            *owner = normalize_type(context, owner)?;
+            *owner = normalize_type_profile(context, owner, preserve_array_views)?;
         }
         for ty in &mut target.parameters {
-            *ty = normalize_type(context, ty)?;
+            *ty = normalize_type_profile(context, ty, preserve_array_views)?;
         }
     }
     Ok(())
 }
 
 pub(crate) fn normalize_module(context: &Module, source: &Module) -> Result<Module, Fault> {
+    normalize_module_profile(context, source, false)
+}
+
+pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    normalize_module_profile(context, source, true)
+}
+
+fn normalize_module_profile(
+    context: &Module,
+    source: &Module,
+    preserve_array_views: bool,
+) -> Result<Module, Fault> {
     let mut result = source.clone();
     for assembly in &mut result.assemblies {
-        attributes(context, &mut assembly.custom_attributes)?;
+        attributes(
+            context,
+            &mut assembly.custom_attributes,
+            preserve_array_views,
+        )?;
     }
     for definition in &mut result.types {
         crate::constraints::map_types(&mut definition.generic_constraints, |ty| {
-            normalize_type(context, ty)
+            normalize_type_profile(context, ty, preserve_array_views)
         })?;
         if let Some(base) = &mut definition.base {
-            *base = normalize_type(context, base)?;
+            *base = normalize_type_profile(context, base, preserve_array_views)?;
         }
         for ty in &mut definition.implements {
-            *ty = normalize_type(context, ty)?;
+            *ty = normalize_type_profile(context, ty, preserve_array_views)?;
         }
         for property in &mut definition.properties {
-            property.map_types(|ty| normalize_type(context, ty))?;
+            property.map_types(|ty| normalize_type_profile(context, ty, preserve_array_views))?;
         }
         for field in &mut definition.static_fields {
-            field.ty = normalize_type(context, &field.ty)?;
+            field.ty = normalize_type_profile(context, &field.ty, preserve_array_views)?;
         }
         for field in &mut definition.fields {
-            field.ty = normalize_type(context, &field.ty)?;
+            field.ty = normalize_type_profile(context, &field.ty, preserve_array_views)?;
         }
-        attributes(context, &mut definition.custom_attributes)?;
+        attributes(
+            context,
+            &mut definition.custom_attributes,
+            preserve_array_views,
+        )?;
     }
     for function in &mut result.functions {
-        *function = function.map_types(|ty| normalize_type(context, ty))?;
-        attributes(context, &mut function.custom_attributes)?;
+        *function =
+            function.map_types(|ty| normalize_type_profile(context, ty, preserve_array_views))?;
+        attributes(
+            context,
+            &mut function.custom_attributes,
+            preserve_array_views,
+        )?;
     }
     Ok(result)
 }

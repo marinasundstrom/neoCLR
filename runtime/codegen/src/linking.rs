@@ -164,6 +164,13 @@ pub fn prepare(
     for (f, id) in source_metadata.functions.iter_mut().zip(&methods) {
         f.definition = Some(id.clone());
     }
+    // Original verification above checked source scopes. Normalize through the
+    // same checked binder as the interpreter before native matching/relocation;
+    // a scoped TypeRef is not a different owner from its resolved definition.
+    joined = neoclr::native_metadata::normalize_scoped_types(&source_metadata, &joined)
+        .map_err(|e| e.to_string())?;
+    source_metadata = neoclr::native_metadata::normalize_scoped_types(&source_metadata, &source_metadata)
+        .map_err(|e| e.to_string())?;
     let method_id = |i| MemberId {
         module: app.name.clone(),
         revision: app.revision.clone(),

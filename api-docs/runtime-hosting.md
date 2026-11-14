@@ -27,9 +27,46 @@ Malformed images, unsupported tables/signatures/instructions or unknown streams 
 Fault. A #Neo marker/stream selects the legacy path and cannot fall back to ordinary
 CLI after a validation failure. Existing NEOX/JSON inputs remain supported separately.
 
-The first ordinary profile admits only scalar global methods, local calls and Int32
-locals. It is not general .NET assembly loading; see the [full limits and executable
+The ordinary profiles admit scalar methods and bounded local classes/structs,
+Int32 fields, constructors and exact nominal signatures. Nominal consumers require
+an explicitly supplied Object/ValueType foundation. This is not general .NET
+assembly loading; see the [full limits and executable
 example](../docs/cli-metadata-profile.md). No managed type/member signatures change.
+
+## CLI assembly identity and native scope projection (2026-11-14)
+
+```rust
+metadata::ModuleReference::Assembly {
+    name: String,
+    revision: String,
+    assembly: String,
+}
+
+// With the native-metadata feature:
+pub fn native_metadata::normalize_scoped_types(
+    context: &Module,
+    source: &Module,
+) -> Result<Module, Fault>;
+```
+
+The Assembly variant retains a CLI AssemblyRef identity in the runtime model.
+`name` and `revision` select the supplied module exactly; `assembly` is the canonical
+full identity including version, neutral culture and public-key token. Linking
+requires a matching assembly manifest on that module. Missing dependencies,
+revision differences or identity mismatches return Fault. Identity matching does
+not authenticate a signature. Name/Exact variants retain their previous behavior.
+The new enum variant affects exhaustive Rust matches; native envelopes containing
+it require matching readers. No managed API or CLI table encoding changes.
+
+`normalize_scoped_types` returns a copy with scoped type uses bound against the
+context's original definition identities using the runtime binder. Unknown/mismatched
+scopes and invalid type expressions return Fault. It preserves source artifacts and
+definition IDs and retains existing nominal Array<T> signatures for the compiler's
+separate array handling. It does not add array conversions. Native codegen calls it
+**after** original load-set verification and
+**before** relocation; it does not replace reference/access/ancestry/body checks or
+grant access to otherwise unavailable members. It is an unstable compiler integration
+API rather than a guest reflection API.
 
 ## Explicit Object-root loading
 

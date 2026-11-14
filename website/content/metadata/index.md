@@ -22,10 +22,12 @@ the same name without becoming the same owner.
 
 ## CLI-authoritative migration in development
 
-A first bounded runtime reader now executes ordinary CLI global integer methods
-from their tables, signatures and method bodies, without a #Neo payload. It checks
-local calls, stack bounds and local initialization; unsupported metadata is rejected.
-The same emitted fixture runs in .NET. This starts a broader migration toward CLI
+Bounded runtime readers now execute ordinary CLI scalar methods and local classes
+and structs from their tables, signatures and method bodies, without a #Neo payload.
+Nominal support includes Int32 instance fields, constructors, checked signatures and
+explicit core-library identities. Local calls, stack bounds and initialization are
+validated; unsupported metadata is rejected. The same emitted fixtures run in .NET
+and both neoCLR execution engines. This starts a broader migration toward CLI
 metadata with explicit neoCLR extensions; general CLI assembly support and those
 extensions are not yet implemented by this reader. The existing Object/ValueType
 hierarchy is preserved. [Reader contract and example](https://github.com/marinasundstrom/neoCLR/blob/main/docs/cli-metadata-profile.md).

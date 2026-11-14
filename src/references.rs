@@ -23,6 +23,17 @@ pub(crate) fn validate_list(source: &Module, supplied: &[&Module]) -> Result<(),
                 source.name
             ))
         })?;
+        if let crate::metadata::ModuleReference::Assembly { assembly, .. } = reference {
+            if !target
+                .assemblies
+                .iter()
+                .any(|a| &a.full_name == assembly && a.name == name)
+            {
+                return Err(Fault::new(format!(
+                    "CLI assembly identity mismatch for {name}"
+                )));
+            }
+        }
         match reference.revision() {
             Some(revision)
                 if !crate::metadata::valid_revision(revision)
