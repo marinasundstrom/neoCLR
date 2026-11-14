@@ -452,3 +452,9 @@ standard SZARRAY and TypeSpec rows, preserving existing array references. Raven
 main's `--extended-cli` vector forwarder is qualified in both engines; the subsequent Raven emitter follow-up also admits jagged callable imports
 using recursive vector checks. Multidimensional ARRAY shapes and
 array-view/type-system changes are outside this slice.
+
+`--extended-modules <output>` in the metadata test driver checks explicit, empty
+and global declaration-module persistence plus malformed manifests. Extended CLI
+now admits DefineModule through required #Nex bit 0x10; ordinary CLI Module rows
+retain their physical-image meaning. Raven namespaced forwarding is qualified in
+both engines; no language semantics change.

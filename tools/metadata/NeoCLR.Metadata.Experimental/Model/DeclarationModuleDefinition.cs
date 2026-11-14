@@ -33,7 +33,7 @@ public sealed partial class AssemblyDefinition
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DeclarationModuleDefinition> declarationModules = new(StringComparer.Ordinal);
 
     /// <summary>Gets logical modules in ordinal name order, independently of the physical MainModule.</summary>
-    /// <remarks>Native v1 module manifests preserve empty modules. Older input exposes explicitly marked
+    /// <remarks>Native v1 and extended CLI manifests preserve empty modules. Older input exposes explicitly marked
     /// namespace projections. Parent names are not synthesized. No dependencies are loaded.</remarks>
     public IReadOnlyList<DeclarationModuleDefinition> GetModules()
     {
@@ -51,12 +51,12 @@ public sealed partial class AssemblyDefinition
 
 public sealed partial class AssemblyBuilder
 {
-    /// <summary>Declares or retrieves a logical module, including an empty one, for native emission.</summary>
+    /// <summary>Declares or retrieves a logical module, including an empty one, for native or extended CLI emission.</summary>
     /// <param name="name">Qualified module name; empty denotes the global module.</param>
     /// <returns>The canonical module owned by this assembly.</returns>
     /// <exception cref="ArgumentException">Invalid name or more than 4096 modules.</exception>
     /// <remarks>Existing type/function/constant APIs select this owner through their namespace argument.
-    /// CLI output retains populated namespace names but cannot preserve empty module declarations.</remarks>
+    /// Ordinary CLI projection retains populated namespaces only; extended CLI preserves explicit empty modules.</remarks>
     public DeclarationModuleDefinition DefineModule(string name)
     {
         FunctionNamespaceEncoding.Validate(name);

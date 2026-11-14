@@ -1,0 +1,10 @@
+import Example.Values.*
+
+namespace Example.Empty {
+}
+
+namespace Example.App {
+    public func Forward(value: ((int, int), int)) -> ((int, int), int) {
+        return Echo(value)
+    }
+}

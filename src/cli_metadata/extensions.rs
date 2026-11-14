@@ -3,6 +3,7 @@ use super::*;
 
 pub(super) struct Extensions {
     pub(super) features: u32,
+    pub(super) declaration_modules: Option<crate::metadata_origin::DeclarationModules>,
     namespaces: BTreeMap<u32, String>,
 }
 impl Extensions {
@@ -14,7 +15,7 @@ impl Extensions {
             ));
         }
         let features = c.u32()?;
-        if features & 3 != 3 || features & !15 != 0 {
+        if features & 3 != 3 || features & !31 != 0 {
             return Err(invalid("unsupported required extension features"));
         }
         let count = c.u32()? as usize;
@@ -40,9 +41,31 @@ impl Extensions {
                 return Err(invalid("duplicate namespace relationship"));
             }
         }
+        let declaration_modules = if features & 16 != 0 {
+            let count = c.u32()? as usize;
+            if count > 4096 {
+                return Err(invalid("too many declaration modules"));
+            }
+            let mut names = Vec::with_capacity(count);
+            let mut seen = std::collections::HashSet::new();
+            for _ in 0..count {
+                let name = heaps.string(c.u32()? as usize)?;
+                if name.chars().any(char::is_control)
+                    || !name.is_empty() && name.split('.').any(|p| p.trim().is_empty())
+                    || !seen.insert(name.clone())
+                {
+                    return Err(invalid("invalid or duplicate declaration module"));
+                }
+                names.push(name);
+            }
+            Some(crate::metadata_origin::DeclarationModules { version: 1, names })
+        } else {
+            None
+        };
         c.end()?;
         Ok(Self {
             features,
+            declaration_modules,
             namespaces,
         })
     }

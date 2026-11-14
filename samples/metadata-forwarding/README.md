@@ -33,11 +33,9 @@ The tuple host reads all three integers and returns 84. Both union alternatives
 return 42. Execution is qualified in the interpreter and compiled arm64 host.
 [Evidence and compiler hashes](../../docs/validation/raven-extended-cli-20261114/README.md).
 
-These are libraries, not standalone applications. The bounded writer does not yet
-admit general bodies or explicit Raven logical-module manifests, so the sources
-use global functions calling namespaced dependency functions. Namespaced imported
-functions are supported; dropping a source namespace/module declaration's manifest
-is not. Project-format selection, general tuple construction, parameter defaults,
+These are libraries, not standalone applications. The bounded writer does not yet admit general bodies. The original sources use
+global functions calling namespaced dependency functions; the later explicit-module
+sample below also preserves source namespace/module manifests. Project-format selection, general tuple construction, parameter defaults,
 nullable annotations and external interface references remain subsequent work.
 The porting branch is not used or modified.
 
@@ -62,3 +60,19 @@ The jagged case replaces an outer slot through the returned reference and observ
 it through the original outer array. Both engines execute the Raven forwarders.
 [Jagged-import validation](../../docs/validation/raven-jagged-imports-20261114/README.md);
 [earlier metadata qualification](../../docs/validation/extended-cli-arrays-20261114/README.md).
+
+## Explicit logical modules
+
+`ForwardModule.rvn` declares `Example.App.Forward` and an empty `Example.Empty`.
+Build it against `tests/fixtures/cli-authoritative/tuple-library.dll` using the same
+`--extended-cli --library` and native-core options above, with output name
+`TupleConsumer.dll`. Use metadata/runtime readers supporting #Nex bit 0x10.
+
+```sh
+cargo test --test cli_extended_modules
+cargo test -p neoclr-codegen --test linking raven_explicit_module
+```
+
+The nested-tuple result is 84 in both engines; logical names and the empty sibling
+survive. No `Example` parent is synthesized. The ordinary CLI Module row continues
+to describe the physical image. [Validation](../../docs/validation/extended-cli-modules-20261114/README.md).

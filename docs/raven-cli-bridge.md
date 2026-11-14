@@ -16766,3 +16766,8 @@ function-reference validation. Existing ArrayRef/SZARRAY mapping,
 Runtime Contract settings and default output formats are unchanged. Both engines
 execute the vector/jagged Raven source and observe original outer-array identity.
 Rank/fixed-length restrictions remain. [Evidence](validation/raven-jagged-imports-20261114/README.md).
+
+Logical-module follow-up (2026-11-14): required #Nex feature bit 0x10 now persists
+Raven's existing explicit declarations, including empty modules. The physical CLI
+Module row, source ownership and imported function scope are unchanged. Older
+readers reject the new feature. [Raven/both-engine validation](validation/extended-cli-modules-20261114/README.md).

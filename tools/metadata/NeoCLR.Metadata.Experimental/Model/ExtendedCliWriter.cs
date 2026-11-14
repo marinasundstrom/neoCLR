@@ -18,8 +18,7 @@ public sealed partial class AssemblyBuilder
     public byte[] WriteExtendedCliAssembly()
     {
         var methods = ValidateGraph();
-        if (Definition.DeclaredModuleNames is not null)
-            throw new InvalidDataException("extended CLI logical-module manifests are not supported");
+        var declarationModules = Definition.DeclaredModuleNames is null ? null : Definition.GetModules().Select(m => m.Name).ToArray();
         if (methods.Length == 0 || Identity.Culture.Length != 0 ||
             Definition.CustomAttributes.Count != 0 || assemblyConstants.Count != 0)
             throw new InvalidDataException("extended CLI profile requires neutral ownerless functions and optional empty interfaces");
@@ -27,7 +26,8 @@ public sealed partial class AssemblyBuilder
         md.AddModule(0, md.GetOrAddString(Identity.Name + ".dll"), md.GetOrAddGuid(mvid), default, default);
         md.AddAssembly(md.GetOrAddString(Identity.Name), Identity.Version, default, default, 0, AssemblyHashAlgorithm.None);
         md.AddTypeDefinition(0, default, md.GetOrAddString("<Module>"), default, MetadataTokens.FieldDefinitionHandle(1), MetadataTokens.MethodDefinitionHandle(1));
-        uint features = 3;
+        uint features = declarationModules is null ? 3u : 19u;
+        foreach (var name in declarationModules ?? []) md.GetOrAddString(name);
         foreach (var type in types)
         {
             var d = type.Definition;
@@ -192,8 +192,9 @@ public sealed partial class AssemblyBuilder
         {
             var reader = pe.GetMetadataReader();
             var heap = image.AsSpan(pe.PEHeaders.MetadataStartOffset + reader.GetHeapMetadataOffset(HeapIndex.String), reader.GetHeapSize(HeapIndex.String));
-            foreach (var ns in namespaces.Select(r => r.Namespace).Distinct())
+            foreach (var ns in namespaces.Select(r => r.Namespace).Concat(declarationModules ?? []).Distinct())
             {
+                if (ns.Length == 0) { namespaceOffsets.Add(ns, 0); continue; }
                 var bytes = System.Text.Encoding.UTF8.GetBytes(ns + "\0");
                 int found = heap.IndexOf(bytes);
                 if (found < 0) throw new InvalidDataException("namespace missing from strings heap");
@@ -207,6 +208,11 @@ public sealed partial class AssemblyBuilder
         extension.WriteUInt16(1); extension.WriteUInt16(0); extension.WriteUInt32(features);
         extension.WriteInt32(namespaces.Count);
         foreach (var row in namespaces) { extension.WriteInt32(row.Token); extension.WriteInt32(namespaceOffsets[row.Namespace]); }
+        if (declarationModules is not null)
+        {
+            extension.WriteInt32(declarationModules.Length);
+            foreach (var name in declarationModules) extension.WriteInt32(namespaceOffsets[name]);
+        }
         var result = ExtendedCliContainer.Attach(image, extension.ToArray());
         _ = AssemblyDefinition.ReadExtendedCliAssembly(result);
         return result;

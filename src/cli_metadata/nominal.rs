@@ -429,6 +429,17 @@ pub(super) fn decode(
             return Err(invalid("invalid nominal base"));
         }
     }
+    if let Some(manifest) = extensions
+        .as_ref()
+        .and_then(|e| e.declaration_modules.as_ref())
+    {
+        for definition in types.definitions.iter().skip(1) {
+            let namespace = definition.name.rsplit_once('.').map_or("", |(ns, _)| ns);
+            if !manifest.names.iter().any(|name| name == namespace) {
+                return Err(invalid("missing declaration module owner"));
+            }
+        }
+    }
     let mut seen_specs = HashSet::new();
     for blob in spec_blobs {
         let bytes = heaps.blob(blob)?;
@@ -462,7 +473,7 @@ pub(super) fn decode(
         object_root: None,
         assemblies: vec![AssemblyMetadata {
             custom_attributes: vec![],
-            declaration_modules: None,
+            declaration_modules: extensions.as_ref().and_then(|e| e.declaration_modules.clone()),
             name: a.name.clone(),
             full_name: a.full.clone(),
             modules: vec![physical.clone()],
@@ -609,6 +620,14 @@ pub(super) fn decode(
             .as_ref()
             .map(|e| e.namespace(0x06000001 + i as u32))
             .unwrap_or_default();
+        if let Some(manifest) = extensions
+            .as_ref()
+            .and_then(|e| e.declaration_modules.as_ref())
+        {
+            if owner == 0 && !manifest.names.contains(&namespace) {
+                return Err(invalid("missing declaration module owner"));
+            }
+        }
         if !namespace.is_empty() && owner != 0 {
             return Err(invalid("namespace relationship requires global function"));
         }

@@ -60,6 +60,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   admission in the emitter and authored metadata function references; qualify Raven
   output in both engines and verify mutation of the original outer-array slot.
   Keep multidimensional/fixed-array restrictions.
+  Preserve explicit logical-module manifests (including empty/global declarations)
+  in #Nex with required feature bit 0x10 and ordinary #Strings indexes. Keep the
+  physical CLI Module row unchanged; older readers reject the new bit. Qualify
+  namespaced Raven tuple forwarding in both engines without semantic changes.
 
 - Move System.Value to System.Runtime.Value for runtime infrastructure; retain it as
   runtime-typed transport and add From<T>, Type, Is<T> and TryGet<T>. Preserve

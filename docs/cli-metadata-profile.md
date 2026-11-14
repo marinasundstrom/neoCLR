@@ -156,3 +156,9 @@ standard SZARRAY and TypeSpec rows, preserving existing array references. Raven
 main's `--extended-cli` vector forwarder is qualified in both engines; the subsequent Raven emitter follow-up also admits jagged callable imports
 using recursive vector checks. Multidimensional ARRAY shapes and
 array-view/type-system changes are outside this slice.
+
+Explicit declaration-module manifests now persist in #Nex when required bit 0x10
+is present. Names reuse #Strings, include empty modules, and must cover local
+owners. The physical CLI Module table still contains one image row. Earlier
+extended images remain inferred projections; older readers reject the new bit.
+See [the mapping](design/extended-cli-v1.md#explicit-logical-module-manifests-2026-11-14).

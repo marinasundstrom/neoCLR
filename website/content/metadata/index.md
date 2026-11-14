@@ -105,3 +105,8 @@ CLI SZARRAY encoding. A Raven vector forwarding sample runs in both engines;
 Raven jagged-array callable imports are also verified in both engines, while
 multidimensional shapes remain a gap.
 This does not change the runtime array model.
+
+Explicit logical modules, including empty declarations, now persist in the
+development extended format. Namespaced Raven tuple forwarding is verified in
+both engines. Logical owners remain distinct from the physical CLI module; matching
+readers must support the new required extension bit.

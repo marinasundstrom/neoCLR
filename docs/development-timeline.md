@@ -51,6 +51,13 @@
   remains unchanged; explicit namespace/module manifests are still rejected instead
   of discarded. [Qualification](validation/raven-extended-cli-20261114/README.md).
   Changes remain on unified main; the porting branch is untouched.
+- **Later author request:** Continue metadata alignment while preserving Raven
+  semantics, verify Raven code in both engines and commit separately.
+- **Assistant-selected slice and outcome:** Preserve explicit logical-module
+  manifests through required #Nex bit 0x10 while retaining the standard physical
+  Module row. Namespaced Raven tuple forwarding returns 84 in both engines;
+  empty declarations survive. Existing API/ownership semantics remain unchanged.
+  [Evidence and compatibility limits](validation/extended-cli-modules-20261114/README.md).
 - **Evidence:** [Validation](validation/extended-cli-v1-20261114/README.md). Broader
   profile migration, default Raven emission selection and full loaded-assembly
   editing remain distinct from this bounded persistence support.

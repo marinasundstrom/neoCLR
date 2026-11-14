@@ -1176,3 +1176,21 @@ fn extended_cli_array_forwarders_preserve_identity_natively() {
         }
     }
 }
+
+#[test]
+fn raven_explicit_module_tuple_forwarder_executes_natively() {
+    let dir = Temp::new();
+    let result = invoke(
+        &dir,
+        &encode(&cli_extended_fixture::wrapper()),
+        &[
+            include_bytes!("../../../tests/fixtures/cli-modules/TupleConsumer.dll").to_vec(),
+            cli_extended_fixture::LIBRARY.to_vec(),
+        ],
+        "@entry",
+        false,
+    );
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    native(&dir, 84);
+}

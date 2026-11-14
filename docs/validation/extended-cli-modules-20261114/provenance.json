@@ -1,0 +1,14 @@
+{
+  "raven_commit": "088685587d8a42b8a52615742156f9edeaf104ed",
+  "neoclr_parent": "1ccfec3c763c8b5559f172b0ed27d54d00f3205d",
+  "sha256": {
+    "samples/metadata-forwarding/ForwardModule.rvn": "23f58f7c85307a767104417f860f58494128eae1cf4b235c1294d390b7926e55",
+    "tests/fixtures/cli-modules/module-library.dll": "a8bd26d716a0a9e627235dc38bba1b118b20038fa61fdb78931e8472ac4285d8",
+    "tests/fixtures/cli-modules/TupleConsumer.dll": "85882d0e55f560c8c232a7a8a914cab6ae02b0d3720a24cd20561e89072c4230",
+    "tests/fixtures/cli-authoritative/tuple-library.dll": "7bfbdb47bf8a9a069ee5f86b8ba22b864da7640e3be2c96e203fdadf2dc70ba9",
+    "target/structural-value-20261114/staging-final/bundle/lib/System.Runtime.dll": "7116198f289d4cbfc9d900317ddd175ebab8cf4ae4f3a05e082930c1a023c085",
+    "target/cli-modules-20261114/compiler/rvnc.dll": "c766f152bb7b1d003ad1d534ac22144026b662840c94d652b3921cfe248f5d45",
+    "target/cli-modules-20261114/compiler/Raven.CodeAnalysis.NeoClr.dll": "dbbb84d39c236f0a98b1cac5379a32a5a67d9005e416fdb965a60b6f48d5733f",
+    "target/cli-modules-20261114/compiler/NeoCLR.Metadata.Experimental.dll": "3e810385b126687d050894f75517a10e27d6da887527d7ecc120a0cefff9a3cb"
+  }
+}

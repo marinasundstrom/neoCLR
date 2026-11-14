@@ -25,8 +25,10 @@ tuple/union/vector-array forwarding libraries, including jagged-array imports
 ([qualification](validation/raven-jagged-imports-20261114/README.md))
 with standard Param names, verified across dependencies in both engines
 ([evidence](validation/raven-extended-cli-20261114/README.md)). Default native output,
-project format selection, logical-module manifests and broader application output
-remain separate; porting-branch integration is deferred.
+project format selection and broader application output remain separate. Explicit
+logical-module manifests now persist through #Nex, including empty declarations,
+with namespaced Raven forwarding verified in both engines
+([evidence](validation/extended-cli-modules-20261114/README.md)); porting-branch integration is deferred.
 
 **Author-directed Value foundation (2026-11-14):** Retain implicit object references
 and qualify exact structural Value transport plus a public facade before migrating

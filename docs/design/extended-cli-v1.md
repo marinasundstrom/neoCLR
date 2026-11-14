@@ -64,6 +64,7 @@ neoCLR v1 only, not to ECMA or an unmodified CLR.
 | #Nex feature bit | `0x2` | Structural tuple signatures |
 | #Nex feature bit | `0x4` | Structural union signatures |
 | #Nex feature bit | `0x8` | Structural intersections and bounded empty interface declarations |
+| #Nex feature bit | `0x10` | Explicit logical declaration-module manifest |
 
 `#Nex` v1.0 has this exact layout, with no trailing bytes:
 
@@ -71,11 +72,15 @@ neoCLR v1 only, not to ECMA or an unmodified CLR.
 magic              byte[4] = "NXMD"
 major              UInt16  = 1
 minor              UInt16  = 0
-requiredFeatures   UInt32  = 3 | used extension bits (known mask 0xF)
+requiredFeatures   UInt32  = 3 | used extension bits (known mask 0x1F)
 relationshipCount  UInt32  (0..8192)
 relationships[relationshipCount]:
     functionToken  UInt32  (non-nil MethodDef or MemberRef token)
     namespace      UInt32  (#Strings byte offset)
+if requiredFeatures & 0x10:
+    moduleCount    UInt32  (0..4096)
+    modules[moduleCount]:
+        name       UInt32  (#Strings byte offset, zero means global)
 ```
 
 Every relationship has a unique function token and a nonempty valid namespace.
@@ -84,8 +89,8 @@ definition or an AssemblyRef-scoped global import. It cannot relabel a type memb
 Namespace names follow the existing dotted-name validation; they do not create a
 synthetic TypeDef or participate in overload identity independently of qualification.
 These are additional rows keyed to ordinary metadata, not duplicate function bodies
-or signatures. Empty explicit logical-module declarations are outside this first
-profile; the writer rejects them instead of silently losing that information.
+or signatures. The optional explicit logical-module manifest preserves empty
+declarations; see the module-manifest slice below.
 
 A tuple expression in a method signature is:
 
@@ -222,7 +227,7 @@ qualified signature are rejected rather than silently selecting one.
 The C# reader is a declaration reader, not an IL verifier. The Rust reader checks
 instruction framing and typed stacks; linked runtime verification additionally
 checks dependencies and access. Unsupported producer metadata fails instead of being
-dropped: types other than empty interfaces, constants, explicit module manifests, attributes, parameter defaults/modes/attributes,
+dropped: types other than empty interfaces, constants, attributes, parameter defaults/modes/attributes,
 locals, generics and other instructions remain outside the C# writer profile.
 
 ## Comparison and tradeoffs
@@ -307,8 +312,8 @@ the previously unsupported table.
 [Raven-produced tuple and union forwarding samples](../../samples/metadata-forwarding/README.md)
 now execute across an extended dependency in both engines, with parameter names
 preserved. The samples are global functions calling namespaced imported functions.
-Raven explicit namespace/module declarations retain a logical-module manifest that
-this profile still rejects. General applications (including the previous tuple-
+At that checkpoint, Raven explicit namespace/module manifests were rejected; the
+subsequent logical-module slice below preserves them. General applications (including the previous tuple-
 construction probe), project format selection, nullable annotations and broader
 instructions remain unqualified. The earlier blanket writer-selection gap is closed
 for this opt-in bounded path; its historical receipts retain the observed failures.
@@ -344,3 +349,33 @@ closes that compiler gap using recursive vector checks, without changing encodin
 The existing tuple factory also excludes array-valued tuple elements; this slice
 qualifies arrays of tuples without broadening that factory contract.
 See [validation](../validation/extended-cli-arrays-20261114/README.md).
+
+## Explicit logical-module manifests (2026-11-14)
+
+The `0x10` required feature bit appends the name list above after namespace
+relationships. Names reuse #Strings and existing module-name validation; names must
+be unique, and every locally owned type/function namespace must be present. Imported
+function namespaces do not create local module owners. Empty strings denote the
+global module; explicit empty declarations survive. No parent names are synthesized.
+The writer emits names in ordinal order; readers do not assign identity by list
+position. There are no extra declaration tokens or duplicate definitions. Trailing
+bytes, missing/oversized counts, invalid names/indexes, duplicates and missing local
+owners fail. With no feature bit, the exact earlier layout and inferred projection
+behavior remain. Old readers reject the new required bit instead of losing semantics.
+
+This preserves the existing logical-module API and runtime manifest independently
+of the physical CLI Module table, which still has exactly one image row. ECMA-335
+II.22.30 describes that physical table; .NET's [Module contract](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.module?view=net-10.0)
+also distinguishes a physical module from namespaces that it contains. Reusing
+Module/ModuleRef rows for logical containers would change their scope/loading
+meaning, so the existing versioned extension stream carries this neoCLR concept.
+The cost remains an extension-aware reader; no CLR compatibility is claimed.
+
+`DefineModule`, `GetModules` and `DeclarationModuleDefinition.IsProjection` retain
+their existing meanings. C# and Rust readers preserve the same explicit module
+manifest as native metadata. Raven's unchanged source emitter already supplies
+these declarations; the revised writer now admits them. Namespaced Raven tuple
+forwarding and an empty sibling declaration are verified without a language,
+visibility, hierarchy or import-semantics change. General bodies, constants and
+full source-library output remain gaps. See
+[validation](../validation/extended-cli-modules-20261114/README.md).

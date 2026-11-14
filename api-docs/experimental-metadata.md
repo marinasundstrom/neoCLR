@@ -10817,7 +10817,7 @@ immutable snapshot; it does not convert an arbitrary loaded legacy image.
 The supported writer profile is ownerless nongeneric functions with Int32, Boolean, nested
 tuple, Int32/Boolean union and local-interface intersection parameters/results or explicit no-result returns, argument loads, constants,
 static calls and returns. Unsupported metadata (including types other than empty interfaces, attributes,
-explicit module manifests, constants, parameter defaults/modes/attributes, locals and generics)
+constants, parameter defaults/modes/attributes, locals and generics)
 raises `InvalidDataException`; it is not silently discarded. Tuple names are
 preserved and do not become type identity. See the [wire contract](../../docs/design/extended-cli-v1.md)
 for exact limits and the distinction from ordinary CLR execution compatibility.
@@ -10915,8 +10915,9 @@ Raven hosts select `NeoClrOutputFormat.ExtendedCli` in `NeoClrEmitOptions`; the 
 compiler flag is `--extended-cli`. See the
 [compiler API contract](https://github.com/marinasundstrom/raven/blob/main/docs/compiler/neoclr-extended-cli.md)
 and [tested forwarding samples](../../samples/metadata-forwarding/README.md).
-The default native format and ordinary .NET emission are unchanged. Unsupported
-logical-module manifests or bodies are rejected, never silently dropped.
+The default native format and ordinary .NET emission are unchanged. Explicit
+logical-module manifests are now preserved as described below; unsupported bodies
+are rejected, never silently dropped.
 
 ### Extended CLI vector signatures — development 2026-11-14
 
@@ -10941,3 +10942,19 @@ The corresponding Raven neoCLR symbol-contract check recurses in the same way.
 Existing signatures, identity/digest checks, interning and exception categories
 remain unchanged. Native and extended persistence both retain nested ArrayRef/SZARRAY
 shape. [Validation](../../docs/validation/raven-jagged-imports-20261114/README.md).
+
+### Extended CLI logical modules — development 2026-11-14
+
+`AssemblyBuilder.DefineModule(name)` now persists through `WriteExtendedCliAssembly`,
+including empty modules and the global empty name. `AssemblyDefinition.GetModules()`
+returns the same logical owners after reading; `IsProjection` is false when an
+explicit manifest is present and remains true for earlier inferred extended images.
+Names are assembly-scoped; no dotted parents are synthesized and private access
+semantics are unchanged. `MainModule` remains the physical metadata image.
+
+The new required #Nex bit 0x10 gates the explicit manifest. Readers reject duplicate
+names, malformed indexes/counts and missing local namespace owners with
+`InvalidDataException`. Existing 4096-module and extended name limits apply. No
+new API signature is introduced; ordinary CLI projection still cannot preserve
+empty modules. [Encoding](../../docs/design/extended-cli-v1.md#explicit-logical-module-manifests-2026-11-14)
+and [Raven sample](../../samples/metadata-forwarding/ForwardModule.rvn).

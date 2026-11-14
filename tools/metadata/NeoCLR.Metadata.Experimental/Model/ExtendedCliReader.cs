@@ -81,7 +81,7 @@ public sealed partial class AssemblyDefinition
         var ext = streams["#Nex"];
         int position = ext.Start;
         Require(ext.Length >= 16 && metadata.AsSpan(position, 4).SequenceEqual("NXMD"u8) && U16(position + 4) == 1 &&
-            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~15u) == 0, "unsupported extension version/features");
+            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~31u) == 0, "unsupported extension version/features");
         uint features = U32(position + 8);
         var types = reader.TypeDefinitions.Skip(1).Select(h =>
         {
@@ -95,7 +95,7 @@ public sealed partial class AssemblyDefinition
         }).ToArray();
         Require(types.Select(t => (t.Namespace, t.Name)).Distinct().Count() == types.Length, "duplicate interface name");
         int count = checked((int)U32(position + 12)); position += 16;
-        Require(count <= 8192 && ext.Length == 16 + count * 8, "invalid extension length");
+        Require(count <= 8192 && ext.Length >= 16 + count * 8, "invalid extension length");
         var namespaces = new Dictionary<uint, string>();
         for (int i = 0; i < count; i++, position += 8)
         {
@@ -106,6 +106,23 @@ public sealed partial class AssemblyDefinition
             FunctionNamespaceEncoding.Validate(ns);
             Require(ns.Length != 0 && namespaces.TryAdd(token, ns), "duplicate/empty namespace relationship");
         }
+        string[]? declarationModules = null;
+        if ((features & 16) != 0)
+        {
+            Require(position + 4 <= ext.Start + ext.Length, "missing declaration module count");
+            int moduleCount = checked((int)U32(position)); position += 4;
+            Require(moduleCount <= 4096 && position + moduleCount * 4 == ext.Start + ext.Length, "invalid declaration module length");
+            declarationModules = new string[moduleCount];
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < moduleCount; i++, position += 4)
+            {
+                var name = Text(MetadataTokens.StringHandle(checked((int)U32(position))));
+                FunctionNamespaceEncoding.Validate(name);
+                Require(seen.Add(name), "duplicate declaration module");
+                declarationModules[i] = name;
+            }
+        }
+        Require(position == ext.Start + ext.Length, "trailing extension bytes");
         int Compressed(ref BlobReader blob)
         {
             int before = blob.Offset;
@@ -245,6 +262,11 @@ public sealed partial class AssemblyDefinition
             r.NativeSignature.Result.Primitive is PrimitiveType.Int32 or PrimitiveType.Void), "invalid entry token/signature");
         var result = new AssemblyDefinition(identity, Text(reader.GetModuleDefinition().Name), reader.GetGuid(reader.GetModuleDefinition().Mvid),
             types, [], [], rows, members, references, [], null, owned, entry) { IsNative = true, IsExtendedCli = true };
+        if (declarationModules is not null)
+        {
+            result.DeclaredModuleNames = declarationModules;
+            Require(result.GetMembers().All(m => declarationModules.Contains(m.Namespace, StringComparer.Ordinal)), "missing declaration module owner");
+        }
         result.MainModule.SetTypeSpecifications(specifications);
         return result;
     }
