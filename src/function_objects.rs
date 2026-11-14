@@ -443,6 +443,7 @@ pub(crate) fn bind(
 
 fn finish(ty: &Type, callee: Function, receiver: Option<Box<Value>>) -> Value {
     let target = FunctionRef {
+        import: None,
         definition: callee.definition,
         name: callee.name,
         owner: callee.owner,

@@ -1,0 +1,204 @@
+# Extended CLI v1: structural tuples and namespace functions
+
+Development encoding, 2026-11-14. This is the first executable extension profile of
+[the CLI-authoritative migration](cli-authoritative-metadata.md), not a new type
+system or a replacement for every existing producer profile.
+
+The author clarified that `NeoCLR.Metadata.Experimental` is intended to become
+`NeoCLR.Metadata`: the supported Cecil-like C# reader/writer API, with inspection and
+editing views, consumed by Raven and a reference for a future neoCLR-hosted library.
+The current package name remains during this bounded migration. Persistence should
+adapt to the existing semantic API wherever it already expresses the right concepts.
+
+## Container and authority
+
+```mermaid
+flowchart TB
+    API["Cecil-like metadata API<br/>Assembly / module / function / signature views"] --> W["Extended CLI writer"]
+    W --> PE["PE32 + CLI header"]
+    PE --> ROOT["BSJB metadata root<br/>version string: neoCLR.CLI.1"]
+    ROOT --> TABLES["#~ tables<br/>ordinary declarations and references"]
+    ROOT --> STR["#Strings / #GUID / #US<br/>ordinary heaps"]
+    ROOT --> BLOB["#Blob<br/>ordinary and extended signatures"]
+    ROOT --> EXT["#Nex<br/>version + required features<br/>namespace relationships"]
+    TABLES --> IL["MethodDef RVA → real IL body"]
+    TABLES --> BLOB
+    EXT --> TABLES
+    ROOT --> READ["C# declaration reader / Rust execution reader"]
+    READ --> API
+```
+
+The PE CLI header points to one authoritative metadata root. Ordinary columns,
+heap indexes, row tokens and method-body RVAs retain ECMA-335 layout. The writer
+relocates that root and clears the old root bytes; it does not embed a second #Neo
+JSON/CBOR assembly or a throwing reference projection. IL instruction meanings are
+unchanged. This slice needs only argument loads, Int32 constants, static calls and
+returns; no tuple operation opcode is introduced. A host supplies a tuple value,
+and the exported functions forward that same typed value across the assembly boundary.
+
+Both the `neoCLR.CLI.1` root marker and `#Nex` are required. Unknown marker versions,
+streams or required feature sets fail. Ordinary CLI never enables these codes by
+heuristic. Removing either recognition component fails, and structural codes without
+extension recognition fail. This is format recognition, not tamper authentication;
+a deliberate rewrite removing semantics is not detectable cryptographically.
+
+## Assigned encodings
+
+All fixed integers are little-endian. `CompressedUInt` uses the ordinary CLI unsigned
+compressed integer encoding; nonminimal encodings fail. These assignments belong to
+neoCLR v1 only, not to ECMA or an unmodified CLR.
+
+| Location | neoCLR v1 assignment | Meaning |
+| --- | --- | --- |
+| Metadata root version | `neoCLR.CLI.1`, NUL-terminated, padded to 4 bytes | Extended CLI recognition |
+| Stream | `#Nex` | Required extension version/features and function namespace relationships |
+| Signature type code | `0x50` | Structural tuple expression |
+| MemberRefParent coded-index tag | `5` | AssemblyRef-scoped global function import; `(AssemblyRef RID << 3) \| 5` |
+| #Nex feature bit | `0x1` | Namespace function relationships and AssemblyRef global imports |
+| #Nex feature bit | `0x2` | Structural tuple signatures |
+
+`#Nex` v1.0 has this exact layout, with no trailing bytes:
+
+```text
+magic              byte[4] = "NXMD"
+major              UInt16  = 1
+minor              UInt16  = 0
+requiredFeatures   UInt32  = 3
+relationshipCount  UInt32  (0..8192)
+relationships[relationshipCount]:
+    functionToken  UInt32  (non-nil MethodDef or MemberRef token)
+    namespace      UInt32  (#Strings byte offset)
+```
+
+Every relationship has a unique function token and a nonempty valid namespace.
+An absent relationship means the global namespace. It may only target an ownerless
+definition or an AssemblyRef-scoped global import. It cannot relabel a type member.
+Namespace names follow the existing dotted-name validation; they do not create a
+synthetic TypeDef or participate in overload identity independently of qualification.
+These are additional rows keyed to ordinary metadata, not duplicate function bodies
+or signatures. Empty explicit logical-module declarations are outside this first
+profile; the writer rejects them instead of silently losing that information.
+
+A tuple expression in a method signature is:
+
+```text
+0x50
+CompressedUInt elementCount       (1..256)
+repeat elementCount times:
+    CompressedUInt nameByteCount  (0..1024; zero = unnamed)
+    byte[nameByteCount] name      (strict UTF-8)
+    Type                          (recursive signature expression)
+```
+
+This first writer/reader contract admits Int32 (`0x08`), tuples, and result-only
+uninhabited CLI void (`0x01`). Nested tuples are supported to the existing depth
+limit of 32. Names use the existing tuple validation: no NUL, no empty explicit name,
+and unique effective names. Ordered types determine identity; names are descriptive
+per use site. A one-element tuple stays a tuple. There is no Tuple TypeDef, generic
+ValueTuple carrier, Object conversion or new boxing behavior. Inline UTF-8 names
+avoid dependence on a writer's deferred #Strings heap layout within signature blobs.
+
+The structural grammar will also be usable from TypeSpec when that table is admitted.
+This slice emits inline method signatures; it does not claim TypeSpec or general
+field/local/generic support in the C# profile.
+
+## Cross-assembly function mapping
+
+```mermaid
+flowchart LR
+    subgraph Consumer["TupleConsumer.dll"]
+        CALL["IL call 0x0A000001"] --> MR["MemberRef #1<br/>Name: Echo<br/>Signature: tuple → tuple"]
+        MR --> AR["Parent tag 5<br/>AssemblyRef #1: TupleLibrary 1.0.0.0"]
+        NS1["#Nex<br/>MemberRef #1 → Example.Values"] --> MR
+    end
+    subgraph Library["TupleLibrary.dll"]
+        MD["MethodDef #1<br/>Name: Echo<br/>Signature: tuple → tuple"] --> BODY["ldarg.0; ret"]
+        MOD["TypeDef &lt;Module&gt;<br/>global method ownership"] --> MD
+        NS2["#Nex<br/>MethodDef #1 → Example.Values"] --> MD
+    end
+    AR -->|"exact assembly identity"| MD
+    MR -->|"namespace + name + full signature"| MD
+```
+
+Module-level functions are ordinary global MethodDefs under `<Module>`. Namespaced
+functions use the same ownership plus the #Nex namespace relationship. Overload
+selection uses ordered parameter types; a reference's result type must also agree
+with the selected definition. Returns do not create an extra overload dimension.
+
+Source `import`/`using` lookup and aliases are not persisted. Their resolved calls
+become scoped MemberRefs. No dependency is implicitly loaded. Assembly name, exact
+version, neutral culture and public-key token must match the supplied dependency.
+Re-exports, type forwarding, multiple physical modules and version unification remain
+outside the profile. A namespace is not a physical CLI Module.
+
+Rust lowering retains the symbolic scope, namespace and expected result in
+`FunctionRef.import: Option<FunctionImport>`, alongside the existing name and
+parameter signature. Existing unscoped calls retain `None`. Linked resolution checks
+scope, result and access before native relocation resolves the call to a definition
+identity. Native transport retains that import contract. Existing load-set rejection
+of duplicate global signatures remains unchanged; two assemblies defining an equal
+qualified signature are rejected rather than silently selecting one.
+
+## Reader/writer APIs and migration
+
+- `AssemblyBuilder.WriteExtendedCliAssembly()` emits the bounded profile from the
+  existing authored graph; `AssemblyDefinition.WriteExtendedCliAssembly()` exposes
+  the same operation through the canonical definition view.
+- `AssemblyDefinition.ReadExtendedCliAssembly()` reads declarations without executing
+  code. Existing `ReadAssembly` and `ReadNativeAssembly` dispatch recognized extended
+  images to it. `Write()` on a loaded snapshot preserves its original bytes.
+- Existing `MethodDefinition.Namespace`, `SignatureType.Tuple`, tuple element names,
+  and `ImportExperimentalTupleReference` retain their behavior. No Raven syntax,
+  binding rule, Runtime Contract setting or tuple value semantics change.
+- `MemberReference.Namespace` exposes imported namespace ownership. `ParentToken`
+  exposes the scoped AssemblyRef token. `ResolveMethod` checks the complete signature
+  and public access through an explicit exact-identity resolver.
+- Legacy writer defaults remain. Imported extended dependencies require extended
+  output; legacy output rejects that combination rather than emitting incompatible
+  old runtime names. Existing legacy dependencies and emission are unaffected.
+- Rust host source literals must initialize the new optional import field. New
+  native envelopes carrying it require matching readers. There is no blanket
+  conversion of existing runtime libraries to this bounded format.
+
+The C# reader is a declaration reader, not an IL verifier. The Rust reader checks
+instruction framing and typed stacks; linked runtime verification additionally
+checks dependencies and access. Unsupported producer metadata fails instead of being
+dropped: types, constants, explicit module manifests, attributes, parameter metadata,
+locals, generics and other instructions remain outside the C# writer profile.
+
+## Comparison and tradeoffs
+
+Baseline: ECMA-335 II.22 defines ordinary tables and ownership, II.24 defines metadata
+streams and coded indexes, and II.23 defines signature grammar. The ordinary nominal
+slice's primary-source review is reused. The [.NET 10 runtime header](https://github.com/dotnet/runtime/blob/v10.0.0/src/coreclr/inc/corhdr.h)
+was checked on 2026-11-14 for ordinary tokens/CLI framing. The ECMA PDF fetch timed out
+in this session; no new ECMA allocation is claimed by these neoCLR assignments.
+
+Using global MethodDefs preserves the existing ownerless model. Using a reserved
+MemberRefParent tag avoids a fake declaring type or name-mangled namespace on disk.
+The cost is an extension-aware reader: standard .NET metadata tools may inspect the
+ordinary rows but cannot interpret these new signatures/parents as ordinary CLR
+programs. The fixture executes on neoCLR, not an unmodified CLR.
+
+A signature extension preserves structural shape directly; encoding a nominal
+carrier would lose the established distinction. A separate relationship stream keeps
+ordinary table layouts intact while reserving room for later versioned records.
+Custom flags and table slots remain available where a concrete later feature needs
+them; v1 does not assign speculative union/intersection opcodes or nullability flags.
+No allocation or performance improvement is claimed.
+
+## Next structural mappings
+
+| Concept | Intended placement | Status |
+| --- | --- | --- |
+| Structural tuple | Recursive signature expression, optional per-element names | This slice |
+| Structural union | Recursive signature expression using existing union identity/normalization | Next slice; no code assigned yet |
+| Structural intersection | Recursive signature expression using existing reference-composition rules | Subsequent slice; no code assigned yet |
+| Nominal union cases | Relationships keyed to ordinary nominal definitions | Planned, distinct from structural union signatures |
+| Closed hierarchy | Relationships keyed to ordinary nominal definitions | Planned |
+| Reference nullability | Applicable signature node | Planned; no optional-value redesign |
+| Array signatures | Ordinary SZARRAY/ARRAY encoding | Broader admission pending; views/type-system review deferred |
+
+[Fixture and commands](../../tests/fixtures/cli-authoritative/README.md) and
+[validation](../validation/extended-cli-v1-20261114/README.md) distinguish executed
+coverage from this future mapping.

@@ -1057,6 +1057,7 @@ public sealed class MemberReference
     public uint MetadataToken { get; }
     public uint ParentToken { get; }
     public string Name { get; }
+    public string Namespace { get; }
     public byte[] GetSignature();
     public MethodDefinition ResolveMethod(IAssemblyResolver? resolver = null);
 }
@@ -1078,7 +1079,8 @@ matches raise InvalidDataException. A return-contract mismatch cannot select a m
 
 Field, instance/constrained-generic/vararg and nominal signature types remain opaque. ModuleRef,
 TypeSpec and MethodDef parents are range-checked on read but unsupported for resolution.
-Global MemberRefs and inherited method lookup are also unsupported. Local global calls
+Ordinary CLI global MemberRefs and inherited method lookup are unsupported.
+The [extended CLI profile](#extended-cli-persistence) adds explicitly scoped global imports. Local global calls
 emitted by the writer use MethodDef tokens and remain available through method lookup.
 Resolution never compares module-relative nominal signature tokens as cross-module
 identity; general type-aware signature comparison remains future work.
@@ -10781,3 +10783,69 @@ case parameters without executing constructors. The backend materializes this re
 through the scoped UnionCaseInfo provider and explicit declaration retention.
 This is a build-time integration helper, not an additional managed reflection API.
 See [UnionCaseInfo and GetUnionCases](unions.md#converter-prerequisites--development-2026-11-14).
+
+## Extended CLI persistence
+
+Development API, 2026-11-14. `NeoCLR.Metadata.Experimental` is intended to become
+`NeoCLR.Metadata`, the supported Cecil-like metadata API for the C# compiler and a
+reference for a future neoCLR implementation. The name has not changed yet.
+
+```csharp
+// NeoCLR.Metadata.Experimental.Model
+public sealed partial class AssemblyBuilder
+{
+    public byte[] WriteExtendedCliAssembly();
+}
+public sealed partial class AssemblyDefinition
+{
+    public static AssemblyDefinition ReadExtendedCliAssembly(ReadOnlySpan<byte> image);
+    public byte[] WriteExtendedCliAssembly();
+}
+// Added to MemberReference:
+public string Namespace { get; }
+```
+
+`WriteExtendedCliAssembly` emits authoritative ECMA-style tables and executable IL,
+with versioned neoCLR tuple and namespace/import encodings. It returns owned PE
+bytes. It consumes the existing graph: `AddFunction(namespace, name, signature)`,
+`SignatureType.Tuple`, named tuple shapes and imported method contracts. The
+AssemblyDefinition overload writes its authored graph or copies a validated extended
+immutable snapshot; it does not convert an arbitrary loaded legacy image.
+
+The supported writer profile is ownerless nongeneric functions with Int32/nested
+tuple parameters/results or explicit no-result returns, argument loads, constants,
+static calls and returns. Unsupported metadata (including types, attributes,
+explicit module manifests, constants, parameter metadata, locals and generics)
+raises `InvalidDataException`; it is not silently discarded. Tuple names are
+preserved and do not become type identity. See the [wire contract](../../docs/design/extended-cli-v1.md)
+for exact limits and the distinction from ordinary CLR execution compatibility.
+
+`ReadExtendedCliAssembly(image)` checks version/features, table ownership,
+namespace/import relationships and supported signatures, returning an owned
+immutable declaration snapshot. It does not load dependencies or verify executable
+IL. Existing `ReadAssembly` and `ReadNativeAssembly` recognize and dispatch this
+format. `IsNative` also denotes these native structural signatures from extended
+CLI, not only declarations from a legacy payload. Loaded `Write()` preserves the
+original image. Existing default writer selection is unchanged.
+
+`MemberReference.Namespace` is the extended global function's namespace, or empty
+for a global-namespace import/ordinary member. `ParentToken` is the AssemblyRef
+token for an extended import. `GetSignature()` still copies the persisted signature.
+`ResolveMethod(resolver)` additionally resolves this profile through the exact
+AssemblyRef identity, namespace, name, ordered parameter types and expected result;
+it requires one public static matching function. Missing resolver/dependency,
+identity or signature mismatch, inaccessible/ambiguous targets and unsupported
+metadata raise `InvalidDataException`. It does not cache bindings or execute code.
+
+Existing `ImportExperimentalTupleReference` consumes these function definitions.
+When an imported dependency uses this format, legacy output rejects the combination
+with an explicit request to use `WriteExtendedCliAssembly`; this avoids incompatible
+legacy runtime names. Existing legacy inputs/outputs are unchanged. The Raven
+compiler's default emission/configuration has not switched in this slice.
+
+[The compiled consumer](../../tools/metadata/NeoCLR.Metadata.Experimental.Tests/ExtendedCliChecks.cs)
+authors the library, reads it, imports Echo into another authored graph, persists
+the consumer, and resolves the MemberRef through an explicit dependency resolver.
+[Validation](../../docs/validation/extended-cli-v1-20261114/README.md) includes both
+runtime engines and malformed-image checks. Full loaded-snapshot editing and
+other structural encodings remain subsequent work.

@@ -197,6 +197,7 @@ pub(crate) fn analyze(
         let services = crate::services::uses(module, &function)?;
         nodes.push(ReachableFunction {
             target: FunctionRef {
+                import: None,
                 definition: function.definition,
                 name: function.name,
                 owner: function.owner,

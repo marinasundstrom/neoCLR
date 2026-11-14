@@ -13,8 +13,9 @@ public sealed partial class AssemblyDefinition
     internal string ImportSnapshotIdentity => importSnapshotIdentity ??= IsNative
         ? "native:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(image))
         : "cli:" + MainModule.Mvid.ToString();
-    /// <summary>Whether declarations were read from authoritative native metadata rather than CLI tables.</summary>
+    /// <summary>Whether declarations expose native signatures, from legacy payloads or extended CLI tables.</summary>
     public bool IsNative { get; private set; }
+    internal bool IsExtendedCli { get; private set; }
     private AssemblyDefinition(AssemblyIdentity identity, string moduleName, Guid mvid,
         IReadOnlyList<TypeRow> rows, IReadOnlyList<FieldRow> fields, IReadOnlyList<PropertyRow> properties, IReadOnlyList<MethodRow> methods, IReadOnlyList<MemberReferenceRow> memberReferences, IReadOnlyList<ReferenceRow> references, IReadOnlyList<TypeReferenceRow> typeReferences, MetadataProfileDocument? profile, byte[] image, uint entryPointToken)
     {
@@ -61,7 +62,7 @@ public sealed partial class AssemblyDefinition
     /// <exception cref="InvalidDataException">Invalid/unsupported artifact, missing assembly metadata, malformed declarations/identities, exceeded row limits or excessive decoded names/key data.</exception>
     /// <remarks>Reads physical nominal references and callable signature blobs without automatically resolving dependencies. General signature decoding, bodies and TypeSpec interpretation remain separate.</remarks>
     public static AssemblyDefinition ReadAssembly(ReadOnlySpan<byte> image, bool expectedExtended = true)
-        => ReadCore(image, expectedExtended, runtimeProjection: false);
+        => ExtendedCliContainer.Recognizes(image) ? ReadExtendedCliAssembly(image) : ReadCore(image, expectedExtended, runtimeProjection: false);
 
     internal static AssemblyDefinition ReadRuntimeProjection(ReadOnlySpan<byte> image)
         => ReadCore(image, expectedExtended: true, runtimeProjection: true);
@@ -461,7 +462,7 @@ public sealed partial class AssemblyDefinition
             throw new InvalidDataException("malformed CLI declaration metadata", error);
         }
     }
-    internal sealed record MemberReferenceRow(uint Token, uint ParentToken, string Name, byte[] Signature);
+    internal sealed record MemberReferenceRow(uint Token, uint ParentToken, string Name, byte[] Signature, string Namespace = "", NativeMethodSignatureRow? NativeSignature = null);
     internal sealed record PropertyRow(uint Token, uint DeclaringToken, string Name, ushort Attributes, byte[] Signature, uint Getter, uint Setter, uint[] Others, NativeSignatureTypeRow? NativeType = null, NativeSignatureTypeRow[]? NativeParameters = null, bool IsInitOnly = false);
     internal sealed record FieldRow(uint Token, uint DeclaringToken, string Name, ushort Attributes, byte[] Signature, NativeSignatureTypeRow? NativeType = null, object? Constant = null);
     internal sealed record NativeSignatureTypeRow(PrimitiveType? Primitive, uint TypeToken, NativeSignatureTypeRow? Element = null, int? MethodParameter = null, int? TypeParameter = null, NativeSignatureTypeRow[]? Arguments = null, bool IsSelf = false, bool IsByReference = false, NativeMethodSignatureRow? Function = null, bool IsPointer = false, ReferenceCompositionKind? CompositionKind = null, NativeSignatureTypeRow[]? Constituents = null, NativeSignatureTypeRow[]? TupleElements = null, string?[]? TupleNames = null, NativeSignatureTypeRow? FunctionReturn = null)

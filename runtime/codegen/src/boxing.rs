@@ -225,6 +225,7 @@ pub fn project(input: &mut neoclr::Module, report: &mut Value) -> Result<(), Err
         };
         let f = &input.functions[helper];
         input.functions[caller].body[pc] = Op::Call(FunctionRef {
+            import: None,
             definition: f.definition.clone(),
             name: f.name.clone(),
             owner: None,
@@ -392,6 +393,7 @@ pub fn project_char_tests(input: &mut neoclr::Module, report: &mut Value) -> Res
     )?);
     for &(caller, pc) in &sites {
         input.functions[caller].body[pc] = Op::Call(FunctionRef {
+            import: None,
             definition: Some(definition.clone()),
             name: name.clone(),
             owner: None,
@@ -540,6 +542,7 @@ pub fn project_scalar_queries(input: &mut neoclr::Module, report: &mut Value) ->
         };
         let f = &input.functions[helper];
         input.functions[caller].body[pc] = Op::Call(FunctionRef {
+            import: None,
             definition: f.definition.clone(),
             name: f.name.clone(),
             owner: None,

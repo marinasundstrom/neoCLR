@@ -1,5 +1,33 @@
 # Development conversation record
 
+## 2026-11-14 — Extended CLI persistence and the metadata API's role
+
+- **Author:** Clarified that the format should keep ECMA-335's tables and structure,
+  allowing assigned reserved slots/custom flags, with structural types and
+  module/namespace functions as the main differences. Imports must be represented.
+- **Assistant proposal and implementation:** Defined a versioned extended profile
+  with ordinary tables and executable bodies, tuple signature code 0x50, namespace
+  relationships and an AssemblyRef-scoped MemberRef tag. Added C# reader/writer and
+  import APIs plus Rust decoding/binding; preserved the existing type semantics.
+- **Author correction:** Persistence changes affect readers, writers and the APIs
+  consumed by Raven; existing API structure should remain where already suitable.
+  The assistant used existing authored definitions, tuples, namespaces and imports,
+  with explicit extended output and version-aware reader dispatch.
+- **Author direction:** `NeoCLR.Metadata.Experimental` is intended to become
+  `NeoCLR.Metadata`, a supported Cecil-like C# metadata API offering inspection and
+  modification views, and a reference for a future neoCLR-hosted implementation.
+  The assistant recorded this direction; package renaming is not performed in this
+  persistence slice. Raven source syntax, semantics and default emission stay unchanged.
+- **Author request:** Visualize the persistence format and specific extension mappings.
+  The assistant supplied a diagram and added the [format diagrams and byte contract](design/extended-cli-v1.md).
+- **Author follow-up:** Continue with the other structural types when this slice is
+  done; commit subsequent slices separately. Union/intersection encodings are next,
+  using existing semantic contracts rather than redesigning their type rules.
+- **Evidence:** [Validation](validation/extended-cli-v1-20261114/README.md). Broader
+  profile migration, default Raven emission selection and full loaded-assembly
+  editing remain distinct from this bounded persistence support.
+
+
 ## 2026-11-14 — Nominal CLI admission with the existing type hierarchy
 
 - **Author:** Requested the next nominal slice, preservation of .NET-like

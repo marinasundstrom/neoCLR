@@ -137,6 +137,7 @@ pub fn lower(module: &Module, service: &Function, shapes: &[Type]) -> Result<Fun
                 ]);
             }
             body.push(Op::Call(FunctionRef {
+                import: None,
                 definition: None,
                 name: "$Function.Invoke".into(),
                 owner: Some(ty.clone()),

@@ -125,6 +125,7 @@ pub fn project(input: &mut neoclr::Module, report: &mut Value) -> Result<(), Err
         let helper: Function = serde_json::from_value(json!({"name":name,"definition":definition,
             "parameters":[parameter],"returns":result,"locals":[result],"body":body}))?;
         input.functions[caller].body[pc] = Op::Call(FunctionRef {
+            import: None,
             name: name.clone(),
             owner: None,
             instance: false,

@@ -42,6 +42,7 @@ impl StackTrace {
                     .find(|p| p.instruction <= instruction)
                     .cloned(),
                 function: FunctionRef {
+                    import: None,
                     definition: function.definition.clone(),
                     name: function.name.clone(),
                     owner: function.owner.clone(),

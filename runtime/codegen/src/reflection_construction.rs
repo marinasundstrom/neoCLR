@@ -484,6 +484,7 @@ fn bind_core(
                 }
                 let lowered = &input.functions[index];
                 target = Some(FunctionRef {
+                    import: None,
                     definition: lowered.definition.clone(),
                     name: lowered.name.clone(),
                     owner: lowered.owner.clone(),

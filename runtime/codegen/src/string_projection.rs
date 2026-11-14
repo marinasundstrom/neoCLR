@@ -145,6 +145,7 @@ mod tests {
         base.no_result = true;
         base.body = vec![Op::Return];
         let target = FunctionRef {
+            import: None,
             definition: base.definition.clone(),
             name: base.name.clone(),
             owner: base.owner.clone(),

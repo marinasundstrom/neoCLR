@@ -87,6 +87,7 @@ impl Factory<'_> {
             f.visibility = Visibility::Internal;
         }
         Ok(FunctionRef {
+            import: None,
             definition: f.definition.clone(),
             name: f.name.clone(),
             owner: Some(owner.clone()),
@@ -253,6 +254,7 @@ impl Factory<'_> {
                         })
                         .ok_or("missing FromHandle factory")?;
                     let call = FunctionRef {
+                        import: None,
                         definition: f.definition.clone(),
                         name: f.name.clone(),
                         owner: f.owner.clone(),
@@ -1336,6 +1338,7 @@ pub fn bind(
                 .find(|f| f.name == "neoCLR.Runtime.TypeShape")
                 .ok_or("element query requires TypeShape")?;
             let call = FunctionRef {
+                import: None,
                 definition: f.definition.clone(),
                 name: f.name.clone(),
                 owner: None,
@@ -1469,6 +1472,7 @@ fn bind_attributes(
         return Err("missing unique nominal type handle accessor".into());
     };
     let call = FunctionRef {
+        import: None,
         definition: getter.definition.clone(),
         name: getter.name.clone(),
         owner: Some(owner.clone()),
@@ -1581,6 +1585,7 @@ fn bind_attributes(
         function.locals = helper.locals;
         function.local_names.clear();
         let call = FunctionRef {
+            import: None,
             definition: function.definition.clone(),
             name: function.name.clone(),
             owner: None,
@@ -2138,6 +2143,7 @@ mod function_inspection_reachability {
         assert!(!uses_function_inspection(&input, "Main", &[]));
         assert!(uses_function_inspection(&input, "Main", &[1]));
         let target = FunctionRef {
+            import: None,
             definition: input.functions[1].definition.clone(),
             name: "Inspect".into(),
             owner: None,
@@ -2172,6 +2178,7 @@ mod function_inspection_reachability {
         input.functions[2].body.insert(
             0,
             Op::CallVirtual(FunctionRef {
+                import: None,
                 definition: None,
                 name: "Contract.Inspect".into(),
                 owner: None,

@@ -222,6 +222,7 @@ pub fn bind(
                             }
                             let target = &input.functions[fi];
                             body.push(Op::Construct(FunctionRef {
+                                import: None,
                                 definition: target.definition.clone(),
                                 name: target.name.clone(),
                                 owner: Some(owner.clone()),
@@ -295,6 +296,7 @@ mod tests {
             .unwrap();
         let target = &source.functions[service];
         let call = FunctionRef {
+            import: None,
             definition: target.definition.clone(),
             name: target.name.clone(),
             owner: None,

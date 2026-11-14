@@ -47,6 +47,7 @@ pub(crate) fn constructor(
         return Err(ConstructionError::UnsupportedType);
     }
     let mut target = FunctionRef {
+        import: None,
         definition: None,
         name: format!("{}..ctor", definition.name),
         owner: Some(owner.clone()),

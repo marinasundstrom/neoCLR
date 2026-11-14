@@ -460,6 +460,7 @@ mod tests {
         let name = format!("System.Runtime.InteropServices.{name}Attribute");
         CustomAttribute {
             constructor: FunctionRef {
+                import: None,
                 definition: None,
                 name: format!("{name}..ctor"),
                 owner: Some(Type::Named(name)),

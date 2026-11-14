@@ -269,3 +269,34 @@ return Fault. The plan neither executes code nor mutates inputs. Callers must us
 the matching module, select the exact enum before execution, and provide checked
 runtime TypeInfo for creation. This supports the [JSON numeric defaults](json-converters.md#jsonstringenumconvertertenum);
 it does not reinterpret an integer box as an enum or expose private field names.
+
+### Extended CLI function imports
+
+Development Rust host contract, 2026-11-14:
+
+```rust
+pub struct FunctionImport {
+    pub module: String,
+    pub revision: String,
+    pub namespace: String,
+    pub returns: Type,
+}
+// Added to FunctionRef:
+pub import: Option<FunctionImport>
+```
+
+An import constrains an ownerless nongeneric function reference to its external
+module/revision/namespace and expected result. Existing `name` and `parameters`
+identify the qualified overload; its containing module retains the exact assembly
+identity requirement. The complete declaration must match, and ordinary linked
+visibility checks still apply. `None` preserves existing unscoped references.
+Return types validate the selected contract; they do not distinguish overloads.
+
+The extended CLI decoder supplies this field from AssemblyRef-scoped MemberRefs;
+callers do not guess a definition row in another image. Native selection resolves
+it to an exact source definition before relocating IDs. Signature mapping retains
+and maps the expected result. The field survives native envelope serialization.
+Rust struct literals need the new field; native envelopes carrying it need matching
+readers. The [byte contract](../../docs/design/extended-cli-v1.md) and
+[compiler-facing persistence API](experimental-metadata.md#extended-cli-persistence)
+describe the profile and existing load-set collision limitation.

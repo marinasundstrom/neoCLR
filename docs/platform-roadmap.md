@@ -7,7 +7,11 @@ profile uses ordinary CLI tables, signatures and bodies; it does not yet replace
 existing native library payloads or qualify structural extensions. Preserve the
 .NET-like Object/ValueType hierarchy; type-system redesign is deferred. The next
 local nominal slice now imports classes/structs, fields and constructors with
-explicit core binding; interface/member-dispatch and wider dependencies remain next.
+explicit core binding. The author-directed
+[extended CLI v1 slice](design/extended-cli-v1.md) adds tuple signature persistence
+and cross-assembly namespace functions through the C# metadata API and both engines.
+Continue with existing structural union/intersection encoding in separate slices;
+interface/member-dispatch and wider dependencies remain coverage gaps.
 
 **Author-directed Value foundation (2026-11-14):** Retain implicit object references
 and qualify exact structural Value transport plus a public facade before migrating

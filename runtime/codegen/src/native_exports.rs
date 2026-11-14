@@ -480,6 +480,7 @@ mod tests {
         let names = export_attribute_types(std::iter::once(&input));
         let attribute = |arguments| neoclr::metadata::CustomAttribute {
             constructor: neoclr::metadata::FunctionRef {
+                import: None,
                 definition: None,
                 name: "System.Runtime.InteropServices.NativeExportAttribute..ctor".into(),
                 owner: Some(Type::Named(

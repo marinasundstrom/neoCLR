@@ -46,6 +46,7 @@ fn convert(module: &Module, ty: &Type) -> Op {
 }
 fn target(f: &Function) -> FunctionRef {
     FunctionRef {
+        import: None,
         definition: f.definition.clone(),
         name: f.name.clone(),
         owner: f.owner.clone(),

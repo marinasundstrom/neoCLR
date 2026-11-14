@@ -1004,3 +1004,15 @@ fn ordinary_cli_nominal_classes_and_structs_execute_natively() {
         );
     }
 }
+
+#[path = "../../../tests/support/cli_extended.rs"]
+mod cli_extended_fixture;
+#[test]
+fn extended_cli_namespace_tuple_imports_execute_natively() {
+    let dir = Temp::new();
+    let host = cli_extended_fixture::wrapper();
+    let result = invoke(&dir, &encode(&host), &[cli_extended_fixture::CONSUMER.to_vec(), cli_extended_fixture::LIBRARY.to_vec()], "@entry", false);
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    native(&dir, 84);
+}

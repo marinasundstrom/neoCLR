@@ -1,0 +1,181 @@
+using System.Buffers.Binary;
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
+using System.Reflection.PortableExecutable;
+using System.Text;
+
+namespace NeoCLR.Metadata.Experimental.Model;
+
+public sealed partial class AssemblyDefinition
+{
+    /// <summary>Writes the authored graph as extended CLI, or copies an already extended immutable snapshot.</summary>
+    /// <returns>Owned version-1 extended CLI bytes.</returns>
+    /// <exception cref="InvalidDataException">The graph is outside the bounded profile or the loaded snapshot uses another format.</exception>
+    public byte[] WriteExtendedCliAssembly()
+    {
+        if (Producer is not null) return Producer.WriteExtendedCliAssembly();
+        _ = ReadExtendedCliAssembly(image);
+        return (byte[])image.Clone();
+    }
+
+    /// <summary>Reads the version-1 extended CLI namespace-function/structural-tuple profile.</summary>
+    /// <param name="image">Complete PE with neoCLR.CLI.1 marker and required #Nex stream.</param>
+    /// <returns>Immutable declarations using existing tuple and namespace APIs; Write preserves original bytes.</returns>
+    /// <remarks>No dependency loading or executable body verification. Signature and relationship metadata are checked.
+    /// Imports remain assembly-scoped. Raven can import the returned definitions through its existing explicit import API.</remarks>
+    /// <exception cref="InvalidDataException">Unsupported version, feature, table, signature or malformed relationship.</exception>
+    public static AssemblyDefinition ReadExtendedCliAssembly(ReadOnlySpan<byte> image)
+    {
+        try { return ReadExtendedCore(image); }
+        catch (Exception error) when (error is BadImageFormatException or ArgumentException or IndexOutOfRangeException or OverflowException)
+        { throw new InvalidDataException("invalid extended CLI metadata", error); }
+    }
+
+    private static AssemblyDefinition ReadExtendedCore(ReadOnlySpan<byte> image)
+    {
+        static void Require(bool condition, string message)
+        { if (!condition) throw new InvalidDataException(message); }
+        Require(image.Length <= 16 * 1024 * 1024, "extended CLI image exceeds limit");
+        var owned = image.ToArray();
+        using var pe = new PEReader(new MemoryStream(owned));
+        var metadata = pe.GetMetadata().GetContent().ToArray();
+        uint U32(int offset) => BinaryPrimitives.ReadUInt32LittleEndian(metadata.AsSpan(offset, 4));
+        ushort U16(int offset) => BinaryPrimitives.ReadUInt16LittleEndian(metadata.AsSpan(offset, 2));
+        int versionLength = checked((int)U32(12));
+        Require(versionLength == 16 && metadata.AsSpan(16, 16).SequenceEqual("neoCLR.CLI.1\0\0\0\0"u8), "extended CLI marker required");
+        Require(U16(32) == 0 && U16(34) is >= 1 and <= 16, "invalid stream flags/count");
+        var streams = new Dictionary<string, (int Start, int Length)>();
+        int cursor = 36;
+        for (int i = 0; i < U16(34); i++)
+        {
+            int start = checked((int)U32(cursor)), length = checked((int)U32(cursor + 4));
+            int nameStart = cursor + 8, end = Array.IndexOf(metadata, (byte)0, nameStart);
+            Require(end >= nameStart && end - nameStart is > 0 and < 32, "invalid stream name");
+            string name = Encoding.ASCII.GetString(metadata, nameStart, end - nameStart);
+            cursor = nameStart + ((end - nameStart + 4) & ~3);
+            Require(name is "#~" or "#Strings" or "#Blob" or "#GUID" or "#US" or "#Nex", "unknown required stream");
+            Require(start % 4 == 0 && start >= 0 && length >= 0 && (long)start + length <= metadata.Length && streams.TryAdd(name, (start, length)), "invalid stream range");
+        }
+        int previous = cursor;
+        foreach (var range in streams.Values.OrderBy(r => r.Start))
+        { Require(range.Start >= previous, "overlapping streams"); previous = checked(range.Start + range.Length); }
+        Require(streams.ContainsKey("#Nex") && streams.ContainsKey("#~"), "missing required stream");
+        var reader = pe.GetMetadataReader();
+        for (int i = 0; i < 64; i++)
+        {
+            if (i is 0 or 2 or 6 or 10 or 32 or 35) continue;
+            Require(reader.GetTableRowCount((TableIndex)i) == 0, "table outside extended function profile");
+        }
+        Require(reader.GetTableRowCount(TableIndex.Module) == 1 && reader.GetTableRowCount(TableIndex.TypeDef) == 1 &&
+            reader.GetTableRowCount(TableIndex.Assembly) == 1 && reader.MethodDefinitions.Count is > 0 and <= 4096 &&
+            reader.MemberReferences.Count <= 4096 && reader.AssemblyReferences.Count <= 4096, "invalid table cardinality");
+        var pseudo = reader.GetTypeDefinition(MetadataTokens.TypeDefinitionHandle(1));
+        Require(reader.GetString(pseudo.Name) == "<Module>" && pseudo.Namespace.IsNil && pseudo.Attributes == 0 && pseudo.BaseType.IsNil &&
+            pseudo.GetFields().Count == 0 && pseudo.GetMethods().Count == reader.MethodDefinitions.Count, "invalid global ownership");
+        string Text(StringHandle handle)
+        {
+            var value = reader.GetString(handle);
+            Require(Encoding.UTF8.GetByteCount(value) <= 1024, "metadata name exceeds limit");
+            return value;
+        }
+        var ext = streams["#Nex"];
+        int position = ext.Start;
+        Require(ext.Length >= 16 && metadata.AsSpan(position, 4).SequenceEqual("NXMD"u8) && U16(position + 4) == 1 &&
+            U16(position + 6) == 0 && U32(position + 8) == 3, "unsupported extension version/features");
+        int count = checked((int)U32(position + 12)); position += 16;
+        Require(count <= 8192 && ext.Length == 16 + count * 8, "invalid extension length");
+        var namespaces = new Dictionary<uint, string>();
+        for (int i = 0; i < count; i++, position += 8)
+        {
+            uint token = U32(position), row = token & 0xffffff;
+            int table = (int)(token >> 24);
+            Require(table is 6 or 10 && row > 0 && row <= reader.GetTableRowCount((TableIndex)table), "invalid namespace target");
+            var ns = Text(MetadataTokens.StringHandle(checked((int)U32(position + 4))));
+            FunctionNamespaceEncoding.Validate(ns);
+            Require(ns.Length != 0 && namespaces.TryAdd(token, ns), "duplicate/empty namespace relationship");
+        }
+        int Compressed(ref BlobReader blob)
+        {
+            int before = blob.Offset;
+            int value = blob.ReadCompressedInteger();
+            Require(value >= 0 && blob.Offset - before == (value < 128 ? 1 : value < 16384 ? 2 : 4), "nonminimal compressed integer");
+            return value;
+        }
+        NativeSignatureTypeRow Type(ref BlobReader blob, bool allowVoid, int depth = 0)
+        {
+            Require(depth <= 32, "signature depth exceeds 32");
+            int tag = blob.ReadByte();
+            if (tag == 8) return new(PrimitiveType.Int32, 0);
+            if (tag == 1 && allowVoid) return new(PrimitiveType.Void, 0);
+            Require(tag == 0x50, "unsupported extended signature");
+            int arity = Compressed(ref blob);
+            Require(arity is >= 1 and <= 256, "invalid tuple arity");
+            var elements = new NativeSignatureTypeRow[arity]; var names = new string?[arity];
+            for (int i = 0; i < arity; i++)
+            {
+                int length = Compressed(ref blob);
+                Require(length <= 1024, "tuple name exceeds limit");
+                var name = new UTF8Encoding(false, true).GetString(blob.ReadBytes(length));
+                names[i] = name.Length == 0 ? null : name;
+                elements[i] = Type(ref blob, false, depth + 1);
+            }
+            // Reuse the existing tuple-name contract without changing tuple identity.
+            _ = new TupleSignature(Enumerable.Repeat((SignatureType)PrimitiveType.Int32, arity).ToArray(), names);
+            return new(null, 0, TupleElements: elements, TupleNames: names);
+        }
+        NativeMethodSignatureRow Signature(BlobHandle handle)
+        {
+            var blob = reader.GetBlobReader(handle);
+            Require(blob.ReadByte() == 0, "requires static default signature");
+            int count = Compressed(ref blob); Require(count <= 256, "parameter limit");
+            var result = Type(ref blob, true);
+            var parameters = new NativeSignatureTypeRow[count];
+            for (int i = 0; i < count; i++) parameters[i] = Type(ref blob, false);
+            Require(blob.RemainingBytes == 0, "trailing signature bytes");
+            return new(result, parameters);
+        }
+        AssemblyIdentity Identity(string name, Version version, string culture, byte[] key, uint flags)
+        {
+            Require(name.Length != 0 && culture.Length == 0 && flags == 0 && key.Length is 0 or 8, "unsupported assembly identity");
+            return new(name, version, culture, Convert.ToHexString(key), flags);
+        }
+        var a = reader.GetAssemblyDefinition();
+        Require(a.PublicKey.IsNil, "signed assembly outside profile");
+        var identity = Identity(Text(a.Name), a.Version, Text(a.Culture), [], (uint)a.Flags);
+        var references = reader.AssemblyReferences.Select(h =>
+        {
+            var r = reader.GetAssemblyReference(h);
+            Require(r.HashValue.IsNil, "reference hash outside profile");
+            return new ReferenceRow((uint)MetadataTokens.GetToken(h), Identity(Text(r.Name), r.Version, Text(r.Culture), reader.GetBlobBytes(r.PublicKeyOrToken), (uint)r.Flags));
+        }).ToArray();
+        Require(references.All(r => r.Identity.Name != identity.Name) && references.Select(r => r.Identity.Name).Distinct().Count() == references.Length, "duplicate/self assembly reference");
+        var rows = reader.MethodDefinitions.Select(h =>
+        {
+            var m = reader.GetMethodDefinition(h); var token = (uint)MetadataTokens.GetToken(h);
+            string name = Text(m.Name);
+            Require(name.Length != 0 && !name.Contains('.') && (m.Attributes & ~(System.Reflection.MethodAttributes)0x97) == 0 &&
+                ((int)m.Attributes & 0x10) != 0 && ((int)m.Attributes & 7) is 3 or 6 && m.ImplAttributes == 0 && m.GetParameters().Count == 0,
+                "unsupported function declaration");
+            var body = pe.GetMethodBody(m.RelativeVirtualAddress);
+            Require(body.ExceptionRegions.Length == 0 && body.LocalSignature.IsNil, "body outside extended function profile");
+            return new MethodRow(token, 0, name, (ushort)m.Attributes, 0, 0, [], false, [], Signature(m.Signature), namespaces.GetValueOrDefault(token, ""));
+        }).ToArray();
+        int memberOffset = reader.GetTableMetadataOffset(TableIndex.MemberRef), memberSize = reader.GetTableRowSize(TableIndex.MemberRef);
+        var members = new List<MemberReferenceRow>();
+        foreach (var h in reader.MemberReferences)
+        {
+            int index = MetadataTokens.GetRowNumber(h) - 1;
+            ushort parent = U16(memberOffset + memberSize * index);
+            Require((parent & 7) == 5 && (parent >> 3) > 0 && (parent >> 3) <= references.Length, "invalid function import assembly");
+            var m = reader.GetMemberReference(h);
+            Require(Text(m.Name).Length != 0 && !Text(m.Name).Contains('.'), "invalid imported function name");
+            members.Add(new((uint)MetadataTokens.GetToken(h), 0x23000000u + (uint)(parent >> 3), Text(m.Name), reader.GetBlobBytes(m.Signature),
+                namespaces.GetValueOrDefault((uint)MetadataTokens.GetToken(h), ""), Signature(m.Signature)));
+        }
+        uint entry = (uint)pe.PEHeaders.CorHeader!.EntryPointTokenOrRelativeVirtualAddress;
+        Require(entry == 0 || rows.Any(r => r.Token == entry && r.NativeSignature!.Parameters.Length == 0 &&
+            r.NativeSignature.Result.Primitive is PrimitiveType.Int32 or PrimitiveType.Void), "invalid entry token/signature");
+        return new AssemblyDefinition(identity, Text(reader.GetModuleDefinition().Name), reader.GetGuid(reader.GetModuleDefinition().Mvid),
+            [], [], [], rows, members, references, [], null, owned, entry) { IsNative = true, IsExtendedCli = true };
+    }
+}

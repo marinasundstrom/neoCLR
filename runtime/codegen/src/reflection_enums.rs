@@ -59,6 +59,7 @@ pub fn bind(input: &mut neoclr::Module) -> Result<(), Error> {
                 Op::Arg(0),
                 Op::CastClass(provider),
                 Op::Call(FunctionRef {
+                    import: None,
                     definition: getter.definition.clone(),
                     name: getter.name.clone(),
                     owner: getter.owner.clone(),

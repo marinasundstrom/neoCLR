@@ -4,12 +4,15 @@ namespace NeoCLR.Metadata.Experimental.Model;
 public sealed class MemberReference
 {
     private readonly byte[] signature;
+    private readonly AssemblyDefinition.NativeMethodSignatureRow? nativeSignature;
     internal MemberReference(ModuleDefinition module, AssemblyDefinition.MemberReferenceRow row)
     {
         Module = module;
         MetadataToken = row.Token;
         ParentToken = row.ParentToken;
         Name = row.Name;
+        Namespace = row.Namespace;
+        nativeSignature = row.NativeSignature;
         signature = row.Signature;
     }
     /// <summary>Gets the consuming module snapshot.</summary>
@@ -20,6 +23,8 @@ public sealed class MemberReference
     public uint ParentToken { get; }
     /// <summary>Gets the referenced metadata name.</summary>
     public string Name { get; }
+    /// <summary>Gets the namespace of an extended global function import; empty for ordinary members.</summary>
+    public string Namespace { get; }
     /// <summary>Copies the original signature blob, including unsupported signatures.</summary>
     /// <returns>New owned signature bytes.</returns>
     public byte[] GetSignature() => (byte[])signature.Clone();
@@ -29,9 +34,22 @@ public sealed class MemberReference
     /// <exception cref="InvalidDataException">Unsupported signature/parent, missing or mismatched dependency, or absent/ambiguous method.</exception>
     /// <remarks>Does not compare module-local signature tokens as cross-module identities. Field references, constrained generic/instance methods,
     /// inherited lookup, access checks, TypeSpec, ModuleRef, MethodDef-parent varargs and global MemberRefs are not resolved.
+    /// Version-1 extended global imports resolve through their exact AssemblyRef, namespace, name and complete tuple signature, with public access required.
     /// Host resolver failures propagate. No resolution result is cached.</remarks>
     public MethodDefinition ResolveMethod(IAssemblyResolver? resolver = null)
     {
+        if (nativeSignature is not null)
+        {
+            var reference = Module.AssemblyReferences.SingleOrDefault(r => r.MetadataToken == ParentToken)
+                ?? throw new InvalidDataException("missing extended function assembly scope");
+            if (resolver is null) throw new InvalidDataException("extended function import requires an explicit resolver");
+            var assembly = reference.Resolve(resolver);
+            var expected = nativeSignature.Materialize(Module);
+            var candidates = assembly.MainModule.Functions.Where(method => method.Name == Name && method.Namespace == Namespace &&
+                method.IsStatic && (method.Attributes & 7) == 6 && method.TryGetSignature(out var actual) && actual!.Matches(expected)).Take(2).ToArray();
+            if (candidates.Length != 1) throw new InvalidDataException("extended function missing, inaccessible or ambiguous: " + Name);
+            return candidates[0];
+        }
         if (!MethodDefinition.TryDecodeValueSignature(signature, out var decoded,
                 signature.Length > 1 && signature[0] == 0x10 && signature[1] is > 0 and <= 32 ? signature[1] : 0))
             throw new InvalidDataException("unsupported member method signature");

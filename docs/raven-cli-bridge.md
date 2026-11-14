@@ -1,3 +1,10 @@
+> 2026-11-14 persistence update: the [extended CLI v1 profile](design/extended-cli-v1.md)
+> adds compiler-facing read/write and import support to the existing C# metadata
+> views. Raven source semantics and Runtime Contract configuration are unchanged;
+> its default emitter still selects the existing format. New extended dependencies
+> require explicit extended output. No Raven compiler source or bridge encoding
+> change is selected in this slice; migrating its emitter is subsequent work.
+
 > 2026-10-02 metadata-branch update: codex/extended-cli-metadata now integrates
 > structural Functions from codex/structural-types at the author's direction. The
 > nominal baseline descriptions below are historical. Use the regenerated Function

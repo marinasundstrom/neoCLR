@@ -105,6 +105,7 @@ fn closed_virtual_base_contracts(
             let closed = super::selection::closed_signature(candidate, base_arguments)?;
             if closed.parameters == method.parameters && closed.returns == method.returns {
                 return Ok(vec![FunctionRef {
+                    import: None,
                     definition: closed.definition,
                     name: closed.name,
                     owner: closed.owner,
@@ -738,6 +739,7 @@ impl Specializer<'_> {
                 )
                 .map_err(|e| format!("static Self call {contract:?} for {concrete:?}: {e}"))?;
                 *op = Op::Call(FunctionRef {
+                    import: None,
                     definition: implementation.definition,
                     name: implementation.name,
                     owner: implementation.owner,
@@ -920,6 +922,7 @@ fn lower_borrowed_calls(
         }
         let dispatch = implementation.is_virtual || implementation.is_override;
         let target = FunctionRef {
+            import: None,
             definition: implementation.definition,
             name: implementation.name,
             owner: implementation.owner,
@@ -1235,6 +1238,7 @@ fn expand_validated(
             ) {
                 let f = &input.functions[source];
                 let instance = context.resolve(&FunctionRef {
+                    import: None,
                     definition: f.definition.clone(),
                     name: f.name.clone(),
                     owner: Some(owner),
@@ -1452,6 +1456,7 @@ fn expand_validated(
                         };
                         let actual = super::selection::closed_signature(template, arguments)?;
                         let peer = context.resolve(&FunctionRef {
+                            import: None,
                             definition: actual.definition,
                             name: actual.name,
                             owner: actual.owner,
@@ -2929,6 +2934,7 @@ ret
         let mut input = input;
         input.functions[0].body = vec![
             Op::Call(FunctionRef {
+                import: None,
                 definition: None,
                 name: format!("F{}", crate::limits::FUNCTIONS),
                 owner: None,

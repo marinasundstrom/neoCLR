@@ -267,6 +267,7 @@ mod tests {
             identity: std::sync::Arc::new(()),
             ty: Type::from_name("Callback"),
             target: Some(crate::metadata::FunctionRef {
+                import: None,
                 definition: None,
                 name: "Receiver.Invoke".into(),
                 owner: None,

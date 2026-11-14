@@ -275,6 +275,7 @@ pub fn bind(
                         } else {
                             let target = &input.functions[i];
                             let call = FunctionRef {
+                                import: None,
                                 definition: target.definition.clone(),
                                 name: target.name.clone(),
                                 owner: target.owner.clone(),

@@ -1,0 +1,16 @@
+{
+  "Library": {
+    "MetadataOffset": 2048,
+    "MethodOffset": 2500,
+    "MemberOffset": 2542,
+    "SignatureOffset": 2177,
+    "AssemblyRefOffset": 2564
+  },
+  "Consumer": {
+    "MetadataOffset": 2048,
+    "MethodOffset": 2460,
+    "MemberOffset": 2474,
+    "SignatureOffset": 2177,
+    "AssemblyRefOffset": 2502
+  }
+}

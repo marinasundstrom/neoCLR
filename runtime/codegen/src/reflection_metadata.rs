@@ -612,6 +612,7 @@ fn partition_query(
         for part in 0..chunks.len() - 1 {
             let next = &chunks[part + 1];
             let target = FunctionRef {
+                import: None,
                 definition: next.definition.clone(),
                 name: next.name.clone(),
                 owner: None,
@@ -1906,6 +1907,7 @@ mod open_query_tests {
                 .find(|f| f.name == format!("neoCLR.Runtime.{suffix}"))
                 .unwrap();
             Op::Call(FunctionRef {
+                import: None,
                 definition: f.definition.clone(),
                 name: f.name.clone(),
                 owner: None,
@@ -2059,6 +2061,7 @@ mod open_query_tests {
         let mut input = source.clone();
         let query = &source.functions[0];
         let call = Op::Call(FunctionRef {
+            import: None,
             definition: query.definition.clone(),
             name: query.name.clone(),
             owner: None,
@@ -2172,6 +2175,7 @@ mod open_query_tests {
                 .find(|f| f.name == format!("neoCLR.Runtime.{name}"))
                 .unwrap();
             Op::Call(FunctionRef {
+                import: None,
                 definition: f.definition.clone(),
                 name: f.name.clone(),
                 owner: None,
@@ -2245,6 +2249,7 @@ mod open_query_tests {
             neoclr::native_metadata::snapshot_token(&mut input, &source, &partial).unwrap();
         let query = &source.functions[0];
         let call = Op::Call(FunctionRef {
+            import: None,
             definition: query.definition.clone(),
             name: query.name.clone(),
             owner: None,
@@ -2298,6 +2303,7 @@ mod open_query_tests {
                 .find(|f| f.name == format!("neoCLR.Runtime.{name}"))
                 .unwrap();
             let call = FunctionRef {
+                import: None,
                 definition: f.definition.clone(),
                 name: f.name.clone(),
                 owner: None,

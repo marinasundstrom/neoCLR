@@ -22,7 +22,16 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   matching native readers and updates to exhaustive host matches; existing inputs
   retain their behavior. Correct two pre-existing native-linking test expectations
   exposed by the focused regression run. Document the extension mapping and defer
-  type-system redesign.
+  type-system redesign. Add the version-1 extended CLI persistence profile for
+  namespace-level functions and nested named structural tuples: ordinary tables/IL,
+  required #Nex relationships, tuple signatures and assembly-scoped MemberRefs.
+  Add compiler-facing read/write entry points and import resolution to the existing
+  Cecil-like metadata views, without changing Raven language semantics or default
+  emission. New extended dependencies require extended output. Rust FunctionRef
+  gains an optional import contract; host literals and readers must be updated.
+  Cover C# persistence/imports, interpreter/native execution and malformed input.
+  Correct the pre-existing ValuePack/ValueIs XML summaries blocking the metadata
+  project's warnings-as-errors build.
 
 - Move System.Value to System.Runtime.Value for runtime infrastructure; retain it as
   runtime-typed transport and add From<T>, Type, Is<T> and TryGet<T>. Preserve

@@ -470,6 +470,7 @@ mod tests {
     fn mutations_between_scopes_and_duplicate_candidates_keep_linear_semantics() {
         let mut module = module(1);
         let target = FunctionRef {
+            import: None,
             definition: None,
             name: "Main".into(),
             owner: None,

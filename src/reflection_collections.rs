@@ -168,6 +168,7 @@ pub(crate) fn plan(
         return Err(Fault::new("invalid collection adapter contract"));
     }
     let target = FunctionRef {
+        import: None,
         definition: target.definition.clone(),
         name: target.name.clone(),
         owner: target.owner.clone(),

@@ -26,6 +26,8 @@ public sealed partial class AssemblyBuilder
     private byte[] WriteNativeCore(int maxImageSize)
     {
         var methods = ValidateGraph();
+        if (importedReferences.Values.Any(r => r.ExtendedCli))
+            throw new InvalidDataException("extended CLI dependencies require WriteExtendedCliAssembly output");
         if (externalGrapheme is not null && types.Any(t => t.NativeGrapheme))
             throw new InvalidDataException("native Char cannot have both a local and external owner");
         int nextGenericParameterToken = 0x2a000001;

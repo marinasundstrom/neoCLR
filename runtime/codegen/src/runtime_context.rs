@@ -295,6 +295,7 @@ mod tests {
         let reference = |index: usize| {
             let f = &source.functions[index];
             FunctionRef {
+                import: None,
                 definition: f.definition.clone(),
                 name: f.name.clone(),
                 owner: f.owner.clone(),

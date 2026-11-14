@@ -133,6 +133,7 @@ pub fn bind(input: &mut neoclr::Module, report: &mut Value) -> Result<(), Error>
     let getter = getter.map(|i| {
         let f = &input.functions[i];
         FunctionRef {
+            import: None,
             definition: f.definition.clone(),
             name: f.name.clone(),
             owner: f.owner.clone(),

@@ -972,6 +972,7 @@ fn parse_parts(source: &str) -> Result<(Module, Vec<FieldFixup>), Fault> {
                         identifier(name.trim())?;
                         (
                             FunctionRef {
+                                import: None,
                                 definition: None,
                                 name: name.trim().into(),
                                 generic_arguments: vec![],
@@ -1500,6 +1501,7 @@ fn parse_callable(text: &str, named: bool) -> Result<Callable, Fault> {
     }
     Ok((
         FunctionRef {
+            import: None,
             definition,
             name,
             owner,

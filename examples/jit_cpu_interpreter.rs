@@ -21,6 +21,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     program.verify().map_err(|e| e.to_string())?;
     let function = program
         .resolve_function(&FunctionRef {
+            import: None,
             definition: None,
             name: "Calculate".into(),
             owner: None,

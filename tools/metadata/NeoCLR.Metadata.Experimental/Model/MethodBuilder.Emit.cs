@@ -152,8 +152,9 @@ public enum OpCode
     Conv_U,
     /// <summary>Reinterprets an unmanaged pointer as another supported pointer type without changing its address or ownership.</summary>
     PointerCast,
-    /// <summary>Tests the storage tag of an erased Value; native-only, with a non-Void type operand.</summary>
+    /// <summary>Packs a typed payload into erased Value; native-only.</summary>
     ValuePack,
+    /// <summary>Tests the storage tag of an erased Value; native-only, with a type operand.</summary>
     ValueIs,
     /// <summary>Extracts a matching payload from erased Value; a mismatched tag faults. Native-only.</summary>
     ValueUnpack,

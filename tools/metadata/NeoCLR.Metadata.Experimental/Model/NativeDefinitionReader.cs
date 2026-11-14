@@ -15,6 +15,7 @@ public sealed partial class AssemblyDefinition
     /// Mvid is empty because the native manifest declares none. Tokens retain module-local native origin identifiers.</remarks>
     public static AssemblyDefinition ReadNativeAssembly(ReadOnlySpan<byte> image, IAssemblyResolver? resolver = null)
     {
+        if (ExtendedCliContainer.Recognizes(image)) return ReadExtendedCliAssembly(image);
         if (image.Length > RuntimeAssemblyContainer.MaxLibraryImageSize) throw new InvalidDataException("image exceeds limit");
         var owned = image.ToArray();
         var native = NativeAssemblyDefinition.ReadLibraryAssembly(owned.AsSpan().StartsWith("NEOX"u8)

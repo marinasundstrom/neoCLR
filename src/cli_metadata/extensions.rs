@@ -1,0 +1,44 @@
+//! Version-1 extended CLI relationships. Ordinary tables remain authoritative.
+use super::*;
+
+pub(super) struct Extensions {
+    namespaces: BTreeMap<u32, String>,
+}
+impl Extensions {
+    pub(super) fn read(data: &[u8], heaps: &Heaps<'_>, rows: &[usize; 64]) -> Result<Self, Fault> {
+        let mut c = Cursor::new(data);
+        if c.take(4)? != b"NXMD" || c.u16()? != 1 || c.u16()? != 0 || c.u32()? != 3 {
+            return Err(invalid(
+                "unsupported extended metadata version or required features",
+            ));
+        }
+        let count = c.u32()? as usize;
+        if count > 8192 {
+            return Err(invalid("too many namespace relationships"));
+        }
+        let mut namespaces = BTreeMap::new();
+        for _ in 0..count {
+            let token = c.u32()?;
+            let table = (token >> 24) as usize;
+            let row = (token & 0xffffff) as usize;
+            if !matches!(table, 6 | 10) || row == 0 || row > rows[table] {
+                return Err(invalid("invalid namespace relationship token"));
+            }
+            let ns = heaps.string(c.u32()? as usize)?;
+            if ns.is_empty()
+                || ns.chars().any(char::is_control)
+                || ns.split('.').any(|p| p.trim().is_empty())
+            {
+                return Err(invalid("invalid function namespace"));
+            }
+            if namespaces.insert(token, ns).is_some() {
+                return Err(invalid("duplicate namespace relationship"));
+            }
+        }
+        c.end()?;
+        Ok(Self { namespaces })
+    }
+    pub(super) fn namespace(&self, token: u32) -> String {
+        self.namespaces.get(&token).cloned().unwrap_or_default()
+    }
+}

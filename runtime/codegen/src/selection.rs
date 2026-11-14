@@ -198,6 +198,7 @@ pub(super) fn class_implementation(
     Ok((
         index,
         FunctionRef {
+            import: None,
             definition: method.definition,
             name: method.name,
             owner: method.owner,
@@ -386,6 +387,7 @@ pub(super) fn object_value_override(
             candidates.push((
                 index,
                 FunctionRef {
+                    import: None,
                     definition: method.definition.clone(),
                     name: method.name.clone(),
                     owner: method.owner.clone(),
@@ -517,6 +519,7 @@ pub(super) fn implicit_implementation(
         return Ok((
             index,
             FunctionRef {
+                import: None,
                 definition: method.definition,
                 name: method.name,
                 owner: method.owner,
@@ -594,6 +597,7 @@ pub(super) fn implicit_implementation(
             let target = (
                 index,
                 FunctionRef {
+                    import: None,
                     definition: method.definition.clone(),
                     name: method.name.clone(),
                     owner: method.owner.clone(),

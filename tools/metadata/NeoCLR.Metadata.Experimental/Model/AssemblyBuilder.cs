@@ -418,6 +418,8 @@ public sealed partial class AssemblyBuilder
 
     private byte[] WriteImage(bool referenceOnly)
     {
+        if (importedReferences.Values.Any(r => r.ExtendedCli))
+            throw new InvalidDataException("extended CLI dependencies require WriteExtendedCliAssembly output");
         if (types.Any(t => t.SpecialConstraints.Values.Any(flags => flags.HasFlag(TypeParameterConstraints.FunctionType))))
             throw new InvalidDataException("function-kind constraints require native emission without CLI projection");
         if (experimentalTuples.Count != 0) throw new InvalidDataException("structural tuples require native emission without CLI projection");

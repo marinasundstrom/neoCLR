@@ -490,6 +490,9 @@ impl Property {
             *ty = map(ty)?;
         }
         for target in self.getter.iter_mut().chain(self.setter.iter_mut()) {
+            if let Some(import) = &mut target.import {
+                import.returns = map(&import.returns)?;
+            }
             if let Some(owner) = &mut target.owner {
                 *owner = map(owner)?;
             }
@@ -792,11 +795,25 @@ impl Function {
     }
 }
 
+/// Exact external ownerless function scope and expected result signature.
+/// Assembly identity is required separately by the containing module's references.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FunctionImport {
+    pub module: String,
+    pub revision: String,
+    pub namespace: String,
+    pub returns: Type,
+}
+
 /// A call identifies an overload by name and ordered parameter types.
 /// Return types remain on definitions and cannot distinguish overloads.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FunctionRef {
+    /// Symbolic external ownerless call contract, resolved before native relocation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub import: Option<FunctionImport>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub definition: Option<MemberId>,
     pub name: String,
@@ -1522,6 +1539,9 @@ impl Function {
             map(ty, false)
         })?;
         for target in &mut result.interface_implementations {
+            if let Some(import) = &mut target.import {
+                import.returns = map(&import.returns, false)?;
+            }
             if let Some(owner) = &mut target.owner {
                 *owner = map(owner, false)?;
             }
@@ -1548,6 +1568,9 @@ impl Function {
                     target,
                 } => {
                     *function_type = map(function_type, false)?;
+                    if let Some(import) = &mut target.import {
+                        import.returns = map(&import.returns, false)?;
+                    }
                     if let Some(owner) = &mut target.owner {
                         *owner = map(owner, false)?;
                     }
@@ -1563,6 +1586,9 @@ impl Function {
                     self_type, target, ..
                 } => {
                     *self_type = map(self_type, false)?;
+                    if let Some(import) = &mut target.import {
+                        import.returns = map(&import.returns, false)?;
+                    }
                     if let Some(owner) = &mut target.owner {
                         *owner = map(owner, false)?;
                     }
@@ -1577,6 +1603,9 @@ impl Function {
                 Instruction::Call(target)
                 | Instruction::CallVirtual(target)
                 | Instruction::Construct(target) => {
+                    if let Some(import) = &mut target.import {
+                        import.returns = map(&import.returns, false)?;
+                    }
                     if let Some(owner) = &mut target.owner {
                         *owner = map(owner, false)?;
                     }

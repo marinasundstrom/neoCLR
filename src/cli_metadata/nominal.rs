@@ -84,6 +84,7 @@ fn qualified(namespace: String, name: String) -> Result<String, Fault> {
     })
 }
 struct Types {
+    extended: bool,
     definitions: Vec<Definition>,
     references: Vec<Reference>,
     assemblies: Vec<Assembly>,
@@ -124,7 +125,40 @@ impl Types {
         }
     }
     fn signature(&self, c: &mut Cursor<'_>, allow_void: bool) -> Result<Type, Fault> {
+        self.signature_depth(c, allow_void, 0)
+    }
+    fn signature_depth(
+        &self,
+        c: &mut Cursor<'_>,
+        allow_void: bool,
+        depth: usize,
+    ) -> Result<Type, Fault> {
+        if depth > 32 {
+            return Err(invalid("signature nesting exceeds 32"));
+        }
         match c.u8()? {
+            0x50 if self.extended => {
+                let count = c.compressed()?;
+                if !(1..=256).contains(&count) {
+                    return Err(invalid("invalid tuple arity"));
+                }
+                let mut elements = Vec::with_capacity(count);
+                let mut names = Vec::with_capacity(count);
+                for _ in 0..count {
+                    let length = c.compressed()?;
+                    if length > 1024 {
+                        return Err(invalid("tuple name exceeds limit"));
+                    }
+                    let name = std::str::from_utf8(c.take(length)?)
+                        .map_err(invalid)?
+                        .to_owned();
+                    names.push((!name.is_empty()).then_some(name));
+                    elements.push(self.signature_depth(c, false, depth + 1)?);
+                }
+                Ok(Type::Tuple(crate::metadata::TupleSignature::new(
+                    elements, names,
+                )?))
+            }
             1 if allow_void => Ok(Type::Void),
             8 => Ok(Type::Int32),
             tag @ (0x11 | 0x12) => {
@@ -215,6 +249,7 @@ pub(super) fn decode(
     rows: &[usize; 64],
     sizes: u8,
     physical: String,
+    extensions: Option<extensions::Extensions>,
 ) -> Result<Module, Fault> {
     let s = sizes & 1 != 0;
     let b = sizes & 4 != 0;
@@ -298,6 +333,7 @@ pub(super) fn decode(
         return Err(invalid("unexpected table data"));
     }
     let mut types = Types {
+        extended: extensions.is_some(),
         definitions,
         references,
         assemblies,
@@ -493,11 +529,25 @@ pub(super) fn decode(
             parameters.push(types.signature(&mut sig, false)?);
         }
         sig.end()?;
-        if !overloads.insert((owner, m.name.clone(), parameters.clone())) {
+        let namespace = extensions
+            .as_ref()
+            .map(|e| e.namespace(0x06000001 + i as u32))
+            .unwrap_or_default();
+        if !namespace.is_empty() && owner != 0 {
+            return Err(invalid("namespace relationship requires global function"));
+        }
+        if extensions.is_some() && owner == 0 && m.name.contains('.') {
+            return Err(invalid("extended global function requires simple name"));
+        }
+        if !overloads.insert((owner, namespace.clone(), m.name.clone(), parameters.clone())) {
             return Err(invalid("duplicate method signature"));
         }
         let name = if owner == 0 {
-            m.name.clone()
+            if namespace.is_empty() {
+                m.name.clone()
+            } else {
+                format!("{namespace}.{}", m.name)
+            }
         } else {
             format!("{}.{}", types.definitions[owner].name, m.name)
         };
@@ -510,7 +560,7 @@ pub(super) fn decode(
             function_type: None,
             boxed_arguments: None,
             value_default_slot: None,
-            namespace: String::new(),
+            namespace,
             sequence_points: vec![],
             visibility,
             definition: None,
@@ -544,7 +594,53 @@ pub(super) fn decode(
         });
     }
     let mut external = vec![];
-    for member in members {
+    for (i, member) in members.into_iter().enumerate() {
+        let namespace = extensions
+            .as_ref()
+            .map(|e| e.namespace(0x0a000001 + i as u32))
+            .unwrap_or_default();
+        if extensions.is_some() && member.parent & 7 == 5 {
+            let a = types
+                .assemblies
+                .get((member.parent >> 3).wrapping_sub(1))
+                .ok_or_else(|| invalid("invalid function import assembly"))?;
+            let name = qualified(namespace.clone(), member.name)?;
+            let mut sig = Cursor::new(heaps.blob(member.signature)?);
+            if sig.u8()? != 0 {
+                return Err(invalid("import requires static default signature"));
+            }
+            let count = sig.compressed()?;
+            if count > 256 {
+                return Err(invalid("too many import parameters"));
+            }
+            let returns = types.signature(&mut sig, true)?;
+            let mut parameters = vec![];
+            for _ in 0..count {
+                parameters.push(types.signature(&mut sig, false)?);
+            }
+            sig.end()?;
+            external.push((
+                FunctionRef {
+                    import: Some(crate::metadata::FunctionImport {
+                        module: a.name.clone(),
+                        revision: a.version.clone(),
+                        namespace,
+                        returns: returns.clone(),
+                    }),
+                    definition: None,
+                    name,
+                    owner: None,
+                    instance: false,
+                    generic_arguments: vec![],
+                    parameters,
+                },
+                (returns != Type::Void).then_some(returns),
+            ));
+            continue;
+        }
+        if !namespace.is_empty() {
+            return Err(invalid("namespace relationship requires global import"));
+        }
         if member.parent & 7 != 1 || member.parent >> 3 == 0 {
             return Err(invalid("unsupported MemberRef owner"));
         }
@@ -555,14 +651,18 @@ pub(super) fn decode(
         {
             return Err(invalid("only Object constructor MemberRef admitted"));
         }
-        external.push(FunctionRef {
-            definition: None,
-            name: "System.Object..ctor".into(),
-            owner: Some(owner),
-            instance: true,
-            generic_arguments: vec![],
-            parameters: vec![],
-        });
+        external.push((
+            FunctionRef {
+                import: None,
+                definition: None,
+                name: "System.Object..ctor".into(),
+                owner: Some(owner),
+                instance: true,
+                generic_arguments: vec![],
+                parameters: vec![],
+            },
+            None,
+        ));
     }
     let mut locals = vec![];
     for blob in local_blobs {
@@ -621,6 +721,7 @@ pub(super) fn decode(
 
 fn target(f: &Function) -> FunctionRef {
     FunctionRef {
+        import: None,
         definition: None,
         name: f.name.clone(),
         owner: f.owner.clone(),
@@ -645,7 +746,7 @@ fn lower_nominal(
     index: usize,
     body: &pe::MethodBody<'_>,
     types: &Types,
-    external: &[FunctionRef],
+    external: &[(FunctionRef, Option<Type>)],
     field_owners: &[usize],
     field_indices: &[usize],
 ) -> Result<Vec<Instruction>, Fault> {
@@ -722,13 +823,10 @@ fn lower_nominal(
                         (!callee.no_result).then(|| callee.returns.clone()),
                     )
                 } else {
-                    (
-                        external
-                            .get((t & 0xffffff) as usize - 1)
-                            .ok_or_else(|| invalid("invalid MemberRef token"))?
-                            .clone(),
-                        None,
-                    )
+                    external
+                        .get((t & 0xffffff) as usize - 1)
+                        .ok_or_else(|| invalid("invalid MemberRef token"))?
+                        .clone()
                 };
                 if construct
                     && (!target.instance || !target.name.ends_with("..ctor") || t >> 24 != 6)

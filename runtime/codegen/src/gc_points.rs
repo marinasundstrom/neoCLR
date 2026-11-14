@@ -365,6 +365,7 @@ pub(super) fn point_at(
         let f = &p.input.functions[cctor];
         if plan.is_none() {
             let target = neoclr::metadata::FunctionRef {
+                import: None,
                 definition: f.definition.clone(),
                 name: f.name.clone(),
                 owner: f.owner.clone(),

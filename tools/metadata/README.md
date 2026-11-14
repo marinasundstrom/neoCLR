@@ -1,4 +1,18 @@
-# Experimental .NET metadata libraries
+# C# metadata API and persistence
+
+**Direction, 2026-11-14:** This library is intended to become `NeoCLR.Metadata`,
+the supported Cecil-like reader/writer API used by the C# Raven compiler and a
+reference for a future neoCLR-hosted implementation. The current project/namespace
+name remains during migration. Existing definition, authoring and introspection
+views are the semantic API; wire-format changes should stay behind those views.
+
+The [extended CLI v1 persistence profile](../../docs/design/extended-cli-v1.md)
+provides explicit `WriteExtendedCliAssembly` output and version-aware reads through
+`AssemblyDefinition`. It covers namespace functions, scoped imports and nested named
+tuples without changing Raven's syntax or default producer format. Unsupported
+producer metadata fails; old formats remain supported. Earlier experiments below
+are historical context, not the intended permanent status of this API.
+
 
 `NeoCLR.Metadata.Experimental` is the first .NET-hosted reusable format library for
 future Raven symbol-loader and code-generation adapters. `MetadataConformance` is a

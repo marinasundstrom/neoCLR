@@ -160,6 +160,7 @@ pub fn bind(
                 })
                 .ok_or("missing collection TypeInfo handle getter")?;
             let target = FunctionRef {
+                import: None,
                 definition: getter.definition.clone(),
                 name: getter.name.clone(),
                 owner: Some(provider.clone()),

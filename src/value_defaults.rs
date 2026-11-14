@@ -39,6 +39,7 @@ pub fn body(module: &Module, owner: &Type, contract: &Function) -> Result<Option
     let object = Type::Named("System.Object".into());
     let slot = if equality { "Equals" } else { "GetHashCode" };
     let call = FunctionRef {
+        import: None,
         definition: contract.definition.clone(),
         name: contract.name.clone(),
         owner: contract.owner.clone(),

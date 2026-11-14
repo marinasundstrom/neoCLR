@@ -25,6 +25,7 @@ pub(super) fn invoke(
     };
     let mut wrapper = crate::function_objects::contract(module, &binding.ty)?;
     let target = crate::metadata::FunctionRef {
+        import: None,
         definition: None,
         name: wrapper.name.clone(),
         owner: Some(binding.ty.clone()),

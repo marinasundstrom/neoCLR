@@ -53,10 +53,11 @@ to keeping two competing authoritative definitions indefinitely.
 | Runtime Value transport | Ordinary nominal runtime type with a separately specified privileged runtime contract |
 
 These are semantic mappings, not assigned production table/section/opcode numbers.
-Exact structural grammar, extension addressing and feature negotiation need their
-own versioned reader/writer fixtures before use. Do not place new columns into
-ordinary CLI tables, reuse reserved bits ad hoc, or invent fake carrier types as
-canonical structural identities. Whether extension payloads are signature escapes
+The first [versioned reader/writer profile](extended-cli-v1.md) now assigns tuple
+signatures, namespace relationships and scoped function imports. Other structural
+encodings still need their own versioned fixtures before use. The author clarified that deliberate reserved-slot reuse and custom flags are
+permitted under a defined neoCLR format. Retain ordinary table layouts where
+possible; do not invent fake carrier types as canonical structural identities. Whether extension payloads are signature escapes
 or references into a checked extension signature section remains a physical-format
 decision. Either choice must retain one authoritative signature and reject missing
 or stripped required data.
@@ -180,3 +181,7 @@ compiler exposes the reference through Array<T> for language-level member access
 The view does not imply an element copy or a second array allocation. The author subsequently deferred these type-system and view questions. This remains
 design discussion, not a selected contract or implementation requirement. Future
 metadata work should preserve existing semantics while aligning array encoding.
+
+The author requested subsequent structural union/intersection persistence slices
+after the tuple/function commit. Existing language and runtime semantics remain the
+reference; this direction does not resume deferred type-system redesign.

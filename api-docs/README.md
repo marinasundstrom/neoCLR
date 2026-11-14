@@ -3368,3 +3368,16 @@ and the [nominal profile](../docs/cli-metadata-profile.md#local-nominal-profile-
 These Rust host/compiler APIs cannot be extracted from guest reference assemblies
 by RavenDoc. No guest type selection or signatures change; the existing API snapshot
 is checked. Older native readers reject the new assembly-identity reference form.
+
+
+### Extended CLI persistence (2026-11-14)
+
+The new C# `WriteExtendedCliAssembly`/`ReadExtendedCliAssembly` entry points,
+`MemberReference.Namespace` and extended resolution behavior are documented in
+[the manual host reference](experimental-metadata.md#extended-cli-persistence).
+They are .NET-host-only APIs in the same existing exclusion described above;
+RavenDoc's guest reference assembly cannot select them. XML summaries accompany
+the source. The Rust `FunctionImport`/`FunctionRef.import` contract is covered in
+[runtime hosting](runtime-hosting.md#extended-cli-function-imports). No guest
+signatures or compiler bridge snapshot change. The API fingerprint check remains
+required; no unrelated website build is needed.

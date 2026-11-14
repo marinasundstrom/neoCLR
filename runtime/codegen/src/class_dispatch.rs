@@ -41,6 +41,7 @@ pub(super) fn project(module: &mut neoclr::Module, report: &mut Value) -> Result
         thunk.local_names.clear();
         thunk.body.clear();
         let reference = FunctionRef {
+            import: None,
             definition: thunk.definition.clone(),
             name: thunk.name.clone(),
             owner: thunk.owner.clone(),
@@ -85,6 +86,7 @@ pub(super) fn project(module: &mut neoclr::Module, report: &mut Value) -> Result
                 thunk.body.push(Op::Arg(argument + 1));
             }
             thunk.body.push(Op::Call(FunctionRef {
+                import: None,
                 definition: implementation.definition.clone(),
                 name: implementation.name.clone(),
                 owner: implementation.owner.clone(),

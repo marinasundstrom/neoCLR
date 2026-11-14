@@ -201,6 +201,13 @@ pub fn prepare(
             | Op::Construct(target)
             | Op::BindFunction { target, .. } = op
             {
+                if target.import.is_some() {
+                    target.definition =
+                        neoclr::native_metadata::function_target(&source_metadata, target)
+                            .map_err(|e| e.to_string())?
+                            .definition;
+                    target.import = None;
+                }
                 if target.definition.is_none() {
                     let matches: Vec<_> = local_services
                         .iter()

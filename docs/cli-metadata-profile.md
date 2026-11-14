@@ -29,7 +29,7 @@ compiler subprocess or duplicate #Neo payload. This starts the broader
 All declarations and bodies are checked, including unused methods. Unsupported
 ordinary CLI facilities are coverage gaps, not revised semantics. The nominal
 profile below extends table/signature admission. Generics, arbitrary external calls,
-custom attributes, exception handling, structural extensions and signed images remain
+custom attributes, exception handling and signed images remain
 outside these profiles. No ValueType ancestry or nullability semantics change.
 
 ## Local nominal profile (2026-11-14)
@@ -83,14 +83,22 @@ updates for exhaustive matches. Native envelopes containing the new assembly
 identity requirement need matching readers; existing Name/Exact forms retain their
 behavior. No managed API, CLI wire encoding or Raven producer configuration changes.
 
+## Extended tuple/function profile (2026-11-14)
+
+The explicit `neoCLR.CLI.1` + `#Nex` profile adds namespace relationships, the
+structural tuple signature expression and AssemblyRef-scoped global MemberRefs.
+[The byte-level contract and diagrams](design/extended-cli-v1.md) define the exact
+codes, fail-closed recognition, compiler-facing writer/reader, imports and limits.
+Tuples retain their existing value semantics and descriptive names. No structural
+union/intersection encoding or array-view redesign is included in this slice.
+
 ## Format selection and runtime APIs
 
 `metadata_container::decode(image: &[u8]) -> Result<Module, Fault>` recognizes a
 legacy #Neo stream or native marker before choosing that legacy decoder. It never
 retries a malformed legacy image as ordinary CLI. An image without either uses the
-bounded CLI reader, which rejects unknown streams and unsupported tables. Required
-extension negotiation remains a later migration step, so no unknown extension is
-assumed to be optional or safe to ignore.
+bounded CLI reader, which rejects unknown streams and unsupported tables. The recognized extended profile requires exactly its version and feature mask; no
+unknown extension is assumed optional or safe to ignore.
 
 The returned Module is an internal semantic representation, not a new authoritative
 wire format. `decode` does not run application code or establish full linked-program

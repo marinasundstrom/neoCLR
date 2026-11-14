@@ -35,6 +35,7 @@ pub(crate) fn initializer(module: &Module, owner: &Type) -> Result<Option<Functi
             crate::vm::resolve(
                 module,
                 &FunctionRef {
+                    import: None,
                     definition: f.definition.clone(),
                     name: f.name.clone(),
                     owner: Some(owner.clone()),

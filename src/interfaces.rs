@@ -289,6 +289,7 @@ fn member(
             break;
         }
         let target = FunctionRef {
+            import: None,
             definition: None,
             name: format!("{}.{name}", owner.definition_name().unwrap()),
             owner: Some(owner.clone()),
@@ -544,6 +545,7 @@ fn array_implementation(
     let body = crate::vm::resolve(
         module,
         &FunctionRef {
+            import: None,
             definition: None,
             name: "System.Collections.ArrayEnumerable.GetIterator".into(),
             owner: Some(Type::Named("System.Collections.ArrayEnumerable".into())),

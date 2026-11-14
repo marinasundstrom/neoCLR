@@ -155,6 +155,20 @@ fn resolve_candidates(
         {
             continue;
         }
+        if let Some(import) = &target.import {
+            if target.owner.is_some() || target.instance || !target.generic_arguments.is_empty() {
+                return Err(Fault::new("imports require nongeneric ownerless functions"));
+            }
+            if identity.module != import.module
+                || identity.revision.as_deref() != Some(import.revision.as_str())
+                || definition.owner.is_some()
+                || definition.namespace != import.namespace
+                || definition.returns != import.returns
+                || definition.no_result != (import.returns == Type::Void)
+            {
+                continue;
+            }
+        }
         let arity = definition
             .owner
             .as_ref()

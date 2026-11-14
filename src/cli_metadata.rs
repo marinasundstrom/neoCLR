@@ -6,6 +6,7 @@ use crate::{
     pe,
 };
 use std::collections::{BTreeMap, HashSet};
+mod extensions;
 mod nominal;
 
 fn invalid(message: impl std::fmt::Display) -> Fault {
@@ -85,6 +86,7 @@ impl<'a> Cursor<'a> {
 
 pub(crate) struct Streams<'a> {
     pub legacy_marker: bool,
+    pub extended: bool,
     pub entries: BTreeMap<&'a str, &'a [u8]>,
 }
 /// Validate the directory before selecting an authoritative format. Never retry a
@@ -108,6 +110,10 @@ pub(crate) fn streams<'a>(image: &'a pe::Image<'_>) -> Result<Streams<'a>, Fault
         return Err(invalid("invalid version padding"));
     }
     let legacy_marker = version[..zero].starts_with(b"neoCLR.NEOX.");
+    let extended = version[..zero].starts_with(b"neoCLR.CLI.");
+    if extended && &version[..zero] != b"neoCLR.CLI.1" {
+        return Err(invalid("unsupported extended CLI marker"));
+    }
     if c.u16()? != 0 {
         return Err(invalid("unsupported metadata flags"));
     }
@@ -156,6 +162,7 @@ pub(crate) fn streams<'a>(image: &'a pe::Image<'_>) -> Result<Streams<'a>, Fault
     }
     Ok(Streams {
         legacy_marker,
+        extended,
         entries,
     })
 }
@@ -202,12 +209,17 @@ struct Method {
 
 pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Module, Fault> {
     if streams.legacy_marker
-        || streams
-            .entries
-            .keys()
-            .any(|name| !matches!(*name, "#~" | "#Strings" | "#Blob" | "#GUID" | "#US"))
+        || streams.entries.keys().any(|name| {
+            !matches!(
+                *name,
+                "#~" | "#Strings" | "#Blob" | "#GUID" | "#US" | "#Nex"
+            )
+        })
     {
         return Err(invalid("unsupported metadata stream or required extension"));
+    }
+    if streams.extended != streams.entries.contains_key("#Nex") {
+        return Err(invalid("extended CLI requires both marker and #Nex stream"));
     }
     let get = |name| {
         streams
@@ -280,8 +292,27 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
     {
         return Err(invalid("invalid Module row"));
     }
-    if rows[2] > 1 || rows[1] > 0 || rows[4] > 0 || rows[10] > 0 || rows[35] > 0 {
-        return nominal::decode(image, &heaps, tables, &rows, sizes, physical_name);
+    let extensions = streams
+        .entries
+        .get("#Nex")
+        .map(|data| extensions::Extensions::read(data, &heaps, &rows))
+        .transpose()?;
+    if extensions.is_some()
+        || rows[2] > 1
+        || rows[1] > 0
+        || rows[4] > 0
+        || rows[10] > 0
+        || rows[35] > 0
+    {
+        return nominal::decode(
+            image,
+            &heaps,
+            tables,
+            &rows,
+            sizes,
+            physical_name,
+            extensions,
+        );
     }
     // TypeDef: only the standard <Module> pseudo-type is admitted in this slice.
     if tables.u32()? != 0
@@ -566,6 +597,7 @@ fn lower(
                     target.parameters,
                     usize::from(!target.no_result),
                     Some(Instruction::Call(FunctionRef {
+                        import: None,
                         definition: None,
                         name: target.name.clone(),
                         owner: None,

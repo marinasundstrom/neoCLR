@@ -1,0 +1,145 @@
+using System.Buffers.Binary;
+using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
+using System.Reflection.PortableExecutable;
+
+namespace NeoCLR.Metadata.Experimental.Model;
+
+public sealed partial class AssemblyBuilder
+{
+    /// <summary>Writes version-1 extended CLI tables, tuple signatures and namespace functions.</summary>
+    /// <returns>Owned PE bytes with authoritative CLI bodies and required #Nex relationships.</returns>
+    /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
+    /// Supports ownerless nongeneric Int32/tuple functions, argument loads, constants, calls and returns.
+    /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
+    /// <exception cref="InvalidDataException">Graph uses unsupported metadata, instructions or identities.</exception>
+    public byte[] WriteExtendedCliAssembly()
+    {
+        var methods = ValidateGraph();
+        if (types.Count != 0 || methods.Length == 0 || Identity.Culture.Length != 0 ||
+            Definition.CustomAttributes.Count != 0 || assemblyConstants.Count != 0 || Definition.DeclaredModuleNames is not null)
+            throw new InvalidDataException("extended CLI profile requires neutral ownerless functions");
+        var md = new MetadataBuilder();
+        md.AddModule(0, md.GetOrAddString(Identity.Name + ".dll"), md.GetOrAddGuid(mvid), default, default);
+        md.AddAssembly(md.GetOrAddString(Identity.Name), Identity.Version, default, default, 0, AssemblyHashAlgorithm.None);
+        md.AddTypeDefinition(0, default, md.GetOrAddString("<Module>"), default, MetadataTokens.FieldDefinitionHandle(1), MetadataTokens.MethodDefinitionHandle(1));
+        var namespaces = new List<(int Token, string Namespace)>();
+        var imports = new Dictionary<MethodBuilder, MemberReferenceHandle>();
+        var assemblies = new Dictionary<AssemblyIdentity, AssemblyReferenceHandle>();
+        var parents = new List<ushort>();
+        void Namespace(int token, string ns)
+        {
+            if (ns.Length != 0) { md.GetOrAddString(ns); namespaces.Add((token, ns)); }
+        }
+        void Type(BlobBuilder blob, SignatureType type, bool allowVoid, int depth = 0)
+        {
+            if (depth > 32) throw new InvalidDataException("signature depth exceeds 32");
+            if (type.Primitive == PrimitiveType.Int32) { blob.WriteByte(8); return; }
+            if (allowVoid && type.Primitive == PrimitiveType.Void) { blob.WriteByte(1); return; }
+            if (type.Tuple is not { } tuple || tuple.ElementTypes.Count is < 1 or > 256)
+                throw new InvalidDataException("extended CLI signature outside Int32/tuple profile");
+            blob.WriteByte(0x50); blob.WriteCompressedInteger(tuple.ElementTypes.Count);
+            for (int i = 0; i < tuple.ElementTypes.Count; i++)
+            {
+                var name = tuple.ElementNames.Count == 0 ? null : tuple.ElementNames[i];
+                var utf8 = System.Text.Encoding.UTF8.GetBytes(name ?? "");
+                blob.WriteCompressedInteger(utf8.Length); blob.WriteBytes(utf8);
+                Type(blob, tuple.ElementTypes[i], false, depth + 1);
+            }
+        }
+        BlobHandle Signature(MethodBuilder method)
+        {
+            if (!method.IsStatic || method.DeclaringType is not null || method.Signature.GenericParameterNames.Count != 0 ||
+                method.Signature.IsDependent || method.Signature.OutParameters.Count != 0 || method.ParameterCount > 256 ||
+                method.Name.Contains('.') || (method.Signature.ReturnType.Primitive == PrimitiveType.Void && !method.Signature.NoResult)) throw new InvalidDataException("extended CLI requires simple nongeneric global function");
+            var blob = new BlobBuilder(); blob.WriteByte(0); blob.WriteCompressedInteger(method.ParameterCount);
+            Type(blob, method.Signature.ReturnType, true);
+            foreach (var type in method.Signature.ParameterTypes) Type(blob, type, false);
+            return md.GetOrAddBlob(blob);
+        }
+        int Target(MethodBuilder target)
+        {
+            int local = Array.IndexOf(methods, target);
+            if (local >= 0) return 0x06000001 + local;
+            if (imports.TryGetValue(target, out var existing)) return MetadataTokens.GetToken(existing);
+            var identity = target.Assembly.Identity;
+            if (identity.Name == Identity.Name || identity.Culture.Length != 0 || identity.Flags != 0 || imports.Count >= 4096)
+                throw new InvalidDataException("invalid extended function import");
+            if (!assemblies.TryGetValue(identity, out var assembly))
+            {
+                if (assemblies.Keys.Any(a => a.Name == identity.Name)) throw new InvalidDataException("conflicting import identities");
+                assembly = md.AddAssemblyReference(md.GetOrAddString(identity.Name), identity.Version, default,
+                    md.GetOrAddBlob(Convert.FromHexString(identity.PublicKeyToken)), 0, default);
+                assemblies.Add(identity, assembly);
+            }
+            // SRM does not encode our reserved MemberRefParent tag. Patch only this
+            // coded index after ordinary table emission; no definition is duplicated.
+            var member = md.AddMemberReference(MetadataTokens.TypeDefinitionHandle(1), md.GetOrAddString(target.Name), Signature(target));
+            imports.Add(target, member);
+            parents.Add(checked((ushort)((MetadataTokens.GetRowNumber(assembly) << 3) | 5)));
+            Namespace(MetadataTokens.GetToken(member), target.Namespace);
+            return MetadataTokens.GetToken(member);
+        }
+        var bodies = new BlobBuilder();
+        var encoder = new MethodBodyStreamEncoder(bodies);
+        int bodyBytes = 0;
+        foreach (var method in methods)
+        {
+            if (method.Locals.Count != 0 || method.Definition.ImplementationAttributes != 0 ||
+                method.Definition.CustomAttributes.Count != 0 || method.Definition.ParameterNames.Count != 0 ||
+                method.Definition.ParameterDefaults.Count != 0 || method.Definition.NullableAnnotations.Count != 0 ||
+                method.Definition.SpecialConstraints.Count != 0 || method.Definition.TypeConstraints.Count != 0 || method.Definition.ParameterArrayIndex is not null ||
+                method.Definition.ReturnCustomAttributes.Count != 0 || method.Definition.ParameterAttributes.Any(p => p.Value.Count != 0))
+                throw new InvalidDataException("extended CLI method metadata outside profile");
+            var signature = Signature(method);
+            var code = new BlobBuilder();
+            foreach (var op in method.Instructions)
+            {
+                switch (op.Op)
+                {
+                    case "argument": code.WriteByte(0xfe); code.WriteByte(9); code.WriteUInt16(checked((ushort)op.Value)); break;
+                    case "constant": code.WriteByte(0x20); code.WriteInt32(op.Value); break;
+                    case "call": code.WriteByte(0x28); code.WriteInt32(Target(op.Target!)); break;
+                    case "return": code.WriteByte(0x2a); break;
+                    default: throw new InvalidDataException("extended CLI instruction outside profile: " + op.Op);
+                }
+            }
+            bodyBytes = checked(bodyBytes + code.Count);
+            if (code.Count > 65536 || bodyBytes > 1024 * 1024) throw new InvalidDataException("extended CLI body budget exceeded");
+            var rva = encoder.AddMethodBody(new InstructionEncoder(code), maxStack: method.MaxStack, attributes: MethodBodyAttributes.None);
+            var handle = md.AddMethodDefinition(MethodAttributes.Static | MethodAttributes.HideBySig |
+                (method.Visibility == MethodVisibility.Public ? MethodAttributes.Public : MethodAttributes.Assembly),
+                0, md.GetOrAddString(method.Name), signature, rva, MetadataTokens.ParameterHandle(1));
+            Namespace(MetadataTokens.GetToken(handle), method.Namespace);
+        }
+        var entry = EntryPoint is null ? default : MetadataTokens.MethodDefinitionHandle(Array.IndexOf(methods, EntryPoint) + 1);
+        var builder = new ManagedPEBuilder(new PEHeaderBuilder(imageCharacteristics: Characteristics.ExecutableImage | Characteristics.LargeAddressAware),
+            new MetadataRootBuilder(md), bodies, entryPoint: entry, strongNameSignatureSize: 0, flags: CorFlags.ILOnly);
+        var output = new BlobBuilder(); builder.Serialize(output);
+        var image = output.ToArray();
+        var namespaceOffsets = new Dictionary<string, int>();
+        using (var pe = new PEReader(new MemoryStream(image)))
+        {
+            var reader = pe.GetMetadataReader();
+            var heap = image.AsSpan(pe.PEHeaders.MetadataStartOffset + reader.GetHeapMetadataOffset(HeapIndex.String), reader.GetHeapSize(HeapIndex.String));
+            foreach (var ns in namespaces.Select(r => r.Namespace).Distinct())
+            {
+                var bytes = System.Text.Encoding.UTF8.GetBytes(ns + "\0");
+                int found = heap.IndexOf(bytes);
+                if (found < 0) throw new InvalidDataException("namespace missing from strings heap");
+                namespaceOffsets.Add(ns, found);
+            }
+            int offset = pe.PEHeaders.MetadataStartOffset + reader.GetTableMetadataOffset(TableIndex.MemberRef);
+            int size = reader.GetTableRowSize(TableIndex.MemberRef);
+            for (int i = 0; i < parents.Count; i++) BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(offset + i * size), parents[i]);
+        }
+        var extension = new BlobBuilder(); extension.WriteBytes("NXMD"u8.ToArray());
+        extension.WriteUInt16(1); extension.WriteUInt16(0); extension.WriteUInt32(3);
+        extension.WriteInt32(namespaces.Count);
+        foreach (var row in namespaces) { extension.WriteInt32(row.Token); extension.WriteInt32(namespaceOffsets[row.Namespace]); }
+        var result = ExtendedCliContainer.Attach(image, extension.ToArray());
+        _ = AssemblyDefinition.ReadExtendedCliAssembly(result);
+        return result;
+    }
+}

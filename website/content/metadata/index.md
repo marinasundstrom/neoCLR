@@ -76,3 +76,14 @@ construction and invocation.
 The [repository format specification](https://github.com/marinasundstrom/neoCLR/blob/main/docs/metadata-format.md)
 covers byte layout, schema versions, size budgets, ownership validation and test evidence.
 The [architecture guide](../architecture/) explains how metadata fits into the platform.
+
+### Extended CLI persistence (development)
+
+The C# metadata API is intended to become `NeoCLR.Metadata`, retaining its Cecil-like
+inspection and editing views. The first extended CLI persistence profile stores
+namespace-level functions in ordinary method tables, tuple shapes directly in
+signatures, and namespace/import relationships in versioned extensions. Both
+execution engines support the bounded cross-assembly tuple fixture. Existing
+Raven language semantics and default emission are unchanged; unions, intersections
+and broader library migration remain subsequent work. See the
+[host API reference](/docs/experimental-metadata/#extended-cli-persistence).

@@ -26,3 +26,25 @@ under that explicit identity, then selects its Object root. This tests mapping t
 CLI application onto the existing runtime contract; it is not a CLR core-library
 importer or a replacement runtime library. `cargo test --test cli_nominal` exercises
 the interpreter path; the codegen linking suite executes both paths natively.
+
+## Extended CLI namespace/tuple fixture
+
+`tuple-library.dll` and `tuple-consumer.dll` use `neoCLR.CLI.1` and #Nex with real
+MethodDef/MemberRef/AssemblyRef rows and nested named tuple signatures. The library
+exports Example.Values.Echo, a same-named function in another namespace, and a global
+scalar function. The consumer forwards a tuple through the scoped Echo import.
+The C# metadata API authors, reads and imports these declarations; both execution
+engines execute them with an existing native host constructing nonzero tuple values.
+These extended images are not programs for an unmodified CLR.
+
+```sh
+dotnet run --project tools/metadata/NeoCLR.Metadata.Experimental.Tests -- --extended-cli tests/fixtures/cli-authoritative
+cargo test --test cli_extended
+cargo test -p neoclr-codegen --test linking extended_cli_namespace_tuple_imports_execute_natively
+```
+
+The [compiled C# consumer](../../../tools/metadata/NeoCLR.Metadata.Experimental.Tests/ExtendedCliChecks.cs)
+uses the existing function/tuple/import APIs and the new persistence entry points.
+`tuple-report.json` records table/blob offsets independently through .NET's
+System.Reflection.Metadata for malformed-image tests. GUIDs are per-authored-graph;
+regeneration preserves semantic shape, not byte-identical MVIDs.
