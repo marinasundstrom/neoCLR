@@ -31,18 +31,24 @@ async func Main(arguments: string[]) -> Task<int> {
     let Ok(app) = builder.Build() else { return 1 }
     use application = app
     let logging = app.Services.GetRequiredService<LoggerFactory>()!
-    logging.AddFile(app.Configuration.GetSection("Logging:File"))
+    let file = logging.AddFile(app.Configuration.GetSection("Logging:File"))
     logging.CreateLogger("WebDemo").LogDebug("Sample application starting")
-    let Ok(_) = Configure(app) else { return 1 }
+    let Ok(_) = Configure(app) else {
+        _ = await file.Stop()
+        return 1
+    }
     let lifetime = app.RunAsync()
     let Ok(actualPort) = app.GetLocalPort() else {
         _ = await lifetime
+        _ = await file.Stop()
         return 1
     }
     Console.WriteLine("LISTENING http://127.0.0.1:" + actualPort.ToString())
     use stop = Timer(() => { app.Stop() })
     stop.Start(Duration.FromTicks((long)seconds * 10000000L))
-    let Ok(_) = await lifetime else { return 1 }
+    let result = await lifetime
+    let drained = await file.Stop()
+    if result is Failure(_) || drained is Failure(_) { return 1 }
     Console.WriteLine("STOPPED")
     return 0
 }

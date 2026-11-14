@@ -1,36 +1,76 @@
 module Neo.Logging
 
 import System.*
+import System.Collections.*
+import System.Concurrency.Tasks.*
 import System.Result.*
 import System.Optional.*
 import System.Storage.FileText.*
 
-/// Appends UTF-8 entries to a regular file using blocking I/O. No rolling, queue or ambient scopes.
-public class FileLoggerProvider : LoggerProvider {
-    /// File path, resolved against the process working directory when written.
-    val Path: string => ResolvePath()
+/// Queues UTF-8 entries and serializes asynchronous file appends on the owner queue.
+/// Await Stop before Dispose. No rolling, fsync durability or cross-writer record atomicity.
+public class FileLoggerProvider : LoggerProvider, LoggingLifecycle {
     private var path: string
     private var resolve: Optional<() -> string> = None
+    private var queue = ArrayQueue<FileLogEntry>()
+    private var waiters = ArrayList<FileLogBarrier>()
+    private var maximumEntries = 256
+    private var maximumBytes = 1048576
+    private var maximumEntryBytes = 65536
+    private var retainedEntries = 0
+    private var retainedBytes = 0
+    private var accepted = 0L
+    private var completed = 0L
+    private var dropped = 0L
+    private var running = false
+    private var stopping = false
     private var disposed = false
+    private var failure: Optional<LogWriteError> = None
 
-    /// Configures a file sink. The file is created lazily; parent directories must already exist.
+    /// Creates a sink with 256 retained entries, 1 MiB retained UTF-8 and 64 KiB per entry.
     init(path: string) {
         ValidatePath(path)
         self.path = path
     }
-
-    /// Uses a live path resolver, evaluated at construction, Path access and each write. Invalid paths fault.
-    /// The resolver is released on disposal; its captured resources remain caller-owned.
+    /// Resolves the path when an entry is accepted. Already queued entries keep their original path.
     init(path: () -> string) {
         self.path = path()
         ValidatePath(self.path)
         resolve = Some(path)
     }
+    /// Configures immutable queue bounds. Full/oversized entries are dropped and counted.
+    /// Counts include the in-flight entry; maxEntryBytes must be at most 65536 and maxQueuedBytes.
+    init(path: string, maxQueuedEntries: int, maxQueuedBytes: int, maxEntryBytes: int) {
+        ValidatePath(path)
+        self.path = path
+        SetLimits(maxQueuedEntries, maxQueuedBytes, maxEntryBytes)
+    }
+    /// Combines live destination resolution with fixed queue bounds.
+    init(path: () -> string, maxQueuedEntries: int, maxQueuedBytes: int, maxEntryBytes: int) {
+        self.path = path()
+        ValidatePath(self.path)
+        resolve = Some(path)
+        SetLimits(maxQueuedEntries, maxQueuedBytes, maxEntryBytes)
+    }
+    /// Current destination; resolution does not move already accepted entries.
+    val Path: string => ResolvePath()
+    /// Entries rejected for size/capacity. Flush and Stop cover accepted entries only.
+    /// Saturates at Int64.MaxValue; disposal/write failure are reported through the lifecycle.
+    val DroppedEntries: long => dropped
+    /// Retained entries, including the native append in flight.
+    val PendingEntries: int => retainedEntries
 
+    private func SetLimits(entries: int, bytes: int, entryBytes: int) {
+        if entries <= 0 || bytes <= 0 || entryBytes <= 0 || entryBytes > bytes || entryBytes > 65536 {
+            Panic("Invalid file logger queue limits")
+        }
+        maximumEntries = entries
+        maximumBytes = bytes
+        maximumEntryBytes = entryBytes
+    }
     private static func ValidatePath(path: string) {
         if path.IsEmpty || path.ContainsOrdinal("\u0000") { Panic("Invalid log file path") }
     }
-
     private func ResolvePath() -> string {
         if resolve is Some(let read) {
             let next = read()
@@ -39,31 +79,117 @@ public class FileLoggerProvider : LoggerProvider {
         }
         return path
     }
-
-    /// Creates an enabled category logger unless this provider has been disposed.
+    /// Creates a category logger while accepting entries.
     func CreateLogger(categoryName: string) -> Logger {
-        if disposed { Panic("FileLoggerProvider is disposed") }
+        if stopping || disposed { Panic("FileLoggerProvider is stopped") }
         return FileLogger(self, categoryName)
     }
-
-    /// Disables existing loggers. Each append already closes its file handle.
-    func Dispose() {
-        disposed = true
-        resolve = None
-    }
-    internal val Active: bool => !disposed
+    internal val Active: bool => !stopping && !disposed && (failure is None)
 
     internal func Write(text: string) {
-        if disposed { return }
-        // Logger.Log is synchronous. Use the blocking file-text API directly,
-        // without waiting on an asynchronous stream or retaining queued entries.
-        let destination = ResolvePath()
-        if AppendAllTextSync(destination, text + Environment.NewLine, 2147483647) is Failure(_) {
-            Panic("Unable to append log file: " + destination)
+        if !Active { return }
+        let contents = text + Environment.NewLine
+        let bytes = contents.Utf8Bytes.Length
+        if bytes > maximumEntryBytes || retainedEntries == maximumEntries || bytes > maximumBytes - retainedBytes {
+            if dropped < Int64.MaxValue { dropped += 1L }
+            return
         }
+        if accepted == Int64.MaxValue { Panic("File logger sequence exhausted") }
+        let destination = ResolvePath()
+        accepted += 1L
+        queue.Enqueue(FileLogEntry(destination, contents, bytes, accepted))
+        retainedEntries += 1
+        retainedBytes += bytes
+        if !running {
+            running = true
+            _ = Drain()
+        }
+    }
+    // Ordinary await keeps the owner free. The native append uses no cancellation token:
+    // synchronous Dispose discards queued work but lets the owned in-flight append settle.
+    private async func Drain() -> Task<Void> {
+        while !disposed {
+            let Some(entry) = queue.Dequeue() else { break }
+            let result = await AppendAllText(entry.Path, entry.Text, entry.Bytes)
+            if disposed { break }
+            if result is Failure(let error) {
+                failure = Some(LogWriteError.File(entry.Path, error))
+                queue.Clear()
+                retainedEntries = 0
+                retainedBytes = 0
+                break
+            }
+            retainedEntries -= 1
+            retainedBytes -= entry.Bytes
+            completed = entry.Sequence
+            CompleteBarriers()
+        }
+        running = false
+        CompleteBarriers()
+    }
+    /// Waits for the current accepted-entry watermark; failures are sticky and never retried.
+    func Flush() -> Task<Result<Void, LogWriteError>> {
+        let source = Promise<Result<Void, LogWriteError>>()
+        waiters.Add(FileLogBarrier(accepted, source))
+        CompleteBarriers()
+        return source.Task
+    }
+    /// Seals this provider before returning a task that drains its accepted entries.
+    func Stop() -> Task<Result<Void, LogWriteError>> {
+        stopping = true
+        resolve = None
+        return Flush()
+    }
+    private func CompleteBarriers() {
+        let pending = waiters
+        waiters = ArrayList<FileLogBarrier>()
+        for barrier in pending {
+            if disposed && running {
+                waiters.Add(barrier)
+            } else if failure is Some(let error) {
+                _ = barrier.Source.Complete(Failure(error))
+            } else if barrier.Sequence <= completed {
+                _ = barrier.Source.Complete(Ok(()))
+            } else {
+                waiters.Add(barrier)
+            }
+        }
+    }
+    /// Nonblocking cleanup: discards queued entries and disables loggers. An in-flight append
+    /// finishes with native-owned inputs; pending barriers then report failure. Await Stop first.
+    func Dispose() {
+        if disposed { return }
+        disposed = true
+        stopping = true
+        resolve = None
+        if failure is None { failure = Some(LogWriteError.Disposed) }
+        queue.Clear()
+        retainedEntries = 0
+        retainedBytes = 0
+        CompleteBarriers()
     }
 }
 
+internal class FileLogEntry {
+    val Path: string
+    val Text: string
+    val Bytes: int
+    val Sequence: long
+    init(path: string, text: string, bytes: int, sequence: long) {
+        Path = path
+        Text = text
+        Bytes = bytes
+        Sequence = sequence
+    }
+}
+internal class FileLogBarrier {
+    val Sequence: long
+    val Source: Promise<Result<Void, LogWriteError>>
+    init(sequence: long, source: Promise<Result<Void, LogWriteError>>) {
+        Sequence = sequence
+        Source = source
+    }
+}
 internal class FileLogger : Logger {
     private val provider: FileLoggerProvider
     private val category: string
@@ -79,8 +205,12 @@ internal class FileLogger : Logger {
     func BeginScope<TState>(state: TState) -> Disposable? => NullLogger.Instance.BeginScope<TState>(state)
 }
 
-/// Explicit registration of the synchronous UTF-8 append provider.
+/// Registers the asynchronous UTF-8 file provider.
 public extension FileLoggingExtensions for LoggerFactory {
-    /// Adds an owned file provider; existing file content is preserved.
-    func AddFile(path: string) { self.AddProvider(FileLoggerProvider(path)) }
+    /// Adds an owned provider. Retain its handle for drop counts or direct lifecycle access.
+    func AddFile(path: string) -> FileLoggerProvider {
+        let provider = FileLoggerProvider(path)
+        self.AddProvider(provider)
+        return provider
+    }
 }

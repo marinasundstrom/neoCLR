@@ -17,7 +17,13 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   reports FileWriteError.Busy without filesystem effects on admission rejection.
   Breaking: blocking helpers become ReadAllTextSync, WriteAllTextSync and
   AppendAllTextSync; migrate JSON configuration, localization and file logging callers.
-  Buffered logging/lifecycle and broader Storage migrations remain proposed work.
+  Broader Storage migrations remain proposed work.
+- Make FileLoggerProvider/AddFile asynchronous by default, with bounded FIFO admission,
+  observable dropped entries and sticky write failures. Add awaited Flush/Stop barriers
+  to the provider and default factory; Dispose does not block or guarantee draining.
+  Preserve explicit SyncFileLoggerProvider/AddFileSync. Capture destinations per entry,
+  retain reloadable filters/paths, and drain the standalone and web samples on shutdown.
+  Qualify contracts in interpreter/JIT/native and refresh the API reference.
 
 ### 2026-11-13
 

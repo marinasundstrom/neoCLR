@@ -5,8 +5,15 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-  <ItemGroup>
+  <ItemGroup Condition="'$(RavenBinaryRoot)' == ''">
     <ProjectReference Include="$(RavenRoot)/src/RavenDoc/RavenDoc.csproj" />
     <ProjectReference Include="$(RavenRoot)/src/Raven.CodeAnalysis.NeoClr/Raven.CodeAnalysis.NeoClr.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(RavenBinaryRoot)' != ''">
+    <Reference Include="RavenDoc"><HintPath>$(RavenBinaryRoot)/RavenDoc.dll</HintPath></Reference>
+    <Reference Include="Raven.CodeAnalysis"><HintPath>$(RavenBinaryRoot)/Raven.CodeAnalysis.dll</HintPath></Reference>
+    <Reference Include="Raven.CodeAnalysis.NeoClr"><HintPath>$(RavenBinaryRoot)/Raven.CodeAnalysis.NeoClr.dll</HintPath></Reference>
+    <Reference Include="NeoCLR.Metadata.Experimental"><HintPath>$(RavenBinaryRoot)/NeoCLR.Metadata.Experimental.dll</HintPath></Reference>
+    <Reference Include="Mono.Cecil"><HintPath>$(RavenBinaryRoot)/Mono.Cecil.dll</HintPath></Reference>
   </ItemGroup>
 </Project>

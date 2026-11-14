@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "buildCommand": [
+    "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+    "/Users/robert/Projects/neoclr/scripts/build-native-project.py",
+    "--profile",
+    "http",
+    "--bundle",
+    "/Users/robert/Projects/neoclr/target/async-file-logging-20261114/bundle",
+    "--aot",
+    "/Users/robert/Projects/neoclr/target/async-file-logging-20261114/bundle/bin/neoclr-codegen",
+    "--project",
+    "/Users/robert/Projects/neoclr/samples/extensions/src/FileLoggingIntro/FileLoggingIntro.rvnproj",
+    "--output",
+    "/Users/robert/Projects/neoclr/target/async-file-logging-20261114/sample/native"
+  ],
+  "defaultLog": "info: FileLoggingIntro[0] Hello from file logging\nwarn: FileLoggingIntro[0] Configuration reloaded; this logger keeps following its settings\ninfo: FileLoggingIntro[0] Hello from file logging\nwarn: FileLoggingIntro[0] Configuration reloaded; this logger keeps following its settings\n",
+  "overrideLog": "info: FileLoggingIntro[0] Hello from file logging\ndebug: FileLoggingIntro[0] Filtered at the default Information level\nwarn: FileLoggingIntro[0] Configuration reloaded; this logger keeps following its settings\n",
+  "runs": 3
+}

@@ -1,12 +1,12 @@
 # Asynchronous file logging — contract proposal
 
-Status: **file append foundation implemented; buffered logger remains a proposal**. Initially reviewed 2026-11-13; revised
+Status: **file append and bounded asynchronous logger implemented in development**. Initially reviewed 2026-11-13; revised
 2026-11-14 for the author’s async-first direction, against
 neoCLR `b696cc3bf` and the .NET 10 sources below. The author requested design
 before implementation, with minimal changes and stable I/O/Storage contracts.
 After the async-first revision, the author explicitly selected “Implement the first slice”.
-The implementation is limited to FileText append and Sync helper migration; it does
-not approve every proposed logger loss/lifecycle policy.
+The author subsequently explicitly requested asynchronous file logging as well.
+The implementation below is bounded; broader Storage changes remain proposals.
 
 ## Implemented foundation (2026-11-14)
 
@@ -34,7 +34,27 @@ file-output binding selects the service; no public socket API is required.
 
 See the [API contract](../../api-docs/storage-items.md#asynchronous-append-development-2026-11-14)
 and [qualification record](../validation/async-file-append-20261114/README.md).
-The following logger/default-provider/lifecycle changes remain proposals.
+## Implemented logger slice (2026-11-14)
+
+FileLoggerProvider/AddFile now enqueue owned formatted entries with their resolved
+paths. A single drain awaits one append per entry. Limits include the in-flight
+entry: 256 entries, 1 MiB retained UTF-8 and 64 KiB per entry by default. Admission
+uses observable DropWrite; it never blocks the logging caller. Flush captures an
+accepted-entry watermark; Stop seals acceptance then drains. Native failures are
+sticky and returned as LogWriteError, with no uncertain-write retry. The factory
+starts every provider barrier before awaiting them and observes all results.
+
+Dispose is a nonblocking fallback: queued records are discarded and in-flight work
+is allowed to settle. Await Stop before Dispose for graceful shutdown. Allowing an
+in-flight append to finish avoids cancellation interrupting managed cleanup; its
+cost is that disposal cannot promise immediate cessation of file writes. Explicit
+SyncFileLoggerProvider/AddFileSync preserve blocking behavior. Queue limits are
+startup settings, while filters and paths reload; paths are captured on admission.
+
+See [contracts](../../api-docs/logging.md) and
+[qualification](../validation/async-file-logging-20261114/README.md).
+The remaining design sections retain the proposal history; batching, rolling,
+persistent handles and broader Storage migrations are not implemented.
 
 ## Recommendation
 

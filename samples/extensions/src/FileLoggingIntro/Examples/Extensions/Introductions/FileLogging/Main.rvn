@@ -1,23 +1,28 @@
 module Examples.Extensions.Introductions.FileLogging
 
 import System.*
+import System.Concurrency.Tasks.*
+import System.Result.*
 import Neo.Configuration.*
 import Neo.Logging.*
 
-func Main() -> int {
+async func Main() -> Task<int> {
     let builder: ConfigurationBuilder = DefaultConfigurationBuilder()
     _ = builder.AddJsonFile("filelogging.json")
     _ = builder.AddEnvironmentVariables("NEOCLR_")
     use configuration = builder.Build()
     use factory = DefaultLoggerFactory()
     _ = factory.AddConfiguration(configuration.GetSection("Logging"))
-    factory.AddFile(configuration.GetSection("Logging:File"))
+    let file = factory.AddFile(configuration.GetSection("Logging:File"))
     let logger = factory.CreateLogger("FileLoggingIntro")
     logger.LogInformation("Hello from file logging")
     logger.LogDebug("Filtered at the default Information level")
     // The existing logger follows reloads without repeating AddConfiguration.
     configuration.Reload()
     logger.LogWarning("Configuration reloaded; this logger keeps following its settings")
+    // Dispose releases ownership; Stop is the awaited delivery barrier.
+    if (await factory.Stop()) is Failure(_) { return 1 }
+    if file.DroppedEntries != 0L { return 2 }
     Console.WriteLine("Log file: " + (configuration["Logging:File:Path"] ?? ""))
     return 0
 }

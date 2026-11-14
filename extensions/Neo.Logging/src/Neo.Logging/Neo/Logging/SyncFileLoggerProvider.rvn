@@ -1,0 +1,86 @@
+module Neo.Logging
+
+import System.*
+import System.Result.*
+import System.Optional.*
+import System.Storage.FileText.*
+
+/// Appends UTF-8 entries to a regular file using blocking I/O. No rolling, queue or ambient scopes.
+public class SyncFileLoggerProvider : LoggerProvider {
+    /// File path, resolved against the process working directory when written.
+    val Path: string => ResolvePath()
+    private var path: string
+    private var resolve: Optional<() -> string> = None
+    private var disposed = false
+
+    /// Configures a file sink. The file is created lazily; parent directories must already exist.
+    init(path: string) {
+        ValidatePath(path)
+        self.path = path
+    }
+
+    /// Uses a live path resolver, evaluated at construction, Path access and each write. Invalid paths fault.
+    /// The resolver is released on disposal; its captured resources remain caller-owned.
+    init(path: () -> string) {
+        self.path = path()
+        ValidatePath(self.path)
+        resolve = Some(path)
+    }
+
+    private static func ValidatePath(path: string) {
+        if path.IsEmpty || path.ContainsOrdinal("\u0000") { Panic("Invalid log file path") }
+    }
+
+    private func ResolvePath() -> string {
+        if resolve is Some(let read) {
+            let next = read()
+            ValidatePath(next)
+            path = next
+        }
+        return path
+    }
+
+    /// Creates an enabled category logger unless this provider has been disposed.
+    func CreateLogger(categoryName: string) -> Logger {
+        if disposed { Panic("SyncFileLoggerProvider is disposed") }
+        return SyncFileLogger(self, categoryName)
+    }
+
+    /// Disables existing loggers. Each append already closes its file handle.
+    func Dispose() {
+        disposed = true
+        resolve = None
+    }
+    internal val Active: bool => !disposed
+
+    internal func Write(text: string) {
+        if disposed { return }
+        // Logger.Log is synchronous. Use the blocking file-text API directly,
+        // without waiting on an asynchronous stream or retaining queued entries.
+        let destination = ResolvePath()
+        if AppendAllTextSync(destination, text + Environment.NewLine, 2147483647) is Failure(_) {
+            Panic("Unable to append log file: " + destination)
+        }
+    }
+}
+
+internal class SyncFileLogger : Logger {
+    private val provider: SyncFileLoggerProvider
+    private val category: string
+    init(provider: SyncFileLoggerProvider, category: string) {
+        self.provider = provider
+        self.category = category
+    }
+    func IsEnabled(level: LogLevel) -> bool => provider.Active && LogLevels.Enabled(level, LogLevel.Trace)
+    func Log<TState>(level: LogLevel, eventId: EventId, state: TState, error: Error?, formatter: (TState, Error?) -> string) {
+        if !IsEnabled(level) { return }
+        provider.Write(LogEntryFormatter.Format(level, category, eventId, formatter(state, error), error))
+    }
+    func BeginScope<TState>(state: TState) -> Disposable? => NullLogger.Instance.BeginScope<TState>(state)
+}
+
+/// Explicit registration of the synchronous UTF-8 append provider.
+public extension SyncFileLoggingExtensions for LoggerFactory {
+    /// Adds an owned file provider; existing file content is preserved.
+    func AddFileSync(path: string) { self.AddProvider(SyncFileLoggerProvider(path)) }
+}

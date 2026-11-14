@@ -16541,3 +16541,8 @@ preserve ownership, cancellation and repeated Task observation rather than freez
 these private tags or callback encoding. The runtime/storage owner maintains the
 binding and the codegen/host owner maintains publication/rooting. See
 [qualification and limitations](validation/async-file-append-20261114/README.md).
+
+The queued logger's factory uses indexed loops to await provider barriers. The
+qualified Raven bridge cannot lower a foreach disposal region spanning await
+(`BoundTryStatement`); this is a compiler gap, not an API restriction or a reason
+to expose callback-style lifecycle contracts. No Raven compiler change is made here.

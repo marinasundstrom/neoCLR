@@ -29,6 +29,14 @@
   foundation as the next author-directed task; its API and implementation are not
   yet claimed as completed here.
 
+- **Subsequent author clarification:** Also implement asynchronous file logging and
+  create an Options sample; commit subsequent slices separately. The intended end
+  state is foundations for a .NET-like experience across these APIs.
+- **Logger outcome:** Implemented bounded asynchronous AddFile, explicit AddFileSync,
+  Flush/Stop, observable loss/failure and graceful sample shutdown. All three execution
+  modes pass focused contracts; standalone and web consumers pass on native macOS.
+  See [evidence](validation/async-file-logging-20261114/README.md). Options remains
+  under qualification at this point.
 
 ## 2026-11-13 — Design asynchronous file logging before implementation
 

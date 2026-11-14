@@ -95,29 +95,54 @@ does not refresh level rules. Invalid logging settings still fault, preserving
 the previously built filter until a valid replacement is ready. There is no
 general options binder or Microsoft.Extensions.Primitives change-token API.
 
-`FileLoggerProvider(path: string)` implements LoggerProvider and exposes
-`Path: string`. `LoggerFactory.AddFile(path: string)` registers one;
-`LoggerFactory.AddFile(configuration: Configuration)` from the optional adapter
-reads a required `Path` from the supplied section, normally `Logging:File`, at
-registration and on every write. It follows reloaded paths without replacing
-loggers (and observes direct Set changes too). Configuration stays caller-owned.
-The underlying `FileLoggerProvider(path: () -> string)` overload resolves the path
-at construction, Path access and each write, and releases the resolver on disposal.
-Providers must be explicitly registered; a settings section alone creates none.
-Missing/empty paths and embedded NUL fault. Relative paths use the working
-directory. Parent directories must already exist.
+`FileLoggerProvider` now queues entries and implements the optional
+`LoggingLifecycle` contract. `AddFile(path)` and `AddFile(configuration)` return the
+owned provider handle; its `DroppedEntries` and `PendingEntries` expose queue state.
+The breaking synchronous alternative is `SyncFileLoggerProvider` / `AddFileSync`.
+Both preserve existing file bytes and use the Console line format with UTF-8 and
+Environment.NewLine, without adding a BOM.
 
-The file provider appends UTF-8 without a BOM, with the same line format as
-Console and Environment.NewLine after each entry. It opens/closes on each
-synchronous write and creates the file lazily. Existing contents are preserved.
-I/O failures terminate the logging call; disposal disables existing loggers.
-There is no rolling, retention, queue, fsync guarantee, multiwriter record
-atomicity or scope rendering. Serialized use is required. A generic local file
-provider is a neoCLR extension, not a built-in Microsoft.Extensions.Logging
-provider; .NET's Azure App Services file provider is a distinct service.
+`Path` is resolved at construction, property access and entry acceptance. A queued
+entry retains its formatted text and destination even if settings or caller state
+change before writing. Configuration remains caller-owned. The adapter reads Path
+from the supplied section (normally Logging:File); explicit registration is required.
+Empty/NUL paths fault, relative paths use host resolution, and parents must exist.
 
-The tested [Neo.Web sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web)
-uses appsettings.json and appsettings.Development.json with console/file rules.
+The default queue retains at most 256 entries and 1 MiB of UTF-8 text, including the
+entry in flight, with a 64 KiB per-entry limit. Constructors accept
+`maxQueuedEntries`, `maxQueuedBytes`, `maxEntryBytes`; the configuration overload
+reads optional `MaxQueuedEntries`, `MaxQueuedBytes`, `MaxEntryBytes` once at startup.
+All must be positive; the entry limit must fit the byte budget and be at most 65536.
+Queue bounds stay fixed while Path and logging thresholds follow reload. Entries
+that do not fit are dropped before native admission and increment DroppedEntries
+(saturating at Int64.MaxValue). Inspect that counter when delivery loss matters.
+
+`Flush() -> Task<Result<Void, LogWriteError>>` captures an accepted-entry watermark.
+It waits for those appends to close their handles; later entries do not extend it.
+`Stop()` seals acceptance before returning its drain task. Repeated calls are safe.
+A file failure, including native Busy, is sticky: later entries are disabled and
+all affected barriers return `LogWriteError.File(path, error)`. Uncertain writes
+are never retried. A full/oversized entry was never accepted, so barriers do not
+claim to deliver it; its loss is reported through DroppedEntries instead.
+
+`DefaultLoggerFactory` also implements LoggingLifecycle. It captures all barriers
+(or seals all providers) before awaiting any, and waits for every participating
+provider even when one fails. The first failure in registration order is returned.
+Providers without this optional capability have no asynchronous completion promise.
+Factory Stop disables its cached loggers; use the lifecycle before synchronous
+factory/provider disposal.
+
+Dispose never waits or pumps the owner queue. It discards queued entries; an already
+started append is allowed to finish with native-owned inputs, then abandoned
+barriers report Disposed. Always await Stop, handle its Result, then Dispose.
+Synchronous file logging instead performs each append inline and faults on I/O
+failure. Neither provider promises rolling, retention, fsync, multiwriter record
+atomicity or scope rendering. The initial async implementation appends one record
+per native operation; batching/persistent streams remain future optimizations.
+
+The standalone FileLoggingIntro and Neo.Web samples explicitly await file delivery
+before exit. A generic local file sink is a neoCLR extension; .NET's Azure App
+Services file provider is a distinct service.
 
 ### .NET comparison and scope
 
@@ -126,9 +151,11 @@ and [configuration rules](https://github.com/dotnet/runtime/blob/v10.0.0/src/lib
 The bounded parser accepts defined severity values, rather than arbitrary numeric
 enum values. Recurring owner-thread subscriptions provide automatic logging updates without
 introducing the full .NET options-monitor/change-token system. Keeping the adapter separate avoids forcing configuration dependencies
-on ordinary logging users. A synchronous append provider reuses typed storage
-failure handling, at the cost of blocking the caller; asynchronous buffering and
-rolling policy are deferred. See [.NET providers](https://learn.microsoft.com/en-us/dotnet/core/extensions/logging/providers)
+on ordinary logging users. The explicit synchronous provider blocks the caller; the default provider uses
+bounded native work and owner completion. Its nonblocking DropWrite admission
+differs from .NET Console's default Wait policy because Logger.Log cannot await
+capacity. Drop accounting and explicit awaited shutdown are the usability costs.
+Rolling policy remains deferred. See [.NET providers](https://learn.microsoft.com/en-us/dotnet/core/extensions/logging/providers)
 and [focused qualification](validation/logging-configuration-20261113/README.md).
 
 ### Automatic reload and next design topic
@@ -140,17 +167,10 @@ The minimal neoCLR recurring callback contract preserves that behavior on the
 owner thread; no general options binding or background synchronization is added.
 The standalone FileLoggingIntro sample complements the web consumer.
 
-**Proposed followup, not implemented:** Before asynchronous file logging, define
-queue capacity/backpressure, ordering, FlushAsync completion (written versus durable),
-cancellation, failure reporting, shutdown/disposal and which destination queued
-entries use when configuration changes the file path. Compare Stream.WriteAsync,
-FlushAsync and DisposeAsync with the current Stream/FileText/Storage contracts.
-First identify concrete missing capabilities; do not assume a wholesale I/O/storage
-overhaul. Keep synchronous logging usable and avoid promising stable contracts
-until ownership and failure semantics have been exercised by a consumer.
-
-The .NET baseline distinguishes [FlushAsync](https://learn.microsoft.com/en-us/dotnet/api/system.io.filestream.flushasync?view=net-10.0)
-(stream-buffer completion) from [Flush(true)](https://learn.microsoft.com/en-us/dotnet/api/system.io.filestream.flush?view=net-10.0)
-(which requests flushing intermediate buffers to storage). Preserve that distinction
-when designing a future logger flush contract; asynchronous completion alone must
-not imply durable storage. This is research for the followup, not a shipped API.
+The [async file logging design](design/asynchronous-file-logging.md) records the
+.NET comparisons, earlier proposal and implemented append/provider slices. `Flush`
+is a completion barrier, not a durability request, matching the distinction between
+.NET [FlushAsync](https://learn.microsoft.com/en-us/dotnet/api/system.io.filestream.flushasync?view=net-10.0)
+and [Flush(true)](https://learn.microsoft.com/en-us/dotnet/api/system.io.filestream.flush?view=net-10.0).
+See [append qualification](validation/async-file-append-20261114/README.md) and
+[queued-logger qualification](validation/async-file-logging-20261114/README.md).

@@ -210,3 +210,6 @@ in Main; levels and the file path come through the configuration API. Files are
 created on first write, retain previous entries, and have no rotation. The
 validation harness runs in an isolated directory and checks Development rules,
 environment path/greeting overrides and actual appended HTTP visit messages.
+
+File logging uses the asynchronous provider. The sample awaits its `Stop()` result
+after the server lifetime completes, before disposing the application's services.

@@ -3280,3 +3280,9 @@ ReadAllTextSync, WriteAllTextSync and AppendAllTextSync; FileWriteError adds Bus
 The module-member supplements preserve manual declaration links where RavenDoc's
 module mapping lacks them. No new public API is excluded. Buffered logging remains
 proposed; the existing FileLoggerProvider uses the explicit synchronous helper.
+
+2026-11-14 queued logger slice: refresh FileLoggerProvider, LoggingLifecycle,
+LogWriteError, factory Flush/Stop and the explicit Sync provider/extensions from
+matching assemblies. Extension-container declaration links remain in supplements;
+no public signature is excluded. The audit tool can use `RavenBinaryRoot` to select
+the exact bundled compiler/renderer assemblies without rebuilding an unrelated Raven checkout.

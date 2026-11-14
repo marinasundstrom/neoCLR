@@ -124,6 +124,8 @@ python3 scripts/build-native-project.py --profile http \
 ```
 
 The `http` build profile supplies file services; this app opens no listener.
-The provider writes synchronously and closes each append. Background buffering,
-flush/shutdown guarantees and any I/O/storage contract changes are future design
-work, not features of this sample.
+The provider queues asynchronous appends. The sample awaits factory.Stop before
+Dispose and checks the provider's DroppedEntries count. Flush/Stop wait for accepted
+writes to finish; they do not request durable fsync. Use AddFileSync explicitly for
+blocking output. Queue size/byte limits are fixed at registration; Path and logging
+thresholds continue to follow configuration reload.

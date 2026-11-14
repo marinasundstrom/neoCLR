@@ -1,0 +1,114 @@
+module NeoClr.RuntimeTests
+
+import System.*
+import System.Runtime.*
+import System.Concurrency.Tasks.*
+import System.Result.*
+import System.Storage.FileText.*
+import Neo.Configuration.*
+import Neo.Logging.*
+
+func Check(value: bool, message: string) {
+    if !value { Panic(message) }
+}
+
+class GateProvider : LoggerProvider, LoggingLifecycle {
+    private val source = Promise<Result<Void, LogWriteError>>()
+    var Stops: int = 0
+    var Flushes: int = 0
+    func CreateLogger(category: string) -> Logger => NullLogger.Instance
+    func Flush() -> Task<Result<Void, LogWriteError>> {
+        Flushes += 1
+        return source.Task
+    }
+    func Stop() -> Task<Result<Void, LogWriteError>> {
+        Stops += 1
+        return source.Task
+    }
+    func Release() { _ = source.Complete(Ok(())) }
+    func Dispose() { }
+}
+
+async func `Factory captures every barrier and seals every provider before awaiting`() -> Task<Void> {
+    use factory = DefaultLoggerFactory()
+    let first = GateProvider()
+    let second = GateProvider()
+    factory.AddProvider(first)
+    factory.AddProvider(second)
+    let flush = factory.Flush()
+    Check(first.Flushes == 1 && second.Flushes == 1, "All flush barriers captured")
+    let stop = factory.Stop()
+    Check(first.Stops == 1 && second.Stops == 1, "All providers sealed")
+    second.Release()
+    Check(!stop.IsCompleted, "First provider still pending")
+    first.Release()
+    Check((await flush) is Ok(_), "Factory flush")
+    Check((await stop) is Ok(_), "Factory stop")
+}
+
+async func `Accepted entries capture paths and thresholds and survive collection`() -> Task<Void> {
+    let builder: ConfigurationBuilder = DefaultConfigurationBuilder()
+    _ = builder.AddInMemoryCollection([
+        ConfigurationEntry("Logging:File:Path", "first.log"),
+        ConfigurationEntry("Logging:LogLevel:Default", "Information")
+    ])
+    use root = builder.Build()
+    use factory = DefaultLoggerFactory()
+    _ = factory.AddConfiguration(root.GetSection("Logging"))
+    let file = factory.AddFile(root.GetSection("Logging:File"))
+    let logger = factory.CreateLogger("Files")
+    logger.LogInformation("first 雪")
+    let barrier = factory.Flush()
+    root["Logging:File:Path"] = "second.log"
+    root["Logging:LogLevel:Default"] = "Warning"
+    root.Reload()
+    logger.LogDebug("hidden")
+    logger.LogWarning("second")
+    GC.Collect()
+    Check((await barrier) is Ok(_), "Captured flush barrier")
+    Check(ReadAllTextSync("first.log", 4096)! == "info: Files[0] first 雪" + Environment.NewLine, "Captured first path")
+    Check((await factory.Stop()) is Ok(_), "Drain factory")
+    Check((await factory.Stop()) is Ok(_), "Repeated stop")
+    Check(ReadAllTextSync("second.log", 4096)! == "warn: Files[0] second" + Environment.NewLine, "Reload path and filter")
+    Check(!logger.IsEnabled(LogLevel.Critical), "Stopped factory disables loggers")
+    Check(file.PendingEntries == 0 && file.DroppedEntries == 0L, "All accepted entries delivered")
+    logger.LogCritical("ignored after stop")
+    Check(ReadAllTextSync("second.log", 4096)! == "warn: Files[0] second" + Environment.NewLine, "No acceptance after stop")
+}
+
+async func `Oversized entries are counted and failures remain observable without retry`() -> Task<Void> {
+    use limited = FileLoggerProvider("dropped.log", 1, 1, 1)
+    limited.CreateLogger("Limit").LogInformation("too large")
+    Check(limited.DroppedEntries == 1L && limited.PendingEntries == 0, "Explicit size drop")
+    Check((await limited.Stop()) is Ok(_), "Stop covers only accepted entries")
+    Check(ReadAllTextSync("dropped.log", 1) is Failure(_), "Dropped entry never opens file")
+    use factory = DefaultLoggerFactory()
+    let bad = factory.AddFile("missing-parent/failure.log")
+    let badLogger = bad.CreateLogger("Disabled")
+    let good = factory.AddFile("surviving.log")
+    factory.CreateLogger("Failure").LogWarning("still drains")
+    Check((await factory.Stop()) is Failure(_), "Factory reports failed sink")
+    Check((await bad.Flush()) is Failure(_), "Failure is sticky")
+    Check(good.PendingEntries == 0, "Other provider completed before failure returned")
+    Check(ReadAllTextSync("surviving.log", 4096)! == "warn: Failure[0] still drains" + Environment.NewLine, "Other sink drained")
+    Check(!badLogger.IsEnabled(LogLevel.Error), "Failed sink disables logging")
+}
+
+async func `Early disposal reports abandonment and waits for owned native completion`() -> Task<Void> {
+    let file = FileLoggerProvider("abandoned.log")
+    let logger = file.CreateLogger("Dispose")
+    logger.LogInformation("may already be in flight")
+    file.Dispose()
+    file.Dispose()
+    Check(!logger.IsEnabled(LogLevel.Error), "Disposed logger")
+    Check((await file.Flush()) is Failure(LogWriteError.Disposed), "Abandoned completion is observable")
+}
+
+async func Main() -> Task<int> {
+    await `Factory captures every barrier and seals every provider before awaiting`()
+    await `Accepted entries capture paths and thresholds and survive collection`()
+    await `Oversized entries are counted and failures remain observable without retry`()
+    await `Early disposal reports abandonment and waits for owned native completion`()
+    Console.WriteLine("asynchronous file logging contracts: PASS")
+    return 0
+}

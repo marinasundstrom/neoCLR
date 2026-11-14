@@ -13,7 +13,7 @@ func Main(arguments: string[]) -> int {
             return 1
         }
         if name == "file-write" {
-            use provider = FileLoggerProvider("logging-missing-parent/output.log")
+            use provider = SyncFileLoggerProvider("logging-missing-parent/output.log")
             provider.CreateLogger("Guard").LogInformation("failure")
             return 1
         }

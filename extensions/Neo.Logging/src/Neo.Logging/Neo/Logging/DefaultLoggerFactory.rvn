@@ -2,11 +2,13 @@ module Neo.Logging
 
 import System.*
 import System.Collections.*
+import System.Concurrency.Tasks.*
+import System.Result.*
 import System.Optional.*
 
 /// Default provider fan-out with ordinal category caching and a configurable severity filtering.
 /// Owner-thread use only in this foundation; concurrent mutation and ambient scopes are not implemented.
-public class DefaultLoggerFactory : LoggerFactory {
+public class DefaultLoggerFactory : LoggerFactory, LoggingLifecycle {
     private var providers = ArrayList<LoggerProvider>()
     private var categories = HashMap<string, AggregateLogger>(StringComparer.Ordinal)
     private var loggers = ArrayList<AggregateLogger>()
@@ -14,6 +16,7 @@ public class DefaultLoggerFactory : LoggerFactory {
     private var filter: (string, string, LogLevel) -> bool = (provider, category, level) => LogLevels.Enabled(level, LogLevel.Information)
     private var filterLifetime: Disposable? = null
     private var disposed = false
+    private var stopping = false
 
     /// Creates an empty factory with minimum Information. Add providers explicitly.
     init() {
@@ -74,6 +77,47 @@ public class DefaultLoggerFactory : LoggerFactory {
         providers.Add(provider)
     }
 
+    /// Captures each lifecycle provider's accepted-entry barrier before awaiting any provider.
+    /// Providers without this capability have no asynchronous completion contract to wait for.
+    func Flush() -> Task<Result<Void, LogWriteError>> {
+        if disposed {
+            let result: Result<Void, LogWriteError> = Failure(LogWriteError.Disposed)
+            return Task.FromResult(result)
+        }
+        let pending = ArrayList<Task<Result<Void, LogWriteError>>>()
+        for provider in providers {
+            if provider is LoggingLifecycle lifecycle { pending.Add(lifecycle.Flush()) }
+        }
+        return AwaitProviders(pending)
+    }
+
+    /// Disables factory loggers and seals all lifecycle providers before waiting for their completion.
+    func Stop() -> Task<Result<Void, LogWriteError>> {
+        if disposed {
+            let result: Result<Void, LogWriteError> = Failure(LogWriteError.Disposed)
+            return Task.FromResult(result)
+        }
+        stopping = true
+        let pending = ArrayList<Task<Result<Void, LogWriteError>>>()
+        for provider in providers {
+            if provider is LoggingLifecycle lifecycle { pending.Add(lifecycle.Stop()) }
+        }
+        return AwaitProviders(pending)
+    }
+
+    private async func AwaitProviders(pending: Sequence<Task<Result<Void, LogWriteError>>>) -> Task<Result<Void, LogWriteError>> {
+        var first: Optional<LogWriteError> = None
+        // Indexing avoids an iterator disposal region spanning await in the current native bridge.
+        var index = 0
+        while index < pending.Count {
+            let result = await pending[index]
+            if result is Failure(let error) && first is None { first = Some(error) }
+            index += 1
+        }
+        if first is Some(let error) { return Failure(error) }
+        return Ok(())
+    }
+
     /// Disposes each owned provider registration once. Previously returned default loggers become disabled.
     func Dispose() {
         if disposed {
@@ -94,9 +138,10 @@ public class DefaultLoggerFactory : LoggerFactory {
         loggers = ArrayList<AggregateLogger>()
     }
 
-    internal val Active: bool => !disposed
+    internal val Active: bool => !disposed && !stopping
 
     private func CheckActive() {
+        if stopping { Panic("LoggerFactory is stopped") }
         if disposed {
             Panic("LoggerFactory is disposed")
         }

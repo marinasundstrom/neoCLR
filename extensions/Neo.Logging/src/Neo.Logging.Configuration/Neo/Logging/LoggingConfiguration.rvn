@@ -18,10 +18,19 @@ public extension LoggingConfigurationExtensions for DefaultLoggerFactory {
 
 /// File-provider settings loaded through Configuration, independent of the underlying source.
 public extension FileLoggingConfigurationExtensions for LoggerFactory {
-    /// Adds a file provider from a section containing Path, normally Logging:File.
-    /// Path is read at registration and each write. Missing/empty Path faults; registration stays explicit.
-    func AddFile(configuration: Configuration) {
-        self.AddProvider(FileLoggerProvider(() => configuration["Path"] ?? ""))
+    /// Adds a queued provider using Path and optional positive MaxQueuedEntries/MaxQueuedBytes/MaxEntryBytes.
+    /// Queue limits are read once; the path is captured separately for each accepted entry.
+    func AddFile(configuration: Configuration) -> FileLoggerProvider {
+        let provider = FileLoggerProvider(() => configuration["Path"] ?? "",
+            FileQueueSettings.Read(configuration, "MaxQueuedEntries", 256),
+            FileQueueSettings.Read(configuration, "MaxQueuedBytes", 1048576),
+            FileQueueSettings.Read(configuration, "MaxEntryBytes", 65536))
+        self.AddProvider(provider)
+        return provider
+    }
+    /// Adds the explicit blocking provider with a live Path setting.
+    func AddFileSync(configuration: Configuration) {
+        self.AddProvider(SyncFileLoggerProvider(() => configuration["Path"] ?? ""))
     }
 }
 
@@ -84,7 +93,7 @@ internal class ConfigurationLogFilter {
     func IsEnabled(provider: string, category: string, level: LogLevel) -> bool {
         var alias = provider
         if provider == "Neo.Logging.ConsoleLoggerProvider" { alias = "Console" }
-        if provider == "Neo.Logging.FileLoggerProvider" { alias = "File" }
+        if provider == "Neo.Logging.FileLoggerProvider" || provider == "Neo.Logging.SyncFileLoggerProvider" { alias = "File" }
         var selected: ConfigurationLogRule? = null
         for rule in rules {
             if rule.Provider is string owner && owner != provider && owner != alias { continue }
@@ -131,4 +140,15 @@ internal class ConfigurationLogRule {
     }
 
     func Matches(category: string) -> bool => category.Utf8Bytes.Length >= prefix.Utf8Bytes.Length + suffix.Utf8Bytes.Length && category.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && category.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
+}
+
+
+internal class FileQueueSettings {
+    static func Read(configuration: Configuration, key: string, fallback: int) -> int {
+        if configuration[key] is string text {
+            if Int32.Parse(text) is Ok(let value) && value > 0 { return value }
+            Panic("Invalid file logger queue setting: " + key)
+        }
+        return fallback
+    }
 }

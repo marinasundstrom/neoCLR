@@ -9,8 +9,8 @@ stable I/O contracts now have a [review proposal](design/asynchronous-file-loggi
 revised 2026-11-14 for async defaults and explicit Sync alternatives. The author
 then selected implementation of the first slice: [asynchronous FileText append
 and blocking-helper migration](validation/async-file-append-20261114/README.md).
-Buffered logger lifecycle and broader Storage changes remain proposals; this does
-not reorder milestones. The author subsequently selected a Neo.Options foundation
+The subsequently requested [bounded logger and lifecycle](validation/async-file-logging-20261114/README.md)
+are implemented; broader Storage changes remain proposals. This does not reorder milestones. The author subsequently selected a Neo.Options foundation
 with Configuration and DI support as follow-up work; compare its minimal contracts
 with Microsoft.Extensions.Options before implementing. See [qualification](validation/logging-configuration-20261113/README.md).
 

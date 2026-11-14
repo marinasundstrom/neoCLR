@@ -1,0 +1,19 @@
+{
+  "extensions/Neo.Logging/test/Neo.Logging.File.Tests/NeoClr/RuntimeTests/Main.rvn": "36b37421e9bcc455e7cc88ac0302ed8148d7c30a1ae32c40265414461ddbb729",
+  "extensions/Neo.Logging/test/Neo.Logging.Tests/NeoClr/RuntimeTests/Main.rvn": "c17593cbba510e6d43a4b3afd6905e6da78107a4a7c3bf3bf04d71935c53c5a7",
+  "extensions/Neo.Logging/test/Neo.Logging.Tests/NeoClr/RuntimeTests/Tests.rvn": "e3e47b024f6b2496d437e70a08f38e51cadd0d65023f10093cf0f4ed6b3eeb52",
+  "extensions/Neo.Logging/src/Neo.Logging.Abstractions/Neo/Logging/LoggingLifecycle.rvn": "c66903ba256143c5ca078060937536319e837eb48b1a6e06aec8d2b39595788d",
+  "extensions/Neo.Logging/src/Neo.Logging.Abstractions/Neo/Logging/Contracts.rvn": "6e219e9c4f7675b34df9971b85a158d1bf82044a12a216dd384f4c3106843d73",
+  "extensions/Neo.Logging/src/Neo.Logging.Abstractions/Neo/Logging/LoggerExtensions.rvn": "258651dfe86f0547880a46607b7193c88a44700c49c9416326fd1aaa62b772d9",
+  "extensions/Neo.Logging/src/Neo.Logging.Abstractions/Neo/Logging/NullLogger.rvn": "0a3581ce2ccc0afd67f55ee7948776cc82cb055f954e784c4a6305e7d872c921",
+  "extensions/Neo.Logging/src/Neo.Logging.Abstractions/Neo/Logging/DefaultLogger.rvn": "864f0e6c7279aa62fe8f8890f26d1e121d87a8c13df03f8678c34826fd443de0",
+  "extensions/Neo.Logging/src/Neo.Logging.Configuration/Neo/Logging/LoggingConfiguration.rvn": "11454d6048a02f5af48e31c61c4a7939eba784f0a77ef874a3cb9854396a365c",
+  "extensions/Neo.Logging/src/Neo.Logging/Neo/Logging/DefaultLoggerFactory.rvn": "2b37e72a3d50a629105c34d3484a814daf294bc6a2ed32bf67b84de8103f4527",
+  "extensions/Neo.Logging/src/Neo.Logging/Neo/Logging/FileLoggerProvider.rvn": "1923ea4382b9454d54c895da3d616463e546d5ca28eaca4c709761e87df2d5db",
+  "extensions/Neo.Logging/src/Neo.Logging/Neo/Logging/LogLevels.rvn": "68b7c3569986976d10f4dcb43d84481af9661aca900d7ce3ef232ec7d66c60ef",
+  "extensions/Neo.Logging/src/Neo.Logging/Neo/Logging/ConsoleLoggerProvider.rvn": "5267c0673e3a87e1bd5d8f43d324beb96c4193bbcda0783d62f97c952e7b61ea",
+  "extensions/Neo.Logging/src/Neo.Logging/Neo/Logging/SyncFileLoggerProvider.rvn": "b5272059f425ac226c41f794fe876ba2dab82482ef8882c6fbed760068fb4011",
+  "extensions/Neo.Logging/src/Neo.Logging/Neo/Logging/LoggingExtensions.rvn": "95a1ea175150ff7fe163c142611f3e9fc5f337fffa93ac17b7308be2ea6f3ebb",
+  "samples/web/src/WebDemo/Main.rvn": "abd6ea37a322ad873618b3eb1a4106faca7a2b6280994577d740fb7b7e8482e0",
+  "scripts/validate-async-file-logging.py": "31ec36b20f50b32cc855a4f0c21ed26242b5e92f2bc7bb7c9f03719365bc2a5f"
+}

@@ -1,0 +1,22 @@
+module Neo.Logging
+
+import System.*
+import System.Concurrency.Tasks.*
+import System.Storage.*
+
+/// Recoverable completion failure for accepted log entries. No uncertain append is retried.
+public union LogWriteError {
+    /// File I/O or admission failed; earlier bytes may already have been appended.
+    case File(path: string, error: FileWriteError)
+    /// Synchronous disposal abandoned graceful delivery.
+    case Disposed
+}
+
+/// Optional delivery lifecycle for queued providers and factories. Owner-thread use only.
+/// Await Stop and handle its result before Dispose; neither operation requests fsync durability.
+public interface LoggingLifecycle {
+    /// Waits for entries accepted before this call; later entries do not extend the barrier.
+    func Flush() -> Task<Result<Void, LogWriteError>>
+    /// Stops acceptance, then waits for accepted entries. Repeated calls are safe.
+    func Stop() -> Task<Result<Void, LogWriteError>>
+}
