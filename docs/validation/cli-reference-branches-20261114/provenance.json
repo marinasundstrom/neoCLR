@@ -1,0 +1,22 @@
+{
+  "date": "2026-11-14",
+  "neoclr_parent": "58fc6e04c864ca027cc2552603efda5ab25bf67e",
+  "raven_commit": "b981e1f17872c50a5fdf474524ecfa63888c1857",
+  "compiler_note": "Final rebuild includes capability argument repositioning; see README. Native and extended fixtures use this slice, not the previous compiler.",
+  "sha256": {
+    "tests/fixtures/cli-reference-branches/Branches.dll": "b4bec480f33b87bdbc0bbeac248ec5d663104464743af7d6dac6cebc60914c50",
+    "tests/fixtures/cli-reference-branches/flow.dll": "6ff9df53097f663301ee6677cb0d134234ed5cfe1f41b6f6488200f83be8f4ec",
+    "tests/fixtures/cli-reference-branches/native/Branches.dll": "8e375101e796c6f485ea342c8e6e140ea836f578c888ad40261e02054979ad66",
+    "tests/fixtures/cli-reference-branches/bodies.json": "9b27f24a789cf159829240e3416300feaef20671dd35ec809dd9bee693664a8c",
+    "samples/metadata-forwarding/ReferenceBranches.rvn": "c6ecbc02d4700a27ab49646f0ad4c72ad966953a7dde2e1de0c1e7fb68ec8968",
+    "tests/support/cli_nominal.rs": "1e879b70be66fb98b81f9853a862c713fc234db6091939775599d22deb9581f3",
+    "tools/metadata/NeoCLR.Metadata.Experimental/Model/ExtendedCliWriter.cs": "dd0a10a669ba31244c511c9ac9ce407837404573e1cff2305a1e02ff32ac6765",
+    "tools/metadata/NeoCLR.Metadata.Experimental/Model/MethodBuilder.Flow.cs": "fa1480f3f3e3be8b77deed9a16f52bdbc8145eecd6d2f31604dba5ba0b7375c1",
+    "tools/metadata/NeoCLR.Metadata.Experimental/Model/NativeAssemblyWriter.cs": "121efb3660f948a06d05f479a1d6d9480cd3d398883df3c3b6466d804f65d200",
+    "target/cli-reference-branches-20261114/compiler/rvnc.dll": "f44b7ac5d41d234672333c8e9d54a97c283a56e2c4ce60f62f0cc1241e474cf8",
+    "target/cli-reference-branches-20261114/compiler/Raven.CodeAnalysis.dll": "54950930bf65e780dca2d525826bc5de258e20da487ecad7e88dd27168d14bd4",
+    "target/cli-reference-branches-20261114/compiler/Raven.CodeAnalysis.NeoClr.dll": "f2f672cb5e708d4a66524ab920c69fa94b4f8f0268c679057ae9a86b26d35952",
+    "target/cli-reference-branches-20261114/compiler/NeoCLR.Metadata.Experimental.dll": "9e1ff0e31b8c87f37cd06e374aca0e3b3215d81dd9153e08c0a8efc698775966",
+    "target/cli-reference-branches-20261114/ReferenceDotNet.dll": "6345676e33a1ecd1d5b573819d730fa114f26e4f3b82004532dbb36eb6db659b"
+  }
+}

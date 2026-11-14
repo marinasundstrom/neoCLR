@@ -738,3 +738,42 @@ and ECMA-335 III.3. Float inverse predicates must account for unordered operands
 Reusing validation's operand categories avoids heuristic inference from method
 signatures, which would fail in bodies mixing integer and float comparisons. The
 internal map is cleared on every validation and reused only by the subsequent writer.
+
+### Reference comparison branches (2026-11-14)
+
+The extended/nominal body reader accepts beq/bne.un (short/long), ceq and conditional
+brtrue/brfalse on admitted object references. Equality compares identity, not contents.
+The existing runtime ReferenceEqual/ReferenceIsNull operations provide execution;
+no new execution opcode, metadata signature or #Nex flag is needed. Object ordering
+branches and mixed integer/reference operands reject. Managed pointers and structural
+value unions are not treated as object references by this admission.
+
+Standard ldnull is admitted for comparisons, null tests and dup/pop. Its untyped
+null marker is consumed during lowering without allocating a runtime object.
+General null storage, call/return and null/reference control-flow joins remain gaps.
+The bounded cgt.un reference case requires a literal null right operand and means
+non-null; other reference cgt.un pairs remain unqualified. These are admission limits,
+not alternative .NET semantics. Existing typed null references can flow through
+already supported signatures/locals/calls independently of literal-null admission.
+
+C# Ceq authoring verifies object operands and writes ceq/beq/bne.un for CLI or the
+existing ref.eq for native images. Raven's portable backend gains an explicit,
+default-off AllowsArrayReferenceEquality capability enabled by neoCLR. It lowers
+built-in array ==/!= only when no operator method is bound and both operand types
+are admitted. Overloaded equality, string equality and ordinary .NET emission are
+unchanged. Prior neoCLR rejection was a bridge gap, not Raven language semantics.
+
+`ReferenceBranches.rvn` tests same allocation, distinct equal-content arrays, both
+null and either-null pairs: 15 cases per format, 30 per neoCLR engine, plus 15 cases
+compiled/executed with Raven's .NET target. Native uses the existing reference-arena
+profile with the explicit test foundation. Runtime Contract settings are unchanged.
+See [validation](../validation/cli-reference-branches-20261114/README.md).
+
+This follows [ECMA-335 III.1.5 and Table III.4](https://www.ecma-international.org/wp-content/uploads/ECMA-335_6th_edition_june_2012.pdf):
+object comparisons admit beq/bne.un/ceq, with cgt.un available for null testing.
+Object identity must not depend on overloaded/value equality or heap ordering.
+Literal-null folding avoids introducing a new runtime value/ABI contract in this
+bounded slice; contextual materialization and reference/null join typing remain
+future reader work. The general compiler candidate (built-in class/interface
+reference equality) is deferred until separately qualified; array capability
+admission does not silently enable it or change ordinary .NET defaults.

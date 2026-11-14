@@ -215,6 +215,7 @@ public sealed partial class AssemblyBuilder
                     case "shift.right": code.WriteByte(0x63); break;
                     case "divide": code.WriteByte(0x5b); break;
                     case "remainder": code.WriteByte(0x5d); break;
+                    case "reference.isnull": code.WriteByte(0x14); code.WriteByte(0xfe); code.WriteByte(1); break;
                     case "equal": code.WriteByte(0xfe); code.WriteByte(0x01); break;
                     case "less.unordered": code.WriteByte(0xfe); code.WriteByte(0x05); break;
                     case "greater.unordered": code.WriteByte(0xfe); code.WriteByte(0x03); break;

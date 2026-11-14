@@ -360,8 +360,9 @@ public sealed partial class AssemblyBuilder
             for (int i = 0; i < method.Instructions.Count; i++)
                 offsets[i + 1] = offsets[i] + (method.Instructions[i].Op switch { "label" => 0, "console.line" => 3, "console.write" => 2, "call" or "call.virtual" or "call.constructed" or "call.virtual.constructed" or "call.generic" or "call.virtual.generic" when method.Instructions[i].Target?.DiscardNativeImportResult == true => 2, "field.store" when method.Instructions[i].Field!.DeclaringType.IsValueType => 2, _ => 1 });
             var labels = method.LabelPositions();
-            return method.Instructions.SelectMany(instruction => instruction.Op switch
+            return method.Instructions.SelectMany((instruction, index) => instruction.Op switch
             {
+                "equal" when method.ReferenceComparisons.Contains(index) => new object[] { new { op = "ref.eq" } },
                 "label" => Array.Empty<object>(),
                 "branch" or "branch.true" or "branch.false" => new object[] {
                     new { op = instruction.Op == "branch" ? "br" : instruction.Op == "branch.true" ? "brtrue" : "brfalse", arg = offsets[labels[instruction.Value]] }

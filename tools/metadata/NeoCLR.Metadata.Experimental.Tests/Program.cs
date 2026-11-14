@@ -4,6 +4,10 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--reference-dotnet", var referenceInput]) { ExtendedReferenceBranchChecks.CheckRavenDotNet(referenceInput); return 0; }
+
+if (args is ["--reference-branches", var referenceOutput]) { ExtendedReferenceBranchChecks.Run(referenceOutput); return 0; }
+
 if (args is ["--floating-branches"]) { ExtendedFloatingBranchChecks.Run(); return 0; }
 
 if (args is ["--comparison-branch-report", var comparisonInput, var comparisonOutput]) { ExtendedBranchChecks.Report(comparisonInput, comparisonOutput); return 0; }

@@ -390,3 +390,8 @@ fn floating_constants_preserve_bits_and_reject_truncation() {
         }
     }
 }
+
+#[test]
+fn ldnull_has_standard_single_byte_encoding() {
+    assert_eq!(decode(&[0x14]).unwrap()[0].operation, Op::LoadNull);
+}

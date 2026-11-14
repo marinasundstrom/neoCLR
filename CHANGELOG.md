@@ -8,6 +8,15 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Add CLI reference-identity beq/bne.un/ceq, reference brtrue/brfalse, and
+  comparison-only ldnull lowering in extended bodies. Admit cgt.un with a literal
+  null right operand; reject object ordering and mixed value/reference comparisons.
+  C# Ceq authoring now recognizes object references and writes native ref.eq;
+  Raven explicitly opts into built-in array equality without changing overloaded
+  equality or .NET emission. Verify aliases, distinct equal-content arrays and
+  nulls in both engines and the Raven .NET target. General ldnull storage/call/
+  return flows, general object cgt.un, switch and EH remain gaps.
+
 - Support Single/Double signatures, exact ldc.r4/ldc.r8 bits and ordered/unordered
   comparison branches in extended CLI bodies. Use CLI F stack semantics and typed
   branch fusion so inclusive floating branches handle NaN like .NET. Preserve

@@ -55,6 +55,7 @@ public sealed partial class MethodBuilder
 
     // Refreshed by validation; only reachable, typed comparisons may be fused.
     internal Dictionary<int, bool> FloatingComparisons { get; } = [];
+    internal HashSet<int> ReferenceComparisons { get; } = [];
 
     internal void Validate()
     {
@@ -77,6 +78,7 @@ public sealed partial class MethodBuilder
             throw new InvalidDataException("receiver stores are unsupported");
         MaxStack = 0;
         FloatingComparisons.Clear();
+        ReferenceComparisons.Clear();
         var states = new FlowState?[Instructions.Count];
         var work = new Queue<int>();
         var initiallyAssigned = new bool[locals.Count + ParameterCount + (IsConstructor && DeclaringType!.IsValueType ? DeclaringType.Fields.Count : 0)];
@@ -420,6 +422,14 @@ public sealed partial class MethodBuilder
                     var floatingType = stack[^1]; Pop(floatingType); Pop(floatingType);
                     stack.Add(PrimitiveType.Int32); break;
                 case "equal":
+                    bool ObjectOperand(BodyValueType value) => value is { ConstructionReceiver: false, ByReferenceElement: null, AddressedLocal: null, AddressedParameter: null }
+                        && (value.ArrayElement is not null || value.Primitive == PrimitiveType.String || value.Class is { IsValueType: false, IsStatic: false }
+                            || value.GenericInstance?.Definition is { IsValueType: false } || value.ImportedType is { IsValueType: false }
+                            || value.Composition?.Kind == ReferenceCompositionKind.Intersection || value.Function is not null);
+                    if (stack.Count >= 2 && ObjectOperand(stack[^1]) && ObjectOperand(stack[^2])) {
+                        ReferenceComparisons.Add(index);
+                        stack.RemoveRange(stack.Count - 2, 2); stack.Add(PrimitiveType.Int32); break;
+                    }
                     if (stack.Count == 0 || stack[^1].PointerElement is null && stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.Single or PrimitiveType.Double))
                         throw new InvalidDataException("equality requires matching numeric or pointer evaluation operands");
                     var equalityType = stack[^1]; Pop(equalityType); Pop(equalityType); stack.Add(PrimitiveType.Int32); break;

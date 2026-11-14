@@ -1,0 +1,17 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+/Users/robert/.dotnet/sdk/11.0.100-rc.3.26522.148/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.RuntimeIdentifierInference.targets(385,5): message NETSDK1057: You are using a preview version of .NET. See: https://aka.ms/dotnet-support-policy [/Users/robert/Projects/Raven/src/Raven.Compiler/Raven.Compiler.csproj::TargetFramework=net10.0]
+  Model unchanged. Skipping generation.
+  Diagnostics unchanged. Skipping generation.
+  Raven.CodeAnalysis -> /Users/robert/Projects/neoclr/target/cli-reference-branches-20261114/compiler/Raven.CodeAnalysis.dll
+  NeoCLR.Metadata.Experimental -> /Users/robert/Projects/neoclr/target/cli-reference-branches-20261114/compiler/NeoCLR.Metadata.Experimental.dll
+  Raven.CodeAnalysis.NeoClr -> /Users/robert/Projects/neoclr/target/cli-reference-branches-20261114/compiler/Raven.CodeAnalysis.NeoClr.dll
+  Raven.CodeAnalysis.Console -> /Users/robert/Projects/neoclr/target/cli-reference-branches-20261114/compiler/Raven.CodeAnalysis.Console.dll
+  RavenDoc -> /Users/robert/Projects/neoclr/target/cli-reference-branches-20261114/compiler/RavenDoc.dll
+  Raven.Compiler -> /Users/robert/Projects/neoclr/target/cli-reference-branches-20261114/compiler/rvnc.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:37.43

@@ -1,0 +1,22 @@
+namespace Example.Branches {
+    public func Same(left: int[], right: int[]) -> int {
+        if left == right {
+            return 1
+        }
+        return 0
+    }
+
+    public func Different(left: int[], right: int[]) -> int {
+        if left != right {
+            return 1
+        }
+        return 0
+    }
+
+    public func IsNull(value: int[]) -> int {
+        if value is null {
+            return 1
+        }
+        return 0
+    }
+}

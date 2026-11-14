@@ -866,6 +866,18 @@ fn expect(stack: &mut Vec<Type>, ty: &Type) -> Result<(), Fault> {
     }
     Ok(())
 }
+// Void cannot be a loaded CLI value; here it represents a literal null that is
+// consumed without materialization by comparisons, dup/pop and conditionals.
+fn object_operand(module: &Module, ty: &Type) -> bool {
+    *ty == Type::Void || (!matches!(ty, Type::Union(_)) && module.is_object_reference_type(ty))
+}
+fn reference_equality(code: &mut Vec<Instruction>, left: &Type, right: &Type) {
+    match (left == &Type::Void, right == &Type::Void) {
+        (true, true) => code.push(Instruction::Int(1)),
+        (true, false) | (false, true) => code.push(Instruction::ReferenceIsNull),
+        (false, false) => code.push(Instruction::ReferenceEqual),
+    }
+}
 fn lower_nominal(
     module: &Module,
     index: usize,
@@ -1009,19 +1021,39 @@ fn lower_nominal(
             | cil::Operation::LessUnsigned
             | cil::Operation::GreaterUnsigned) => {
                 let ty = pop(&mut stack)?;
-                if !matches!(ty, Type::Int32 | Type::Double) {
-                    return Err(invalid("comparison requires matching I4 or F operands"));
+                if object_operand(module, &ty) {
+                    let left = pop(&mut stack)?;
+                    if !object_operand(module, &left) {
+                        return Err(invalid("reference comparison requires two object operands"));
+                    }
+                    match operation {
+                        cil::Operation::Equal => reference_equality(&mut code, &left, &ty),
+                        cil::Operation::GreaterUnsigned if ty == Type::Void => {
+                            reference_equality(&mut code, &left, &ty);
+                            code.extend([Instruction::Int(0), Instruction::Equal]);
+                        }
+                        _ => {
+                            return Err(invalid(
+                                "only ceq and cgt.un against literal null admitted for object references",
+                            ));
+                        }
+                    }
+                } else {
+                    if !matches!(ty, Type::Int32 | Type::Double) {
+                        return Err(invalid("comparison requires matching I4 or F operands"));
+                    }
+                    expect(&mut stack, &ty)?;
+                    code.push(match operation {
+                        cil::Operation::Equal => Instruction::Equal,
+                        cil::Operation::Less => Instruction::Less,
+                        cil::Operation::LessUnsigned => Instruction::LessUnsigned,
+                        cil::Operation::GreaterUnsigned => Instruction::GreaterUnsigned,
+                        _ => Instruction::Greater,
+                    });
                 }
-                expect(&mut stack, &ty)?;
                 stack.push(Type::Int32);
-                code.push(match operation {
-                    cil::Operation::Equal => Instruction::Equal,
-                    cil::Operation::Less => Instruction::Less,
-                    cil::Operation::LessUnsigned => Instruction::LessUnsigned,
-                    cil::Operation::GreaterUnsigned => Instruction::GreaterUnsigned,
-                    _ => Instruction::Greater,
-                });
             }
+            cil::Operation::LoadNull => stack.push(Type::Void),
             cil::Operation::Nop => (),
             cil::Operation::Int32(v) => {
                 stack.push(Type::Int32);
@@ -1065,11 +1097,14 @@ fn lower_nominal(
                         .ok_or_else(|| invalid("stack underflow"))?
                         .clone(),
                 );
-                code.push(Instruction::Dup);
+                if stack.last() != Some(&Type::Void) {
+                    code.push(Instruction::Dup);
+                }
             }
             cil::Operation::Pop => {
-                pop(&mut stack)?;
-                code.push(Instruction::Pop);
+                if pop(&mut stack)? != Type::Void {
+                    code.push(Instruction::Pop);
+                }
             }
             cil::Operation::Call(t) | cil::Operation::Construct(t) => {
                 let construct = matches!(ins.operation, cil::Operation::Construct(_));
@@ -1185,24 +1220,40 @@ fn lower_nominal(
             }
             cil::Operation::BranchCompare(comparison, target) => {
                 let ty = pop(&mut stack)?;
-                if !matches!(ty, Type::Int32 | Type::Double) {
-                    return Err(invalid(
-                        "comparison branch requires matching I4 or F operands",
-                    ));
+                if object_operand(module, &ty) {
+                    let left = pop(&mut stack)?;
+                    if !object_operand(module, &left)
+                        || !matches!(
+                            comparison,
+                            cil::Comparison::Equal | cil::Comparison::NotEqual
+                        )
+                    {
+                        return Err(invalid(
+                            "object branches require beq/bne.un and two reference operands",
+                        ));
+                    }
+                    reference_equality(&mut code, &left, &ty);
+                } else {
+                    if !matches!(ty, Type::Int32 | Type::Double) {
+                        return Err(invalid(
+                            "comparison branch requires matching I4 or F operands",
+                        ));
+                    }
+                    expect(&mut stack, &ty)?;
+                    use cil::Comparison::*;
+                    code.push(match comparison {
+                        GreaterOrEqual if ty == Type::Double => Instruction::LessUnsigned,
+                        LessOrEqual if ty == Type::Double => Instruction::GreaterUnsigned,
+                        GreaterOrEqualUnsigned if ty == Type::Double => Instruction::Less,
+                        LessOrEqualUnsigned if ty == Type::Double => Instruction::Greater,
+                        Equal | NotEqual => Instruction::Equal,
+                        Less | GreaterOrEqual => Instruction::Less,
+                        Greater | LessOrEqual => Instruction::Greater,
+                        LessUnsigned | GreaterOrEqualUnsigned => Instruction::LessUnsigned,
+                        GreaterUnsigned | LessOrEqualUnsigned => Instruction::GreaterUnsigned,
+                    });
                 }
-                expect(&mut stack, &ty)?;
                 use cil::Comparison::*;
-                code.push(match comparison {
-                    GreaterOrEqual if ty == Type::Double => Instruction::LessUnsigned,
-                    LessOrEqual if ty == Type::Double => Instruction::GreaterUnsigned,
-                    GreaterOrEqualUnsigned if ty == Type::Double => Instruction::Less,
-                    LessOrEqualUnsigned if ty == Type::Double => Instruction::Greater,
-                    Equal | NotEqual => Instruction::Equal,
-                    Less | GreaterOrEqual => Instruction::Less,
-                    Greater | LessOrEqual => Instruction::Greater,
-                    LessUnsigned | GreaterOrEqualUnsigned => Instruction::LessUnsigned,
-                    GreaterUnsigned | LessOrEqualUnsigned => Instruction::GreaterUnsigned,
-                });
                 code.push(match comparison {
                     Equal | Less | Greater | LessUnsigned | GreaterUnsigned => {
                         Instruction::BranchTrue(offsets[&target])
@@ -1216,7 +1267,20 @@ fn lower_nominal(
             }
             cil::Operation::Branch(target) => code.push(Instruction::Branch(offsets[&target])),
             cil::Operation::BranchTrue(target) | cil::Operation::BranchFalse(target) => {
-                expect(&mut stack, &Type::Int32)?;
+                let condition = pop(&mut stack)?;
+                if condition == Type::Void {
+                    code.push(Instruction::Int(0));
+                } else if object_operand(module, &condition) {
+                    code.extend([
+                        Instruction::ReferenceIsNull,
+                        Instruction::Int(0),
+                        Instruction::Equal,
+                    ]);
+                } else if condition != Type::Int32 {
+                    return Err(invalid(
+                        "conditional branch requires I4 or object reference",
+                    ));
+                }
                 code.push(if matches!(ins.operation, cil::Operation::BranchTrue(_)) {
                     Instruction::BranchTrue(offsets[&target])
                 } else {

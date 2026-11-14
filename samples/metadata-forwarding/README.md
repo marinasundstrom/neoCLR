@@ -141,3 +141,6 @@ calls and returns. See [both-engine evidence](../../docs/validation/cli-unsigned
 `FloatingBranches.rvn` tests six relations for Single and Double, including NaN,
 signed zero and infinities, with local/call boundaries. See
 [both-engine evidence](../../docs/validation/cli-floating-branches-20261114/README.md).
+
+`ReferenceBranches.rvn` checks array identity and null tests. The same source runs
+on .NET and in both neoCLR engines; see [evidence](../../docs/validation/cli-reference-branches-20261114/README.md).

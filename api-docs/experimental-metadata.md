@@ -11155,3 +11155,19 @@ rejecting mixed integer/F stacks. Branch targets remain absolute byte offsets.
 Exhaustive decoder matches need the two literal variants. Reference comparisons,
 EH, switch and broader floating body admission remain gaps. See the
 [design](../docs/design/extended-cli-v1.md#floating-comparison-branches-2026-11-14).
+
+### Reference comparisons — 2026-11-14
+
+Ceq authoring now accepts two admitted object-reference operands (including distinct
+reference signatures), comparing identity. Standard CLI writing emits ceq and
+extended writing may fuse adjacent conditionals into beq/bne.un. Native writing
+uses existing ref.eq. Overloaded equality is never invoked. ReferenceIsNull now
+persists as standard ldnull/ceq in extended bodies; no authoring signatures changed.
+
+Rust `cil::Operation::LoadNull` represents ldnull. Nominal loading supports literal
+null comparison/testing/dup/pop, object beq/bne.un/ceq, object brtrue/brfalse and
+cgt.un with literal-null RHS. General literal-null stores/calls/returns and joins
+remain unsupported. Structural value unions, managed pointers and object ordering
+are excluded from this profile. Invalid categories fail validation rather than
+acquiring different semantics. Exhaustive decoder matches must handle LoadNull.
+See [design](../docs/design/extended-cli-v1.md#reference-comparison-branches-2026-11-14).

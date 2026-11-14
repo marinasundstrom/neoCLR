@@ -17,6 +17,8 @@ pub struct Instruction {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Operation {
     Nop,
+    /// CLI ldnull; admitted for reference comparisons and null tests.
+    LoadNull,
     LoadArgument(u16),
     LoadLocal(u16),
     StoreLocal(u16),
@@ -147,6 +149,7 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
         };
         let operation = match opcode {
             0x00 => Operation::Nop,
+            0x14 => Operation::LoadNull,
             0x02..=0x05 => Operation::LoadArgument(u16::from(opcode - 0x02)),
             0x06..=0x09 => Operation::LoadLocal(u16::from(opcode - 0x06)),
             0x0a..=0x0d => Operation::StoreLocal(u16::from(opcode - 0x0a)),
