@@ -284,3 +284,71 @@ JsonSerializerOptions supplied through options. Preserve explicit JSON/text resu
 Review Accept quality values, wildcards, 406 policy, Vary, request Content-Type and
 failure-before-response-write behavior before stabilizing that HTTP contract. No
 controller/action-result framework or additional format is implied.
+
+### Enum string converter slice (2026-11-14)
+
+The next implementation adds a closed generic JsonStringEnumConverter<TEnum>,
+explicit options registration, case-insensitive names, flags and optional integer
+fallback, following the [.NET constructor contract](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.serialization.jsonstringenumconverter-1.-ctor?view=net-10.0).
+It reuses public Enum.Parse and enum formatting. It does not inspect boxed fields or
+assume an enum box can be unboxed as Int32. Naming policy/member renaming, other
+underlying integer widths and nongeneric converter factories remain gaps.
+The native compiler does not yet admit the combined struct/Enum class constraint;
+like the existing Enum.Parse contract this uses struct plus a runtime enum check.
+This loses compile-time rejection of non-enums, which instead fault at construction.
+It is a bridge limitation, not a deliberate permanent API divergence.
+
+Qualification exposed prerequisite gaps rather than new JSON semantics:
+reflection-created enum arrays are not admitted; a generic structural-union value
+boxed as Object is rejected as an unsupported compound operand. Enum-valued model
+properties previously hit an overly narrow reflection accessor check; this slice
+admits the existing exact enum-box path in interpreter and native adapters.
+The enum converter rejects empty, numeric-leading, comma-containing or padded
+metadata names at construction so runtime formatting/parsing cannot silently change
+their value. Naming policies for unusual Raven backtick identifiers remain open.
+
+### Default conversion and endpoint response boundary
+
+Keep standard scalar/model/collection mapping built in; custom property, options
+and type converters retain precedence. String enums stay opt-in, with numeric enum
+mapping a separate default capability. Do not make .NET's explicit polymorphism
+allowlists disappear merely because a class hierarchy is closed.
+
+Structural unions should serialize the active value without a wrapper and select
+one case from the JSON token shape. Ambiguous shapes must fail before conversion;
+an explicit classifier can be a later extension. This requires qualifying union
+boxing/unboxing and declared-type identity in generic serializer calls first.
+Nominal unions need public case identity, payload descriptors and construction,
+with compiler-authored metadata rather than inferred carrier fields. Fieldless-case
+strings and tagged payload objects are the proposed .NET/F# comparison, not an
+implemented wire contract. Ordinary inheritance needs an explicit derived-type
+allowlist/discriminator policy. Keep these prerequisites independently reviewable.
+
+For Neo.Web, first wire one JSON options instance into an async response serializer
+and retain the declared response type. Default object responses use JSON; explicit
+text/JSON results remain explicit. Format selection can then consume parsed Accept
+ranges and rank supported serializers by quality and specificity. Distinguish no
+Accept header from no acceptable registered representation; decide fallback versus
+406 through framework options, and emit Vary: Accept only for negotiated results.
+Request Content-Type selects input decoding and is not an output preference.
+Buffer serialization failures before committing response headers under the current
+JSON contract. Streaming and post-header failures need a separate contract.
+These are proposals; no Neo.Web negotiation API is added in this slice.
+
+The enum-name validator also qualifies native TypeInfo.GetEnumNames snapshots.
+They preserve unsigned-value ordering and metadata alias order, matching the
+interpreter; no new guest API or private-field dependency is introduced.
+
+Source review of Neo.Web confirms that HandlerPlan currently admits only
+HttpResult<string>/Task<HttpResult<string>>, while JsonBodyPlan performs its own
+cached scalar/object mapping. The first integration must deliberately extend result
+admission and route body conversion through the shared serializer/options contract;
+otherwise new default converters would work in JSON calls but not endpoint bodies.
+Retain registration-time handler validation and request-scoped DI while replacing
+duplicated mapping rules. No automatic behavior change is implied by this review.
+
+Closed generic converter attributes now use retained ConstructorInfo invocation.
+Native retention discovery includes attribute-only type constants, still gated by
+explicit constructor retention on the generic declaration. The enum property test
+uses a distinct enum with no options registration or executable converter creation,
+so it exercises this path independently.

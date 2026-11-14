@@ -60,6 +60,20 @@
       "retain": [
         "constructors"
       ]
+    },
+    {
+      "name": "NeoClr.JsonConverterTests.ColorEnvelope",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "System.Data.Json.JsonStringEnumConverter`1",
+      "retain": [
+        "constructors"
+      ]
     }
   ]
 }

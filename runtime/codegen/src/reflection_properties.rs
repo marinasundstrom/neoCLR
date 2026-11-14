@@ -231,11 +231,10 @@ pub fn bind(
                             && !source.type_definition(&p.ty).is_some_and(|d| {
                                 !d.is_reference_type
                                     && d.representation == Representation::Record
-                                    && d.enum_info.is_none()
                                     && d.generic_parameters.is_empty()
                             })
                         {
-                            return Err("native property adapters currently require Int32, Int64, Boolean or reference values".into());
+                            return Err("native property adapters require supported scalars, closed value records or reference values".into());
                         }
                         body.extend([
                             Op::Arg(2),

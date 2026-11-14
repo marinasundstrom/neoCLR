@@ -91,7 +91,6 @@ fn resolve(module: &Module, args: &[Value], setter: bool) -> Result<Accessor, Er
             || module.type_definition(&property.ty).is_some_and(|d| {
                 !d.is_reference_type
                     && d.representation == Representation::Record
-                    && d.enum_info.is_none()
                     && d.generic_parameters.is_empty()
             }))
     {

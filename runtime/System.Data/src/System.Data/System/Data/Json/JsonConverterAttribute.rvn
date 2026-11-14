@@ -29,12 +29,19 @@ public open class JsonConverterAttribute : Attribute {
         if selected.IsOpen || !selected.AssignableTo(typeof(JsonConverter)) {
             return Failure(JsonError.InvalidOptions("Expected a closed JsonConverter type"))
         }
-        let instance = match selected.CreateInstance() {
-            Ok(let value) => value
-            Failure(let error) => return Failure(JsonError.Reflection(error))
+        // ConstructorInfo supports retained closed generic owners; the convenience
+        // CreateInstance API currently admits only nongeneric classes.
+        for constructor in selected.GetConstructors() {
+            if constructor.IsPublic && !constructor.IsStatic && constructor.GetParameters().Count == 0 {
+                let instance = match constructor.Invoke() {
+                    Ok(let value) => value
+                    Failure(let error) => return Failure(JsonError.Reflection(error))
+                }
+                if instance is JsonConverter converter { return Ok(converter) }
+                return Failure(JsonError.InvalidOptions("Invalid converter instance"))
+            }
         }
-        if instance is JsonConverter converter { return Ok(converter) }
-        return Failure(JsonError.InvalidOptions("Invalid converter instance"))
+        return Failure(JsonError.Reflection(ReflectionError.MissingConstructor))
     }
 }
 

@@ -1,0 +1,15 @@
+module UnionProbe
+import System.*
+import System.Introspection.*
+
+func Inspect<T>(value: T) -> int {
+    let boxed: Object = value
+    Console.WriteLine(boxed.GetType().ToString())
+    Console.WriteLine(typeof(T).ToString())
+    Console.WriteLine(typeof(T).IsInstanceOfType(boxed).ToString())
+    return if boxed is string { 0 } else { 1 }
+}
+func Main() -> int {
+    let value: int | string = "hello"
+    return Inspect<int | string>(value)
+}

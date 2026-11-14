@@ -32,7 +32,8 @@ read or overwrite a backing field directly.
 
 Reference values accept compatible objects or null. Scalar values require their
 exact boxed built-in type. There is no numeric coercion, null-to-default conversion,
-enum/union value mapping, private binding or static-property support. Getters can
+union value mapping, private binding or static-property support. Development enum-valued
+properties preserve exact nominal enum boxes; an underlying Int32 box is not accepted. Getters can
 return a nongeneric value record as a fresh box, including nested record properties.
 These limits are narrower than .NET PropertyInfo's binder and indexer overloads.
 Null is represented by a nullable object result because this API observes existing

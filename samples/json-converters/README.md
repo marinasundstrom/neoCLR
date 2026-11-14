@@ -3,6 +3,8 @@
 This sample registers `ProductCodeConverter` through `JsonSerializerOptions` and
 round-trips a `Catalog` containing a property, an array and a string-keyed map,
 including awaited serialization/deserialization through MemoryStream.
+`Main.rvn` also registers `JsonStringEnumConverter<Availability>` and verifies that
+`"available"` reads without case sensitivity and writes as `"Available"`.
 `ProductCode` has no parameterless constructor: the converter supplies its mapping.
 
 `Attributes.rvn` also demonstrates a type converter attribute and a property converter

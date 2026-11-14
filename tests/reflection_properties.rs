@@ -337,3 +337,36 @@ fn boxed_record_getter_mutates_box_and_preserves_original_value() {
         Value::Int32(42)
     );
 }
+
+#[test]
+fn enum_property_accessors_preserve_nominal_boxes_and_reject_underlying_boxes() {
+    let enumeration =
+        ".type Status\n.enum Int32\n.literal Ready 1\n.field private Bits Int32\n.end\n";
+    let model = MODEL
+        .replace("Int32", "Status")
+        .replace("ldc.i4 2\nmul\n", "")
+        .replace("ldc.i4 1\nadd\n", "");
+    let types = format!("{enumeration}{model}");
+    let receiver = RECEIVER.replace("newobj Model", "newobj Status\nnewobj Model");
+    let get = GET.replace("unbox.any Int32", "unbox.any Status\nconv.i4");
+    let module = app(
+        &types,
+        &format!(
+            "{receiver}{GET_ARGS}ldc.i4 42\nnewobj Status\nbox Status\n{SET}\n{GET_ARGS}{get}"
+        ),
+    );
+    assert_eq!(
+        run(&module, Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+    let wrong = app(
+        &types,
+        &format!(
+            "{receiver}{GET_ARGS}ldc.i4 42\nbox Int32\ncall neoCLR.Runtime.ReflectionPropertySetCheck(System.RuntimeTypeHandle,Int32,System.Object,System.Object)"
+        ),
+    );
+    assert_eq!(
+        run(&wrong, Limits::default()).unwrap().value,
+        Value::Int32(7)
+    );
+}

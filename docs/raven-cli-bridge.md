@@ -16610,3 +16610,16 @@ virtual-method emission remains unsupported; no public boxed JSON API is added.
 Validation and exact working binary hashes are retained by the JSON foundation
 bundle builder and the focused converter validation report. This integration does
 not imply native/CLI parity or promote unrelated experimental capabilities.
+
+### Closed converter activation follow-up — 2026-11-14
+
+Type-valued attributes may be the only occurrence of a closed generic converter
+owner. Native constructor retention now discovers these fixed type identities from
+attribute arguments as well as executable signatures. Construction still requires
+explicit constructor retention on the generic declaration; metadata inspection
+alone grants no execution access. JsonConverterAttribute activates through the
+existing ConstructorInfo.Invoke contract, which supports closed owners, instead of
+the nongeneric TypeInfo.CreateInstance convenience path. The compiler revision and
+Runtime Contract configuration are unchanged. Attribute-only enum-converter
+coverage qualifies this path; no generic attribute syntax or arbitrary type-name
+activation is introduced.

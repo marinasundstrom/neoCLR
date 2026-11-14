@@ -8,6 +8,17 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Add opt-in JsonStringEnumConverter<TEnum> with case-insensitive names, aliases,
+  flags and configurable integer fallback for Int32-backed enums. Support nested
+  enum-valued model properties through exact nominal boxing in interpreter/native
+  reflection accessors; reject underlying scalar boxes. Add options/sample and
+  attribute-only closed-generic converter activation through retained constructors,
+  native GetEnumNames snapshots with unsigned ordering/stable aliases, and update
+  the API reference. Eleven converter tests, the async sample, ten property tests
+  and eight backend contract checks pass on macOS ARM64.
+  Keep enum-array, naming-policy, union-boxing/case-metadata and hierarchy gaps
+  explicit; record the proposed endpoint response-serialization boundary.
+
 - Add the first System.Data.Json token/converter foundation following the .NET API
   review: owned Utf8JsonReader tokens, a validated buffered Utf8JsonWriter,
   JsonConverter<T>, ordered options registration/freeze/copy, nested conversion and

@@ -5,7 +5,9 @@ followed by the token/converter slice, options and attribute selection, native t
 attribute constants and a compiled sample. See the [contract and remaining gaps](../api-docs/json-converters.md)
 and [comparison/follow-up sequence](design/json-api-foundation.md). The author next
 requests enum, structural/nominal union and hierarchy conversion and consideration
-of Neo.Web response-format selection. These bounded slices do not reorder broader
+of Neo.Web response-format selection. The subsequent enum-string slice adds explicit
+registration and exact enum-valued property access; union boxing/case metadata and
+reflection-created enum arrays remain prerequisites/gaps. These bounded slices do not reorder broader
 milestones; proposals are distinguished from implemented behavior.
 
 **Author-directed server substitution (2026-11-14):** Extract HttpServer behind a

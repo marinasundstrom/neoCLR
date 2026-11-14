@@ -6,9 +6,17 @@ import System.IO.*
 import System.Concurrency.Tasks.*
 import System.Result.*
 
+enum Availability { Available = 1, BackOrder = 2 }
+
 async func Run() -> Task<Result<string, JsonError>> {
     let options = JsonSerializerOptions()
+    _ = options.Converters.Add(JsonStringEnumConverter<Availability>())?
     _ = options.Converters.Add(ProductCodeConverter())?
+    let availability = JsonSerializer.Deserialize<Availability>("\"available\"", options)?
+    let availabilityJson = JsonSerializer.Serialize<Availability>(availability, options)?
+    if availabilityJson != "\"Available\"" {
+        return Failure(JsonError.Converter("Unexpected enum mapping"))
+    }
     let catalog = JsonSerializer.Deserialize<Catalog>("{\"Featured\":\"A-1\",\"Codes\":[\"B-2\"],\"Aliases\":{\"new\":\"C-3\"}}", options)?
     if catalog.Featured.Value != "A-1" || catalog.Codes[0].Value != "B-2" || catalog.Aliases["new"].Value != "C-3" {
         return Failure(JsonError.Converter("Unexpected nested mapping"))

@@ -45,7 +45,7 @@ def main():
                  '--bundle', args.bundle.resolve(), '--aot', args.aot.resolve(), '--profile', 'http',
                  '--command-timeout', '900', '--output', output / name])
             actual = run([output / name / 'app'])
-            if name == 'tests' and 'Tests: 9, passed: 9, failed: 0, skipped: 0' not in actual:
+            if name == 'tests' and 'Tests: 11, passed: 11, failed: 0, skipped: 0' not in actual:
                 raise RuntimeError('Incomplete converter test report')
             if name == 'sample' and json.loads(actual) != {
                     'Featured': 'A-1', 'Codes': ['B-2'], 'Aliases': {'new': 'C-3'}}:

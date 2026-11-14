@@ -138,6 +138,33 @@ immediate; actual stream operations retain async-first ordinary names.
 JSON null is an explicit token/node. A converter may consume it and produce a supported
 non-null value. General nullable model mapping and .NET HandleNull behavior are not
 implemented; null object values still fail. Do not infer nullable or union mapping
-from converter availability. Future work includes enum-to-string conversion and,
-following a .NET 11 comparison, union, closed-hierarchy and inheritance-hierarchy
-converters. The existing JsonValue node hierarchy is unchanged in this slice.
+from converter availability. Future work includes, following a .NET 11 comparison, union, closed-hierarchy
+and inheritance-hierarchy converters. The existing JsonValue node hierarchy is unchanged in this slice.
+
+## JsonStringEnumConverter<TEnum>
+
+Development enum-name conversion is explicit: add
+`JsonStringEnumConverter<MyEnum>()` to `options.Converters` before first use.
+The parameterless constructor permits integers; the `init(allowIntegerValues: bool)`
+overload can prohibit them. `CanConvert` inherits exact declared-type matching.
+The native bridge currently exposes a `struct` constraint; constructing this type
+with a non-enum argument faults. Empty, numeric-leading, comma-containing or padded
+enum metadata names also fault at construction because they cannot round-trip through
+the current enum parser/formatter unambiguously. This is a temporary compiler constraint gap.
+
+`Read(reader, type, options)` accepts case-insensitive names, surrounding whitespace,
+aliases and comma-separated name combinations. With integers enabled it also accepts
+Int32 JSON integer tokens and quoted signed integers. Fractions, exponents, overflow,
+unknown names, booleans, null, objects and arrays fail. `Write(writer, value, options)`
+emits the runtime's enum name/flags formatting; unnamed values become JSON integers
+when permitted and fail otherwise. Alias spelling follows runtime formatting, not
+necessarily the input spelling. Both operations return the inherited typed Result.
+
+The current runtime supports Int32-backed enums. Naming policies, renamed members,
+a nongeneric converter factory and enum dictionary property names remain gaps.
+The generic converter is opt-in; it does not change the built-in enum policy.
+
+Nested enum-valued model properties are supported, including property converter
+attributes with a closed generic converter type and retained construction.
+Reflection-created enum arrays remain unsupported and may fault; this converter
+does not extend ArrayReflection admission.

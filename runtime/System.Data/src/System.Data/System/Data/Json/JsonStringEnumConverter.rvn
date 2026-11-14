@@ -1,0 +1,80 @@
+module System.Data.Json
+
+import System.*
+import System.Introspection.*
+import System.Result.*
+
+/// <summary>Converts a closed enum type to names, accepting names without case sensitivity.</summary>
+/// <remarks>Register explicitly through options or JsonConverterAttribute. Supports the runtime's Int32-backed enums. Naming policies and member renaming are not yet supported. The native bridge currently requires a struct constraint with an enum check at construction.</remarks>
+public class JsonStringEnumConverter<TEnum> : JsonConverter<TEnum> where TEnum: struct {
+    private val allowIntegerValues: bool
+
+    /// <summary>Creates a converter that permits unnamed integer values.</summary>
+    init(): base() {
+        allowIntegerValues = true
+        ValidateType()
+    }
+
+    /// <summary>Creates a converter with an explicit integer-value policy.</summary>
+    /// <param name="allowIntegerValues">Whether numeric tokens, quoted integers and unnamed numeric output are allowed.</param>
+    init(allowIntegerValues: bool): base() {
+        self.allowIntegerValues = allowIntegerValues
+        ValidateType()
+    }
+
+    private func ValidateType() {
+        if !typeof(TEnum).IsEnum {
+            Panic("JsonStringEnumConverter requires an enum type")
+        }
+        for name in typeof(TEnum).GetEnumNames() {
+            if name == "" || name != name.Trim() || name.Contains(",") || IsNumeric(name) {
+                Panic("Enum names must be nonnumeric, nonempty and unambiguous")
+            }
+        }
+    }
+
+    private func IsNumeric(text: string) -> bool {
+        let bytes = text.Utf8Bytes
+        if bytes.Length == 0 {
+            return false
+        }
+        let first = bytes[0]
+        return (first >= 48 && first <= 57) || first == 43 || first == 45
+    }
+
+    /// <summary>Reads one enum name, named combination, or permitted Int32 integer.</summary>
+    /// <returns>A typed mismatch for invalid names, disallowed integers or non-enum JSON tokens.</returns>
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<TEnum, JsonError> {
+        var text = ""
+        if reader.TokenType == JsonTokenType.String {
+            let input = reader.GetString()?
+            text = input.Trim()
+            if !allowIntegerValues && IsNumeric(text) {
+                return Failure(JsonError.TypeMismatch("enum name"))
+            }
+        } else if reader.TokenType == JsonTokenType.Number && allowIntegerValues {
+            let number = reader.GetInt32()?
+            text = number.ToString()
+        } else {
+            return Failure(JsonError.TypeMismatch("enum name"))
+        }
+        return match Enum.Parse<TEnum>(text, true) {
+            Ok(let value) => Ok(value)
+            Failure(_) => Failure(JsonError.TypeMismatch("enum name or permitted Int32 value"))
+        }
+    }
+
+    /// <summary>Writes a name or flags combination, falling back to an integer when permitted.</summary>
+    /// <returns>A typed mismatch when an unnamed value cannot be written.</returns>
+    override func Write(writer: Utf8JsonWriter, value: TEnum, options: JsonSerializerOptions) -> Result<unit, JsonError> {
+        let boxed: Object = value
+        let text = boxed.ToString()
+        if IsNumeric(text) {
+            if !allowIntegerValues {
+                return Failure(JsonError.TypeMismatch("named enum value"))
+            }
+            return writer.WriteNumberText(text)
+        }
+        return writer.WriteStringValue(text)
+    }
+}

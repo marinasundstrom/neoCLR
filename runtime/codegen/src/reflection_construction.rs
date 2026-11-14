@@ -75,6 +75,25 @@ fn generic_constructor_owners(
             }
         }
     }
+    // Type-valued attributes can be the sole reference to a closed constructor
+    // owner. Discovery still requires explicit constructor retention on its
+    // declaration; reading an attribute never grants construction by itself.
+    for attribute in source
+        .types
+        .iter()
+        .flat_map(|t| &t.custom_attributes)
+        .chain(source.functions.iter().flat_map(|f| &f.custom_attributes))
+    {
+        for argument in attribute
+            .arguments
+            .iter()
+            .chain(attribute.named_arguments.iter().map(|a| &a.value))
+        {
+            if let neoclr::metadata::AttributeArgument::Type(ty) = argument {
+                collect(ty, &mut types);
+            }
+        }
+    }
     // Retain closed implementations reached through their declared service views.
     // Assignability remains checked on the actual closed type during resolution.
     let mut services = vec![declaration.name.clone()];
@@ -403,7 +422,7 @@ fn bind_core(
                 "fields":false,"fieldGetters":false,"fieldSetters":false,"constructors":true,
                 "customAttributes":false,"properties":false,"getters":false,"setters":false,
                 "constructorOwners":owners,"checkStatus":2,"constructor":null,
-                "policy":"explicit generic declaration; closed constructor owners observed through service signatures"}));
+                "policy":"explicit generic declaration; closed constructor owners observed through signatures and type-valued attributes"}));
             continue;
         }
         let owner = Type::Named(ty.name.clone());

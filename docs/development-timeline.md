@@ -24,6 +24,13 @@
   selection. Keep enum-string an explicit opt-in; research union defaults and minimal
   endpoint-oriented content negotiation before defining those contracts. No web
   negotiation API is implemented by this entry.
+- **Subsequent action:** Added explicit enum-string conversion and exact enum-valued
+  reflection property access, with [passing qualification](validation/json-enums-20261114/README.md)
+  for eleven converter tests, the sample and focused runtime/backend checks. Probes exposed unsupported reflection-created enum
+  arrays and generic structural-union boxing; these are prerequisites, not invented
+  JSON semantics. The [comparison and next boundaries](design/json-api-foundation.md)
+  separate numeric defaults, structural selection, nominal case metadata and explicit
+  hierarchy policies from endpoint media-type selection.
 
 ## 2026-11-14 — JSON foundation review with converters first
 

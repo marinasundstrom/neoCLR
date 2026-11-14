@@ -55,3 +55,8 @@ nongeneric `JsonConverterAttribute` base can override `CreateConverter`.
 See the [complete token/converter contract](/docs/json-converters.html) for precedence,
 options freezing, errors, current limits and null-mapping gaps. Union/hierarchy and
 enum-to-string converters remain future work.
+
+Development `JsonStringEnumConverter<TEnum>` provides opt-in enum names, flags and
+optional integer fallback through serializer options or converter attributes.
+See the [converter contract](/docs/json-converters.html) for Int32-backed enum scope
+and current array, naming-policy and union-mapping gaps.

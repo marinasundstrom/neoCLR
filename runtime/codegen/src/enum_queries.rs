@@ -16,7 +16,8 @@ pub fn bind(
             matches!(
                 row["name"].as_str(),
                 Some(
-                    "neoCLR.Runtime.EnumCount"
+                    "neoCLR.Runtime.TypeEnumNames"
+                        | "neoCLR.Runtime.EnumCount"
                         | "neoCLR.Runtime.EnumName"
                         | "neoCLR.Runtime.EnumBits"
                         | "neoCLR.Runtime.EnumBox"
@@ -56,18 +57,27 @@ pub fn bind(
     for row in queries {
         let index = row["compiledIndex"].as_u64().ok_or("missing query index")? as usize;
         let name = row["name"].as_str().ok_or("missing query name")?;
+        let snapshot = name.ends_with("TypeEnumNames");
         let count = name.ends_with("EnumCount");
         let names = name.ends_with("EnumName");
         let boxed = name.ends_with("EnumBox");
         let f = &mut input.functions[index];
-        let result = if names {
+        let result = if snapshot {
+            // Seed metadata uses Array; native nominal-array projection uses ArrayRef.
+            match &f.returns {
+                Type::Array(element) | Type::ArrayRef(element) if **element == Type::String => {
+                    f.returns.clone()
+                }
+                _ => return Err("TypeEnumNames requires a String vector result".into()),
+            }
+        } else if names {
             Type::String
         } else if boxed {
             object.clone()
         } else {
             Type::Int32
         };
-        let params = if count {
+        let params = if count || snapshot {
             vec![Type::RuntimeTypeHandle]
         } else {
             vec![Type::RuntimeTypeHandle, Type::Int32]
@@ -108,7 +118,24 @@ pub fn bind(
                 Op::Equal,
                 Op::BranchFalse(0),
             ]);
-            if count {
+            if snapshot {
+                // Same unsigned ordering and stable aliases as interpreted GetEnumNames.
+                let mut members = info.members.iter().collect::<Vec<_>>();
+                members.sort_by_key(|member| member.value as u32);
+                body.extend([
+                    Op::Int(members.len() as i32),
+                    Op::ReserveArray(Type::String),
+                ]);
+                for (index, member) in members.iter().enumerate() {
+                    body.extend([
+                        Op::Dup,
+                        Op::Int(index as i32),
+                        Op::String(member.name.clone()),
+                        Op::StoreArrayElement(Type::String),
+                    ]);
+                }
+                body.push(Op::Return);
+            } else if count {
                 body.extend([Op::Int(info.members.len() as i32), Op::Return]);
             } else if boxed {
                 body.extend([
@@ -156,6 +183,37 @@ pub fn bind(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn enum_name_snapshot_preserves_unsigned_order_and_alias_order() {
+        let source = neoclr::assemble(".module Names\n.type class Root\n.end\n.type Color\n.enum Int32\n.literal Last -1\n.literal First 1\n.literal Alias 1\n.literal Zero 0\n.field private Bits Int32\n.end\n.function neoCLR.Runtime.TypeEnumNames(RuntimeTypeHandle) -> String[]\n.methodimpl InternalCall\n.end\n.function Token() -> RuntimeTypeHandle\nldtoken Color\nret\n.end\n").unwrap();
+        let mut report = json!({"functions":[{"name":"neoCLR.Runtime.TypeEnumNames","compiledIndex":0}],
+            "objectBaseProjection":{"compiledIndex":0},"nativeBindings":[],
+            "sourceMetadata":{"types":[{"compiledTypeIndex":1,"name":"Color","typeArguments":[]}]}});
+        let mut input = source.clone();
+        bind(&mut input, &source, &mut report).unwrap();
+        let names: Vec<_> = input.functions[0]
+            .body
+            .iter()
+            .filter_map(|op| {
+                if let Op::String(name) = op {
+                    Some(name.as_str())
+                } else {
+                    None
+                }
+            })
+            .collect();
+        assert_eq!(names, ["Zero", "First", "Alias", "Last"]);
+        assert!(
+            input.functions[0]
+                .body
+                .iter()
+                .any(|op| matches!(op, Op::ReserveArray(Type::String)))
+        );
+        let mut invalid = source.clone();
+        invalid.functions[0].returns = Type::String;
+        assert!(bind(&mut invalid, &source, &mut report).is_err());
+    }
 
     #[test]
     fn queries_require_exact_contract_and_fault_without_enum_tokens() {

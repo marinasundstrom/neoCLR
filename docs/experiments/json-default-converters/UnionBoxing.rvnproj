@@ -1,0 +1,9 @@
+<Project>
+  <Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>UnionBoxing</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup><Compile Include="UnionBoxing.rvn" /></ItemGroup>
+</Project>

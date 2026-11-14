@@ -5,12 +5,12 @@
     "url": "https://github.com/marinasundstrom/neoCLR",
     "revision": "main"
   },
-  "sha256": "e691ba32e1703b7082e6977e7563720053b6c4f08aecaba83065b1f663a74a63",
-  "librarySourceRevision": "json-foundation-build-source-sha256:ea988c214b6e093efc40fdbb590420ff7d1a91122db0d43eeff7fbef0255dc28",
+  "sha256": "845d2beb9698bdd5294ec2d0e83a5fed1ff0291e159919796b43cf914bc211c9",
+  "librarySourceRevision": "json-foundation-build-source-sha256:2e9e84236471755f369eb79c9b96a1b0f77822d1ebf0023ffe3bd0278bd3647c",
   "compilerRevision": "68481835e",
   "libraryBuildEvidence": {
     "file": "json-foundation-build.json",
-    "sha256": "01a3d5ea296fb9d83aff9f9b71878f76b555527cb84ddf5b0c47f6e93ab7b622"
+    "sha256": "c1e6aea118d9fbb8d63d92d5b70583fc41b25a6fda1a0a727f694e44f46e44e4"
   },
   "rendererRevision": "68481835e",
   "libraryArtifacts": {
@@ -30,15 +30,15 @@
     "Neo.Options.dll": "da0ec2eac456275cee87ad9eaaa321d0907ad9e0d3c756fba096625d7c0aa697",
     "Neo.Web.dll": "43e5965619840dbc491ed6f4642ded3f8e2f9473e1cce58b7a4fc58771fa97e5",
     "System.Data.PostgreSql.dll": "1c9a35895cdfb8e44cea087749e1da037ce50afecbd267afaa268a9efc4dcd99",
-    "System.Data.dll": "9fe906dab96dd02c61cf5dfdb4bf0a154aeab0827649430d360b25e12f3232a2",
+    "System.Data.dll": "18b57c80fd0d46c20c36e81929921c9adddf429359685c562368913297b16bc4",
     "System.Networking.dll": "c36a06307179f4399b6c0de4afa151c319dfd9309e093f7d19f581c40c9a5ee1",
     "System.Runtime.dll": "c1afa3584e818b1de6a2e21389741ef47662b2ba7c8b5e35d13a128b858ed7c7",
     "System.Web.dll": "cd96ab7d3191acd4f3e3ed42bc13d2cb1ca56aebd4e4b3b713f7c785b9906366",
     "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b"
   },
   "renderingEvidence": {
-    "normalized-sidecars.json": "277012f96328431878623a4fb782cfd222531e6bf5734d7fead234d1abfd0e77",
-    "restored-xml-comments.json": "327ba3739858681c0eed2d9134a618047c75f3a31094f38636f2722ee6dfea6c"
+    "normalized-sidecars.json": "66eefaa95f5537a43d72ef558b2518e077477826667919fba70f64a7771c1107",
+    "restored-xml-comments.json": "f138f48dc7e19e6af00c3db67b84bcda9b9e7d8e90a253708577850b4f04ba77"
   },
   "scope": "Reviewed native API rendering; legacy coverage gaps remain explicitly marked by the website overlay."
 }

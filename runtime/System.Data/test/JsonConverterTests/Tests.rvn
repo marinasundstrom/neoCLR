@@ -266,6 +266,56 @@ func `Property attributes precede options and type attributes`() -> Result<unit,
     return Assert.Equal("options:x", root.Value)
 }
 
+public enum Color { Red = 1, Alias = 1, Blue = 2, Café = 4 }
+public enum AttributeColor { Red = 1, Blue = 2 }
+public class ColorEnvelope {
+    init() { }
+    [JsonConverter(typeof(JsonStringEnumConverter<AttributeColor>))]
+    var Value: AttributeColor = AttributeColor.Red
+}
+
+[Flags]
+public enum Access { None = 0, Read = 1, Write = 2 }
+
+[Test]
+func `Enum strings preserve names aliases flags and nested values`() -> Result<unit, TestFailure> {
+    let options = JsonSerializerOptions()
+    _ = options.Converters.Add(JsonStringEnumConverter<Color>())!
+    _ = options.Converters.Add(JsonStringEnumConverter<Access>())!
+    _ = Assert.True(JsonSerializer.Deserialize<Color>("\" rEd \"", options)! == Color.Red, "Case and whitespace")?
+    _ = Assert.True(JsonSerializer.Deserialize<Color>("\"Alias\"", options)! == Color.Red, "Alias")?
+    _ = Assert.Equal("\"Café\"", JsonSerializer.Serialize<Color>(Color.Café, options)!)?
+    let flags = JsonSerializer.Deserialize<Access>("\"read, Write\"", options)!
+    let encoded = JsonSerializer.Serialize<Access>(flags, options)!
+    _ = Assert.True(JsonSerializer.Deserialize<Access>(encoded, options)! == flags, "Flags round trip")?
+    let envelope = JsonSerializer.Deserialize<ColorEnvelope>("{\"Value\":\"blue\"}")!
+    _ = Assert.True(envelope.Value == AttributeColor.Blue, "Property attribute uses a closed generic converter")?
+    _ = Assert.Equal("{\"Value\":\"Blue\"}", JsonSerializer.Serialize(envelope)!)?
+    return Assert.True(JsonSerializer.Deserialize<Color>("\"unknown\"", options) is Failure(_), "Unknown names fail")
+}
+
+[Test]
+func `Enum integer policy covers quoted values bounds and unnamed output`() -> Result<unit, TestFailure> {
+    let options = JsonSerializerOptions()
+    _ = options.Converters.Add(JsonStringEnumConverter<Color>())!
+    for text in ["0", "42", "-2147483648", "2147483647"] {
+        let value = JsonSerializer.Deserialize<Color>(text, options)!
+        _ = Assert.Equal(text, JsonSerializer.Serialize<Color>(value, options)!)?
+        _ = Assert.True(JsonSerializer.Deserialize<Color>("\"" + text + "\"", options)! == value, "Quoted integers")?
+    }
+    for text in ["2147483648", "-2147483649", "1.0", "1e0", "true", "null", "{}", "[]"] {
+        _ = Assert.True(JsonSerializer.Deserialize<Color>(text, options) is Failure(_), "Invalid enum JSON")?
+    }
+    let strict = JsonSerializerOptions()
+    _ = strict.Converters.Add(JsonStringEnumConverter<Color>(false))!
+    for text in ["1", "\"1\"", "\" +1 \""] {
+        _ = Assert.True(JsonSerializer.Deserialize<Color>(text, strict) is Failure(_), "No integers")?
+    }
+    let unnamed = Enum.Parse<Color>("42")!
+    _ = Assert.True(JsonSerializer.Serialize<Color>(unnamed, strict) is Failure(_), "No unnamed output")?
+    return Assert.Equal("\"Red\"", JsonSerializer.Serialize<Color>(Color.Red, strict)!)
+}
+
 func Main(arguments: string[]) -> int {
     let suite = TestSuite()
     suite.Add("json.converters.nested", "Converters map root properties arrays and maps exactly once", `Converters map root properties arrays and maps exactly once`)
@@ -277,5 +327,7 @@ func Main(arguments: string[]) -> int {
     suite.Add("json.converters.attributes", "Property attributes precede options and type attributes", `Property attributes precede options and type attributes`)
     suite.Add("json.converters.scalar", "Registered scalar converters override defaults and can consume null", `Registered scalar converters override defaults and can consume null`)
     suite.Add("json.converters.invalid-attribute", "Incompatible attribute converters fail before invoking conversion", `Incompatible attribute converters fail before invoking conversion`)
+    suite.Add("json.enums.names", "Enum strings preserve names aliases flags and nested values", `Enum strings preserve names aliases flags and nested values`)
+    suite.Add("json.enums.integers", "Enum integer policy covers quoted values bounds and unnamed output", `Enum integer policy covers quoted values bounds and unnamed output`)
     return TestRunner.Run(suite, arguments)
 }
