@@ -10,16 +10,17 @@ import Neo.DependencyInjection.*
 import Neo.Logging.*
 import Neo.Web.*
 
-// Arguments: optional port (default 8080), optional run duration in seconds (default 60).
+// Arguments: optional port override (otherwise Server configuration), optional duration (default 60).
 // A finite timer makes shutdown explicit and testable without a process signal adapter.
 async func Main(arguments: string[]) -> Task<int> {
-    var port = 8080
     var seconds = 60
-    if arguments.Length > 0 { port = Int32.Parse(arguments[0])! }
     if arguments.Length > 1 { seconds = Int32.Parse(arguments[1])! }
     if seconds < 1 || seconds > 3600 { return 1 }
     use builder = WebApplication.CreateBuilder()
-    builder.Server.Port = port
+    if arguments.Length > 0 {
+        let port = Int32.Parse(arguments[0])!
+        _ = builder.Services.ConfigureWebServer(options => { options.Port = port })!
+    }
     builder.Logging.AddConsole()
     _ = builder.Services.AddSingleton<VisitStore>((provider) => Ok(VisitStore()))!
     _ = builder.Services.AddScoped<GreetingService>((provider) => {

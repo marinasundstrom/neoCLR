@@ -14,7 +14,10 @@ are implemented; broader Storage changes remain proposals. This does not reorder
 with Configuration and DI support and a sample. The [Options foundation](validation/options-20261114/README.md)
 implements .NET-style lifetimes, names and reload replacement with explicit binding;
 automatic binding and validation remain gaps. The author described the combined aim
-as foundations for a .NET-like experience, retaining neoCLR ownership and async defaults. See [qualification](validation/logging-configuration-20261113/README.md).
+as foundations for a .NET-like experience, retaining neoCLR ownership and async defaults.
+The subsequent framework consumer binds Neo.Web server options through DI, while
+preserving the author-required endpoint-centered application model. See the
+[server options contract](../api-docs/neo-web.md#webserveroptions). See [qualification](validation/logging-configuration-20261113/README.md).
 
 
 **Author-directed configuration foundation (2026-11-13):** Add the optional

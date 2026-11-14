@@ -17,7 +17,8 @@ public union WebError {
     case Transport(error: HttpError)
 }
 
-/// Explicit listener settings, copied by Build. No implicit configuration binding is performed.
+/// Listener settings bound from Server configuration, then configured through ordered DI callbacks.
+/// Build validates and captures these values; reload does not rebind an active listener.
 public class WebServerOptions {
     /// Listener address; defaults to loopback.
     var Address: string = "127.0.0.1"
@@ -25,6 +26,7 @@ public class WebServerOptions {
     var Port: int = 5000
     /// Listen backlog; must be positive. Defaults to 128.
     var Backlog: int = 128
+    internal var BindingError: string? = null
 }
 
 /// A request-owned view with buffered response operations. Do not retain it after the request pipeline settles.

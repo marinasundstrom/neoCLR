@@ -11,5 +11,7 @@
     <ProjectReference Include="../../../Neo.Configuration/src/Neo.Configuration.Json/Neo.Configuration.Json.rvnproj" />
     <ProjectReference Include="../../../Neo.Configuration/src/Neo.Configuration.EnvironmentVariables/Neo.Configuration.EnvironmentVariables.rvnproj" />
     <ProjectReference Include="../../../Neo.Logging/src/Neo.Logging.Configuration/Neo.Logging.Configuration.rvnproj" />
+    <ProjectReference Include="../../../Neo.Options/src/Neo.Options/Neo.Options.rvnproj" />
+    <ProjectReference Include="../../../Neo.Options/src/Neo.Options.Configuration/Neo.Options.Configuration.rvnproj" />
   </ItemGroup>
 </Project>

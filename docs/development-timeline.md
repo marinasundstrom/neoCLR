@@ -60,6 +60,16 @@
   caller-owned roots remain explicit. Subsequent author direction requests actual
   Neo.Web server options, some from appsettings.json, using ASP.NET Core as a baseline
   while designing for Neo.Web; this is the next separate slice.
+- **Author correction:** The web application model is inherently endpoint-based;
+  avoid bringing ASP.NET Core legacy into the framework. The assistant kept the
+  existing WebApplicationBuilder/Services and mapped endpoints, using options only
+  for the underlying transport. Address, Port and Backlog bind from Server settings
+  then code callbacks; Build validates/captures them. Live listener rebinding and
+  a separate WebHost/Startup abstraction are not introduced. The sample and focused
+  contracts exercise this bounded framework consumer. All nine native framework
+  tests and 31 independent sample HTTP checks pass, including file-log shutdown;
+  [evidence](validation/web-options-20261114/README.md) records the macOS scope and
+  the test-registration/compiler-capture corrections made during qualification.
 
 ## 2026-11-13 — Design asynchronous file logging before implementation
 

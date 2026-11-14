@@ -39,6 +39,14 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   public API snapshots and feature guides for the connected configuration/options/logging
   foundations; reference-settings interface constraints remain a native bridge gap.
 
+- Bind Neo.Web's listener options from the Server configuration section through DI,
+  then apply ordered ConfigureWebServer callbacks. Build validates and captures address,
+  port and backlog; running listeners are not rebound on reload. Replace the mutable
+  builder.Server property with options registration, update the endpoint-based sample
+  to load JSON server settings, and preserve existing endpoint/lifetime ownership.
+  No separate legacy web-host/startup layer is introduced. Nine native framework
+  tests, 31 sample HTTP checks and focused API/layout checks pass on macOS ARM64.
+
 ### 2026-11-13
 
 - Add development FileLoggerProvider and FileText.AppendAllText with UTF-8 append

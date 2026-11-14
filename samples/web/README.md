@@ -213,3 +213,14 @@ environment path/greeting overrides and actual appended HTTP visit messages.
 
 File logging uses the asynchronous provider. The sample awaits its `Stop()` result
 after the server lifetime completes, before disposing the application's services.
+
+## Server settings
+
+The checked-in `appsettings.json` supplies a `Server` section with Address, Port and
+Backlog. Environment-specific JSON and `Server__Port`/`Server__Backlog` environment
+variables follow the normal configuration precedence. Without a port argument the
+sample uses these settings. An explicit port argument is applied afterward through
+`builder.Services.ConfigureWebServer(options => { options.Port = port })`.
+The framework resolves Options<WebServerOptions> from DI at Build; endpoint mapping
+is unchanged. Settings are captured at startup, so configuration reload does not
+move the active listener. Stop and build a new application to change its listener.

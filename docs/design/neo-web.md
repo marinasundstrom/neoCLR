@@ -13,6 +13,27 @@ This revisits the previously deferred hosting layer in the
 broader structural-type work. All Neo.Web declarations and examples below are
 **uncompiled proposal notation**, not public APIs or executable samples.
 
+## Author-directed server options (2026-11-14)
+
+The author requested framework options from appsettings.json, DI-backed configuration
+and registration lambdas, using ASP.NET Core as inspiration but requiring Neo.Web's
+endpoint-centered model without legacy hosting machinery. The development implementation
+uses the existing WebApplicationBuilder.Services, Neo.Options and a ConfigureWebServer
+callback. The Server section binds the current single listener's Address, Port and
+Backlog. Build validates and captures primitives; existing endpoint mapping and
+transport ownership remain unchanged. Broader endpoint/listener configuration is
+not implied by this bounded change. The older proposal signatures below remain history;
+the [current API](../../api-docs/neo-web.md#webserveroptions) replaces builder.Server.
+
+[ASP.NET Core's Kestrel endpoint configuration](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/kestrel/endpoints?view=aspnetcore-10.0)
+provides the source baseline for combining configuration and code callbacks. Kestrel
+also supports multiple listeners, protocol/TLS settings and endpoint reload, which
+Neo.Web does not claim. Keeping only supported single-listener settings avoids
+promising transport capabilities that do not exist. The cost is a smaller API and
+restart requirement for listener changes. Bind/configure/DI lifetimes follow the
+[Options foundation](options-foundation.md); malformed server settings are recovered
+at Build as WebError.InvalidOptions rather than becoming terminal binding errors.
+
 ## First experimental implementation
 
 Neo.Web is an experimental web framework built on top of

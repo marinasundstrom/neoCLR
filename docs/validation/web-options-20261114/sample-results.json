@@ -1,0 +1,232 @@
+{
+  "passed": true,
+  "appSha256": "77a30b75d2465167d14e193d1880615b8f8a8a8c4fc280ea9b69915392ff2ae4",
+  "validatorSha256": "e8affd55396b273e5f19504d155aeea6fe562de5afac08989fce7ad600f9da18",
+  "bundleManifestSha256": "de47c63880478c095c1a551d2e4eccc25d98e34f407f2e966b9b2d373e4c66a7",
+  "sources": {
+    "extensions/Neo.Web/test/Neo.Web.Tests/Neo.Web.Tests.retention.json": "be62cce9d955e26b06c9d616e26da8f97cee36ac111bc54b40ca2a9ec04f8894",
+    "extensions/Neo.Web/test/Neo.Web.Tests/Tests.rvn": "354cb3603f2dd0531bed63b3e62abdbfea890a479c7e15d9f788f01cefca993e",
+    "extensions/Neo.Web/test/Neo.Web.Tests/ResultTests.rvn": "b538c6ae17da2be807bfb8fceabff7ca87bc27a97782d6ea183abf2368ac7078",
+    "extensions/Neo.Web/test/Neo.Web.Tests/Neo.Web.Tests.rvnproj": "446c7a4dfa88a4304a6a80b70509d75649d0e624578f5a613c6a7d972a2f1e05",
+    "extensions/Neo.Web/test/Neo.Web.Tests/AbortTests.rvn": "30b325ce17fb36df22c97cec33c8faf38664c33929b73e6ad05fecb164228a29",
+    "extensions/Neo.Web/test/Neo.Web.Tests/MiddlewareTests.rvn": "35952a6a2c340c833ab2d3889b6937319b4c54270c34f812d558a15cf1dd5253",
+    "extensions/Neo.Web/src/Neo.Web/Neo.Web.rvnproj": "dab3685382db8658dc573a1d6e3822e199129b96420d872240106d3b00337238",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/BindingAttributes.rvn": "24633a7fe2841ae34f5912c89d38d8b67dc16f6a57617f1d108357859e79911b",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/HttpResults.rvn": "06a003e215918b4d9a5c551339aeda8eaab073c21b8af5a452774abe75e222ef",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/WebApplication.rvn": "c9ca71fdec5766d420d21488267da4167234036085d4c5271456c4dc25d940a2",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/HandlerPlan.rvn": "24cfea4f34ff35209498f77c3391cff40eb8e29ea58c062fb84449afa235efd5",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/WebServerConfiguration.rvn": "d20935f7bf5201a680e2fa0eafc83dc38e68a5a5428526e25c066c4971a0f26d",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/EndpointDescriptor.rvn": "5f623e50e622992c320447669ae41412c15e0bbd8899b8176c4fa80cf37df24d",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/Middleware.rvn": "a7f89aa2e6239b93253b33fd5df69b6fd52a636a39c0e2287b4777d081541dbd",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/JsonBodyPlan.rvn": "91584869aa837e07f0b49c45c0db3419a819ac93e17c1067d7c6483e7a7c70e9",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/WebApplicationBuilder.rvn": "fbe8f446c7b91e63ab7e996b1f55466ca4e50d3ec181bc2ac4f7296100a19644",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/WebContracts.rvn": "835f8424e149610ad9690aa605b2480636fd77b795dc3fe6830d904baaa7f961",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/QueryValues.rvn": "d5467a857efe056d29f78cf6d14024df05f07da1a4b0fa3672743584bb2fd601",
+    "samples/web/appsettings.json": "49050e9e1eca2fb7197e04ca6c0bbfeaeb114a231001b81cd0d3205aea454ec7",
+    "samples/web/appsettings.Development.json": "0427e3878bfffbff496315d7e43aea92f28579c5627ccf2f572f4d511a6285b0",
+    "samples/web/test/WebDemo.Tests/Tests.rvn": "9329f4b075b08ff1a7894ccb9eb3a443dff10576b660b46b0e85480ee59455da",
+    "samples/web/test/WebDemo.Tests/WebDemo.Tests.rvnproj": "7ce16d2f38a4b2af99f693fb0c1a091c3708f43d1411f39493e624d1dc075364",
+    "samples/web/src/WebDemo.Logic/WebDemo.Logic.rvnproj": "cb4cc7eea1373f61a4e947a02efa11e52c3032da8dd745f97f1e03a2baca4bc7",
+    "samples/web/src/WebDemo.Logic/ResponseCache.rvn": "76d7fc50d5d262be5dc56f4e9bdaa09995219680e1ae9d4aa62cae673e9dc601",
+    "samples/web/src/WebDemo.Logic/Endpoints.rvn": "ca8e0820b1d6736322008af717fd7fb0e9753f2a90061a410c81eaf964e1c164",
+    "samples/web/src/WebDemo/WebDemo.retention.json": "e84a7d5bad34f27087590af3dc562535a9ada416f9b41c289ec683a9f37ca3f8",
+    "samples/web/src/WebDemo/Main.rvn": "b1e0d9002bcf3a517e0c1525aac5b176ef3a96a73f573999b21a9734b8464195",
+    "samples/web/src/WebDemo/WebDemo.rvnproj": "77ba19e05e39b3f2378c2fa8a1e61ca4712222c8333c6540a8af78438be4909c"
+  },
+  "result": {
+    "name": "sample",
+    "mode": "native",
+    "exitCode": 0,
+    "stdout": "LISTENING http://127.0.0.1:58103\ninfo: WebDemo.Request[0] Request GET /\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /hello/Ada\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /hello/current\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /visits\ninfo: WebDemo[0] Recorded visit 1\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /visits\ninfo: WebDemo[0] Recorded visit 2\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /items/42\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /items/7\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /items/-1\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /items/nope\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /echo/hello\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /echo/hello\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /missing/path\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?q=Ada+Lovelace&page=2\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?Q=%C3%85sa&page=3\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?q=Ada\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?q=Ada&page=bad\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?q=Ada&page=1&page=2\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?q=%FF&page=1\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /greetings\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /greetings\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /greetings\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /greetings\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /json-text\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /json-text\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cached\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cached\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cache-stats\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /uncached\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cached\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cache-stats\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /wait-for-abort\nWAITING FOR REQUEST ABORT\nREQUEST ABORT OBSERVED\ninfo: WebDemo.Request[0] Request pipeline completed\nSTOPPED\n",
+    "stderr": "",
+    "responses": [
+      {
+        "method": "GET",
+        "path": "/",
+        "status": 200,
+        "body": "Hello, neoCLR!"
+      },
+      {
+        "method": "GET",
+        "path": "/hello/Ada",
+        "status": 200,
+        "body": "Hello, Ada!"
+      },
+      {
+        "method": "GET",
+        "path": "/hello/current",
+        "status": 200,
+        "body": "The current visitor is neoCLR"
+      },
+      {
+        "method": "POST",
+        "path": "/visits",
+        "status": 201,
+        "body": "Visit 1"
+      },
+      {
+        "method": "POST",
+        "path": "/visits",
+        "status": 201,
+        "body": "Visit 2"
+      },
+      {
+        "method": "GET",
+        "path": "/items/42",
+        "status": 200,
+        "body": "The answer"
+      },
+      {
+        "method": "GET",
+        "path": "/items/7",
+        "status": 404,
+        "body": ""
+      },
+      {
+        "method": "GET",
+        "path": "/items/-1",
+        "status": 400,
+        "body": ""
+      },
+      {
+        "method": "GET",
+        "path": "/items/nope",
+        "status": 400,
+        "body": "Bad request"
+      },
+      {
+        "method": "GET",
+        "path": "/echo/hello",
+        "status": 200,
+        "body": "GET:hello"
+      },
+      {
+        "method": "POST",
+        "path": "/echo/hello",
+        "status": 200,
+        "body": "POST:hello"
+      },
+      {
+        "method": "GET",
+        "path": "/missing/path",
+        "status": 404,
+        "body": "No endpoint matched"
+      },
+      {
+        "method": "GET",
+        "path": "/search?q=Ada+Lovelace&page=2",
+        "status": 200,
+        "body": "Hello, Ada Lovelace! Page 2"
+      },
+      {
+        "method": "GET",
+        "path": "/search?Q=%C3%85sa&page=3",
+        "status": 200,
+        "body": "Hello, \u00c5sa! Page 3"
+      },
+      {
+        "method": "GET",
+        "path": "/search?q=Ada",
+        "status": 400,
+        "body": "Bad request"
+      },
+      {
+        "method": "GET",
+        "path": "/search?q=Ada&page=bad",
+        "status": 400,
+        "body": "Bad request"
+      },
+      {
+        "method": "GET",
+        "path": "/search?q=Ada&page=1&page=2",
+        "status": 400,
+        "body": "Bad request"
+      },
+      {
+        "method": "GET",
+        "path": "/search?q=%FF&page=1",
+        "status": 400,
+        "body": "Bad request"
+      },
+      {
+        "method": "POST",
+        "path": "/greetings",
+        "status": 201,
+        "body": "Hello, Grace!"
+      },
+      {
+        "method": "POST",
+        "path": "/greetings",
+        "status": 201,
+        "body": "Hello, Ada!"
+      },
+      {
+        "method": "POST",
+        "path": "/greetings",
+        "status": 400,
+        "body": "Bad request"
+      },
+      {
+        "method": "POST",
+        "path": "/greetings",
+        "status": 415,
+        "body": "Unsupported media type"
+      },
+      {
+        "method": "POST",
+        "path": "/json-text",
+        "status": 200,
+        "body": "plain value"
+      },
+      {
+        "method": "POST",
+        "path": "/json-text",
+        "status": 400,
+        "body": "Bad request"
+      },
+      {
+        "method": "GET",
+        "path": "/cached",
+        "status": 200,
+        "body": "Computed 894"
+      },
+      {
+        "method": "GET",
+        "path": "/cached",
+        "status": 200,
+        "body": "Computed 894"
+      },
+      {
+        "method": "GET",
+        "path": "/cache-stats",
+        "status": 200,
+        "body": "hits=1;misses=1;executions=1"
+      },
+      {
+        "method": "GET",
+        "path": "/uncached",
+        "status": 200,
+        "body": "Computed 894"
+      },
+      {
+        "method": "GET",
+        "path": "/cached",
+        "status": 200,
+        "body": "Computed 894"
+      },
+      {
+        "method": "GET",
+        "path": "/cache-stats",
+        "status": 200,
+        "body": "hits=1;misses=1;executions=3"
+      },
+      {
+        "method": "GET",
+        "path": "/wait-for-abort",
+        "outcome": "client disconnect observed"
+      }
+    ],
+    "configuredFile": "http-sample.log",
+    "fileLog": "debug: WebDemo[0] Sample application starting\ninfo: WebDemo.Request[0] Request GET /\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /hello/Ada\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /hello/current\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /visits\ninfo: WebDemo[0] Recorded visit 1\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /visits\ninfo: WebDemo[0] Recorded visit 2\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /items/42\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /items/7\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /items/-1\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /items/nope\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /echo/hello\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /echo/hello\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /missing/path\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?q=Ada+Lovelace&page=2\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?Q=%C3%85sa&page=3\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?q=Ada\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?q=Ada&page=bad\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?q=Ada&page=1&page=2\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?q=%FF&page=1\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /greetings\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /greetings\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /greetings\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /greetings\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /json-text\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /json-text\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cached\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cached\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cache-stats\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /uncached\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cached\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cache-stats\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /wait-for-abort\ninfo: WebDemo.Request[0] Request pipeline completed\n"
+  }
+}

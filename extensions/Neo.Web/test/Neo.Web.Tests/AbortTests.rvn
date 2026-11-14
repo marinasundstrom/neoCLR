@@ -35,7 +35,7 @@ class AbortProbe {
 
 async func AbortContract() -> Task<Result<unit, TestFailure>> {
     use builder = WebApplication.CreateBuilder()
-    builder.Server.Port = 0
+    _ = builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
     use app = builder.Build()!
     let probe = AbortProbe()
     let stoppingProbe = AbortProbe()

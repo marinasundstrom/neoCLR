@@ -1,0 +1,39 @@
+module Neo.Web
+
+import System.*
+import System.Result.*
+import Neo.Configuration.*
+import Neo.DependencyInjection.*
+import Neo.Options.*
+
+/// Configures the transport serving this application's mapped endpoints through DI options.
+public extension WebServerOptionsExtensions for ServiceCollection {
+    /// Appends a callback after the builder's Server configuration binding. Build captures the result.
+    /// Call before WebApplicationBuilder.Build; callbacks must not recursively resolve these options.
+    func ConfigureWebServer(configure: (WebServerOptions) -> Void) -> Result<unit, ServiceError> {
+        let options = self.AddOptions<WebServerOptions>(() => WebServerOptions())?
+        return options.Configure(configure)
+    }
+}
+
+internal class WebServerConfiguration {
+    static func Bind(configuration: Configuration, options: WebServerOptions) {
+        if configuration["Address"] is string address { options.Address = address }
+        if configuration["Port"] is string port {
+            if Int32.Parse(port) is Ok(let value) { options.Port = value }
+            else { options.BindingError = "Server:Port must be an integer" }
+        }
+        if configuration["Backlog"] is string backlog {
+            if Int32.Parse(backlog) is Ok(let value) { options.Backlog = value }
+            else { options.BindingError = "Server:Backlog must be an integer" }
+        }
+    }
+    static func Validate(options: WebServerOptions) -> Result<unit, WebError> {
+        if options.BindingError is string error { return Failure(WebError.InvalidOptions(error)) }
+        if options.Address.IsEmpty || options.Address.ContainsOrdinal("\u0000") ||
+            options.Port < 0 || options.Port > 65535 || options.Backlog < 1 {
+            return Failure(WebError.InvalidOptions("Expected address, port 0..65535 and positive backlog"))
+        }
+        return Ok(())
+    }
+}

@@ -6,6 +6,7 @@ import System.Optional.*
 import Neo.Configuration.*
 import Neo.DependencyInjection.*
 import Neo.Logging.*
+import Neo.Options.*
 
 /// Composes an application without opening a listener. Build consumes this builder, even on failure.
 public class WebApplicationBuilder : Disposable {
@@ -14,7 +15,6 @@ public class WebApplicationBuilder : Disposable {
     private val services = DefaultServiceCollection()
     private val configuration = DefaultConfigurationBuilder()
     private val logging = DefaultLoggerFactory()
-    private val server = WebServerOptions()
 
     /// Host environment selected at construction; defaults to Production.
     val EnvironmentName: string
@@ -37,6 +37,8 @@ public class WebApplicationBuilder : Disposable {
         _ = configuration.AddJsonFile("appsettings.json", optional: true)
         _ = configuration.AddJsonFile("appsettings." + name + ".json", optional: true)
         _ = configuration.AddEnvironmentVariables()
+        let options = services.AddOptions<WebServerOptions>(() => WebServerOptions())!
+        _ = options.BindConfiguration("Server", WebServerConfiguration.Bind)!
     }
 
     /// Mutable service registrations; Build snapshots them. Supplied instances remain caller-owned.
@@ -45,18 +47,12 @@ public class WebApplicationBuilder : Disposable {
     val Configuration: ConfigurationBuilder => configuration
     /// Builder-owned default factory. Add providers before Build; the application takes ownership.
     val Logging: LoggerFactory => logging
-    /// Explicit listener settings copied at Build; later mutations do not affect the application.
-    val Server: WebServerOptions => server
 
     /// Builds configuration and DI. Default logging/configuration registrations preserve caller overrides.
     /// Returns invalid options, service registration/build failure, or InvalidState after consumption.
     func Build() -> Result<WebApplication, WebError> {
         if consumed { return Failure(WebError.InvalidState) }
         consumed = true
-        if server.Address == "" || server.Port < 0 || server.Port > 65535 || server.Backlog < 1 {
-            logging.Dispose()
-            return Failure(WebError.InvalidOptions("Expected address, port 0..65535 and positive backlog"))
-        }
         let root = configuration.Build()
         _ = logging.AddConfiguration(root.GetSection("Logging"))
         if let Failure(error) = services.AddConfiguration(root) {
@@ -71,6 +67,20 @@ public class WebApplicationBuilder : Disposable {
         }
         let result = services.Build()
         if let Ok(provider) = result {
+            let configuredServer = provider.GetRequiredService<Options<WebServerOptions>>()
+            if let Failure(optionsError) = configuredServer {
+                provider.Dispose()
+                root.Dispose()
+                logging.Dispose()
+                return Failure(WebError.Services(optionsError))
+            }
+            let server = configuredServer!.Value
+            if let Failure(validationError) = WebServerConfiguration.Validate(server) {
+                provider.Dispose()
+                root.Dispose()
+                logging.Dispose()
+                return Failure(validationError)
+            }
             let selected = provider.GetRequiredService<LoggerFactory>()
             if let Ok(factory) = selected {
                 transferred = true

@@ -148,3 +148,12 @@ The [reference sample](https://github.com/marinasundstrom/neoCLR/tree/main/sampl
 loads both JSON layers, logs to console and file, and reads its Greeting through
 injected configuration. Environment selection follows the WebApplication ordering
 in the [.NET hosting guide](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/environments?view=aspnetcore-10.0).
+
+## Server settings through options
+
+Development (2026-11-14): the existing endpoint-based application binds Address,
+Port and Backlog from the `Server` configuration section, then applies ordered
+`builder.Services.ConfigureWebServer(options => { ... })` callbacks. The framework
+resolves typed options through DI and captures validated settings at Build. A reload
+does not rebind a running listener. This uses the existing builder and endpoint model.
+See the [server options API](/docs/neo-web.html#webserveroptions) and the reference app.

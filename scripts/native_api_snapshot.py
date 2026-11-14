@@ -11,6 +11,7 @@ import zipfile
 
 
 SOURCE_LINK_CHECKS = {
+    'Neo/Web/WebServerOptionsExtensions/index.html': 'extensions/Neo.Web/src/Neo.Web/Neo/Web/WebServerConfiguration.rvn',
     'Neo/Options/OptionsServiceCollectionExtensions/index.html': 'extensions/Neo.Options/src/Neo.Options/Neo/Options/OptionsServices.rvn',
     'Neo/Options/OptionsConfigurationExtensions/index.html': 'extensions/Neo.Options/src/Neo.Options.Configuration/Neo/Options/ConfigurationOptions.rvn',
     'Neo/Options/OptionsMonitor`1/index.html': 'extensions/Neo.Options/src/Neo.Options.Abstractions/Neo/Options/Contracts.rvn',

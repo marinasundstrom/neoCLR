@@ -3301,3 +3301,8 @@ coverage gap is documented in the options guide and bridge notes.
 BindConfiguration(sectionPath, bind), with deferred Configuration resolution and
 recurring named invalidation. The native snapshot and options guide cover the added
 member; its existing extension-container supplement retains the declaration link.
+
+2026-11-14 Neo.Web server options: refresh the matching Neo.Web assembly, remove
+WebApplicationBuilder.Server and include WebServerOptionsExtensions.ConfigureWebServer.
+WebServerOptions documents binding and startup capture. The extension container's
+supplement supplies its omitted native declaration-source link; no API is excluded.

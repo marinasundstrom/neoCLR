@@ -10,6 +10,7 @@ import System.Time.*
 import Neo.Configuration.*
 import Neo.DependencyInjection.*
 import Neo.Web.*
+import Neo.Options.*
 import Neo.Web.HttpContext
 import NeoClr.Testing.*
 import System.Web.Http.*
@@ -61,7 +62,7 @@ func Empty(context: HttpContext) -> Task<Result<unit, WebError>> {
 [Test]
 func `Builder snapshots options and transfers ownership once`() -> Result<unit, TestFailure> {
     use builder = WebApplication.CreateBuilder()
-    builder.Server.Port = 0
+    _ = builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
     _ = builder.Configuration.AddInMemoryCollection([ConfigurationEntry("Name", "web")])
     let built = builder.Build()
     _ = Assert.True(built is Ok(_), "Build succeeds")?
@@ -94,7 +95,7 @@ func `Invalid options and ambiguous routes fail without registration`() -> Resul
     _ = Assert.True(response.SetHeader("X-Test", "bad\r\nvalue") is Failure(_), "Header injection rejected")?
     _ = Assert.Equal("two", response.GetHeaderValues("X-Test")[0])?
     use invalid = WebApplication.CreateBuilder()
-    invalid.Server.Port = -1
+    _ = invalid.Services.ConfigureWebServer(options => { options.Port = -1 })!
     _ = Assert.True(invalid.Build() is Failure(_), "Invalid options fail")?
     use builder = WebApplication.CreateBuilder()
     use app = builder.Build()!
@@ -208,12 +209,13 @@ async func CheckStatus(client: HttpClient, url: string, status: int) -> Task<Res
 async func HttpContract() -> Task<Result<unit, TestFailure>> {
     let handlers = Handlers()
     use builder = WebApplication.CreateBuilder()
-    builder.Server.Port = 0
+    _ = builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
     _ = builder.Services.AddKeyedInstance(typeof(MissingDependency), "key", MissingDependency())!
     _ = builder.Services.AddSingleton<string>("service")!
     _ = builder.Services.AddScoped<ScopedProbe>((provider) => Ok(ScopedProbe(handlers.Tracker)))!
     use app = builder.Build()!
-    builder.Server.Port = -1
+    let captured = app.Services.GetRequiredService<Options<WebServerOptions>>()!.Value
+    captured.Port = -1
     _ = Assert.True(app.Services.IsService(typeof(ScopedProbe)), "Probe sees scoped service from root without activation")?
     _ = Assert.True(app.Services.IsService(typeof(ServiceProvider)), "Provider is a built-in service")?
     _ = Assert.True(!app.Services.IsService(typeof(MissingDependency)), "Missing service remains missing")?
@@ -249,7 +251,7 @@ async func HttpContract() -> Task<Result<unit, TestFailure>> {
     _ = await lifetime
     _ = result?
     use secondBuilder = WebApplication.CreateBuilder()
-    secondBuilder.Server.Port = 0
+    _ = secondBuilder.Services.ConfigureWebServer(options => { options.Port = 0 })!
     use secondApp = secondBuilder.Build()!
     use stopSource = CancellationTokenSource()
     _ = secondApp.MapContext("GET", "/only", Empty)!
@@ -354,9 +356,49 @@ async func Main() -> Task<int> {
     suite.Add("web.results", "Typed results preserve content and exhaustively describe response alternatives", `Typed results preserve content and exhaustively describe response alternatives`)
     suite.Add("web.builder", "Builder snapshots options and transfers ownership once", `Builder snapshots options and transfers ownership once`)
     suite.Add("web.routing", "Invalid options and ambiguous routes fail without registration", `Invalid options and ambiguous routes fail without registration`)
+    suite.Add("web.server-options", "Server settings bind before callbacks and remain startup values", `Server settings bind before callbacks and remain startup values`)
+    suite.Add("web.server-invalid", "Malformed server configuration returns recoverable build failures", `Malformed server configuration returns recoverable build failures`)
     // Async consumer completes before registration; assertions still use the framework's Result contract.
     suite.Add("web.http", "HTTP consumer covers routing scopes cancellation and joined shutdown", () => http.GetResult())
     suite.Add("web.middleware", "Middleware wraps routing and retains one scope through completion", () => middleware.GetResult())
     suite.Add("web.abort", "Peer disconnect cancels the injected request token while normal completion does not", () => abort.GetResult())
     return TestRunner.Run(suite, [])
+}
+
+
+[Test]
+func `Server settings bind before callbacks and remain startup values`() -> Result<unit, TestFailure> {
+    use builder = WebApplication.CreateBuilder()
+    _ = builder.Configuration.AddInMemoryCollection([
+        ConfigurationEntry("Server:Address", "127.0.0.1"),
+        ConfigurationEntry("Server:Port", "0"),
+        ConfigurationEntry("Server:Backlog", "16")
+    ])
+    _ = builder.Services.ConfigureWebServer(options => { options.Backlog = 32 })!
+    _ = builder.Services.ConfigureWebServer(options => { options.Backlog += 1 })!
+    use app = builder.Build()!
+    let startup = app.Services.GetRequiredService<Options<WebServerOptions>>()!.Value
+    let monitor = app.Services.GetRequiredService<OptionsMonitor<WebServerOptions>>()!
+    _ = Assert.Equal(0, startup.Port)?
+    _ = Assert.Equal(33, startup.Backlog)?
+    _ = Assert.Equal("127.0.0.1", startup.Address)?
+    app.Configuration["Server:Port"] = "12345"
+    app.Configuration["Server:Backlog"] = "64"
+    app.Configuration.Reload()
+    _ = Assert.Equal(0, startup.Port)?
+    _ = Assert.Equal(12345, monitor.CurrentValue.Port)?
+    return Assert.Equal(33, monitor.CurrentValue.Backlog)
+}
+
+[Test]
+func `Malformed server configuration returns recoverable build failures`() -> Result<unit, TestFailure> {
+    use malformed = WebApplication.CreateBuilder()
+    _ = malformed.Configuration.AddInMemoryCollection([ConfigurationEntry("Server:Port", "invalid")])
+    _ = Assert.True(malformed.Build() is Failure(WebError.InvalidOptions(_)), "Malformed integer rejected")?
+    use overflow = WebApplication.CreateBuilder()
+    _ = overflow.Configuration.AddInMemoryCollection([ConfigurationEntry("Server:Backlog", "999999999999999")])
+    _ = Assert.True(overflow.Build() is Failure(WebError.InvalidOptions(_)), "Integer overflow rejected")?
+    use range = WebApplication.CreateBuilder()
+    _ = range.Configuration.AddInMemoryCollection([ConfigurationEntry("Server:Port", "65536")])
+    return Assert.True(range.Build() is Failure(WebError.InvalidOptions(_)), "Listener range rejected")
 }

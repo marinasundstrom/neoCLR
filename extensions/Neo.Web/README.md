@@ -77,3 +77,13 @@ The [reference sample](https://github.com/marinasundstrom/neoCLR/tree/main/sampl
 loads both JSON layers, logs to console and file, and reads its Greeting through
 injected configuration. Environment selection follows the WebApplication ordering
 in the [.NET hosting guide](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/environments?view=aspnetcore-10.0).
+
+## Server options (development, 2026-11-14)
+
+The endpoint-based WebApplication model uses Neo.Options for its transport settings.
+`Server:Address`, `Server:Port` and `Server:Backlog` bind from configuration, followed
+by ordered `builder.Services.ConfigureWebServer(options => { ... })` callbacks.
+Build validates and captures startup values; reload does not rebind the listener.
+The old mutable builder.Server property is removed. Neo.Options, its abstractions
+and Configuration adapter are now dependencies; no separate WebHost/Startup layer
+or general host abstraction is introduced. See the [API contract](../../api-docs/neo-web.md#webserveroptions).

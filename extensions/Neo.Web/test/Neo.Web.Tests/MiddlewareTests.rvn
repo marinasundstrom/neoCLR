@@ -126,7 +126,7 @@ async func MiddlewareChecks(app: WebApplication, probe: MiddlewareProbe, client:
 async func MiddlewareContract() -> Task<Result<unit, TestFailure>> {
     let probe = MiddlewareProbe()
     use builder = WebApplication.CreateBuilder()
-    builder.Server.Port = 0
+    _ = builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
     _ = builder.Services.AddSingleton<MiddlewareProbe>(probe)!
     _ = builder.Services.AddScoped<ScopedProbe>((provider) => Ok(ScopedProbe(probe.Tracker)))!
     _ = builder.Services.AddScoped<ScopedMiddleware>()!
@@ -148,7 +148,7 @@ async func MiddlewareContract() -> Task<Result<unit, TestFailure>> {
     _ = result?
     // An unregistered middleware fails through the ordinary hosting error adapter.
     use missingBuilder = WebApplication.CreateBuilder()
-    missingBuilder.Server.Port = 0
+    _ = missingBuilder.Services.ConfigureWebServer(options => { options.Port = 0 })!
     use missingApp = missingBuilder.Build()!
     _ = missingApp.UseMiddleware<ScopedMiddleware>()!
     let missingLifetime = missingApp.RunAsync()

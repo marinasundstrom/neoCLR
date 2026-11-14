@@ -116,7 +116,7 @@ def main():
                 continue
             run([sys.executable, ROOT / 'scripts/build-native-project.py', '--profile',
                  'windows-http' if os.name == 'nt' else 'http', '--bundle', bundle, '--project', ROOT / project,
-                 '--aot', codegen, '--output', out / name], name + '-build')
+                 '--aot', codegen, '--command-timeout', '600', '--output', out / name], name + '-build')
             for mode in args.mode or ['native']:
                 if mode == 'native':
                     command = [str(out / name / ('app.exe' if os.name == 'nt' else 'app'))]
@@ -139,12 +139,12 @@ def main():
                     command += ['--']
                 if name in ('tests', 'sample-tests'):
                     result = run(command, name + '-' + mode, timeout=600, require_success=False)
-                    expected = 7 if name == 'tests' else 4
+                    expected = 9 if name == 'tests' else 4
                     passed = result.returncode == 0 and f'Tests: {expected}, passed: {expected}, failed: 0, skipped: 0' in result.stdout
                     report['cases'].append(dict(name=name, mode=mode, passed=passed, stdout=result.stdout, stderr=result.stderr))
                 else:
                     try:
-                        case = sample(command + ['0', '120' if mode == 'interpreter' else '15'], env, mode, out)
+                        case = sample(command + ['0', '120' if mode == 'interpreter' else '60'], env, mode, out)
                         case['passed'] = True
                     except Exception as error:
                         case = dict(name=name, mode=mode, passed=False, error=str(error))

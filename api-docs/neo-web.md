@@ -42,7 +42,6 @@ Create with `WebApplication.CreateBuilder(environmentName: string? = null)` or t
 | `Services: ServiceCollection` | Mutable registrations, snapshotted at Build. Supplied instances stay caller-owned. |
 | `Configuration: ConfigurationBuilder` | Default JSON/environment sources plus explicit overrides; Build creates an owned root. |
 | `Logging: LoggerFactory` | Builder-owned default factory, Information threshold and no providers. Use AddConsole from Neo.Logging. |
-| `Server: WebServerOptions` | Mutable settings copied into the application at Build. |
 | `Build() -> Result<WebApplication, WebError>` | Consumes the builder on the first attempt, validates options, builds configuration and services, and transfers owned resources on success. Opens no socket. |
 | `Dispose()` | Idempotent; releases default logging unless transferred to an application. |
 
@@ -50,16 +49,56 @@ Configuration and LoggerFactory DI registrations preserve explicit overrides. An
 externally supplied factory remains externally owned; the default builder factory
 is still owned and disposed by the builder/application. Configuration provider Load
 faults retain their terminal behavior; they are not converted to WebError. After
-Build fails, use another builder. Property mutation after Build does not change the
+Build fails, use another builder. Options mutation after Build does not change the
 application's listener options or service registry.
 
 ## WebServerOptions
 
-`Address: string` defaults to `127.0.0.1`, `Port: int` to 5000, and `Backlog: int`
-to 128. Build rejects an empty address, a port outside 0–65535 and a nonpositive
-backlog. Port zero requests an ephemeral port. Other address/listener failures are
-reported by RunAsync. Listener configuration is explicit; configuration values are
-not automatically bound. HttpServer's default transport options remain in effect.
+Development (2026-11-14): the builder registers `Options<WebServerOptions>` and
+binds the `Server` configuration section through Neo.Options.Configuration. JSON,
+environment variables and other registered providers use the normal configuration
+precedence. Defaults are `Address: string = "127.0.0.1"`, `Port: int = 5000`, and
+`Backlog: int = 128`. Port zero requests an ephemeral port.
+
+```json
+{
+  "Server": { "Address": "127.0.0.1", "Port": 8080, "Backlog": 128 }
+}
+```
+
+`ServiceCollection.ConfigureWebServer(configure: (WebServerOptions) -> Void)` returns
+`Result<unit, ServiceError>` and appends an options callback. Call it through the
+existing builder's Services before Build. Callbacks run in registration order after
+configuration binding, so code can override settings. This is the same options/DI
+mechanism as application features, with no separate web-host or startup abstraction.
+The tested WebDemo uses it for an explicit port argument:
+
+```raven
+_ = builder.Services.ConfigureWebServer(options => { options.Port = port })!
+```
+
+Build resolves default `Options<WebServerOptions>`, validates and copies the three
+primitives into the application. It returns `WebError.InvalidOptions` for malformed
+integers, overflow, empty/NUL addresses, a port outside 0–65535 or nonpositive backlog.
+A malformed configured integer is rejected even if a subsequent callback assigns
+that field. Callback terminal faults retain their existing contract. Resolution
+failures become `WebError.Services`; owned resources are released on failure.
+Other address/listener failures are reported by RunAsync. HttpServer's other transport
+settings remain at their current defaults.
+
+The running listener is a startup snapshot: later configuration reloads or options
+object mutations do not change its address, port or backlog. An explicitly resolved
+OptionsMonitor can expose current configuration for inspection, but does not rebind
+the listener or imply every reloaded combination is a valid running-server setting.
+Changing the listener requires a new application. Endpoints continue to be mapped
+through WebApplication and served by this transport; no ASP.NET Core legacy hosting
+pipeline is introduced.
+
+Breaking migration: replace `builder.Server.Port = value` with
+`builder.Services.ConfigureWebServer(options => { options.Port = value })!`.
+The mutable `WebApplicationBuilder.Server` property is removed. Inspect startup
+settings through `app.Services.GetRequiredService<Options<WebServerOptions>>()!.Value`.
+This requires Neo.Options and its Configuration adapter in the development bundle.
 
 ## WebApplication
 
