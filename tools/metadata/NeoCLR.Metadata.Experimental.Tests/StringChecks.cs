@@ -40,7 +40,8 @@ internal static class StringChecks
         literal.ClearBody(); literal.Emit(OpCode.Ldstr, new string('é', 32768)); literal.Return(); _ = graph.WriteNativeAssembly();
         var equality = type.AddMethod("Equality", new(PrimitiveType.Boolean, []));
         equality.Emit(OpCode.Ldstr, "a"); equality.Emit(OpCode.Ldstr, "b"); equality.Emit(OpCode.Ceq); equality.Return();
-        Reject(() => graph.Write(), typeof(InvalidDataException));
+        Check(Equals(System.Reflection.Assembly.Load(graph.Write()).GetType("Text")!.GetMethod("Equality")!.Invoke(null, null), false), "String Ceq is reference equality");
+        _ = graph.WriteNativeAssembly();
         equality.ClearBody(); equality.Emit(OpCode.Ldc_Bool, true); equality.Return();
         foreach (var op in new[] { OpCode.Add })
         {

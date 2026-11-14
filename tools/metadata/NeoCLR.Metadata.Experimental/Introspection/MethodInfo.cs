@@ -28,7 +28,7 @@ public sealed class MethodInfo
         var typeArguments = owner switch { NominalTypeInfo nominal => nominal.GetGenericArguments(), ConstructedTypeInfo constructed => constructed.TypeArguments, _ => Array.Empty<TypeInfo>() };
         functionType = new(() =>
         {
-            var resolved = context.ResolveMemberSignature(signature.FunctionType, typeArguments, genericArguments, owner);
+            var resolved = context.ResolveMemberSignature(signature.FunctionType, typeArguments, genericArguments, owner, methodSignature: true);
             if (resolved is not FunctionTypeInfo &&
                 resolved is not GenericParameterTypeInfo { SpecialConstraints: TypeParameterConstraints.FunctionType } &&
                 resolved is not MethodGenericParameterTypeInfo { SpecialConstraints: TypeParameterConstraints.FunctionType })

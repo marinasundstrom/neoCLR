@@ -8,6 +8,13 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Fix all 12 pre-existing metadata test failures: preserve local primitive owners
+  during generic bound validation, retain the full method-component introspection
+  depth budget, and reject Module pseudo-type constraints. Update stale Boolean/I4,
+  reference comparison, generic/interface and Character expectations with positive
+  coverage; isolate small CLI fixtures without relaxing reader limits. Raven
+  semantics, persistence formats and Runtime Contract defaults are unchanged.
+
 - Read standard small/fat/chained CLI EH sections and expose immutable C# clause
   views with exact extended snapshot preservation. Admit one bounded normal-exit
   finally using short/long leave and endfinally through existing operations in both

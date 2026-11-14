@@ -11256,3 +11256,20 @@ These additions affect struct construction and exhaustive enum matches.
 Execution is deliberately narrower than inspection: one nonnested, straight-line
 finally on normal exits, with non-faulting I4 operations. Guest exceptions and panic
 unwinding remain unsupported. See [full limits and evidence](../docs/design/extended-cli-v1.md#cli-cleanup-metadata-and-normal-exits-2026-11-14).
+
+
+### Metadata validation corrections — 2026-11-14
+
+Generic method instantiation retains an explicitly selected local primitive's
+nominal owner when checking interface bounds, including inherited interfaces.
+The primitive's scalar persistence representation is unchanged. Missing bounds
+still fail with `ArgumentException`. CLI Module pseudo-types are not valid nominal
+method constraints; signature recognition/import reject them as unsupported.
+`TryGetStaticGenericValueSignature` admits supported special constraint categories;
+constraints remain available on `MethodDefinition` rather than being erased.
+
+`MethodInfo.ReturnType`, `GetParameters()` and `FunctionType` now inspect valid
+method components at the existing nesting limit of 16. The synthetic outer function
+view does not consume another persisted component. Nested function projection and
+signature construction limits remain unchanged. No public signature is added or
+renamed. See the [failure audit](../docs/validation/metadata-fixes-20261114/README.md).

@@ -41,7 +41,9 @@ internal static class ImportedSpecialConstraintChecks
             throw new Exception("native introspection lost nominal bound");
         var hash = Convert.ToHexString(SHA256.HashData(provider));
         var app = new AssemblyBuilder(new("ConstraintApp", new(1, 0, 0, 0)), core);
-        Reject<InvalidDataException>(() => app.ImportReference(snapshot.MainModule.Types.First(), core));
+        var importedReference = app.ImportReference(snapshot.MainModule.Types.Single(t => t.Name == "ReferenceBox`1"), core);
+        Reject<ArgumentException>(() => importedReference.MakeGenericInstance(PrimitiveType.Int32));
+        importedReference.MakeGenericInstance(PrimitiveType.String);
         var reference = app.CreateTypeReference(library.Identity, core, hash, "Example", "ReferenceBox`1", 1);
         var value = app.CreateTypeReference(library.Identity, core, hash, "Example", "ValueBox`1", 1);
         app.SetSpecialConstraints(reference, 0, TypeParameterConstraints.ReferenceType);

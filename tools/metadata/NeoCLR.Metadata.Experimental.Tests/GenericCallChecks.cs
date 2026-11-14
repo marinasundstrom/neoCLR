@@ -52,6 +52,9 @@ internal static class GenericCallChecks
         if (!Equals(Assembly.Load(graph.Write()).EntryPoint!.Invoke(null, null), 42)) throw new Exception("rejection mutated body");
         var entry = graph.EntryPoint!; entry.ClearBody();
         entry.LoadConstant(1); entry.Call(identity.MakeGenericInstance(PrimitiveType.Boolean)); entry.Emit(OpCode.Pop); entry.LoadConstant(42); entry.Return();
+        if (!Equals(Assembly.Load(graph.Write()).EntryPoint!.Invoke(null, null), 42)) throw new Exception("I4 Boolean generic argument");
+        _ = graph.WriteNativeAssembly();
+        entry.ClearBody(); entry.Emit(OpCode.Ldc_I8, 1L); entry.Call(identity.MakeGenericInstance(PrimitiveType.Boolean)); entry.Emit(OpCode.Pop); entry.LoadConstant(42); entry.Return();
         try { graph.Write(); throw new Exception("wrong generic stack argument accepted"); } catch (InvalidDataException) { }
         try { graph.WriteNativeAssembly(); throw new Exception("wrong native generic stack argument accepted"); } catch (InvalidDataException) { }
     }

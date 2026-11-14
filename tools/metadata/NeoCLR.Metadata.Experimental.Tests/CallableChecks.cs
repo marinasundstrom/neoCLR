@@ -110,8 +110,14 @@ internal static class CallableChecks
             RejectGeneric(Image(1, signature, genericArity: 1));
         RejectGeneric(Image(1, [0x10, 33, 0, 8], genericArity: 33));
         foreach (var flags in new[] { GenericParameterAttributes.ReferenceTypeConstraint, GenericParameterAttributes.NotNullableValueTypeConstraint,
-            GenericParameterAttributes.DefaultConstructorConstraint, GenericParameterAttributes.Covariant })
-            RejectGeneric(Image(1, [0x10, 1, 0, 8], genericArity: 1, genericFlags: flags));
+            GenericParameterAttributes.DefaultConstructorConstraint })
+        {
+            var method = AssemblyDefinition.ReadAssembly(Image(1, [0x10, 1, 0, 8], genericArity: 1, genericFlags: flags), false).MainModule.Functions.Single();
+            Check(method.TryGetStaticGenericValueSignature(out var signature) && signature!.GenericParameterNames.Count == 1, "supported generic constraint recognized");
+            Check((int)method.SpecialConstraints[0] == (int)flags, "special constraint retained");
+        }
+        RejectGeneric(Image(1, [0x10, 1, 0, 8], genericArity: 1, genericFlags: GenericParameterAttributes.Covariant));
+        // A nominal bound is supported, but the CLI Module pseudo-type is not a type argument/bound.
         RejectGeneric(Image(1, [0x10, 1, 0, 8], genericArity: 1, typeConstraint: true));
         RejectGeneric(Image(1, [0x10, 1, 0, 8], genericArity: 1, invalidIndex: true));
         static void RejectGeneric(byte[] image)

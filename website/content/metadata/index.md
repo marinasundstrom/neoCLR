@@ -198,3 +198,9 @@ imports cleanup functions; Raven's exception-free target policy is unchanged.
 Catch/filter/fault execution, general finally, authored EH editing and panic unwinding
 remain unsupported. See the [host metadata API reference](/docs/experimental-metadata/)
 for clause inspection and limits.
+
+
+The development host metadata reader also preserves the full supported method
+component nesting depth in introspection and checks generic interface bounds using
+the selected nominal primitive owner. Invalid CLI Module bounds are rejected;
+reader size limits and Raven semantics are unchanged.

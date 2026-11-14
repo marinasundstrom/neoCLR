@@ -253,14 +253,14 @@ public sealed partial class MetadataLoadContext
         lock (gate) return Project(signature, arguments, methods);
     }
 
-    internal TypeInfo ResolveMemberSignature(SignatureType signature, IReadOnlyList<TypeInfo> arguments, IReadOnlyList<TypeInfo> methods, TypeInfo? owner)
+    internal TypeInfo ResolveMemberSignature(SignatureType signature, IReadOnlyList<TypeInfo> arguments, IReadOnlyList<TypeInfo> methods, TypeInfo? owner, bool methodSignature = false)
     {
-        lock (gate) return Project(signature, arguments, methods, owner);
+        lock (gate) return Project(signature, arguments, methods, owner, methodSignature);
     }
 
     private readonly Dictionary<TypeInfo, FunctionReturnTypeInfo> functionReturns = new();
 
-    private TypeInfo Project(SignatureType signature, IReadOnlyList<TypeInfo> arguments, IReadOnlyList<TypeInfo> methods, TypeInfo? selfOwner = null)
+    private TypeInfo Project(SignatureType signature, IReadOnlyList<TypeInfo> arguments, IReadOnlyList<TypeInfo> methods, TypeInfo? selfOwner = null, bool methodSignature = false)
     {
         if (signature.FunctionReturnOperand is { } operand)
         {
@@ -294,7 +294,9 @@ public sealed partial class MetadataLoadContext
         {
             var result = Project(function.ReturnType, arguments, methods, selfOwner);
             var parameters = function.ParameterTypes.Select(t => Project(t.ByReferenceElement ?? t, arguments, methods, selfOwner)).ToArray();
-            if (parameters.Append(result).Any(t => t.Depth >= 16)) throw new InvalidDataException("metadata type nesting exceeds limit");
+            // A method's synthetic function view is not another persisted component.
+            // Keep the full component budget while retaining the nested function limit.
+            if (parameters.Append(result).Any(t => t.Depth > (methodSignature ? 16 : 15))) throw new InvalidDataException("metadata type nesting exceeds limit");
             var modes = function.ParameterTypes.Select((t, i) => t.ByReferenceElement is null ? ParameterPassingMode.Value : function.OutParameters.Contains(i) ? ParameterPassingMode.Out : ParameterPassingMode.Ref).ToArray();
             var key = new FunctionKey(result, parameters, function.NoResult, modes);
             if (!functions.TryGetValue(key, out var view)) functions.Add(key, view = new FunctionTypeInfo(this, result, parameters, function.NoResult, modes));

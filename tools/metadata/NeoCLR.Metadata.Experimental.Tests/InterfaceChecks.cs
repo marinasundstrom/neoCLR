@@ -65,9 +65,14 @@ internal static class InterfaceChecks
         Reject(() => a.AddBaseInterface(graph.Types[0]));
         var owner = graph.Types[0];
         Reject(() => owner.AddConstructor(Array.Empty<PrimitiveType>()));
-        Reject(() => owner.AddMethod("Static", new(PrimitiveType.Void, [])));
+        var helper = owner.AddMethod("Static", new(PrimitiveType.Void, [])); helper.Return();
         Reject(() => owner.AddField("Value", PrimitiveType.Int32));
-        Reject(() => graph.Types[1].AddInterfaceMethod("Generic", new(PrimitiveType.Void, [], ["U"])));
+        graph.Types[1].AddInterfaceMethod("Generic", new(PrimitiveType.Void, [], ["U"]));
+        var supported = Assembly.Load(graph.Write());
+        supported.GetType("Example.Comparer`1")!.MakeGenericType(typeof(int)).GetMethod("Static")!.Invoke(null, null);
+        if (!supported.GetType("Example.Marker")!.GetMethod("Generic")!.IsGenericMethodDefinition)
+            throw new Exception("generic interface method missing");
+        _ = graph.WriteNativeAssembly();
         owner.Methods[0].LoadConstant(0); owner.Methods[0].Return();
         Reject(() => graph.Write()); Reject(() => graph.WriteNativeAssembly());
         foreach (var change in new Action<JsonNode>[] {

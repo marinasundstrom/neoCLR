@@ -54,7 +54,8 @@ internal static class PointerSignatureChecks
                     throw new Exception("pointer import identity");
                 var projected = view.GetMethods().Single(m => m.Name == method.Name);
                 if (projected.ReturnType is not PointerTypeInfo || projected.ReturnType.DisplayName != signature.ReturnType.ToString() ||
-                    !ReferenceEquals(projected.ReturnType, projected.GetParameters().Single().ParameterType))
+                    !ReferenceEquals(projected.ReturnType, projected.GetParameters().Single().ParameterType) ||
+                    projected.FunctionType is not FunctionTypeInfo shape || !ReferenceEquals(shape.ReturnType, projected.ReturnType))
                     throw new Exception("pointer introspection");
             }
         }

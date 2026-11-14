@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Metadata regression audit (2026-11-14):** The twelve pre-existing C# metadata
+failures reported during cleanup qualification are fixed; see the
+[per-failure decisions and evidence](validation/metadata-fixes-20261114/README.md).
+No roadmap reprioritization or Raven language change is implied.
+
 **Author-directed branch persistence (2026-11-14):** Extended CLI br/brtrue/brfalse
 and short-form input now use standard relative offsets with typed CFG validation.
 Raven conditionals, loops and short-circuit expressions run in both engines;

@@ -59,12 +59,3 @@ internal static class ValueOverrideChecks
         catch (InvalidDataException) { }
     }
 }
-
-public struct ValueOverrideFixture
-{
-    public override string ToString() => "value override";
-}
-public class ReferenceOverrideFixture
-{
-    public override string ToString() => "reference override";
-}

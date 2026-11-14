@@ -1,0 +1,12 @@
+{
+  "date": "2026-11-14",
+  "neoclr_baseline": "4ee6f6f6640280fead48e7bb11c03e16ff9aba13",
+  "raven_revision": "c0289727b85308e7ff742902933b12cff7b4b6c1",
+  "sha256": {
+    "tools/metadata/NeoCLR.Metadata.Experimental/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll": "5f8435f091a150ee10685fc19b9014acfa3c37f37764e4bdf9c36d554b64c513",
+    "tools/metadata/NeoCLR.Metadata.ContractFixture/bin/Debug/net10.0/NeoCLR.Metadata.ContractFixture.dll": "9c7bf724bca907f4a6c541adb6fcb8223d9c354bfac3f8e3235d36c731b49668",
+    "samples/metadata-forwarding/Booleans.rvn": "4333e537be1a3d8ceb2d74ad90745379644f1e33c9093374fcd958ad1c43bef4",
+    "tests/fixtures/cli-booleans/Booleans.dll": "a983e4722ce3ecd8bdfa07593bde2d03c5c53624ff8c04782daff1b8380266b7",
+    "tests/fixtures/cli-booleans/native/Booleans.dll": "5cb24520127959e9a73861b4a08f7149a67921c4b015f6fcc4fafafd5e2af747"
+  }
+}

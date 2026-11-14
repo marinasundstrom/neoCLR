@@ -174,11 +174,14 @@ public sealed partial class MethodBuilder
         if (actual == bound) return true;
         // Scalar signatures retain the capabilities of their explicitly selected nominal owner.
         // Imported callable definitions live in a private graph, so use the consuming owner.
+        // Converting a primitive owner back to SignatureType erases it to its scalar.
+        // Retain the nominal declaration separately for interface/base checks.
+        TypeBuilder? primitiveOwner = null;
         if (actual.Primitive is { } primitive && (bound.ImportedType is not null || bound.ClassType is not null))
         {
             var owner = ConstraintOwner ?? Assembly;
             if (owner.Types.SingleOrDefault(t => t.NativePrimitive == primitive) is { } localPrimitive)
-                actual = localPrimitive;
+                primitiveOwner = localPrimitive;
             else if (owner.ExternalPrimitive(primitive) is { } importedPrimitive)
                 actual = importedPrimitive;
         }
@@ -187,14 +190,14 @@ public sealed partial class MethodBuilder
             var owner = ConstraintOwner ?? Assembly;
             if (actual.ImportedType is { } imported)
                 return owner.HasNativeInterfaceConversion(imported, external) || owner.HasDeclaredClassBase(imported, external);
-            if (actual.ClassType is { } authored)
+            if ((actual.ClassType ?? primitiveOwner) is { } authored)
                 return authored.HasExternalBase(external) || authored.InheritedContracts().Any(c =>
                     c == bound || c.ImportedType is { } contract && owner.HasNativeInterfaceConversion(contract, external));
         }
         if (actual.GenericInstance is { } instance)
             return bound.ClassType is { IsInterface: false } classBound ? instance.Definition.DerivesFrom(classBound)
                 : bound.ImportedType is { } externalBound && instance.Definition.HasExternalBase(externalBound) || instance.ConformsTo(bound);
-        if (actual.ClassType is not { } local) return false;
+        if ((actual.ClassType ?? primitiveOwner) is not { } local) return false;
         return bound.ClassType is { } nominal ? nominal.IsInterface ? local.ConformsTo(nominal) : local.DerivesFrom(nominal)
             : bound.GenericInstance is { Definition.IsInterface: true } constructed && local.ConformsTo(constructed);
     }

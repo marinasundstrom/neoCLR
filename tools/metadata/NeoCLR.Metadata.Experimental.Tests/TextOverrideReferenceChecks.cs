@@ -11,7 +11,7 @@ internal static class TextOverrideReferenceChecks
         var root = graph.CreateTypeReference(library, core, hash, "System", "Object");
         graph.SetNativeObjectRoot(root);
         var text = graph.CreateTypeReference(library, core, hash, "System", "String");
-        var character = graph.CreateValueTypeReference(library, core, hash, "System", "Char");
+        var character = graph.CreateValueTypeReference(library, core, hash, "System", "Character");
         graph.SetNativeGrapheme(character);
         foreach (var owner in new[] { text, character })
         {
@@ -34,7 +34,7 @@ internal static class TextOverrideReferenceChecks
         Reject(() => graph.CreateMethodReference(character, ".ctor", new(PrimitiveType.Void, [])));
         var number = graph.CreateValueTypeReference(library, core, hash, "System", "Int32");
         Reject(() => graph.CreateMethodReference(number, "GetHashCode", new(PrimitiveType.Int32, []), isOverride: true, nativePrimitive: PrimitiveType.Int32));
-        Console.WriteLine("PASS exact String/Char Object overrides and rejected invalid contracts");
+        Console.WriteLine("PASS exact String/Character Object overrides and rejected invalid contracts");
     }
 
     private static void Reject(Action action)

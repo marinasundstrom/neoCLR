@@ -37,6 +37,12 @@ internal static class OpenConstrainedCallChecks
             il.LoadArgument(0); il.LoadArgument(1);
             if (raw) il.Emit(OpCode.Call, parameter, add); else il.CallConstrained(parameter, add);
             il.Return();
+            if (self)
+            {
+                var unrelatedPrimitive = graph.AddValueType("System", "Int32");
+                unrelatedPrimitive.SetNativePrimitive(PrimitiveType.Int32);
+                Reject(() => sum.MakeGenericInstance(PrimitiveType.Int32));
+            }
             var main = graph.AddFunction("Main", new(PrimitiveType.Int32, []));
             var entry = main.GetILGenerator();
             if (self) { entry.LoadConstant(20.0); entry.LoadConstant(22.0); }

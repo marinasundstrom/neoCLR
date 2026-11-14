@@ -3422,3 +3422,8 @@ Rust PE clause views and leave/endfinally decoding are documented in the
 [manual metadata reference](experimental-metadata.md#cli-exception-region-inspection-2026-11-14).
 They remain excluded from guest RavenDoc selection because they target the C#/Rust
 host SDK, not guest assemblies. Guest reference artifacts are unchanged.
+
+
+2026-11-14 metadata failure audit: corrected host generic-bound validation and
+method-component introspection are covered in the manual metadata reference.
+No guest API selection or reference assembly changes are required.

@@ -46,7 +46,11 @@ internal static class ArgumentStoreChecks
         }
         bad.ClearBody(); bad.StoreArgument(0); bad.LoadArgument(0); bad.Return(); Reject(() => graph.Write());
         bad.ClearBody(); bad.Emit(OpCode.Ldc_Bool, true); bad.StoreArgument(0); bad.LoadArgument(0); bad.Return();
-        Reject(() => graph.WriteNativeAssembly());
+        _ = graph.WriteNativeAssembly();
+        var boolStore = System.Reflection.Assembly.Load(graph.Write()).GetType("Arguments")!.GetMethod("Invalid")!;
+        if (!Equals(boolStore.Invoke(null, [0]), 1)) throw new Exception("Boolean uses I4 argument storage");
+        bad.ClearBody(); bad.Emit(OpCode.Ldc_I8, 1L); bad.StoreArgument(0); bad.LoadArgument(0); bad.Return();
+        Reject(() => graph.Write()); Reject(() => graph.WriteNativeAssembly());
         // An untouched parameter starts initialized and retains its declared type.
         bad.ClearBody(); bad.LoadArgument(0); bad.Return(); _ = graph.Write();
     }

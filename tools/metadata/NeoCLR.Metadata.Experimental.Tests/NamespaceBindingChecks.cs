@@ -10,7 +10,7 @@ internal static class NamespaceBindingChecks
 {
     internal static void Run()
     {
-        var snapshot = AssemblyDefinition.ReadAssembly(File.ReadAllBytes(typeof(NamespaceBindingChecks).Assembly.Location), expectedExtended: false);
+        var snapshot = AssemblyDefinition.ReadAssembly(File.ReadAllBytes(typeof(Example.ArbitraryContainer).Assembly.Location), expectedExtended: false);
         var core = snapshot.Identity;
         var library = new AssemblyBuilder(new("NamespaceRuntime", new Version(1, 0, 0, 0)), core);
         var echo = library.AddFunction("Example", "Echo", new MethodSignature(PrimitiveType.Int32, [PrimitiveType.Int32]));
@@ -43,16 +43,4 @@ internal static class NamespaceBindingChecks
         mismatch.BindNativeLibrary(snapshot, NativeLibraryDefinition.ReadAssembly(NativeModuleContainer.WriteBinary(Encoding.UTF8.GetBytes(native.ToJsonString()))), core);
         Reject(() => mismatch.ImportReference(marked, core));
     }
-}
-
-namespace System.Runtime.CompilerServices
-{
-    [AttributeUsage(AttributeTargets.Class)]
-    public sealed class TopLevelAttribute : Attribute { }
-}
-namespace Example
-{
-    [System.Runtime.CompilerServices.TopLevel]
-    public static class ArbitraryContainer { public static int Echo(int value) => value; }
-    public static class UnmarkedContainer { public static int Echo(int value) => value; }
 }
