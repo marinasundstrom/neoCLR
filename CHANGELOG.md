@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Review System.Data.Json against System.Text.Json with converters prioritized.
+  Propose typed token-based converters, nested options dispatch and null/error contracts,
+  plus a separate mutable JsonNode foundation. Record current reader/writer limit
+  differences, migration costs, compiler probes and focused acceptance criteria.
+  This is a design review; no JSON behavior or public API changes are implemented.
+
 - Select Neo.Web's server provider through DI. Add the minimal WebServer lifecycle,
   optional WebServerPort capability and default options-configured HttpWebServer adapter.
   Preserve endpoint routing, middleware and request scopes while allowing listener-free

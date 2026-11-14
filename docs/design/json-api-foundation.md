@@ -1,0 +1,212 @@
+# System.Data.Json foundation review
+
+Date: 2026-11-14. Status: **proposal, not implemented**. Author-directed review;
+converters have priority. “System.Data.Json” identifies the neoCLR API under review;
+System.Text.Json is the .NET comparison. This does not change milestone sequencing.
+
+## Recommendation
+
+Build a small token reader/writer contract and typed converter dispatch together as
+the next implementation slice. Register converters through JsonSerializerOptions
+and apply the same resolution at the root, object properties and collection elements.
+Do not publish a DOM-only JsonConverter API that would need replacement when token
+processing arrives. Full incremental streaming is not a prerequisite.
+
+Review the mutable DOM in parallel as a separate subsequent implementation: use
+JsonNode for the common base, reserve JsonValue for scalar values, and add useful
+editing, cloning and typed access. Do not introduce a public JsonDocument merely
+because the internal parser file already has that name.
+
+The target is familiar structure and behavior, with neoCLR Result failures, UTF-8
+ownership and async-first I/O. API sketches below describe intent, not compiled
+Raven declarations or a claim of .NET parity.
+
+## Current source, rather than historical limits
+
+Reviewed runtime/System.Data/src/System.Data/System/Data/Json at server-provider
+checkpoint 17333fc48, especially JsonSerializer.rvn, ObjectMapper.rvn,
+JsonDocument.rvn, JsonValue.rvn and the two options types.
+
+| Area | Current behavior | Foundation gap |
+| --- | --- | --- |
+| Serializer | String, borrowed UTF-8 and async stream input; text/UTF-8/stream output; generic and TypeInfo reads | No converters; read overloads do not accept serializer options; output starts from Object rather than a declared generic contract |
+| Mapper | DOM intermediate; string/int/bool, supported arrays/collections and nongeneric objects; rejects unsupported shapes | No per-value dispatch; null mapped values rejected on write; built-in type admission precedes any extension point |
+| Read validation | Two mapper passes: validation, then construction | A converter must not be invoked twice, nor have arbitrary validation-only semantics imposed on it |
+| Reader | JsonDocumentOptions: comments/trailing commas, depth default 64; no fixed byte/value count cap | Token cursor is internal/nonexistent as a public contract; stream path buffers text to EOF |
+| Writer/mapper | Writer still limits output to 1024 bytes, 32 node occurrences, depth four; mapper also has depth/collection bounds | Read improvements did not remove write/mapping limits; these remain gaps, not intentional .NET equivalents |
+| Options | JsonSerializerOptions only controls indentation | Converter registration, common read policy, stable lifetime and dispatch resolution |
+| DOM | JsonValue base; JsonObject/JsonArray and explicit scalar subclasses/JsonNull; owned values; add-only containers | Name mismatch with .NET; no replacement/removal/clone/parent contract; numeric conversion only AsInt32 |
+| Errors | JsonError union preserves IO/reflection payloads | No consistent byte position/path or converter boundary error |
+
+The DOM currently permits shared child references and does not enforce a parent
+relationship at insertion. Existing snapshot enumeration is shallow. Writer depth
+limits eventually reject cycles; they are not a general cycle/ownership contract.
+These details must be considered before adding mutation or claiming tree semantics.
+
+## .NET baseline and sources
+
+Use .NET 10 source for shipped comparison; live Learn pages also describe .NET 11
+additions, which are outside this proposal.
+
+- [JsonConverter<T>, .NET 10 source](https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/System.Text.Json/src/System/Text/Json/Serialization/JsonConverterOfT.cs): typed Read/Write, exact-type default CanConvert, null handling and serializer checks around converter consumption.
+- [Converter guide](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/converters-how-to): property attribute precedes options registration, then type attribute, then built-ins; the first matching registered converter wins. Basic converters cover closed types; factories support runtime selection of constructed converters.
+- [UTF-8 reader](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/use-utf8jsonreader) and [writer](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/use-utf8jsonwriter): forward token processing is the serializer extension substrate. Borrowed reader storage constrains lifetime; writing tokens is separate from transport delivery.
+- [Options lifetime](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/configure-options): .NET freezes options after first use, supports reuse and a copy constructor, and maintains thread-safe metadata caches.
+- [JsonNode, .NET 10 source](https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/System.Text.Json/src/System/Text/Json/Nodes/JsonNode.cs) and [DOM guide](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/use-dom): mutable nodes have parent ownership and deep cloning; read-only JsonDocument/JsonElement is a separate lifetime model. JsonValue is a scalar node, not the root of the whole hierarchy.
+
+## Alternatives considered
+
+A DOM-in/DOM-out converter would be smaller against today's mapper and convenient
+for transformations, but requires complete intermediate nodes and gives users a
+contract different from .NET's token converters. Keep DOM helpers as optional
+composition over the serializer, not its only extension point. Implementing full
+incremental streaming first would establish transport behavior early but unnecessarily
+expands the initial scope into resumable parsing, cancellation and partial writes.
+A complete-buffer token API provides the familiar converter boundary while deferring
+those transport concerns; its cost is a new parser/writer surface and buffered memory.
+
+## Minimum converter contract
+
+### Typed dispatch and options
+
+Propose JsonConverter plus JsonConverter<T>, with a typed Read returning
+Result<T, JsonError> and Write returning Result<unit, JsonError>. Read receives a
+mutable UTF-8 token cursor, requested TypeInfo and options; Write receives a UTF-8
+writer, T and options. The nongeneric dispatch adapter belongs to the library;
+users should not manually box values or implement reflection dispatch.
+
+JsonSerializerOptions.Converters is an ordered registration collection. Initially
+support explicit closed-type converters, first match wins, then built-ins. Resolve
+before built-in mapping admission so a converter can handle an otherwise unsupported
+value object or union. Keep property/type attributes and factories deferred, with
+the .NET precedence above reserved when introduced. No implicit polymorphic search.
+
+Add options to generic and TypeInfo reads, and declared-type serialization entry
+points. Resolve nested properties by their declared type and root generic values by
+T. Runtime-type Object serialization remains a documented separate entry point.
+All byte/text/stream wrappers must reach the same resolver. Preserve built-in
+collection behavior while allowing element converters; do not restrict the first
+slice to root-only conversions.
+
+Freeze options and registrations on first use; offer a mutable copy constructor.
+This deliberately changes today's mutable formatting-only behavior, but avoids
+mid-operation mutation and inconsistent nested resolution. Reconfiguration creates
+a new options instance. Start without a shared metadata cache; cache/thread-safety
+claims require their own evidence. Converter instances must not retain call state;
+reader/writer and traversal state belong to each operation.
+
+### Reader, writer and composition
+
+The minimum cursor exposes token kind, depth and byte position; Read, Skip, string,
+boolean and supported numeric access. It must distinguish end of input from malformed
+input, preserve numeric lexemes, handle escaping, and traverse objects/arrays. Begin
+with one complete UTF-8 buffer. Avoid allocating a DOM just to simulate tokens.
+
+The minimum writer emits property names, scalars and container boundaries into owned
+UTF-8 storage and validates token ordering. Formatting and depth policy must be
+shared with serializer/DOM output. No raw unvalidated fragment API is needed.
+
+Read enters on the first token of one value and exits on that value's final token;
+scalar reads leave the cursor on the scalar. Write emits exactly one complete value.
+The serializer checks under/over-consumption and incomplete/multiple output values.
+Provide nested serializer read/write entry points over the existing cursor/writer,
+using the same options and depth/error context. Converting a child must not create a
+fresh root operation and reset limits. Calling the serializer for the same type with
+the same selected converter recurses; do not invent silent converter suppression.
+A built-in/default converter lookup can follow when a concrete wrapping use needs it.
+
+Converters execute in-memory work synchronously; no task per token. Async stream
+wrappers own the buffer across await and invoke converters while no IO is pending.
+Ordinary names remain appropriate for memory operations; actual blocking IO variants,
+if added, use Sync. A borrowed ReadOnlySlice must never be captured by a heap cursor
+or retained across await. Before publishing the signature, compile a scoped/ref
+cursor probe on the supported Raven bridge. If unsupported, use an explicitly owned
+input cursor and document its copy/allocation cost; do not weaken borrowing rules.
+
+### Null, failures and execution
+
+Adopt .NET's default distinction: serializer handles reference/null-capable nulls;
+converters for non-nullable value types see null and can reject it. An explicit
+HandleNull opt-in allows custom null handling. Pin exact Raven nullable/Optional
+representations in tests: Optional.None is not automatically JSON null or a missing
+property. Keep an explicit mapping decision for union cases.
+
+Syntax, type mismatch and converter-reported validation failures use Result.
+Preserve underlying IO/reflection reasons and attach current JSON path/byte location
+when available. Contract violations such as consuming a sibling should produce a
+structured converter error; programmer faults outside supported recovery are not
+silently caught. Avoid exposing nested stringified exceptions as the contract.
+
+The current validate-then-construct mapper cannot call custom Read during both
+passes. Validate JSON syntax first, then invoke converters once while constructing.
+A later conversion failure can follow earlier converter/model side effects, as with
+ordinary .NET deserialization. Document this breaking relaxation of whole-model
+prevalidation; arbitrary user conversions cannot be guaranteed side-effect-free.
+
+Keep buffer-before-stream-write semantics initially: conversion/encoding failures
+occur before the first transport write; subsequent IO can still partially write.
+Incremental streaming would change this observable contract and needs a later slice.
+
+## JSON node direction
+
+Propose JsonNode as common base and JsonValue as scalar base, retaining concrete
+JsonString/JsonNumber/JsonBoolean where useful. Rename existing general JsonValue
+references to JsonNode across configuration, HTTP, tests and docs together. Keep
+System.Data.Json as the namespace; namespace relocation brings no needed capability.
+
+Minimum useful mutable DOM: parse, ToJsonString/WriteTo, object lookup/add/set/remove,
+array add/insert/set/remove, Clear, DeepClone, and checked scalar extraction. Provide
+Result-based access for expected wrong-kind/range errors and Optional lookup for
+missing properties. Preserve original number text and checked numeric conversions;
+do not round-trip everything through floating point. Node-to-typed-value conversion
+must reuse serializer options/converters instead of maintaining a second mapper.
+
+Recommend single-parent mutable trees with attachment checks and detach on removal,
+aligned with .NET. Reject cycles and an already attached child; clone for independent
+reuse. This breaks current shared mutable child graphs, but makes editing and paths
+predictable. Costs include parent tracking, attachment checks and explicit clones.
+Validate identity, reparenting, ancestor insertion and clone independence.
+
+Retain explicit JsonNull as a deliberate neoCLR difference: missing is None, present
+JSON null is Some(JsonNull), and wrong kind is a failure. .NET uses nullable JsonNode
+references for JSON null. The neoCLR choice fits existing Optional/map contracts and
+avoids conflating absence with a present null; cost is different construction and
+lookup idioms. Do not claim exact signature compatibility. Keep duplicate-rejecting
+Add and make Set the explicit replacement operation. Parsing duplicate properties
+needs a separate policy review: current rejection is stricter than common .NET DOM
+behavior and must not silently change configuration-provider duplicate validation.
+
+Defer a read-only JsonDocument/JsonElement API. It needs explicit buffer ownership,
+disposal, element validity and Clone semantics; mutable nodes already provide the
+first useful DOM. The internal JsonDocument.rvn file is not a public document API.
+
+## Bounded sequence and acceptance
+
+1. **Converters and necessary token foundation:** cursor/owned writer, typed adapter,
+   options resolution/freeze/copy, nested dispatch, null and errors. Preserve existing
+   limits explicitly where not removed; no new claims of scalable streaming. Include
+   a compiled value-object converter sample registered through options, used both at
+   root and in a model/collection. Compile the borrow/generic dispatch probe first.
+2. **Mutable node foundation:** hierarchy migration, editing, single-parent ownership,
+   clone and typed access. Migrate configuration and HTTP consumers in the same slice.
+3. **Consistent general-purpose coverage:** remove provisional output/mapper limits in
+   favor of documented depth/resource budgets; expand primitive/enum/UUID/optional
+   coverage, property naming/ignore rules and constructor mapping as independently
+   testable changes. These are gaps, not promises folded into slice one.
+4. **Later:** converter attributes/factories, non-string dictionary key hooks, metadata
+   contracts/source generation, polymorphism/reference preservation, read-only DOM,
+   incremental async parsing/writing and cancellation. No legacy framework hosting
+   abstractions or global serializer settings are needed.
+
+Slice-one tests must cover first-registration precedence and built-in override;
+unsupported custom value types; root/property/array/map nesting; exactly-once Read;
+null handling; malformed JSON before callbacks; under/over-read and malformed write;
+shared depth limits; options freeze/copy; matching text/byte/stream results; IO payload
+preservation and stream ownership; existing no-partial-output on mapping failure.
+Run a representative native sample plus focused JSON and affected configuration/HTTP
+contracts. Update XML/reference snapshots and document source-breaking changes in the
+implementation commits. Performance claims require measurements; none are made here.
+
+This review is source- and documentation-backed only. No new JSON API has been
+implemented or runtime-qualified, and proposed cursor representation/generic converter
+bridging remain implementation probes. See also [byte-processing design](json-byte-processing.md).

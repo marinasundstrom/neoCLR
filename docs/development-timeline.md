@@ -1,5 +1,24 @@
 # Development conversation record
 
+## 2026-11-14 — JSON foundation review with converters first
+
+- **Author:** Requested a review of the JSON API against .NET for the next slice;
+  clarified “System.Data.Json” after the assistant asked about the ambiguous API name.
+  Asked for a functional foundation familiar to .NET users, including the JSON node API,
+  and subsequently emphasized that converters have priority while reviewing what an
+  equivalent API requires.
+- **Assistant review/proposal:** Compared current source with System.Text.Json's
+  converter, UTF-8 reader/writer, options and DOM contracts. Proposed a bounded token
+  foundation plus typed converter dispatch, followed by mutable node improvements.
+  Identified the current two-pass mapper's exactly-once conversion issue, different
+  read/write limits and the JsonValue/JsonNode naming mismatch. Recorded alternatives,
+  deliberate neoCLR differences, migration costs and required validation in the
+  [JSON foundation review](design/json-api-foundation.md).
+- **Outcome/open work:** Review recorded; no JSON implementation or qualification is
+  claimed. The proposed converter slice still needs compiler/ownership probes, focused
+  contract tests and a sample. The author has not selected every proposed API detail.
+  This bounded direction does not reorder the platform's wider milestones.
+
 ## 2026-11-14 — Selectable server providers and listener-free pipeline tests
 
 - **Author:** HttpServer should become a DI implementation detail configured by options,
