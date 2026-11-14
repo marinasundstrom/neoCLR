@@ -6170,6 +6170,23 @@ fn interpret_instructions_with_dispatch(
                 }
                 Op::BoxValue(ty) => {
                     let value = frame.pop()?.for_storage_in(module, ty)?;
+                    if matches!(ty, Type::Union(_)) {
+                        let object = Type::from_name("System.Object");
+                        let value = match value {
+                            Value::ObjectReference(mut value) => {
+                                value.view = Some(object);
+                                Value::ObjectReference(value)
+                            }
+                            Value::Function(mut value) => {
+                                value.view = Some(object);
+                                Value::Function(value)
+                            }
+                            Value::NullObjectReference(_) => Value::NullObjectReference(object),
+                            _ => return Err(Fault::new("union boxing requires a checked active value")),
+                        };
+                        frame.stack.push(value);
+                        return Ok(None);
+                    }
                     if module.is_object_reference_type(ty) && !matches!(value, Value::String(_)) {
                         frame
                             .stack

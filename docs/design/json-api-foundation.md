@@ -448,3 +448,70 @@ enum identity, just as Enum.Parse already does. This constructs only the support
 Int32 enum payload and never invokes a user constructor. General constructor/type
 access checks are unchanged; the native recipe remains unchanged. The sample keeps
 its enum internal to exercise this distinction in both modes.
+
+### Union prerequisite slice (2026-11-14)
+
+The author explicitly requests minimal structural and nominal prerequisites before
+converters. The implementation separates active-value transport from declaration
+metadata. Structural Object views carry the checked active value and reconstruct
+against the declared alternatives; the generic signature retains the union identity.
+This corrects the previous blanket rejection without synthesizing a nominal carrier.
+The interpreter preserves its existing active payload/reference model. The native
+backend lowers supported value unions to checked alternative tests and ordinary
+box/cast operations; absent values map to null and unrelated values fail.
+
+This is a deliberate distinction from .NET's nominal union struct boxing, not a
+claim that anonymous structural unions are CLR nominal types. A wrapper retaining
+the complete union identity would introduce a new heap representation, extra
+allocation and GC/dispatch metadata. Keeping the existing active-value model avoids
+that expansion; the cost is that callers must retain the declared union TypeInfo
+when reconstructing from Object. Nominal union boxing is unchanged.
+
+NominalTypeInfo.GetUnionCases returns source names, declaration ordinals and scoped
+case type definitions through UnionCaseInfo. The runtime consumes Raven's existing
+compiler-authored case attributes, resolves physical names only within the carrier's
+source assembly/module, and rejects malformed or duplicate entries. Public case
+constructors and properties describe payloads. No private tag/payload field layout
+is a serializer contract. Generic case definitions stay open: automatic substitution
+and active-case construction/deconstruction need a further explicit compiler/runtime
+contract. This slice does not infer a mapping from generic parameter names.
+
+The [.NET union serialization contract](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/union-types)
+separates case metadata, constructors/deconstructors and JSON classification. We retain
+that separation. This slice establishes transport and declaration discovery, not
+JSON token selection, ambiguity rules or a nominal JSON format. The managed facade
+uses a small runtime-owned metadata service because source-scoped identity and
+trusted snapshot allocation already belong to that layer. Foreign-function lookup
+would expose identity/GC machinery unnecessarily; a managed name search would lose
+source ownership. Native code consumes the same checked snapshot recipe.
+
+### Nominal union semantics and Object-independent values (author discussion, 2026-11-14)
+
+During implementation the author reaffirmed the distinction between structural and
+nominal unions, asked whether nominal unions should become first-class introspection
+concepts like .NET enums, and raised APIs that require Object even for types outside
+that inheritance hierarchy. The author presented this as a design question, not a
+request to introduce a universal value container in this slice.
+
+The assistant's preferred direction is semantic nominal-union introspection with
+compiler-authored case identities, payload descriptors and active-case operations.
+Attributes are the current bridge encoding, not a requirement that consumers infer
+storage conventions. As with enum queries on .NET Type, GetUnionCases is a semantic
+query on a nominal descriptor; it does not make every nominal type a union.
+
+Separately, explicit boxing/adaptation does not imply Object inheritance. The current
+structural Object adapter exposes the active value, losing the declared union from
+that Object view; callers must retain the declared descriptor separately. It is not
+a general representation for every structural type, and it does not claim borrowed
+values or unboxable storage can cross Object-based APIs. Nominal active-case APIs
+should not be fixed around that erasure choice before reviewing:
+
+- Explicit Object boxing with a documented identity policy for structural values.
+- A dedicated owned reflection-value carrier with TypeInfo and a GC-traced payload,
+  keeping borrowed lifetimes distinct. This adds a new public abstraction and adapters.
+- Typed generic operations that avoid erasure where the call site knows the type,
+  alongside a bounded dynamic representation for metadata-driven operations.
+
+These are alternatives to evaluate, not implemented contracts. .NET's Object-based
+reflection works because ordinary CLR values have a defined boxing model; neoCLR
+must define the equivalent boundary explicitly rather than infer it from inheritance.

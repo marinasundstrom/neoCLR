@@ -7,12 +7,15 @@ and [comparison/follow-up sequence](design/json-api-foundation.md). The author n
 requests enum, structural/nominal union and hierarchy conversion and consideration
 of Neo.Web response-format selection. The subsequent enum-string slice adds explicit
 registration and exact enum-valued property access; whole-union boxing and
-nominal case introspection remain prerequisites/gaps. The next slice adds explicit
+nominal case introspection were identified as prerequisites at that checkpoint. The next slice adds explicit
 JsonDerivedType class policies, including closed families and inherited model properties.
 Numeric enum defaults and exact typed enum arrays follow; string conversion stays opt-in.
 The next snapshot correction closes the interpreter typeof-attribute gap for the
 converter/hierarchy foundation; [parity evidence](validation/json-attribute-parity-20261114/README.md)
-keeps this distinct from the open union prerequisites.
+keeps this distinct from the open union prerequisites. The next author-directed
+slice adds checked structural Object transport and scoped nominal case declaration
+discovery; automatic JSON mapping and nominal active-case/generic-substitution
+adapters remain open. See [union prerequisite design](design/json-api-foundation.md#union-prerequisite-slice-2026-11-14).
 Automatic family discovery remains separate. These bounded slices do not reorder broader
 milestones; proposals are distinguished from implemented behavior.
 

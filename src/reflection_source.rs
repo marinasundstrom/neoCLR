@@ -77,6 +77,7 @@ pub(crate) fn provider(module: &Module, contract: &Type, fields: &[Value]) -> Re
         },
         "System.Introspection.AssemblyInfo" => "RuntimeAssemblyInfo",
         "System.Introspection.FieldInfo" => "RuntimeFieldInfo",
+        "System.Introspection.UnionCaseInfo" => "RuntimeUnionCaseInfo",
         "System.Introspection.MethodInfo" => "RuntimeMethodInfo",
         "System.Introspection.ConstructorInfo" => "RuntimeConstructorInfo",
         "System.Introspection.PropertyInfo" => "RuntimePropertyInfo",

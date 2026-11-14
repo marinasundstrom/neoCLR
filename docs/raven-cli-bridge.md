@@ -16667,3 +16667,32 @@ The same consumer also qualifies internal enum reconstruction through the existi
 EnumBox operation in the interpreter. The native enum recipe and compiler output
 are unchanged. Shared validation still requires an exact bound Int32 enum; ordinary
 class/record construction access is not broadened.
+
+### Union converter prerequisites (2026-11-14)
+
+Raven `68481835e` and the existing Runtime Contract configuration remain unchanged.
+The structural-union signature is native metadata, not a CLI carrier: generic Object
+transport now preserves its checked active payload/reference; the declared signature
+controls reconstruction. Native Object-boundary helpers classify supported alternatives
+before using their ordinary box/cast paths. No compound payload is reinterpreted as
+an unrelated native lane. Nominal carrier boxing retains its existing identity.
+
+Nominal case discovery consumes the existing UnionAttribute and
+RavenUnionCaseAttribute physical-name/source-name/ordinal metadata. Physical names
+are resolved only in the carrier's source assembly/module and returned as scoped type
+definitions, never as names that JSON may resolve or activate. Duplicate names,
+ordinals/types, gaps and missing/foreign case references reject. Attribute inspection
+never invokes constructors. The public UnionCaseInfo descriptor exposes declaration
+order and case identity; public constructor/property metadata supplies payload shape.
+
+This remains a temporary compiler-attribute bridge, owned by Raven's union emitter
+and neoCLR's checked introspection reader. A native case table with explicit generic
+substitution and active-case constructor/deconstructor relationships should replace
+string-valued physical names before automatic generic nominal converters. Generic
+case definitions currently stay open; no carrier-field or parameter-name inference
+is introduced. Native retention must include declaration/case metadata. Attribute-only generic roots
+retain no constructors or member access. Nested project retention selectors use
+qualified `Outer+Case` names resolved through source declaring-type tokens, so existing
+simple nested-name selectors must migrate. See the
+[qualification](validation/union-prerequisites-20261114/README.md) and
+[managed contract](../api-docs/unions.md#converter-prerequisites--development-2026-11-14).

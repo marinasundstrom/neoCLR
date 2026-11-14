@@ -44,7 +44,7 @@ pub fn project(input: &mut neoclr::Module, report: &mut Value) -> Result<(), Err
         return Ok(());
     }
     if sites.iter().any(|(_, _, ty)| matches!(ty, Type::Union(_))) {
-        return Err("native whole-union boxing requires structural boxed identity".into());
+        return Err("native union Object views require checked alternative projection".into());
     }
     if report["referenceArena"] != true {
         return Err("record boxing requires --reference-arena".into());
@@ -569,7 +569,7 @@ mod structural_union_tests {
     }
 
     #[test]
-    fn whole_union_box_is_not_projected_to_a_payload_reference_cast() {
+    fn unprojected_union_box_is_not_silently_reinterpreted() {
         let mut input =
             neoclr::assemble(".module UnionBox\n.function Main() -> Int32\nldc.i4 42\nret\n.end")
                 .unwrap();
@@ -579,7 +579,7 @@ mod structural_union_tests {
         ]));
         input.functions[0].body.insert(0, op.clone());
         let error = project(&mut input, &mut json!({"referenceArena":true})).unwrap_err();
-        assert!(error.to_string().contains("structural boxed identity"));
+        assert!(error.to_string().contains("checked alternative projection"));
         assert!(
             matches!(&input.functions[0].body[0], Op::BoxValue(Type::Union(parts)) if parts.len() == 2)
         );

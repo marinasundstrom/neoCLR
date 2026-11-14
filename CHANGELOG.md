@@ -8,6 +8,19 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Add union converter prerequisites: checked structural union Object transport and
+  nominal GetUnionCases/UnionCaseInfo declaration metadata with scoped case identity.
+  Reject malformed/duplicate case metadata without executing constructors. Add an
+  executable sample, retention guidance and focused tests. Structural Object views expose the
+  active value, while declared union identity stays in the call-site signature;
+  nominal carrier identity is unchanged. Automatic JSON union mapping, generic
+  nominal substitution and active-case adapters remain subsequent work. Generic
+  attribute-only retention grants no activation; nested retention selectors now use
+  declaring-type-qualified `+` names instead of simple nested names. Use matching
+  runtime, backend and class-library artifacts. The union sample and InvalidCast
+  rejection pass in both engines; focused structural/metadata/retention tests, JSON
+  regression and API-reference checks pass on macOS ARM64.
+
 - Fix interpreter materialization of fixed typeof attribute arguments: preserve the
   scoped TypeInfo provider reference through Object, including closed generic type
   identity, without an extra wrapper or attribute-constructor execution. Keep source

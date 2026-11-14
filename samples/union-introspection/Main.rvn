@@ -1,0 +1,72 @@
+module UnionIntrospectionDemo
+
+import System.*
+import System.Introspection.*
+
+public union Message {
+    case Empty
+    case Text(Value: string)
+    case Count(Value: int)
+}
+
+public union Envelope<T> {
+    case Item(Value: T)
+    case Missing
+}
+
+public class Marker { }
+
+func Erase<T>(value: T) -> Object => value
+func Restore<T>(value: Object) -> T => (T)value
+
+func Check(value: int | bool) -> int {
+    let boxed = Erase<int | bool>(value)
+    let copy = Restore<int | bool>(boxed)
+    return match copy {
+        let number: int => number
+        let flag: bool => if flag { 7 } else { 9 }
+        _ => -1
+    }
+}
+
+func Main(args: string[]) -> int {
+    if args.Length > 0 {
+        _ = Restore<int | bool>("unrelated")
+        return 99
+    }
+    if Check(42) != 42 || Check(true) != 7 || Check(false) != 9 {
+        return 1
+    }
+    let marker = Marker()
+    let boxedMarker = Erase<int | Marker>(marker)
+    if !Object.ReferenceEquals(marker, boxedMarker) { return 9 }
+    let restoredMarker = Restore<int | Marker>(boxedMarker)
+    if restoredMarker is Marker copy {
+        if !Object.ReferenceEquals(marker, copy) { return 10 }
+    } else { return 11 }
+    let absent: int | bool = default
+    let boxedAbsent = Erase<int | bool>(absent)
+    if !Object.ReferenceEquals(boxedAbsent, null) { return 12 }
+    let restoredAbsent = Restore<int | bool>(boxedAbsent)
+    if !Object.ReferenceEquals(Erase<int | bool>(restoredAbsent), null) { return 13 }
+    let declaration = (NominalTypeInfo)typeof(Message)
+    let cases = declaration.GetUnionCases()
+    if cases.Count != 3 { return 2 }
+    if cases[0].Name != "Empty" || cases[0].Ordinal != 0 { return 3 }
+    if cases[1].Name != "Text" || cases[1].Ordinal != 1 { return 4 }
+    if cases[2].Name != "Count" || cases[2].Ordinal != 2 { return 5 }
+    if ((NominalTypeInfo)cases[1].CaseType).Name != "Text" { return 6 }
+    let payload = cases[1].CaseType.GetProperties()
+    if payload.Count != 1 || payload[0].Name != "Value" || !payload[0].PropertyType.Equals(typeof(string)) {
+        return 7
+    }
+    let constructors = cases[1].CaseType.GetConstructors()
+    if constructors.Count != 1 || constructors[0].GetParameters().Count != 1 { return 8 }
+    let genericCases = ((NominalTypeInfo)typeof(Envelope<int>)).GetUnionCases()
+    if genericCases.Count != 2 || genericCases[0].Name != "Item" { return 14 }
+    if !genericCases[0].CaseType.ContainsGenericParameters || genericCases[0].CaseType.GenericArgumentCount != 1 {
+        return 15
+    }
+    Console.WriteLine("Union prerequisites passed")
+    return 0
+}

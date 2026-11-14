@@ -1423,3 +1423,35 @@ fn incompatible_nominal_interface_cast_reports_invalid_cast() {
         );
     }
 }
+
+#[test]
+fn structural_union_object_roundtrip_preserves_active_value() {
+    let p = program(
+        "ldc.i4 42\nbox Int32\ncastclass union<Int32,Left>\ncall Erase(union<Int32,Left>)\nunbox.any union<Int32,Left>\nunbox.any Int32",
+        ".function Erase(union<Int32,Left> value) -> System.Object\nldarg value\nbox union<Int32,Left>\nret\n.end",
+    );
+    p.verify().unwrap();
+    assert_eq!(p.run(Limits::default()).unwrap().value, Value::Int32(42));
+}
+
+#[test]
+fn structural_union_object_views_preserve_reference_identity_and_absence() {
+    let p = program(
+        ".local Both original\n.local System.Object boxed\nldc.i4 42\nnewobj Both\nstloc original\nldloc original\ncastclass union<Int32,Left>\nbox union<Int32,Left>\nstloc boxed\nldloc original\nldloc boxed\nref.eq\nbrfalse bad\nldloc boxed\nunbox.any union<Int32,Left>\ncastclass Left\ncallvirt instance Left::Get()\nret\nbad:\nldc.i4 0",
+        "",
+    );
+    p.verify().unwrap();
+    assert_eq!(p.run(Limits::default()).unwrap().value, Value::Int32(42));
+    let p = program(
+        ".local union<Int32,Left> absent\nldloca absent\ninitobj union<Int32,Left>\nldloc absent\nbox union<Int32,Left>\nunbox.any union<Int32,Left>\nref.isnull\nbrfalse bad\nldc.i4 42\nret\nbad:\nldc.i4 0", "");
+    p.verify().unwrap();
+    assert_eq!(p.run(Limits::default()).unwrap().value, Value::Int32(42));
+}
+
+#[test]
+fn structural_union_object_reconstruction_rejects_unrelated_values() {
+    let p = program("newobj Neither\nbox Neither\nunbox.any union<Int32,Left>\npop\nldc.i4 0", "");
+    p.verify().unwrap();
+    let fault = p.run(Limits::default()).unwrap_err();
+    assert_eq!(fault.code, neoclr::FaultCode::InvalidCast);
+}

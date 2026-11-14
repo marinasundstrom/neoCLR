@@ -33,6 +33,7 @@ pub(crate) enum Query {
     ApplyGenericArgument,
     ApplyGenericArgumentCheck,
     Constituents,
+    UnionCases,
     TupleElements,
     TupleNames,
     ElementType,
@@ -81,6 +82,11 @@ impl Query {
             "neoCLR.Runtime.TypeInterfaces" => (Self::Interfaces, false, "System.Type[]"),
             "neoCLR.Runtime.TypeTupleNames" => (Self::TupleNames, false, "String[]"),
             "neoCLR.Runtime.TypeTupleElements" => (Self::TupleElements, false, "System.Type[]"),
+            "neoCLR.Runtime.TypeUnionCases" => (
+                Self::UnionCases,
+                false,
+                "System.Introspection.UnionCaseInfo[]",
+            ),
             "neoCLR.Runtime.TypeConstituents" => (Self::Constituents, false, "System.Type[]"),
             "neoCLR.Runtime.TypeApplyGenericArgument" => {
                 (Self::ApplyGenericArgument, true, "RuntimeTypeHandle")
@@ -548,6 +554,30 @@ impl Query {
                     limits,
                 )
             }
+            Self::UnionCases => array(
+                "System.Introspection.UnionCaseInfo",
+                crate::union_metadata::cases(module, &ty)?
+                    .into_iter()
+                    .map(|case| {
+                        Ok(Value::Object {
+                            ty: Type::from_name("System.Introspection.UnionCaseInfo"),
+                            fields: vec![
+                                Value::String(case.name.into()),
+                                Value::Int32(case.ordinal),
+                                snapshot_type(
+                                    module,
+                                    crate::type_identity::describe_definition(
+                                        module,
+                                        module.type_definition(&case.ty).ok_or_else(|| {
+                                            Fault::new("missing union case definition")
+                                        })?,
+                                    )?,
+                                ),
+                            ],
+                        })
+                    }),
+                limits,
+            ),
             Self::Constituents => {
                 if !crate::compositions::is_compound(&ty) {
                     return Err(Fault::new(

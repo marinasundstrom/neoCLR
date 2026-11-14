@@ -295,7 +295,9 @@ impl Factory<'_> {
                         "System.Introspection.ParameterInfo" => {
                             (false, Some("StoredMemberIdentity"))
                         }
-                        "System.Introspection.ModuleInfo" | "System.Introspection.AssemblyInfo" => {
+                        "System.Introspection.ModuleInfo"
+                        | "System.Introspection.AssemblyInfo"
+                        | "System.Introspection.UnionCaseInfo" => {
                             (false, None)
                         }
                         _ => {
@@ -458,7 +460,8 @@ pub fn bind(
         .filter(|(_, f)| {
             matches!(
                 f.name.as_str(),
-                "neoCLR.Runtime.TypeFields"
+                "neoCLR.Runtime.TypeUnionCases"
+                    | "neoCLR.Runtime.TypeFields"
                     | "neoCLR.Runtime.TypeConstructors"
                     | "neoCLR.Runtime.TypeMethods"
                     | "neoCLR.Runtime.TypeProperties"
@@ -581,6 +584,7 @@ pub fn bind(
     let mut projections = vec![];
     for index in services {
         let f = &input.functions[index];
+        let union_cases = f.name == "neoCLR.Runtime.TypeUnionCases";
         let modules = f.name.ends_with("TypeModule");
         let declaring = f.name.ends_with("TypeDeclaringType");
         let base_type = f.name == "neoCLR.Runtime.TypeBaseType";
@@ -645,7 +649,54 @@ pub fn bind(
             locals: vec![],
             trusted: vec![],
         };
-        if assembly_types || module_types {
+        if union_cases {
+            let Type::ArrayRef(element) = &expected else {
+                return Err("union case discovery requires UnionCaseInfo vector".into());
+            };
+            if name(source, element) != Some("System.Introspection.UnionCaseInfo") {
+                return Err("union case discovery requires scoped UnionCaseInfo".into());
+            }
+            for row in retention["types"].as_array().unwrap() {
+                if row["customAttributes"] != true {
+                    continue;
+                }
+                let id: TypeDefId = serde_json::from_value(row["definition"].clone())?;
+                let ti = definitions
+                    .iter()
+                    .position(|d| *d == id)
+                    .ok_or("missing union snapshot root")?;
+                let owners = if source.types[ti].generic_parameters.is_empty() {
+                    vec![Type::Named(source.types[ti].name.clone())]
+                } else {
+                    method_tokens
+                        .iter()
+                        .filter(|t| source.type_definition(t)
+                            .is_some_and(|d| d.definition.as_ref() == Some(&id)))
+                        .cloned()
+                        .collect()
+                };
+                for owner in owners {
+                    let descriptor = neoclr::native_metadata::describe_type(source, &owner)
+                        .map_err(|e| e.to_string())?;
+                    if !neoclr::native_metadata::descriptor_shape(source, &descriptor, 10)
+                        .map_err(|e| e.to_string())? {
+                        continue;
+                    }
+                    let value = neoclr::native_metadata::union_cases(source, &owner)
+                        .map_err(|e| e.to_string())?;
+                    let branch = factory.body.len() + 3;
+                    factory.body.extend([
+                        Op::Arg(0), Op::LoadTypeToken(owner), Op::Equal, Op::BranchFalse(0),
+                    ]);
+                    factory.emit(&value, &expected)?;
+                    factory.body.push(Op::Return);
+                    factory.body[branch] = Op::BranchFalse(factory.body.len());
+                }
+            }
+            factory.body.push(Op::Fault(
+                "nominal union case declaration was not retained".into(),
+            ));
+        } else if assembly_types || module_types {
             let Type::ArrayRef(element) = &expected else {
                 return Err("type discovery requires TypeInfo vector".into());
             };

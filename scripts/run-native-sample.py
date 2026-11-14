@@ -20,13 +20,29 @@ def reflection_roots(runtime, assembly, names, run, constructors=False, methods=
             text = listing.read_text()
         return json.JSONDecoder().raw_decode(text[text.index('{'):])[0]
 
+    def source_name(metadata, item, visited=()):
+        origin = item.get('origin', {})
+        token = origin.get('token')
+        if token in visited or len(visited) > 32:
+            raise ValueError('Invalid nested reflection root')
+        parent_token = origin.get('declaring_type_token')
+        if parent_token is None:
+            return origin.get('name')
+        parents = [candidate for candidate in metadata['types']
+                   if candidate.get('origin', {}).get('token') == parent_token
+                   and candidate.get('origin', {}).get('assembly') == origin.get('assembly')
+                   and candidate.get('origin', {}).get('module') == origin.get('module')]
+        if len(parents) != 1:
+            raise ValueError('Missing or ambiguous nested reflection owner')
+        return source_name(metadata, parents[0], (*visited, token)) + '+' + origin['name']
+
     inventories = [read_module(assembly)]
     selected = []
     for name in names:
         suffix = '.T__' + name.encode().hex().upper()
         def candidates():
             return [(metadata, i) for metadata in inventories for i, item in enumerate(metadata['types'])
-                    if item.get('origin', {}).get('name') == name or item['name'].endswith(suffix)]
+                    if source_name(metadata, item) == name or item['name'].endswith(suffix)]
         matches = candidates()
         if not matches and len(inventories) == 1:
             inventories.extend(read_module(path) for path in modules)

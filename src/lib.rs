@@ -9,6 +9,7 @@ pub use memory_views::MemoryView;
 pub mod assembler;
 pub mod cil;
 mod compositions;
+mod union_metadata;
 mod constraints;
 mod enums;
 pub mod metadata_container;

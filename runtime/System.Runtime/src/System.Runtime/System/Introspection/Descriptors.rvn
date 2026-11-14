@@ -463,6 +463,9 @@ internal class RuntimePropertyInfo : RuntimeMemberInfo, PropertyInfo {
 public sealed interface NominalTypeInfo : TypeInfo, MemberInfo {
     /// Tests whether this declaration carries nominal union metadata.
     val IsUnionDeclaration: bool { get }
+    /// Compiler-authored nominal case declarations in ordinal order. CaseType is a definition;
+    /// generic case parameters remain open. Rejects ordinary types and incomplete case metadata.
+    func GetUnionCases() -> Sequence<UnionCaseInfo>
     val FullName: string { get }
     val Namespace: string { get }
 }
@@ -919,6 +922,7 @@ internal class RuntimeNominalTypeInfo : NominalTypeInfo {
     val IsOpen: bool => neoCLR.Runtime.TypeShape(Handle, 8)
     val IsClosedHierarchy: bool => neoCLR.Runtime.TypeShape(Handle, 9)
     val IsUnionDeclaration: bool => neoCLR.Runtime.TypeShape(Handle, 10)
+    func GetUnionCases() -> Sequence<UnionCaseInfo> => neoCLR.Runtime.TypeUnionCases(ExecutionHandle)
     val IsUnion: bool => neoCLR.Runtime.TypeShape(Handle, 14)
     val IsEnum: bool => neoCLR.Runtime.TypeShape(Handle, 6)
     val IsValueType: bool => neoCLR.Runtime.TypeShape(Handle, 7)
@@ -1315,4 +1319,29 @@ internal class RuntimeGenericParameterTypeInfo : RuntimeTypeInfo, GenericParamet
             return GenericVariance.Invariant
         }
     }
+}
+
+/// One compiler-declared nominal union case. This describes declarations, not active values.
+public sealed interface UnionCaseInfo {
+    /// Source case name, independent of physical carrier field names.
+    val Name: string { get }
+    /// Zero-based declaration order, not a public runtime storage tag.
+    val Ordinal: int { get }
+    /// Case type definition. Inspect its public constructor parameters and properties for payloads.
+    /// Generic parameters remain open; this does not infer a carrier-to-case substitution.
+    val CaseType: TypeInfo { get }
+}
+
+internal class RuntimeUnionCaseInfo : UnionCaseInfo {
+    private val CaseName: string
+    private val CaseOrdinal: int
+    private val CaseDefinition: TypeInfo
+    private init(name: string, ordinal: int, caseType: TypeInfo) {
+        CaseName = name
+        CaseOrdinal = ordinal
+        CaseDefinition = caseType
+    }
+    val Name: string => CaseName
+    val Ordinal: int => CaseOrdinal
+    val CaseType: TypeInfo => CaseDefinition
 }

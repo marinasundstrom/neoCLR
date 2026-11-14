@@ -1594,6 +1594,7 @@ pub fn prepare(
         super::reflection_snapshots::select_function_snapshots(&selected, &mut report)?;
     }
     super::enum_queries::bind(&mut selected, &source_metadata, &mut report)?;
+    super::union_objects::project(&mut selected, &mut report)?;
     super::boxing::project(&mut selected, &mut report)?;
     super::boxing::project_scalar_queries(&mut selected, &mut report)?;
     super::boxing::project_char_tests(&mut selected, &mut report)?;

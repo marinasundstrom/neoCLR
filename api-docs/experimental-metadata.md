@@ -10770,3 +10770,14 @@ implemented for type values; it must not silently manufacture an assembly-qualif
 name or emit an incomplete blob. The native metadata SDK reader and native Raven
 compiler import path preserve the logical signature. No executable CLI support or
 unbound generic type-constant qualification is claimed by this slice.
+
+
+## Union declaration snapshot bridge — development
+
+The unstable in-repository Rust bridge `native_metadata::union_cases(module, owner)`
+returns the same checked nominal case snapshot recipe used by the interpreter's
+TypeUnionCases service. It preserves source-scoped case type definitions and open
+case parameters without executing constructors. The backend materializes this recipe
+through the scoped UnionCaseInfo provider and explicit declaration retention.
+This is a build-time integration helper, not an additional managed reflection API.
+See [UnionCaseInfo and GetUnionCases](unions.md#converter-prerequisites--development-2026-11-14).

@@ -232,3 +232,37 @@ distinct identities, and neither matches Int32. Checked extraction and widening
 preserve the selected enum and bits without boxing. Other enum widths retain the
 native backend's existing admission limits; this is not implicit enum/integer
 conversion. See the enum checkpoint in the native structural experiment record.
+
+## Converter prerequisites — development, 2026-11-14
+
+`NominalTypeInfo.GetUnionCases() -> Sequence<UnionCaseInfo>` returns compiler-authored
+case declarations in zero-based ordinal order. `UnionCaseInfo` exposes read-only
+`Name: string`, `Ordinal: int`, and `CaseType: TypeInfo`. Ordinal is declaration order,
+not a public carrier storage tag. CaseType identifies a case definition; its existing
+public constructor parameters and properties describe the payload. Generic case
+definitions remain open, even when inspecting a closed generic carrier. No inferred
+mapping from case parameter names to carrier parameters is performed. Open case
+definitions require explicit construction before existing constructor/property queries,
+which retain their closed-owner requirement.
+
+The bounded query admits up to 256 cases, requires nominal union metadata and faults for ordinary types, incomplete
+or malformed metadata, duplicate names/ordinals/types, missing cases or foreign-module
+case references. It does not run attribute constructors or user case constructors.
+Native discovery requires explicit retention of the carrier's custom attributes and
+case definitions plus the constructors/properties the consumer inspects. Native
+query dispatch currently covers nongeneric carriers and closed carrier tokens present
+in the compiled program. Querying an open generic carrier definition in native
+execution remains a gap; open case definitions returned from a closed carrier are
+supported.
+
+Structural union Object conversion preserves the active value's concrete type and
+reference identity, with null representing absence. Checked reconstruction accepts
+only a compatible declared alternative or absence. The declared union identity remains
+in the generic/call-site signature, not an extra nominal Object box. This differs
+from boxing a nominal .NET union struct: Raven's ad-hoc union has no nominal carrier.
+Native value alternatives may allocate their ordinary value box at this Object
+boundary; no allocation/performance improvement is claimed.
+
+The [executable sample](../samples/union-introspection/README.md) demonstrates both
+contracts. Automatic JSON union conversion, generic nominal case substitution and
+universal nominal active-case construction/deconstruction remain subsequent work.

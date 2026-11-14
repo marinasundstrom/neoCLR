@@ -3327,3 +3327,12 @@ accept typeof constants or use a parameterless custom CreateConverter factory.
 The historical CLI aggregate remains a scaffold; refresh its source fingerprints with
 the matching native snapshot and record that distinction, without claiming new APIs
 are contained in that aggregate. No new public type is excluded from native rendering.
+
+### Union declaration introspection (2026-11-14)
+
+The native renderer includes UnionCaseInfo and NominalTypeInfo.GetUnionCases from
+the matching System.Runtime build. The [union guide](unions.md) documents declaration-only semantics,
+open generic cases, scoped lookup, retention and failures; structural Object transport
+is distinct from nominal carrier boxing. No new public type is excluded. The CLI
+aggregate remains the historical scaffold, with source fingerprints refreshed alongside
+the native snapshot; new members are supplied by the native production reference.

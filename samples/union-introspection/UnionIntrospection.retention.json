@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "types": [
+    {
+      "name": "UnionIntrospectionDemo.Message",
+      "retain": [
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "UnionIntrospectionDemo.Message+Empty",
+      "retain": [
+        "constructors",
+        "properties"
+      ]
+    },
+    {
+      "name": "UnionIntrospectionDemo.Message+Text",
+      "retain": [
+        "constructors",
+        "properties"
+      ]
+    },
+    {
+      "name": "UnionIntrospectionDemo.Message+Count",
+      "retain": [
+        "constructors",
+        "properties"
+      ]
+    },
+    {
+      "name": "UnionIntrospectionDemo.Envelope`1",
+      "retain": [
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "UnionIntrospectionDemo.Envelope+Item`1",
+      "retain": [
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "UnionIntrospectionDemo.Envelope+Missing",
+      "retain": [
+        "customAttributes"
+      ]
+    }
+  ]
+}

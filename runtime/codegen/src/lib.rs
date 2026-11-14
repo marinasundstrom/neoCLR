@@ -2,6 +2,7 @@
 //! Interpreter-only builds do not depend on this crate.
 mod bindings;
 mod boxing;
+mod union_objects;
 mod checked_conversion;
 mod class_dispatch;
 mod compiler;

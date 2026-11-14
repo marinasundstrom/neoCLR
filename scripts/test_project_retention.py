@@ -108,6 +108,18 @@ class ProjectRetentionTests(unittest.TestCase):
         self.assertFalse(policy['types'][0]['properties'])
         self.assertEqual(policy['methodTypes'], [dict(module='App', revision=3, index=0)])
 
+    def test_nested_cases_use_scoped_declaring_tokens(self):
+        entries = [dict(name='Example.Message+Text', retain=['constructors'])]
+        policy = self.resolve(entries, [
+            dict(name='carrier', origin=dict(name='Example.Message', token=1, assembly='App', module='App.dll')),
+            dict(name='case', origin=dict(name='Text', token=2, declaring_type_token=1, assembly='App', module='App.dll')),
+            dict(name='unrelated', origin=dict(name='Text', token=3, assembly='App', module='App.dll')),
+        ])
+        self.assertEqual(policy['types'][0]['definition']['index'], 1)
+        with self.assertRaisesRegex(ValueError, 'nested reflection owner'):
+            self.resolve(entries, [dict(name='case', origin=dict(name='Text', token=2,
+                         declaring_type_token=1, assembly='App', module='App.dll'))])
+
     def test_missing_and_ambiguous_names_fail(self):
         for types in ([], [dict(name='a', origin=dict(name='Example.Service')),
                            dict(name='b', origin=dict(name='Example.Service'))]):

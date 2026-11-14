@@ -408,6 +408,17 @@ fn bind_core(
         }
         let ty = &source.types[index];
         if !ty.generic_parameters.is_empty() {
+            // Declaration metadata is independent of executable closed storage.
+            // In particular, union case descriptors must not grant activation.
+            if custom_attributes && !construct && !field_policy.iter().any(|v| *v)
+                && !property_policy.iter().any(|v| *v) {
+                rows.push(json!({"definition":definition,"sourceName":ty.name,"construct":false,
+                    "fields":false,"fieldGetters":false,"fieldSetters":false,"constructors":false,
+                    "customAttributes":true,"properties":false,"getters":false,"setters":false,
+                    "checkStatus":2,"constructor":null,
+                    "policy":"explicit generic declaration metadata only; no executable access"}));
+                continue;
+            }
             if !field_policy[3]
                 || field_policy[..3].iter().any(|v| *v)
                 || property_policy.iter().any(|v| *v)
@@ -583,6 +594,24 @@ fn bind_core(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn generic_declaration_attributes_do_not_grant_activation_or_payload_access() {
+        let source = neoclr::assemble(".module GenericMetadata\n.type Item<T>\n.end\n").unwrap();
+        let definition = source.types[0].definition.clone().unwrap();
+        let policy = json!({"schemaVersion":8,"types":[{"definition":definition,
+            "construct":false,"constructors":false,"properties":false,"getters":false,"setters":false,
+            "customAttributes":true,"fields":false,"fieldGetters":false,"fieldSetters":false}],
+            "moduleCatalogs":[],"moduleFunctions":[],"typeCatalogs":[],"methodTypes":[]});
+        let result = bind(&mut source.clone(), &source, std::slice::from_ref(&definition), &[], &policy).unwrap();
+        assert_eq!(result["types"][0]["customAttributes"], true);
+        assert_eq!(result["types"][0]["constructors"], false);
+        for capability in ["construct", "constructors", "properties", "fields"] {
+            let mut invalid = policy.clone();
+            invalid["types"][0][capability] = json!(true);
+            assert!(bind(&mut source.clone(), &source, std::slice::from_ref(&definition), &[], &invalid).is_err());
+        }
+    }
 
     #[test]
     fn method_retention_is_descriptive_and_accepts_generic_definitions() {

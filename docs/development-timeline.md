@@ -1,5 +1,27 @@
 # Development conversation record
 
+## 2026-11-14 — Union converter prerequisites
+
+- **Author:** “Implement the minimal prerequisites needed for structural and nominal
+  unions, then commit separately.”
+- **Assistant implementation:** Add checked structural Object transport and nominal
+  case declaration discovery. Preserve source-scoped case identity and public payload
+  metadata; avoid private carrier-field inspection. Structural values expose their
+  active value through Object, while nominal carriers retain their own identity.
+- **Boundary:** Case declarations are distinct from active-case adapters. Generic
+  case definitions stay open; generic substitution, nominal construction/deconstruction
+  and JSON conversion remain subsequent work. This is an implementation boundary,
+  not an author decision to abandon those requirements.
+- **Author follow-up:** Question whether nominal unions should have first-class
+  introspection semantics like enums, and how Object-based APIs should handle
+  structural types outside Object inheritance.
+- **Assistant response:** Separate semantic union metadata from compiler encoding,
+  and value transport from inheritance. Treat a general reflection-value carrier
+  as an open design question; this slice's explicit structural Object adapter is
+  bounded and retains the declared union only at its call site. Record alternatives
+  in the JSON foundation design rather than introducing a universal container here.
+- **Evidence:** See [union prerequisite qualification](validation/union-prerequisites-20261114/README.md).
+
 ## 2026-11-14 — JSON implementation, type arguments and default conversion
 
 - **Author:** Authorized the first JSON token/converter implementation, options,
