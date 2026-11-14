@@ -16648,3 +16648,22 @@ library never reads CLI/native carrier field names. Runtime/backend versions mus
 match; no generic attribute syntax, union boxing or additional underlying enum widths
 are implied. Future general Enum/Convert APIs can replace this private bridge while
 retaining the JSON numeric contract. Focused qualification is recorded separately.
+
+### Interpreter fixed type-argument snapshots — 2026-11-14
+
+The `typeof` attribute wire encoding, Raven compiler `68481835e`, source-owned
+class-library contracts and Runtime Contract configuration remain unchanged. The
+interpreter now realizes a fixed type-argument recipe through the TypeInfo provider
+in the selected Object foundation's scope, then preserves its reference through
+Object storage. The private erased recipe never escapes to guest code; no additional
+wrapper is allocated. Existing depth, provider ownership and heap checks apply.
+This fixes execution parity with the already qualified native attribute recipes,
+without adding a new bridge encoding or affecting ordinary .NET compilation.
+Native metadata/backend publication remains the owner of type identity; a future
+unified materializer can remove duplicated interpreter/native recipe construction.
+See [focused qualification](validation/json-attribute-parity-20261114/README.md).
+
+The same consumer also qualifies internal enum reconstruction through the existing
+EnumBox operation in the interpreter. The native enum recipe and compiler output
+are unchanged. Shared validation still requires an exact bound Int32 enum; ordinary
+class/record construction access is not broadened.

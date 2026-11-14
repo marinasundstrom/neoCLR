@@ -334,7 +334,12 @@ does not deduplicate them. Raven validates AttributeUsage on source declarations
 `GetConstructorArguments() -> Sequence<CustomAttributeTypedArgument>`.
 [CustomAttributeTypedArgument](xref:System.Introspection.CustomAttributeTypedArgument)
 exposes `ArgumentType: TypeInfo` and `Value: Object?`, with an exact boxed String,
-Int32 or Boolean value (or null String). The argument sequence preserves constructor
+Int32 or Boolean value (or null String). Development fixed `typeof(...)` arguments
+expose a runtime `TypeInfo` reference through Value, retaining the represented type's
+identity, including closed generic arguments. Interpreter and native materialization
+use the same contract; inspection does not invoke the attribute constructor. Named
+type-valued arguments remain outside the supported producer contract.
+The argument sequence preserves constructor
 order and is copied on every call; descriptor objects expose no mutation.
 
 Retention currently covers application-defined attributes in imported modules and

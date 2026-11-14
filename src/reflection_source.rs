@@ -126,6 +126,43 @@ fn build(
         return Err(Fault::new("reflection snapshot nesting limit exceeded"));
     }
     match value {
+        Value::Erased(value)
+            if matches!(&*value, Value::Object { ty, .. }
+            if matches!(ty.definition_name(), Some("System.Type" | "System.Introspection.TypeInfo"))) =>
+        {
+            // Attribute values expose a TypeInfo reference through Object. Resolve
+            // its contract in the selected Object foundation's scope, then retain
+            // the provider reference rather than boxing a descriptive recipe.
+            if name(module, expected) != Some("System.Object") {
+                return Err(Fault::new("type-valued snapshot requires Object storage"));
+            }
+            let origin = module
+                .type_definition(expected)
+                .and_then(|d| d.origin.as_ref())
+                .ok_or_else(|| Fault::new("missing Object foundation source identity"))?;
+            let mut contracts = module.types.iter().filter(|d| {
+                d.origin.as_ref().is_some_and(|o| {
+                    o.assembly == origin.assembly
+                        && o.module == origin.module
+                        && o.name == "System.Introspection.TypeInfo"
+                })
+            });
+            let contract = contracts
+                .next()
+                .ok_or_else(|| Fault::new("missing scoped TypeInfo contract"))?;
+            if contracts.next().is_some() || contract.representation != Representation::Interface {
+                return Err(Fault::new("invalid or ambiguous scoped TypeInfo contract"));
+            }
+            let result = build(
+                module,
+                heap,
+                limits,
+                *value,
+                &contract.open_type(),
+                depth + 1,
+            )?;
+            result.for_storage_in(module, expected)
+        }
         Value::Object { ty, mut fields } if ty == Type::from_name("$ReflectionSnapshot.Option") => {
             if !matches!(
                 name(module, expected),
@@ -320,6 +357,124 @@ mod tests {
             fields: vec![Value::String("Selected".into())],
         }
     }
+    fn type_fixture() -> Module {
+        let mut module = crate::assemble(".module TypeSnapshot\n.type class System.Object\n.end\n.interface Contract\n.end\n.type class NominalProvider\n.extends System.Object\n.implements Contract\n.field private Handle RuntimeTypeHandle\n.end\n.type Subject<T>\n.field Value T\n.end\n").unwrap();
+        for (index, logical) in [
+            "System.Object",
+            "System.Introspection.TypeInfo",
+            "System.Introspection.RuntimeNominalTypeInfo",
+        ]
+        .iter()
+        .enumerate()
+        {
+            module.types[index].origin = Some(serde_json::from_value(serde_json::json!({
+                "assembly":"Selected", "module":"Selected.dll", "name":logical, "token":0x02000001u32 + index as u32
+            })).unwrap());
+        }
+        module
+    }
+
+    fn type_recipe(module: &Module) -> Value {
+        let ty = Type::Constructed {
+            definition: "Subject".into(),
+            arguments: vec![Type::from_name("System.Object")],
+        };
+        Value::Erased(Box::new(Value::Object {
+            ty: Type::from_name("System.Introspection.TypeInfo"),
+            fields: vec![Value::RuntimeTypeHandle(Box::new(
+                crate::type_identity::describe_loaded(module, &ty).unwrap(),
+            ))],
+        }))
+    }
+
+    #[test]
+    fn type_valued_attribute_materializes_a_scoped_provider_through_object() {
+        let module = type_fixture();
+        let mut heap = ManagedHeap::default();
+        let recipe = type_recipe(&module);
+        let Value::Erased(inner) = &recipe else {
+            panic!()
+        };
+        let Value::Object {
+            fields: expected_fields,
+            ..
+        } = inner.as_ref()
+        else {
+            panic!()
+        };
+        let result = materialize(
+            &module,
+            &mut heap,
+            &Limits::default(),
+            recipe.clone(),
+            &Type::from_name("System.Object"),
+        )
+        .unwrap();
+        let Value::ObjectReference(reference) = result else {
+            panic!("type value was not a reference")
+        };
+        assert_eq!(
+            reference.concrete_type(),
+            Type::from_name("NominalProvider")
+        );
+        assert_eq!(reference.view, Some(Type::from_name("System.Object")));
+        let Value::Object { fields, .. } = reference.reference.read().unwrap() else {
+            panic!()
+        };
+        assert_eq!(&fields, expected_fields);
+        assert_eq!(
+            heap.len(),
+            1,
+            "do not allocate a second box around the provider"
+        );
+    }
+
+    #[test]
+    fn type_valued_attribute_rejects_foreign_scope_wrong_storage_and_heap_exhaustion() {
+        let mut module = type_fixture();
+        let recipe = type_recipe(&module);
+        let mut heap = ManagedHeap::default();
+        assert!(
+            materialize(
+                &module,
+                &mut heap,
+                &Limits::default(),
+                recipe.clone(),
+                &Type::Int32
+            )
+            .is_err()
+        );
+        module.types[1].origin.as_mut().unwrap().assembly = "Other".into();
+        assert!(
+            materialize(
+                &module,
+                &mut heap,
+                &Limits::default(),
+                recipe.clone(),
+                &Type::from_name("System.Object")
+            )
+            .is_err()
+        );
+        assert_eq!(heap.len(), 0);
+        module.types[1].origin.as_mut().unwrap().assembly = "Selected".into();
+        let limits = Limits {
+            heap_objects: 0,
+            ..Limits::default()
+        };
+        assert!(
+            materialize(
+                &module,
+                &mut heap,
+                &limits,
+                recipe,
+                &Type::from_name("System.Object")
+            )
+            .unwrap_err()
+            .message
+            .contains("heap object limit")
+        );
+    }
+
     #[test]
     fn source_arrays_materialize_scoped_provider_objects() {
         let module = fixture();

@@ -10756,8 +10756,10 @@ without loading CLR types or executing the attribute constructor.
 
 Native encoding uses a `Type` argument payload containing the ordinary native type
 signature. Linking normalizes and validates the represented identity against the
-explicit dependency set. Native reflection exposes a boxed runtime type descriptor
-in `CustomAttributeTypedArgument.Value`. Reading metadata never creates an attribute
+explicit dependency set. Native and interpreter reflection expose a runtime type descriptor reference through
+`CustomAttributeTypedArgument.Value`. The interpreter resolves the TypeInfo provider
+within the selected Object foundation's assembly/module scope, preserves the handle,
+and applies existing snapshot depth/allocation checks without an extra wrapper box. Reading metadata never creates an attribute
 instance. `CustomAttributeArgument` rejects a type constant paired with a non-type
 parameter. `CustomAttributeNamedArgument` still accepts only primitive named values;
 attribute-value arrays and generic attribute declarations remain separate gaps.

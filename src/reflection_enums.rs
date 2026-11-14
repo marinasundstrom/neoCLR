@@ -4,12 +4,7 @@ use crate::{
     metadata::{Function, Instruction as Op, Type},
 };
 
-pub(crate) fn plan(
-    module: &Module,
-    service: &Function,
-    ty: &Type,
-    create: bool,
-) -> Result<Function, Fault> {
+fn validate(module: &Module, service: &Function, ty: &Type, create: bool) -> Result<(), Fault> {
     if !matches!(crate::native::bind_in(module, service)?, crate::native::Binding::ReflectionEnum(mode) if mode == create)
         || service.impl_flags != 0x1000
         || !service.body.is_empty()
@@ -37,6 +32,16 @@ pub(crate) fn plan(
     {
         return Err(Fault::new("enum conversion requires an Int32-backed enum"));
     }
+    Ok(())
+}
+
+pub(crate) fn plan(
+    module: &Module,
+    service: &Function,
+    ty: &Type,
+    create: bool,
+) -> Result<Function, Fault> {
+    validate(module, service, ty, create)?;
     let mut adapter = service.clone();
     adapter.impl_flags = 0;
     adapter.body = if create {
@@ -57,12 +62,7 @@ pub(crate) fn plan(
     Ok(adapter)
 }
 
-pub(crate) fn adapter(
-    module: &Module,
-    service: &Function,
-    args: &[Value],
-    create: bool,
-) -> Result<Function, Fault> {
+fn target(module: &Module, args: &[Value], create: bool) -> Result<Type, Fault> {
     let Some(Value::ObjectReference(object)) = args.first() else {
         return Err(Fault::new("enum conversion requires a non-null object"));
     };
@@ -83,7 +83,42 @@ pub(crate) fn adapter(
     } else {
         object.concrete_type()
     };
-    plan(module, service, &ty, create)
+    Ok(ty)
+}
+
+pub(crate) fn adapter(
+    module: &Module,
+    service: &Function,
+    args: &[Value],
+    create: bool,
+) -> Result<Function, Fault> {
+    plan(module, service, &target(module, args, create)?, create)
+}
+
+// Enum numeric reconstruction does not invoke a user constructor. Reuse the
+// existing EnumBox operation so an internal enum is not subjected to a foreign
+// helper's lexical type access, while ordinary construction keeps its checks.
+pub(crate) fn create_value(
+    module: &Module,
+    service: &Function,
+    args: &[Value],
+    limits: &crate::Limits,
+) -> Result<Value, Fault> {
+    let [_, Value::Int32(bits)] = args else {
+        return Err(Fault::new("enum creation requires TypeInfo and Int32"));
+    };
+    let ty = target(module, args, true)?;
+    validate(module, service, &ty, true)?;
+    crate::reflection::Query::EnumBox.invoke(
+        module,
+        &[
+            Value::RuntimeTypeHandle(Box::new(crate::type_identity::describe_loaded(
+                module, &ty,
+            )?)),
+            Value::Int32(*bits),
+        ],
+        limits,
+    )
 }
 
 #[cfg(test)]

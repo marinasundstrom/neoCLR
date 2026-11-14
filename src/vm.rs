@@ -5119,6 +5119,7 @@ fn interpret_instructions_with_dispatch(
                         if matches!(
                             binding,
                             crate::native::Binding::Reflection(_)
+                                | crate::native::Binding::ReflectionEnum(true)
                                 | crate::native::Binding::FunctionInfo
                                 | crate::native::Binding::AssemblyInfo(_)
                                 | crate::native::Binding::ExecutingAssembly
@@ -5149,7 +5150,7 @@ fn interpret_instructions_with_dispatch(
                                 | crate::native::Binding::ReflectionConstruct
                                 | crate::native::Binding::ReflectionArray(_)
                                 | crate::native::Binding::ReflectionCollection(_)
-                                | crate::native::Binding::ReflectionEnum(_)
+                                | crate::native::Binding::ReflectionEnum(false)
                                 | crate::native::Binding::ReflectionMember(_)
                                 | crate::native::Binding::ReflectionProperty(_)
                         ) {
@@ -5364,6 +5365,8 @@ fn interpret_instructions_with_dispatch(
                                 &limits,
                                 crate::reflection_source::uses_source(module, &callee.returns),
                             )?
+                        } else if matches!(binding, crate::native::Binding::ReflectionEnum(true)) {
+                            crate::reflection_enums::create_value(module, &callee, &args, &limits)?
                         } else if let crate::native::Binding::Reflection(query) = binding {
                             query.invoke_profile(
                                 module,
@@ -5431,6 +5434,7 @@ fn interpret_instructions_with_dispatch(
                         let value = if matches!(
                             binding,
                             crate::native::Binding::Reflection(_)
+                                | crate::native::Binding::ReflectionEnum(true)
                                 | crate::native::Binding::FunctionInfo
                                 | crate::native::Binding::AssemblyInfo(_)
                                 | crate::native::Binding::ExecutingAssembly

@@ -8,6 +8,16 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
+- Fix interpreter materialization of fixed typeof attribute arguments: preserve the
+  scoped TypeInfo provider reference through Object, including closed generic type
+  identity, without an extra wrapper or attribute-constructor execution. Keep source
+  ownership and snapshot resource checks. Add an interpreter option to the JSON
+  converter validator and scoped snapshot regression tests; no compiler, wire-format
+  or public-signature change. Reuse checked enum boxing for interpreter reconstruction
+  of internal enums, preserving ordinary constructor access checks. Sixteen converter
+  tests and the async sample pass in native/interpreter execution; fourteen focused
+  reflection tests and API snapshot checks pass on macOS ARM64.
+
 - Add explicit JSON class polymorphism through JsonDerivedType attributes, string
   $type discriminators and registered concrete types. Support nested values, arrays
   and explicit closed families while preserving converter precedence and rejecting
@@ -33,8 +43,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   Naming-policy, union-boxing/case-metadata and automatic family discovery remain
   gaps; record the proposed endpoint response-serialization boundary. Sixteen native
   converter tests, the async sample, focused interpreter enum test, four adapter
-  checks, mapper regression and API checks pass on macOS ARM64. The full interpreter
-  converter suite still hits a pre-existing type-valued attribute metadata failure.
+  checks, mapper regression and API checks pass on macOS ARM64. At that checkpoint the full
+  interpreter suite exposed a type-valued attribute snapshot gap; the subsequent
+  interpreter materialization fix above closes it.
 
 - Add the first System.Data.Json token/converter foundation following the .NET API
   review: owned Utf8JsonReader tokens, a validated buffered Utf8JsonWriter,

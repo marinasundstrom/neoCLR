@@ -418,3 +418,33 @@ union conversion; this slice does not work around them by exposing generated fie
 records native and focused interpreter results. Full interpreter converter-suite
 qualification remains blocked by an existing type-valued attribute metadata failure,
 reproduced with the preceding hierarchy bundle; it is not covered by native success.
+
+### Interpreter attribute parity (2026-11-14)
+
+The next bounded slice closes the source-snapshot gap recorded above. A fixed type
+argument is a TypeInfo reference exposed through Object, following the
+[.NET CustomAttributeTypedArgument.Value contract](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.customattributetypedargument.value?view=net-10.0).
+The interpreter previously sent the erased descriptive recipe through legacy
+materialization, which cannot resolve the source-scoped descriptor. It now resolves
+the TypeInfo interface in the selected Object foundation's assembly/module scope,
+materializes its checked provider, and returns that same reference as Object.
+The handle retains nominal/closed generic identity; attribute inspection does not
+invoke constructors. Snapshot depth and heap limits remain in force.
+
+This is an implementation correction, not a new wire format, broader reflection
+permission, compiler feature or JSON policy. Matching by logical name alone across
+all loaded modules would be simpler but would lose provider ownership; scoped lookup
+preserves the existing source contract at the cost of an additional metadata scan
+when materializing a type-valued attribute. No throughput improvement is claimed.
+The validator's opt-in `--interpreter` mode executes the same tests and async sample
+in both modes. Generic attribute declarations, named type constants and automatic
+structural/nominal union conversion remain separate work.
+
+The async sample additionally exposed enum reconstruction crossing an assembly's
+internal-type boundary. The interpreter's generated `new` adapter incorrectly
+applied the helper's lexical access to the enum. Numeric reconstruction now reuses
+the existing checked EnumBox operation after validating the private service and bound
+enum identity, just as Enum.Parse already does. This constructs only the supported
+Int32 enum payload and never invokes a user constructor. General constructor/type
+access checks are unchanged; the native recipe remains unchanged. The sample keeps
+its enum internal to exercise this distinction in both modes.

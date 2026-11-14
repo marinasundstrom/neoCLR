@@ -6,6 +6,7 @@ import System.IO.*
 import System.Concurrency.Tasks.*
 import System.Result.*
 
+// Keep the enum internal to exercise conversion through public library APIs.
 enum Availability { Available = 1, BackOrder = 2 }
 
 async func Run() -> Task<Result<string, JsonError>> {

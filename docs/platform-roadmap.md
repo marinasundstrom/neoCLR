@@ -10,6 +10,9 @@ registration and exact enum-valued property access; whole-union boxing and
 nominal case introspection remain prerequisites/gaps. The next slice adds explicit
 JsonDerivedType class policies, including closed families and inherited model properties.
 Numeric enum defaults and exact typed enum arrays follow; string conversion stays opt-in.
+The next snapshot correction closes the interpreter typeof-attribute gap for the
+converter/hierarchy foundation; [parity evidence](validation/json-attribute-parity-20261114/README.md)
+keeps this distinct from the open union prerequisites.
 Automatic family discovery remains separate. These bounded slices do not reorder broader
 milestones; proposals are distinguished from implemented behavior.
 

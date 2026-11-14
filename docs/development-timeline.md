@@ -54,6 +54,19 @@
   with the previous committed bundle; it remains a separate gap. Union defaults and
   Neo.Web negotiation remain open.
 
+- **Next assistant-selected slice:** Following the author's next-slice instruction,
+  close the interpreter attribute-snapshot gap before adding more converter forms.
+  Type-valued fixed arguments now materialize scoped TypeInfo references rather than
+  falling through legacy value materialization. The sixteen converter tests pass in
+  an interpreter probe, including generic converters and hierarchy policies. Add an
+  interpreter mode to the validator so both execution paths use the same consumer.
+  The async sample then exposes an internal-enum access mismatch in the interpreter
+  construction adapter; reuse the existing checked enum-box operation rather than
+  relaxing ordinary construction checks or making the sample enum public.
+  [Qualification](validation/json-attribute-parity-20261114/README.md) records sixteen tests and the async sample passing in both modes, plus fourteen
+  focused reflection tests and API snapshot checks. This resolves the prior snapshot gap without changing the
+  open union metadata/boxing work or Neo.Web negotiation direction.
+
 ## 2026-11-14 — JSON foundation review with converters first
 
 - **Author:** Requested a review of the JSON API against .NET for the next slice;

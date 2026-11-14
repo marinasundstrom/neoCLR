@@ -37,8 +37,10 @@ options registration, type attribute, then built-ins. Attribute instances/conver
 are created when resolving a value; this slice adds no metadata cache. Custom factory
 attributes must have no constructor arguments or named assignments. Retain model
 custom attributes and converter/factory constructors in the application's retention
-manifest. Native `typeof` constants preserve type identity without executing the
-attribute constructor during metadata inspection. Generic attribute syntax is a
+manifest. `typeof` constants preserve type identity in both native and interpreter
+execution without executing the attribute constructor during metadata inspection.
+The [attribute parity checks](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/json-attribute-parity-20261114/README.md)
+cover converter precedence, closed generic converters and hierarchy policies. Generic attribute syntax is a
 separate follow-up; a future generic attribute can derive from this same base.
 
 Invalid, conflicting or incompatible attributes return `InvalidOptions`; failed
@@ -168,6 +170,8 @@ Int32 JSON numbers, including aliases, flags combinations and unnamed values.
 Deserialization accepts checked integer tokens throughout the Int32 domain. Strings
 (including quoted numbers), fractions, exponents, overflow and other token kinds fail.
 The same defaults apply to generic and runtime-type roots, properties and typed arrays.
+An internal enum can be converted through these public APIs; numeric reconstruction
+uses the runtime enum operation rather than a user-defined constructor.
 Property/options/type converters take precedence over these defaults.
 
 Nested enum-valued model properties are supported, including property converter

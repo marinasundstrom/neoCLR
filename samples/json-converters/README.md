@@ -44,8 +44,12 @@ Run the focused suite and sample together with matching compiler/runtime artifac
 
 ```sh
 python3 scripts/validate-json-converters.py --bundle /absolute/path/to/bundle \
-  --aot /absolute/path/to/neoclr-codegen --output target/json-converter-validation
+  --aot /absolute/path/to/neoclr-codegen --interpreter --output target/json-converter-validation
 ```
 
 The sample first round-trips `Availability` as a numeric JSON value with default
 options, then registers `JsonStringEnumConverter<Availability>` to use names.
+
+`--interpreter` runs the same suite and async sample in native and interpreter modes.
+The sample enum deliberately remains internal; numeric reconstruction uses the
+checked runtime enum operation rather than ordinary foreign constructor access.

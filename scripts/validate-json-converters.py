@@ -16,10 +16,12 @@ def main():
     parser.add_argument('--aot', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--case', choices=('tests', 'sample'), help='Run one consumer; default runs both')
+    parser.add_argument('--interpreter', action='store_true', help='Also run both consumers with the verified bundle interpreter')
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
-    report = {'passed': False, 'commands': [], 'sources': {}}
+    report = {'passed': False, 'commands': [], 'sources': {},
+              'executionModes': ['native', 'interpreter'] if args.interpreter else ['native']}
     for folder in ('samples/json-converters', 'runtime/System.Data/test/JsonConverterTests',
                    'runtime/System.Data/src/System.Data/System/Data/Json'):
         for path in sorted((ROOT / folder).glob('*')):
@@ -44,12 +46,27 @@ def main():
             run([sys.executable, ROOT / 'scripts/build-native-project.py', '--project', ROOT / project,
                  '--bundle', args.bundle.resolve(), '--aot', args.aot.resolve(), '--profile', 'http',
                  '--command-timeout', '900', '--output', output / name])
-            actual = run([output / name / 'app'])
-            if name == 'tests' and 'Tests: 16, passed: 16, failed: 0, skipped: 0' not in actual:
-                raise RuntimeError('Incomplete converter test report')
-            if name == 'sample' and json.loads(actual) != {
-                    'Featured': 'A-1', 'Codes': ['B-2'], 'Aliases': {'new': 'C-3'}}:
-                raise RuntimeError('Unexpected sample round trip')
+            executions = [[output / name / 'app']]
+            if args.interpreter:
+                bundle = args.bundle.resolve()
+                manifest = json.loads((bundle / 'manifest.json').read_text())
+                lib = bundle / 'lib'
+                catalog = json.loads((lib / 'bundle.json').read_text())
+                if manifest['runtime'] not in manifest['files']:
+                    raise ValueError('Uncatalogued interpreter role')
+                executions.append([
+                    bundle / manifest['runtime'], 'run', output / name / 'app.dll',
+                    '--execution', 'interpreter', '--system', lib / catalog['runtimeSeed'],
+                    *[arg for assembly in catalog['assemblyNames']
+                      for arg in ('--module', lib / (assembly + '.dll'))],
+                    '--object-root', lib / 'System.Runtime.dll', '--instructions', '100000000'])
+            for command in executions:
+                actual = run(command)
+                if name == 'tests' and 'Tests: 16, passed: 16, failed: 0, skipped: 0' not in actual:
+                    raise RuntimeError('Incomplete converter test report')
+                if name == 'sample' and json.loads(actual) != {
+                        'Featured': 'A-1', 'Codes': ['B-2'], 'Aliases': {'new': 'C-3'}}:
+                    raise RuntimeError('Unexpected sample round trip')
         report['passed'] = True
     finally:
         (output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')

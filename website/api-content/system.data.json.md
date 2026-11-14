@@ -67,3 +67,7 @@ Automatic union/family discovery remains separate work.
 
 Development enums use numeric JSON by default at roots, properties and typed arrays.
 String conversion remains opt-in; numeric input is checked against Int32 bounds.
+
+Development converter and hierarchy attributes also execute in the interpreter.
+Type-valued attribute metadata preserves its scoped descriptor identity without
+executing the attribute constructor during inspection.
