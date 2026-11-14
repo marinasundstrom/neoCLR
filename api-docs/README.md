@@ -3314,3 +3314,16 @@ has its generated source link. The API
 reference documents provider lifetime and callback ownership; the existing Neo.Web
 pipeline is retained. No signature is excluded. Public request construction supports
 alternative adapters without exposing internal protocol decoder entry points.
+
+
+### JSON tokens and converters (2026-11-14)
+
+The native reference includes JsonTokenType, Utf8JsonReader, Utf8JsonWriter,
+JsonConverter/JsonConverter<T>, JsonConverterCollection and JsonConverterAttribute,
+plus serializer overloads, options and JsonError.Converter. The
+[manual member contract](json-converters.md) describes token ownership, boundaries,
+attribute selection, freezing, buffering and deliberate gaps. Converter attributes
+accept typeof constants or use a parameterless custom CreateConverter factory.
+The historical CLI aggregate remains a scaffold; refresh its source fingerprints with
+the matching native snapshot and record that distinction, without claiming new APIs
+are contained in that aggregate. No new public type is excluded from native rendering.

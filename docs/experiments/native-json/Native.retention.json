@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "types": [
+    {
+      "name": "Report",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "Guarded",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "Bulletin",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "NodeEnvelope",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "GuardedNode",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "CollectionEnvelope",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    }
+  ]
+}

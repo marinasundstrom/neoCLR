@@ -1,0 +1,32 @@
+module JsonConvertersDemo
+
+import System.*
+import System.Collections.*
+import System.Data.Json.*
+import System.Introspection.*
+import System.Result.*
+
+/// A domain value with no parameterless constructor; its converter owns JSON mapping.
+public class ProductCode {
+    init(value: string) { Value = value }
+    val Value: string
+}
+
+public class ProductCodeConverter : JsonConverter<ProductCode> {
+    init(): base() { }
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<ProductCode, JsonError> {
+        let text = reader.GetString()?
+        if text == "" { return Failure(JsonError.Converter("Product code must not be empty")) }
+        return Ok(ProductCode(text))
+    }
+    override func Write(writer: Utf8JsonWriter, value: ProductCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
+        return writer.WriteStringValue(value.Value)
+    }
+}
+
+public class Catalog {
+    init() { }
+    var Featured: ProductCode { get; set; } = ProductCode("unset")
+    var Codes: ProductCode[] { get; set; } = []
+    var Aliases: Map<string, ProductCode> { get; set; } = HashMap<string, ProductCode>(StringComparer.Ordinal)
+}

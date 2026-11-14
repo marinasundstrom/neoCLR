@@ -370,6 +370,19 @@ pub fn prepare(
             &policy,
         )?);
     }
+    // Shared library dispatch may reach reflection helpers even when the app has
+    // no retained models. Bind an empty internal policy so these calls report
+    // NotRetained instead of leaving unsupported InternalCalls in native output.
+    if reflection_retention.is_none()
+        && context.is_some_and(|c| c.compile_system && c.reference_arena)
+    {
+        reflection_retention = Some(super::reflection_construction::bind_empty(
+            &mut joined,
+            &source_metadata,
+            &types,
+            &methods,
+        )?);
+    }
     // Conformance was verified in original scopes. Metadata-only relationships
     // must not consume executable specialization shapes (Option and Result share
     // Propagatable with different arguments, including metadata-only Void).

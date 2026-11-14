@@ -20,28 +20,32 @@ internal class ObjectMapper {
         return type.IsInstanceOfType(value)
     }
 
-    private static func CheckType(type: TypeInfo) -> Result<unit, JsonError> {
-        if IsNodeType(type) || type.Equals(typeof(string)) || type.Equals(typeof(int)) || type.Equals(typeof(bool)) {
-            return Ok(())
-        }
-        let collection = neoCLR.Runtime.ReflectionCollectionKind(type)
-        if collection != 0 {
-            return CheckType(type.GetGenericArgument(collection - 1))
-        }
-        if type.IsArray {
-            if let Some(element) = type.GetElementType() {
-                return CheckType(element)
-            }
-        }
-        // Primitive descriptors are nominal too; admitting records must not turn
-        // unsupported numeric values into empty JSON objects.
-        if type.Equals(typeof(SByte)) || type.Equals(typeof(Byte)) ||
+    internal static func IsUnmappedScalar(type: TypeInfo) -> bool {
+        return type.Equals(typeof(SByte)) || type.Equals(typeof(Byte)) ||
            type.Equals(typeof(Int16)) || type.Equals(typeof(UInt16)) ||
            type.Equals(typeof(UInt32)) || type.Equals(typeof(Int64)) ||
            type.Equals(typeof(UInt64)) || type.Equals(typeof(IntPtr)) ||
            type.Equals(typeof(UIntPtr)) || type.Equals(typeof(Single)) ||
            type.Equals(typeof(Double)) || type.Equals(typeof(Character)) ||
-           type.Equals(typeof(RuntimeTypeHandle)) {
+           type.Equals(typeof(RuntimeTypeHandle))
+    }
+
+    private static func CheckType(type: TypeInfo, options: JsonSerializerOptions) -> Result<unit, JsonError> {
+        if IsNodeType(type) || type.Equals(typeof(string)) || type.Equals(typeof(int)) || type.Equals(typeof(bool)) {
+            return Ok(())
+        }
+        let collection = neoCLR.Runtime.ReflectionCollectionKind(type)
+        if collection != 0 {
+            return Ok(())
+        }
+        if type.IsArray {
+            if let Some(element) = type.GetElementType() {
+                return Ok(())
+            }
+        }
+        // Primitive descriptors are nominal too; admitting records must not turn
+        // unsupported numeric values into empty JSON objects.
+        if IsUnmappedScalar(type) {
             return Failure(JsonError.UnsupportedMapping("Unsupported scalar type"))
         }
         if type is NominalTypeInfo nominal {
@@ -55,20 +59,34 @@ internal class ObjectMapper {
         return Ok(())
     }
 
-    private static func CheckProperty(property: PropertyInfo) -> Result<unit, JsonError> {
+    private static func CheckProperty(property: PropertyInfo, options: JsonSerializerOptions) -> Result<unit, JsonError> {
         if property.GetIndexParameters().Count != 0 {
             return Failure(JsonError.UnsupportedMapping("Indexed property: " + property.Name))
         }
-        return CheckType(property.PropertyType)
+        return Ok(())
     }
 
     static func Write(value: Object) -> Result<JsonValue, JsonError> {
-        return WriteValue(value, value.GetType(), 0)
+        return WriteAt(value, value.GetType(), 0, JsonSerializerOptions())
     }
 
-    private static func WriteValue(value: Object?, type: TypeInfo, depth: int) -> Result<JsonValue, JsonError> {
-        _ = CheckType(type)?
+    internal static func WriteAt(value: Object?, type: TypeInfo, depth: int, options: JsonSerializerOptions) -> Result<JsonValue, JsonError> {
+        options.Freeze()
+        let selected = JsonConverterResolver.Type(type, options)?
+        return WriteResolved(value, type, depth, options, selected)
+    }
+
+    private static func WriteResolved(value: Object?, type: TypeInfo, depth: int, options: JsonSerializerOptions, selected: Optional<JsonConverter>) -> Result<JsonValue, JsonError> {
         let present: Object = value ?? return Failure(JsonError.UnsupportedMapping("Null mapped value"))
+        if let Some(converter) = selected {
+            if depth > 4 { return Failure(JsonError.LimitExceeded("Converter depth exceeds four")) }
+            let writer = Utf8JsonWriter()
+            writer.MappingDepth = depth
+            _ = converter.WriteObject(writer, present, options)?
+            let encoded = writer.Finish()?
+            return JsonSerializer.DeserializeNode(encoded)
+        }
+        _ = CheckType(type, options)?
         if IsNodeType(type) {
             if present is JsonValue node {
                 if MatchesNode(node, type) {
@@ -112,7 +130,7 @@ internal class ObjectMapper {
                 let sequence = JsonArray()
                 for index in 0..count {
                     let item = neoCLR.Runtime.ReflectionCollectionGet(type, present, index)
-                    let child = WriteValue(item, element, depth + 1)?
+                    let child = WriteAt(item, element, depth + 1, options)?
                     _ = sequence.Add(child)?
                 }
                 return Ok(sequence)
@@ -121,7 +139,7 @@ internal class ObjectMapper {
             for index in 0..count {
                 let key = neoCLR.Runtime.ReflectionCollectionKey(type, present, index)
                 let item = neoCLR.Runtime.ReflectionCollectionGet(type, present, index)
-                let child = WriteValue(item, element, depth + 1)?
+                let child = WriteAt(item, element, depth + 1, options)?
                 _ = map.Add(key, child)?
             }
             return Ok(map)
@@ -137,7 +155,7 @@ internal class ObjectMapper {
             let array = JsonArray()
             for index in 0..count {
                 let child = ArrayReflection.GetValue(present, index)
-                let node = WriteValue(child, element, depth + 1)?
+                let node = WriteAt(child, element, depth + 1, options)?
                 _ = array.Add(node)?
             }
             return Ok(array)
@@ -145,12 +163,13 @@ internal class ObjectMapper {
         let document = JsonObject()
         for property in type.GetProperties() {
             if !property.IsStatic && property.GetGetMethod() is Some(_) {
-                _ = CheckProperty(property)?
+                _ = CheckProperty(property, options)?
                 let item: Object? = match property.GetValue(present) {
                     Ok(let content) => content
                     Failure(let reason) => return Failure(JsonError.Reflection(reason))
                 }
-                let node = WriteValue(item, property.PropertyType, depth + 1)?
+                let selected = JsonConverterResolver.Property(property, options)?
+                let node = WriteResolved(item, property.PropertyType, depth + 1, options, selected)?
                 _ = document.Add(property.Name, node)?
             }
         }
@@ -158,15 +177,38 @@ internal class ObjectMapper {
     }
 
     static func Read(value: JsonValue, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, JsonError> {
-        // Validate the entire input tree before executing any model user code.
-        _ = ReadValue(value, type, 0, 0)?
-        return ReadValue(value, type, 0, 1)
+        return ReadAt(value, type, 0, JsonSerializerOptions())
     }
 
-    // Pass 0 validates; pass 1 constructs. Integer mode avoids the current bridge
-    // limitation on Boolean conversions at multi-argument private calls.
-    private static func ReadValue(value: JsonValue, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, depth: int, construct: int) -> Result<Object, JsonError> {
-        _ = CheckType(type)?
+    internal static func ReadAt(value: JsonValue, type: TypeInfo, depth: int, options: JsonSerializerOptions) -> Result<Object, JsonError> {
+        options.Freeze()
+        // Syntax is validated first; all conversions execute exactly once.
+        return ReadValue(value, type, depth, options)
+    }
+
+    private static func ReadValue(value: JsonValue, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, depth: int, options: JsonSerializerOptions) -> Result<Object, JsonError> {
+        let selected = JsonConverterResolver.Type(type, options)?
+        return ReadResolved(value, type, depth, options, selected)
+    }
+
+    private static func ReadResolved(value: JsonValue, type: TypeInfo, depth: int, options: JsonSerializerOptions, selected: Optional<JsonConverter>) -> Result<Object, JsonError> {
+        if let Some(converter) = selected {
+            if depth > 4 { return Failure(JsonError.LimitExceeded("Converter depth exceeds four")) }
+            let encoded = DocumentWriter(false).Write(value)?
+            let reader = Utf8JsonReader.Create(encoded)?
+            reader.MappingDepth = depth
+            _ = reader.Read()
+            let end = reader.ValueEnd
+            let result = converter.ReadObject(reader, type, options)?
+            if reader.Position != end {
+                return Failure(JsonError.Converter("Converter must consume exactly one value"))
+            }
+            if !type.IsInstanceOfType(result) {
+                return Failure(JsonError.Converter("Converter returned an incompatible value"))
+            }
+            return Ok(result)
+        }
+        _ = CheckType(type, options)?
         if IsNodeType(type) {
             if MatchesNode(value, type) {
                 return Ok(value)
@@ -206,11 +248,8 @@ internal class ObjectMapper {
                     let items = CheckedStorage.Reserve<Object>(sequence.Count)
                     for index in 0..sequence.Count {
                         let child = sequence.Item(index)?
-                        let mapped = ReadValue(child, element, depth + 1, construct)?
+                        let mapped = ReadValue(child, element, depth + 1, options)?
                         items[index] = mapped
-                    }
-                    if construct == 0 {
-                        return Ok(sequence)
                     }
                     return Ok(neoCLR.Runtime.ReflectionCollectionCreate(type, items, []))
                 }
@@ -222,12 +261,9 @@ internal class ObjectMapper {
                 for index in 0..map.Count {
                     let key = map.Name(index)?
                     let child = map.Item(index)?
-                    let mapped = ReadValue(child, element, depth + 1, construct)?
+                    let mapped = ReadValue(child, element, depth + 1, options)?
                     keys[index] = key
                     items[index] = mapped
-                }
-                if construct == 0 {
-                    return Ok(map)
                 }
                 return Ok(neoCLR.Runtime.ReflectionCollectionCreate(type, items, keys))
             }
@@ -241,11 +277,8 @@ internal class ObjectMapper {
                 let items = CheckedStorage.Reserve<Object>(array.Count)
                 for index in 0..array.Count {
                     let child = array.Item(index)?
-                    let mapped = ReadValue(child, element, depth + 1, construct)?
+                    let mapped = ReadValue(child, element, depth + 1, options)?
                     items[index] = mapped
-                }
-                if construct == 0 {
-                    return Ok(array)
                 }
                 return Ok(ArrayReflection.Create(type, items))
             }
@@ -256,15 +289,13 @@ internal class ObjectMapper {
             let values = ArrayList<Object>()
             for property in type.GetProperties() {
                 if !property.IsStatic && property.GetSetMethod() is Some(_) {
-                    _ = CheckProperty(property)?
+                    _ = CheckProperty(property, options)?
                     let item = document.Field(property.Name)?
-                    let mapped = ReadValue(item, property.PropertyType, depth + 1, construct)?
+                    let selected = JsonConverterResolver.Property(property, options)?
+                    let mapped = ReadResolved(item, property.PropertyType, depth + 1, options, selected)?
                     values.Add(mapped)
                     properties.Add(property)
                 }
-            }
-            if construct == 0 {
-                return Ok(document)
             }
             let instance = match type.CreateInstance() {
                 Ok(let created) => created

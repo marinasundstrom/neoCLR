@@ -1,0 +1,143 @@
+# JSON tokens and converters (development)
+
+`System.Data.Json` provides a complete-input token cursor, buffered writer and
+closed-type converters. These are a foundation, not full System.Text.Json parity.
+See the [compiled sample](../samples/json-converters/README.md) and
+[JSON guide](json.md) for the existing mapping and document contracts.
+
+## Registering and selecting converters
+
+Derive `JsonConverter<T>` and implement:
+
+- `Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions)
+  -> Result<T, JsonError>`: enter on the first token of a value, leave on its last
+  token. Scalars do not advance. For an object/array, read through the matching end.
+- `Write(writer: Utf8JsonWriter, value: T, options: JsonSerializerOptions)
+  -> Result<unit, JsonError>`: emit exactly one complete JSON value.
+- `CanConvert(type: TypeInfo) -> bool` defaults to exact `typeof(T)` equality.
+  The nongeneric `JsonConverter` base exposes selection; derive the typed class to
+  supply conversion. The library owns its internal boxed dispatch adapter.
+
+`options.Converters.Add(converter)` returns `Result<unit, JsonError>`. Registrations
+are ordered, and the first matching converter wins. `Converters.Count` reports their
+number. Selection applies to roots, writable/readable properties, array elements,
+sequence elements and string-keyed map values. It precedes built-in type admission,
+so custom values do not need a default constructor or reflective object mapping.
+
+`JsonConverterAttribute` is the nongeneric discovery base. Apply
+`[JsonConverter(typeof(MyConverter))]` to a class, struct, enum or mapped property. `MyConverter`
+must be a closed `JsonConverter<T>` implementation with a retained public
+parameterless constructor. `ConverterType` exposes its optional type descriptor.
+Alternatively, derive a public parameterless attribute through the protected base
+constructor and override `CreateConverter(type: TypeInfo)
+-> Result<JsonConverter, JsonError>`.
+
+The factory's result must support the declared type. Precedence is property attribute,
+options registration, type attribute, then built-ins. Attribute instances/converters
+are created when resolving a value; this slice adds no metadata cache. Custom factory
+attributes must have no constructor arguments or named assignments. Retain model
+custom attributes and converter/factory constructors in the application's retention
+manifest. Native `typeof` constants preserve type identity without executing the
+attribute constructor during metadata inspection. Generic attribute syntax is a
+separate follow-up; a future generic attribute can derive from this same base.
+
+Invalid, conflicting or incompatible attributes return `InvalidOptions`; failed
+construction preserves `JsonError.Reflection`. Inherited attribute lookup, interface/field attributes,
+open generic factories and automatic polymorphism are not implemented.
+
+## Options and serializer entry points
+
+`JsonSerializerOptions()` starts mutable. `JsonSerializerOptions(other)` creates a
+mutable copy with independent registration storage and shared converter instances.
+`IsReadOnly` becomes true on first use. `WriteIndented` retains two-space/LF formatting;
+changing it after freezing faults. Adding to frozen `Converters` returns InvalidOptions.
+Do not mutate settings concurrently, or store per-call state in reusable converters.
+No cross-thread safety or shared metadata cache is claimed.
+
+The existing `Serialize(value: Object, options)` and UTF-8/stream output overloads now
+use converters. Added entry points:
+
+| Method | Contract |
+| --- | --- |
+| `Serialize<T>(value, options)` | Declared T contract; returns JSON text |
+| `Serialize<T>(writer, value, options)` | Nested declared value; returns Result<unit, JsonError> |
+| `Deserialize<T>(text or utf8 or input, options)` | Typed mapping with converter selection; stream overload returns Task |
+| `Deserialize(text or utf8 or input, type, options)` | Runtime TypeInfo mapping with the same selection; stream overload returns Task |
+| `Deserialize<T>(reader, options)` | Maps current token value and leaves cursor on its last token |
+
+The complete JSON syntax is validated before converter/model code runs. Converters
+execute once per mapped value. Mapping no longer promises whole-model semantic
+prevalidation before earlier nested constructors or converters execute; a later
+conversion may fail after those side effects. Declared property/element types drive
+selection. Object-root serialization uses the runtime type, while explicit generic
+serialization uses T. Nested calls share settings and account for enclosing depth.
+Calling the serializer for the same type with the same converter recurses; no implicit
+converter bypass is provided.
+
+## Utf8JsonReader
+
+`Create(text)`, `Create(utf8)` and `Create(utf8, JsonDocumentOptions)` return
+`Result<Utf8JsonReader, JsonError>`. Creation validates the complete document and
+owns decoded strings and number spellings. Borrowed byte input is not retained.
+The cursor starts before its first token. Options include comment skipping, trailing
+commas and depth (zero selects 64). Duplicate properties remain rejected.
+
+| Member | Behavior |
+| --- | --- |
+| `TokenType` | JsonTokenType: None, StartObject, EndObject, StartArray, EndArray, PropertyName, String, Number, True, False, Null |
+| `CurrentDepth` | Zero-based token depth; zero before/after the sequence |
+| `TokenStartIndex` | UTF-8 byte offset; zero before/after the sequence |
+| `Read() -> bool` | Advance; false at EOF. Syntax failures were reported by Create |
+| `Skip() -> Result<unit, JsonError>` | Leave on final token of current value; property names skip their following value |
+| `GetString()` | Decoded string/property name or TypeMismatch |
+| `GetNumberText()` | Exact numeric spelling or TypeMismatch |
+| `GetInt32()` | Checked integer conversion; NumberOutOfRange on fraction/range failure |
+| `GetBoolean()` | Boolean token or TypeMismatch |
+
+A cursor is owned and mutable; it is not a borrowed ref struct or incremental stream
+reader. The first mapper implementation adapts DOM values to converter token cursors.
+Offsets inside such callbacks refer to the locally encoded subtree, not original
+input positions. It can impose existing writer limits while constructing that cursor.
+A cursor created directly from input reports offsets in that input. Original absolute
+paths/positions through mapping remain a gap.
+
+## Utf8JsonWriter
+
+`Utf8JsonWriter()` is compact; `Utf8JsonWriter(options)` freezes and snapshots
+formatting. `CurrentDepth` reports open containers. All writes return
+`Result<unit, JsonError>`:
+
+- `WriteStartObject`, `WriteEndObject`, `WriteStartArray`, `WriteEndArray` validate
+  nesting and property/value order.
+- `WritePropertyName(name)` escapes a name and requires a following value.
+- `WriteStringValue(value)`, `WriteNumberValue(int)`, `WriteBooleanValue(value)` and
+  `WriteNullValue()` emit scalar values.
+- `WriteNumberText(text)` validates JSON number syntax and preserves its spelling.
+- `Finish() -> Result<string, JsonError>` returns complete JSON text.
+- `FinishBytes() -> Result<byte[], JsonError>` returns a fresh owned UTF-8 array.
+
+Only one root value is allowed. An invalid write poisons the writer, so ignored
+errors cannot expose partial output through Finish. Empty/unclosed output fails.
+A completed writer may be inspected repeatedly; it cannot start another root.
+No stream, flush, reset or raw unvalidated fragment API is exposed.
+
+## Errors, limits and deliberately incomplete behavior
+
+`JsonError.Converter(message)` reports invalid cursor consumption, incompatible
+converter results and invalid writer sequences. Converter code can return existing
+JSON errors for domain validation. Recoverable failures propagate without replacing
+IO/reflection payloads. Terminal programmer faults are not caught.
+
+The writer and mapper retain the provisional 1024-byte, 32-value and four-container
+output limits; collections are bounded by existing mapper rules. Token input defaults
+to depth 64, but converter adaptation can encounter the smaller mapper/output bounds.
+Whole output is validated and buffered before stream writes; subsequent IO can still
+partially write. Streams remain open and are not flushed. Work over owned tokens is
+immediate; actual stream operations retain async-first ordinary names.
+
+JSON null is an explicit token/node. A converter may consume it and produce a supported
+non-null value. General nullable model mapping and .NET HandleNull behavior are not
+implemented; null object values still fail. Do not infer nullable or union mapping
+from converter availability. Future work includes enum-to-string conversion and,
+following a .NET 11 comparison, union, closed-hierarchy and inheritance-hierarchy
+converters. The existing JsonValue node hierarchy is unchanged in this slice.

@@ -980,6 +980,7 @@ fn attribute_data(
             .zip(&attribute.constructor.parameters)
             .map(|(argument, ty)| {
                 let value = match argument {
+                    A::Type(ty) => Value::Erased(Box::new(type_value(module, ty)?)),
                     A::String(Some(value)) => {
                         Value::Erased(Box::new(Value::String(value.clone().into())))
                     }
@@ -1019,6 +1020,10 @@ fn attribute_data(
         "System.Introspection.CustomAttributeNamedArgument",
         attribute.named_arguments.iter().map(|argument| {
             let (ty, value) = match &argument.value {
+                A::Type(ty) => (
+                    Type::from_name(type_contract(module)),
+                    Value::Erased(Box::new(type_value(module, ty)?)),
+                ),
                 A::String(value) => (
                     Type::String,
                     match value {
@@ -2228,6 +2233,68 @@ mod source_module_tests {
 #[cfg(test)]
 mod attribute_contract_tests {
     use super::*;
+
+    #[test]
+    fn type_attribute_arguments_preserve_identity_and_reject_invalid_targets() {
+        let mut module = crate::assemble(
+            r#"
+.module TypeAttributes
+.type Marker
+.method instance .ctor(System.Type target) -> Void
+fault "attribute constructor must not execute"
+.end
+.end
+.type Subject
+.custom instance Marker::.ctor(System.Type) = [{"Type":{"Named":"Subject"}}]
+.end
+.function Main() -> Void
+ldvoid
+ret
+.end
+"#,
+        )
+        .unwrap();
+        crate::vm::validate(&module).unwrap();
+        let linked = crate::library::link(&module, crate::library::system().unwrap()).unwrap();
+        let context = QueryContext {
+            module: &linked,
+            source: false,
+        };
+        let snapshot = attribute_data(
+            &context,
+            &module.types[1].custom_attributes[0],
+            &Limits::default(),
+        )
+        .unwrap();
+        let Value::Object { fields, .. } = snapshot else {
+            panic!("attribute snapshot")
+        };
+        let Value::Array { elements, .. } = &fields[2] else {
+            panic!("argument array")
+        };
+        let Value::Object { fields, .. } = &elements[0] else {
+            panic!("typed argument")
+        };
+        let Value::Erased(value) = &fields[1] else {
+            panic!("boxed type descriptor")
+        };
+        let Value::Object { fields, .. } = value.as_ref() else {
+            panic!("type descriptor")
+        };
+        assert_eq!(
+            fields[0],
+            Value::RuntimeTypeHandle(Box::new(
+                crate::type_identity::describe_loaded(&linked, &Type::Named("Subject".into()))
+                    .unwrap()
+            ))
+        );
+        module.types[1].custom_attributes[0].arguments[0] =
+            crate::metadata::AttributeArgument::Type(Type::Named("Missing".into()));
+        assert!(crate::vm::validate(&module).is_err());
+        module.types[1].custom_attributes[0].arguments[0] =
+            crate::metadata::AttributeArgument::Type(Type::TypeParameter(0));
+        assert!(crate::vm::validate(&module).is_err());
+    }
 
     #[test]
     fn legacy_library_rejects_named_data_explicitly() {

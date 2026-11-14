@@ -112,6 +112,21 @@ impl Factory<'_> {
                     V::Int32(_) => Type::Int32,
                     V::Boolean(_) => Type::Boolean,
                     V::String(_) => Type::String,
+                    V::Object { ty, .. }
+                        if ty.definition_name() == Some("System.Introspection.TypeInfo") =>
+                    {
+                        let owner = self
+                            .source
+                            .types
+                            .iter()
+                            .find(|d| {
+                                d.origin
+                                    .as_ref()
+                                    .is_some_and(|o| o.name == "System.Introspection.TypeInfo")
+                            })
+                            .ok_or("missing TypeInfo descriptor contract")?;
+                        Type::Named(owner.name.clone())
+                    }
                     _ => return Err("unsupported boxed snapshot value".into()),
                 };
                 self.emit(value, &ty)?;

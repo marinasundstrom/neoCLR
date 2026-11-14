@@ -719,6 +719,11 @@ public sealed partial class NativeAssemblyDefinition
                 Require(parameters.Length == arguments.Length, "attribute argument count mismatch");
                 CustomAttributeArgument DecodeValue(SignatureType type, JsonElement argument)
                 {
+                    if (CustomAttributeArgument.IsTypeDescriptor(type))
+                    {
+                        Shape(argument, "Type");
+                        return new(type, new CustomAttributeTypeValue(ReadType(argument.GetProperty("Type"), false)));
+                    }
                     string key = type.Primitive?.ToString() ?? "Int32";
                     Require(key is "String" or "Int32" or "Boolean", "unsupported attribute parameter");
                     Require(type.Primitive is not null || type.ClassType is { IsEnum: true } || type.ImportedType is { IsValueType: true, GenericArity: 0 }, "attribute nominal parameter must be an Int32 enum");
@@ -1354,14 +1359,14 @@ public sealed partial class NativeAssemblyDefinition
                     var attributeOwner = Remap(attribute.Owner);
                     var reference = attributeOwner.ClassType is { } local ? local.Definition.ToReference()
                         : graph.Definition.MainModule.ImportReference(attributeOwner.ImportedType!.AssemblyIdentity, attributeOwner.ImportedType.Namespace, attributeOwner.ImportedType.Name);
-                    output.Definition.GetGenericParameterCustomAttributes(position).Add(new(reference, attribute.Arguments.Select(a => new CustomAttributeArgument(Remap(a.Type), a.Value)), attribute.Named));
+                    output.Definition.GetGenericParameterCustomAttributes(position).Add(new(reference, attribute.Arguments.Select(a => new CustomAttributeArgument(Remap(a.Type), a.Value is CustomAttributeTypeValue typeValue ? new CustomAttributeTypeValue(Remap(typeValue.Type)) : a.Value)), attribute.Named));
                 }
             foreach (var attribute in method.ReturnAttributes)
             {
                 var attributeOwner = Remap(attribute.Owner);
                 var reference = attributeOwner.ClassType is { } local ? local.Definition.ToReference()
                     : graph.Definition.MainModule.ImportReference(attributeOwner.ImportedType!.AssemblyIdentity, attributeOwner.ImportedType.Namespace, attributeOwner.ImportedType.Name);
-                output.Definition.ReturnCustomAttributes.Add(new(reference, attribute.Arguments.Select(a => new CustomAttributeArgument(Remap(a.Type), a.Value)), attribute.Named));
+                output.Definition.ReturnCustomAttributes.Add(new(reference, attribute.Arguments.Select(a => new CustomAttributeArgument(Remap(a.Type), a.Value is CustomAttributeTypeValue typeValue ? new CustomAttributeTypeValue(Remap(typeValue.Type)) : a.Value)), attribute.Named));
             }
             foreach (var (position, attributes) in method.ParameterAttributes)
                 foreach (var attribute in attributes)
@@ -1369,7 +1374,7 @@ public sealed partial class NativeAssemblyDefinition
                     var attributeOwner = Remap(attribute.Owner);
                     var reference = attributeOwner.ClassType is { } local ? local.Definition.ToReference()
                         : graph.Definition.MainModule.ImportReference(attributeOwner.ImportedType!.AssemblyIdentity, attributeOwner.ImportedType.Namespace, attributeOwner.ImportedType.Name);
-                    output.Definition.GetParameterCustomAttributes(position).Add(new(reference, attribute.Arguments.Select(a => new CustomAttributeArgument(Remap(a.Type), a.Value)), attribute.Named));
+                    output.Definition.GetParameterCustomAttributes(position).Add(new(reference, attribute.Arguments.Select(a => new CustomAttributeArgument(Remap(a.Type), a.Value is CustomAttributeTypeValue typeValue ? new CustomAttributeTypeValue(Remap(typeValue.Type)) : a.Value)), attribute.Named));
                 }
             if (method.ImplementationAttributes == 0x1000) output.SetInternalCall();
             else output.SetImplementationFlags((System.Reflection.MethodImplAttributes)method.ImplementationAttributes);
@@ -1397,7 +1402,7 @@ public sealed partial class NativeAssemblyDefinition
             var owner = Remap(attribute.Owner);
             var reference = owner.ClassType is { } local ? local.Definition.ToReference()
                 : graph.Definition.MainModule.ImportReference(owner.ImportedType!.AssemblyIdentity, owner.ImportedType.Namespace, owner.ImportedType.Name);
-            graph.AddCustomAttribute(new(reference, attribute.Arguments.Select(a => new CustomAttributeArgument(Remap(a.Type), a.Value)), attribute.Named));
+            graph.AddCustomAttribute(new(reference, attribute.Arguments.Select(a => new CustomAttributeArgument(Remap(a.Type), a.Value is CustomAttributeTypeValue typeValue ? new CustomAttributeTypeValue(Remap(typeValue.Type)) : a.Value)), attribute.Named));
         }
         for (int i = 0; i < types.Length; i++)
             foreach (var attribute in types[i].Attributes)
@@ -1405,7 +1410,7 @@ public sealed partial class NativeAssemblyDefinition
                 var owner = Remap(attribute.Owner);
                 var reference = owner.ClassType is { } local ? local.Definition.ToReference()
                     : graph.Definition.MainModule.ImportReference(owner.ImportedType!.AssemblyIdentity, owner.ImportedType.Namespace, owner.ImportedType.Name);
-                owners[i].AddCustomAttribute(new(reference, attribute.Arguments.Select(a => new CustomAttributeArgument(Remap(a.Type), a.Value)), attribute.Named));
+                owners[i].AddCustomAttribute(new(reference, attribute.Arguments.Select(a => new CustomAttributeArgument(Remap(a.Type), a.Value is CustomAttributeTypeValue typeValue ? new CustomAttributeTypeValue(Remap(typeValue.Type)) : a.Value)), attribute.Named));
             }
         for (int i = 0; i < methods.Length; i++)
             foreach (var attribute in methods[i].Attributes)
@@ -1413,7 +1418,7 @@ public sealed partial class NativeAssemblyDefinition
                 var owner = Remap(attribute.Owner);
                 var reference = owner.ClassType is { } local ? local.Definition.ToReference()
                     : graph.Definition.MainModule.ImportReference(owner.ImportedType!.AssemblyIdentity, owner.ImportedType.Namespace, owner.ImportedType.Name);
-                projectedMethods[i].AddCustomAttribute(new(reference, attribute.Arguments.Select(a => new CustomAttributeArgument(Remap(a.Type), a.Value)), attribute.Named));
+                projectedMethods[i].AddCustomAttribute(new(reference, attribute.Arguments.Select(a => new CustomAttributeArgument(Remap(a.Type), a.Value is CustomAttributeTypeValue typeValue ? new CustomAttributeTypeValue(Remap(typeValue.Type)) : a.Value)), attribute.Named));
             }
         for (int i = 0; i < types.Length; i++)
             foreach (var (position, attributes) in types[i].GenericAttributes)
@@ -1422,7 +1427,7 @@ public sealed partial class NativeAssemblyDefinition
                     var owner = Remap(attribute.Owner);
                     var reference = owner.ClassType is { } local ? local.Definition.ToReference()
                         : graph.Definition.MainModule.ImportReference(owner.ImportedType!.AssemblyIdentity, owner.ImportedType.Namespace, owner.ImportedType.Name);
-                    owners[i].Definition.GetGenericParameterCustomAttributes(position).Add(new(reference, attribute.Arguments.Select(a => new CustomAttributeArgument(Remap(a.Type), a.Value)), attribute.Named));
+                    owners[i].Definition.GetGenericParameterCustomAttributes(position).Add(new(reference, attribute.Arguments.Select(a => new CustomAttributeArgument(Remap(a.Type), a.Value is CustomAttributeTypeValue typeValue ? new CustomAttributeTypeValue(Remap(typeValue.Type)) : a.Value)), attribute.Named));
                 }
         var projectedFields = owners.SelectMany(owner => owner.MetadataFields).ToArray();
         var projectedProperties = owners.SelectMany(owner => owner.Properties).ToArray();
@@ -1435,7 +1440,7 @@ public sealed partial class NativeAssemblyDefinition
                         : graph.Definition.MainModule.ImportReference(owner.ImportedType!.AssemblyIdentity, owner.ImportedType.Namespace, owner.ImportedType.Name);
                     var destination = token >> 24 == 4 ? projectedFields[(int)(token & 0xffffff) - 1].Definition.CustomAttributes
                         : projectedProperties[(int)(token & 0xffffff) - 1].Definition.CustomAttributes;
-                    destination.Add(new(reference, attribute.Arguments.Select(a => new CustomAttributeArgument(Remap(a.Type), a.Value)), attribute.Named));
+                    destination.Add(new(reference, attribute.Arguments.Select(a => new CustomAttributeArgument(Remap(a.Type), a.Value is CustomAttributeTypeValue typeValue ? new CustomAttributeTypeValue(Remap(typeValue.Type)) : a.Value)), attribute.Named));
                 }
         return graph.WriteReferenceImage();
     }

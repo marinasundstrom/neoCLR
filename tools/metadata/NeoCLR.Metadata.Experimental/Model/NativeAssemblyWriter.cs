@@ -399,7 +399,7 @@ public sealed partial class AssemblyBuilder
             var data = new Dictionary<string, object>
             {
                 ["constructor"] = new { name = name + "..ctor", owner = SignatureValue(owner), instance = true, parameters = arguments.Select(a => SignatureValue(a.Type)).ToArray() },
-                ["arguments"] = arguments.Select(a => (object)new Dictionary<string, object?> { [a.Type.Primitive?.ToString() ?? "Int32"] = a.Value }).ToArray()
+                ["arguments"] = arguments.Select(a => (object)new Dictionary<string, object?> { [a.Value is CustomAttributeTypeValue ? "Type" : a.Type.Primitive?.ToString() ?? "Int32"] = a.Value is CustomAttributeTypeValue typeValue ? SignatureValue(typeValue.Type) : a.Value }).ToArray()
             };
             var named = attribute.GetNamedArguments();
             if (named.Count != 0) data["named_arguments"] = named.Select(a => new

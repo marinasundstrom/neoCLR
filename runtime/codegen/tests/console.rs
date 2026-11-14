@@ -10107,6 +10107,42 @@ fn native_object_types_preserve_concrete_identity_and_null_faults() {
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn native_reflection_helpers_bind_an_empty_policy_without_retaining_models() {
+    let seed = neoclr::assemble(".module System\n.references ()\n").unwrap();
+    let app = neoclr::assemble(include_str!(
+        "../../../docs/experiments/aot-console/reflection-construction.neoil"
+    ))
+    .unwrap();
+    let dir = Temp::new();
+    let result = compile_linked_module(
+        &dir,
+        &seed,
+        &app,
+        &["--compile-system", "--reference-arena", "--native-gc"],
+    );
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert!(
+        report["reflectionRetention"]["types"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        report["nativeBindings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row["implementation"] == "reflection-construction-retained-v1")
+    );
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn native_retained_reflection_construction_executes_real_constructor() {
     let seed = neoclr::assemble(".module System\n.references ()\n").unwrap();
     let source =

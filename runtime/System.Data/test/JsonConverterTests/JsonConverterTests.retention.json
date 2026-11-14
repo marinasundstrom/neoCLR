@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "types": [
+    {
+      "name": "JsonConvertersDemo.Catalog",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "NeoClr.JsonConverterTests.AttributeCode",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "NeoClr.JsonConverterTests.AttributeEnvelope",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "NeoClr.JsonConverterTests.AttributeCodeConverter",
+      "retain": [
+        "constructors"
+      ]
+    },
+    {
+      "name": "NeoClr.JsonConverterTests.PropertyCodeConverter",
+      "retain": [
+        "constructors"
+      ]
+    },
+    {
+      "name": "NeoClr.JsonConverterTests.AttributeCodeJsonAttribute",
+      "retain": [
+        "constructors"
+      ]
+    },
+    {
+      "name": "NeoClr.JsonConverterTests.PropertyCodeJsonAttribute",
+      "retain": [
+        "constructors"
+      ]
+    },
+    {
+      "name": "NeoClr.JsonConverterTests.WrongConverterTarget",
+      "retain": [
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "JsonConvertersDemo.ProductCodeConverter",
+      "retain": [
+        "constructors"
+      ]
+    }
+  ]
+}

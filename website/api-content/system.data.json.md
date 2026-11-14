@@ -43,3 +43,15 @@ storage. DeserializeNode and typed Deserialize also accept `ReadOnlySlice<byte>`
 buffered HTTP content uses these byte overloads without a document string.
 Stream deserialization still decodes full text; incremental readers remain future work.
 See [byte input and errors](/docs/json.html#utf-8-byte-input-development).
+
+## Token and converter foundation (development)
+
+`Utf8JsonReader` owns a validated complete token sequence; `Utf8JsonWriter` buffers
+one validated value. Derive `JsonConverter<T>` and register it through
+`JsonSerializerOptions.Converters` for root and nested values. `[JsonConverter(typeof(MyConverter))]`
+selects a converter on a type or property. Parameterless custom subclasses of the
+nongeneric `JsonConverterAttribute` base can override `CreateConverter`.
+
+See the [complete token/converter contract](/docs/json-converters.html) for precedence,
+options freezing, errors, current limits and null-mapping gaps. Union/hierarchy and
+enum-to-string converters remain future work.

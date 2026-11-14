@@ -1,10 +1,12 @@
 # neoCLR platform roadmap
 
-**Author-directed JSON review (2026-11-14):** Review System.Data.Json for a familiar
-.NET foundation, prioritizing converters and including the node API. The
-[comparison and proposed slices](design/json-api-foundation.md) cover token contracts,
-options dispatch, migration and validation. This is a review, not implemented JSON
-support or a change to broader milestone ordering.
+**Author-directed JSON foundation (2026-11-14):** The initial .NET comparison is
+followed by the token/converter slice, options and attribute selection, native typeof
+attribute constants and a compiled sample. See the [contract and remaining gaps](../api-docs/json-converters.md)
+and [comparison/follow-up sequence](design/json-api-foundation.md). The author next
+requests enum, structural/nominal union and hierarchy conversion and consideration
+of Neo.Web response-format selection. These bounded slices do not reorder broader
+milestones; proposals are distinguished from implemented behavior.
 
 **Author-directed server substitution (2026-11-14):** Extract HttpServer behind a
 DI-selected Neo.Web provider, retaining endpoint-based routing and options configuration.

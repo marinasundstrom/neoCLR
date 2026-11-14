@@ -116,25 +116,28 @@ public sealed partial class NativeAssemblyDefinition
             property.Getter < 0 ? 0 : 0x06000001u + (uint)property.Getter,
             property.Setter < 0 ? 0 : 0x06000001u + (uint)property.Setter, [], Copy(property.Type), property.Parameters.Select(Copy).ToArray(), property.IsInitOnly)).ToArray();
         var references = References.Select((identity, index) => new AssemblyDefinition.ReferenceRow(0x23000001u + (uint)index, identity)).ToArray();
-        var attributes = types.Select(type => type.Attributes.Select(a => (Owner: Copy(a.Owner), Arguments: a.Arguments.Select(argument => (Type: Copy(argument.Type), argument.Value)).ToArray(), a.Named)).ToArray()).ToArray();
-        var returnAttributes = methods.Select(method => method.ReturnAttributes.Select(a => (Owner: Copy(a.Owner), Arguments: a.Arguments.Select(argument => (Type: Copy(argument.Type), argument.Value)).ToArray(), a.Named)).ToArray()).ToArray();
-        var methodAttributes = methods.Select(method => method.Attributes.Select(a => (Owner: Copy(a.Owner), Arguments: a.Arguments.Select(argument => (Type: Copy(argument.Type), argument.Value)).ToArray(), a.Named)).ToArray()).ToArray();
+        object? CopyAttributeValue(object? value) => value is CustomAttributeTypeValue typeValue ? Copy(typeValue.Type) : value;
+        var attributes = types.Select(type => type.Attributes.Select(a => (Owner: Copy(a.Owner), Arguments: a.Arguments.Select(argument => (Type: Copy(argument.Type), Value: CopyAttributeValue(argument.Value))).ToArray(), a.Named)).ToArray()).ToArray();
+        var returnAttributes = methods.Select(method => method.ReturnAttributes.Select(a => (Owner: Copy(a.Owner), Arguments: a.Arguments.Select(argument => (Type: Copy(argument.Type), Value: CopyAttributeValue(argument.Value))).ToArray(), a.Named)).ToArray()).ToArray();
+        var methodAttributes = methods.Select(method => method.Attributes.Select(a => (Owner: Copy(a.Owner), Arguments: a.Arguments.Select(argument => (Type: Copy(argument.Type), Value: CopyAttributeValue(argument.Value))).ToArray(), a.Named)).ToArray()).ToArray();
         var memberAttributes = types.SelectMany(type => type.MemberAttributes)
-            .ToDictionary(pair => pair.Key, pair => pair.Value.Select(a => (Owner: Copy(a.Owner), Arguments: a.Arguments.Select(argument => (Type: Copy(argument.Type), argument.Value)).ToArray(), a.Named)).ToArray());
+            .ToDictionary(pair => pair.Key, pair => pair.Value.Select(a => (Owner: Copy(a.Owner), Arguments: a.Arguments.Select(argument => (Type: Copy(argument.Type), Value: CopyAttributeValue(argument.Value))).ToArray(), a.Named)).ToArray());
         var typeGenericAttributes = types.Select(type => type.GenericAttributes.ToDictionary(p => p.Key,
-            p => p.Value.Select(a => (Owner: Copy(a.Owner), Arguments: a.Arguments.Select(argument => (Type: Copy(argument.Type), argument.Value)).ToArray(), a.Named)).ToArray())).ToArray();
+            p => p.Value.Select(a => (Owner: Copy(a.Owner), Arguments: a.Arguments.Select(argument => (Type: Copy(argument.Type), Value: CopyAttributeValue(argument.Value))).ToArray(), a.Named)).ToArray())).ToArray();
         var methodGenericAttributes = methods.Select(method => method.GenericAttributes.ToDictionary(p => p.Key,
-            p => p.Value.Select(a => (Owner: Copy(a.Owner), Arguments: a.Arguments.Select(argument => (Type: Copy(argument.Type), argument.Value)).ToArray(), a.Named)).ToArray())).ToArray();
+            p => p.Value.Select(a => (Owner: Copy(a.Owner), Arguments: a.Arguments.Select(argument => (Type: Copy(argument.Type), Value: CopyAttributeValue(argument.Value))).ToArray(), a.Named)).ToArray())).ToArray();
         var parameterAttributes = methods.Select(method => method.ParameterAttributes.ToDictionary(p => p.Key,
-            p => p.Value.Select(a => (Owner: Copy(a.Owner), Arguments: a.Arguments.Select(argument => (Type: Copy(argument.Type), argument.Value)).ToArray(), a.Named)).ToArray())).ToArray();
-        var manifestAttributes = assemblyAttributes.Select(a => (Owner: Copy(a.Owner), Arguments: a.Arguments.Select(argument => (Type: Copy(argument.Type), argument.Value)).ToArray(), a.Named)).ToArray();
+            p => p.Value.Select(a => (Owner: Copy(a.Owner), Arguments: a.Arguments.Select(argument => (Type: Copy(argument.Type), Value: CopyAttributeValue(argument.Value))).ToArray(), a.Named)).ToArray())).ToArray();
+        var manifestAttributes = assemblyAttributes.Select(a => (Owner: Copy(a.Owner), Arguments: a.Arguments.Select(argument => (Type: Copy(argument.Type), Value: CopyAttributeValue(argument.Value))).ToArray(), a.Named)).ToArray();
         var explicitRows = methods.Select(m => m.ExplicitInterfaces.Select(e => (Owner: Copy(e.Owner), e.Name)).ToArray()).ToArray();
         var result = AssemblyDefinition.NativeDeclarations(Identity, typeRows, fieldRows.ToArray(), rows, propertyRows, references, externalRows.ToArray(), image, entryPointToken);
+        object? RestoreAttributeValue(object? value) => value is AssemblyDefinition.NativeSignatureTypeRow row
+            ? new CustomAttributeTypeValue(row.Materialize(result.MainModule)) : value;
         result.SetLoadedAttributes(manifestAttributes.Select(a =>
-            new CustomAttributeDefinition(a.Owner.Materialize(result.MainModule).ReferencedType!, a.Arguments.Select(argument => new CustomAttributeArgument(argument.Type.Materialize(result.MainModule), argument.Value)), a.Named)));
+            new CustomAttributeDefinition(a.Owner.Materialize(result.MainModule).ReferencedType!, a.Arguments.Select(argument => new CustomAttributeArgument(argument.Type.Materialize(result.MainModule), RestoreAttributeValue(argument.Value))), a.Named)));
         for (int i = 0; i < types.Length; i++)
             result.MainModule.GetTypeDefinition(0x02000002u + (uint)i)!.SetLoadedAttributes(attributes[i].Select(a =>
-                new CustomAttributeDefinition(a.Owner.Materialize(result.MainModule).ReferencedType!, a.Arguments.Select(argument => new CustomAttributeArgument(argument.Type.Materialize(result.MainModule), argument.Value)), a.Named)));
+                new CustomAttributeDefinition(a.Owner.Materialize(result.MainModule).ReferencedType!, a.Arguments.Select(argument => new CustomAttributeArgument(argument.Type.Materialize(result.MainModule), RestoreAttributeValue(argument.Value))), a.Named)));
         for (int i = 0; i < methods.Length; i++)
             result.MainModule.GetMethodDefinition(0x06000001u + (uint)i)!.SetLoadedExplicitInterfaces(explicitRows[i].Select(mapping =>
             {
@@ -146,28 +149,28 @@ public sealed partial class NativeAssemblyDefinition
             }));
         for (int i = 0; i < methods.Length; i++)
             result.MainModule.GetMethodDefinition(0x06000001u + (uint)i)!.SetLoadedAttributes(methodAttributes[i].Select(a =>
-                new CustomAttributeDefinition(a.Owner.Materialize(result.MainModule).ReferencedType!, a.Arguments.Select(argument => new CustomAttributeArgument(argument.Type.Materialize(result.MainModule), argument.Value)), a.Named)));
+                new CustomAttributeDefinition(a.Owner.Materialize(result.MainModule).ReferencedType!, a.Arguments.Select(argument => new CustomAttributeArgument(argument.Type.Materialize(result.MainModule), RestoreAttributeValue(argument.Value))), a.Named)));
         for (int i = 0; i < methods.Length; i++)
             result.MainModule.GetMethodDefinition(0x06000001u + (uint)i)!.SetLoadedReturnAttributes(returnAttributes[i].Select(a =>
-                new CustomAttributeDefinition(a.Owner.Materialize(result.MainModule).ReferencedType!, a.Arguments.Select(argument => new CustomAttributeArgument(argument.Type.Materialize(result.MainModule), argument.Value)), a.Named)));
+                new CustomAttributeDefinition(a.Owner.Materialize(result.MainModule).ReferencedType!, a.Arguments.Select(argument => new CustomAttributeArgument(argument.Type.Materialize(result.MainModule), RestoreAttributeValue(argument.Value))), a.Named)));
         foreach (var (token, attributesForMember) in memberAttributes)
         {
-            var values = attributesForMember.Select(a => new CustomAttributeDefinition(a.Owner.Materialize(result.MainModule).ReferencedType!, a.Arguments.Select(argument => new CustomAttributeArgument(argument.Type.Materialize(result.MainModule), argument.Value)), a.Named));
+            var values = attributesForMember.Select(a => new CustomAttributeDefinition(a.Owner.Materialize(result.MainModule).ReferencedType!, a.Arguments.Select(argument => new CustomAttributeArgument(argument.Type.Materialize(result.MainModule), RestoreAttributeValue(argument.Value))), a.Named));
             if (token >> 24 == 4) result.MainModule.GetFieldDefinition(token)!.SetLoadedAttributes(values);
             else result.MainModule.GetPropertyDefinition(token)!.SetLoadedAttributes(values);
         }
         for (int i = 0; i < methods.Length; i++)
             foreach (var (position, attributesForParameter) in parameterAttributes[i])
                 result.MainModule.GetMethodDefinition(0x06000001u + (uint)i)!.SetLoadedParameterAttributes(position,
-                    attributesForParameter.Select(a => new CustomAttributeDefinition(a.Owner.Materialize(result.MainModule).ReferencedType!, a.Arguments.Select(argument => new CustomAttributeArgument(argument.Type.Materialize(result.MainModule), argument.Value)), a.Named)));
+                    attributesForParameter.Select(a => new CustomAttributeDefinition(a.Owner.Materialize(result.MainModule).ReferencedType!, a.Arguments.Select(argument => new CustomAttributeArgument(argument.Type.Materialize(result.MainModule), RestoreAttributeValue(argument.Value))), a.Named)));
         for (int i = 0; i < types.Length; i++)
             foreach (var (position, values) in typeGenericAttributes[i])
                 result.MainModule.GetTypeDefinition(0x02000002u + (uint)i)!.SetLoadedGenericParameterAttributes(position,
-                    values.Select(a => new CustomAttributeDefinition(a.Owner.Materialize(result.MainModule).ReferencedType!, a.Arguments.Select(argument => new CustomAttributeArgument(argument.Type.Materialize(result.MainModule), argument.Value)), a.Named)));
+                    values.Select(a => new CustomAttributeDefinition(a.Owner.Materialize(result.MainModule).ReferencedType!, a.Arguments.Select(argument => new CustomAttributeArgument(argument.Type.Materialize(result.MainModule), RestoreAttributeValue(argument.Value))), a.Named)));
         for (int i = 0; i < methods.Length; i++)
             foreach (var (position, values) in methodGenericAttributes[i])
                 result.MainModule.GetMethodDefinition(0x06000001u + (uint)i)!.SetLoadedGenericParameterAttributes(position,
-                    values.Select(a => new CustomAttributeDefinition(a.Owner.Materialize(result.MainModule).ReferencedType!, a.Arguments.Select(argument => new CustomAttributeArgument(argument.Type.Materialize(result.MainModule), argument.Value)), a.Named)));
+                    values.Select(a => new CustomAttributeDefinition(a.Owner.Materialize(result.MainModule).ReferencedType!, a.Arguments.Select(argument => new CustomAttributeArgument(argument.Type.Materialize(result.MainModule), RestoreAttributeValue(argument.Value))), a.Named)));
         result.MainModule.SetConstants(assemblyConstants);
         result.DeclaredModuleNames = declarationModuleNames;
         return result;

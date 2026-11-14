@@ -138,6 +138,15 @@ fn check_attributes(
 ) -> Result<(), Fault> {
     for attribute in attributes {
         check_call(linked, source, &attribute.constructor)?;
+        for value in attribute
+            .arguments
+            .iter()
+            .chain(attribute.named_arguments.iter().map(|a| &a.value))
+        {
+            if let crate::metadata::AttributeArgument::Type(ty) = value {
+                check_type(linked, source, ty)?;
+            }
+        }
     }
     Ok(())
 }

@@ -5,14 +5,14 @@
     "url": "https://github.com/marinasundstrom/neoCLR",
     "revision": "main"
   },
-  "sha256": "a51ce93bffe9d140835ed016e9f0c79ed02dcf865805e7ea2038ad66ba667e31",
-  "librarySourceRevision": "http-source-sha256:e66b37f2de360f499ab36688823a4bce77a06ca1c63de26dd21e610fcc895300",
-  "compilerRevision": "binary-sha256:19402b2945bb09360a64a4fe95d2259461753928cc7a680f8b9538d75df0d806",
+  "sha256": "e691ba32e1703b7082e6977e7563720053b6c4f08aecaba83065b1f663a74a63",
+  "librarySourceRevision": "json-foundation-build-source-sha256:ea988c214b6e093efc40fdbb590420ff7d1a91122db0d43eeff7fbef0255dc28",
+  "compilerRevision": "68481835e",
   "libraryBuildEvidence": {
-    "file": "http-foundation-build.json",
-    "sha256": "72a3badae44e73bd259e6615d4ea96b07dd127cd8fdb25d55bafd41cab766409"
+    "file": "json-foundation-build.json",
+    "sha256": "01a3d5ea296fb9d83aff9f9b71878f76b555527cb84ddf5b0c47f6e93ab7b622"
   },
-  "rendererRevision": "binary-sha256:8816a2e1c918145cc0be1fea4ce3941f2f7c42ef2bf5e5691bedb69f383d3b8a",
+  "rendererRevision": "68481835e",
   "libraryArtifacts": {
     "Neo.Configuration.Abstractions.dll": "be8ea38a825a8bef5042ac1d00c10b921dd6972c352fc30abe769db7679b481d",
     "Neo.Configuration.EnvironmentVariables.dll": "840a9190584232898a4d8880a29c8fa7633ac4f61eb39a39e4fd540fd3c22063",
@@ -28,17 +28,17 @@
     "Neo.Options.Abstractions.dll": "f90e44a653ba7b2abfee3b4f8d80c24f623e9b90db7149c63d074258a9afef15",
     "Neo.Options.Configuration.dll": "1cf9ed53d0d5cb29fb53699ca16dcf2178618560eb9679c743feed9420929349",
     "Neo.Options.dll": "da0ec2eac456275cee87ad9eaaa321d0907ad9e0d3c756fba096625d7c0aa697",
-    "Neo.Web.dll": "44fdfdbd4957962a6c8738b9b14dcc52888de7f3ca13c1d74a855b7e235dd91b",
+    "Neo.Web.dll": "43e5965619840dbc491ed6f4642ded3f8e2f9473e1cce58b7a4fc58771fa97e5",
     "System.Data.PostgreSql.dll": "1c9a35895cdfb8e44cea087749e1da037ce50afecbd267afaa268a9efc4dcd99",
-    "System.Data.dll": "a947ec97b82f93df545f592acb3fc20424d46ebb86ff06b7c85cc9be81261d6d",
+    "System.Data.dll": "9fe906dab96dd02c61cf5dfdb4bf0a154aeab0827649430d360b25e12f3232a2",
     "System.Networking.dll": "c36a06307179f4399b6c0de4afa151c319dfd9309e093f7d19f581c40c9a5ee1",
     "System.Runtime.dll": "c1afa3584e818b1de6a2e21389741ef47662b2ba7c8b5e35d13a128b858ed7c7",
     "System.Web.dll": "cd96ab7d3191acd4f3e3ed42bc13d2cb1ca56aebd4e4b3b713f7c785b9906366",
     "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b"
   },
   "renderingEvidence": {
-    "normalized-sidecars.json": "e40dd44e217a18e26c21fefdfc7b07358ba130f397b1f879af96217e761be3be",
-    "restored-xml-comments.json": "968a5d78f0b06673533b17733166f48621c39a52e4e618db845b28fc30617a45"
+    "normalized-sidecars.json": "277012f96328431878623a4fb782cfd222531e6bf5734d7fead234d1abfd0e77",
+    "restored-xml-comments.json": "327ba3739858681c0eed2d9134a618047c75f3a31094f38636f2722ee6dfea6c"
   },
   "scope": "Reviewed native API rendering; legacy coverage gaps remain explicitly marked by the website overlay."
 }

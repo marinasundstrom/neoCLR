@@ -16581,3 +16581,32 @@ also annotate a retained HttpStringContent as its HttpContent base for disposal,
 since inherited Disposable lowering rejected the inferred derived type. No compiler
 change or permanent language constraint is introduced. The shared request factory
 and server interfaces remain ordinary native class-library APIs.
+
+## JSON converter prerequisites: native type attributes (2026-11-14)
+
+Author-directed JSON work requires `[JsonConverter(typeof(MyConverter))]`. The
+native semantic intent is a constructor argument containing a type identity,
+separate from its declared TypeInfo parameter. Native metadata encodes the ordinary
+owned type signature in an AttributeArgument.Type payload; scope normalization,
+dependency validation, SDK round-trip, Raven symbol import and runtime reflection
+preserve that identity. Inspection does not execute attribute constructors. Native
+AOT materializes the descriptor through the existing RuntimeTypeInfo contract.
+
+Raven's native target uses its explicit native core/object ownership and clears the
+legacy RuntimeTypeOfContract, as existing native project handling already does.
+Emission maps both the descriptor parameter and represented type through the native
+catalog. Ordinary .NET target emission is unchanged. CLI attribute blob projection
+of these new native values is deliberately rejected; the native container is the
+qualified representation. Named type values, attribute arrays, generic attribute
+owners and unbound generic type constants are not qualified by this slice.
+
+The companion compiler also resolves application-owned type arguments before
+importing a generic base such as JsonConverter<ProductCode>. The owned declaration
+is defined on demand instead of indexing an incomplete type map. This changes
+ordering, not type identity or generic variance. The converter library currently
+uses an internal interface adapter for boxed dispatch because native internal
+virtual-method emission remains unsupported; no public boxed JSON API is added.
+
+Validation and exact working binary hashes are retained by the JSON foundation
+bundle builder and the focused converter validation report. This integration does
+not imply native/CLI parity or promote unrelated experimental capabilities.

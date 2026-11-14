@@ -10743,3 +10743,28 @@ existing abstract-interface import behavior. Native roundtrips retain these flag
 Raven's native backend uses the explicit helper flag for imported concrete members.
 No new temporary CLI encoding is required. Matching compiler/producer builds are
 required; older producers reject bodies or classify helpers as abstract contracts.
+
+## Native type-valued attribute constants (development, 2026-11-14)
+
+`CustomAttributeTypeValue(SignatureType type)` represents a type identity inside a
+fixed attribute argument. Its read-only `Type : SignatureType` is the represented
+type, distinct from `CustomAttributeArgument.Type`, which names the constructor's
+`System.Introspection.TypeInfo` (or legacy `System.Type`) parameter. Null, free
+parameters and by-reference constants are rejected; output validation recursively
+checks signature scope and ownership. Nominal and array identities round-trip
+without loading CLR types or executing the attribute constructor.
+
+Native encoding uses a `Type` argument payload containing the ordinary native type
+signature. Linking normalizes and validates the represented identity against the
+explicit dependency set. Native reflection exposes a boxed runtime type descriptor
+in `CustomAttributeTypedArgument.Value`. Reading metadata never creates an attribute
+instance. `CustomAttributeArgument` rejects a type constant paired with a non-type
+parameter. `CustomAttributeNamedArgument` still accepts only primitive named values;
+attribute-value arrays and generic attribute declarations remain separate gaps.
+
+Use `NativeModuleContainer.WriteLibraryBinary` for these constants. `GetValue()`
+throws `NotSupportedException` because legacy CLI attribute-blob projection is not
+implemented for type values; it must not silently manufacture an assembly-qualified
+name or emit an incomplete blob. The native metadata SDK reader and native Raven
+compiler import path preserve the logical signature. No executable CLI support or
+unbound generic type-constant qualification is claimed by this slice.

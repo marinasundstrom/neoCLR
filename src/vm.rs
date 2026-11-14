@@ -6631,6 +6631,13 @@ fn validate_attribute(
     }
     use crate::metadata::AttributeArgument as A;
     fn matches_value(module: &Module, ty: &Type, argument: &A) -> bool {
+        if let A::Type(value) = argument {
+            return matches!(
+                crate::reflection_source::name(module, ty),
+                Some("System.Introspection.TypeInfo" | "System.Type")
+            ) && check_type(value, module).is_ok()
+                && !matches!(value, Type::ByRef(_) | Type::ReadOnlyByRef(_));
+        }
         matches!(
             (ty, argument),
             (Type::String, A::String(_))

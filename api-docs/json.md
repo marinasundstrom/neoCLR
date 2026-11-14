@@ -3,6 +3,11 @@ title: JSON serialization
 ---
 # JSON serialization
 
+Development converter support: see [tokens, converter registration and attributes](json-converters.md)
+and the [compiled converter sample](../samples/json-converters/README.md). Options freeze
+on first use; copy them before modifying settings. Mapping now invokes conversions once
+and does not prevalidate the complete model before earlier nested model code executes.
+
 [JsonSerializer](xref:System.Data.Json.JsonSerializer) reads and writes JSON values
 and maps supported objects and arrays. Use JsonValue for a document tree, or the
 typed overloads for nongeneric reference objects, typed arrays and root String,
@@ -125,7 +130,8 @@ held as Object. Prefer SerializeNode when explicitly working with nodes.
 Declare a property or array element as `JsonValue` to retain any JSON kind inside
 an otherwise typed model. `JsonObject`, `JsonArray`, `JsonString`, `JsonNumber`,
 `JsonBoolean` and `JsonNull` require the matching kind; a mismatch returns
-`JsonError.TypeMismatch` before model constructors or setters run. The same rule
+`JsonError.TypeMismatch` before constructing the containing model; earlier nested
+values may already have been converted. The same rule
 applies to root `Deserialize<T>` calls and the TypeInfo overload.
 
 Serialization embeds node content directly. It does not reflect over node members
@@ -179,8 +185,9 @@ and the supported collection interfaces described below. Reads use each declared
 public parameterless constructor. Shared children serialize as repeated JSON objects;
 deserialization constructs independent instances rather than preserving identity.
 
-Validate the entire input tree before invoking any model constructor or setter. Setter
-failures and user Faults are not transactional; side effects are not rolled back.
+Complete JSON syntax is validated first. Mapped values are converted once, then
+the containing model is constructed and assigned. Earlier nested conversions can
+execute before a later mapping failure. Side effects are not rolled back.
 The Reflection error case retains ReflectionError. UnsupportedMapping identifies
 unsupported shapes through diagnostic text; ordinary syntax, missing-field,
 type-mismatch, number and stream causes retain their existing JsonError cases.
@@ -196,14 +203,14 @@ Boolean, supported models and jagged arrays can be elements. String/Int32/Boolea
 also work as root values. The non-generic TypeInfo, borrowed stream, JsonContent
 and generic HTTP helper paths share this behavior.
 
-Order and empty arrays are preserved. Each array admits at most 31 elements;
-every object or array consumes a container level and contributes to the existing
-32-value document bound. Element types are exact, with no coercion or polymorphic
+Order and empty arrays are preserved. When writing, each array admits at most 31
+elements; every object or array consumes a container level and contributes to the
+32-value output document bound. Element types are exact, with no coercion or polymorphic
 substitution. Null arrays/elements are rejected; missing writable array properties
 remain errors. Rectangular arrays and unsupported scalar elements remain outside
 this slice; supported collection elements use the rules below. Shared model elements
-serialize repeatedly and deserialize independently. The complete input tree,
-including later elements, is validated before any model constructor/setter runs.
+serialize repeatedly and deserialize independently. Later element mapping failures may follow construction or conversion of earlier
+elements; syntax validation still precedes all model code.
 
 <a id="lists-sequences-and-string-keyed-maps--development"></a>
 
@@ -220,16 +227,16 @@ JSON nodes. Empty collections and sequence order are preserved. Map keys are
 case-sensitive UTF-8 strings; writing uses the map's observed key order. Reading
 uses ordinal comparison, so a custom comparer is not preserved by a round trip.
 
-Object mapping retains its four-container-level and 32-value bounds even though
-DOM parsing now supports larger documents. Serialization retains its 1024-byte
-output bound. Invalid later elements fail
-preflight before any model constructor or setter executes. Each occurrence is
+Object mapping retains its four-container-level bound even though DOM parsing
+supports deeper documents. Serialization retains its 32-value and 1024-byte
+output bounds. Invalid later elements can fail after earlier elements have been
+constructed. Each occurrence is
 constructed independently; shared references are not preserved.
 
 Arbitrary collection implementations, custom construction factories and non-string
 keys are unsupported. `Object` element declarations still do not infer JSON nodes.
-Ordinary model inheritance, converters, naming policies and union mapping remain
-follow-up work. This is bounded development support, not general .NET serializer
+Custom converters can override these defaults. Automatic model inheritance, naming
+policies and union mapping remain follow-up work. This is bounded development support, not general .NET serializer
 compatibility.
 
 ## Streams and limits

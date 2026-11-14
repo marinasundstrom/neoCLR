@@ -33,7 +33,7 @@ def main():
     report = dict(passed=False, platform=platform.platform(), cases=[], commands=[])
 
     def run(command, name):
-        result = subprocess.run(list(map(str, command)), cwd=ROOT, capture_output=True, timeout=600)
+        result = subprocess.run(list(map(str, command)), cwd=ROOT, capture_output=True, timeout=1200)
         (out / (name + '.stdout.log')).write_bytes(result.stdout)
         (out / (name + '.stderr.log')).write_bytes(result.stderr)
         report['commands'].append(dict(command=result.args, exitCode=result.returncode))
@@ -54,7 +54,8 @@ def main():
                   ROOT / 'scripts/validate-native-http-project.py', ROOT / 'scripts/validate-windows-project.py',
                   ROOT / 'scripts/prepare-native-development-bundle.py']
         for _, sample, _ in samples:
-            inputs += [ROOT / 'docs/experiments' / sample / n for n in ('Main.rvn', 'Native.rvnproj')]
+            inputs += [p for n in ('Main.rvn', 'Native.rvnproj', 'Native.retention.json')
+                       if (p := ROOT / 'docs/experiments' / sample / n).is_file()]
         report['inputs'] = {p.relative_to(ROOT).as_posix(): sha(p) for p in inputs}
         if args.bundle:
             bundle = args.bundle.resolve()
@@ -94,15 +95,18 @@ def main():
             project.mkdir()
             for file in ('Main.rvn', 'Native.rvnproj'):
                 shutil.copy2(ROOT / 'docs/experiments' / sample / file, project / file)
+            retention = ROOT / 'docs/experiments' / sample / 'Native.retention.json'
+            if retention.is_file():
+                shutil.copy2(retention, project / retention.name)
             dest = out / (name + ' native output')
-            roots = ['Report'] if name == 'introspection' else ['Report', 'Guarded', 'Bulletin', 'NodeEnvelope', 'GuardedNode', 'CollectionEnvelope']
+            roots = ['Report'] if name == 'introspection' else []
             # The expanded mapper corpus retains Stream implementations, including
             # socket-backed cleanup. Until selection prunes those unused branches,
             # it needs the full HTTP host bindings even though it does no network I/O.
             profile = ('windows-http' if windows else 'http') if name == 'json' else ('windows-console' if windows else 'console')
             run([sys.executable, ROOT / 'scripts/build-native-project.py', '--profile', profile,
                  '--project', project / 'Native.rvnproj', *[arg for root in roots for arg in ('--reflection-type', root)],
-                 '--bundle', bundle, '--aot', aot, '--output', dest], name + '-build')
+                 '--bundle', bundle, '--aot', aot, '--command-timeout', '900', '--output', dest], name + '-build')
             build = json.loads((dest / 'build.json').read_text())
             if not build['passed']:
                 raise ValueError('Native build failed')

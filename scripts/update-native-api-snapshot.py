@@ -17,17 +17,20 @@ def main():
     args = parser.parse_args()
     source = args.audit / 'site/docs/api'
     evidence_path = args.audit / 'inputs/build-evidence.json'
-    if evidence_path.is_file() and not (args.audit / 'inputs/http-foundation-build.json').is_file():
+    foundation = next((args.audit / 'inputs' / name for name in
+                       ('json-foundation-build.json', 'http-foundation-build.json')
+                       if (args.audit / 'inputs' / name).is_file()), None)
+    if evidence_path.is_file() and foundation is None:
         build = json.loads(evidence_path.read_text())
     else:
-        # A verified HTTP-only rebuild preserves the other bundled libraries.
+        # A verified single-library rebuild preserves the other bundled libraries.
         # It records exact source/compiler hashes rather than inventing git IDs.
-        evidence_path = args.audit / 'inputs/http-foundation-build.json'
+        evidence_path = foundation
         evidence = json.loads(evidence_path.read_text())
         if evidence['exitCode'] != 0:
-            raise ValueError('HTTP library build did not pass')
+            raise ValueError('Library rebuild did not pass')
         source_hash = hashlib.sha256(json.dumps(evidence['sources'], sort_keys=True).encode()).hexdigest()
-        build = dict(sourceRevision='http-source-sha256:' + source_hash,
+        build = dict(sourceRevision=evidence_path.stem + '-source-sha256:' + source_hash,
                      compilerRevision=evidence.get('compilerRevision') or 'binary-sha256:' + evidence['compilerSha256'])
     bundle = json.loads((args.audit / 'inputs/bundle.json').read_text())
     for relative in ('System/Object/index.html', 'System/Math/field_Pi.html',

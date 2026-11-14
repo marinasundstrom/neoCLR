@@ -1,5 +1,30 @@
 # Development conversation record
 
+## 2026-11-14 — JSON implementation, type arguments and default conversion
+
+- **Author:** Authorized the first JSON token/converter implementation, options,
+  nested values and a sample, with breaking changes and a separate commit. Added
+  type/member converter attributes and explicitly required `typeof` attribute arguments.
+- **Assistant:** Initially proposed parameterless custom converter attributes while
+  deferring type-valued metadata. The author corrected that scope. Implementation
+  now includes native type-valued attribute metadata and Raven emission/import support;
+  qualification passed and is recorded in the [foundation evidence](validation/json-converters-20261114/README.md).
+  Companion compiler changes are committed as Raven `68481835e`; the runtime/JSON
+  slice includes nine converter tests, 45 JSON regressions, the async sample and
+  native/interpreter mapper qualification.
+- **Author/assistant design agreement:** Keep nongeneric `JsonConverterAttribute` as
+  the discovery base. A future generic attribute can derive from it and supply its
+  type argument. Generic attribute syntax remains separate work.
+- **Author follow-up:** After type-valued metadata, continue implementing enum-string,
+  nominal/structural union, closed-hierarchy and inheritance converter support in
+  separate slices. Consider default converters explicitly. Also explore Neo.Web
+  serialization/response-format selection, learning from ASP.NET Core while retaining
+  endpoints as the core framework model.
+- **Assistant proposal:** Separate default JSON type handling from response media-type
+  selection. Keep enum-string an explicit opt-in; research union defaults and minimal
+  endpoint-oriented content negotiation before defining those contracts. No web
+  negotiation API is implemented by this entry.
+
 ## 2026-11-14 — JSON foundation review with converters first
 
 - **Author:** Requested a review of the JSON API against .NET for the next slice;

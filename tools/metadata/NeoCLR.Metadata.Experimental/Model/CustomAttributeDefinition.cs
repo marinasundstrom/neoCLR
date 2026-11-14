@@ -3,10 +3,26 @@ using System.Text;
 
 namespace NeoCLR.Metadata.Experimental.Model;
 
-/// <summary>A typed immutable attribute value: String, Int32, Boolean or a nominal Int32-backed enum.</summary>
+/// <summary>A type-valued native attribute constant with explicit signature ownership.</summary>
+/// <remarks>Native metadata retains the signature directly. CLI blob projection of this value is not yet supported.</remarks>
+public sealed class CustomAttributeTypeValue
+{
+    /// <summary>Creates a type constant from a supported metadata signature.</summary>
+    public CustomAttributeTypeValue(SignatureType type)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        if (type.TypeParameterIndex is not null || type.MethodParameterIndex is not null || type.ByReferenceElement is not null)
+            throw new ArgumentException("attribute type constants cannot contain free parameters or byrefs");
+        Type = type;
+    }
+    /// <summary>The represented type, distinct from the argument's declared TypeInfo type.</summary>
+    public SignatureType Type { get; }
+}
+
+/// <summary>A typed immutable attribute value: String, Int32, Boolean, a nominal Int32-backed enum or a native type identity.</summary>
 public sealed class CustomAttributeArgument
 {
-    /// <summary>Creates a supported primitive or nominal enum argument; only String permits null.</summary>
+    /// <summary>Creates a supported primitive, nominal enum or native type argument; only String permits null.</summary>
     /// <remarks>External enum identities are validated against the explicit catalog when linking.</remarks>
     /// <exception cref="ArgumentException">The type/value combination is unsupported.</exception>
     public CustomAttributeArgument(SignatureType type, object? value)
@@ -16,7 +32,8 @@ public sealed class CustomAttributeArgument
             type.ImportedType is { IsValueType: true, GenericArity: 0 } || type.ReferencedType is not null;
         if (!(type.Primitive == PrimitiveType.String && value is null or string ||
               type.Primitive == PrimitiveType.Int32 && value is int ||
-              type.Primitive == PrimitiveType.Boolean && value is bool || nominal && value is int))
+              type.Primitive == PrimitiveType.Boolean && value is bool || nominal && value is int ||
+              IsTypeDescriptor(type) && value is CustomAttributeTypeValue))
             throw new ArgumentException("unsupported custom attribute argument");
         if (value is string text)
         {
@@ -24,6 +41,12 @@ public sealed class CustomAttributeArgument
             _ = new UTF8Encoding(false, true).GetByteCount(text);
         }
         Type = type; Value = value;
+    }
+    internal static bool IsTypeDescriptor(SignatureType type)
+    {
+        var ns = type.ClassType?.Namespace ?? type.ImportedType?.Namespace ?? type.ReferencedType?.Namespace;
+        var name = type.ClassType?.Name ?? type.ImportedType?.Name ?? type.ReferencedType?.Name;
+        return ns == "System.Introspection" && name == "TypeInfo" || ns == "System" && name == "Type";
     }
     /// <summary>Gets the declared argument type, preserving nominal enum identity.</summary>
     public SignatureType Type { get; }
@@ -64,7 +87,7 @@ public sealed class CustomAttributeDefinition
 
     /// <summary>Authors an explicit nominal constructor and fixed/named data.</summary>
     /// <remarks>Fixed values support String, Int32, Boolean and Int32-backed enums. Named values currently support
-    /// String, Int32 and Boolean. Owners must be top-level nongeneric nominal types. Arrays and Type values remain unsupported.</remarks>
+    /// String, Int32 and Boolean. Owners must be top-level nongeneric nominal types. Native fixed TypeInfo/Type arguments accept CustomAttributeTypeValue; attribute arrays remain unsupported.</remarks>
     /// <exception cref="ArgumentException">Unsupported owner, data or bounds.</exception>
     public CustomAttributeDefinition(TypeReference attributeType, IEnumerable<CustomAttributeArgument> arguments,
         IEnumerable<CustomAttributeNamedArgument>? namedArguments = null)
@@ -151,7 +174,9 @@ public sealed class CustomAttributeDefinition
     public byte[] GetConstructorSignature() => signature.Length != 0 ? (byte[])signature.Clone()
         : throw new NotSupportedException("nominal attribute signatures require output token assignment");
     /// <summary>Copies the CLI attribute payload, including named data.</summary>
-    public byte[] GetValue() => (byte[])value.Clone();
+    public byte[] GetValue() => GetArguments().Any(a => a.Value is CustomAttributeTypeValue)
+        ? throw new NotSupportedException("type-valued attributes require native metadata; CLI blob projection is not implemented")
+        : (byte[])value.Clone();
     /// <summary>Gets typed fixed data without invoking the constructor.</summary>
     public IReadOnlyList<CustomAttributeArgument> GetArguments() => authoredArguments ?? Decode().Arguments;
     /// <summary>Gets typed named data without invoking setters or writing fields.</summary>
@@ -212,6 +237,7 @@ public sealed class CustomAttributeDefinition
     };
     private static void WriteValue(BlobBuilder blob, CustomAttributeArgument argument)
     {
+        if (argument.Value is CustomAttributeTypeValue) return; // Native writer emits the signature directly.
         if (argument.Type.Primitive == PrimitiveType.String) blob.WriteSerializedString((string?)argument.Value);
         else if (argument.Type.Primitive == PrimitiveType.Boolean) blob.WriteByte((bool)argument.Value! ? (byte)1 : (byte)0);
         else blob.WriteInt32((int)argument.Value!);
@@ -221,7 +247,12 @@ public sealed class CustomAttributeDefinition
     {
         if (authoredType is null || !ReferenceEquals(authoredType.Module, owner)) throw new ArgumentException("attribute reference must be authored in the owning module");
         if (authoredType.ExplicitScope is null && authoredType.Resolve().DeclaringType is not null) throw new ArgumentException("nested attribute owner unsupported");
-        foreach (var argument in GetArguments()) argument.Type.ValidateOwner(owner.Assembly.Producer ?? throw new InvalidOperationException("loaded attribute owner"));
+        foreach (var argument in GetArguments())
+        {
+            var producer = owner.Assembly.Producer ?? throw new InvalidOperationException("loaded attribute owner");
+            argument.Type.ValidateOwner(producer);
+            if (argument.Value is CustomAttributeTypeValue typeValue) typeValue.Type.ValidateOwner(producer);
+        }
     }
     internal void ValidateContract(TypeDefinition owner) => ValidateContract(owner.Module);
     internal void ValidateContract(ModuleDefinition owner)

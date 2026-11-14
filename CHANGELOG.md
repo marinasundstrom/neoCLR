@@ -8,11 +8,21 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-14
 
-- Review System.Data.Json against System.Text.Json with converters prioritized.
-  Propose typed token-based converters, nested options dispatch and null/error contracts,
-  plus a separate mutable JsonNode foundation. Record current reader/writer limit
-  differences, migration costs, compiler probes and focused acceptance criteria.
-  This is a design review; no JSON behavior or public API changes are implemented.
+- Add the first System.Data.Json token/converter foundation following the .NET API
+  review: owned Utf8JsonReader tokens, a validated buffered Utf8JsonWriter,
+  JsonConverter<T>, ordered options registration/freeze/copy, nested conversion and
+  type/property JsonConverter attributes. Support typeof constructor arguments as
+  native type identities through metadata, compiler import and runtime reflection.
+  Preserve property/options/type/default precedence and exactly-once conversion.
+  Breaking: options freeze on use; later mapping failures may follow earlier nested
+  constructors; native mapped models now require custom-attribute retention. Add
+  a converter sample with async stream round trips and focused contract tests.
+  Retain explicit nullable-mapping, buffering, output-quota and CLI-projection gaps.
+  Native code generation binds unretained reflection helpers without granting
+  construction access. Refresh the API reference and record separate follow-ups for
+  default enum/union/hierarchy handling and endpoint-oriented response formats.
+  Nine converter tests, 45 JSON regressions, the async sample and native/interpreter
+  mapper qualification pass on macOS ARM64; retain exact artifact evidence.
 
 - Select Neo.Web's server provider through DI. Add the minimal WebServer lifecycle,
   optional WebServerPort capability and default options-configured HttpWebServer adapter.

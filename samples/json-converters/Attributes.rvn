@@ -1,0 +1,45 @@
+module JsonConvertersDemo
+
+import System.*
+import System.Data.Json.*
+import System.Introspection.*
+import System.Result.*
+
+public class AnnotatedCodeJsonAttribute : JsonConverterAttribute {
+    init(): base() { }
+    override func CreateConverter(type: TypeInfo) -> Result<JsonConverter, JsonError> {
+        return Ok(AnnotatedCodeConverter())
+    }
+}
+
+public class ProductCodeJsonAttribute : JsonConverterAttribute {
+    init(): base() { }
+    override func CreateConverter(type: TypeInfo) -> Result<JsonConverter, JsonError> {
+        return Ok(ProductCodeConverter())
+    }
+}
+
+[JsonConverter(typeof(AnnotatedCodeConverter))]
+public class AnnotatedCode {
+    init(value: string) { Value = value }
+    val Value: string
+}
+
+public class AnnotatedCodeConverter : JsonConverter<AnnotatedCode> {
+    init(): base() { }
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<AnnotatedCode, JsonError> {
+        let value = reader.GetString()?
+        return Ok(AnnotatedCode(value))
+    }
+    override func Write(writer: Utf8JsonWriter, value: AnnotatedCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
+        return writer.WriteStringValue(value.Value)
+    }
+}
+
+public class AnnotatedCatalog {
+    init() { }
+    // A property can override both options registration and its declared type's converter.
+    [JsonConverter(typeof(ProductCodeConverter))]
+    var Featured: ProductCode { get; set; } = ProductCode("unset")
+    var Other: AnnotatedCode { get; set; } = AnnotatedCode("unset")
+}

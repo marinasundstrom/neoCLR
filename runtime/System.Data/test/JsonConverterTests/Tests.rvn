@@ -1,0 +1,281 @@
+module NeoClr.JsonConverterTests
+
+import System.*
+import System.Collections.*
+import System.Data.Json.*
+import System.Introspection.*
+import System.Result.*
+import NeoClr.Testing.*
+import JsonConvertersDemo.*
+
+class CountingConverter : JsonConverter<ProductCode> {
+    var Reads: int = 0
+    init(): base() { }
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<ProductCode, JsonError> {
+        Reads += 1
+        let text = reader.GetString()?
+        return Ok(ProductCode(text))
+    }
+    override func Write(writer: Utf8JsonWriter, value: ProductCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
+        return writer.WriteStringValue("registered")
+    }
+}
+
+class BrokenConverter : JsonConverter<ProductCode> {
+    private val overread: bool
+    init(overread: bool): base() { self.overread = overread }
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<ProductCode, JsonError> {
+        if overread { _ = reader.Read() }
+        return Ok(ProductCode("broken"))
+    }
+    override func Write(writer: Utf8JsonWriter, value: ProductCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
+        return writer.WriteStartArray()
+    }
+}
+
+class Box {
+    init(value: ProductCode) { Value = value }
+    val Value: ProductCode
+}
+
+class BoxConverter : JsonConverter<Box> {
+    init(): base() { }
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<Box, JsonError> {
+        if reader.TokenType != JsonTokenType.StartArray || !reader.Read() {
+            return Failure(JsonError.TypeMismatch("single-element array"))
+        }
+        let value = JsonSerializer.Deserialize<ProductCode>(reader, options)?
+        if !reader.Read() || reader.TokenType != JsonTokenType.EndArray {
+            return Failure(JsonError.TypeMismatch("single-element array end"))
+        }
+        return Ok(Box(value))
+    }
+    override func Write(writer: Utf8JsonWriter, value: Box, options: JsonSerializerOptions) -> Result<unit, JsonError> {
+        _ = writer.WriteStartArray()?
+        _ = JsonSerializer.Serialize<ProductCode>(writer, value.Value, options)?
+        return writer.WriteEndArray()
+    }
+}
+
+public class AttributeCodeJsonAttribute : JsonConverterAttribute {
+    init(): base() { }
+    override func CreateConverter(type: TypeInfo) -> Result<JsonConverter, JsonError> {
+        return Ok(AttributeCodeConverter())
+    }
+}
+public class PropertyCodeJsonAttribute : JsonConverterAttribute {
+    init(): base() { }
+    override func CreateConverter(type: TypeInfo) -> Result<JsonConverter, JsonError> {
+        return Ok(PropertyCodeConverter())
+    }
+}
+
+[JsonConverter(typeof(AttributeCodeConverter))]
+public class AttributeCode {
+    init(value: string) { Value = value }
+    val Value: string
+}
+public class AttributeCodeConverter : JsonConverter<AttributeCode> {
+    init(): base() { }
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<AttributeCode, JsonError> {
+        let text = reader.GetString()?
+        return Ok(AttributeCode(text))
+    }
+    override func Write(writer: Utf8JsonWriter, value: AttributeCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
+        return writer.WriteStringValue("type")
+    }
+}
+public class PropertyCodeConverter : JsonConverter<AttributeCode> {
+    init(): base() { }
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<AttributeCode, JsonError> {
+        let text = reader.GetString()?
+        return Ok(AttributeCode("property:" + text))
+    }
+    override func Write(writer: Utf8JsonWriter, value: AttributeCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
+        return writer.WriteStringValue("property")
+    }
+}
+public class AttributeEnvelope {
+    init() { }
+    [PropertyCodeJson]
+    var Item: AttributeCode { get; set; } = AttributeCode("initial")
+}
+class RegisteredAttributeConverter : JsonConverter<AttributeCode> {
+    init(): base() { }
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<AttributeCode, JsonError> {
+        let text = reader.GetString()?
+        return Ok(AttributeCode("options:" + text))
+    }
+    override func Write(writer: Utf8JsonWriter, value: AttributeCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
+        return writer.WriteStringValue("options")
+    }
+}
+
+class IntegerTextConverter : JsonConverter<int> {
+    init(): base() { }
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<int, JsonError> {
+        if reader.TokenType == JsonTokenType.Null { return Ok(0) }
+        let text = reader.GetString()?
+        return match Int32.Parse(text) {
+            Ok(let value) => Ok(value)
+            Failure(_) => Failure(JsonError.NumberOutOfRange)
+        }
+    }
+    override func Write(writer: Utf8JsonWriter, value: int, options: JsonSerializerOptions) -> Result<unit, JsonError> {
+        return writer.WriteStringValue(value.ToString())
+    }
+}
+
+[JsonConverter(typeof(ProductCodeConverter))]
+public class WrongConverterTarget {
+    init() { }
+}
+
+[Test]
+func `Registered scalar converters override defaults and can consume null`() -> Result<unit, TestFailure> {
+    let options = JsonSerializerOptions()
+    _ = options.Converters.Add(IntegerTextConverter())!
+    _ = Assert.Equal("\"42\"", JsonSerializer.Serialize<int>(42, options)!)?
+    _ = Assert.Equal(42, JsonSerializer.Deserialize<int>("\"42\"", options)!)?
+    _ = Assert.Equal(0, JsonSerializer.Deserialize<int>("null", options)!)?
+    _ = Assert.True(JsonSerializer.Deserialize<Map<int, int>>("{}") is Failure(JsonError.UnsupportedMapping(_)), "Unsupported interface mapping needs no attribute retention")?
+    _ = Assert.True(JsonSerializer.Deserialize<long>("1") is Failure(JsonError.UnsupportedMapping(_)), "Unsupported built-in scalar needs no custom attribute retention")?
+    return Assert.True(JsonSerializer.Deserialize<int>("42", options) is Failure(JsonError.TypeMismatch(_)), "Converter overrides numeric default")
+}
+
+[Test]
+func `Incompatible attribute converters fail before invoking conversion`() -> Result<unit, TestFailure> {
+    return Assert.True(JsonSerializer.Serialize(WrongConverterTarget()) is Failure(JsonError.InvalidOptions(_)), "Attribute converter must match declared type")
+}
+
+[Test]
+func `Converters map root properties arrays and maps exactly once`() -> Result<unit, TestFailure> {
+    let converter = CountingConverter()
+    let options = JsonSerializerOptions()
+    _ = options.Converters.Add(converter)!
+    _ = options.Converters.Add(ProductCodeConverter())!
+    let catalog = JsonSerializer.Deserialize<Catalog>("{\"Featured\":\"A\",\"Codes\":[\"B\"],\"Aliases\":{\"key\":\"C\"}}", options)!
+    _ = Assert.Equal(3, converter.Reads)?
+    _ = Assert.Equal("A", catalog.Featured.Value)?
+    _ = Assert.Equal("B", catalog.Codes[0].Value)?
+    _ = Assert.Equal("C", catalog.Aliases["key"].Value)?
+    _ = Assert.Equal("\"registered\"", JsonSerializer.Serialize<ProductCode>(catalog.Featured, options)!)?
+    _ = Assert.Equal("{\"Featured\":\"registered\",\"Codes\":[\"registered\"],\"Aliases\":{\"key\":\"registered\"}}", JsonSerializer.Serialize<Catalog>(catalog, options)!)?
+    _ = JsonSerializer.Deserialize<ProductCode>("\"root\"".Utf8Bytes, options)!
+    _ = Assert.Equal(4, converter.Reads)?
+    _ = Assert.True(JsonSerializer.Deserialize<ProductCode>("[", options) is Failure(_), "Malformed syntax rejected")?
+    return Assert.Equal(4, converter.Reads)
+}
+
+[Test]
+func `Converters delegate nested values through the same options`() -> Result<unit, TestFailure> {
+    let options = JsonSerializerOptions()
+    _ = options.Converters.Add(ProductCodeConverter())!
+    _ = options.Converters.Add(BoxConverter())!
+    let box = JsonSerializer.Deserialize<Box>("[\"nested\"]", options)!
+    _ = Assert.Equal("nested", box.Value.Value)?
+    return Assert.Equal("[\"nested\"]", JsonSerializer.Serialize<Box>(box, options)!)
+}
+
+[Test]
+func `Converter boundaries reject underread overread and incomplete writes`() -> Result<unit, TestFailure> {
+    let under = JsonSerializerOptions()
+    _ = under.Converters.Add(BrokenConverter(false))!
+    let over = JsonSerializerOptions()
+    _ = over.Converters.Add(BrokenConverter(true))!
+    _ = Assert.True(JsonSerializer.Deserialize<ProductCode>("[]", under) is Failure(JsonError.Converter(_)), "Container underread")?
+    _ = Assert.True(JsonSerializer.Deserialize<ProductCode>("1", over) is Failure(JsonError.Converter(_)), "Scalar overread")?
+    return Assert.True(JsonSerializer.Serialize<ProductCode>(ProductCode("x"), under) is Failure(JsonError.Converter(_)), "Incomplete write")
+}
+
+[Test]
+func `Options freeze and copies keep independent registration storage`() -> Result<unit, TestFailure> {
+    let options = JsonSerializerOptions()
+    _ = options.Converters.Add(ProductCodeConverter())!
+    _ = JsonSerializer.Serialize<ProductCode>(ProductCode("x"), options)!
+    _ = Assert.True(options.IsReadOnly, "First use freezes options")?
+    _ = Assert.True(options.Converters.Add(ProductCodeConverter()) is Failure(JsonError.InvalidOptions(_)), "Frozen registration fails")?
+    let copy = JsonSerializerOptions(options)
+    copy.WriteIndented = true
+    _ = copy.Converters.Add(ProductCodeConverter())!
+    _ = Assert.Equal(1, options.Converters.Count)?
+    return Assert.Equal(2, copy.Converters.Count)
+}
+
+[Test]
+func `Token reader owns data and preserves number text and cursor boundaries`() -> Result<unit, TestFailure> {
+    let reader = Utf8JsonReader.Create("{\"escaped\":\"caf\\u00e9\",\"n\":[1.20e+2,null,true]}")!
+    _ = Assert.True(reader.Read() && reader.TokenType == JsonTokenType.StartObject, "Object start")?
+    _ = Assert.True(reader.Read(), "Property")?
+    _ = Assert.Equal("escaped", reader.GetString()!)?
+    _ = reader.Read()
+    _ = Assert.Equal("café", reader.GetString()!)?
+    _ = reader.Read()
+    _ = reader.Read()
+    _ = Assert.Equal(1, reader.CurrentDepth)?
+    _ = reader.Read()
+    _ = Assert.Equal("1.20e+2", reader.GetNumberText()!)?
+    _ = Assert.True(reader.GetInt32() is Failure(JsonError.NumberOutOfRange), "No numeric rounding")?
+    _ = reader.Read()
+    _ = Assert.True(reader.TokenType == JsonTokenType.Null, "Null token")?
+    _ = reader.Read()
+    _ = Assert.True(reader.GetBoolean()!, "True token")?
+    _ = reader.Read()
+    _ = reader.Read()
+    _ = Assert.True(!reader.Read(), "EOF")?
+    let skip = Utf8JsonReader.Create("[{},[]]")!
+    _ = skip.Read()
+    _ = skip.Skip()!
+    _ = Assert.True(skip.TokenType == JsonTokenType.EndArray && !skip.Read(), "Skip complete root")?
+    return Assert.True(Utf8JsonReader.Create("{\"x\":1,\"x\":2}") is Failure(JsonError.DuplicateField(_)), "Duplicate policy retained")
+}
+
+[Test]
+func `Token writer validates structure and never finishes partial output`() -> Result<unit, TestFailure> {
+    let writer = Utf8JsonWriter()
+    _ = writer.WriteStartObject()!
+    _ = writer.WritePropertyName("x")!
+    _ = writer.WriteStartArray()!
+    _ = writer.WriteStringValue("line\n")!
+    _ = writer.WriteNullValue()!
+    _ = writer.WriteNumberText("1.20")!
+    _ = writer.WriteEndArray()!
+    _ = writer.WriteEndObject()!
+    let text = writer.Finish()!
+    _ = Assert.True(JsonSerializer.DeserializeNode(text) is Ok(_), "Writer emits JSON")?
+    _ = Assert.Equal(text.Utf8Bytes.Length, writer.FinishBytes()!.Length)?
+    _ = Assert.True(writer.WriteBooleanValue(true) is Failure(_), "Reject second root")?
+    _ = Assert.True(writer.Finish() is Failure(_), "Failure poisons output")?
+    let invalid = Utf8JsonWriter()
+    _ = invalid.WriteStartObject()!
+    _ = invalid.WritePropertyName("missing")!
+    _ = Assert.True(invalid.WriteEndObject() is Failure(_), "Property requires value")?
+    return Assert.True(invalid.Finish() is Failure(_), "No incomplete result")
+}
+
+[Test]
+func `Property attributes precede options and type attributes`() -> Result<unit, TestFailure> {
+    _ = Assert.Equal("\"type\"", JsonSerializer.Serialize(AttributeCode("x"))!)?
+    let options = JsonSerializerOptions()
+    _ = options.Converters.Add(RegisteredAttributeConverter())!
+    _ = Assert.Equal("\"options\"", JsonSerializer.Serialize<AttributeCode>(AttributeCode("x"), options)!)?
+    _ = Assert.Equal("{\"Item\":\"property\"}", JsonSerializer.Serialize<AttributeEnvelope>(AttributeEnvelope(), options)!)?
+    let envelope = JsonSerializer.Deserialize<AttributeEnvelope>("{\"Item\":\"x\"}", options)!
+    _ = Assert.Equal("property:x", envelope.Item.Value)?
+    let root = JsonSerializer.Deserialize<AttributeCode>("\"x\"", options)!
+    return Assert.Equal("options:x", root.Value)
+}
+
+func Main(arguments: string[]) -> int {
+    let suite = TestSuite()
+    suite.Add("json.converters.nested", "Converters map root properties arrays and maps exactly once", `Converters map root properties arrays and maps exactly once`)
+    suite.Add("json.converters.delegate", "Converters delegate nested values through the same options", `Converters delegate nested values through the same options`)
+    suite.Add("json.converters.boundaries", "Converter boundaries reject underread overread and incomplete writes", `Converter boundaries reject underread overread and incomplete writes`)
+    suite.Add("json.converters.options", "Options freeze and copies keep independent registration storage", `Options freeze and copies keep independent registration storage`)
+    suite.Add("json.tokens.read", "Token reader owns data and preserves number text and cursor boundaries", `Token reader owns data and preserves number text and cursor boundaries`)
+    suite.Add("json.tokens.write", "Token writer validates structure and never finishes partial output", `Token writer validates structure and never finishes partial output`)
+    suite.Add("json.converters.attributes", "Property attributes precede options and type attributes", `Property attributes precede options and type attributes`)
+    suite.Add("json.converters.scalar", "Registered scalar converters override defaults and can consume null", `Registered scalar converters override defaults and can consume null`)
+    suite.Add("json.converters.invalid-attribute", "Incompatible attribute converters fail before invoking conversion", `Incompatible attribute converters fail before invoking conversion`)
+    return TestRunner.Run(suite, arguments)
+}

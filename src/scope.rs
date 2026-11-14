@@ -133,6 +133,15 @@ fn canonical_array(context: &Module, ty: Type) -> Result<Type, Fault> {
 
 fn attributes(context: &Module, attributes: &mut [CustomAttribute]) -> Result<(), Fault> {
     for attribute in attributes {
+        for value in attribute
+            .arguments
+            .iter_mut()
+            .chain(attribute.named_arguments.iter_mut().map(|a| &mut a.value))
+        {
+            if let crate::metadata::AttributeArgument::Type(ty) = value {
+                *ty = normalize_type(context, ty)?;
+            }
+        }
         let target = &mut attribute.constructor;
         if let Some(owner) = &mut target.owner {
             *owner = normalize_type(context, owner)?;

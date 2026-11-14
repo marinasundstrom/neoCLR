@@ -1647,6 +1647,8 @@ pub struct CustomAttributeNamedArgument {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AttributeArgument {
+    /// A type identity, never a serialized name to load or execute.
+    Type(Type),
     String(Option<String>),
     Int32(i32),
     Boolean(bool),

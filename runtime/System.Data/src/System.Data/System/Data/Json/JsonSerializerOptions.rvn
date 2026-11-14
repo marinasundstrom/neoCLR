@@ -1,10 +1,63 @@
 module System.Data.Json
 
-/// <summary>Controls JSON output formatting.</summary>
-/// <remarks>Options are read at the start of serialization. Indentation uses two spaces and LF newlines on every platform. Existing document quotas include formatting whitespace.</remarks>
-public class JsonSerializerOptions {
-    init() { }
+import System.*
+import System.Collections.*
+import System.Introspection.*
+import System.Optional.*
+import System.Result.*
 
-    /// <summary>Gets or sets whether to indent nested containers. The default is false (compact JSON).</summary>
-    var WriteIndented: bool { get; set; }
+/// <summary>Ordered converter registration, frozen with its owning serializer options.</summary>
+public class JsonConverterCollection {
+    private val items = ArrayList<JsonConverter>()
+    private var frozen: bool = false
+    internal init() { }
+    /// <summary>Number of explicitly registered converters.</summary>
+    val Count: int => items.Count
+    /// <summary>Adds a converter. Returns InvalidOptions after the owning options are frozen.</summary>
+    func Add(converter: JsonConverter) -> Result<unit, JsonError> {
+        if frozen { return Failure(JsonError.InvalidOptions("Converters are read-only")) }
+        items.Add(converter)
+        return Ok(())
+    }
+    internal func Freeze() { frozen = true }
+    internal func CopyTo(other: JsonConverterCollection) {
+        for item in items { _ = other.Add(item) }
+    }
+    internal func Find(type: TypeInfo) -> Optional<JsonConverter> {
+        for item in items {
+            if item.CanConvert(type) { return Some(item) }
+        }
+        return None
+    }
+}
+
+/// <summary>Controls formatting and ordered closed-type converter registration.</summary>
+/// <remarks>First use freezes this instance. Copy construction creates mutable settings with shared converter instances and independent registration storage. No concurrent mutation or thread-safety guarantee is provided.</remarks>
+public class JsonSerializerOptions {
+    private val converters = JsonConverterCollection()
+    private var frozen: bool = false
+    private var indented: bool = false
+    init() { }
+    /// <summary>Copies settings and converter registrations into a mutable instance.</summary>
+    init(other: JsonSerializerOptions) {
+        indented = other.WriteIndented
+        other.Converters.CopyTo(converters)
+    }
+    /// <summary>Ordered registrations; first match takes precedence over built-in mapping.</summary>
+    val Converters: JsonConverterCollection => converters
+    /// <summary>Whether first use has frozen these settings.</summary>
+    val IsReadOnly: bool => frozen
+    /// <summary>Enables two-space indentation and LF newlines. Mutation after first use faults.</summary>
+    var WriteIndented: bool {
+        get => indented
+        set {
+            if frozen { Panic("JSON options are read-only") }
+            indented = value
+        }
+    }
+    internal func Freeze() {
+        converters.Freeze()
+        frozen = true
+    }
+    internal func Find(type: TypeInfo) -> Optional<JsonConverter> { return converters.Find(type) }
 }

@@ -1,0 +1,202 @@
+module System.Data.Json
+
+import System.*
+import System.Collections.*
+import System.Result.*
+
+internal class JsonWriteFrame {
+    init(objectValue: bool) { ObjectValue = objectValue }
+    val ObjectValue: bool
+    var Count: int = 0
+    var ExpectValue: bool = false
+}
+
+/// <summary>Writes one validated JSON value to owned UTF-8 storage.</summary>
+/// <remarks>Buffered foundation: 1024 encoded bytes, 32 values and four container levels. A failed write poisons the writer; Finish cannot return partial JSON. No stream is owned or flushed.</remarks>
+public class Utf8JsonWriter {
+    private val frames = ArrayList<JsonWriteFrame>()
+    private var level: int = 0
+    private var count: int = 0
+    private var text: string = ""
+    private var failed: bool = false
+    private val indented: bool
+    internal var MappingDepth: int = 0
+
+    init() { indented = false }
+    /// <summary>Creates a writer and freezes the supplied serializer options.</summary>
+    init(options: JsonSerializerOptions) {
+        options.Freeze()
+        indented = options.WriteIndented
+    }
+
+    /// <summary>Number of currently open containers.</summary>
+    val CurrentDepth: int => level
+
+    private func Reject(message: string) -> Result<unit, JsonError> {
+        failed = true
+        return Failure(JsonError.Converter(message))
+    }
+
+    private func Append(value: string) -> Result<unit, JsonError> {
+        if failed { return Failure(JsonError.Converter("Writer has failed")) }
+        if value.GetUtf8ByteCount() > 1024 - text.GetUtf8ByteCount() {
+            failed = true
+            return Failure(JsonError.LimitExceeded("Document exceeds 1024 UTF-8 bytes"))
+        }
+        text += value
+        return Ok(())
+    }
+
+    private func Line() -> Result<unit, JsonError> {
+        if indented {
+            _ = Append("\n")?
+            for index in 0..level { _ = Append("  ")? }
+        }
+        return Ok(())
+    }
+
+    private func BeforeValue() -> Result<unit, JsonError> {
+        if failed { return Failure(JsonError.Converter("Writer has failed")) }
+        if count >= 32 {
+            failed = true
+            return Failure(JsonError.LimitExceeded("Document exceeds 32 values"))
+        }
+        if level == 0 {
+            if count != 0 { return Reject("Only one root value is permitted") }
+        } else {
+            let frame = frames[level - 1]
+            if frame.ObjectValue {
+                if !frame.ExpectValue { return Reject("Expected property name") }
+                frame.ExpectValue = false
+            } else {
+                if frame.Count != 0 { _ = Append(",")? }
+                _ = Line()?
+            }
+            frame.Count += 1
+        }
+        count += 1
+        return Ok(())
+    }
+
+    private func Start(objectValue: bool) -> Result<unit, JsonError> {
+        if level + MappingDepth >= 4 {
+            failed = true
+            return Failure(JsonError.LimitExceeded("Container depth exceeds four"))
+        }
+        _ = BeforeValue()?
+        _ = Append(if objectValue { "{" } else { "[" })?
+        let frame = JsonWriteFrame(objectValue)
+        if level == frames.Count { frames.Add(frame) } else { frames[level] = frame }
+        level += 1
+        return Ok(())
+    }
+
+    private func End(objectValue: bool) -> Result<unit, JsonError> {
+        if level == 0 { return Reject("No open container") }
+        let frame = frames[level - 1]
+        if frame.ObjectValue != objectValue || frame.ExpectValue { return Reject("Mismatched or incomplete container") }
+        level -= 1
+        if frame.Count != 0 { _ = Line()? }
+        return Append(if objectValue { "}" } else { "]" })
+    }
+
+    /// <summary>Begins an object value.</summary>
+    func WriteStartObject() -> Result<unit, JsonError> { return Start(true) }
+    /// <summary>Ends the current object; a property must have a value.</summary>
+    func WriteEndObject() -> Result<unit, JsonError> { return End(true) }
+    /// <summary>Begins an array value.</summary>
+    func WriteStartArray() -> Result<unit, JsonError> { return Start(false) }
+    /// <summary>Ends the current array.</summary>
+    func WriteEndArray() -> Result<unit, JsonError> { return End(false) }
+
+    /// <summary>Writes an escaped property name; the next write must supply its value.</summary>
+    func WritePropertyName(name: string) -> Result<unit, JsonError> {
+        if level == 0 { return Reject("Property outside object") }
+        let frame = frames[level - 1]
+        if !frame.ObjectValue || frame.ExpectValue { return Reject("Expected property value or array element") }
+        let encoded = match JsonSyntax.WriteMessage(name) {
+            Ok(let value) => value
+            Failure(let error) => {
+                failed = true
+                return Failure(error)
+            }
+        }
+        if frame.Count != 0 { _ = Append(",")? }
+        _ = Line()?
+        _ = Append(encoded)?
+        _ = Append(if indented { ": " } else { ":" })?
+        frame.ExpectValue = true
+        return Ok(())
+    }
+
+    /// <summary>Writes one escaped string value.</summary>
+    func WriteStringValue(value: string) -> Result<unit, JsonError> {
+        let encoded = match JsonSyntax.WriteMessage(value) {
+            Ok(let result) => result
+            Failure(let error) => {
+                failed = true
+                return Failure(error)
+            }
+        }
+        _ = BeforeValue()?
+        return Append(encoded)
+    }
+
+    /// <summary>Writes an Int32 number.</summary>
+    func WriteNumberValue(value: int) -> Result<unit, JsonError> { return WriteNumberText(value.ToString()) }
+    /// <summary>Writes a validated JSON numeric lexeme without rounding.</summary>
+    func WriteNumberText(value: string) -> Result<unit, JsonError> {
+        if !JsonSyntax.ValidNumber(value) {
+            failed = true
+            return Failure(JsonError.InvalidNumber)
+        }
+        _ = BeforeValue()?
+        return Append(value)
+    }
+    /// <summary>Writes a Boolean value.</summary>
+    func WriteBooleanValue(value: bool) -> Result<unit, JsonError> {
+        _ = BeforeValue()?
+        return Append(if value { "true" } else { "false" })
+    }
+    /// <summary>Writes JSON null.</summary>
+    func WriteNullValue() -> Result<unit, JsonError> {
+        _ = BeforeValue()?
+        return Append("null")
+    }
+
+    /// <summary>Returns complete JSON text, or a failure for an empty, incomplete or failed writer.</summary>
+    func Finish() -> Result<string, JsonError> {
+        if failed || level != 0 || count == 0 {
+            return Failure(JsonError.Converter("Writer must contain one complete value"))
+        }
+        return Ok(text)
+    }
+
+    /// <summary>Returns a fresh owned UTF-8 array for the completed value.</summary>
+    func FinishBytes() -> Result<byte[], JsonError> {
+        let complete = Finish()?
+        let bytes = complete.Utf8Bytes
+        let result = System.Runtime.CompilerServices.CheckedStorage.Reserve<byte>(bytes.Length)
+        for index in 0..bytes.Length { result[index] = bytes[index] }
+        return Ok(result)
+    }
+
+    internal func WriteNode(value: JsonValue) -> Result<unit, JsonError> {
+        if value is JsonString scalar { return WriteStringValue(scalar.Value) }
+        if value is JsonNumber scalar { return WriteNumberText(scalar.Text) }
+        if value is JsonBoolean scalar { return WriteBooleanValue(scalar.Value) }
+        if value is JsonNull { return WriteNullValue() }
+        if value is JsonArray array {
+            _ = WriteStartArray()?
+            for child in array { _ = WriteNode(child)? }
+            return WriteEndArray()
+        }
+        let objectValue = (JsonObject)value
+        _ = WriteStartObject()?
+        for pair in objectValue {
+            _ = WritePropertyName(pair.Key)?
+            _ = WriteNode(pair.Value)?
+        }
+        return WriteEndObject()
+    }
+}

@@ -1,0 +1,41 @@
+module JsonConvertersDemo
+
+import System.*
+import System.Data.Json.*
+import System.IO.*
+import System.Concurrency.Tasks.*
+import System.Result.*
+
+async func Run() -> Task<Result<string, JsonError>> {
+    let options = JsonSerializerOptions()
+    _ = options.Converters.Add(ProductCodeConverter())?
+    let catalog = JsonSerializer.Deserialize<Catalog>("{\"Featured\":\"A-1\",\"Codes\":[\"B-2\"],\"Aliases\":{\"new\":\"C-3\"}}", options)?
+    if catalog.Featured.Value != "A-1" || catalog.Codes[0].Value != "B-2" || catalog.Aliases["new"].Value != "C-3" {
+        return Failure(JsonError.Converter("Unexpected nested mapping"))
+    }
+    // Attributes need no options registration.
+    let attributed = JsonSerializer.Deserialize<AnnotatedCatalog>("{\"Featured\":\"D-4\",\"Other\":\"E-5\"}")?
+    if attributed.Featured.Value != "D-4" || attributed.Other.Value != "E-5" {
+        return Failure(JsonError.Converter("Unexpected attribute mapping"))
+    }
+    let memory = MemoryStream()
+    _ = await JsonSerializer.Serialize(memory, catalog, options)?
+    _ = memory.Seek(0)!
+    let result = await JsonSerializer.Deserialize<Catalog>(memory, options)
+    memory.Close()
+    let restored = result?
+    return JsonSerializer.Serialize<Catalog>(restored, options)
+}
+
+async func Main() -> Task<int> {
+    return match await Run() {
+        Ok(let json) => {
+            Console.WriteLine(json)
+            0
+        }
+        Failure(let error) => {
+            Console.WriteLine(error.ToString())
+            1
+        }
+    }
+}

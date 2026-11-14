@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "types": [
+    {
+      "name": "JsonConvertersDemo.Catalog",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "JsonConvertersDemo.AnnotatedCatalog",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "JsonConvertersDemo.AnnotatedCode",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "JsonConvertersDemo.ProductCodeConverter",
+      "retain": [
+        "constructors"
+      ]
+    },
+    {
+      "name": "JsonConvertersDemo.AnnotatedCodeConverter",
+      "retain": [
+        "constructors"
+      ]
+    },
+    {
+      "name": "JsonConvertersDemo.AnnotatedCodeJsonAttribute",
+      "retain": [
+        "constructors"
+      ]
+    },
+    {
+      "name": "JsonConvertersDemo.ProductCodeJsonAttribute",
+      "retain": [
+        "constructors"
+      ]
+    }
+  ]
+}

@@ -151,6 +151,34 @@ pub fn bind(
     methods: &[MemberId],
     config: &Value,
 ) -> Result<Value, Error> {
+    bind_core(input, source, definitions, methods, config, false)
+}
+
+pub fn bind_empty(
+    input: &mut neoclr::Module,
+    source: &neoclr::Module,
+    definitions: &[TypeDefId],
+    methods: &[MemberId],
+) -> Result<Value, Error> {
+    bind_core(
+        input,
+        source,
+        definitions,
+        methods,
+        &json!({"schemaVersion":8,"types":[],"moduleCatalogs":[],
+            "moduleFunctions":[],"typeCatalogs":[],"methodTypes":[]}),
+        true,
+    )
+}
+
+fn bind_core(
+    input: &mut neoclr::Module,
+    source: &neoclr::Module,
+    definitions: &[TypeDefId],
+    methods: &[MemberId],
+    config: &Value,
+    allow_empty: bool,
+) -> Result<Value, Error> {
     let config = config
         .as_object()
         .ok_or("reflection roots must be an object")?;
@@ -278,7 +306,8 @@ pub fn bind(
             method_types.push(id);
         }
     }
-    if (roots.is_empty()
+    if (!allow_empty
+        && roots.is_empty()
         && catalogs.is_empty()
         && function_modules.is_empty()
         && type_catalogs.is_empty()

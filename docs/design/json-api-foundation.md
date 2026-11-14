@@ -1,6 +1,6 @@
 # System.Data.Json foundation review
 
-Date: 2026-11-14. Status: **proposal, not implemented**. Author-directed review;
+Date: 2026-11-14. Original status: **proposal**; implementation update below. Author-directed review;
 converters have priority. “System.Data.Json” identifies the neoCLR API under review;
 System.Text.Json is the .NET comparison. This does not change milestone sequencing.
 
@@ -210,3 +210,77 @@ implementation commits. Performance claims require measurements; none are made h
 This review is source- and documentation-backed only. No new JSON API has been
 implemented or runtime-qualified, and proposed cursor representation/generic converter
 bridging remain implementation probes. See also [byte-processing design](json-byte-processing.md).
+
+
+## First implementation update (2026-11-14)
+
+Author selected token reader/writer, options registration, nested conversion and a
+sample, then added type/member converter attributes and reiterated permission for
+breaking changes. Implemented contracts and limitations are in the
+[API guide](../../api-docs/json-converters.md). The cursor owns fully validated token
+data, rather than borrowing a slice across callbacks. The existing DOM mapper uses
+internal adapters to those tokens; this incurs intermediate encoding/allocation and
+local subtree offsets. It is not direct streaming object mapping.
+
+Options freeze/copy and exactly-once mapping replace the earlier mutable options and
+whole-model prevalidation assumptions. The native generic-base compiler probe fixes
+source-owned converter type arguments. Internal boxed dispatch uses an ordinary
+interface adapter because internal virtual methods are not admitted by the current
+native bridge. This is implementation machinery, not a public boxed converter API.
+
+The author explicitly required typeof-valued attribute arguments after the initial
+proposal deferred them. Native attribute constants now carry owned type signatures,
+and the constructor form is `[JsonConverter(typeof(MyConverter))]`. The nongeneric
+attribute remains the common discovery base; parameterless derived factories share
+the same property/options/type/built-in precedence. A generic subclass is a future
+language/API extension, not required for discovery. Nullable model mapping/HandleNull, original mapping paths and
+positions, consistent larger quotas and incremental streaming also remain gaps; the
+first implementation does not complete every recommendation in this review.
+
+Follow-ups requested by the author: enum-to-string conversion; union and closed
+hierarchy converters informed by .NET 11; consider inheritance-hierarchy converters.
+Research their actual shipped/proposed .NET 11 contracts before selecting wire formats
+or discriminator defaults. Those converters and the separate node redesign are not
+implemented here.
+
+## Requested default-converter follow-up (2026-11-14)
+
+The author asked to proceed after type-valued attributes with the previously
+mentioned converters, including defaults for structural and nominal unions, then
+consider endpoint-oriented response serialization and content negotiation.
+These are subsequent slices, not behavior implemented by the token foundation.
+
+The [.NET 11 union documentation](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/union-types)
+describes unwrapped active values with token-kind classification by default. Shared
+shapes require an explicit classifier; ambiguity must fail before trying arbitrary
+constructors. This is the appropriate comparison for Raven's structural `A | B`.
+Raven's named, payload-bearing cases instead resemble F# discriminated unions. The
+[.NET 11 supported-types guide](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/supported-types)
+describes strings for fieldless cases and `$type` objects for payload-bearing cases.
+Do not conflate these two models or expose native carrier/tag field names as JSON.
+
+Closed-hierarchy inference is opt-in in the
+[polymorphism contract](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/polymorphism).
+Prefer an explicit derived-type allowlist and stable discriminator strings for open
+inheritance. Unknown discriminator values must not activate arbitrary runtime types.
+Enum-string conversion remains explicit, matching JsonStringEnumConverter; numeric
+enum defaults and supported scalar defaults need separate coverage.
+
+Current runtime inspection exposes structural UnionTypeInfo.Types and nominal
+IsUnionDeclaration/IsClosedHierarchy flags. It does not expose a general nominal
+case-construction/deconstruction contract or a closed-family member list. Add or
+qualify the required introspection contracts before implementing automatic mapping;
+JSON must not depend on private compiler field names. Preserve explicit native
+retention and qualify both encoding and reconstruction, including inactive values,
+ambiguous shapes, nested values and custom-converter precedence.
+
+For Neo.Web, [Minimal API responses](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis/responses?view=aspnetcore-10.0)
+use JSON for ordinary object results and let explicit results choose their format.
+[MVC formatting](https://learn.microsoft.com/en-us/aspnet/core/web-api/advanced/formatting?view=aspnetcore-10.0)
+adds Accept-driven formatter selection and configurable 406/fallback behavior.
+Proposed Neo.Web direction: a small response-format selection service plus an async
+response serializer registered through DI, with JSON as the initial default and
+JsonSerializerOptions supplied through options. Preserve explicit JSON/text results.
+Review Accept quality values, wildcards, 406 policy, Vary, request Content-Type and
+failure-before-response-write behavior before stabilizing that HTTP contract. No
+controller/action-result framework or additional format is implied.
