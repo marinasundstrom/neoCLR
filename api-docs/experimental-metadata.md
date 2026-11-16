@@ -11344,3 +11344,35 @@ This is the Run shape in the executable `FinallyAuthoringChecks` fixture (which
 also pushes a disposable stack value before Leave). See the
 [validation and Raven consumer](../docs/validation/finally-authoring-20261115/README.md).
 `Result` remains the recoverable-error contract; cleanup introduces no new error API.
+
+
+### Extended CLI structural functions — 2026-11-16
+
+Existing `SignatureType.Function(MethodSignature)` and `FunctionSignature` shapes
+now persist through `WriteExtendedCliAssembly()`, including parameter/result/local
+signatures and `IILGenerator.LoadTypeToken`/`Emit(OpCode.Ldtoken, shape)` TypeSpecs.
+Loaded `TypeSpecification.Signature`, callable signatures and `FunctionTypeInfo`
+retain the same identity and no-result semantics. No public member is added.
+
+```csharp
+var shape = SignatureType.Function(new(PrimitiveType.Int32, [PrimitiveType.Int32]));
+var echo = graph.AddFunction("Example.Functions", "Echo", new(shape, [shape]));
+echo.GetILGenerator().LoadTypeToken(shape);
+echo.Emit(OpCode.Pop);
+echo.LoadArgument(0);
+echo.Return();
+var image = graph.WriteExtendedCliAssembly();
+```
+
+The development profile supports at most 16 by-value parameters, nongeneric/default
+function conventions, recursive supported components with depth below 16, and a
+value or no-result return. Void parameters, byref/out, inhabited Void/unit-as-no-result
+coercion and other conventions are rejected. Invalid persisted signatures fail
+reading/admission with `InvalidDataException`/a runtime Fault. The function factory's
+existing `ArgumentException` rules still apply. Structural expressions require
+feature 0x20 and use type code 0x53. Older readers reject these artifacts.
+
+Ordinary CLI still uses Func/Action transport and rejects structural function
+ldtoken identity. Native output behavior is unchanged. Extended-body binding and
+invocation authoring remain unsupported; forwarding an existing callable is supported.
+See [encoding and validation](../docs/design/extended-cli-v1.md#structural-function-persistence-2026-11-16).

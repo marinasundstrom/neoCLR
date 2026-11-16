@@ -11,7 +11,7 @@ public sealed partial class AssemblyBuilder
     /// <summary>Writes version-1 extended CLI tables, structural signatures and namespace functions.</summary>
     /// <returns>Owned PE bytes with authoritative CLI bodies and required #Nex relationships.</returns>
     /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
-    /// Supports ownerless nongeneric Int32/UInt32/Single/Double/Boolean/tuple/scalar-union/interface-intersection/vector-array functions, argument loads, typed local loads/stores, constants, calls and returns.
+    /// Supports ownerless nongeneric Int32/UInt32/Single/Double/Boolean/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, calls and returns.
     /// Interface declarations must be local, empty and nongeneric. Structural TypeSpec tokens are emitted for ldtoken.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
     /// <exception cref="InvalidDataException">Graph uses unsupported metadata, instructions or identities.</exception>
@@ -51,6 +51,20 @@ public sealed partial class AssemblyBuilder
         void Type(BlobBuilder blob, SignatureType type, bool allowVoid, int depth = 0)
         {
             if (depth > 32) throw new InvalidDataException("signature depth exceeds 32");
+            if (type.FunctionSignature is { } function)
+            {
+                if (function.ParameterTypes.Count > 16 || function.OutParameters.Count != 0 ||
+                    function.ParameterTypes.Any(t => t.ByReferenceElement is not null) ||
+                    function.ParameterTypes.Append(function.ReturnType).Any(t => t.NestingDepth >= 16) ||
+                    function.NoResult != (function.ReturnType.Primitive == PrimitiveType.Void))
+                    throw new InvalidDataException("extended function requires by-value parameters and a value or no-result return");
+                features |= 32;
+                blob.WriteByte(0x53); blob.WriteByte(0); // structural callable + default method signature
+                blob.WriteCompressedInteger(function.ParameterTypes.Count);
+                Type(blob, function.ReturnType, true, depth + 1);
+                foreach (var parameter in function.ParameterTypes) Type(blob, parameter, false, depth + 1);
+                return;
+            }
             if (type.ClassType is { IsInterface: true } contract && types.Contains(contract))
             {
                 blob.WriteByte(0x12); blob.WriteCompressedInteger((types.IndexOf(contract) + 2) << 2); return;
@@ -99,7 +113,7 @@ public sealed partial class AssemblyBuilder
         var specifications = new Dictionary<BlobHandle, TypeSpecificationHandle>();
         int TypeToken(SignatureType type)
         {
-            if (type.Tuple is null && type.Composition is null && type.ArrayElement is null)
+            if (type.Tuple is null && type.Composition is null && type.ArrayElement is null && type.FunctionSignature is null)
                 throw new InvalidDataException("extended ldtoken requires a structural type");
             var blob = new BlobBuilder(); Type(blob, type, false);
             var signature = md.GetOrAddBlob(blob);

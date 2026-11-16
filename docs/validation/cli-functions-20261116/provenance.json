@@ -1,0 +1,13 @@
+{
+  "neoclr_parent": "ff929f0fe927008bc0d31f231a4060107404f446",
+  "raven_main": "4e3d79b4f408366c6e6c232ee4ee1ca7fac4c956",
+  "sha256": {
+    "tests/fixtures/cli-functions/DotNet.dll": "dc2f65d5090bb86ddc65b1cae299f2b6ba168997eb76a3de21a9b7d3e595553a",
+    "tests/fixtures/cli-functions/Functions.dll": "7744a12a064de7bc11b7b42bdda6daeefbf23bbcfa9fffcda5276ba58d83dd57",
+    "tests/fixtures/cli-functions/Consumer.dll": "3d97730bbe71c297d58949f3d1d2c8cf42bdcbe1361f3835c07a85065167d1f0",
+    "target/cli-functions-20261116/compiler/rvnc.dll": "1e5987e852b05300137414c25ef72839d1afb57927d50c08461593aadcc75404",
+    "target/cli-functions-20261116/compiler/NeoCLR.Metadata.Experimental.dll": "b0bae77247edeaf27ae8d2a5d131e79a8f34c313563d4637a19e439e81bda7d2",
+    "samples/metadata-forwarding/FunctionConsumer.rvn": "477eb87027af1fa7cac159d875a38f8cc5746ab0c5e9139ccc5f45aad86f0787",
+    "api-docs/reference/NeoCLR.CoreProbe.dll": "fda8cd409dc681f9b87afe49222762f82fc302b58d4f72c0c4134044c89204ab"
+  }
+}

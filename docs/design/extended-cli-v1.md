@@ -60,11 +60,13 @@ neoCLR v1 only, not to ECMA or an unmodified CLR.
 | Signature type code | `0x50` | Structural tuple expression |
 | Signature type code | `0x51` | Structural union expression |
 | Signature type code | `0x52` | Structural intersection expression |
+| Signature type code | `0x53` | Structural managed callable expression |
 | MemberRefParent coded-index tag | `5` | AssemblyRef-scoped global function import; `(AssemblyRef RID << 3) \| 5` |
 | #Nex feature bit | `0x1` | Namespace function relationships and AssemblyRef global imports |
 | #Nex feature bit | `0x2` | Structural tuple signatures |
 | #Nex feature bit | `0x4` | Structural union signatures |
 | #Nex feature bit | `0x8` | Structural intersections and bounded empty interface declarations |
+| #Nex feature bit | `0x20` | Structural function signatures |
 | #Nex feature bit | `0x10` | Explicit logical declaration-module manifest |
 
 `#Nex` v1.0 has this exact layout, with no trailing bytes:
@@ -260,6 +262,7 @@ No allocation or performance improvement is claimed.
 | Structural tuple | Recursive signature expression, optional per-element names | This slice |
 | Structural union | `0x51` recursive signature expression, existing normalization | Int32/Boolean slice implemented |
 | Structural intersection | `0x52` recursive expression; ordinary CLASS tokens for nominal constituents | Empty local interface slice implemented |
+| Structural function | `0x53` plus bounded default method-signature shape | Signatures, locals, forwarding and TypeSpec implemented |
 | Nominal union cases | Relationships keyed to ordinary nominal definitions | Planned, distinct from structural union signatures |
 | Closed hierarchy | Relationships keyed to ordinary nominal definitions | Planned |
 | Reference nullability | Applicable signature node | Planned; no optional-value redesign |
@@ -937,3 +940,47 @@ policy. The existing one-region, I4, non-faulting profile is an implementation l
 not a future error-handling or language rule. Broader cleanup and panic handling
 remain separate work. See [API contract](../../api-docs/experimental-metadata.md#finally-region-authoring-2026-11-15)
 and [evidence](../validation/finally-authoring-20261115/README.md).
+
+
+## Structural function persistence — 2026-11-16
+
+A structural managed callable uses this type expression, inline or in TypeSpec:
+
+```text
+0x53                 neoCLR managed function type
+0x00                 default, nongeneric, no implicit receiver/varargs convention
+ParamCount           minimally encoded CLI compressed integer, 0..16
+RetType              recursive type expression (0x01 means no result)
+ParamType[ParamCount] recursive value type expressions (Void excluded)
+```
+
+`#Nex` requires feature bit `0x20`. Older readers reject it explicitly; ordinary
+CLI tools need extension-aware signature decoding. This does not replace PE,
+metadata tables, heaps, tokens or method bodies. A function type is a signature,
+not a generated nominal TypeDef. A target and bound receiver are callable instance
+data, not part of its type identity.
+
+The nested method-signature structure follows CLI's existing design; .NET exposes
+it through [SignatureTypeEncoder.FunctionPointer](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.metadata.ecma335.signaturetypeencoder.functionpointer?view=net-10.0).
+We intentionally use a separate type tag rather than FNPTR: neoCLR's existing
+managed callable can retain a receiver and participate in managed lifetime rules.
+Treating it as a raw pointer would change its semantics. The cost is extension-aware
+tooling; ordinary .NET transport continues to use the existing Func/Action bridge.
+
+C# and Rust preserve the existing structural Function identity and introspection
+view. Parameters remain ordered and exact; no variance, union normalization or
+nominal identity rules change. No-result Void is distinct from an inhabited unit
+return: this profile admits the former and does not reinterpret the latter. The
+existing function-component depth bound is 16, within the overall signature depth
+bound of 32. Function arity, depth, convention and required feature are validated
+including unused TypeSpec rows. Existing component factory/category limits apply.
+
+This slice admits parameters, returns, locals, forwarding calls and ldtoken. The
+Raven consumer forwards a simple callback and a callback returning a callback;
+existing native operations create and invoke them. General extended-body callback
+binding/invocation, byref/out modes, generic function signatures, instance calling
+conventions and varargs remain gaps. No new IL operation, catch/throw semantics,
+Object/ValueType ancestry or array representation rule is introduced. Arrays retain
+ordinary CLI encoding/instructions and the separate Array<T> API view.
+
+[Reproduction and evidence](../validation/cli-functions-20261116/README.md).

@@ -4,6 +4,10 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--functions-dotnet", var functionConsumer, var functionLibrary]) { ExtendedFunctionChecks.CheckDotNet(functionConsumer, functionLibrary); return 0; }
+
+if (args is ["--extended-functions", var functionOutput]) { ExtendedFunctionChecks.Run(functionOutput); return 0; }
+
 if (args is ["--finally-authoring", var authoringOutput]) { FinallyAuthoringChecks.Run(authoringOutput); return 0; }
 
 if (args is ["--finally", var finallyOutput]) { ExtendedFinallyChecks.Run(finallyOutput); return 0; }
@@ -686,6 +690,7 @@ if (args is ["--primitive-representation"]) { PrimitiveRepresentationChecks.Run(
 // Self-contained executable C# contract tests. No Python, runtime assembly load or external test package.
 var tests = new (string Name, Action Body)[]
 {
+    ("Extended CLI structural functions", ExtendedFunctionChecks.RunContracts),
     ("Finally region authoring", () => FinallyAuthoringChecks.Run()),
     ("Owned Object overrides", OwnedObjectOverrideChecks.Run),
     ("Native Object root slots", ObjectSlotChecks.Run),

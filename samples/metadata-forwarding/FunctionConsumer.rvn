@@ -1,0 +1,12 @@
+import Example.Functions.*
+
+namespace Example.FunctionConsumer {
+    public func Forward(value: (int) -> int) -> (int) -> int {
+        let forwarded = Echo(value)
+        return forwarded
+    }
+
+    public func ForwardNested(value: ((int) -> int) -> (int) -> int) -> ((int) -> int) -> (int) -> int {
+        return Nested(value)
+    }
+}

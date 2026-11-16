@@ -32,7 +32,7 @@ public sealed partial record SignatureType
 
     /// <summary>Gets the structural callable shape, or null for another type category.</summary>
     public FunctionSignature? FunctionSignature { get; }
-    /// <summary>Creates an exact structural Function shape; CLI output uses Func/Action transport.</summary>
+    /// <summary>Creates an exact structural Function shape; ordinary CLI uses Func/Action transport, extended CLI persists the structural signature.</summary>
     /// <param name="signature">Up to sixteen value parameters and a value or no-result return. Generic declarations and byref parameters are currently unsupported; caller-scoped type parameters are permitted.</param>
     /// <returns>An immutable shape independent of any callable target.</returns>
     /// <exception cref="ArgumentNullException">Signature is null.</exception>

@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Structural function persistence (2026-11-16):** Extended CLI now preserves
+managed callable shapes inline and in TypeSpec, using existing runtime identity
+and standard IL forwarding. Raven simple/nested callback consumers run in both
+engines; direct extended-body binding/invocation remains a gap.
+[Evidence](validation/cli-functions-20261116/README.md).
+
 **Finally authoring (2026-11-15):** The bounded normal-exit cleanup profile now
 supports symbolic region authoring and standard CLI persistence through the host
 metadata API. Result remains the recoverable-error contract; no guest exceptions

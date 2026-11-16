@@ -81,7 +81,7 @@ public sealed partial class AssemblyDefinition
         var ext = streams["#Nex"];
         int position = ext.Start;
         Require(ext.Length >= 16 && metadata.AsSpan(position, 4).SequenceEqual("NXMD"u8) && U16(position + 4) == 1 &&
-            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~31u) == 0, "unsupported extension version/features");
+            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~63u) == 0, "unsupported extension version/features");
         uint features = U32(position + 8);
         var types = reader.TypeDefinitions.Skip(1).Select(h =>
         {
@@ -130,6 +130,11 @@ public sealed partial class AssemblyDefinition
             Require(value >= 0 && blob.Offset - before == (value < 128 ? 1 : value < 16384 ? 2 : 4), "nonminimal compressed integer");
             return value;
         }
+        int Nesting(NativeSignatureTypeRow type) => type.Function is { } f
+            ? 1 + f.Parameters.Append(f.Result).Max(Nesting)
+            : type.Element is { } e ? 1 + Nesting(e)
+            : type.TupleElements is { } tuple ? 1 + tuple.Max(Nesting)
+            : type.Constituents is { } parts ? 1 + parts.Max(Nesting) : 0;
         NativeSignatureTypeRow Type(ref BlobReader blob, bool allowVoid, int depth = 0)
         {
             Require(depth <= 32, "signature depth exceeds 32");
@@ -140,6 +145,17 @@ public sealed partial class AssemblyDefinition
                 int coded = Compressed(ref blob);
                 Require((coded & 3) == 0 && (coded >> 2) >= 2 && (coded >> 2) <= types.Length + 1, "requires local interface token");
                 return new(null, 0x02000000u + (uint)(coded >> 2));
+            }
+            if (tag == 0x53)
+            {
+                Require((features & 32) != 0, "function requires feature bit");
+                Require(blob.ReadByte() == 0, "unsupported function calling convention");
+                int count = Compressed(ref blob); Require(count <= 16, "function arity exceeds 16");
+                var result = Type(ref blob, true, depth + 1);
+                var parameters = new NativeSignatureTypeRow[count];
+                for (int i = 0; i < count; i++) parameters[i] = Type(ref blob, false, depth + 1);
+                Require(parameters.Append(result).All(t => Nesting(t) < 16), "function component nesting exceeds limit");
+                return new(null, 0, Function: new(result, parameters));
             }
             if (tag == 0x52)
             {
@@ -211,7 +227,7 @@ public sealed partial class AssemblyDefinition
         {
             var handle = reader.GetTypeSpecification(MetadataTokens.TypeSpecificationHandle(i)).Signature;
             var bytes = reader.GetBlobBytes(handle);
-            Require(bytes.Length > 0 && (bytes[0] is 0x1d or >= 0x50 and <= 0x52) && specificationBlobs.Add(Convert.ToHexString(bytes)),
+            Require(bytes.Length > 0 && (bytes[0] is 0x1d or >= 0x50 and <= 0x53) && specificationBlobs.Add(Convert.ToHexString(bytes)),
                 "TypeSpec requires a unique structural signature");
             var blob = reader.GetBlobReader(handle);
             specifications.Add(Type(ref blob, false));

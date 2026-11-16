@@ -214,3 +214,13 @@ standard small/fat EH clauses; a Raven consumer is tested in both execution engi
 Native-format output rejects these regions explicitly. Result continues to represent
 recoverable errors; this does not add guest exceptions or panic unwinding. See the
 [authoring API and example](/docs/experimental-metadata/#finally-region-authoring-2026-11-15).
+
+
+### Development: structural function signatures
+
+Extended CLI metadata now carries managed callable shapes inline and in TypeSpec,
+without synthetic nominal declarations. Raven can forward simple and nested
+callbacks across assemblies, verified in both execution engines. Existing callable
+identity and .NET Func/Action transport remain unchanged. Direct callback creation
+and invocation in extended CLI bodies remain future work. See the
+[host API contract](/docs/experimental-metadata/#extended-cli-structural-functions-2026-11-16).

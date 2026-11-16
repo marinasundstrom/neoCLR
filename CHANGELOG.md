@@ -6,6 +6,15 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-11-16
+
+- Persist structural function shapes in extended CLI signatures and TypeSpec with
+  required feature bit 0x20 and type code 0x53. Preserve existing callable identity,
+  ordered parameters, nested shapes and no-result distinction; reject unsupported
+  calling conventions, arities, void parameters and missing features. Verify Raven
+  callback forwarding and invocation in both engines and equivalent .NET transport.
+  No new IL instruction, language semantic, nominal hierarchy or array rule is added.
+
 ### 2026-11-15
 
 - Add method-owned finally-region authoring with immutable label boundaries,

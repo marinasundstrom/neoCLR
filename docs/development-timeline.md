@@ -25180,3 +25180,25 @@ kept this slice limited to normal-exit cleanup metadata. The implementation uses
 four method-owned boundary labels and standard CLI Leave/Endfinally, without guest
 exceptions or a new error API. Panic unwinding is not selected or implemented by
 this work. [Validation and remaining limits](validation/finally-authoring-20261115/README.md).
+
+
+## 2026-11-16 — Structural signatures and tooling compatibility
+
+The author reaffirmed ECMA-335-based persistence with structural types and module
+functions as the primary additions, Raven emission and neoCLR reading, and unchanged
+semantics. System.ValueType ancestry remains the classification rule until a later
+design decision. The requested slice was structural function persistence.
+
+During the work the author proposed that ILSpy could eventually inspect neoCLR with
+small changes. The assistant agreed on reuse of standard metadata/IL machinery,
+while qualifying that unknown signature codes may make unmodified readers fail;
+no ILSpy compatibility test or patch is claimed. The author also reiterated that
+arrays use .NET-like instructions with the generic Array<T> nominal API view. The
+assistant preserved those boundaries and did not redesign arrays or classification.
+
+The implementation adds a feature-gated structural callable signature expression
+and TypeSpec support; existing Raven mappings compile callback forwarding without
+compiler code changes. Existing runtime operations create/invoke those callables in
+both engines. Ordinary .NET comparison uses existing Func/Action transport. Direct
+extended-body binding/invocation and broader function conventions remain open.
+[Evidence](validation/cli-functions-20261116/README.md).

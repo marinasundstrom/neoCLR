@@ -3434,3 +3434,8 @@ and `AddFinallyRegion`, plus `OpCode.Leave`/`Endfinally`, are covered in the
 [manual metadata reference](experimental-metadata.md#finally-region-authoring-2026-11-15).
 These C#/Rust-host APIs remain outside guest RavenDoc selection. No guest API or
 reference assembly is added; validate the existing snapshot fingerprints.
+
+
+2026-11-16: Existing host FunctionSignature/TypeSpec APIs gain extended CLI persistence.
+The manual metadata reference documents encoding, identity and limits; no guest API
+selection/reference assembly change is required.

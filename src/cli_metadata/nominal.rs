@@ -142,6 +142,55 @@ impl Types {
             0x1d if self.features != 0 => Ok(Type::ArrayRef(Box::new(
                 self.signature_depth(c, false, depth + 1)?,
             ))),
+            0x53 if self.features & 32 != 0 => {
+                // Managed structural callable, not CLI FNPTR. Default, nongeneric,
+                // by-value method signature; target/receiver are instance data.
+                if c.u8()? != 0 {
+                    return Err(invalid("unsupported function calling convention"));
+                }
+                let count = c.compressed()?;
+                if count > 16 {
+                    return Err(invalid("function arity exceeds 16"));
+                }
+                let returns = self.signature_depth(c, true, depth + 1)?;
+                let mut parameters = Vec::with_capacity(count);
+                for _ in 0..count {
+                    parameters.push(self.signature_depth(c, false, depth + 1)?);
+                }
+                fn nesting(ty: &Type) -> usize {
+                    match ty {
+                        Type::ArrayRef(t) => 1 + nesting(t),
+                        Type::Tuple(t) => 1 + t.iter().map(nesting).max().unwrap_or(0),
+                        Type::Union(t) | Type::Intersection(t) => {
+                            1 + t.iter().map(nesting).max().unwrap_or(0)
+                        }
+                        Type::Function(f) => {
+                            1 + f
+                                .parameters
+                                .iter()
+                                .chain([&f.returns])
+                                .map(nesting)
+                                .max()
+                                .unwrap_or(0)
+                        }
+                        _ => 0,
+                    }
+                }
+                if parameters
+                    .iter()
+                    .chain([&returns])
+                    .any(|t| nesting(t) >= 16)
+                {
+                    return Err(invalid("function component nesting exceeds limit"));
+                }
+                Ok(Type::Function(Box::new(crate::metadata::FunctionType {
+                    no_result: returns == Type::Void,
+                    returns,
+                    parameters,
+                    out_parameters: vec![],
+                    out_when_true: vec![],
+                })))
+            }
             0x52 if self.features & 8 != 0 => {
                 let count = c.compressed()?;
                 if !(2..=256).contains(&count) {
@@ -446,7 +495,7 @@ pub(super) fn decode(
     let mut seen_specs = HashSet::new();
     for blob in spec_blobs {
         let bytes = heaps.blob(blob)?;
-        if !matches!(bytes.first(), Some(0x1d | 0x50..=0x52)) || !seen_specs.insert(bytes) {
+        if !matches!(bytes.first(), Some(0x1d | 0x50..=0x53)) || !seen_specs.insert(bytes) {
             return Err(invalid("TypeSpec requires a unique structural signature"));
         }
         let mut signature = Cursor::new(bytes);

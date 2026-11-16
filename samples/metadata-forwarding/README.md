@@ -153,3 +153,8 @@ to Raven match lowering. Select `--core-reference api-docs/reference/NeoCLR.Core
 and `--reference tests/fixtures/cli-switch/Switches.dll` for extended output; native
 output uses `tests/fixtures/cli-switch/native/Switches.dll`. The .NET fixture has a
 static facade for ordinary imports. See [commands and results](../../docs/validation/cli-switch-20261114/README.md).
+
+## Structural functions
+
+`FunctionConsumer.rvn` forwards simple and nested managed callbacks imported from
+`Functions.dll`. See [reproduction and engine evidence](../../docs/validation/cli-functions-20261116/README.md).
