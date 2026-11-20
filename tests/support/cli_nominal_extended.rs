@@ -1,0 +1,110 @@
+use neoclr::{
+    Module,
+    metadata::{ModuleReference, TypeDefId},
+    metadata_container,
+};
+pub const IMAGE: &[u8] = include_bytes!("../fixtures/cli-nominal-extended/Contracts.dll");
+pub fn images() -> [(&'static [u8], &'static str); 2] {
+    [
+        (IMAGE, "Example"),
+        (
+            include_bytes!("../fixtures/cli-nominal-extended/RavenNominal.dll"),
+            "Example.NominalContracts",
+        ),
+    ]
+}
+pub fn context(image: &[u8]) -> (Module, Module, Module, TypeDefId) {
+    let app = metadata_container::decode(image).unwrap();
+    let ModuleReference::Assembly {
+        name,
+        revision,
+        assembly,
+    } = &app.references.as_ref().unwrap()[0]
+    else {
+        panic!("core assembly required")
+    };
+    let (seed, mut core, _) = super::cli_nominal_fixture::context();
+    core.name = name.clone();
+    core.revision = Some(revision.clone());
+    for ty in &mut core.types {
+        ty.definition = None;
+    }
+    for function in &mut core.functions {
+        function.definition = None;
+    }
+    core.assemblies[0].name = name.clone();
+    core.assemblies[0].full_name = assembly.clone();
+    let root = TypeDefId {
+        module: name.clone(),
+        revision: Some(revision.clone()),
+        index: 0,
+    };
+    (app, seed, core, root)
+}
+
+pub fn with_tuple_caller(mut app: Module, namespace: &str) -> Module {
+    let cell = format!("{namespace}.Cell");
+    let pair = format!("{namespace}.Pair");
+    let source = format!(
+        r#"
+.module TupleCaller
+.type class {cell}
+.field Number Int32
+.method instance .ctor(Int32 value) -> void
+ret
+.end
+.end
+.type {pair}
+.field Number Int32
+.method instance byref .ctor(Int32 value) -> void
+ret
+.end
+.end
+.function {namespace}.Echo(tuple<{cell},{pair}> value) -> tuple<{cell},{pair}>
+ldarg value
+ret
+.end
+.function TupleMain() -> Int32
+.local tuple<{cell},{pair}> original
+.local tuple<{cell},{pair}> forwarded
+ldc.i4 42
+newobj instance {cell}::.ctor(Int32)
+ldc.i4 17
+newobj instance {pair}::.ctor(Int32)
+newobj tuple<{cell},{pair}>
+stloc original
+ldloc original
+call {namespace}.Echo(tuple<{cell},{pair}>)
+stloc forwarded
+ldloc original
+ldfld 0
+ldloc forwarded
+ldfld 0
+ref.eq
+brfalse bad
+ldloc forwarded
+ldfld 1
+ldfld 0
+ldc.i4 17
+ceq
+brfalse bad
+ldloc forwarded
+ldfld 0
+ldfld 0
+ret
+bad:
+ldc.i4 0
+ret
+.end
+"#
+    );
+    // Stubs provide names to the assembler only; persisted declarations and
+    // constructors remain authoritative in the module used by both engines.
+    let mut host = neoclr::assemble(&source).unwrap();
+    host.functions.retain(|f| f.name == "TupleMain");
+    for function in &mut host.functions {
+        function.definition = None;
+    }
+    app.functions.extend(host.functions);
+    app
+}

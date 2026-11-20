@@ -1,0 +1,18 @@
+{
+  "date": "2026-11-21",
+  "neoclr_parent": "d09d690eaa032bce111b3c7528c2343259c00c07",
+  "raven_parent": "433cd27ac90a4b7dedfeb89a7c133650a6f3ecbc",
+  "raven_changes": "Shared CallableSignature recursive tuple admission correction in the paired Raven commit; no native adapter code changes.",
+  "platform": "macOS arm64",
+  "sha256": {
+    "tests/fixtures/cli-nominal-extended/Contracts.dll": "40a0ccd2651ac500a342eab55b4f3c3100d3ac171415c69462ce3dbef8a6ff97",
+    "tests/fixtures/cli-nominal-extended/RavenNominal.dll": "063e4e7563b500852f4ba555525e3de55d8ce534554fdf33c21595512661f92b",
+    "tests/fixtures/cli-nominal-extended/report.json": "67eb35ded889a3dd6d686463dd499d687fe6c8b80e815d4d98fc7db27b35038f",
+    "samples/metadata-forwarding/NominalContracts.rvn": "193a808728c495969b5fb978fcc1c1c3996bb0bb1eab9ff3c7d8f79dc3ee1eb5",
+    "tests/support/cli_nominal_extended.rs": "a9bbc8b10bc1bf31a617d24fbcc033e76544fc47a37ffe32dcc503fce5b8db00",
+    "target/cli-nominal-extended-20261121/compiler-fixed/NeoCLR.Metadata.Experimental.dll": "9f0ac3bf1e4278da15e964768d4e52e456f8db97b86f71621ca17498e0855d24",
+    "target/cli-nominal-extended-20261121/compiler-fixed/Raven.CodeAnalysis.NeoClr.dll": "4c4f854e6a2ab7e75aad038028821cfa58c1a20a73af1360a7693334aa9afeed",
+    "target/cli-nominal-extended-20261121/compiler-fixed/Raven.CodeAnalysis.dll": "7275422fd615a5198546d156d489773bf48593699e30d72dfffa61f849919da0",
+    "/Users/robert/Projects/Raven/src/Raven.CodeAnalysis/CodeGen/Portable/CallableSignature.cs": "38e39a7f4912c3a5107b0d6a84e049b7858bf0a165632023b9b6bf4983226080"
+  }
+}

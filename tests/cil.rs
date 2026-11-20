@@ -75,6 +75,10 @@ fn truncated_operands_report_the_start_of_the_instruction() {
         vec![0x28, 1, 0, 0, 6],
         vec![0x72, 1, 0, 0, 0x70],
         vec![0xfe, 0x09, 0, 1],
+        vec![0xfe, 0x0a, 0, 1],
+        vec![0xfe, 0x0d, 0, 1],
+        vec![0x0f, 1],
+        vec![0x12, 1],
         vec![0xfe, 0x06, 1, 0, 0, 6],
         vec![0x6f, 1, 0, 0, 10],
         vec![0x1f, 42],
@@ -444,4 +448,25 @@ fn callable_instructions_preserve_standard_tokens() {
             assert!(decode(&bytes).is_err());
         }
     }
+}
+
+#[test]
+fn managed_slot_address_encodings_preserve_offsets_and_indices() {
+    let body = decode(&[
+        0x0f, 255, 0x12, 254, 0xfe, 0x0a, 0, 1, 0xfe, 0x0d, 0xff, 0xff,
+    ])
+    .unwrap();
+    assert_eq!(
+        body.iter().map(|i| i.offset).collect::<Vec<_>>(),
+        [0, 2, 4, 8]
+    );
+    assert_eq!(
+        body.iter().map(|i| i.operation.clone()).collect::<Vec<_>>(),
+        [
+            Op::LoadArgumentAddress(255),
+            Op::LoadLocalAddress(254),
+            Op::LoadArgumentAddress(256),
+            Op::LoadLocalAddress(65535),
+        ]
+    );
 }

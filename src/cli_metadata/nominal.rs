@@ -1288,10 +1288,14 @@ fn lower_nominal(
             {
                 return Err(invalid("invalid Field token"));
             }
-            cil::Operation::LoadArgument(i) if i as usize >= args.len() => {
+            cil::Operation::LoadArgument(i) | cil::Operation::LoadArgumentAddress(i)
+                if i as usize >= args.len() =>
+            {
                 return Err(invalid("invalid argument index"));
             }
-            cil::Operation::LoadLocal(i) | cil::Operation::StoreLocal(i)
+            cil::Operation::LoadLocal(i)
+            | cil::Operation::StoreLocal(i)
+            | cil::Operation::LoadLocalAddress(i)
                 if i as usize >= f.locals.len() =>
             {
                 return Err(invalid("invalid local index"));
@@ -1436,6 +1440,23 @@ fn lower_nominal(
             cil::Operation::Float64(bits) => {
                 stack.push(Type::Double);
                 code.push(Instruction::Float64 { bits });
+            }
+            cil::Operation::LoadArgumentAddress(i) => {
+                let ty = args
+                    .get(i as usize)
+                    .ok_or_else(|| invalid("invalid argument index"))?;
+                if matches!(ty, Type::ByRef(_)) {
+                    return Err(invalid("address of managed pointer outside profile"));
+                }
+                stack.push(Type::ByRef(Box::new(ty.clone())));
+                code.push(Instruction::ArgumentAddress(i as usize));
+            }
+            cil::Operation::LoadLocalAddress(i) => {
+                if initialized.get(i as usize) != Some(&true) {
+                    return Err(invalid("uninitialized local address"));
+                }
+                stack.push(Type::ByRef(Box::new(f.locals[i as usize].clone())));
+                code.push(Instruction::LocalAddress(i as usize));
             }
             cil::Operation::LoadArgument(i) => {
                 stack.push(stack_type(

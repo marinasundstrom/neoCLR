@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Port root classes and structs to extended CLI using ordinary ancestry, fields,
+  constructors and static methods. Add standard managed slot address loads needed
+  by Raven field access; preserve selected-core identity and struct copy semantics.
+  Support local nominal components in structural signatures and correct Raven's
+  portable tuple admission to recurse through supported component types.
+
 - Persist local nongeneric interface inheritance through standard CLI InterfaceImpl
   rows in the metadata API and runtime reader. Preserve declared-method ownership,
   transitive conformance and Self substitution; validate C# and Raven diamond

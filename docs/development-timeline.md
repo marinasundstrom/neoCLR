@@ -25233,3 +25233,18 @@ extended-body binding/invocation and broader function conventions remain open.
   ownership, flags and bodyless RVAs; only existing owner-bound Self needs a new
   signature code. [Evidence](validation/cli-self-20261120/README.md) distinguishes
   persisted contracts from existing native-IR dispatch. Full migration is ongoing.
+
+## 2026-11-21 — Fix gaps encountered during the migration
+
+- **Author direction:** “Fix any gaps when encountering them.” This followed the
+  assistant's report that nominal CLI persistence worked, but Raven's portable
+  callable planner still rejected nominal types inside tuples.
+- **Assistant response/action:** Included that compiler restriction in the active
+  nominal slice instead of leaving it as a documented limitation. The fix removes
+  the additional primitive-only check while preserving recursive target capability
+  admission. Managed slot address loads required by Raven struct field access were
+  also included in the nominal persistence work.
+- **Validation/outcome:** See the [slice evidence](validation/cli-nominal-extended-20261121/README.md)
+  for actual compiler/runtime outcomes and remaining migration scope. This direction
+  calls for resolving encountered implementation gaps; it does not authorize changing
+  Raven semantics to fit a narrower metadata profile. The broader migration remains active.

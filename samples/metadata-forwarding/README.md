@@ -174,3 +174,9 @@ Its ownership JSON uses the same existing runtime contract. Both engines execute
 an implementation of only Derived through the inherited Factory contract; the
 implementation/dispatch host still uses native IR. See
 [commands, evidence and remaining gaps](../../docs/validation/cli-inheritance-20261121/README.md).
+
+`NominalContracts.rvn` demonstrates root classes and structs, intentional public
+fields, constructors and static methods. StructMain mutates a copy and verifies the
+original remains unchanged. The extended format preserves Object/ValueType ancestry;
+[validation](../../docs/validation/cli-nominal-extended-20261121/README.md) records the
+selected core and both execution engines.

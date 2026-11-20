@@ -3451,3 +3451,11 @@ API signatures and the RavenDoc reference assembly are unchanged.
 2026-11-21: Existing host AddBaseInterface/Interfaces/GetInterfaces APIs now have
 local nongeneric extended CLI coverage in `experimental-metadata.md`. Guest API
 and reference signatures are unchanged; the reference snapshot check passes.
+
+2026-11-21: Root class/value-type authoring, fields, constructors and static methods
+now have bounded extended CLI coverage in `experimental-metadata.md`, together with
+existing IL-generator address loads. Guest reference signatures remain unchanged.
+
+The same slice documents Rust host `cil::Operation::LoadArgumentAddress` and
+`LoadLocalAddress` in the manual metadata reference and rustdoc. No new guest API
+exclusion or RavenDoc type-selection change is needed.

@@ -1,0 +1,43 @@
+module Example.NominalContracts
+
+public class Cell {
+    field Number: int
+
+    init(value: int) {
+        self.Number = value
+    }
+
+    static func Read(value: Cell) -> int {
+        return value.Number
+    }
+}
+
+public struct Pair {
+    field Number: int
+
+    init(value: int) {
+        self.Number = value
+    }
+
+    static func Read(value: Pair) -> int {
+        return value.Number
+    }
+}
+
+public func ClassMain() -> int {
+    return Cell.Read(Cell(42))
+}
+
+public func StructMain() -> int {
+    let original = Pair(41)
+    var copy = original
+    copy.Number = 42
+    if Pair.Read(original) != 41 {
+        return 0
+    }
+    return Pair.Read(copy)
+}
+
+public func Echo(value: (Cell, Pair)) -> (Cell, Pair) {
+    return value
+}

@@ -11439,3 +11439,34 @@ retain their documented argument validation. Generic/external bases, classes
 implementing interfaces and executable Self call bodies remain outside this profile.
 No new guest API is introduced. See the [compiled Raven sample](../samples/metadata-forwarding/InheritedSelfContracts.rvn)
 and [validation](../docs/validation/cli-inheritance-20261121/README.md).
+
+### Extended CLI root classes and structs — 2026-11-21
+
+Existing `AssemblyBuilder.AddClass` and `AddValueType` declarations now persist through
+`WriteExtendedCliAssembly()`, with their explicit core assembly identity and normal
+System.Object/System.ValueType ancestry, including a previously selected
+`SetValueTypeBase` assembly rather than substituting the default core. `AddField` supports mutable instance Int32
+fields in this profile. `AddConstructor`, static `AddMethod`, `NewObject`, `LoadField`,
+`StoreField` and local calls retain the ordinary authoring contracts. Root class
+constructors include normal CLI base initialization. Snapshot `BaseType`, `IsValueType`,
+`Fields`, `Methods` and signature views retain the declarations and original ownership.
+
+Local nominal signatures can be nested in already admitted structural signatures;
+use `CreateExperimentalTuple` for explicit structural tuple authoring. CLI signatures
+retain CLASS versus VALUETYPE. Existing IL-generator `LoadArgumentAddress` and
+`LoadLocalAddress` operations now emit standard CLI address loads; execution admission
+checks slot indices and requires initialized locals before taking local addresses.
+
+Unsupported declarations/instructions still throw `InvalidDataException`: this profile
+does not yet include general instance/virtual methods, derived classes, implementation
+relationships, richer/readonly/static fields, generic nominal types or external member
+imports. No guest API or signature has changed. See the [Raven sample](../samples/metadata-forwarding/NominalContracts.rvn)
+and [validation](../docs/validation/cli-nominal-extended-20261121/README.md).
+
+Rust host decoder variants `cil::Operation::LoadArgumentAddress(u16)` and
+`LoadLocalAddress(u16)` retain zero-based CLI slot indices; arguments include an
+instance receiver at index zero. `cil::decode` accepts long and short forms and
+reports truncated operands as `DecodeError` at the instruction byte offset. It checks
+framing, not method slot bounds or lifetimes; executable metadata admission performs
+those checks and lowers to existing `Instruction::ArgumentAddress`/`LocalAddress`.
+These host APIs do not belong in the guest RavenDoc reference assembly.

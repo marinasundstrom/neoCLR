@@ -346,3 +346,12 @@ null and either-null pairs: 15 cases per format, 30 per neoCLR engine, plus 15 c
 compiled/executed with Raven's .NET target. Native uses the existing reference-arena
 profile with the explicit test foundation. Runtime Contract settings are unchanged.
 See [validation](validation/cli-reference-branches-20261114/README.md).
+
+Development (2026-11-21): the existing nominal class/struct profile is now available
+through extended CLI authoring and snapshots: ordinary core ancestry, Int32 instance
+fields, constructors/static methods, and local nominal signature components. Standard
+ldarga/ldloca long/short decoding preserves slot identity and supports Raven's struct
+field access/copy mutation. The separate literal/reference lowering still selects
+native ref.eq for CLI reference identity comparisons; it does not reinterpret native
+value equality. See [profile and limits](design/extended-cli-v1.md#root-nominal-declarations--2026-11-21)
+and [tests](validation/cli-nominal-extended-20261121/README.md).

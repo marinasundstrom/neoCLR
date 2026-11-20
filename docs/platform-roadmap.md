@@ -7,6 +7,13 @@ slices separately. Defer semantic redesign until parity is established.
 [Porting checklist](design/extended-cli-porting-checklist.md).
 [Decision record](development-timeline.md#2026-11-20--port-existing-semantics-before-redesign).
 
+**Root nominal persistence (2026-11-21):** Extended CLI now carries root classes
+and structs with ordinary ancestry, instance Int32 fields, constructors and static
+methods. Raven field access uses standard managed slot address instructions; class
+execution and struct copy mutation pass both engines. Broader nominal members and
+generic declarations remain migration work.
+[Evidence](validation/cli-nominal-extended-20261121/README.md).
+
 **Interface inheritance persistence (2026-11-21):** Local nongeneric interface
 bases now use standard CLI InterfaceImpl rows. C# and Raven diamond declarations
 retain inherited Self conformance in both engines. Generic/external bases and

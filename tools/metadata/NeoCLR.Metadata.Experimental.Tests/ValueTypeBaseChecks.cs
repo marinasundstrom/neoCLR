@@ -22,6 +22,10 @@ internal static class ValueTypeBaseChecks
         var definition = read.MainModule.Types.Single();
         if (!definition.IsValueType || definition.BaseType?.Name != "ValueType")
             throw new Exception("native value category or ancestry lost");
+        var extended = AssemblyDefinition.ReadExtendedCliAssembly(app.WriteExtendedCliAssembly());
+        if (!extended.MainModule.Types.Single().IsValueType || extended.MainModule.Types.Single().BaseType?.Name != "ValueType" ||
+            !extended.MainModule.AssemblyReferences.Single().Identity.Equals(snapshot.Identity))
+            throw new Exception("extended CLI must preserve the explicitly selected ValueType assembly");
         Reject<InvalidOperationException>(() => app.AddClass("Example", "Reference").SetValueTypeBase(parent));
         var other = new AssemblyBuilder(new("Other", new Version(1, 0, 0, 0)), core);
         var stored = other.ImportReference(snapshot.MainModule.Types.Single(), core);

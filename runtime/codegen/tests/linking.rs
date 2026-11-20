@@ -962,54 +962,73 @@ mod cli_nominal_fixture;
 fn ordinary_cli_nominal_classes_and_structs_execute_natively() {
     let (seed, core, _) = cli_nominal_fixture::context();
     for method in ["ClassMain", "StructMain"] {
-        let dir = Temp::new();
-        fs::write(dir.0.join("app.dll"), cli_nominal_fixture::IMAGE).unwrap();
-        fs::write(dir.0.join("seed.neox"), encode(&seed)).unwrap();
-        fs::write(dir.0.join("core.neox"), encode(&core)).unwrap();
-        let result = Command::new(env!("CARGO_BIN_EXE_neoclr-codegen"))
-            .arg("--closed-world")
-            .arg(dir.0.join("app.dll"))
-            .arg(method)
-            .arg(dir.0.join("app.o"))
-            .args(["--compile-system", "--reference-arena"])
-            .arg("--system")
-            .arg(dir.0.join("seed.neox"))
-            .arg("--module")
-            .arg(dir.0.join("core.neox"))
-            .arg("--object-root")
-            .arg(dir.0.join("core.neox"))
-            .output()
-            .unwrap();
-        assert!(
-            result.status.success(),
-            "{method}: {}",
-            String::from_utf8_lossy(&result.stderr)
-        );
-        let base =
-            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/experiments");
-        let result = Command::new("clang")
-            .args(["-arch", "arm64", "-std=c11", "-Wall", "-Wextra", "-Werror"])
-            .arg(base.join("aot-console/text-host.c"))
-            .arg(base.join("aot-console/text-arena.c"))
-            .arg(base.join("aot-fault-details/render.c"))
-            .arg(dir.0.join("app.o"))
-            .arg("-o")
-            .arg(dir.0.join("app"))
-            .output()
-            .unwrap();
-        assert!(
-            result.status.success(),
-            "{}",
-            String::from_utf8_lossy(&result.stderr)
-        );
-        let result = Command::new(dir.0.join("app")).output().unwrap();
-        assert_eq!(
-            result.status.code(),
-            Some(42),
-            "{method}: {}",
-            String::from_utf8_lossy(&result.stderr)
-        );
+        run_cli_nominal(cli_nominal_fixture::IMAGE, &seed, &core, method);
     }
+}
+
+#[path = "../../../tests/support/cli_nominal_extended.rs"]
+mod cli_nominal_extended_fixture;
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_nominal_classes_and_structs_execute_natively() {
+    for (image, namespace) in cli_nominal_extended_fixture::images() {
+        let (app, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for method in ["ClassMain", "StructMain"] {
+            run_cli_nominal(image, &seed, &core, &format!("{namespace}.{method}"));
+        }
+        let host = cli_nominal_extended_fixture::with_tuple_caller(app, namespace);
+        run_cli_nominal(&encode(&host), &seed, &core, "TupleMain");
+    }
+}
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn run_cli_nominal(image: &[u8], seed: &neoclr::Module, core: &neoclr::Module, method: &str) {
+    let dir = Temp::new();
+    fs::write(dir.0.join("app.dll"), image).unwrap();
+    fs::write(dir.0.join("seed.neox"), encode(seed)).unwrap();
+    fs::write(dir.0.join("core.neox"), encode(core)).unwrap();
+    let result = Command::new(env!("CARGO_BIN_EXE_neoclr-codegen"))
+        .arg("--closed-world")
+        .arg(dir.0.join("app.dll"))
+        .arg(method)
+        .arg(dir.0.join("app.o"))
+        .args(["--compile-system", "--reference-arena"])
+        .arg("--system")
+        .arg(dir.0.join("seed.neox"))
+        .arg("--module")
+        .arg(dir.0.join("core.neox"))
+        .arg("--object-root")
+        .arg(dir.0.join("core.neox"))
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{method}: {}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let base = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/experiments");
+    let result = Command::new("clang")
+        .args(["-arch", "arm64", "-std=c11", "-Wall", "-Wextra", "-Werror"])
+        .arg(base.join("aot-console/text-host.c"))
+        .arg(base.join("aot-console/text-arena.c"))
+        .arg(base.join("aot-fault-details/render.c"))
+        .arg(dir.0.join("app.o"))
+        .arg("-o")
+        .arg(dir.0.join("app"))
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let result = Command::new(dir.0.join("app")).output().unwrap();
+    assert_eq!(
+        result.status.code(),
+        Some(42),
+        "{method}: {}",
+        String::from_utf8_lossy(&result.stderr)
+    );
 }
 
 #[path = "../../../tests/support/cli_extended.rs"]

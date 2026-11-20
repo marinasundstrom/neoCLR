@@ -1099,3 +1099,33 @@ already researched in [interface inheritance](../interface-inheritance.md).
 Self remains neoCLR's documented extension; no new source or dispatch rule is added.
 Generic/external bases, class implementations and extended Self call bodies still
 need separate migration slices. [Evidence](../validation/cli-inheritance-20261121/README.md).
+
+## Root nominal declarations — 2026-11-21
+
+The existing ordinary CLI nominal profile now has matching extended authoring and
+snapshot support. Standard TypeDef.Extends names an assembly-scoped System.Object
+or System.ValueType TypeRef, preserving nominal identity, exact core assembly identity
+and value classification by ancestry. FieldList/MethodList own ordinary Int32 instance
+fields, constructors and static methods. CLASS/VALUETYPE signatures must agree with
+the declaration, including nominal components nested inside structural signatures.
+
+Constructors use HASTHIS/no-result signatures. Root class constructors issue ordinary
+ldarg.0/call System.Object::.ctor; structs initialize their own storage. newobj,
+ldfld, stfld and call keep their standard operands. The existing runtime nominal
+lowering enforces field-owner identity, construction and core selection. No new
+feature bit or extension table replaces ordinary CLI relationships.
+
+Raven's value field access requires managed slot addresses: ldarga/ldloca and their
+short forms now decode and lower to existing argument/local address instructions.
+The bounded reader checks indices and requires initialized locals before taking an
+address; addresses of existing managed pointers remain outside this profile. This
+is incomplete instruction coverage, not a new source-language restriction. Struct
+copy mutation is qualified in both engines. No Object/ValueType, aliasing, lifetime
+or exception policy changes are introduced.
+
+This first writer profile retains nongeneric root types, mutable Int32 instance
+fields and static methods/constructors. General instance/virtual methods, class
+inheritance/interface implementation, richer field types, readonly/static fields,
+generics, custom attributes and external nominal member imports still need porting.
+The existing runtime mechanisms remain authoritative; reader/writer rejection must
+not turn into new Raven semantics. [Validation](../validation/cli-nominal-extended-20261121/README.md).

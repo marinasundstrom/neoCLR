@@ -247,3 +247,9 @@ standard CLI InterfaceImpl rows. The tested Raven diamond hierarchy retains inhe
 Self contracts and runs in both engines. Generic/external bases and implementation
 class persistence remain separate migration work. See the
 [host API reference](/docs/experimental-metadata/#extended-cli-local-interface-inheritance-2026-11-21).
+
+Development (2026-11-21): root classes and structs now persist with standard CLI
+ancestry, instance Int32 fields, constructors and static methods. The Raven sample
+executes class construction and struct copy mutation in both engines. Broader members,
+generics and implementation relationships remain migration work. See the
+[API profile](/docs/experimental-metadata/#extended-cli-root-classes-and-structs-2026-11-21).

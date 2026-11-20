@@ -63,7 +63,7 @@ public sealed partial class AssemblyDefinition
         var reader = pe.GetMetadataReader();
         for (int i = 0; i < 64; i++)
         {
-            if (i is 0 or 2 or 6 or 8 or 9 or 10 or 17 or 27 or 32 or 35) continue;
+            if (i is 0 or 1 or 2 or 4 or 6 or 8 or 9 or 10 or 17 or 27 or 32 or 35) continue;
             Require(reader.GetTableRowCount((TableIndex)i) == 0, "table outside extended function profile");
         }
         Require(reader.GetTableRowCount(TableIndex.Module) == 1 && reader.GetTableRowCount(TableIndex.TypeDef) is >= 1 and <= 1024 &&
@@ -83,15 +83,30 @@ public sealed partial class AssemblyDefinition
         Require(ext.Length >= 16 && metadata.AsSpan(position, 4).SequenceEqual("NXMD"u8) && U16(position + 4) == 1 &&
             U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~127u) == 0, "unsupported extension version/features");
         uint features = U32(position + 8);
+        Require(reader.TypeReferences.Count <= 4096 && reader.FieldDefinitions.Count <= 4096, "nominal table limit");
+        var typeReferences = reader.TypeReferences.Select(h =>
+        {
+            var r = reader.GetTypeReference(h);
+            Require(Text(r.Namespace) == "System" && Text(r.Name) is "Object" or "ValueType" &&
+                r.ResolutionScope.Kind == HandleKind.AssemblyReference && MetadataTokens.GetRowNumber(r.ResolutionScope) > 0 &&
+                MetadataTokens.GetRowNumber(r.ResolutionScope) <= reader.AssemblyReferences.Count, "requires core ancestry TypeRef");
+            return new TypeReferenceRow((uint)MetadataTokens.GetToken(h), Text(r.Namespace), Text(r.Name), (uint)MetadataTokens.GetToken(r.ResolutionScope));
+        }).ToArray();
         var types = reader.TypeDefinitions.Skip(1).Select(h =>
         {
             var d = reader.GetTypeDefinition(h);
-            Require((features & 8) != 0 && (uint)d.Attributes is 0xa0 or 0xa1 && d.BaseType.IsNil &&
-                d.GetFields().Count == 0 && (d.GetMethods().Count == 0 || (features & 64) != 0), "requires bounded local interface");
+            bool contract = ((uint)d.Attributes & 0x20) != 0;
+            TypeReferenceRow? parent = d.BaseType.Kind == HandleKind.TypeReference
+                ? typeReferences.SingleOrDefault(r => r.Token == (uint)MetadataTokens.GetToken(d.BaseType)) : null;
+            bool value = parent?.Name == "ValueType";
+            Require(contract ? (features & 8) != 0 && (uint)d.Attributes is 0xa0 or 0xa1 && d.BaseType.IsNil &&
+                d.GetFields().Count == 0 && (d.GetMethods().Count == 0 || (features & 64) != 0)
+                : parent is not null && ((uint)d.Attributes & ~0x100109u) == 0 && (!value || ((uint)d.Attributes & 0x100) != 0) &&
+                    d.GetInterfaceImplementations().Count == 0, "requires bounded interface or root class/struct");
             Require(Text(d.Name).Length != 0 && !Text(d.Name).Contains('.') && !Text(d.Name).Contains('`') &&
                 !Text(d.Name).Contains('+') && !Text(d.Namespace).Any(char.IsControl) &&
                 Text(d.Namespace) != "System" && !Text(d.Namespace).StartsWith("System.", StringComparison.Ordinal), "invalid interface name");
-            return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), 0, 0, (uint)d.Attributes, true, false, null);
+            return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), 0, 0, (uint)d.Attributes, true, value, null, BaseTypeToken: parent?.Token ?? 0);
         }).ToArray();
         Require(types.Select(t => (t.Namespace, t.Name)).Distinct().Count() == types.Length, "duplicate interface name");
         Require(reader.GetTableRowCount(TableIndex.InterfaceImpl) <= 4096 && pseudo.GetInterfaceImplementations().Count == 0,
@@ -106,7 +121,7 @@ public sealed partial class AssemblyDefinition
                 var target = reader.GetInterfaceImplementation(edge).Interface;
                 int index = MetadataTokens.GetRowNumber(target) - 2;
                 Require(target.Kind == HandleKind.TypeDefinition && index >= 0 && index < types.Length &&
-                    bases[i].Count < 256 && !bases[i].Contains(index), "invalid/duplicate local base interface");
+                    (types[i].Attributes & 0x20) != 0 && (types[index].Attributes & 0x20) != 0 && bases[i].Count < 256 && !bases[i].Contains(index), "invalid/duplicate local base interface");
                 bases[i].Add(index);
                 edgeCount++;
             }
@@ -171,10 +186,11 @@ public sealed partial class AssemblyDefinition
             Require(depth <= 32, "signature depth exceeds 32");
             int tag = blob.ReadByte();
             if (tag == 0x1d) return new(null, 0, Element: Type(ref blob, false, depth + 1, allowSelf));
-            if (tag == 0x12)
+            if (tag is 0x11 or 0x12)
             {
                 int coded = Compressed(ref blob);
-                Require((coded & 3) == 0 && (coded >> 2) >= 2 && (coded >> 2) <= types.Length + 1, "requires local interface token");
+                Require((coded & 3) == 0 && (coded >> 2) >= 2 && (coded >> 2) <= types.Length + 1, "requires local nominal token");
+                Require(types[(coded >> 2) - 2].IsValueType == (tag == 0x11), "CLASS/VALUETYPE disagrees with ancestry");
                 return new(null, 0x02000000u + (uint)(coded >> 2));
             }
             if (tag == 0x54)
@@ -199,7 +215,7 @@ public sealed partial class AssemblyDefinition
                 int count = Compressed(ref blob); Require(count is >= 2 and <= 256, "invalid intersection arity");
                 var parts = new NativeSignatureTypeRow[count];
                 for (int i = 0; i < count; i++) parts[i] = Type(ref blob, false, depth + 1, allowSelf);
-                bool Valid(NativeSignatureTypeRow part) => part.TypeToken != 0 ||
+                bool Valid(NativeSignatureTypeRow part) => part.TypeToken != 0 && (types[(int)(part.TypeToken & 0xffffff) - 2].Attributes & 0x20) != 0 ||
                     part.CompositionKind == ReferenceCompositionKind.Intersection && part.Constituents!.All(Valid);
                 Require(parts.All(Valid), "requires interface intersection alternatives");
                 return new(null, 0, CompositionKind: ReferenceCompositionKind.Intersection, Constituents: parts);
@@ -284,6 +300,29 @@ public sealed partial class AssemblyDefinition
             return new ReferenceRow((uint)MetadataTokens.GetToken(h), Identity(Text(r.Name), r.Version, Text(r.Culture), reader.GetBlobBytes(r.PublicKeyOrToken), (uint)r.Flags));
         }).ToArray();
         Require(references.All(r => r.Identity.Name != identity.Name) && references.Select(r => r.Identity.Name).Distinct().Count() == references.Length, "duplicate/self assembly reference");
+        for (int i = 0; i < types.Length; i++)
+            if (types[i].IsValueType)
+            {
+                var parent = typeReferences.Single(r => r.Token == types[i].BaseTypeToken);
+                types[i] = types[i] with { ValueTypeCore = references.Single(r => r.Token == parent.Scope).Identity };
+            }
+        var fieldOwners = new HashSet<FieldDefinitionHandle>();
+        var fields = new List<FieldRow>();
+        foreach (var handle in reader.TypeDefinitions.Skip(1))
+        {
+            var names = new HashSet<string>();
+            foreach (var fieldHandle in reader.GetTypeDefinition(handle).GetFields())
+            {
+                var field = reader.GetFieldDefinition(fieldHandle);
+                string name = Text(field.Name);
+                Require(fieldOwners.Add(fieldHandle) && name.Length != 0 && names.Add(name) &&
+                    ((ushort)field.Attributes & ~7) == 0 && ((ushort)field.Attributes & 7) is 1 or 3 or 6 &&
+                    reader.GetBlobBytes(field.Signature).SequenceEqual(new byte[] { 6, 8 }), "requires ordinary Int32 instance field");
+                fields.Add(new((uint)MetadataTokens.GetToken(fieldHandle), (uint)MetadataTokens.GetToken(handle), name,
+                    (ushort)field.Attributes, [], new(PrimitiveType.Int32, 0)));
+            }
+        }
+        Require(fieldOwners.Count == reader.FieldDefinitions.Count, "orphan field rows");
         var parameterOwners = new HashSet<ParameterHandle>();
         var rows = reader.MethodDefinitions.Select(h =>
         {
@@ -291,11 +330,14 @@ public sealed partial class AssemblyDefinition
             string name = Text(m.Name);
             uint owner = (uint)MetadataTokens.GetToken(m.GetDeclaringType());
             if (owner == 0x02000001) owner = 0;
-            bool contract = owner != 0;
+            bool contract = owner != 0 && (types[(int)(owner & 0xffffff) - 2].Attributes & 0x20) != 0;
+            bool constructor = name == ".ctor";
             bool instance = ((int)m.Attributes & 0x10) == 0;
-            Require(name.Length != 0 && !name.Contains('.') && m.ImplAttributes == 0 &&
+            Require(name.Length != 0 && (!name.Contains('.') || constructor) && m.ImplAttributes == 0 &&
                 (contract ? (features & 64) != 0 && ((ushort)m.Attributes & ~0x90) == 0x546 && m.RelativeVirtualAddress == 0 && !namespaces.ContainsKey(token)
-                          : (m.Attributes & ~(System.Reflection.MethodAttributes)0x97) == 0 && !instance && ((int)m.Attributes & 7) is 3 or 6),
+                          : ((ushort)m.Attributes & ~0x1897) == 0 && ((ushort)m.Attributes & 7) is 1 or 3 or 6 &&
+                            (constructor ? owner != 0 && ((ushort)m.Attributes & 0x1810) == 0x1800 : ((ushort)m.Attributes & 0x1810) == 0x10) &&
+                            (owner == 0 || !namespaces.ContainsKey(token))),
                 $"unsupported function/interface declaration: {name} owner={owner:x} flags={(ushort)m.Attributes:x} RVA={m.RelativeVirtualAddress}");
             IReadOnlyList<CliExceptionRegion> exceptionRegions = [];
             if (!contract)
@@ -305,6 +347,7 @@ public sealed partial class AssemblyDefinition
                 Require(body.LocalSignature.IsNil || MetadataTokens.GetRowNumber(body.LocalSignature) <= reader.GetTableRowCount(TableIndex.StandAloneSig), "invalid local signature token");
             }
             var signature = Signature(m.Signature, instance, contract);
+            Require(!constructor || signature.Result.Primitive == PrimitiveType.Void, "constructor requires no result");
             var parameterNames = new Dictionary<int, string>();
             int previousSequence = 0;
             foreach (var p in m.GetParameters())
@@ -340,6 +383,17 @@ public sealed partial class AssemblyDefinition
                     NativeSignature: name == "Invoke" ? Signature(callable.Signature, true) : null));
                 continue;
             }
+            if ((parent & 7) == 1)
+            {
+                var reference = typeReferences.SingleOrDefault(r => r.Token == 0x01000000u + (uint)(parent >> 3));
+                var constructor = reader.GetMemberReference(h);
+                var signature = reader.GetBlobBytes(constructor.Signature);
+                Require(reference?.Name == "Object" && Text(constructor.Name) == ".ctor" &&
+                    signature.SequenceEqual(new byte[] { 0x20, 0, 1 }) && !namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)),
+                    "only core Object constructor MemberRef admitted");
+                members.Add(new((uint)MetadataTokens.GetToken(h), reference!.Token, ".ctor", signature, NativeSignature: Signature(constructor.Signature, true)));
+                continue;
+            }
             Require((parent & 7) == 5 && (parent >> 3) > 0 && (parent >> 3) <= references.Length, "invalid function import assembly");
             var m = reader.GetMemberReference(h);
             Require(Text(m.Name).Length != 0 && !Text(m.Name).Contains('.'), "invalid imported function name");
@@ -350,7 +404,7 @@ public sealed partial class AssemblyDefinition
         Require(entry == 0 || rows.Any(r => r.Token == entry && r.DeclaringToken == 0 && r.NativeSignature!.Parameters.Length == 0 &&
             r.NativeSignature.Result.Primitive is PrimitiveType.Int32 or PrimitiveType.Void), "invalid entry token/signature");
         var result = new AssemblyDefinition(identity, Text(reader.GetModuleDefinition().Name), reader.GetGuid(reader.GetModuleDefinition().Mvid),
-            types, [], [], rows, members, references, [], null, owned, entry) { IsNative = true, IsExtendedCli = true };
+            types, fields, [], rows, members, references, typeReferences, null, owned, entry) { IsNative = true, IsExtendedCli = true };
         if (declarationModules is not null)
         {
             result.DeclaredModuleNames = declarationModules;

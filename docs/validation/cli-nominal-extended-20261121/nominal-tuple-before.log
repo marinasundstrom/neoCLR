@@ -1,0 +1,1 @@
+/Users/robert/Projects/neoclr/docs/validation/cli-nominal-extended-20261121/RejectedNominalTuple.rvn(41,1): error NEOMETA001: Native emission does not support callable declaration: static func Echo(value: (Cell, Pair)) -> (Cell, Pair).

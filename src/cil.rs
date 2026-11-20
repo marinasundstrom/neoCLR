@@ -20,6 +20,10 @@ pub enum Operation {
     /// CLI ldnull; null is assignable to admitted reference types.
     LoadNull,
     LoadArgument(u16),
+    /// CLI ldarga/ldarga.s with a zero-based argument index, including an instance receiver.
+    LoadArgumentAddress(u16),
+    /// CLI ldloca/ldloca.s with a zero-based local index.
+    LoadLocalAddress(u16),
     LoadLocal(u16),
     StoreLocal(u16),
     Int32(i32),
@@ -164,6 +168,8 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             0x06..=0x09 => Operation::LoadLocal(u16::from(opcode - 0x06)),
             0x0a..=0x0d => Operation::StoreLocal(u16::from(opcode - 0x0a)),
             0x0e => Operation::LoadArgument(u16::from(read(1)?[0])),
+            0x0f => Operation::LoadArgumentAddress(u16::from(read(1)?[0])),
+            0x12 => Operation::LoadLocalAddress(u16::from(read(1)?[0])),
             0x11 => Operation::LoadLocal(u16::from(read(1)?[0])),
             0x13 => Operation::StoreLocal(u16::from(read(1)?[0])),
             0x15..=0x1e => Operation::Int32(i32::from(opcode) - 0x16),
@@ -303,10 +309,12 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                 0x02 => Operation::Greater,
                 0x03 => Operation::GreaterUnsigned,
                 0x05 => Operation::LessUnsigned,
-                op @ (0x09 | 0x0c | 0x0e) => {
+                op @ (0x09 | 0x0a | 0x0c | 0x0d | 0x0e) => {
                     let index = u16::from_le_bytes(read(2)?.try_into().unwrap());
                     match op {
                         0x09 => Operation::LoadArgument(index),
+                        0x0a => Operation::LoadArgumentAddress(index),
+                        0x0d => Operation::LoadLocalAddress(index),
                         0x0c => Operation::LoadLocal(index),
                         _ => Operation::StoreLocal(index),
                     }

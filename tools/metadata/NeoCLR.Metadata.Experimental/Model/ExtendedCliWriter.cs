@@ -11,9 +11,10 @@ public sealed partial class AssemblyBuilder
     /// <summary>Writes version-1 extended CLI tables, structural signatures and namespace functions.</summary>
     /// <returns>Owned PE bytes with authoritative CLI bodies and required #Nex relationships.</returns>
     /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
-    /// Supports ownerless nongeneric Int32/UInt32/Single/Double/Boolean/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, calls and returns.
+    /// Supports nongeneric Int32/UInt32/Single/Double/Boolean/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, calls and returns.
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
+    /// Root classes/structs support Int32 instance fields, constructors and static methods, retaining Object/ValueType ancestry.
     /// Interface declarations and inherited bases must be local and nongeneric; bodyless methods may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
     /// <exception cref="InvalidDataException">Graph uses unsupported metadata, instructions or identities.</exception>
@@ -23,26 +24,59 @@ public sealed partial class AssemblyBuilder
         var declarationModules = Definition.DeclaredModuleNames is null ? null : Definition.GetModules().Select(m => m.Name).ToArray();
         if (methods.Length == 0 || Identity.Culture.Length != 0 ||
             Definition.CustomAttributes.Count != 0 || assemblyConstants.Count != 0)
-            throw new InvalidDataException("extended CLI profile requires neutral functions and bounded interface contracts");
+            throw new InvalidDataException("extended CLI profile requires neutral functions and bounded nominal declarations");
         var md = new MetadataBuilder();
         md.AddModule(0, md.GetOrAddString(Identity.Name + ".dll"), md.GetOrAddGuid(mvid), default, default);
         md.AddAssembly(md.GetOrAddString(Identity.Name), Identity.Version, default, default, 0, AssemblyHashAlgorithm.None);
         md.AddTypeDefinition(0, default, md.GetOrAddString("<Module>"), default, MetadataTokens.FieldDefinitionHandle(1), MetadataTokens.MethodDefinitionHandle(1));
         uint features = declarationModules is null ? 3u : 19u;
         foreach (var name in declarationModules ?? []) md.GetOrAddString(name);
+        var assemblies = new Dictionary<AssemblyIdentity, AssemblyReferenceHandle>();
+        var coreTypes = new Dictionary<(AssemblyIdentity, string), TypeReferenceHandle>();
+        TypeReferenceHandle CoreType(string name, AssemblyIdentity? identity = null)
+        {
+            identity ??= CoreLibrary;
+            if (identity.Culture.Length != 0 || identity.Flags != 0) throw new InvalidDataException("extended CLI requires neutral core identity");
+            if (coreTypes.TryGetValue((identity, name), out var existing)) return existing;
+            if (!assemblies.TryGetValue(identity, out var scope))
+            {
+                scope = md.AddAssemblyReference(md.GetOrAddString(identity.Name), identity.Version,
+                    default, md.GetOrAddBlob(Convert.FromHexString(identity.PublicKeyToken)), 0, default);
+                assemblies.Add(identity, scope);
+            }
+            var handle = md.AddTypeReference(scope, md.GetOrAddString("System"), md.GetOrAddString(name));
+            coreTypes.Add((identity, name), handle);
+            return handle;
+        }
         int firstTypeMethod = functions.Count + 1;
+        int firstTypeField = 1;
+        var fieldHandles = new Dictionary<FieldBuilder, FieldDefinitionHandle>();
         foreach (var type in types)
         {
             var d = type.Definition;
-            if (!type.IsInterface || d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
-                type.GenericParameterNames.Count != 0 || type.Methods.Any(m => !m.IsAbstract) || d.Fields.Count != 0 ||
-                d.Properties.Count != 0 || d.CustomAttributes.Count != 0 ||
-                d.DeclaringType is not null || d.NestedTypes.Count != 0 || d.IsClosedHierarchy)
-                throw new InvalidDataException("extended CLI requires nongeneric local interfaces without fields or properties");
+            if (type.IsEnum || type.NativePrimitive is not null || type.NativeGrapheme || d.IsNativeObjectRoot || d.MemoryView is not null ||
+                type.GenericParameterNames.Count != 0 || d.Properties.Count != 0 || d.CustomAttributes.Count != 0 ||
+                d.DeclaringType is not null || d.NestedTypes.Count != 0 || d.IsClosedHierarchy ||
+                (type.IsInterface ? d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
+                    d.Fields.Count != 0 || type.Methods.Any(m => !m.IsAbstract)
+                : type.IsAbstract || type.HasExplicitClassBase || d.Interfaces.Count != 0 ||
+                    (d.Attributes & ~0x100109u) != 0 || type.Methods.Any(m => !m.IsStatic && !m.IsConstructor)))
+                throw new InvalidDataException("extended CLI requires local nongeneric interfaces or root classes/structs with constructors and static methods");
+            EntityHandle baseType = type.IsInterface ? default : CoreType(type.IsValueType ? "ValueType" : "Object",
+                d.BaseType?.ExplicitScope ?? throw new InvalidDataException("extended CLI requires assembly-scoped core ancestry"));
             md.AddTypeDefinition((TypeAttributes)d.Attributes, md.GetOrAddString(type.Namespace), md.GetOrAddString(type.Name),
-                default, MetadataTokens.FieldDefinitionHandle(1), MetadataTokens.MethodDefinitionHandle(firstTypeMethod));
+                baseType, MetadataTokens.FieldDefinitionHandle(firstTypeField), MetadataTokens.MethodDefinitionHandle(firstTypeMethod));
+            foreach (var field in type.MetadataFields)
+            {
+                if (field.FieldType.Primitive != PrimitiveType.Int32 || (field.Definition.Attributes & ~7) != 0 ||
+                    field.Definition.CustomAttributes.Count != 0 || field.Definition.Constant is not null)
+                    throw new InvalidDataException("extended CLI nominal fields require ordinary instance Int32 storage");
+                fieldHandles.Add(field, md.AddFieldDefinition((FieldAttributes)field.Definition.Attributes,
+                    md.GetOrAddString(field.Name), md.GetOrAddBlob(new byte[] { 6, 8 })));
+                firstTypeField++;
+            }
             firstTypeMethod += type.Methods.Count;
-            features |= type.Methods.Count == 0 ? 8u : 72u;
+            if (type.IsInterface) features |= type.Methods.Count == 0 ? 8u : 72u;
         }
         int interfaceEdges = 0;
         for (int i = 0; i < types.Count; i++)
@@ -55,7 +89,6 @@ public sealed partial class AssemblyBuilder
             }
         var namespaces = new List<(int Token, string Namespace)>();
         var imports = new Dictionary<MethodBuilder, MemberReferenceHandle>();
-        var assemblies = new Dictionary<AssemblyIdentity, AssemblyReferenceHandle>();
         var parents = new Dictionary<int, ushort>();
         var callableMembers = new Dictionary<(SignatureType, bool), int>();
         void Namespace(int token, string ns)
@@ -84,9 +117,9 @@ public sealed partial class AssemblyBuilder
                 foreach (var parameter in function.ParameterTypes) Type(blob, parameter, false, depth + 1, allowSelf);
                 return;
             }
-            if (type.ClassType is { IsInterface: true } contract && types.Contains(contract))
+            if (type.ClassType is { } contract && types.Contains(contract))
             {
-                blob.WriteByte(0x12); blob.WriteCompressedInteger((types.IndexOf(contract) + 2) << 2); return;
+                blob.WriteByte(contract.IsValueType ? (byte)0x11 : (byte)0x12); blob.WriteCompressedInteger((types.IndexOf(contract) + 2) << 2); return;
             }
             if (type.Composition is { Kind: ReferenceCompositionKind.Intersection } intersection)
             {
@@ -147,9 +180,9 @@ public sealed partial class AssemblyBuilder
         BlobHandle Signature(MethodBuilder method)
         {
             bool contract = method.DeclaringType is { IsInterface: true } && method.IsAbstract;
-            if ((!contract && (!method.IsStatic || method.DeclaringType is not null)) || method.Signature.GenericParameterNames.Count != 0 ||
+            if ((!contract && !method.IsStatic && !method.IsConstructor) || method.Signature.GenericParameterNames.Count != 0 ||
                 method.Signature.IsDependent || method.Signature.OutParameters.Count != 0 || method.ParameterCount > 256 ||
-                method.Name.Contains('.') || (method.Signature.ReturnType.Primitive == PrimitiveType.Void && !method.Signature.NoResult)) throw new InvalidDataException("extended CLI requires nongeneric globals or bodyless interface contracts");
+                (method.Name.Contains('.') && !method.IsConstructor) || (method.Signature.ReturnType.Primitive == PrimitiveType.Void && !method.Signature.NoResult)) throw new InvalidDataException("extended CLI requires nongeneric globals, nominal constructors/static methods or bodyless interface contracts");
             var blob = new BlobBuilder(); blob.WriteByte(method.IsStatic ? (byte)0 : (byte)0x20); blob.WriteCompressedInteger(method.ParameterCount);
             Type(blob, method.Signature.ReturnType, true, allowSelf: contract);
             foreach (var type in method.Signature.ParameterTypes) Type(blob, type, false, allowSelf: contract);
@@ -159,6 +192,7 @@ public sealed partial class AssemblyBuilder
         {
             int local = Array.IndexOf(methods, target);
             if (local >= 0) return 0x06000001 + local;
+            if (target.DeclaringType is not null) throw new InvalidDataException("extended CLI imports require global functions");
             if (imports.TryGetValue(target, out var existing)) return MetadataTokens.GetToken(existing);
             var identity = target.Assembly.Identity;
             if (identity.Name == Identity.Name || identity.Culture.Length != 0 || identity.Flags != 0 || imports.Count >= 4096)
@@ -224,6 +258,12 @@ public sealed partial class AssemblyBuilder
             var signature = Signature(method);
             if (method.IsAbstract) { DeclareMethod(method, signature, -1); continue; }
             var code = new BlobBuilder();
+            if (method.IsConstructor && !method.DeclaringType!.IsValueType)
+            {
+                var constructor = md.AddMemberReference(CoreType("Object"), md.GetOrAddString(".ctor"), md.GetOrAddBlob(new byte[] { 0x20, 0, 1 }));
+                code.WriteByte(0x02);
+                code.WriteByte(0x28); code.WriteInt32(MetadataTokens.GetToken(constructor));
+            }
             var branches = new List<(int Operand, int Label, int Base)>();
             var labels = new Dictionary<int, int>();
             var localUses = method.Instructions.Where(i => i.Op is "local.address" or "local.load" or "local.store")
@@ -283,6 +323,8 @@ public sealed partial class AssemblyBuilder
                         break;
                     case "local.load": code.WriteByte(0xfe); code.WriteByte(0x0c); code.WriteUInt16(checked((ushort)op.Value)); break;
                     case "local.store": code.WriteByte(0xfe); code.WriteByte(0x0e); code.WriteUInt16(checked((ushort)op.Value)); break;
+                    case "argument.address": code.WriteByte(0xfe); code.WriteByte(0x0a); code.WriteUInt16(checked((ushort)op.Value)); break;
+                    case "local.address": code.WriteByte(0xfe); code.WriteByte(0x0d); code.WriteUInt16(checked((ushort)op.Value)); break;
                     case "argument": code.WriteByte(0xfe); code.WriteByte(9); code.WriteUInt16(checked((ushort)op.Value)); break;
                     case "boolean": code.WriteByte(op.Value == 0 ? (byte)0x16 : (byte)0x17); break;
                     case "constant": code.WriteByte(0x20); code.WriteInt32(op.Value); break;
@@ -294,6 +336,13 @@ public sealed partial class AssemblyBuilder
                         code.WriteByte(0x73); code.WriteInt32(CallableMember(op.Type!, true));
                         break;
                     case "function.invoke": code.WriteByte(0x6f); code.WriteInt32(CallableMember(op.Type!, false)); break;
+                    case "new.object": code.WriteByte(0x73); code.WriteInt32(Target(op.Target!)); break;
+                    case "field.load":
+                    case "field.store":
+                        if (op.ConstructedField is not null || op.Field is null || !fieldHandles.TryGetValue(op.Field, out var fieldHandle))
+                            throw new InvalidDataException("extended CLI field operation requires a local instance field");
+                        code.WriteByte(op.Op == "field.load" ? (byte)0x7b : (byte)0x7d);
+                        code.WriteInt32(MetadataTokens.GetToken(fieldHandle)); break;
                     case "call": code.WriteByte(0x28); code.WriteInt32(Target(op.Target!)); break;
                     case "type.token": code.WriteByte(0xd0); code.WriteInt32(TypeToken(op.Type!)); break;
                     case "add": code.WriteByte(0x58); break;
@@ -341,7 +390,7 @@ public sealed partial class AssemblyBuilder
                 foreach (var local in method.Locals) Type(blob, local.SignatureType, false);
                 locals = md.AddStandaloneSignature(md.GetOrAddBlob(blob));
             }
-            var rva = method.WriteCliBody(encoder, code, checked(method.MaxStack + (method.Instructions.Any(i => i.Op == "function.bind") ? 2 : 0)), locals, MethodBodyAttributes.None, label => labels[label.Index]);
+            var rva = method.WriteCliBody(encoder, code, checked(Math.Max(method.MaxStack, method.IsConstructor && !method.DeclaringType!.IsValueType ? 1 : 0) + (method.Instructions.Any(i => i.Op == "function.bind") ? 2 : 0)), locals, MethodBodyAttributes.None, label => labels[label.Index]);
             DeclareMethod(method, signature, rva);
         }
         var entry = EntryPoint is null ? default : MetadataTokens.MethodDefinitionHandle(Array.IndexOf(methods, EntryPoint) + 1);
