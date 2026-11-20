@@ -18,10 +18,21 @@ fn extended_cli_nominal_types_execute_with_selected_core_ancestry() {
                 .iter()
                 .any(|t| t.name.ends_with(".Pair") && !t.is_reference_type)
         );
+        for function in app.functions.iter().filter(|f| {
+            f.name.ends_with(".ReadInstance") || f.name.ends_with(".Set")
+        }) {
+            assert!(function.instance);
+            assert_eq!(function.receiver_byref, function.name.contains(".Pair."));
+        }
         let program =
             LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
-        for method in ["ClassMain", "StructMain"] {
+        for method in [
+            "ClassMain",
+            "StructMain",
+            "ClassInstanceMain",
+            "StructInstanceMain",
+        ] {
             let method = program
                 .resolve_function(
                     &neoclr::assembler::parse_function_ref(&format!("{namespace}.{method}()"))
@@ -42,6 +53,7 @@ fn nominal_metadata_rejects_inconsistent_storage_and_signature_flags() {
         serde_json::from_str(include_str!("fixtures/cli-nominal-extended/report.json")).unwrap();
     let offset = |s: &str| report[s].as_u64().unwrap() as usize;
     for (position, value) in [
+        (offset("MethodRows") + 6, 0x86),
         (offset("ReadSignature") + 4, 0x12),
         (offset("ReadCode") + 2, 2),
         (offset("FieldRows"), 0x16),

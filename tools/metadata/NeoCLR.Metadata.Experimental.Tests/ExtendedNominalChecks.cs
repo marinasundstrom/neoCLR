@@ -30,11 +30,22 @@ internal static class ExtendedNominalChecks
             var read = type.AddMethod("Read", new MethodSignature(PrimitiveType.Int32, [type]));
             if (type.IsValueType) read.GetILGenerator().LoadArgumentAddress(0); else read.LoadArgument(0);
             read.LoadField(field); read.Return();
+            var instanceRead = type.AddInstanceMethod("ReadInstance", new(PrimitiveType.Int32, []));
+            instanceRead.LoadArgument(0); instanceRead.LoadField(field); instanceRead.Return();
+            var set = type.AddInstanceMethod("Set", new(PrimitiveType.Void, [PrimitiveType.Int32]));
+            set.LoadArgument(0); set.LoadArgument(1); set.StoreField(field); set.Return();
+            var instanceEntry = graph.AddFunction("Example", type == cell ? "ClassInstanceMain" : "StructInstanceMain", new(PrimitiveType.Int32, []));
+            var local = instanceEntry.DeclareLocal(type);
+            instanceEntry.LoadConstant(17); instanceEntry.NewObject(constructor); instanceEntry.StoreLocal(local);
+            if (type.IsValueType) instanceEntry.GetILGenerator().LoadLocalAddress(local); else instanceEntry.LoadLocal(local);
+            instanceEntry.LoadConstant(42); instanceEntry.Call(set);
+            if (type.IsValueType) instanceEntry.GetILGenerator().LoadLocalAddress(local); else instanceEntry.LoadLocal(local);
+            instanceEntry.Call(instanceRead); instanceEntry.Return();
             var entry = graph.AddFunction("Example", type == cell ? "ClassMain" : "StructMain", new(PrimitiveType.Int32, []));
             entry.LoadConstant(42); entry.NewObject(constructor); entry.Call(read); entry.Return();
         }
         var loaded = Assembly.Load(graph.Write());
-        foreach (int token in new[] { 0x06000001, 0x06000002 })
+        foreach (int token in new[] { 0x06000001, 0x06000002, 0x06000003, 0x06000004 })
             if (!Equals(loaded.ManifestModule.ResolveMethod(token)!.Invoke(null, null), 42))
                 throw new Exception("ordinary CLI comparison failed");
         var tuple = graph.CreateExperimentalTuple([cell, pair], ["Cell", "Pair"]);
@@ -46,12 +57,13 @@ internal static class ExtendedNominalChecks
         var types = snapshot.MainModule.Types.ToArray();
         if (types.Length != 2 || types[0].IsValueType || !types[1].IsValueType ||
             types[0].BaseType?.Name != "Object" || types[1].BaseType?.Name != "ValueType" ||
-            types.Any(t => t.Fields.Count != 1 || t.Methods.Count != 2)) throw new Exception("nominal declarations lost");
+            types.Any(t => t.Fields.Count != 1 || t.Methods.Count != 4)) throw new Exception("nominal declarations lost");
         using var pe = new PEReader(new MemoryStream(image));
         var md = pe.GetMetadataReader();
         int metadata = pe.PEHeaders.MetadataStartOffset;
         int typeRows = metadata + md.GetTableMetadataOffset(TableIndex.TypeDef);
         int fieldRows = metadata + md.GetTableMetadataOffset(TableIndex.Field);
+        int methodRows = metadata + md.GetTableMetadataOffset(TableIndex.MethodDef);
         int blob = metadata + md.GetHeapMetadataOffset(HeapIndex.Blob);
         var readHandle = md.MethodDefinitions.Single(h => md.GetString(md.GetMethodDefinition(h).Name) == "Read" &&
             MetadataTokens.GetRowNumber(md.GetMethodDefinition(h).GetDeclaringType()) == 3);
@@ -61,7 +73,7 @@ internal static class ExtendedNominalChecks
         int readCode = readBody + ((image[readBody] & 3) == 2 ? 1 : (image[readBody + 1] >> 4) * 4);
         if (!image.AsSpan(readCode, 4).SequenceEqual(new byte[] { 0xfe, 0x0a, 0, 0 })) throw new Exception("value field receiver requires ldarga");
         int readSignature = blob + MetadataTokens.GetHeapOffset(md.GetMethodDefinition(readHandle).Signature);
-        foreach (var (position, value) in new[] { (readSignature + 4, (byte)0x12), (fieldRows, (byte)0x16), (typeRows + 2 * md.GetTableRowSize(TableIndex.TypeDef) + 1, (byte)0) })
+        foreach (var (position, value) in new[] { (methodRows + 6, (byte)0x86), (readSignature + 4, (byte)0x12), (fieldRows, (byte)0x16), (typeRows + 2 * md.GetTableRowSize(TableIndex.TypeDef) + 1, (byte)0) })
         {
             var bad = (byte[])image.Clone(); bad[position] = value;
             try { AssemblyDefinition.ReadExtendedCliAssembly(bad); throw new Exception("invalid nominal image accepted"); }
@@ -70,8 +82,8 @@ internal static class ExtendedNominalChecks
         File.WriteAllBytes(Path.Combine(output, "Contracts.dll"), image);
         File.WriteAllText(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new {
             CoreName = core.Name, CoreVersion = core.Version.ToString(), CoreIdentity = $"{core.Name}, Version={core.Version}, Culture=neutral, PublicKeyToken={core.PublicKeyToken}",
-            TypeRows = typeRows, TypeRowSize = md.GetTableRowSize(TableIndex.TypeDef), FieldRows = fieldRows, ReadSignature = readSignature, ReadCode = readCode
+            MethodRows = methodRows, TypeRows = typeRows, TypeRowSize = md.GetTableRowSize(TableIndex.TypeDef), FieldRows = fieldRows, ReadSignature = readSignature, ReadCode = readCode
         }) + "\n");
-        Console.WriteLine("PASS class/struct ancestry, constructors, fields, static methods, structural nominal components and ordinary CLI comparison");
+        Console.WriteLine("PASS class/struct ancestry, constructors, fields, nonvirtual instance/static methods, structural nominal components and ordinary CLI comparison");
     }
 }

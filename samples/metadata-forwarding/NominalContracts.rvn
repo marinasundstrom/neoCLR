@@ -7,6 +7,10 @@ public class Cell {
         self.Number = value
     }
 
+    func ReadInstance() -> int {
+        return self.Number
+    }
+
     static func Read(value: Cell) -> int {
         return value.Number
     }
@@ -17,6 +21,14 @@ public struct Pair {
 
     init(value: int) {
         self.Number = value
+    }
+
+    func Set(value: int) {
+        self.Number = value
+    }
+
+    func ReadInstance() -> int {
+        return self.Number
     }
 
     static func Read(value: Pair) -> int {
@@ -40,4 +52,19 @@ public func StructMain() -> int {
 
 public func Echo(value: (Cell, Pair)) -> (Cell, Pair) {
     return value
+}
+
+public func StructInstanceMain() -> int {
+    let cell = Cell(42)
+    let original = Pair(17)
+    var copy = original
+    copy.Set(cell.ReadInstance())
+    if original.ReadInstance() != 17 {
+        return 0
+    }
+    return copy.ReadInstance()
+}
+
+public func ClassInstanceMain() -> int {
+    return Cell(42).ReadInstance()
 }

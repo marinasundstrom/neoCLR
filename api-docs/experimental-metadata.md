@@ -11458,7 +11458,7 @@ retain CLASS versus VALUETYPE. Existing IL-generator `LoadArgumentAddress` and
 checks slot indices and requires initialized locals before taking local addresses.
 
 Unsupported declarations/instructions still throw `InvalidDataException`: this profile
-does not yet include general instance/virtual methods, derived classes, implementation
+does not yet include virtual methods, derived classes, implementation
 relationships, richer/readonly/static fields, generic nominal types or external member
 imports. No guest API or signature has changed. See the [Raven sample](../samples/metadata-forwarding/NominalContracts.rvn)
 and [validation](../docs/validation/cli-nominal-extended-20261121/README.md).
@@ -11470,3 +11470,20 @@ reports truncated operands as `DecodeError` at the instruction byte offset. It c
 framing, not method slot bounds or lifetimes; executable metadata admission performs
 those checks and lowers to existing `Instruction::ArgumentAddress`/`LocalAddress`.
 These host APIs do not belong in the guest RavenDoc reference assembly.
+
+### Nonvirtual instance methods — 2026-11-21
+
+Extended CLI now admits existing `TypeBuilder.AddInstanceMethod` contracts on local,
+nongeneric root classes and structs. Standard MethodDef flags and HASTHIS signatures
+exclude the implicit receiver from the parameter list. `Call` emits ordinary CLI
+`call`; argument zero is the class reference or a managed pointer to struct storage.
+Struct setters therefore update the selected storage, preserving independent copies.
+The runtime reader uses the existing byref receiver contract for every value-type
+instance method, not only constructors. Snapshot method ownership and static/instance
+classification are retained. No extension bit, guest API or Raven semantic change
+is required. Invalid global instance declarations and inconsistent flags/signatures
+are rejected. Nominal `callvirt`, virtual declarations and external nominal imports
+remain unsupported persistence paths; they are not reinterpreted as direct calls.
+
+See [qualification](../docs/validation/cli-instance-20261121/README.md) and the
+[compiled sample](../samples/metadata-forwarding/NominalContracts.rvn).

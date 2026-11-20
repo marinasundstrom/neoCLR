@@ -253,3 +253,7 @@ ancestry, instance Int32 fields, constructors and static methods. The Raven samp
 executes class construction and struct copy mutation in both engines. Broader members,
 generics and implementation relationships remain migration work. See the
 [API profile](/docs/experimental-metadata/#extended-cli-root-classes-and-structs-2026-11-21).
+
+Development (2026-11-21): local nonvirtual class/struct instance methods now persist
+with standard HASTHIS signatures and direct calls. Both engines preserve struct
+receiver mutation and copy independence. Virtual dispatch persistence remains pending.

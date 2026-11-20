@@ -973,7 +973,12 @@ mod cli_nominal_extended_fixture;
 fn extended_cli_nominal_classes_and_structs_execute_natively() {
     for (image, namespace) in cli_nominal_extended_fixture::images() {
         let (app, seed, core, _) = cli_nominal_extended_fixture::context(image);
-        for method in ["ClassMain", "StructMain"] {
+        for method in [
+            "ClassMain",
+            "StructMain",
+            "ClassInstanceMain",
+            "StructInstanceMain",
+        ] {
             run_cli_nominal(image, &seed, &core, &format!("{namespace}.{method}"));
         }
         let host = cli_nominal_extended_fixture::with_tuple_caller(app, namespace);

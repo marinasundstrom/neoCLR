@@ -7,6 +7,11 @@ slices separately. Defer semantic redesign until parity is established.
 [Porting checklist](design/extended-cli-porting-checklist.md).
 [Decision record](development-timeline.md#2026-11-20--port-existing-semantics-before-redesign).
 
+**Nonvirtual instance persistence (2026-11-21):** Standard HASTHIS methods and
+local direct calls now preserve class references and mutable struct receivers in
+both engines. Raven requires no compiler change. Virtual dispatch persistence remains
+pending. [Evidence](validation/cli-instance-20261121/README.md).
+
 **Root nominal persistence (2026-11-21):** Extended CLI now carries root classes
 and structs with ordinary ancestry, instance Int32 fields, constructors and static
 methods. Raven field access uses standard managed slot address instructions; class

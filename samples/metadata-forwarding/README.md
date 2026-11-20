@@ -180,3 +180,7 @@ fields, constructors and static methods. StructMain mutates a copy and verifies 
 original remains unchanged. The extended format preserves Object/ValueType ancestry;
 [validation](../../docs/validation/cli-nominal-extended-20261121/README.md) records the
 selected core and both execution engines.
+
+`NominalContracts.rvn` also exercises direct class instance reads and mutable struct
+instance calls; `StructInstanceMain` checks that mutating a copy preserves its source.
+Both instance entry points return 42 in both engines.

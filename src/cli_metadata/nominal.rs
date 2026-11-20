@@ -711,7 +711,7 @@ pub(super) fn decode(
             } else {
                 m.flags & !0x1897 != 0
                     || (ctor && (owner == 0 || m.flags & 0x1810 != 0x1800))
-                    || (!ctor && m.flags & 0x1810 != 0x10)
+                    || (!ctor && (m.flags & 0x1800 != 0 || (owner == 0 && instance)))
             }
         {
             return Err(invalid("unsupported MethodDef flags/constructor"));
@@ -814,7 +814,7 @@ pub(super) fn decode(
             out_parameters: vec![],
             out_when_true: vec![],
             readonly_parameters: vec![],
-            receiver_byref: ctor && types.values[owner],
+            receiver_byref: instance && types.values[owner],
             receiver_readonly: false,
             is_virtual: contract && instance,
             is_override: false,
@@ -1592,7 +1592,7 @@ fn lower_nominal(
                                 owner.clone()
                             };
                             if receiver != expected {
-                                return Err(invalid("constructor receiver mismatch"));
+                                return Err(invalid("instance receiver mismatch"));
                             }
                         }
                     }

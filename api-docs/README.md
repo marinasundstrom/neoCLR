@@ -3459,3 +3459,6 @@ existing IL-generator address loads. Guest reference signatures remain unchanged
 The same slice documents Rust host `cil::Operation::LoadArgumentAddress` and
 `LoadLocalAddress` in the manual metadata reference and rustdoc. No new guest API
 exclusion or RavenDoc type-selection change is needed.
+
+2026-11-21: Extended CLI AddInstanceMethod/direct Call coverage is documented in
+[the host metadata reference](experimental-metadata.md#nonvirtual-instance-methods--2026-11-21). No guest API or snapshot selection changes.

@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Extend CLI persistence to nonvirtual class/struct instance methods and direct
+  calls, retaining standard HASTHIS signatures and managed struct receivers. Verify
+  Raven mutation/copy behavior in both engines; reject invalid global instance flags.
+
 - Port root classes and structs to extended CLI using ordinary ancestry, fields,
   constructors and static methods. Add standard managed slot address loads needed
   by Raven field access; preserve selected-core identity and struct copy semantics.

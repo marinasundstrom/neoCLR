@@ -1124,8 +1124,25 @@ copy mutation is qualified in both engines. No Object/ValueType, aliasing, lifet
 or exception policy changes are introduced.
 
 This first writer profile retains nongeneric root types, mutable Int32 instance
-fields and static methods/constructors. General instance/virtual methods, class
+fields and static methods/constructors. Virtual methods, class
 inheritance/interface implementation, richer field types, readonly/static fields,
 generics, custom attributes and external nominal member imports still need porting.
 The existing runtime mechanisms remain authoritative; reader/writer rejection must
 not turn into new Raven semantics. [Validation](../validation/cli-nominal-extended-20261121/README.md).
+
+### Nonvirtual instance methods — 2026-11-21
+
+Extended CLI now admits existing `TypeBuilder.AddInstanceMethod` contracts on local,
+nongeneric root classes and structs. Standard MethodDef flags and HASTHIS signatures
+exclude the implicit receiver from the parameter list. `Call` emits ordinary CLI
+`call`; argument zero is the class reference or a managed pointer to struct storage.
+Struct setters therefore update the selected storage, preserving independent copies.
+The runtime reader uses the existing byref receiver contract for every value-type
+instance method, not only constructors. Snapshot method ownership and static/instance
+classification are retained. No extension bit, guest API or Raven semantic change
+is required. Invalid global instance declarations and inconsistent flags/signatures
+are rejected. Nominal `callvirt`, virtual declarations and external nominal imports
+remain unsupported persistence paths; they are not reinterpreted as direct calls.
+
+See [qualification](../validation/cli-instance-20261121/README.md) and the
+[compiled sample](../../samples/metadata-forwarding/NominalContracts.rvn).

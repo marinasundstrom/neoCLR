@@ -336,7 +336,7 @@ public sealed partial class AssemblyDefinition
             Require(name.Length != 0 && (!name.Contains('.') || constructor) && m.ImplAttributes == 0 &&
                 (contract ? (features & 64) != 0 && ((ushort)m.Attributes & ~0x90) == 0x546 && m.RelativeVirtualAddress == 0 && !namespaces.ContainsKey(token)
                           : ((ushort)m.Attributes & ~0x1897) == 0 && ((ushort)m.Attributes & 7) is 1 or 3 or 6 &&
-                            (constructor ? owner != 0 && ((ushort)m.Attributes & 0x1810) == 0x1800 : ((ushort)m.Attributes & 0x1810) == 0x10) &&
+                            (constructor ? owner != 0 && ((ushort)m.Attributes & 0x1810) == 0x1800 : ((ushort)m.Attributes & 0x1800) == 0 && (owner != 0 || !instance)) &&
                             (owner == 0 || !namespaces.ContainsKey(token))),
                 $"unsupported function/interface declaration: {name} owner={owner:x} flags={(ushort)m.Attributes:x} RVA={m.RelativeVirtualAddress}");
             IReadOnlyList<CliExceptionRegion> exceptionRegions = [];
