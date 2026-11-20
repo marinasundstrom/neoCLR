@@ -1,0 +1,99 @@
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `normalize_nominal_scopes` is never used
+   --> src/scope.rs:181:15
+    |
+181 | pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib) generated 2 warnings
+warning: constant `LIBRARY` is never used
+ --> tests/support/cli_intersection.rs:5:11
+  |
+5 | pub const LIBRARY: &[u8] = include_bytes!("../fixtures/cli-authoritative/intersection-library.dll");
+  |           ^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `LIBRARY` is never used
+ --> tests/support/cli_extended.rs:5:11
+  |
+5 | pub const LIBRARY: &[u8] = include_bytes!("../fixtures/cli-authoritative/tuple-library.dll");
+  |           ^^^^^^^
+
+warning: constant `LIBRARY` is never used
+ --> tests/support/cli_union.rs:5:11
+  |
+5 | pub const LIBRARY: &[u8] = include_bytes!("../fixtures/cli-authoritative/union-library.dll");
+  |           ^^^^^^^
+
+warning: `neoclr` (test "cli_typespec") generated 3 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.21s
+     Running tests/cli_callbacks.rs (target/debug/deps/cli_callbacks-9d5ed2e1cedec3c1)
+
+running 3 tests
+test malformed_callback_sequences_and_members_are_rejected ... ok
+test callback_contracts_admit_no_result_and_call_invoke ... ok
+test raven_binds_and_invokes_local_and_imported_callbacks ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+
+     Running tests/cli_nominal.rs (target/debug/deps/cli_nominal-4ef6ca413fe7f5fb)
+
+running 6 tests
+test signatures_must_agree_with_class_and_value_declarations ... ok
+test malformed_bases_ranges_scopes_and_constructor_references_are_rejected ... ok
+test field_tokens_retain_declaring_type_identity ... ok
+test assembly_identity_requirement_survives_native_transport_round_trip ... ok
+test cli_classes_and_structs_preserve_ancestry_and_execute ... ok
+test external_core_identity_and_selected_foundation_are_required ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/cli_self.rs (target/debug/deps/cli_self-ef30865a73a23ea8)
+
+running 3 tests
+test self_requires_interface_ownership_and_feature_admission ... ok
+test persisted_self_conformance_rejects_missing_and_mismatched_members ... ok
+test persisted_self_contracts_use_existing_substitution_and_dispatch ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+
+     Running tests/cli_typespec.rs (target/debug/deps/cli_typespec-7a12625e57f84b62)
+
+running 3 tests
+test malformed_typespec_rows_blobs_and_instruction_tokens_are_rejected ... ok
+test decoded_typespec_handles_match_existing_introspection_descriptors ... ok
+test structural_typespec_tokens_recover_inline_identity_and_execute ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.44s
+
+     Running tests/self_types.rs (target/debug/deps/self_types-a1ad48b0f88fc66e)
+
+running 17 tests
+test inherited_self_does_not_satisfy_derived_generic_bound_or_direct_dispatch ... ok
+test borrowed_self_mutation_preserves_the_original_value_slot ... ok
+test borrowed_self_reference_dispatch_preserves_virtual_targets_in_execution_and_graph ... ok
+test generic_clone_adapts_value_and_reference_receivers_without_boxing ... ok
+test generic_clone_checks_null_even_when_implementation_ignores_receiver ... ok
+test native_self_rejects_missing_bound_mismatched_implementation_and_storage ... ok
+test self_is_not_an_ordinary_generic_parameter_or_lowercase_alias ... ok
+test serialized_self_cannot_forge_a_derived_bound_without_verification ... ok
+test native_self_static_contract_executes_through_generic_bound ... ok
+test native_self_substitutes_inside_array_and_constructed_signatures ... ok
+test self_in_an_inherited_generic_contract_is_bound_to_implementer ... ok
+test inherited_self_keeps_base_result_and_virtual_override_contract ... ok
+test self_instance_clone_uses_concrete_receiver_and_result ... ok
+test system_clonable_uses_native_self_for_value_and_reference_clones ... ok
+test system_number_has_native_self_and_runs_a_constrained_numeric_algorithm ... ok
+test generic_clone_rejects_unproven_copying_and_readonly_receivers ... ok
+test derived_self_requires_redeclaration_and_exact_derived_result ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.25s

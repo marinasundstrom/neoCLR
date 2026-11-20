@@ -11401,3 +11401,24 @@ executable loading accepts only checked static construction and callable Invoke.
 
 See the [tested Raven sample](../samples/metadata-forwarding/CallbackConsumer.rvn)
 and [encoding and limits](../docs/design/extended-cli-v1.md#callback-bodies--2026-11-20).
+
+### Extended CLI interface contracts and Self — 2026-11-20
+
+`TypeBuilder.AddInterfaceMethod(name, signature, isStatic)` now persists through
+`WriteExtendedCliAssembly()` for public nongeneric bodyless interface contracts.
+Use existing `SignatureType.Self` or `ArrayOf(SignatureType.Self)` in parameter/result
+positions. Abstract methods have no RVA/body; the TypeDef owns their MethodDef rows.
+`TypeDefinition.Methods`, `MethodDefinition.Attributes`, `TryGetSignature()` and
+`MetadataLoadContext` retain existing owner-bound SelfTypeInfo identity.
+
+The encoding requires feature 0x40 and signature code 0x54. Reading rejects Self
+outside interface method signatures, mismatched static/instance conventions,
+nonabstract interface methods and abstract methods with bodies. Writer graph
+validation continues to reject unresolved Self storage. Snapshot writing preserves
+original bytes; the existing ordinary/native writer behavior is unchanged.
+
+This does not add generic interface/method encoding, interface inheritance,
+properties/default implementations or executable Self dispatch to extended CLI.
+Unsupported authoring still throws `InvalidDataException`. See the
+[tested source and configuration](../samples/metadata-forwarding/SelfContracts.rvn)
+and [qualification](../docs/validation/cli-self-20261120/README.md).

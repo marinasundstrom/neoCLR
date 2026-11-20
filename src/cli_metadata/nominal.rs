@@ -127,7 +127,11 @@ impl Types {
         }
     }
     fn signature(&self, c: &mut Cursor<'_>, allow_void: bool) -> Result<Type, Fault> {
-        self.signature_depth(c, allow_void, 0)
+        let ty = self.signature_depth(c, allow_void, 0)?;
+        if ty.contains_self() {
+            return Err(invalid("Self requires an interface method owner"));
+        }
+        Ok(ty)
     }
     fn signature_depth(
         &self,
@@ -139,9 +143,12 @@ impl Types {
             return Err(invalid("signature nesting exceeds 32"));
         }
         match c.u8()? {
-            0x1d if self.features != 0 => Ok(Type::ArrayRef(Box::new(
-                self.signature_depth(c, false, depth + 1)?,
-            ))),
+            0x1d if self.features != 0 => Ok(Type::ArrayRef(Box::new(self.signature_depth(
+                c,
+                false,
+                depth + 1,
+            )?))),
+            0x54 if self.features & 64 != 0 => Ok(Type::SelfType),
             0x53 if self.features & 32 != 0 => {
                 // Managed structural callable, not CLI FNPTR. Default, nongeneric,
                 // by-value method signature; target/receiver are instance data.
@@ -557,7 +564,9 @@ pub(super) fn decode(
     let mut field_indices = vec![0; fields.len()];
     for (i, d) in types.definitions.iter().enumerate().skip(1) {
         let interface = d.flags & 0x20 != 0;
-        if interface && (field_owners.contains(&i) || method_owners.contains(&i)) {
+        if interface
+            && (field_owners.contains(&i) || types.features & 64 == 0 && method_owners.contains(&i))
+        {
             return Err(invalid("extended interface must be empty"));
         }
         let mut actual_fields = vec![];
@@ -643,29 +652,43 @@ pub(super) fn decode(
     for (i, m) in methods.iter().enumerate() {
         let owner = method_owners[i];
         let ctor = m.name == ".ctor";
+        let contract = owner != 0 && types.definitions[owner].flags & 0x20 != 0;
+        let instance = m.flags & 0x10 == 0;
         if m.name.is_empty()
-            || m.flags & !0x1897 != 0
-            || (ctor && (owner == 0 || m.flags & 0x1810 != 0x1800))
-            || (!ctor && m.flags & 0x1810 != 0x10)
+            || if contract {
+                types.features & 64 == 0 || m.flags & !0x90 != 0x546 || m.rva != 0 || ctor
+            } else {
+                m.flags & !0x1897 != 0
+                    || (ctor && (owner == 0 || m.flags & 0x1810 != 0x1800))
+                    || (!ctor && m.flags & 0x1810 != 0x10)
+            }
         {
             return Err(invalid("unsupported MethodDef flags/constructor"));
         }
         let visibility = access(m.flags)?;
         let mut sig = Cursor::new(heaps.blob(m.signature)?);
-        if sig.u8()? != if ctor { 0x20 } else { 0 } {
+        if sig.u8()? != if instance { 0x20 } else { 0 } {
             return Err(invalid("method signature/flags disagree"));
         }
         let count = sig.compressed()?;
         if count > 256 {
             return Err(invalid("too many parameters"));
         }
-        let returns = types.signature(&mut sig, true)?;
+        let returns = if contract {
+            types.signature_depth(&mut sig, true, 0)?
+        } else {
+            types.signature(&mut sig, true)?
+        };
         if ctor && returns != Type::Void {
             return Err(invalid("constructor must return void"));
         }
         let mut parameters = vec![];
         for _ in 0..count {
-            parameters.push(types.signature(&mut sig, false)?);
+            parameters.push(if contract {
+                types.signature_depth(&mut sig, false, 0)?
+            } else {
+                types.signature(&mut sig, false)?
+            });
         }
         sig.end()?;
         let namespace = extensions
@@ -733,7 +756,7 @@ pub(super) fn decode(
             origin: Some(o),
             name,
             owner: (owner != 0).then(|| Type::Named(types.definitions[owner].name.clone())),
-            instance: ctor,
+            instance,
             parameters,
             parameter_names,
             parameter_defaults: vec![],
@@ -742,13 +765,13 @@ pub(super) fn decode(
             readonly_parameters: vec![],
             receiver_byref: ctor && types.values[owner],
             receiver_readonly: false,
-            is_virtual: false,
+            is_virtual: contract && instance,
             is_override: false,
             interface_implementations: vec![],
             generic_constraints: vec![],
             generic_parameters: vec![],
             generic_arguments: vec![],
-            is_abstract: false,
+            is_abstract: contract,
             no_result: returns == Type::Void,
             returns,
             locals: vec![],
@@ -899,6 +922,9 @@ pub(super) fn decode(
     }
     let mut budget = 1024 * 1024usize;
     for (i, m) in methods.iter().enumerate() {
+        if module.functions[i].is_abstract {
+            continue;
+        }
         let body = image.method_body(m.rva).map_err(invalid)?;
         budget = budget
             .checked_sub(body.code.len())
@@ -927,7 +953,10 @@ pub(super) fn decode(
             .functions
             .get((token & 0xffffff) as usize - 1)
             .ok_or_else(|| invalid("invalid entry token"))?;
-        if f.instance || !f.parameters.is_empty() || !matches!(f.returns, Type::Int32 | Type::Void)
+        if f.instance
+            || f.is_abstract
+            || !f.parameters.is_empty()
+            || !matches!(f.returns, Type::Int32 | Type::Void)
         {
             return Err(invalid("invalid entry signature"));
         }

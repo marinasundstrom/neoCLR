@@ -1,0 +1,11 @@
+module Example.SelfContracts
+
+public interface Factory {
+    static func Create() -> Self
+    func Copy(value: Self) -> Self
+    func Many(values: Self[]) -> Self[]
+}
+
+public func Answer() -> int {
+    return 42
+}

@@ -13536,7 +13536,28 @@ fn raven_binds_and_invokes_callbacks_natively() {
 }
 
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-fn run_cli_callable_host(mut app: neoclr::Module, consumer_bytes: &[u8]) {
+fn run_cli_callable_host(app: neoclr::Module, consumer_bytes: &[u8]) {
+    run_managed_cli_host(app, &[consumer_bytes, cli_functions_fixture::LIBRARY]);
+}
+
+#[path = "../../../tests/support/cli_self.rs"]
+mod cli_self_fixture;
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_self_contracts_dispatch_natively() {
+    for (image, namespace) in [
+        (cli_self_fixture::CONTRACTS, "Example"),
+        (
+            include_bytes!("../../../tests/fixtures/cli-self/RavenSelf.dll").as_slice(),
+            "Example.SelfContracts",
+        ),
+    ] {
+        run_managed_cli_host(cli_self_fixture::with_implementation(image, namespace), &[]);
+    }
+}
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn run_managed_cli_host(mut app: neoclr::Module, modules: &[&[u8]]) {
     let dir = Temp::new();
     app.functions
         .iter_mut()
@@ -13545,24 +13566,20 @@ fn run_cli_callable_host(mut app: neoclr::Module, consumer_bytes: &[u8]) {
         .name = "Calculate".into();
     app.entry = "Calculate".into();
     let seed = neoclr::assemble(".module System\n.references ()\n").unwrap();
-    let consumer = dir.0.join("consumer.dll");
-    let library = dir.0.join("functions.dll");
-    fs::write(&consumer, consumer_bytes).unwrap();
-    fs::write(&library, cli_functions_fixture::LIBRARY).unwrap();
-    let r = compile_linked_module(
-        &dir,
-        &seed,
-        &app,
-        &[
-            "--compile-system",
-            "--reference-arena",
-            "--native-gc",
-            "--module",
-            consumer.to_str().unwrap(),
-            "--module",
-            library.to_str().unwrap(),
-        ],
-    );
+    let paths = modules
+        .iter()
+        .enumerate()
+        .map(|(i, image)| {
+            let path = dir.0.join(format!("dependency-{i}.dll"));
+            fs::write(&path, image).unwrap();
+            path
+        })
+        .collect::<Vec<_>>();
+    let mut args = vec!["--compile-system", "--reference-arena", "--native-gc"];
+    for path in &paths {
+        args.extend(["--module", path.to_str().unwrap()]);
+    }
+    let r = compile_linked_module(&dir, &seed, &app, &args);
     assert!(r.status.success(), "{}", String::from_utf8_lossy(&r.stderr));
     let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/experiments/aot-console");
     fs::write(

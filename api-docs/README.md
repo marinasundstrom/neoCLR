@@ -3443,3 +3443,7 @@ selection/reference assembly change is required.
 2026-11-20 callback follow-up: existing host BindFunction/InvokeFunction and physical
 MemberRef inspection are documented in `experimental-metadata.md`; callable members
 have no resolvable MethodDef. Guest public API/reference assembly is unchanged.
+
+2026-11-20 Self declaration port: existing host interface-method, signature and
+SelfTypeInfo APIs have extended CLI coverage in `experimental-metadata.md`. Guest
+API signatures and the RavenDoc reference assembly are unchanged.

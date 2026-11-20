@@ -230,3 +230,9 @@ now work for global static targets with structural TypeSpec owners. Raven sample
 bind local/imported functions and invoke nested callbacks in both engines, with
 matching .NET results. Captured and instance-bound callbacks remain outside this
 bounded extended CLI profile. See the metadata API reference for limits.
+
+Development (2026-11-20): bodyless interface methods and owner-bound Self/Self[]
+signatures now persist in extended CLI. The port retains neoCLR's existing Self
+meaning, with C# and Raven declaration checks in both engines. Broader generic
+metadata and Self dispatch bodies remain unfinished; nullable-reference annotations
+will retain their ordinary custom-attribute transport for now.

@@ -7,6 +7,13 @@ slices separately. Defer semantic redesign until parity is established.
 [Porting checklist](design/extended-cli-porting-checklist.md).
 [Decision record](development-timeline.md#2026-11-20--port-existing-semantics-before-redesign).
 
+**Self contract persistence (2026-11-20):** Nongeneric bodyless interface methods
+and owner-bound Self signatures now retain existing API/runtime semantics through
+extended CLI. C# and Raven contracts are qualified with native-IR generic-bound
+dispatch in both engines; extended CLI Self call bodies remain a gap. Nullable
+reference annotations stay in ordinary custom attributes for now.
+[Evidence](validation/cli-self-20261120/README.md).
+
 **Callback body persistence (2026-11-20):** Extended CLI now binds static global
 callbacks and invokes structural callable values using standard CLI instructions
 and TypeSpec-owned members. Raven local/imported and nested callbacks execute in

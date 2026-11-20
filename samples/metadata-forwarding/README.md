@@ -162,3 +162,8 @@ static facade for ordinary imports. See [commands and results](../../docs/valida
 `CallbackConsumer.rvn` goes further: it binds a local function and an imported
 function, then invokes callbacks directly inside extended CLI bodies. The same
 source runs on .NET. [Commands and validation](../../docs/validation/cli-callbacks-20261120/README.md).
+
+`SelfContracts.rvn` demonstrates interface-owned Self and Self[] signatures. Its
+ownership JSON selects the existing Self runtime contract. See
+[the qualified scope and commands](../../docs/validation/cli-self-20261120/README.md);
+the dispatch host uses existing native IR until extended CLI callself is ported.

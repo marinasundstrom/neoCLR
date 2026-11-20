@@ -1,0 +1,9 @@
+    Blocking waiting for file lock on artifact directory
+   Compiling neoclr-codegen v0.0.0 (/Users/robert/Projects/neoclr/runtime/codegen)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 16.79s
+     Running tests/console.rs (target/debug/deps/console-d00f319c73ddd86c)
+
+running 1 test
+test extended_self_contracts_dispatch_natively ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 189 filtered out; finished in 2.90s

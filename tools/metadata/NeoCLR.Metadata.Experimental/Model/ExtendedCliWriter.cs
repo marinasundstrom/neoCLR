@@ -14,7 +14,7 @@ public sealed partial class AssemblyBuilder
     /// Supports ownerless nongeneric Int32/UInt32/Single/Double/Boolean/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, calls and returns.
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
-    /// Interface declarations must be local, empty and nongeneric. Structural TypeSpec tokens are emitted for ldtoken.
+    /// Interface declarations must be local and nongeneric; bodyless methods may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
     /// <exception cref="InvalidDataException">Graph uses unsupported metadata, instructions or identities.</exception>
     public byte[] WriteExtendedCliAssembly()
@@ -23,24 +23,26 @@ public sealed partial class AssemblyBuilder
         var declarationModules = Definition.DeclaredModuleNames is null ? null : Definition.GetModules().Select(m => m.Name).ToArray();
         if (methods.Length == 0 || Identity.Culture.Length != 0 ||
             Definition.CustomAttributes.Count != 0 || assemblyConstants.Count != 0)
-            throw new InvalidDataException("extended CLI profile requires neutral ownerless functions and optional empty interfaces");
+            throw new InvalidDataException("extended CLI profile requires neutral functions and bounded interface contracts");
         var md = new MetadataBuilder();
         md.AddModule(0, md.GetOrAddString(Identity.Name + ".dll"), md.GetOrAddGuid(mvid), default, default);
         md.AddAssembly(md.GetOrAddString(Identity.Name), Identity.Version, default, default, 0, AssemblyHashAlgorithm.None);
         md.AddTypeDefinition(0, default, md.GetOrAddString("<Module>"), default, MetadataTokens.FieldDefinitionHandle(1), MetadataTokens.MethodDefinitionHandle(1));
         uint features = declarationModules is null ? 3u : 19u;
         foreach (var name in declarationModules ?? []) md.GetOrAddString(name);
+        int firstTypeMethod = functions.Count + 1;
         foreach (var type in types)
         {
             var d = type.Definition;
             if (!type.IsInterface || d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
-                type.GenericParameterNames.Count != 0 || type.Methods.Count != 0 || d.Fields.Count != 0 ||
+                type.GenericParameterNames.Count != 0 || type.Methods.Any(m => !m.IsAbstract) || d.Fields.Count != 0 ||
                 d.Interfaces.Count != 0 || d.Properties.Count != 0 || d.CustomAttributes.Count != 0 ||
                 d.DeclaringType is not null || d.NestedTypes.Count != 0 || d.IsClosedHierarchy)
-                throw new InvalidDataException("extended CLI supports only empty local interfaces");
+                throw new InvalidDataException("extended CLI requires nongeneric local interfaces without fields, inheritance or properties");
             md.AddTypeDefinition((TypeAttributes)d.Attributes, md.GetOrAddString(type.Namespace), md.GetOrAddString(type.Name),
-                default, MetadataTokens.FieldDefinitionHandle(1), MetadataTokens.MethodDefinitionHandle(methods.Length + 1));
-            features |= 8;
+                default, MetadataTokens.FieldDefinitionHandle(1), MetadataTokens.MethodDefinitionHandle(firstTypeMethod));
+            firstTypeMethod += type.Methods.Count;
+            features |= type.Methods.Count == 0 ? 8u : 72u;
         }
         var namespaces = new List<(int Token, string Namespace)>();
         var imports = new Dictionary<MethodBuilder, MemberReferenceHandle>();
@@ -51,9 +53,14 @@ public sealed partial class AssemblyBuilder
         {
             if (ns.Length != 0) { md.GetOrAddString(ns); namespaces.Add((token, ns)); }
         }
-        void Type(BlobBuilder blob, SignatureType type, bool allowVoid, int depth = 0)
+        void Type(BlobBuilder blob, SignatureType type, bool allowVoid, int depth = 0, bool allowSelf = false)
         {
             if (depth > 32) throw new InvalidDataException("signature depth exceeds 32");
+            if (type.IsSelf)
+            {
+                if (!allowSelf) throw new InvalidDataException("Self requires an interface method owner");
+                features |= 64; blob.WriteByte(0x54); return;
+            }
             if (type.FunctionSignature is { } function)
             {
                 if (function.ParameterTypes.Count > 16 || function.OutParameters.Count != 0 ||
@@ -64,8 +71,8 @@ public sealed partial class AssemblyBuilder
                 features |= 32;
                 blob.WriteByte(0x53); blob.WriteByte(0); // structural callable + default method signature
                 blob.WriteCompressedInteger(function.ParameterTypes.Count);
-                Type(blob, function.ReturnType, true, depth + 1);
-                foreach (var parameter in function.ParameterTypes) Type(blob, parameter, false, depth + 1);
+                Type(blob, function.ReturnType, true, depth + 1, allowSelf);
+                foreach (var parameter in function.ParameterTypes) Type(blob, parameter, false, depth + 1, allowSelf);
                 return;
             }
             if (type.ClassType is { IsInterface: true } contract && types.Contains(contract))
@@ -76,15 +83,15 @@ public sealed partial class AssemblyBuilder
             {
                 if (intersection.Constituents.Count is < 2 or > 256 ||
                     intersection.Constituents.Any(t => t.ClassType is not { IsInterface: true } c || !types.Contains(c)))
-                    throw new InvalidDataException("extended intersection requires local empty interfaces");
+                    throw new InvalidDataException("extended intersection requires local interfaces");
                 features |= 8;
                 blob.WriteByte(0x52); blob.WriteCompressedInteger(intersection.Constituents.Count);
-                foreach (var part in intersection.Constituents) Type(blob, part, false, depth + 1);
+                foreach (var part in intersection.Constituents) Type(blob, part, false, depth + 1, allowSelf);
                 return;
             }
             if (type.ArrayElement is { } element)
             {
-                blob.WriteByte(0x1d); Type(blob, element, false, depth + 1); return;
+                blob.WriteByte(0x1d); Type(blob, element, false, depth + 1, allowSelf); return;
             }
             if (type.Primitive == PrimitiveType.Boolean) { blob.WriteByte(2); return; }
             if (type.Composition is { Kind: ReferenceCompositionKind.Union } union)
@@ -94,7 +101,7 @@ public sealed partial class AssemblyBuilder
                     throw new InvalidDataException("extended union profile requires Int32/Boolean alternatives");
                 features |= 4;
                 blob.WriteByte(0x51); blob.WriteCompressedInteger(union.Constituents.Count);
-                foreach (var part in union.Constituents) Type(blob, part, false, depth + 1);
+                foreach (var part in union.Constituents) Type(blob, part, false, depth + 1, allowSelf);
                 return;
             }
             if (type.Primitive == PrimitiveType.Single) { blob.WriteByte(12); return; }
@@ -110,7 +117,7 @@ public sealed partial class AssemblyBuilder
                 var name = tuple.ElementNames.Count == 0 ? null : tuple.ElementNames[i];
                 var utf8 = System.Text.Encoding.UTF8.GetBytes(name ?? "");
                 blob.WriteCompressedInteger(utf8.Length); blob.WriteBytes(utf8);
-                Type(blob, tuple.ElementTypes[i], false, depth + 1);
+                Type(blob, tuple.ElementTypes[i], false, depth + 1, allowSelf);
             }
         }
         var specifications = new Dictionary<BlobHandle, TypeSpecificationHandle>();
@@ -130,12 +137,13 @@ public sealed partial class AssemblyBuilder
         }
         BlobHandle Signature(MethodBuilder method)
         {
-            if (!method.IsStatic || method.DeclaringType is not null || method.Signature.GenericParameterNames.Count != 0 ||
+            bool contract = method.DeclaringType is { IsInterface: true } && method.IsAbstract;
+            if ((!contract && (!method.IsStatic || method.DeclaringType is not null)) || method.Signature.GenericParameterNames.Count != 0 ||
                 method.Signature.IsDependent || method.Signature.OutParameters.Count != 0 || method.ParameterCount > 256 ||
-                method.Name.Contains('.') || (method.Signature.ReturnType.Primitive == PrimitiveType.Void && !method.Signature.NoResult)) throw new InvalidDataException("extended CLI requires simple nongeneric global function");
-            var blob = new BlobBuilder(); blob.WriteByte(0); blob.WriteCompressedInteger(method.ParameterCount);
-            Type(blob, method.Signature.ReturnType, true);
-            foreach (var type in method.Signature.ParameterTypes) Type(blob, type, false);
+                method.Name.Contains('.') || (method.Signature.ReturnType.Primitive == PrimitiveType.Void && !method.Signature.NoResult)) throw new InvalidDataException("extended CLI requires nongeneric globals or bodyless interface contracts");
+            var blob = new BlobBuilder(); blob.WriteByte(method.IsStatic ? (byte)0 : (byte)0x20); blob.WriteCompressedInteger(method.ParameterCount);
+            Type(blob, method.Signature.ReturnType, true, allowSelf: contract);
+            foreach (var type in method.Signature.ParameterTypes) Type(blob, type, false, allowSelf: contract);
             return md.GetOrAddBlob(blob);
         }
         int Target(MethodBuilder target)
@@ -183,6 +191,19 @@ public sealed partial class AssemblyBuilder
         var encoder = new MethodBodyStreamEncoder(bodies);
         int bodyBytes = 0;
         int parameterCount = 0;
+        void DeclareMethod(MethodBuilder method, BlobHandle signature, int rva)
+        {
+            var firstParameter = MetadataTokens.ParameterHandle(parameterCount + 1);
+            foreach (var pair in method.Definition.ParameterNames.OrderBy(p => p.Key))
+            {
+                if (++parameterCount > 4096) throw new InvalidDataException("Param table limit exceeded");
+                md.AddParameter(0, md.GetOrAddString(pair.Value), pair.Key + 1);
+            }
+            var handle = md.AddMethodDefinition(method.DeclaringType is null ? MethodAttributes.Static | MethodAttributes.HideBySig |
+                (method.Visibility == MethodVisibility.Public ? MethodAttributes.Public : MethodAttributes.Assembly) : (MethodAttributes)method.Definition.Attributes,
+                0, md.GetOrAddString(method.Name), signature, rva, firstParameter);
+            if (method.DeclaringType is null) Namespace(MetadataTokens.GetToken(handle), method.Namespace);
+        }
         foreach (var method in methods)
         {
             if (method.Locals.Count > 256 || method.Definition.ImplementationAttributes != 0 ||
@@ -192,6 +213,7 @@ public sealed partial class AssemblyBuilder
                 method.Definition.ReturnCustomAttributes.Count != 0 || method.Definition.ParameterAttributes.Any(p => p.Value.Count != 0))
                 throw new InvalidDataException("extended CLI method metadata outside profile");
             var signature = Signature(method);
+            if (method.IsAbstract) { DeclareMethod(method, signature, -1); continue; }
             var code = new BlobBuilder();
             var branches = new List<(int Operand, int Label, int Base)>();
             var labels = new Dictionary<int, int>();
@@ -311,16 +333,7 @@ public sealed partial class AssemblyBuilder
                 locals = md.AddStandaloneSignature(md.GetOrAddBlob(blob));
             }
             var rva = method.WriteCliBody(encoder, code, checked(method.MaxStack + (method.Instructions.Any(i => i.Op == "function.bind") ? 2 : 0)), locals, MethodBodyAttributes.None, label => labels[label.Index]);
-            var firstParameter = MetadataTokens.ParameterHandle(parameterCount + 1);
-            foreach (var pair in method.Definition.ParameterNames.OrderBy(p => p.Key))
-            {
-                if (++parameterCount > 4096) throw new InvalidDataException("Param table limit exceeded");
-                md.AddParameter(0, md.GetOrAddString(pair.Value), pair.Key + 1);
-            }
-            var handle = md.AddMethodDefinition(MethodAttributes.Static | MethodAttributes.HideBySig |
-                (method.Visibility == MethodVisibility.Public ? MethodAttributes.Public : MethodAttributes.Assembly),
-                0, md.GetOrAddString(method.Name), signature, rva, firstParameter);
-            Namespace(MetadataTokens.GetToken(handle), method.Namespace);
+            DeclareMethod(method, signature, rva);
         }
         var entry = EntryPoint is null ? default : MetadataTokens.MethodDefinitionHandle(Array.IndexOf(methods, EntryPoint) + 1);
         var builder = new ManagedPEBuilder(new PEHeaderBuilder(imageCharacteristics: Characteristics.ExecutableImage | Characteristics.LargeAddressAware),

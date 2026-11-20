@@ -8,6 +8,13 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-20
 
+- Port bodyless interface method declarations and owner-bound Self signatures to
+  extended CLI using standard MethodDef ownership/flags, feature 0x40 and signature
+  code 0x54. Preserve existing introspection and substitution; verify C# and Raven
+  declarations with existing generic-bound dispatch in both engines. Extended CLI
+  dispatch bodies and broader nominal/generic support remain gaps. Retain nullable
+  reference annotations as custom attributes by author direction.
+
 - Add extended CLI static callback binding via ldnull/ldftn/newobj and invocation
   via callvirt (also accepting call Invoke). TypeSpec-owned constructor/Invoke
   MemberRefs preserve existing structural callable semantics. Validate signatures,

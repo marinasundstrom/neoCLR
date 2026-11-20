@@ -48,7 +48,7 @@ to keeping two competing authoritative definitions indefinitely.
 | Assembly-level function | Global MethodDef under the CLI module pseudo-type, with namespace/logical-module ownership extensions where needed |
 | Managed function value | Extended function signature with managed invocation and parameter modes; not an alias for unmanaged FNPTR |
 | Self and structural constraints | Owner-bound signature expressions and explicit constraint relationships |
-| Interop reference nullability | Type-expression information in extended signatures/TypeSpec; translated from CLI nullable attributes at the boundary |
+| Interop reference nullability | Retain ordinary CLI custom-attribute transport for now (author clarification, 2026-11-20); native signature nullability redesign is deferred |
 | Native value-or-absence | Existing `Optional<T>` nominal generic type, not an intrinsic nullable-value signature |
 | Runtime Value transport | Ordinary nominal runtime type with a separately specified privileged runtime contract |
 
@@ -94,18 +94,20 @@ of this migration decision.
 ## Optionality and interop nullability
 
 The author clarified that neoCLR already has `Optional<T>`, its native absence
-model. Nullable reference types exist for interop. Reference-nullability metadata
-belongs to the applicable signature node (including nested generic arguments), not
-a declaration-wide Boolean. TypeSpec is one consumer of that grammar; member
-signature blobs also use it. Translating .NET nullable attributes into those facts
-must preserve unknown/oblivious states and context defaults.
+model. Nullable reference types exist for interop. On 2026-11-20 the author directed
+retaining ordinary .NET nullable-reference custom attributes for now, favoring
+familiar behavior and simpler Raven emission. Port their existing transport and
+interpretation; do not introduce new signature encodings or runtime null checks.
+
+The earlier proposal placed nullability at each applicable signature node,
+including nested generic arguments, rather than a declaration-wide Boolean.
+That physical-format redesign is deferred. Unknown/oblivious states and context
+defaults must remain intact during the current custom-attribute port.
 
 Do not add a native Nullable<T> intrinsic or silently identify Optional<T> with
-System.Nullable<T>. CLI nullable-value import requires a separately specified
-adapter or rejection policy; that interop decision remains open. Promoting reference
-annotations into explicit metadata does not by itself establish runtime null checks,
-change default initialization or make all references non-null. Those enforcement
-semantics require a separate decision and qualification.
+System.Nullable<T>. CLI nullable-value import still needs a separately specified
+adapter or rejection policy. Changing annotation persistence must not change
+default initialization or make all references non-null.
 
 ## Research and alternatives
 

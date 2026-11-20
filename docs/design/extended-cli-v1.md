@@ -66,6 +66,8 @@ neoCLR v1 only, not to ECMA or an unmodified CLR.
 | #Nex feature bit | `0x2` | Structural tuple signatures |
 | #Nex feature bit | `0x4` | Structural union signatures |
 | #Nex feature bit | `0x8` | Structural intersections and bounded empty interface declarations |
+| Signature extension | `0x54` | Owner-bound Self in interface contract signatures; not a standalone TypeSpec |
+| #Nex feature bit | `0x40` | Bodyless interface methods and owner-bound Self signatures |
 | #Nex feature bit | `0x20` | Structural function signatures |
 | #Nex feature bit | `0x10` | Explicit logical declaration-module manifest |
 
@@ -1037,3 +1039,41 @@ local and imported functions directly in its extended CLI body. Runtime hosts on
 enter its exported Run methods. Both engines and ordinary .NET return 42.
 
 [Reproduction and validation](../validation/cli-callbacks-20261120/README.md).
+
+## Interface contracts and Self — 2026-11-20
+
+The existing [Self contract](../self-types.md) now has a bounded persistence path.
+Required feature `0x40` admits public, nongeneric, bodyless interface MethodDefs and
+signature code `0x54` for Self. The containing TypeDef owns the MethodDef using the
+ordinary MethodList range; global methods retain the module pseudo-type owner and
+namespace extensions. Abstract/Virtual/NewSlot, optional Static/HideBySig and a zero
+RVA use normal CLI declarations. Static signatures use DEFAULT, instance signatures
+HASTHIS. No new nominal Self marker, generic parameter or type identity is created.
+
+The signature parser permits Self only inside these interface methods, recursively
+through already admitted component grammar (including SZARRAY). Free functions,
+locals, standalone TypeSpec and global imports cannot contain unresolved Self.
+The existing host introspection API resolves SelfTypeInfo relative to its declaring
+interface. Existing runtime substitution and conformance checking handle the decoded
+SelfType; the persisted shape is not rewritten to Object or the interface itself.
+
+This is intentionally different from .NET's explicit generic TSelf approach, already
+researched in the Self guide. The port preserves neoCLR's existing implicit
+implementing-type contract. The cost remains extension-aware signature decoding;
+ordinary method ownership, flags, headers and runtime validation are reused.
+
+Raven emits a source interface with static/instance Self and Self[] methods through
+its existing RuntimeSelfTypeContract configuration. C# authoring and Raven artifacts
+both pass interpreter and native generic-bound dispatch probes against an existing
+native-IR implementation. The Raven Answer function also executes. The probe adds
+implementation/callself instructions after decoding; it does not claim that the
+extended writer emits classes, generic methods or callself bodies yet.
+
+Interfaces remain nongeneric, without fields, inheritance, properties, attributes
+or default bodies in this profile. General implementation declarations, richer
+parameter modes, constructed generic components and extended CLI Self dispatch
+remain migration gaps. No Self semantics, nullable-reference enforcement or
+Object/ValueType ancestry changes. Nullable annotations remain custom attributes
+by author direction; their broader extended writer support is still pending.
+
+[Reproduction and limitations](../validation/cli-self-20261120/README.md).

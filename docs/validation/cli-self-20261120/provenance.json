@@ -1,0 +1,15 @@
+{
+  "neoclr_parent": "4e309eea84a2423a23721a068b4669e071dd9217",
+  "raven_main": "b8e1dc5b18d121541f3104366635d9ae52516575",
+  "note": "neoCLR parent plus this slice; no Raven compiler source changes. Runtime implementation/generic caller is in tests/support/cli_self.rs.",
+  "sha256": {
+    "tests/fixtures/cli-self/Contracts.dll": "6f37369a1911414e701e630b31c76eee0a7f55eb3355bb0305aa4ea98e227714",
+    "tests/fixtures/cli-self/RavenSelf.dll": "79a8aa98b72eead8107de0096b8fcb9b42b619e2b3060dcf63c015732fc3858d",
+    "tests/fixtures/cli-self/report.json": "064b03a4a8b7704809056057ae240ce8407c559bc68809fab16b81102abcbba4",
+    "samples/metadata-forwarding/SelfContracts.rvn": "8edb22f44a14a5b0b4ce0d516b34e114257e6a221e3a777ce0a18c1524ab6d26",
+    "samples/metadata-forwarding/SelfContracts.ownership.json": "e7e9733670a040477e817d9156c77753f290c1b63a006fd5e7ea18d5209c6788",
+    "api-docs/reference/NeoCLR.CoreProbe.dll": "fda8cd409dc681f9b87afe49222762f82fc302b58d4f72c0c4134044c89204ab",
+    "target/cli-self-20261120/compiler/rvnc.dll": "6e505c19c1d7d06bec8237618da03258c44b13fb1feb4a1b441e31c20c6598f1",
+    "target/cli-self-20261120/compiler/NeoCLR.Metadata.Experimental.dll": "4d9ceb85c3196482a9edb4e00f8cf66ac6d1324e35afe93cbc706d4d5c252266"
+  }
+}

@@ -25220,3 +25220,16 @@ extended-body binding/invocation and broader function conventions remain open.
   [validation](validation/cli-callbacks-20261120/README.md) records its coverage.
   Instance/captured callbacks, Self and other unsupported extended CLI capabilities
   remain explicit gaps, not changed language rules. Overall migration is unfinished.
+
+## 2026-11-20 — Ordinary .NET behavior and nullable metadata
+
+- **Author:** Reaffirmed aligning ordinary behavior with .NET to simplify Raven,
+  while retaining neoCLR-specific semantics. Suggested leaving nullable reference
+  types as custom attributes for now.
+- **Assistant decision/action:** Accepted that boundary and updated the migration
+  mapping and checklist. The earlier proposal to promote nullable annotations into
+  signature metadata is preserved as deferred history, not implemented direction.
+- **Outcome:** The next interface/Self declaration slice uses ordinary MethodDef
+  ownership, flags and bodyless RVAs; only existing owner-bound Self needs a new
+  signature code. [Evidence](validation/cli-self-20261120/README.md) distinguishes
+  persisted contracts from existing native-IR dispatch. Full migration is ongoing.

@@ -243,3 +243,17 @@ message was updated to the Self-aware diagnostic before the successful rerun.
 Raven's integration gate passes 315 compiler, 73 core and 256 LSP tests (three
 existing skips), plus 107 focused Self/target/project tests. No website publication
 or installed SDK replacement is included in this integration.
+
+## Extended CLI declaration port — 2026-11-20
+
+Nongeneric bodyless interface contracts now persist Self and Self[] directly in
+extended CLI signatures, using code 0x54 and required feature 0x40. Standard TypeDef
+ownership and abstract MethodDef flags retain the declaring interface. Existing
+SelfTypeInfo, substitution and conformance rules are reused. The Raven sample uses
+the existing Self runtime-contract configuration, not a changed language meaning.
+
+[Validation](validation/cli-self-20261120/README.md) covers C# and Raven declarations
+with interpreter/native generic-bound dispatch using a native-IR host. Generic
+interface/function persistence and extended CLI callself bodies remain gaps. A
+separately observed native direct nongeneric callself specialization gap is recorded
+there; this port does not claim to fix it.

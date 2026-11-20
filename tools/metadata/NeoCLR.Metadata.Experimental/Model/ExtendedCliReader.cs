@@ -20,7 +20,7 @@ public sealed partial class AssemblyDefinition
 
     /// <summary>Reads the version-1 extended CLI namespace-function/structural-signature profile.</summary>
     /// <param name="image">Complete PE with neoCLR.CLI.1 marker and required #Nex stream.</param>
-    /// <returns>Immutable declarations using existing tuple, composition and namespace APIs; Write preserves original bytes.</returns>
+    /// <returns>Immutable declarations using existing tuple, composition, namespace and owner-bound Self APIs; Write preserves original bytes.</returns>
     /// <remarks>No dependency loading or executable body verification. Signature and relationship metadata are checked.
     /// Imports remain assembly-scoped. Raven can import the returned definitions through its existing explicit import API.</remarks>
     /// <exception cref="InvalidDataException">Unsupported version, feature, table, signature or malformed relationship.</exception>
@@ -71,7 +71,7 @@ public sealed partial class AssemblyDefinition
             reader.GetTableRowCount(TableIndex.StandAloneSig) <= 4096 && reader.GetTableRowCount(TableIndex.Param) <= 4096 && reader.GetTableRowCount(TableIndex.TypeSpec) <= 4096 && reader.MemberReferences.Count <= 4096 && reader.AssemblyReferences.Count <= 4096, "invalid table cardinality");
         var pseudo = reader.GetTypeDefinition(MetadataTokens.TypeDefinitionHandle(1));
         Require(reader.GetString(pseudo.Name) == "<Module>" && pseudo.Namespace.IsNil && pseudo.Attributes == 0 && pseudo.BaseType.IsNil &&
-            pseudo.GetFields().Count == 0 && pseudo.GetMethods().Count == reader.MethodDefinitions.Count, "invalid global ownership");
+            pseudo.GetFields().Count == 0, "invalid global ownership");
         string Text(StringHandle handle)
         {
             var value = reader.GetString(handle);
@@ -81,13 +81,13 @@ public sealed partial class AssemblyDefinition
         var ext = streams["#Nex"];
         int position = ext.Start;
         Require(ext.Length >= 16 && metadata.AsSpan(position, 4).SequenceEqual("NXMD"u8) && U16(position + 4) == 1 &&
-            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~63u) == 0, "unsupported extension version/features");
+            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~127u) == 0, "unsupported extension version/features");
         uint features = U32(position + 8);
         var types = reader.TypeDefinitions.Skip(1).Select(h =>
         {
             var d = reader.GetTypeDefinition(h);
             Require((features & 8) != 0 && (uint)d.Attributes is 0xa0 or 0xa1 && d.BaseType.IsNil &&
-                d.GetFields().Count == 0 && d.GetMethods().Count == 0, "requires empty local interface");
+                d.GetFields().Count == 0 && (d.GetMethods().Count == 0 || (features & 64) != 0), "requires bounded local interface");
             Require(Text(d.Name).Length != 0 && !Text(d.Name).Contains('.') && !Text(d.Name).Contains('`') &&
                 !Text(d.Name).Contains('+') && !Text(d.Namespace).Any(char.IsControl) &&
                 Text(d.Namespace) != "System" && !Text(d.Namespace).StartsWith("System.", StringComparison.Ordinal), "invalid interface name");
@@ -135,25 +135,30 @@ public sealed partial class AssemblyDefinition
             : type.Element is { } e ? 1 + Nesting(e)
             : type.TupleElements is { } tuple ? 1 + tuple.Max(Nesting)
             : type.Constituents is { } parts ? 1 + parts.Max(Nesting) : 0;
-        NativeSignatureTypeRow Type(ref BlobReader blob, bool allowVoid, int depth = 0)
+        NativeSignatureTypeRow Type(ref BlobReader blob, bool allowVoid, int depth = 0, bool allowSelf = false)
         {
             Require(depth <= 32, "signature depth exceeds 32");
             int tag = blob.ReadByte();
-            if (tag == 0x1d) return new(null, 0, Element: Type(ref blob, false, depth + 1));
+            if (tag == 0x1d) return new(null, 0, Element: Type(ref blob, false, depth + 1, allowSelf));
             if (tag == 0x12)
             {
                 int coded = Compressed(ref blob);
                 Require((coded & 3) == 0 && (coded >> 2) >= 2 && (coded >> 2) <= types.Length + 1, "requires local interface token");
                 return new(null, 0x02000000u + (uint)(coded >> 2));
             }
+            if (tag == 0x54)
+            {
+                Require(allowSelf && (features & 64) != 0, "Self requires interface method ownership and feature");
+                return new(null, 0, IsSelf: true);
+            }
             if (tag == 0x53)
             {
                 Require((features & 32) != 0, "function requires feature bit");
                 Require(blob.ReadByte() == 0, "unsupported function calling convention");
                 int count = Compressed(ref blob); Require(count <= 16, "function arity exceeds 16");
-                var result = Type(ref blob, true, depth + 1);
+                var result = Type(ref blob, true, depth + 1, allowSelf);
                 var parameters = new NativeSignatureTypeRow[count];
-                for (int i = 0; i < count; i++) parameters[i] = Type(ref blob, false, depth + 1);
+                for (int i = 0; i < count; i++) parameters[i] = Type(ref blob, false, depth + 1, allowSelf);
                 Require(parameters.Append(result).All(t => Nesting(t) < 16), "function component nesting exceeds limit");
                 return new(null, 0, Function: new(result, parameters));
             }
@@ -162,7 +167,7 @@ public sealed partial class AssemblyDefinition
                 Require((features & 8) != 0, "intersection requires feature bit");
                 int count = Compressed(ref blob); Require(count is >= 2 and <= 256, "invalid intersection arity");
                 var parts = new NativeSignatureTypeRow[count];
-                for (int i = 0; i < count; i++) parts[i] = Type(ref blob, false, depth + 1);
+                for (int i = 0; i < count; i++) parts[i] = Type(ref blob, false, depth + 1, allowSelf);
                 bool Valid(NativeSignatureTypeRow part) => part.TypeToken != 0 ||
                     part.CompositionKind == ReferenceCompositionKind.Intersection && part.Constituents!.All(Valid);
                 Require(parts.All(Valid), "requires interface intersection alternatives");
@@ -174,7 +179,7 @@ public sealed partial class AssemblyDefinition
                 Require((features & 4) != 0, "union requires feature bit");
                 int count = Compressed(ref blob); Require(count is >= 2 and <= 256, "invalid union arity");
                 var parts = new NativeSignatureTypeRow[count];
-                for (int i = 0; i < count; i++) parts[i] = Type(ref blob, false, depth + 1);
+                for (int i = 0; i < count; i++) parts[i] = Type(ref blob, false, depth + 1, allowSelf);
                 bool Valid(NativeSignatureTypeRow part) => part.Primitive is PrimitiveType.Int32 or PrimitiveType.Boolean ||
                     part.CompositionKind == ReferenceCompositionKind.Union && part.Constituents!.All(Valid);
                 Require(parts.All(Valid), "unsupported union alternative");
@@ -195,20 +200,20 @@ public sealed partial class AssemblyDefinition
                 Require(length <= 1024, "tuple name exceeds limit");
                 var name = new UTF8Encoding(false, true).GetString(blob.ReadBytes(length));
                 names[i] = name.Length == 0 ? null : name;
-                elements[i] = Type(ref blob, false, depth + 1);
+                elements[i] = Type(ref blob, false, depth + 1, allowSelf);
             }
             // Reuse the existing tuple-name contract without changing tuple identity.
             _ = new TupleSignature(Enumerable.Repeat((SignatureType)PrimitiveType.Int32, arity).ToArray(), names);
             return new(null, 0, TupleElements: elements, TupleNames: names);
         }
-        NativeMethodSignatureRow Signature(BlobHandle handle, bool instance = false)
+        NativeMethodSignatureRow Signature(BlobHandle handle, bool instance = false, bool allowSelf = false)
         {
             var blob = reader.GetBlobReader(handle);
             Require(blob.ReadByte() == (instance ? 0x20 : 0), "requires default signature");
             int count = Compressed(ref blob); Require(count <= 256, "parameter limit");
-            var result = Type(ref blob, true);
+            var result = Type(ref blob, true, allowSelf: allowSelf);
             var parameters = new NativeSignatureTypeRow[count];
-            for (int i = 0; i < count; i++) parameters[i] = Type(ref blob, false);
+            for (int i = 0; i < count; i++) parameters[i] = Type(ref blob, false, allowSelf: allowSelf);
             Require(blob.RemainingBytes == 0, "trailing signature bytes");
             return new(result, parameters);
         }
@@ -253,13 +258,22 @@ public sealed partial class AssemblyDefinition
         {
             var m = reader.GetMethodDefinition(h); var token = (uint)MetadataTokens.GetToken(h);
             string name = Text(m.Name);
-            Require(name.Length != 0 && !name.Contains('.') && (m.Attributes & ~(System.Reflection.MethodAttributes)0x97) == 0 &&
-                ((int)m.Attributes & 0x10) != 0 && ((int)m.Attributes & 7) is 3 or 6 && m.ImplAttributes == 0,
-                "unsupported function declaration");
-            var body = pe.GetMethodBody(m.RelativeVirtualAddress);
-            var exceptionRegions = CliExceptionRegion.Read(body);
-            Require(body.LocalSignature.IsNil || MetadataTokens.GetRowNumber(body.LocalSignature) <= reader.GetTableRowCount(TableIndex.StandAloneSig), "invalid local signature token");
-            var signature = Signature(m.Signature);
+            uint owner = (uint)MetadataTokens.GetToken(m.GetDeclaringType());
+            if (owner == 0x02000001) owner = 0;
+            bool contract = owner != 0;
+            bool instance = ((int)m.Attributes & 0x10) == 0;
+            Require(name.Length != 0 && !name.Contains('.') && m.ImplAttributes == 0 &&
+                (contract ? (features & 64) != 0 && ((ushort)m.Attributes & ~0x90) == 0x546 && m.RelativeVirtualAddress == 0 && !namespaces.ContainsKey(token)
+                          : (m.Attributes & ~(System.Reflection.MethodAttributes)0x97) == 0 && !instance && ((int)m.Attributes & 7) is 3 or 6),
+                $"unsupported function/interface declaration: {name} owner={owner:x} flags={(ushort)m.Attributes:x} RVA={m.RelativeVirtualAddress}");
+            IReadOnlyList<CliExceptionRegion> exceptionRegions = [];
+            if (!contract)
+            {
+                var body = pe.GetMethodBody(m.RelativeVirtualAddress);
+                exceptionRegions = CliExceptionRegion.Read(body);
+                Require(body.LocalSignature.IsNil || MetadataTokens.GetRowNumber(body.LocalSignature) <= reader.GetTableRowCount(TableIndex.StandAloneSig), "invalid local signature token");
+            }
+            var signature = Signature(m.Signature, instance, contract);
             var parameterNames = new Dictionary<int, string>();
             int previousSequence = 0;
             foreach (var p in m.GetParameters())
@@ -271,7 +285,7 @@ public sealed partial class AssemblyDefinition
                 string parameterName = Text(parameter.Name);
                 if (parameterName.Length != 0) parameterNames.Add(parameter.SequenceNumber - 1, parameterName);
             }
-            return new MethodRow(token, 0, name, (ushort)m.Attributes, 0, 0, [], false, [], signature, namespaces.GetValueOrDefault(token, ""), ParameterNames: parameterNames, ExceptionRegions: exceptionRegions);
+            return new MethodRow(token, owner, name, (ushort)m.Attributes, 0, 0, [], false, [], signature, namespaces.GetValueOrDefault(token, ""), ParameterNames: parameterNames, ExceptionRegions: exceptionRegions);
         }).ToArray();
         Require(parameterOwners.Count == reader.GetTableRowCount(TableIndex.Param), "orphan Param rows");
         int memberOffset = reader.GetTableMetadataOffset(TableIndex.MemberRef), memberSize = reader.GetTableRowSize(TableIndex.MemberRef);
@@ -302,7 +316,7 @@ public sealed partial class AssemblyDefinition
                 namespaces.GetValueOrDefault((uint)MetadataTokens.GetToken(h), ""), Signature(m.Signature)));
         }
         uint entry = (uint)pe.PEHeaders.CorHeader!.EntryPointTokenOrRelativeVirtualAddress;
-        Require(entry == 0 || rows.Any(r => r.Token == entry && r.NativeSignature!.Parameters.Length == 0 &&
+        Require(entry == 0 || rows.Any(r => r.Token == entry && r.DeclaringToken == 0 && r.NativeSignature!.Parameters.Length == 0 &&
             r.NativeSignature.Result.Primitive is PrimitiveType.Int32 or PrimitiveType.Void), "invalid entry token/signature");
         var result = new AssemblyDefinition(identity, Text(reader.GetModuleDefinition().Name), reader.GetGuid(reader.GetModuleDefinition().Mvid),
             types, [], [], rows, members, references, [], null, owned, entry) { IsNative = true, IsExtendedCli = true };

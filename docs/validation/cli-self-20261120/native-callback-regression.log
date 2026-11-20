@@ -1,0 +1,7 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.23s
+     Running tests/console.rs (target/debug/deps/console-d00f319c73ddd86c)
+
+running 1 test
+test raven_binds_and_invokes_callbacks_natively ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 189 filtered out; finished in 4.32s
