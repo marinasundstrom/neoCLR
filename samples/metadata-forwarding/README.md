@@ -167,3 +167,10 @@ source runs on .NET. [Commands and validation](../../docs/validation/cli-callbac
 ownership JSON selects the existing Self runtime contract. See
 [the qualified scope and commands](../../docs/validation/cli-self-20261120/README.md);
 the dispatch host uses existing native IR until extended CLI callself is ported.
+
+`InheritedSelfContracts.rvn` adds a diamond of local interface bases. Standard
+InterfaceImpl rows retain the relationships; Self methods remain owned by Factory.
+Its ownership JSON uses the same existing runtime contract. Both engines execute
+an implementation of only Derived through the inherited Factory contract; the
+implementation/dispatch host still uses native IR. See
+[commands, evidence and remaining gaps](../../docs/validation/cli-inheritance-20261121/README.md).

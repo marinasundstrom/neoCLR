@@ -1077,3 +1077,25 @@ Object/ValueType ancestry changes. Nullable annotations remain custom attributes
 by author direction; their broader extended writer support is still pending.
 
 [Reproduction and limitations](../validation/cli-self-20261120/README.md).
+
+## Local interface inheritance — 2026-11-21
+
+Standard InterfaceImpl (table 0x09) rows now carry the existing direct interface
+list. Class is the owning TypeDef; Interface is a TypeDefOrRef coded index naming
+a local nongeneric interface. The existing interface admission feature 0x08 applies;
+no new #Nex relationship, signature code or feature bit is needed. Older bounded
+readers reject the previously unsupported table rather than dropping relationships.
+This supersedes the no-inheritance limitation of the initial Self declaration slice.
+
+Multiple bases and diamonds retain declaration identity: methods stay on their
+original owner and are not flattened into derived types. Existing runtime conformance
+and Self substitution traverse the decoded relationships. Both readers reject
+pseudo-type/invalid owners, nonlocal/noninterface targets, duplicate edges, cycles,
+more than 256 direct bases, inheritance paths exceeding 256 definitions and more
+than 4096 relationship rows. Writer validation uses the same reader before returning.
+
+This follows the CLI table mapping and .NET multiple-interface relationship behavior
+already researched in [interface inheritance](../interface-inheritance.md).
+Self remains neoCLR's documented extension; no new source or dispatch rule is added.
+Generic/external bases, class implementations and extended Self call bodies still
+need separate migration slices. [Evidence](../validation/cli-inheritance-20261121/README.md).

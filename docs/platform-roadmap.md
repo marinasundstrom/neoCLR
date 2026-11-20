@@ -7,6 +7,12 @@ slices separately. Defer semantic redesign until parity is established.
 [Porting checklist](design/extended-cli-porting-checklist.md).
 [Decision record](development-timeline.md#2026-11-20--port-existing-semantics-before-redesign).
 
+**Interface inheritance persistence (2026-11-21):** Local nongeneric interface
+bases now use standard CLI InterfaceImpl rows. C# and Raven diamond declarations
+retain inherited Self conformance in both engines. Generic/external bases and
+implementation-class persistence remain gaps.
+[Evidence](validation/cli-inheritance-20261121/README.md).
+
 **Native direct Self correction (2026-11-21):** Standalone and linked compilation
 now run existing Self specialization for nongeneric callself bodies. Both direct
 and generic-bound dispatch pass against the persisted C# and Raven contracts.

@@ -104,3 +104,11 @@ see [class interface dispatch](class-interface-dispatch.md).
 
 [Explicit interface implementations](explicit-interfaces.md) are now available;
 [default interface bodies](default-interface-implementations.md) are now supported.
+
+## Extended CLI persistence — 2026-11-21
+
+Local nongeneric interface bases now persist as standard InterfaceImpl rows, with
+unchanged direct-edge identity and transitive runtime semantics. C# and Raven diamond
+contracts, including inherited Self methods, pass both engines. Generic/external
+bases and class implementation relationships remain migration gaps in the extended
+profile. See [evidence and limits](validation/cli-inheritance-20261121/README.md).

@@ -1,0 +1,15 @@
+module Example.InheritedSelfContracts
+
+public interface Factory {
+    static func Create() -> Self
+    func Copy(value: Self) -> Self
+    func Many(values: Self[]) -> Self[]
+}
+
+public interface Left: Factory {}
+public interface Right: Factory {}
+public interface Derived: Left, Right {}
+
+public func Answer() -> int {
+    return 42
+}

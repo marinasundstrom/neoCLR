@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist local nongeneric interface inheritance through standard CLI InterfaceImpl
+  rows in the metadata API and runtime reader. Preserve declared-method ownership,
+  transitive conformance and Self substitution; validate C# and Raven diamond
+  contracts in both engines and reject invalid/duplicate/cyclic relationships.
+  Generic/external bases and implementation-class persistence remain unsupported.
+
 - Run native Self specialization for direct nongeneric callself instructions in
   both standalone and linked compilation, independent of unrelated generic
   declarations. Preserve conformance checks; verify direct and generic-bound calls

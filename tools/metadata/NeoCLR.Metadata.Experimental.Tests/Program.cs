@@ -4,6 +4,7 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--extended-inheritance", var inheritanceOutput]) { ExtendedSelfChecks.Run(inheritanceOutput, true); return 0; }
 if (args is ["--extended-self", var selfOutput]) { ExtendedSelfChecks.Run(selfOutput); return 0; }
 
 if (args is ["--extended-callbacks", var callbackOutput]) { ExtendedCallbackChecks.Run(callbackOutput); return 0; }
@@ -696,6 +697,7 @@ if (args is ["--primitive-representation"]) { PrimitiveRepresentationChecks.Run(
 var tests = new (string Name, Action Body)[]
 {
     ("Extended CLI Self declarations", ExtendedSelfChecks.RunContracts),
+    ("Extended CLI interface inheritance", ExtendedSelfChecks.RunInheritanceContracts),
     ("Extended CLI callbacks", ExtendedCallbackChecks.RunContracts),
     ("Extended CLI structural functions", ExtendedFunctionChecks.RunContracts),
     ("Finally region authoring", () => FinallyAuthoringChecks.Run()),

@@ -1,0 +1,2 @@
+PASS standard InterfaceImpl diamond, transitive introspection and invalid owner/base/duplicate/cycle rejection
+PASS interface ownership, bodyless static/instance methods, Self/array signatures, introspection and invalid scope

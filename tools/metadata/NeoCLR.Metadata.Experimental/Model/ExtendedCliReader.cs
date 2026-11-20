@@ -63,7 +63,7 @@ public sealed partial class AssemblyDefinition
         var reader = pe.GetMetadataReader();
         for (int i = 0; i < 64; i++)
         {
-            if (i is 0 or 2 or 6 or 8 or 10 or 17 or 27 or 32 or 35) continue;
+            if (i is 0 or 2 or 6 or 8 or 9 or 10 or 17 or 27 or 32 or 35) continue;
             Require(reader.GetTableRowCount((TableIndex)i) == 0, "table outside extended function profile");
         }
         Require(reader.GetTableRowCount(TableIndex.Module) == 1 && reader.GetTableRowCount(TableIndex.TypeDef) is >= 1 and <= 1024 &&
@@ -94,6 +94,37 @@ public sealed partial class AssemblyDefinition
             return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), 0, 0, (uint)d.Attributes, true, false, null);
         }).ToArray();
         Require(types.Select(t => (t.Namespace, t.Name)).Distinct().Count() == types.Length, "duplicate interface name");
+        Require(reader.GetTableRowCount(TableIndex.InterfaceImpl) <= 4096 && pseudo.GetInterfaceImplementations().Count == 0,
+            "invalid interface relationship count/owner");
+        var bases = new List<int>[types.Length];
+        int edgeCount = 0;
+        for (int i = 0; i < types.Length; i++)
+        {
+            bases[i] = [];
+            foreach (var edge in reader.GetTypeDefinition(MetadataTokens.TypeDefinitionHandle(i + 2)).GetInterfaceImplementations())
+            {
+                var target = reader.GetInterfaceImplementation(edge).Interface;
+                int index = MetadataTokens.GetRowNumber(target) - 2;
+                Require(target.Kind == HandleKind.TypeDefinition && index >= 0 && index < types.Length &&
+                    bases[i].Count < 256 && !bases[i].Contains(index), "invalid/duplicate local base interface");
+                bases[i].Add(index);
+                edgeCount++;
+            }
+            types[i] = types[i] with { NativeInterfaces = bases[i].Select(index => new NativeSignatureTypeRow(null, types[index].Token)).ToArray() };
+        }
+        Require(edgeCount == reader.GetTableRowCount(TableIndex.InterfaceImpl), "invalid interface relationship owner");
+        var heights = new int[types.Length];
+        int Height(int index, int depth)
+        {
+            Require(depth <= 256 && heights[index] != -1, "cyclic/deep interface inheritance");
+            if (heights[index] > 0) return heights[index];
+            heights[index] = -1;
+            int height = 1;
+            foreach (int parent in bases[index]) height = Math.Max(height, 1 + Height(parent, depth + 1));
+            Require(height <= 256, "interface inheritance exceeds depth limit");
+            return heights[index] = height;
+        }
+        for (int i = 0; i < types.Length; i++) Height(i, 1);
         int count = checked((int)U32(position + 12)); position += 16;
         Require(count <= 8192 && ext.Length >= 16 + count * 8, "invalid extension length");
         var namespaces = new Dictionary<uint, string>();

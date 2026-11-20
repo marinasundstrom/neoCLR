@@ -1,0 +1,59 @@
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `normalize_nominal_scopes` is never used
+   --> src/scope.rs:181:15
+    |
+181 | pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib) generated 2 warnings
+warning: constant `CONTRACTS` is never used
+ --> tests/support/cli_self.rs:2:11
+  |
+2 | pub const CONTRACTS: &[u8] = include_bytes!("../fixtures/cli-self/Contracts.dll");
+  |           ^^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `neoclr` (test "cli_inheritance") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 16.64s
+     Running tests/cli_inheritance.rs (target/debug/deps/cli_inheritance-4c67c2af747e8c39)
+
+running 2 tests
+test invalid_interface_relationships_are_rejected ... ok
+test inherited_self_contracts_preserve_transitive_conformance ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.15s
+
+     Running tests/cli_self.rs (target/debug/deps/cli_self-ef30865a73a23ea8)
+
+running 3 tests
+test self_requires_interface_ownership_and_feature_admission ... ok
+test persisted_self_conformance_rejects_missing_and_mismatched_members ... ok
+test persisted_self_contracts_use_existing_substitution_and_dispatch ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.38s
+
+     Running tests/interface_inheritance.rs (target/debug/deps/interface_inheritance-b49387e6906fe6b7)
+
+running 11 tests
+test conflicting_inherited_contracts_are_rejected_without_an_implementer ... ok
+test base_view_cannot_downcast_even_when_concrete_receiver_implements_child ... ok
+test native_base_views_keep_existing_pointer_dispatch_rules ... ok
+test generic_transitive_conformance_and_closed_dispatch_graph ... ok
+test ambiguous_names_require_base_projection ... ok
+test neo_diamond_frame_heap_readonly_and_artifact ... ok
+test inherited_views_preserve_heap_root_and_identity_under_pressure ... ok
+test unchecked_base_projection_does_not_upgrade_readonly_access ... ok
+test cycles_duplicate_bases_noninterfaces_and_missing_inherited_members_fail ... ok
+test readonly_cannot_upgrade_and_base_views_cannot_escape_frames ... ok
+test reflection_lists_transitive_interfaces_once_excluding_self ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.28s

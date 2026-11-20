@@ -13560,6 +13560,23 @@ fn extended_self_contracts_dispatch_natively() {
     }
 }
 
+mod cli_inheritance_fixture {
+    use super::cli_self_fixture as self_fixture;
+    pub mod fixture {
+        include!("../../../tests/support/cli_inheritance.rs");
+    }
+}
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_inherited_self_contracts_dispatch_natively() {
+    for (image, namespace) in cli_inheritance_fixture::fixture::images() {
+        run_managed_cli_host(
+            cli_inheritance_fixture::fixture::with_implementation(image, namespace),
+            &[],
+        );
+    }
+}
+
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn run_managed_cli_host(mut app: neoclr::Module, modules: &[&[u8]]) {
     let dir = Temp::new();

@@ -404,6 +404,10 @@ pub(super) fn decode(
         }
         parameter_rows.push((c.u16()? as usize, heaps.string(c.index(s)?)?));
     }
+    let mut interface_edges = vec![];
+    for _ in 0..rows[9] {
+        interface_edges.push((c.u16()? as usize, c.u16()? as usize));
+    }
     let mut members = vec![];
     for _ in 0..rows[10] {
         members.push(Member {
@@ -487,6 +491,50 @@ pub(super) fn decode(
         } else if name != "System.Object" {
             return Err(invalid("invalid nominal base"));
         }
+    }
+    let mut bases = vec![Vec::new(); types.definitions.len()];
+    for (owner, target) in interface_edges {
+        let parent = target >> 2;
+        if owner < 2
+            || owner > types.definitions.len()
+            || target & 3 != 0
+            || parent < 2
+            || parent > types.definitions.len()
+            || types.definitions[owner - 1].flags & 0x20 == 0
+            || types.definitions[parent - 1].flags & 0x20 == 0
+            || bases[owner - 1].len() >= 256
+            || bases[owner - 1].contains(&(parent - 1))
+        {
+            return Err(invalid("invalid/duplicate local base interface"));
+        }
+        bases[owner - 1].push(parent - 1);
+    }
+    fn height(
+        index: usize,
+        depth: usize,
+        bases: &[Vec<usize>],
+        heights: &mut [i32],
+    ) -> Result<i32, Fault> {
+        if depth > 256 || heights[index] == -1 {
+            return Err(invalid("cyclic/deep interface inheritance"));
+        }
+        if heights[index] > 0 {
+            return Ok(heights[index]);
+        }
+        heights[index] = -1;
+        let mut result = 1;
+        for &parent in &bases[index] {
+            result = result.max(1 + height(parent, depth + 1, bases, heights)?);
+        }
+        if result > 256 {
+            return Err(invalid("interface inheritance exceeds depth limit"));
+        }
+        heights[index] = result;
+        Ok(result)
+    }
+    let mut heights = vec![0; bases.len()];
+    for i in 1..bases.len() {
+        height(i, 1, &bases, &mut heights)?;
     }
     if let Some(manifest) = extensions
         .as_ref()
@@ -623,7 +671,10 @@ pub(super) fn decode(
             fields: actual_fields,
             static_fields: vec![],
             literal_fields: vec![],
-            implements: vec![],
+            implements: bases[i]
+                .iter()
+                .map(|parent| types.resolve((parent + 1) << 2))
+                .collect::<Result<_, _>>()?,
             base: if interface {
                 None
             } else {

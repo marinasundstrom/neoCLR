@@ -14,7 +14,7 @@ public sealed partial class AssemblyBuilder
     /// Supports ownerless nongeneric Int32/UInt32/Single/Double/Boolean/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, calls and returns.
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
-    /// Interface declarations must be local and nongeneric; bodyless methods may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
+    /// Interface declarations and inherited bases must be local and nongeneric; bodyless methods may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
     /// <exception cref="InvalidDataException">Graph uses unsupported metadata, instructions or identities.</exception>
     public byte[] WriteExtendedCliAssembly()
@@ -36,14 +36,23 @@ public sealed partial class AssemblyBuilder
             var d = type.Definition;
             if (!type.IsInterface || d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
                 type.GenericParameterNames.Count != 0 || type.Methods.Any(m => !m.IsAbstract) || d.Fields.Count != 0 ||
-                d.Interfaces.Count != 0 || d.Properties.Count != 0 || d.CustomAttributes.Count != 0 ||
+                d.Properties.Count != 0 || d.CustomAttributes.Count != 0 ||
                 d.DeclaringType is not null || d.NestedTypes.Count != 0 || d.IsClosedHierarchy)
-                throw new InvalidDataException("extended CLI requires nongeneric local interfaces without fields, inheritance or properties");
+                throw new InvalidDataException("extended CLI requires nongeneric local interfaces without fields or properties");
             md.AddTypeDefinition((TypeAttributes)d.Attributes, md.GetOrAddString(type.Namespace), md.GetOrAddString(type.Name),
                 default, MetadataTokens.FieldDefinitionHandle(1), MetadataTokens.MethodDefinitionHandle(firstTypeMethod));
             firstTypeMethod += type.Methods.Count;
             features |= type.Methods.Count == 0 ? 8u : 72u;
         }
+        int interfaceEdges = 0;
+        for (int i = 0; i < types.Count; i++)
+            foreach (var parent in types[i].InterfaceSignatures)
+            {
+                if (parent.ClassType is not { IsInterface: true } contract || !types.Contains(contract) || ++interfaceEdges > 4096)
+                    throw new InvalidDataException("extended CLI inheritance requires bounded local nongeneric interfaces");
+                md.AddInterfaceImplementation(MetadataTokens.TypeDefinitionHandle(i + 2),
+                    MetadataTokens.TypeDefinitionHandle(types.IndexOf(contract) + 2));
+            }
         var namespaces = new List<(int Token, string Namespace)>();
         var imports = new Dictionary<MethodBuilder, MemberReferenceHandle>();
         var assemblies = new Dictionary<AssemblyIdentity, AssemblyReferenceHandle>();

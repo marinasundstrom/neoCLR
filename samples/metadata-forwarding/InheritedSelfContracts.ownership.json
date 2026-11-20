@@ -1,0 +1,21 @@
+{
+  "Version": 1,
+  "Libraries": [
+    {
+      "AssemblyName": "RavenInheritance",
+      "Sources": [
+        "InheritedSelfContracts.rvn"
+      ],
+      "Types": [
+        "Example.InheritedSelfContracts.Factory",
+        "Example.InheritedSelfContracts.Left",
+        "Example.InheritedSelfContracts.Right",
+        "Example.InheritedSelfContracts.Derived"
+      ]
+    }
+  ],
+  "Self": {
+    "AssemblyName": "NeoCLR.CoreProbe",
+    "TypeName": "System.Runtime.CompilerServices.Self"
+  }
+}

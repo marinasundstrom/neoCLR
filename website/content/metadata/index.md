@@ -241,3 +241,9 @@ Development correction (2026-11-21): native Self lowering no longer depends on a
 unrelated generic declaration being present. Direct and generic-bound dispatch
 are validated against the persisted C# and Raven Self contracts. Extended CLI
 Self dispatch-body emission remains separate work.
+
+Development (2026-11-21): local nongeneric interface inheritance now persists through
+standard CLI InterfaceImpl rows. The tested Raven diamond hierarchy retains inherited
+Self contracts and runs in both engines. Generic/external bases and implementation
+class persistence remain separate migration work. See the
+[host API reference](/docs/experimental-metadata/#extended-cli-local-interface-inheritance-2026-11-21).

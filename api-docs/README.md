@@ -3447,3 +3447,7 @@ have no resolvable MethodDef. Guest public API/reference assembly is unchanged.
 2026-11-20 Self declaration port: existing host interface-method, signature and
 SelfTypeInfo APIs have extended CLI coverage in `experimental-metadata.md`. Guest
 API signatures and the RavenDoc reference assembly are unchanged.
+
+2026-11-21: Existing host AddBaseInterface/Interfaces/GetInterfaces APIs now have
+local nongeneric extended CLI coverage in `experimental-metadata.md`. Guest API
+and reference signatures are unchanged; the reference snapshot check passes.

@@ -1,0 +1,16 @@
+{
+  "date": "2026-11-21",
+  "neoclr_parent": "fbefcad7e2833c3a2fa217961f70f43ae9b22c2a",
+  "raven_input": "5fd87ffa283a6e21f502d5e3eed9fce5c075b0fa",
+  "platform": "macOS arm64",
+  "sha256": {
+    "tests/fixtures/cli-inheritance/Contracts.dll": "ba150f5c709528f59330c66f8f041c035cc43acb97766c61966355837110455e",
+    "tests/fixtures/cli-inheritance/RavenInheritance.dll": "0e9e74fa66ca8cf96f3deb1b1c0cb71eb5fc1204b802b3f2870936dcd29f5371",
+    "tests/fixtures/cli-inheritance/report.json": "f919343a2e79329381136713d537af17fb9a70b5f6056b71c27b82554590f763",
+    "samples/metadata-forwarding/InheritedSelfContracts.rvn": "460b0a0a9e73a54521872a86258bffeb0d1662a430630eeeede079ce35b88f76",
+    "samples/metadata-forwarding/InheritedSelfContracts.ownership.json": "63fc164ddf66acffa31952348908adc71fd6ce8141ddd83b32306ac8bcec5d45",
+    "tests/support/cli_inheritance.rs": "dc533e491f465540b787e9542d1be5773962252fa9c7f5c25b18cc2df70cb28d",
+    "target/cli-inheritance-20261121/compiler/NeoCLR.Metadata.Experimental.dll": "64c74609f41d757799a9b7bb4376732faf49e94d20dc83fc45e8a0706113f7a1",
+    "target/cli-inheritance-20261121/compiler/Raven.CodeAnalysis.NeoClr.dll": "5aa858f1fb5135998b76069531546300c732ff34fbfa289589637d4871019c19"
+  }
+}

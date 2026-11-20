@@ -26,9 +26,9 @@ Raven target emission is part of this alignment.
 | --- | --- | --- |
 | Namespace/global functions and logical modules | Implemented bounded imports/manifests, including empty modules | [Encoding](extended-cli-v1.md); existing cross-assembly Raven fixtures |
 | Function shapes and values | Shapes, static global binding and Invoke supported; instance/captured/generic binding and parameter modes remain gaps | [Function contract](../function-types.md), `tests/function_types.rs`, callback evidence |
-| Self | Nongeneric interface-method Self/Self[] declarations now persist; extended call bodies and generic/inherited contracts remain gaps | [Self contract](../self-types.md), its linked tests and Raven consumers; preserve owner-relative substitution and reject unresolved storage/erased invocation exactly as today |
-| Nominal declarations/members and interfaces | Ordinary CLI bounded nominal reader exists; extended writer now admits bodyless nongeneric interface methods and global methods | Port existing nominal member/owner contracts before qualifying Self-bearing interfaces; keep Object/ValueType ancestry |
-| Generic signatures and constraints | Extended writer remains nongeneric | Audit existing [generic bounds](generic-bounds.md) and [generic function methods](generic-function-methods.md), then port declaration/substitution/constraint metadata |
+| Self | Nongeneric interface-method Self/Self[] declarations now persist; local inherited contracts now persist; extended call bodies and generic contracts remain gaps | [Self contract](../self-types.md), its linked tests and Raven consumers; preserve owner-relative substitution and reject unresolved storage/erased invocation exactly as today |
+| Nominal declarations/members and interfaces | Ordinary CLI bounded nominal reader exists; extended writer now admits local interface inheritance, bodyless nongeneric interface methods and global methods | Port existing nominal member/owner contracts before qualifying Self-bearing interfaces; keep Object/ValueType ancestry |
+| Generic signatures and constraints | Extended writer remains nongeneric | Audit existing [generic metadata](../generic-metadata.md) and [constraints](../generic-constraints.md) and [generic function methods](generic-function-methods.md), then port declaration/substitution/constraint metadata |
 | Tuple, union, intersection and array types | Bounded signature/TypeSpec profiles exist; this does not qualify all component types, operations or storage positions | [Extended CLI coverage](extended-cli-v1.md) and [metadata format](../metadata-format.md); retain existing structural and nominal distinctions |
 | Remaining metadata and executable operations | Not comprehensively audited yet | Inventory existing model and feature docs; turn each unsupported existing capability into an explicit tested slice |
 
@@ -49,3 +49,7 @@ remain the contract; do not invent a replacement Self model.
 when generic declarations are present. Direct nongeneric CallSelf therefore reaches
 unsupported instruction admission. The [separate fix](../validation/cli-self-direct-20261121/README.md) now qualifies
 direct and generic-bound calls against the same persisted declarations.
+
+2026-11-21: Local interface inheritance now uses standard InterfaceImpl rows,
+including diamond Self conformance. [Qualification](../validation/cli-inheritance-20261121/README.md).
+Generic/external bases and implementation declarations remain pending.

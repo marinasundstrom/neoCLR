@@ -11422,3 +11422,20 @@ properties/default implementations or executable Self dispatch to extended CLI.
 Unsupported authoring still throws `InvalidDataException`. See the
 [tested source and configuration](../samples/metadata-forwarding/SelfContracts.rvn)
 and [qualification](../docs/validation/cli-self-20261120/README.md).
+
+### Extended CLI local interface inheritance — 2026-11-21
+
+`TypeBuilder.AddBaseInterface(TypeBuilder)` and the corresponding
+`TypeDefinition.Interfaces` relationships now persist through
+`AssemblyBuilder.WriteExtendedCliAssembly()` using standard InterfaceImpl rows.
+Owners and bases must be local nongeneric interfaces. Methods remain declared on
+their original owner, including Self signatures. `ReadExtendedCliAssembly()` exposes
+direct bases through `TypeDefinition.Interfaces`; `TypeInfo.GetInterfaces()` returns
+the distinct transitive closure. Snapshot writing preserves original bytes.
+
+Invalid/duplicate/cyclic edges or paths over 256 definitions cause
+`InvalidDataException` when reading/writing extended CLI. Existing authoring calls
+retain their documented argument validation. Generic/external bases, classes
+implementing interfaces and executable Self call bodies remain outside this profile.
+No new guest API is introduced. See the [compiled Raven sample](../samples/metadata-forwarding/InheritedSelfContracts.rvn)
+and [validation](../docs/validation/cli-inheritance-20261121/README.md).
