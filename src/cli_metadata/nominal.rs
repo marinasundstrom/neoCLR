@@ -709,7 +709,12 @@ pub(super) fn decode(
             || if contract {
                 types.features & 64 == 0 || m.flags & !0x90 != 0x546 || m.rva != 0 || ctor
             } else {
-                m.flags & !0x1897 != 0
+                m.flags & !0x19d7 != 0
+                    || (m.flags & 0x140 != 0
+                        && (owner == 0
+                            || types.values[owner]
+                            || ctor
+                            || m.flags & !0x80 != 0x146))
                     || (ctor && (owner == 0 || m.flags & 0x1810 != 0x1800))
                     || (!ctor && (m.flags & 0x1800 != 0 || (owner == 0 && instance)))
             }
@@ -816,7 +821,7 @@ pub(super) fn decode(
             readonly_parameters: vec![],
             receiver_byref: instance && types.values[owner],
             receiver_readonly: false,
-            is_virtual: contract && instance,
+            is_virtual: m.flags & 0x40 != 0 && instance,
             is_override: false,
             interface_implementations: vec![],
             generic_constraints: vec![],
@@ -1496,15 +1501,24 @@ fn lower_nominal(
             }
             cil::Operation::CallVirtual(t) => {
                 let (target, result) = resolve(t)?;
-                if target.name != "$Function.Invoke"
-                    || !matches!(target.owner, Some(Type::Function(_)))
+                let callable = target.name == "$Function.Invoke"
+                    && matches!(target.owner, Some(Type::Function(_)));
+                if !callable
+                    && (t >> 24 != 6
+                        || !target.instance
+                        || target.name.ends_with("..ctor")
+                        || !target.owner.as_ref().is_some_and(|owner| module.is_reference_type(owner)))
                 {
-                    return Err(invalid("callvirt requires structural Invoke"));
+                    return Err(invalid("callvirt requires a local class instance or structural Invoke"));
                 }
                 let mut required = vec![target.owner.clone().unwrap()];
                 required.extend(target.parameters.clone());
                 lowering.consume(module, &mut stack, &required, &mut code)?;
-                code.push(Instruction::Call(target));
+                code.push(if callable {
+                    Instruction::Call(target)
+                } else {
+                    Instruction::CallVirtual(target)
+                });
                 if let Some(ty) = result {
                     stack.push(stack_type(&ty));
                 }

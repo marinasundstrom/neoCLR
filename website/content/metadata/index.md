@@ -257,3 +257,7 @@ generics and implementation relationships remain migration work. See the
 Development (2026-11-21): local nonvirtual class/struct instance methods now persist
 with standard HASTHIS signatures and direct calls. Both engines preserve struct
 receiver mutation and copy independence. Virtual dispatch persistence remains pending.
+
+Development (2026-11-21): root-class virtual methods and local class `callvirt` now
+persist with standard CLI flags and receiver null checks. Raven virtual calls run
+in both engines; derived overrides and abstract classes still need migration.

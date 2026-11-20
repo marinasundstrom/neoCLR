@@ -1,6 +1,10 @@
 module Example.NominalContracts
 
-public class Cell {
+public open class Cell {
+    virtual func Answer() -> int {
+        return 42
+    }
+
     field Number: int
 
     init(value: int) {
@@ -67,4 +71,8 @@ public func StructInstanceMain() -> int {
 
 public func ClassInstanceMain() -> int {
     return Cell(42).ReadInstance()
+}
+
+public func VirtualMain() -> int {
+    return Cell(17).Answer()
 }

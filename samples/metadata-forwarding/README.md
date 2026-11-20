@@ -184,3 +184,6 @@ selected core and both execution engines.
 `NominalContracts.rvn` also exercises direct class instance reads and mutable struct
 instance calls; `StructInstanceMain` checks that mutating a copy preserves its source.
 Both instance entry points return 42 in both engines.
+
+`VirtualMain` calls a virtual method on the explicitly open Raven `Cell` class.
+It returns 42 in both engines from the persisted standard `callvirt` body.

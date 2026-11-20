@@ -249,6 +249,9 @@ internal sealed class MethodILGenerator(MethodBuilder bodyBuilder) : IILGenerato
             Type: operand.Definition.IsStatic ? null : (SignatureType)operand.Definition.DeclaringReference!));
     }
 
+    /// <summary>Calls an owned interface or reference-class instance method with a receiver null check.</summary>
+    /// <param name="target">Nongeneric instance method; may be nonvirtual on a reference class.</param>
+    /// <exception cref="ArgumentException">The method is static, a constructor, value-owned, generic or belongs to another assembly.</exception>
     public void CallVirtual(MethodBuilder target) => Emit(OpCode.Callvirt, target);
 
     /// <summary>Emits a type token preserving its signature; structural Function tokens require native output.</summary>
@@ -579,8 +582,8 @@ internal sealed class MethodILGenerator(MethodBuilder bodyBuilder) : IILGenerato
         if (operand.Signature.GenericParameterNames.Count != 0 || operand.DeclaringType?.GenericParameterNames.Count > 0) throw new ArgumentException("generic calls require an instantiation", nameof(operand));
         if (opCode == OpCode.Callvirt)
         {
-            if (!(operand.IsAbstract || operand.IsVirtual && operand.DeclaringType?.IsValueType == false) || !ReferenceEquals(operand.Assembly, Assembly))
-                throw new ArgumentException("callvirt requires an owned interface method or reference-class virtual slot", nameof(operand));
+            if (operand.IsStatic || operand.IsConstructor || operand.DeclaringType?.IsValueType != false || !ReferenceEquals(operand.Assembly, Assembly))
+                throw new ArgumentException("callvirt requires an owned interface or reference-class instance method", nameof(operand));
             Append(new("call.virtual", Target: operand));
         }
         else if (opCode == OpCode.Newobj)

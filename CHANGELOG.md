@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist public root-class virtual slots and class callvirt using standard CLI flags
+  and instructions. Preserve null checks for virtual and nonvirtual methods; correct
+  the metadata authoring API's rejection of valid nonvirtual class callvirt. Qualify
+  Raven virtual calls in both engines; derived overrides remain migration work.
+
 - Extend CLI persistence to nonvirtual class/struct instance methods and direct
   calls, retaining standard HASTHIS signatures and managed struct receivers. Verify
   Raven mutation/copy behavior in both engines; reject invalid global instance flags.

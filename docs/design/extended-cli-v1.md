@@ -1146,3 +1146,22 @@ remain unsupported persistence paths; they are not reinterpreted as direct calls
 
 See [qualification](../validation/cli-instance-20261121/README.md) and the
 [compiled sample](../../samples/metadata-forwarding/NominalContracts.rvn).
+
+### Root virtual slots and class callvirt — 2026-11-21
+
+`AddVirtualMethod` now persists public nongeneric concrete slots on root reference
+classes with ordinary MethodDef Virtual/NewSlot flags and HASTHIS signatures.
+`MethodDefinition.IsVirtual` and runtime method classification retain the slot.
+`MethodILGenerator.CallVirtual(MethodBuilder)` accepts owned nonvirtual class instance
+methods as well as virtual/interface methods, correcting an overly narrow authoring
+check. Static methods, constructors, value-type receivers and foreign builders remain
+invalid for this overload. `WriteExtendedCliAssembly` now writes standard `callvirt`
+for supported local class calls. The runtime preserves `CallVirtual` and its receiver
+null check rather than lowering it to `Call`, even for a nonvirtual constant body.
+
+This adds no guest API or signature encoding. Invalid static/value/global virtual
+slots and reuse-slot declarations are rejected; derived override and abstract-class
+persistence still require the class-inheritance slice. Interface invocation and
+external member imports are not newly admitted. Structural Invoke behavior is unchanged.
+[Evidence](../validation/cli-virtual-20261121/README.md) includes Raven virtual
+calls in both engines, ordinary .NET comparison and virtual/nonvirtual null failures.

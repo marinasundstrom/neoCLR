@@ -335,7 +335,8 @@ public sealed partial class AssemblyDefinition
             bool instance = ((int)m.Attributes & 0x10) == 0;
             Require(name.Length != 0 && (!name.Contains('.') || constructor) && m.ImplAttributes == 0 &&
                 (contract ? (features & 64) != 0 && ((ushort)m.Attributes & ~0x90) == 0x546 && m.RelativeVirtualAddress == 0 && !namespaces.ContainsKey(token)
-                          : ((ushort)m.Attributes & ~0x1897) == 0 && ((ushort)m.Attributes & 7) is 1 or 3 or 6 &&
+                          : ((ushort)m.Attributes & ~0x19d7) == 0 &&
+                            (((ushort)m.Attributes & 0x140) == 0 || (owner != 0 && !constructor && !types[(int)(owner & 0xffffff) - 2].IsValueType && ((ushort)m.Attributes & ~0x80) == 0x146)) && ((ushort)m.Attributes & 7) is 1 or 3 or 6 &&
                             (constructor ? owner != 0 && ((ushort)m.Attributes & 0x1810) == 0x1800 : ((ushort)m.Attributes & 0x1800) == 0 && (owner != 0 || !instance)) &&
                             (owner == 0 || !namespaces.ContainsKey(token))),
                 $"unsupported function/interface declaration: {name} owner={owner:x} flags={(ushort)m.Attributes:x} RVA={m.RelativeVirtualAddress}");

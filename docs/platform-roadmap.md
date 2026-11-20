@@ -7,6 +7,11 @@ slices separately. Defer semantic redesign until parity is established.
 [Porting checklist](design/extended-cli-porting-checklist.md).
 [Decision record](development-timeline.md#2026-11-20--port-existing-semantics-before-redesign).
 
+**Root virtual slots and callvirt (2026-11-21):** Standard virtual/newslot metadata
+and class callvirt now persist with runtime null checks, including nonvirtual class
+methods. Raven root virtual calls run in both engines. Derived overrides and abstract
+class persistence remain pending. [Evidence](validation/cli-virtual-20261121/README.md).
+
 **Nonvirtual instance persistence (2026-11-21):** Standard HASTHIS methods and
 local direct calls now preserve class references and mutable struct receivers in
 both engines. Raven requires no compiler change. Virtual dispatch persistence remains

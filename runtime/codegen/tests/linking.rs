@@ -978,6 +978,7 @@ fn extended_cli_nominal_classes_and_structs_execute_natively() {
             "StructMain",
             "ClassInstanceMain",
             "StructInstanceMain",
+            "VirtualMain",
         ] {
             run_cli_nominal(image, &seed, &core, &format!("{namespace}.{method}"));
         }
@@ -986,8 +987,23 @@ fn extended_cli_nominal_classes_and_structs_execute_natively() {
     }
 }
 
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_callvirt_null_receiver_faults_natively() {
+    let image = cli_nominal_extended_fixture::IMAGE;
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    for method in ["Example.NullVirtualMain", "Example.NullNonvirtualMain"] {
+        run_cli_nominal_outcome(image, &seed, &core, method, 1);
+    }
+}
+
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn run_cli_nominal(image: &[u8], seed: &neoclr::Module, core: &neoclr::Module, method: &str) {
+    run_cli_nominal_outcome(image, seed, core, method, 42);
+}
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn run_cli_nominal_outcome(image: &[u8], seed: &neoclr::Module, core: &neoclr::Module, method: &str, expected: i32) {
     let dir = Temp::new();
     fs::write(dir.0.join("app.dll"), image).unwrap();
     fs::write(dir.0.join("seed.neox"), encode(seed)).unwrap();
@@ -1028,9 +1044,12 @@ fn run_cli_nominal(image: &[u8], seed: &neoclr::Module, core: &neoclr::Module, m
         String::from_utf8_lossy(&result.stderr)
     );
     let result = Command::new(dir.0.join("app")).output().unwrap();
+    if expected == 1 {
+        assert!(String::from_utf8_lossy(&result.stderr).contains("Null reference"), "{}", String::from_utf8_lossy(&result.stderr));
+    }
     assert_eq!(
         result.status.code(),
-        Some(42),
+        Some(expected),
         "{method}: {}",
         String::from_utf8_lossy(&result.stderr)
     );

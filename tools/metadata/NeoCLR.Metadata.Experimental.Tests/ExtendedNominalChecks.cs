@@ -38,16 +38,35 @@ internal static class ExtendedNominalChecks
             var local = instanceEntry.DeclareLocal(type);
             instanceEntry.LoadConstant(17); instanceEntry.NewObject(constructor); instanceEntry.StoreLocal(local);
             if (type.IsValueType) instanceEntry.GetILGenerator().LoadLocalAddress(local); else instanceEntry.LoadLocal(local);
-            instanceEntry.LoadConstant(42); instanceEntry.Call(set);
+            instanceEntry.LoadConstant(42);
+            if (type.IsValueType) instanceEntry.Call(set); else instanceEntry.GetILGenerator().CallVirtual(set);
             if (type.IsValueType) instanceEntry.GetILGenerator().LoadLocalAddress(local); else instanceEntry.LoadLocal(local);
-            instanceEntry.Call(instanceRead); instanceEntry.Return();
+            if (type.IsValueType) instanceEntry.Call(instanceRead); else instanceEntry.GetILGenerator().CallVirtual(instanceRead);
+            instanceEntry.Return();
             var entry = graph.AddFunction("Example", type == cell ? "ClassMain" : "StructMain", new(PrimitiveType.Int32, []));
             entry.LoadConstant(42); entry.NewObject(constructor); entry.Call(read); entry.Return();
         }
+        var answer = cell.AddVirtualMethod("Answer", new(PrimitiveType.Int32, []));
+        answer.LoadConstant(42); answer.Return();
+        var virtualMain = graph.AddFunction("Example", "VirtualMain", new(PrimitiveType.Int32, []));
+        virtualMain.LoadConstant(17); virtualMain.NewObject(cell.Methods.Single(m => m.IsConstructor));
+        virtualMain.GetILGenerator().CallVirtual(answer); virtualMain.Return();
         var loaded = Assembly.Load(graph.Write());
-        foreach (int token in new[] { 0x06000001, 0x06000002, 0x06000003, 0x06000004 })
+        foreach (int token in new[] { 0x06000001, 0x06000002, 0x06000003, 0x06000004, 0x06000005 })
             if (!Equals(loaded.ManifestModule.ResolveMethod(token)!.Invoke(null, null), 42))
                 throw new Exception("ordinary CLI comparison failed");
+        var nullCall = graph.AddFunction("Example", "NullVirtualMain", new(PrimitiveType.Int32, []));
+        nullCall.LoadDefault(cell); nullCall.GetILGenerator().CallVirtual(answer); nullCall.Return();
+        var constant = cell.AddInstanceMethod("Constant", new(PrimitiveType.Int32, []));
+        constant.LoadConstant(42); constant.Return();
+        var nullNonvirtual = graph.AddFunction("Example", "NullNonvirtualMain", new(PrimitiveType.Int32, []));
+        nullNonvirtual.LoadDefault(cell); nullNonvirtual.GetILGenerator().CallVirtual(constant); nullNonvirtual.Return();
+        var ordinaryNull = Assembly.Load(graph.Write());
+        foreach (var token in new[] { 0x06000006, 0x06000007 })
+        try {
+            ordinaryNull.ManifestModule.ResolveMethod(token)!.Invoke(null, null);
+            throw new Exception("callvirt accepted null receiver");
+        } catch (TargetInvocationException ex) when (ex.InnerException is NullReferenceException) { }
         var tuple = graph.CreateExperimentalTuple([cell, pair], ["Cell", "Pair"]);
         var echo = graph.AddFunction("Example", "Echo", new(tuple, [tuple]));
         echo.LoadArgument(0); echo.Return();
@@ -57,13 +76,15 @@ internal static class ExtendedNominalChecks
         var types = snapshot.MainModule.Types.ToArray();
         if (types.Length != 2 || types[0].IsValueType || !types[1].IsValueType ||
             types[0].BaseType?.Name != "Object" || types[1].BaseType?.Name != "ValueType" ||
-            types.Any(t => t.Fields.Count != 1 || t.Methods.Count != 4)) throw new Exception("nominal declarations lost");
+            types.Any(t => t.Fields.Count != 1 || t.Methods.Count != (t.Name == "Cell" ? 6 : 4))) throw new Exception("nominal declarations lost");
         using var pe = new PEReader(new MemoryStream(image));
         var md = pe.GetMetadataReader();
         int metadata = pe.PEHeaders.MetadataStartOffset;
         int typeRows = metadata + md.GetTableMetadataOffset(TableIndex.TypeDef);
         int fieldRows = metadata + md.GetTableMetadataOffset(TableIndex.Field);
         int methodRows = metadata + md.GetTableMetadataOffset(TableIndex.MethodDef);
+        var virtualHandle = md.MethodDefinitions.Single(h => md.GetString(md.GetMethodDefinition(h).Name) == "Answer");
+        int virtualFlags = methodRows + (MetadataTokens.GetRowNumber(virtualHandle) - 1) * md.GetTableRowSize(TableIndex.MethodDef) + 6;
         int blob = metadata + md.GetHeapMetadataOffset(HeapIndex.Blob);
         var readHandle = md.MethodDefinitions.Single(h => md.GetString(md.GetMethodDefinition(h).Name) == "Read" &&
             MetadataTokens.GetRowNumber(md.GetMethodDefinition(h).GetDeclaringType()) == 3);
@@ -73,7 +94,7 @@ internal static class ExtendedNominalChecks
         int readCode = readBody + ((image[readBody] & 3) == 2 ? 1 : (image[readBody + 1] >> 4) * 4);
         if (!image.AsSpan(readCode, 4).SequenceEqual(new byte[] { 0xfe, 0x0a, 0, 0 })) throw new Exception("value field receiver requires ldarga");
         int readSignature = blob + MetadataTokens.GetHeapOffset(md.GetMethodDefinition(readHandle).Signature);
-        foreach (var (position, value) in new[] { (methodRows + 6, (byte)0x86), (readSignature + 4, (byte)0x12), (fieldRows, (byte)0x16), (typeRows + 2 * md.GetTableRowSize(TableIndex.TypeDef) + 1, (byte)0) })
+        foreach (var (position, value) in new[] { (virtualFlags + 1, (byte)0), (virtualFlags, (byte)0x56), (methodRows + 6, (byte)0x86), (readSignature + 4, (byte)0x12), (fieldRows, (byte)0x16), (typeRows + 2 * md.GetTableRowSize(TableIndex.TypeDef) + 1, (byte)0) })
         {
             var bad = (byte[])image.Clone(); bad[position] = value;
             try { AssemblyDefinition.ReadExtendedCliAssembly(bad); throw new Exception("invalid nominal image accepted"); }
@@ -82,8 +103,8 @@ internal static class ExtendedNominalChecks
         File.WriteAllBytes(Path.Combine(output, "Contracts.dll"), image);
         File.WriteAllText(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new {
             CoreName = core.Name, CoreVersion = core.Version.ToString(), CoreIdentity = $"{core.Name}, Version={core.Version}, Culture=neutral, PublicKeyToken={core.PublicKeyToken}",
-            MethodRows = methodRows, TypeRows = typeRows, TypeRowSize = md.GetTableRowSize(TableIndex.TypeDef), FieldRows = fieldRows, ReadSignature = readSignature, ReadCode = readCode
+            VirtualFlags = virtualFlags, MethodRows = methodRows, TypeRows = typeRows, TypeRowSize = md.GetTableRowSize(TableIndex.TypeDef), FieldRows = fieldRows, ReadSignature = readSignature, ReadCode = readCode
         }) + "\n");
-        Console.WriteLine("PASS class/struct ancestry, constructors, fields, nonvirtual instance/static methods, structural nominal components and ordinary CLI comparison");
+        Console.WriteLine("PASS class/struct ancestry, constructors, fields, instance/static/virtual methods, null checks, structural nominal components and ordinary CLI comparison");
     }
 }

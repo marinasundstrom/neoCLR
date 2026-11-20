@@ -27,7 +27,7 @@ Raven target emission is part of this alignment.
 | Namespace/global functions and logical modules | Implemented bounded imports/manifests, including empty modules | [Encoding](extended-cli-v1.md); existing cross-assembly Raven fixtures |
 | Function shapes and values | Shapes, static global binding and Invoke supported; instance/captured/generic binding and parameter modes remain gaps | [Function contract](../function-types.md), `tests/function_types.rs`, callback evidence |
 | Self | Nongeneric interface-method Self/Self[] declarations now persist; local inherited contracts now persist; extended call bodies and generic contracts remain gaps | [Self contract](../self-types.md), its linked tests and Raven consumers; preserve owner-relative substitution and reject unresolved storage/erased invocation exactly as today |
-| Nominal declarations/members and interfaces | Root class/struct Int32 fields, constructors and nonvirtual instance/static methods now persist alongside local interface inheritance, bodyless interface methods and globals | Port remaining virtual/implementation and generic contracts; keep Object/ValueType ancestry |
+| Nominal declarations/members and interfaces | Root class/struct Int32 fields, constructors, instance/static methods and root virtual slots now persist alongside local interface inheritance, bodyless interface methods and globals | Port derived/abstract/implementation and generic contracts; keep Object/ValueType ancestry |
 | Generic signatures and constraints | Extended writer remains nongeneric | Audit existing [generic metadata](../generic-metadata.md) and [constraints](../generic-constraints.md) and [generic function methods](generic-function-methods.md), then port declaration/substitution/constraint metadata |
 | Tuple, union, intersection and array types | Bounded signature/TypeSpec profiles exist; this does not qualify all component types, operations or storage positions | [Extended CLI coverage](extended-cli-v1.md) and [metadata format](../metadata-format.md); retain existing structural and nominal distinctions |
 | Remaining metadata and executable operations | Not comprehensively audited yet | Inventory existing model and feature docs; turn each unsupported existing capability into an explicit tested slice |
@@ -57,3 +57,8 @@ Generic/external bases and implementation declarations remain pending.
 2026-11-21: Direct nonvirtual class/struct methods now persist and execute in both
 engines. [Qualification](../validation/cli-instance-20261121/README.md). Nominal
 callvirt, virtual declarations and external member imports remain gaps.
+
+2026-11-21: Root virtual slots and local class callvirt now persist. Nonvirtual
+class callvirt authoring admission is corrected; both engines preserve null checks.
+[Qualification](../validation/cli-virtual-20261121/README.md). Derived overrides,
+abstract classes and interface invocation remain migration gaps.

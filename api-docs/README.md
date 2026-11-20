@@ -3462,3 +3462,7 @@ exclusion or RavenDoc type-selection change is needed.
 
 2026-11-21: Extended CLI AddInstanceMethod/direct Call coverage is documented in
 [the host metadata reference](experimental-metadata.md#nonvirtual-instance-methods--2026-11-21). No guest API or snapshot selection changes.
+
+2026-11-21: Document AddVirtualMethod extended persistence and the corrected
+CallVirtual(MethodBuilder) nonvirtual-class admission in the host metadata reference.
+No guest signature/reference-selection changes.
