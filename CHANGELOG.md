@@ -6,6 +6,15 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-11-20
+
+- Add extended CLI static callback binding via ldnull/ldftn/newobj and invocation
+  via callvirt (also accepting call Invoke). TypeSpec-owned constructor/Invoke
+  MemberRefs preserve existing structural callable semantics. Validate signatures,
+  pointer containment and branch entries; verify Raven local/imported and nested
+  callbacks in both engines and .NET. Captured/instance callbacks remain unsupported
+  by this bounded persistence profile.
+
 ### 2026-11-16
 
 - Persist structural function shapes in extended CLI signatures and TypeSpec with

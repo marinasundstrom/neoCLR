@@ -1,0 +1,23 @@
+import Example.Functions.*
+
+namespace Example.CallbackConsumer {
+    public func Increment(value: int) -> int {
+        return value + 2
+    }
+
+    public func Run() -> int {
+        let callback = Increment
+        let forwarded = Echo(callback)
+        return forwarded(40)
+    }
+
+    public func Apply(callback: (int) -> int, value: int) -> int {
+        return callback(value)
+    }
+
+    public func RunNested() -> int {
+        let outer = Echo
+        let callback = Increment
+        return outer(callback)(40)
+    }
+}

@@ -25202,3 +25202,21 @@ compiler code changes. Existing runtime operations create/invoke those callables
 both engines. Ordinary .NET comparison uses existing Func/Action transport. Direct
 extended-body binding/invocation and broader function conventions remain open.
 [Evidence](validation/cli-functions-20261116/README.md).
+
+## 2026-11-20 — Port existing semantics before redesign
+
+- **Author:** Asked whether the metadata migration accounts for neoCLR-specific
+  features, including module-level functions and Self, and whether they will still work.
+- **Assistant:** Distinguished existing runtime support from the bounded extended
+  CLI path: global functions already persist, while Self remains a migration gap.
+  Proposed preserving Self as an owner-bound signature expression rather than
+  replacing it with Object or the declaring nominal type.
+- **Author decision:** “we should just focus on porting what we have over to the
+  extended CLI format” and “We pursue this as a goal.” Requested consulting neoCLR
+  documentation and running tests; semantic redesign is deferred.
+- **Action:** Activated the migration goal, retaining separately committed bounded
+  slices and Raven verification in both engines. The callback slice ports existing
+  static binding/invocation using standard IL and structural TypeSpec owners;
+  [validation](validation/cli-callbacks-20261120/README.md) records its coverage.
+  Instance/captured callbacks, Self and other unsupported extended CLI capabilities
+  remain explicit gaps, not changed language rules. Overall migration is unfinished.

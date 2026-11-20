@@ -75,6 +75,8 @@ fn truncated_operands_report_the_start_of_the_instruction() {
         vec![0x28, 1, 0, 0, 6],
         vec![0x72, 1, 0, 0, 0x70],
         vec![0xfe, 0x09, 0, 1],
+        vec![0xfe, 0x06, 1, 0, 0, 6],
+        vec![0x6f, 1, 0, 0, 10],
         vec![0x1f, 42],
         vec![0x0e, 1],
         vec![0x11, 1],
@@ -104,7 +106,7 @@ fn invalid_tokens_unsupported_code_and_limits_are_rejected() {
         assert!(decode(&code).unwrap_err().message.contains("token"));
     }
     // Also reject unsupported instructions in unreachable bytes after ret.
-    for code in [vec![0x2a, 0x7a], vec![0xfe, 0x14], vec![0x6f], vec![0xff]] {
+    for code in [vec![0x2a, 0x7a], vec![0xfe, 0x14], vec![0xff]] {
         assert!(decode(&code).unwrap_err().message.contains("unsupported"));
     }
     assert!(decode(&[]).is_err());
@@ -427,5 +429,19 @@ fn leave_forms_preserve_targets_and_endfinally() {
     assert_eq!(decode(&[0xdc]).unwrap()[0].operation, Op::EndFinally);
     for code in [&[0xdd, 0][..], &[0xde, 255], &[0xde, 1, 0xdc]] {
         assert!(decode(code).is_err());
+    }
+}
+
+#[test]
+fn callable_instructions_preserve_standard_tokens() {
+    let code = decode(&[0x14, 0xfe, 6, 1, 0, 0, 6, 0x73, 1, 0, 0, 10, 0x6f, 2, 0, 0, 10, 0x2a]).unwrap();
+    assert_eq!(code.iter().map(|i| i.offset).collect::<Vec<_>>(), [0, 1, 7, 12, 17]);
+    assert_eq!(code[1].operation, Op::LoadFunction(0x06000001));
+    assert_eq!(code[3].operation, Op::CallVirtual(0x0a000002));
+    for token in [0x06000000u32, 0x04000001, 0x2b000001] {
+        for opcode in [&[0xfe, 6][..], &[0x6f][..]] {
+            let mut bytes = opcode.to_vec(); bytes.extend(token.to_le_bytes());
+            assert!(decode(&bytes).is_err());
+        }
     }
 }

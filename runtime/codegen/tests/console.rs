@@ -13511,39 +13511,63 @@ mod cli_functions_fixture;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn raven_structural_function_imports_execute_natively() {
     for nested in [false, true] {
-        let dir = Temp::new();
-        let mut app = cli_functions_fixture::host(nested);
-        app.functions
-            .iter_mut()
-            .find(|f| f.name == "Main")
-            .unwrap()
-            .name = "Calculate".into();
-        app.entry = "Calculate".into();
-        let seed = neoclr::assemble(".module System\n.references ()\n").unwrap();
-        let consumer = dir.0.join("consumer.dll");
-        let library = dir.0.join("functions.dll");
-        fs::write(&consumer, cli_functions_fixture::CONSUMER).unwrap();
-        fs::write(&library, cli_functions_fixture::LIBRARY).unwrap();
-        let r = compile_linked_module(
-            &dir,
-            &seed,
-            &app,
-            &[
-                "--compile-system",
-                "--reference-arena",
-                "--native-gc",
-                "--module",
-                consumer.to_str().unwrap(),
-                "--module",
-                library.to_str().unwrap(),
-            ],
+        run_cli_callable_host(
+            cli_functions_fixture::host(nested),
+            cli_functions_fixture::CONSUMER,
         );
-        assert!(r.status.success(), "{}", String::from_utf8_lossy(&r.stderr));
-        let base =
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/experiments/aot-console");
-        fs::write(
-            dir.0.join("host.c"),
-            r#"
+    }
+}
+
+#[path = "../../../tests/support/cli_callbacks.rs"]
+mod cli_callbacks_fixture;
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn raven_binds_and_invokes_callbacks_natively() {
+    for nested in [false, true] {
+        run_cli_callable_host(
+            cli_callbacks_fixture::host(nested),
+            cli_callbacks_fixture::CONSUMER,
+        );
+    }
+    run_cli_callable_host(
+        cli_callbacks_fixture::host_for("CallbackContracts", "Example", "Run"),
+        include_bytes!("../../../tests/fixtures/cli-callbacks/Contracts.dll"),
+    );
+}
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn run_cli_callable_host(mut app: neoclr::Module, consumer_bytes: &[u8]) {
+    let dir = Temp::new();
+    app.functions
+        .iter_mut()
+        .find(|f| f.name == "Main")
+        .unwrap()
+        .name = "Calculate".into();
+    app.entry = "Calculate".into();
+    let seed = neoclr::assemble(".module System\n.references ()\n").unwrap();
+    let consumer = dir.0.join("consumer.dll");
+    let library = dir.0.join("functions.dll");
+    fs::write(&consumer, consumer_bytes).unwrap();
+    fs::write(&library, cli_functions_fixture::LIBRARY).unwrap();
+    let r = compile_linked_module(
+        &dir,
+        &seed,
+        &app,
+        &[
+            "--compile-system",
+            "--reference-arena",
+            "--native-gc",
+            "--module",
+            consumer.to_str().unwrap(),
+            "--module",
+            library.to_str().unwrap(),
+        ],
+    );
+    assert!(r.status.success(), "{}", String::from_utf8_lossy(&r.stderr));
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/experiments/aot-console");
+    fs::write(
+        dir.0.join("host.c"),
+        r#"
 #include "native-gc.h"
 int main(void) {
     uint64_t buffer[1024];
@@ -13554,36 +13578,35 @@ int main(void) {
     return neoclr_gc_collect_v1(&ctx, NULL) || ctx.text.used ? 3 : 0;
 }
 "#,
-        )
+    )
+    .unwrap();
+    let r = Command::new("clang")
+        .args([
+            "-arch",
+            "arm64",
+            "-std=c11",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-DNEOCLR_NATIVE_GC",
+            "-fsanitize=undefined,bounds",
+            "-I",
+        ])
+        .arg(&base)
+        .arg(dir.0.join("host.c"))
+        .arg(dir.0.join("app.o"))
+        .arg(base.join("root-probe.c"))
+        .arg(base.join("native-gc.c"))
+        .arg(base.join("text-arena.c"))
+        .arg(base.join("../aot-fault-details/render.c"))
+        .arg("-o")
+        .arg(dir.0.join("host"))
+        .output()
         .unwrap();
-        let r = Command::new("clang")
-            .args([
-                "-arch",
-                "arm64",
-                "-std=c11",
-                "-Wall",
-                "-Wextra",
-                "-Werror",
-                "-DNEOCLR_NATIVE_GC",
-                "-fsanitize=undefined,bounds",
-                "-I",
-            ])
-            .arg(&base)
-            .arg(dir.0.join("host.c"))
-            .arg(dir.0.join("app.o"))
-            .arg(base.join("root-probe.c"))
-            .arg(base.join("native-gc.c"))
-            .arg(base.join("text-arena.c"))
-            .arg(base.join("../aot-fault-details/render.c"))
-            .arg("-o")
-            .arg(dir.0.join("host"))
-            .output()
-            .unwrap();
-        assert!(r.status.success(), "{}", String::from_utf8_lossy(&r.stderr));
-        let r = Command::new(dir.0.join("host"))
-            .env_clear()
-            .output()
-            .unwrap();
-        assert!(r.status.success(), "{r:?}");
-    }
+    assert!(r.status.success(), "{}", String::from_utf8_lossy(&r.stderr));
+    let r = Command::new(dir.0.join("host"))
+        .env_clear()
+        .output()
+        .unwrap();
+    assert!(r.status.success(), "{r:?}");
 }

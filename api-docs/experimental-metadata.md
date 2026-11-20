@@ -11376,3 +11376,28 @@ Ordinary CLI still uses Func/Action transport and rejects structural function
 ldtoken identity. Native output behavior is unchanged. Extended-body binding and
 invocation authoring remain unsupported; forwarding an existing callable is supported.
 See [encoding and validation](../docs/design/extended-cli-v1.md#structural-function-persistence-2026-11-16).
+
+### Extended CLI callback bodies — 2026-11-20
+
+`MethodBuilder.BindFunction(shape, target)` and `InvokeFunction(shape)` now persist
+through `AssemblyBuilder.WriteExtendedCliAssembly()`. The equivalent generator
+methods and `Emit(BindFunction, FunctionBinding)` / `Emit(Callvirt, shape)` use the
+same path. Binding supports nongeneric global static targets, including owned
+imported references; invocation consumes the callable followed by its arguments
+and produces its declared value or no result. Exact shape checks remain unchanged.
+
+The output uses standard ldnull/ldftn/newobj and callvirt. MemberRef parents point
+to structural function TypeSpecs; `.ctor` has `(object, native int) -> void` and
+`Invoke` has the shape's signature with HASTHIS. `MemberReference.ParentToken`,
+`Name` and `GetSignature()` expose those physical rows. `ResolveMethod()` throws
+`InvalidDataException`: these are runtime-defined callable operations without a
+nominal MethodDef. Snapshot writing preserves their original bytes.
+
+Instance/captured binding, generic targets, ldvirtftn and arbitrary method-pointer
+storage remain unsupported by this writer and produce `InvalidDataException`.
+Existing broader native authoring behavior is unchanged. The Rust CIL decoder
+exposes standard `Operation.LoadFunction(token)` and `CallVirtual(token)`;
+executable loading accepts only checked static construction and callable Invoke.
+
+See the [tested Raven sample](../samples/metadata-forwarding/CallbackConsumer.rvn)
+and [encoding and limits](../docs/design/extended-cli-v1.md#callback-bodies--2026-11-20).

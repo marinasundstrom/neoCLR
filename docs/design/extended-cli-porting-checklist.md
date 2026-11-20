@@ -1,0 +1,42 @@
+# Porting existing neoCLR behavior to extended CLI
+
+Active author-directed goal, 2026-11-20. This is a migration checklist, not a new
+language specification. Existing feature documentation and executable contract tests
+are the semantic authority; proposals and future enhancements are excluded unless
+the author separately requests them. Preserve current behavior while changing
+persistence. Standard CLI tables and instructions are the default where they fit.
+
+## Acceptance for each slice
+
+1. Identify the existing documented contract and its native tests. Record any
+   discrepancy before selecting a persistence mapping; do not quietly redefine it.
+2. Implement matching C# authoring/inspection and Rust loading, with explicit
+   extension admission and negative tests. Preserve native semantic API identity.
+3. Compile a Raven consumer on unified main and run it in both engines. Compare
+   ordinary .NET where applicable, recording intentional neoCLR-only behavior.
+4. Update API/feature and Raven bridge documentation, record artifact revisions and
+   limits, and commit the slice separately with a changelog entry.
+
+## Reviewed coverage and remaining work
+
+| Existing contract | Extended CLI status | Semantic source / next validation |
+| --- | --- | --- |
+| Namespace/global functions and logical modules | Implemented bounded imports/manifests, including empty modules | [Encoding](extended-cli-v1.md); existing cross-assembly Raven fixtures |
+| Function shapes and values | Shapes, static global binding and Invoke supported; instance/captured/generic binding and parameter modes remain gaps | [Function contract](../function-types.md), `tests/function_types.rs`, callback evidence |
+| Self | Not yet encoded by the extended writer; existing native implementation remains supported | [Self contract](../self-types.md), its linked tests and Raven consumers; preserve owner-relative substitution and reject unresolved storage/erased invocation exactly as today |
+| Nominal declarations/members and interfaces | Ordinary CLI bounded nominal reader exists; extended writer currently admits empty interfaces and global methods | Port existing nominal member/owner contracts before qualifying Self-bearing interfaces; keep Object/ValueType ancestry |
+| Generic signatures and constraints | Extended writer remains nongeneric | Audit existing [generic bounds](generic-bounds.md) and [generic function methods](generic-function-methods.md), then port declaration/substitution/constraint metadata |
+| Tuple, union, intersection and array types | Bounded signature/TypeSpec profiles exist; this does not qualify all component types, operations or storage positions | [Extended CLI coverage](extended-cli-v1.md) and [metadata format](../metadata-format.md); retain existing structural and nominal distinctions |
+| Remaining metadata and executable operations | Not comprehensively audited yet | Inventory existing model and feature docs; turn each unsupported existing capability into an explicit tested slice |
+
+This table is an initial audit, not an assertion that unlisted features work or
+that existing native capabilities are new proposals. In particular, generic/instance
+callback support already exists elsewhere and is being ported, not redesigned.
+No wholesale format replacement is complete until supported consumers and their
+required metadata have parity. Old transport limitations are not new platform rules.
+
+The next audit should establish the nominal/interface-member and generic-signature
+prerequisites for Self, using the existing Self tests rather than inventing a new
+Self contract. Choose the smallest implementable dependency as the next slice.
+
+[Callback qualification](../validation/cli-callbacks-20261120/README.md).

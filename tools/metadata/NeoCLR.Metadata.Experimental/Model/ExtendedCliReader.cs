@@ -201,10 +201,10 @@ public sealed partial class AssemblyDefinition
             _ = new TupleSignature(Enumerable.Repeat((SignatureType)PrimitiveType.Int32, arity).ToArray(), names);
             return new(null, 0, TupleElements: elements, TupleNames: names);
         }
-        NativeMethodSignatureRow Signature(BlobHandle handle)
+        NativeMethodSignatureRow Signature(BlobHandle handle, bool instance = false)
         {
             var blob = reader.GetBlobReader(handle);
-            Require(blob.ReadByte() == 0, "requires static default signature");
+            Require(blob.ReadByte() == (instance ? 0x20 : 0), "requires default signature");
             int count = Compressed(ref blob); Require(count <= 256, "parameter limit");
             var result = Type(ref blob, true);
             var parameters = new NativeSignatureTypeRow[count];
@@ -280,6 +280,21 @@ public sealed partial class AssemblyDefinition
         {
             int index = MetadataTokens.GetRowNumber(h) - 1;
             ushort parent = U16(memberOffset + memberSize * index);
+            if ((parent & 7) == 4)
+            {
+                int row = parent >> 3;
+                Require(row > 0 && row <= specifications.Count && specifications[row - 1].Function is not null, "callable member requires function TypeSpec");
+                var callable = reader.GetMemberReference(h);
+                var name = Text(callable.Name);
+                var bytes = reader.GetBlobBytes(callable.Signature);
+                var ownerBytes = reader.GetBlobBytes(reader.GetTypeSpecification(MetadataTokens.TypeSpecificationHandle(row)).Signature);
+                Require(name == ".ctor" ? bytes.SequenceEqual(new byte[] { 0x20, 2, 1, 0x1c, 0x18 }) :
+                    name == "Invoke" && bytes.SequenceEqual(new byte[] { 0x20 }.Concat(ownerBytes.Skip(2))), "invalid callable member signature");
+                Require(!namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)), "callable member cannot own namespace relationship");
+                members.Add(new((uint)MetadataTokens.GetToken(h), 0x1b000000u + (uint)row, name, bytes,
+                    NativeSignature: name == "Invoke" ? Signature(callable.Signature, true) : null));
+                continue;
+            }
             Require((parent & 7) == 5 && (parent >> 3) > 0 && (parent >> 3) <= references.Length, "invalid function import assembly");
             var m = reader.GetMemberReference(h);
             Require(Text(m.Name).Length != 0 && !Text(m.Name).Contains('.'), "invalid imported function name");

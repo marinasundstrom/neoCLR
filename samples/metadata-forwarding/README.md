@@ -158,3 +158,7 @@ static facade for ordinary imports. See [commands and results](../../docs/valida
 
 `FunctionConsumer.rvn` forwards simple and nested managed callbacks imported from
 `Functions.dll`. See [reproduction and engine evidence](../../docs/validation/cli-functions-20261116/README.md).
+
+`CallbackConsumer.rvn` goes further: it binds a local function and an imported
+function, then invokes callbacks directly inside extended CLI bodies. The same
+source runs on .NET. [Commands and validation](../../docs/validation/cli-callbacks-20261120/README.md).

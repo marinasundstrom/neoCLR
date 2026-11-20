@@ -78,6 +78,10 @@ pub enum Operation {
     Dup,
     Pop,
     Call(u32),
+    /// Standard ldftn method pointer, admitted only for checked callable construction.
+    LoadFunction(u32),
+    /// Standard callvirt, currently admitted for structural callable Invoke.
+    CallVirtual(u32),
     Construct(u32),
     LoadField(u32),
     StoreField(u32),
@@ -249,7 +253,7 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                 }
                 Operation::LoadTypeToken(token)
             }
-            0x28 | 0x73 => {
+            0x28 | 0x73 | 0x6f => {
                 let token = u32::from_le_bytes(read(4)?.try_into().unwrap());
                 // MethodSpec is intentionally excluded with generic signatures.
                 if !matches!(token >> 24, 0x06 | 0x0a) || token & 0x00ff_ffff == 0 {
@@ -259,6 +263,8 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                 }
                 if opcode == 0x28 {
                     Operation::Call(token)
+                } else if opcode == 0x6f {
+                    Operation::CallVirtual(token)
                 } else {
                     Operation::Construct(token)
                 }
@@ -285,6 +291,13 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                 Operation::LoadString(token)
             }
             0xfe => match read(1)?[0] {
+                0x06 => {
+                    let token = u32::from_le_bytes(read(4)?.try_into().unwrap());
+                    if !matches!(token >> 24, 0x06 | 0x0a) || token & 0xffffff == 0 {
+                        return Err(error("ldftn requires a non-nil MethodDef or MemberRef"));
+                    }
+                    Operation::LoadFunction(token)
+                }
                 0x01 => Operation::Equal,
                 0x04 => Operation::Less,
                 0x02 => Operation::Greater,

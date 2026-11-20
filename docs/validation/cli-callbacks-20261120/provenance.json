@@ -1,0 +1,16 @@
+{
+  "neoclr_parent": "95d59cff6e4c00bcd463461a832a76913d66f9b4",
+  "raven_main": "1e7f43b204e9821d7bd7e72755ae8fe9139c859c",
+  "note": "neoCLR parent plus this committed slice; Raven compiler source unchanged. Work directory date records when the slice began; final qualification is 2026-11-20.",
+  "sha256": {
+    "tests/fixtures/cli-callbacks/Contracts.dll": "ef31e0341c21e25982837b140f06d522839ef7994c66abe191e5cfb8208daa97",
+    "tests/fixtures/cli-callbacks/Callbacks.dll": "d9b8fe1d6ef906dda70be2892edf4636ee1285d9269cfa4d923ae25c28413390",
+    "tests/fixtures/cli-callbacks/report.json": "4f2f0f11086d260132f6556f609ca9ec920bc78bc27c2293f2361f158b6cef78",
+    "tests/fixtures/cli-functions/Functions.dll": "7744a12a064de7bc11b7b42bdda6daeefbf23bbcfa9fffcda5276ba58d83dd57",
+    "tests/fixtures/cli-functions/DotNet.dll": "dc2f65d5090bb86ddc65b1cae299f2b6ba168997eb76a3de21a9b7d3e595553a",
+    "samples/metadata-forwarding/CallbackConsumer.rvn": "fdd727c9131441ac2622936f783d836f0dd9434d38e12a9b906c552cf72ba4b8",
+    "api-docs/reference/NeoCLR.CoreProbe.dll": "fda8cd409dc681f9b87afe49222762f82fc302b58d4f72c0c4134044c89204ab",
+    "target/cli-callbacks-20261116/compiler/rvnc.dll": "1ce7556afaad295170bf688722beab62dcf2d20b4b0a0109c1b06af8d4bc419f",
+    "target/cli-callbacks-20261116/compiler/NeoCLR.Metadata.Experimental.dll": "948c33f6fe33ee8a715e36d98434ed3aef2a4a55d24e87086393de854f544a72"
+  }
+}

@@ -3439,3 +3439,7 @@ reference assembly is added; validate the existing snapshot fingerprints.
 2026-11-16: Existing host FunctionSignature/TypeSpec APIs gain extended CLI persistence.
 The manual metadata reference documents encoding, identity and limits; no guest API
 selection/reference assembly change is required.
+
+2026-11-20 callback follow-up: existing host BindFunction/InvokeFunction and physical
+MemberRef inspection are documented in `experimental-metadata.md`; callable members
+have no resolvable MethodDef. Guest public API/reference assembly is unchanged.

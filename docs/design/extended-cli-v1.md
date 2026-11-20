@@ -977,10 +977,63 @@ including unused TypeSpec rows. Existing component factory/category limits apply
 
 This slice admits parameters, returns, locals, forwarding calls and ldtoken. The
 Raven consumer forwards a simple callback and a callback returning a callback;
-existing native operations create and invoke them. General extended-body callback
-binding/invocation, byref/out modes, generic function signatures, instance calling
+existing native operations create and invoke them. At this initial signature slice, general extended-body callback
+binding/invocation remained separate; see the callback slice below. Byref/out modes, generic function signatures, instance calling
 conventions and varargs remain gaps. No new IL operation, catch/throw semantics,
 Object/ValueType ancestry or array representation rule is introduced. Arrays retain
 ordinary CLI encoding/instructions and the separate Array<T> API view.
 
 [Reproduction and evidence](../validation/cli-functions-20261116/README.md).
+
+## Callback bodies — 2026-11-20
+
+The next bounded profile adds static global callback binding and invocation to
+extended CLI bodies. It reuses the existing structural function TypeSpec and
+required feature `0x20`; no new opcode or nominal delegate type is introduced.
+
+| Operation | Persisted CLI | Resolution |
+| --- | --- | --- |
+| Bind a static global target | `ldnull; ldftn method; newobj instance void function::.ctor(object, native int)` | MethodDef or namespace-import MemberRef target; exact signature |
+| Invoke a callable | `callvirt instance result function::Invoke(parameters)` | MemberRef owned by the function TypeSpec |
+| Read an equivalent invocation | `call instance result function::Invoke(parameters)` | Same existing runtime invocation operation |
+
+MemberRefParent uses the standard TypeSpec coded-index tag (4). Constructor
+signature bytes are `20 02 01 1c 18`; Invoke uses HASTHIS/default (`20`) and exactly
+the function shape's parameter count, result and parameters. These runtime-defined
+members have no MethodDef declarations; the host metadata API preserves their
+parent tokens and signature bytes, but `ResolveMethod` rejects resolution to a
+nominal definition. Namespace-import MemberRefs still use the documented extension
+tag 5. The writer patches those rows by row index so interleaved callable MemberRefs
+retain their ordinary TypeSpec owners.
+
+This follows CLI delegate construction and invocation mechanics:
+[ECMA-335, II.14.6 and III instruction definitions](https://www.ecma-international.org/wp-content/uploads/ECMA-335_6th_edition_june_2012.pdf),
+[ldftn](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.ldftn),
+[call/callvirt Invoke](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.call).
+The intentional extension is the structural owner, reusing neoCLR's existing
+single-target managed callable rather than introducing nominal Delegate inheritance
+or multicast behavior. Tooling must understand the existing extended signature tag;
+ILSpy compatibility remains untested. Ordinary .NET transport continues to emit
+Func/Action delegates and the same standard IL operations.
+
+The reader validates the contiguous binding sequence and exact target signature,
+then lowers it to the existing runtime binding operation. It rejects escaping
+method pointers, branches/switches into the interior, invalid tokens, mismatched
+constructors/Invoke signatures and insufficient maxstack (including the two
+transient construction operands). Invocation checks receiver and argument types
+using the existing typed stack validation. C# reading validates declarations and
+preserves body bytes; Rust loading performs executable body validation.
+
+This slice supports local and imported nongeneric global static targets, nested
+callables, no-result callbacks, typed storage and forwarding. Closed instance
+receivers, captured lambdas, ldvirtftn, generic method binding, calli and arbitrary
+method-pointer flows remain gaps. The contiguous sequence restriction is a bounded
+loader limitation, not a Raven semantic rule. No error-handling policy, array
+semantics or Object/ValueType ancestry changes.
+
+Raven main already emits the authoring operations; no compiler code or Runtime
+Contract configuration change was necessary. The consumer binds and invokes both
+local and imported functions directly in its extended CLI body. Runtime hosts only
+enter its exported Run methods. Both engines and ordinary .NET return 42.
+
+[Reproduction and validation](../validation/cli-callbacks-20261120/README.md).

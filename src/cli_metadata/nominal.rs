@@ -806,6 +806,57 @@ pub(super) fn decode(
         if !namespace.is_empty() {
             return Err(invalid("namespace relationship requires global import"));
         }
+        if types.features & 32 != 0 && member.parent & 7 == 4 {
+            let owner = types
+                .specifications
+                .get((member.parent >> 3).wrapping_sub(1))
+                .ok_or_else(|| invalid("invalid callable TypeSpec owner"))?
+                .clone();
+            let Type::Function(shape) = &owner else {
+                return Err(invalid("callable member requires function TypeSpec"));
+            };
+            let bytes = heaps.blob(member.signature)?;
+            let (name, parameters, result) = if member.name == ".ctor" {
+                if bytes != [0x20, 2, 1, 0x1c, 0x18] {
+                    return Err(invalid("invalid callable constructor signature"));
+                }
+                ("$Function..ctor", vec![], None)
+            } else if member.name == "Invoke" {
+                let mut sig = Cursor::new(bytes);
+                if sig.u8()? != 0x20
+                    || sig.compressed()? != shape.parameters.len()
+                    || types.signature(&mut sig, true)? != shape.returns
+                {
+                    return Err(invalid("callable Invoke signature mismatch"));
+                }
+                for parameter in &shape.parameters {
+                    if types.signature(&mut sig, false)? != *parameter {
+                        return Err(invalid("callable Invoke parameter mismatch"));
+                    }
+                }
+                sig.end()?;
+                (
+                    "$Function.Invoke",
+                    shape.parameters.clone(),
+                    (!shape.no_result).then(|| shape.returns.clone()),
+                )
+            } else {
+                return Err(invalid("unsupported callable member"));
+            };
+            external.push((
+                FunctionRef {
+                    import: None,
+                    definition: None,
+                    name: name.into(),
+                    owner: Some(owner),
+                    instance: true,
+                    generic_arguments: vec![],
+                    parameters,
+                },
+                result,
+            ));
+            continue;
+        }
         if member.parent & 7 != 1 || member.parent >> 3 == 0 {
             return Err(invalid("unsupported MemberRef owner"));
         }
@@ -1014,11 +1065,89 @@ fn lower_nominal(
 ) -> Result<(Vec<Instruction>, Vec<Type>), Fault> {
     let f = &module.functions[index];
     let args = f.argument_types();
-    let instructions = super::finally::expand(
+    let mut instructions = super::finally::expand(
         body,
         body.decode().map_err(invalid)?,
         args.iter().chain(&f.locals).chain([&f.returns]).cloned(),
     )?;
+    // CLI delegate construction is admitted as a checked, indivisible sequence.
+    // Method pointers never escape to storage or arbitrary calli in this profile.
+    let resolve = |token: u32| -> Result<(FunctionRef, Option<Type>), Fault> {
+        if token >> 24 == 6 {
+            let f = module
+                .functions
+                .get((token & 0xffffff).wrapping_sub(1) as usize)
+                .ok_or_else(|| invalid("invalid callback method token"))?;
+            Ok((target(f), (!f.no_result).then(|| f.returns.clone())))
+        } else {
+            external
+                .get((token & 0xffffff).wrapping_sub(1) as usize)
+                .cloned()
+                .ok_or_else(|| invalid("invalid callback member token"))
+        }
+    };
+    let mut bindings = std::collections::HashMap::new();
+    let mut interiors = std::collections::HashSet::new();
+    for i in 0..instructions.len().saturating_sub(2) {
+        if let (
+            cil::Operation::LoadNull,
+            cil::Operation::LoadFunction(method),
+            cil::Operation::Construct(ctor),
+        ) = (
+            &instructions[i].operation,
+            &instructions[i + 1].operation,
+            &instructions[i + 2].operation,
+        ) {
+            let (constructor, _) = resolve(*ctor)?;
+            if constructor.name != "$Function..ctor"
+                || !matches!(constructor.owner, Some(Type::Function(_)))
+            {
+                continue;
+            }
+            let owner = constructor.owner.unwrap();
+            let Type::Function(shape) = &owner else {
+                unreachable!()
+            };
+            let (target, result) = resolve(*method)?;
+            if target.instance
+                || target.owner.is_some()
+                || target.parameters != shape.parameters
+                || result != (!shape.no_result).then(|| shape.returns.clone())
+            {
+                return Err(invalid("static callable target/shape mismatch"));
+            }
+            bindings.insert(i, (owner, target));
+            interiors.insert(instructions[i + 1].offset);
+            interiors.insert(instructions[i + 2].offset);
+            for instruction in &mut instructions[i..i + 3] {
+                instruction.operation = cil::Operation::Nop;
+            }
+        }
+    }
+    for instruction in &mut instructions {
+        if let cil::Operation::Call(token) = instruction.operation {
+            let (target, _) = resolve(token)?;
+            if target.name == "$Function.Invoke" && matches!(target.owner, Some(Type::Function(_))) {
+                instruction.operation = cil::Operation::CallVirtual(token);
+            }
+        }
+        let targets: &[usize] = match &instruction.operation {
+            cil::Operation::Branch(t)
+            | cil::Operation::BranchTrue(t)
+            | cil::Operation::BranchFalse(t)
+            | cil::Operation::BranchCompare(_, t) => std::slice::from_ref(t),
+            cil::Operation::Switch(ts) => ts,
+            cil::Operation::LoadFunction(_) => {
+                return Err(invalid(
+                    "ldftn requires adjacent static callable construction",
+                ));
+            }
+            _ => &[],
+        };
+        if targets.iter().any(|t| interiors.contains(t)) {
+            return Err(invalid("branch enters callable construction"));
+        }
+    }
     let offsets: std::collections::BTreeMap<_, _> = instructions
         .iter()
         .enumerate()
@@ -1059,7 +1188,9 @@ fn lower_nominal(
             {
                 return Err(invalid("invalid TypeSpec token"));
             }
-            cil::Operation::Call(t) | cil::Operation::Construct(t) => {
+            cil::Operation::Call(t)
+            | cil::Operation::CallVirtual(t)
+            | cil::Operation::Construct(t) => {
                 let count = if t >> 24 == 6 {
                     module.functions.len()
                 } else {
@@ -1202,7 +1333,18 @@ fn lower_nominal(
                 stack.push(Type::Void);
                 code.push(Instruction::Load(null_slot.unwrap()));
             }
-            cil::Operation::Nop => (),
+            cil::Operation::Nop => {
+                if let Some((function_type, target)) = bindings.get(&pc) {
+                    if stack.len() + 2 > body.max_stack as usize {
+                        return Err(invalid("callable construction exceeds maxstack"));
+                    }
+                    stack.push(function_type.clone());
+                    code.push(Instruction::BindFunction {
+                        function_type: function_type.clone(),
+                        target: target.clone(),
+                    });
+                }
+            }
             cil::Operation::Int32(v) => {
                 stack.push(Type::Int32);
                 code.push(Instruction::Int(v));
@@ -1251,6 +1393,21 @@ fn lower_nominal(
                 pop(&mut stack)?;
                 code.push(Instruction::Pop);
             }
+            cil::Operation::CallVirtual(t) => {
+                let (target, result) = resolve(t)?;
+                if target.name != "$Function.Invoke"
+                    || !matches!(target.owner, Some(Type::Function(_)))
+                {
+                    return Err(invalid("callvirt requires structural Invoke"));
+                }
+                let mut required = vec![target.owner.clone().unwrap()];
+                required.extend(target.parameters.clone());
+                lowering.consume(module, &mut stack, &required, &mut code)?;
+                code.push(Instruction::Call(target));
+                if let Some(ty) = result {
+                    stack.push(stack_type(&ty));
+                }
+            }
             cil::Operation::Call(t) | cil::Operation::Construct(t) => {
                 let construct = matches!(ins.operation, cil::Operation::Construct(_));
                 let (target, result) = if t >> 24 == 6 {
@@ -1268,6 +1425,9 @@ fn lower_nominal(
                         .ok_or_else(|| invalid("invalid MemberRef token"))?
                         .clone()
                 };
+                if matches!(target.owner, Some(Type::Function(_))) {
+                    return Err(invalid("invalid callable construction/call"));
+                }
                 if construct
                     && (!target.instance || !target.name.ends_with("..ctor") || t >> 24 != 6)
                 {

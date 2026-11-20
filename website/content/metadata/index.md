@@ -224,3 +224,9 @@ callbacks across assemblies, verified in both execution engines. Existing callab
 identity and .NET Func/Action transport remain unchanged. Direct callback creation
 and invocation in extended CLI bodies remain future work. See the
 [host API contract](/docs/experimental-metadata/#extended-cli-structural-functions-2026-11-16).
+
+Development follow-up (2026-11-20): standard CLI callback construction and invocation
+now work for global static targets with structural TypeSpec owners. Raven samples
+bind local/imported functions and invoke nested callbacks in both engines, with
+matching .NET results. Captured and instance-bound callbacks remain outside this
+bounded extended CLI profile. See the metadata API reference for limits.

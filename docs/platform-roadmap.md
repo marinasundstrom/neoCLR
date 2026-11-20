@@ -1,9 +1,22 @@
 # neoCLR platform roadmap
 
+**Author-directed migration goal (2026-11-20):** Port existing documented neoCLR
+semantics to extended CLI, including neoCLR-specific concepts. Consult current
+feature docs and contract tests; validate Raven in both engines and commit bounded
+slices separately. Defer semantic redesign until parity is established.
+[Porting checklist](design/extended-cli-porting-checklist.md).
+[Decision record](development-timeline.md#2026-11-20--port-existing-semantics-before-redesign).
+
+**Callback body persistence (2026-11-20):** Extended CLI now binds static global
+callbacks and invokes structural callable values using standard CLI instructions
+and TypeSpec-owned members. Raven local/imported and nested callbacks execute in
+both engines; instance/captured binding remains a separate gap.
+[Evidence](validation/cli-callbacks-20261120/README.md).
+
 **Structural function persistence (2026-11-16):** Extended CLI now preserves
 managed callable shapes inline and in TypeSpec, using existing runtime identity
 and standard IL forwarding. Raven simple/nested callback consumers run in both
-engines; direct extended-body binding/invocation remains a gap.
+engines; the subsequent callback-body slice above adds static binding/invocation.
 [Evidence](validation/cli-functions-20261116/README.md).
 
 **Finally authoring (2026-11-15):** The bounded normal-exit cleanup profile now

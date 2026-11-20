@@ -35,9 +35,11 @@ public sealed class MemberReference
     /// <remarks>Does not compare module-local signature tokens as cross-module identities. Field references, constrained generic/instance methods,
     /// inherited lookup, access checks, TypeSpec, ModuleRef, MethodDef-parent varargs and global MemberRefs are not resolved.
     /// Version-1 extended global imports resolve through their exact AssemblyRef, namespace, name and complete tuple signature, with public access required.
+    /// Structural callable TypeSpec members are runtime-defined operations, not resolvable MethodDef declarations.
     /// Host resolver failures propagate. No resolution result is cached.</remarks>
     public MethodDefinition ResolveMethod(IAssemblyResolver? resolver = null)
     {
+        if (ParentToken >> 24 == 0x1b) throw new InvalidDataException("structural callable members have no MethodDef declaration");
         if (nativeSignature is not null)
         {
             var reference = Module.AssemblyReferences.SingleOrDefault(r => r.MetadataToken == ParentToken)

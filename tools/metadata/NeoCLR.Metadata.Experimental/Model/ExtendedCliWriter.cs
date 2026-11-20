@@ -12,6 +12,8 @@ public sealed partial class AssemblyBuilder
     /// <returns>Owned PE bytes with authoritative CLI bodies and required #Nex relationships.</returns>
     /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
     /// Supports ownerless nongeneric Int32/UInt32/Single/Double/Boolean/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, calls and returns.
+    /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
+    /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
     /// Interface declarations must be local, empty and nongeneric. Structural TypeSpec tokens are emitted for ldtoken.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
     /// <exception cref="InvalidDataException">Graph uses unsupported metadata, instructions or identities.</exception>
@@ -43,7 +45,8 @@ public sealed partial class AssemblyBuilder
         var namespaces = new List<(int Token, string Namespace)>();
         var imports = new Dictionary<MethodBuilder, MemberReferenceHandle>();
         var assemblies = new Dictionary<AssemblyIdentity, AssemblyReferenceHandle>();
-        var parents = new List<ushort>();
+        var parents = new Dictionary<int, ushort>();
+        var callableMembers = new Dictionary<(SignatureType, bool), int>();
         void Namespace(int token, string ns)
         {
             if (ns.Length != 0) { md.GetOrAddString(ns); namespaces.Add((token, ns)); }
@@ -154,9 +157,27 @@ public sealed partial class AssemblyBuilder
             // coded index after ordinary table emission; no definition is duplicated.
             var member = md.AddMemberReference(MetadataTokens.TypeDefinitionHandle(1), md.GetOrAddString(target.Name), Signature(target));
             imports.Add(target, member);
-            parents.Add(checked((ushort)((MetadataTokens.GetRowNumber(assembly) << 3) | 5)));
+            parents.Add(MetadataTokens.GetRowNumber(member) - 1, checked((ushort)((MetadataTokens.GetRowNumber(assembly) << 3) | 5)));
             Namespace(MetadataTokens.GetToken(member), target.Namespace);
             return MetadataTokens.GetToken(member);
+        }
+        int CallableMember(SignatureType type, bool constructor)
+        {
+            if (callableMembers.TryGetValue((type, constructor), out var token)) return token;
+            var owner = MetadataTokens.TypeSpecificationHandle(TypeToken(type) & 0xffffff);
+            var shape = type.FunctionSignature ?? throw new InvalidDataException("requires function shape");
+            var blob = new BlobBuilder();
+            blob.WriteByte(0x20); // HASTHIS, default calling convention
+            if (constructor) blob.WriteBytes(new byte[] { 2, 1, 0x1c, 0x18 }); // void .ctor(object, native int)
+            else
+            {
+                blob.WriteCompressedInteger(shape.ParameterTypes.Count);
+                Type(blob, shape.ReturnType, true);
+                foreach (var parameter in shape.ParameterTypes) Type(blob, parameter, false);
+            }
+            token = MetadataTokens.GetToken(md.AddMemberReference(owner, md.GetOrAddString(constructor ? ".ctor" : "Invoke"), md.GetOrAddBlob(blob)));
+            callableMembers.Add((type, constructor), token);
+            return token;
         }
         var bodies = new BlobBuilder();
         var encoder = new MethodBodyStreamEncoder(bodies);
@@ -234,6 +255,14 @@ public sealed partial class AssemblyBuilder
                     case "argument": code.WriteByte(0xfe); code.WriteByte(9); code.WriteUInt16(checked((ushort)op.Value)); break;
                     case "boolean": code.WriteByte(op.Value == 0 ? (byte)0x16 : (byte)0x17); break;
                     case "constant": code.WriteByte(0x20); code.WriteInt32(op.Value); break;
+                    case "function.bind":
+                        if (op.Target is not { IsStatic: true, DeclaringType: null } || op.ConstructedTarget is not null || op.GenericTarget is not null)
+                            throw new InvalidDataException("extended callable binding requires a nongeneric global static target");
+                        code.WriteByte(0x14); // null receiver for static binding
+                        code.WriteByte(0xfe); code.WriteByte(6); code.WriteInt32(Target(op.Target));
+                        code.WriteByte(0x73); code.WriteInt32(CallableMember(op.Type!, true));
+                        break;
+                    case "function.invoke": code.WriteByte(0x6f); code.WriteInt32(CallableMember(op.Type!, false)); break;
                     case "call": code.WriteByte(0x28); code.WriteInt32(Target(op.Target!)); break;
                     case "type.token": code.WriteByte(0xd0); code.WriteInt32(TypeToken(op.Type!)); break;
                     case "add": code.WriteByte(0x58); break;
@@ -281,7 +310,7 @@ public sealed partial class AssemblyBuilder
                 foreach (var local in method.Locals) Type(blob, local.SignatureType, false);
                 locals = md.AddStandaloneSignature(md.GetOrAddBlob(blob));
             }
-            var rva = method.WriteCliBody(encoder, code, method.MaxStack, locals, MethodBodyAttributes.None, label => labels[label.Index]);
+            var rva = method.WriteCliBody(encoder, code, checked(method.MaxStack + (method.Instructions.Any(i => i.Op == "function.bind") ? 2 : 0)), locals, MethodBodyAttributes.None, label => labels[label.Index]);
             var firstParameter = MetadataTokens.ParameterHandle(parameterCount + 1);
             foreach (var pair in method.Definition.ParameterNames.OrderBy(p => p.Key))
             {
@@ -313,7 +342,7 @@ public sealed partial class AssemblyBuilder
             }
             int offset = pe.PEHeaders.MetadataStartOffset + reader.GetTableMetadataOffset(TableIndex.MemberRef);
             int size = reader.GetTableRowSize(TableIndex.MemberRef);
-            for (int i = 0; i < parents.Count; i++) BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(offset + i * size), parents[i]);
+            foreach (var (row, parent) in parents) BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(offset + row * size), parent);
         }
         var extension = new BlobBuilder(); extension.WriteBytes("NXMD"u8.ToArray());
         extension.WriteUInt16(1); extension.WriteUInt16(0); extension.WriteUInt32(features);

@@ -4,6 +4,9 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--extended-callbacks", var callbackOutput]) { ExtendedCallbackChecks.Run(callbackOutput); return 0; }
+if (args is ["--callbacks-dotnet", var callbackConsumer, var callbackLibrary]) { ExtendedCallbackChecks.CheckDotNet(callbackConsumer, callbackLibrary); return 0; }
+
 if (args is ["--functions-dotnet", var functionConsumer, var functionLibrary]) { ExtendedFunctionChecks.CheckDotNet(functionConsumer, functionLibrary); return 0; }
 
 if (args is ["--extended-functions", var functionOutput]) { ExtendedFunctionChecks.Run(functionOutput); return 0; }
@@ -690,6 +693,7 @@ if (args is ["--primitive-representation"]) { PrimitiveRepresentationChecks.Run(
 // Self-contained executable C# contract tests. No Python, runtime assembly load or external test package.
 var tests = new (string Name, Action Body)[]
 {
+    ("Extended CLI callbacks", ExtendedCallbackChecks.RunContracts),
     ("Extended CLI structural functions", ExtendedFunctionChecks.RunContracts),
     ("Finally region authoring", () => FinallyAuthoringChecks.Run()),
     ("Owned Object overrides", OwnedObjectOverrideChecks.Run),
