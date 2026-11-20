@@ -10,14 +10,19 @@ fn persisted_self_contracts_use_existing_substitution_and_dispatch() {
             "Example.SelfContracts",
         ),
     ] {
-        let module = fixture::with_implementation(image, namespace);
-        let program =
-            LoadedProgram::with_modules(&module, neoclr::library::system().unwrap(), &[]).unwrap();
-        program.verify().unwrap();
-        assert_eq!(
-            program.run(Limits::default()).unwrap().value,
-            Value::Int32(42)
-        );
+        for module in [
+            fixture::with_implementation(image, namespace),
+            fixture::with_direct_implementation(image, namespace),
+        ] {
+            let program =
+                LoadedProgram::with_modules(&module, neoclr::library::system().unwrap(), &[])
+                    .unwrap();
+            program.verify().unwrap();
+            assert_eq!(
+                program.run(Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
+        }
     }
 }
 #[test]

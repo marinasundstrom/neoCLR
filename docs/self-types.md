@@ -257,3 +257,9 @@ with interpreter/native generic-bound dispatch using a native-IR host. Generic
 interface/function persistence and extended CLI callself bodies remain gaps. A
 separately observed native direct nongeneric callself specialization gap is recorded
 there; this port does not claim to fix it.
+
+2026-11-21 follow-up: native standalone and linked compilation now trigger existing
+Self lowering for direct nongeneric calls, without relying on a generic declaration
+elsewhere in the module. [Qualification](validation/cli-self-direct-20261121/README.md)
+uses the same persisted C# and Raven contracts. This fixes admission of the existing
+static Self operation; it does not add an extended CLI callself encoding.

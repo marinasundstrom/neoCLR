@@ -236,3 +236,8 @@ signatures now persist in extended CLI. The port retains neoCLR's existing Self
 meaning, with C# and Raven declaration checks in both engines. Broader generic
 metadata and Self dispatch bodies remain unfinished; nullable-reference annotations
 will retain their ordinary custom-attribute transport for now.
+
+Development correction (2026-11-21): native Self lowering no longer depends on an
+unrelated generic declaration being present. Direct and generic-bound dispatch
+are validated against the persisted C# and Raven Self contracts. Extended CLI
+Self dispatch-body emission remains separate work.

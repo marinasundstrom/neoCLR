@@ -73,3 +73,33 @@ ret
     module.entry = "Main".into();
     module
 }
+
+// Remove the generic helper completely so native selection cannot accidentally
+// succeed merely because an unrelated generic declaration triggers expansion.
+pub fn with_direct_implementation(image: &[u8], namespace: &str) -> Module {
+    use neoclr::metadata::{Instruction, Type};
+    let mut module = with_implementation(image, namespace);
+    module.functions.retain(|f| f.name != "Make");
+    for function in &mut module.functions {
+        for op in &mut function.body {
+            if matches!(op, Instruction::Call(target) if target.name == "Make") {
+                *op = Instruction::CallSelf {
+                    borrowed: false,
+                    self_type: Type::Named("Count".into()),
+                    target: neoclr::assembler::parse_function_ref(&format!(
+                        "{namespace}.Factory::Create()"
+                    ))
+                    .unwrap(),
+                };
+            }
+        }
+    }
+    assert!(
+        module
+            .functions
+            .iter()
+            .all(|f| f.generic_parameters.is_empty())
+    );
+    assert!(module.types.iter().all(|t| t.generic_parameters.is_empty()));
+    module
+}

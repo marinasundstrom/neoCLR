@@ -546,15 +546,7 @@ pub fn prepare(
             relationships
         })
         .collect();
-    let mut specialized = if joined
-        .types
-        .iter()
-        .any(|t| !t.generic_parameters.is_empty())
-        || joined
-            .functions
-            .iter()
-            .any(|f| !f.generic_parameters.is_empty())
-    {
+    let mut specialized = if super::specialization::required(&joined) {
         Some(super::specialization::expand_with_conformance(
             &joined,
             &source_conformance,

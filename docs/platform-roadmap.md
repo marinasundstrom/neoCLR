@@ -7,6 +7,12 @@ slices separately. Defer semantic redesign until parity is established.
 [Porting checklist](design/extended-cli-porting-checklist.md).
 [Decision record](development-timeline.md#2026-11-20--port-existing-semantics-before-redesign).
 
+**Native direct Self correction (2026-11-21):** Standalone and linked compilation
+now run existing Self specialization for nongeneric callself bodies. Both direct
+and generic-bound dispatch pass against the persisted C# and Raven contracts.
+[Evidence](validation/cli-self-direct-20261121/README.md). Extended CLI dispatch-body
+encoding remains a separate migration gap.
+
 **Self contract persistence (2026-11-20):** Nongeneric bodyless interface methods
 and owner-bound Self signatures now retain existing API/runtime semantics through
 extended CLI. C# and Raven contracts are qualified with native-IR generic-bound

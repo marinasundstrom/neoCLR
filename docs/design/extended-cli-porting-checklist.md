@@ -38,14 +38,14 @@ callback support already exists elsewhere and is being ported, not redesigned.
 No wholesale format replacement is complete until supported consumers and their
 required metadata have parity. Old transport limitations are not new platform rules.
 
-The interface ownership audit produced the bounded Self declaration port. Next,
-fix the observed native specialization gap separately, then port the nominal,
+The interface ownership audit produced the bounded Self declaration port, and the
+observed native specialization gap is fixed (2026-11-21). Next, port the nominal,
 generic and dispatch prerequisites for complete Self consumers. Existing Self tests
 remain the contract; do not invent a replacement Self model.
 
 [Callback qualification](../validation/cli-callbacks-20261120/README.md).
 
-2026-11-20 audit finding: the native linker only runs static Self specialization
+2026-11-20 audit finding (fixed 2026-11-21): the native linker only ran static Self specialization
 when generic declarations are present. Direct nongeneric CallSelf therefore reaches
-unsupported instruction admission. Fix and qualify that separately; the declaration
-port is validated using the already supported generic-bound route.
+unsupported instruction admission. The [separate fix](../validation/cli-self-direct-20261121/README.md) now qualifies
+direct and generic-bound calls against the same persisted declarations.

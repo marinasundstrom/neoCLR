@@ -6,6 +6,14 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-11-21
+
+- Run native Self specialization for direct nongeneric callself instructions in
+  both standalone and linked compilation, independent of unrelated generic
+  declarations. Preserve conformance checks; verify direct and generic-bound calls
+  against persisted C# and Raven Self contracts in both engines. Metadata encoding,
+  Raven semantics and supported Self target kinds are unchanged.
+
 ### 2026-11-20
 
 - Port bodyless interface method declarations and owner-bound Self signatures to

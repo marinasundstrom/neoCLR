@@ -1,0 +1,9 @@
+{
+  "neoclr_parent": "1d3d71eafc2f7b0b4bf7191762856c023384a528",
+  "fixture_compiler_provenance": "../cli-self-20261120/provenance.json",
+  "sha256": {
+    "tests/fixtures/cli-self/Contracts.dll": "6f37369a1911414e701e630b31c76eee0a7f55eb3355bb0305aa4ea98e227714",
+    "tests/fixtures/cli-self/RavenSelf.dll": "79a8aa98b72eead8107de0096b8fcb9b42b619e2b3060dcf63c015732fc3858d",
+    "tests/support/cli_self.rs": "26b8f52bd99d9191ba6e303259a9b84434eab3229fed6c25b62d953bd845f3a5"
+  }
+}

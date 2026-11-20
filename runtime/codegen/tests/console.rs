@@ -13553,6 +13553,10 @@ fn extended_self_contracts_dispatch_natively() {
         ),
     ] {
         run_managed_cli_host(cli_self_fixture::with_implementation(image, namespace), &[]);
+        run_managed_cli_host(
+            cli_self_fixture::with_direct_implementation(image, namespace),
+            &[],
+        );
     }
 }
 

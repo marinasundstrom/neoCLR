@@ -56,12 +56,7 @@ pub fn prepare(input: &neoclr::Module, root: &str) -> Result<(neoclr::Module, Va
     let mut execution = input.clone();
     neoclr::value_defaults::materialize(&mut execution).map_err(|e| e.to_string())?;
     let input = &execution;
-    if input.types.iter().any(|t| !t.generic_parameters.is_empty())
-        || input
-            .functions
-            .iter()
-            .any(|f| !f.generic_parameters.is_empty())
-    {
+    if super::specialization::required(input) {
         let (expanded, specialization) = super::specialization::expand(input, root)?;
         if input.types.iter().any(|t| {
             (t.is_reference_type || t.representation == neoclr::metadata::Representation::Interface)
@@ -1848,5 +1843,51 @@ ret
             Type::from_name("Right"),
         ]));
         prepare(&module, "Main").unwrap();
+    }
+
+    #[test]
+    fn nongeneric_self_calls_are_lowered_before_standalone_selection() {
+        let mut module = neoclr::assemble(
+            r#"
+.module DirectSelf
+.entry Main
+.interface Factory
+.method static Create() -> Self
+.end
+.end
+.type Count
+.implements Factory
+.field Value Int32
+.method static Create() -> Count
+ldc.i4 42
+newobj Count
+ret
+.end
+.end
+.function Main() -> Int32
+callself Count = Factory::Create()
+ldfld Count::Value
+ret
+.end
+"#,
+        )
+        .unwrap();
+        let (selected, _) = prepare(&module, "Main").unwrap();
+        assert!(selected.functions.iter().all(|f| {
+            f.body
+                .iter()
+                .all(|op| !matches!(op, neoclr::metadata::Instruction::CallSelf { .. }))
+        }));
+        module
+            .types
+            .iter_mut()
+            .find(|t| t.name == "Count")
+            .unwrap()
+            .implements
+            .clear();
+        assert!(
+            prepare(&module, "Main").is_err(),
+            "Self conformance must still be checked"
+        );
     }
 }

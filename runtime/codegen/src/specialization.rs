@@ -4,6 +4,19 @@ use neoclr::metadata::{Function, FunctionRef, Instruction as Op, Type};
 use serde_json::{Value, json};
 type Error = Box<dyn std::error::Error>;
 use crate::limits::{FUNCTION_CLONES as MAX_FUNCTION_CLONES, TYPES as MAX_SPECIALIZED_TYPES};
+// Self calls need the same checked lowering even when no generic declarations
+// happen to trigger specialization elsewhere in the module.
+pub(crate) fn required(module: &neoclr::Module) -> bool {
+    module
+        .types
+        .iter()
+        .any(|t| !t.generic_parameters.is_empty())
+        || module.functions.iter().any(|f| {
+            !f.generic_parameters.is_empty()
+                || f.body.iter().any(|op| matches!(op, Op::CallSelf { .. }))
+        })
+}
+
 #[derive(Clone, PartialEq, Eq)]
 struct Instance {
     source: usize,
