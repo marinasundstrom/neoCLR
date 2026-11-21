@@ -1,0 +1,1 @@
+PASS nominal TypeDef/TypeRef initobj, exact snapshot and CLR default/reset comparison

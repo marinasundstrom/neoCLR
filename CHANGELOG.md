@@ -8,6 +8,13 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist nominal default initialization with standard initobj TypeDef/TypeRef operands,
+  preserving exact managed-reference checks and rejecting uninstantiated generic owners.
+  Raven fresh/reset struct defaults and authored class/Object null resets pass both
+  engines; the authored controls match .NET. Reuse the core Object TypeRef for nominal operands to avoid
+  duplicate rows inconsistent with OBJECT signatures. Imported primitive/enum storage
+  and unbound primitive operands remain migration gaps.
+
 - Record the author's completion-gated follow-on to integrate the finished metadata
   migration into Raven porting/bootstrapping in the specified existing Codex chat.
   This is planned follow-on work; the migration goal remains active.
@@ -23,8 +30,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   execute in both engines. Correct imported return-contract checks to follow owner
   substitution, include arity in native type specialization, and give collapsing direct
   static overloads distinct private native names while retaining source identities.
-  Imported generic owners, MethodSpec, constraints, memory views and direct TypeDef/TypeRef
-  initobj operands remain migration gaps.
+  Imported generic owners, MethodSpec, constraints and memory views remain migration gaps.
 
 - Admit floating add/sub/mul/div/rem/neg in extended CLI bodies using the existing CLI F
   stack category. Preserve Single storage rounding and reject mixed integer/floating and

@@ -2419,3 +2419,48 @@ fn constructed_generic_calls_execute_raven_code() {
         assert!(metadata_container::decode(invalid).is_err());
     }
 }
+
+#[test]
+fn nominal_initobj_preserves_cli_defaults() {
+    for (image, authored) in [
+        (
+            include_bytes!("fixtures/cli-nominal-initialization/NominalInitialization.dll")
+                .as_slice(),
+            true,
+        ),
+        (
+            include_bytes!("fixtures/cli-nominal-initialization/RavenNominalInitialization.dll")
+                .as_slice(),
+            false,
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for name in ["FreshMain", "ResetMain"]
+            .into_iter()
+            .chain(authored.then_some("ReferenceMain"))
+            .chain(authored.then_some("ObjectMain"))
+        {
+            let main = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("Example.{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                main.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(0)
+            );
+        }
+    }
+    for invalid in [
+        include_bytes!("fixtures/cli-nominal-initialization/Nil.dll").as_slice(),
+        include_bytes!("fixtures/cli-nominal-initialization/Module.dll").as_slice(),
+        include_bytes!("fixtures/cli-nominal-initialization/WrongType.dll").as_slice(),
+        include_bytes!("fixtures/cli-nominal-initialization/WrongFamily.dll").as_slice(),
+        include_bytes!("fixtures/cli-nominal-initialization/Uninstantiated.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(invalid).is_err());
+    }
+}

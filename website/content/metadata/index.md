@@ -489,3 +489,9 @@ standard CLI instructions and TypeSpec-owned method references. The tested sampl
 in both engines, including a tuple round-trip through a constructed class. Overload
 binding preserves the selected declaration before type substitution. Imported generic
 owners, method generics and full-core qualification remain migration work.
+
+Development metadata now persists nominal `initobj` operands as ordinary TypeDef/TypeRef
+tokens. The tested Raven example initializes and resets a struct with `default(Cell)`;
+authored controls clear class/Object references. These execute in both engines without
+changing Raven semantics. See the [metadata API reference](/docs/) for operand limits;
+full class-library migration remains in progress.

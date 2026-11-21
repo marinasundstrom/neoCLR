@@ -2601,6 +2601,41 @@ fn lower_nominal(
             .ok_or_else(|| invalid("invalid TypeSpec token"))?;
         ty.substitute_type_parameters(&type_arguments)
     };
+    let initialization_type = |token: u32| -> Result<Type, Fault> {
+        if token >> 24 == 0x1b {
+            return specification(token);
+        }
+        let tag = match token >> 24 {
+            2 => {
+                let definition = types
+                    .definitions
+                    .get((token & 0xffffff).wrapping_sub(1) as usize)
+                    .ok_or_else(|| invalid("invalid initobj TypeDef"))?;
+                if !definition.generic_parameters.is_empty() {
+                    return Err(invalid("initobj requires an instantiated generic owner"));
+                }
+                0
+            }
+            1 => 1,
+            _ => return Err(invalid("initobj requires TypeDef, TypeRef or TypeSpec")),
+        };
+        let ty = types.resolve((((token & 0xffffff) << 2) | tag) as usize)?;
+        if tag == 1 {
+            let row = (token as usize & 0xffffff).wrapping_sub(1);
+            if types.imported_values.get(&row) == Some(&true)
+                && !types.imported_value_storage.contains(&row)
+            {
+                return Err(invalid("initobj requires supported imported value storage"));
+            }
+        }
+        Ok(
+            if matches!(&ty, Type::Scoped { name, .. } if name == "System.String") {
+                Type::String
+            } else {
+                ty
+            },
+        )
+    };
     let field_operand = |token: u32| -> Result<(usize, Type, Type), Fault> {
         let (row, owner) = if token >> 24 == 0x0a {
             let (owner, row) = field_members
@@ -2759,7 +2794,7 @@ fn lower_nominal(
             (&instructions[i].operation, &instructions[i + 1].operation)
         {
             let local = *local as usize;
-            let ty = specification(*token)?;
+            let ty = initialization_type(*token)?;
             if f.locals.get(local) != Some(&ty) {
                 return Err(invalid("initobj local/type mismatch"));
             }
@@ -2827,7 +2862,10 @@ fn lower_nominal(
     // retains reachable instructions; declaration reading preserves original bytes.
     for ins in &instructions {
         match ins.operation {
-            cil::Operation::InitializeObject(token) | cil::Operation::LoadTypeToken(token) => {
+            cil::Operation::InitializeObject(token) => {
+                initialization_type(token)?;
+            }
+            cil::Operation::LoadTypeToken(token) => {
                 specification(token)?;
             }
             cil::Operation::LoadObject(token) | cil::Operation::StoreObject(token) => {
@@ -2917,7 +2955,7 @@ fn lower_nominal(
         let mut code = vec![];
         match ins.operation.clone() {
             cil::Operation::InitializeObject(token) => {
-                let ty = specification(token)?;
+                let ty = initialization_type(token)?;
                 expect(module, &mut stack, &Type::ByRef(Box::new(ty.clone())))?;
                 code.push(Instruction::InitializeObject(ty));
             }

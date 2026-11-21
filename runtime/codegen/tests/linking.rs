@@ -2865,3 +2865,33 @@ fn constructed_generic_calls_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn nominal_initobj_executes_natively() {
+    for (image, authored) in [
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-nominal-initialization/NominalInitialization.dll"
+            )
+            .as_slice(),
+            true,
+        ),
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-nominal-initialization/RavenNominalInitialization.dll"
+            )
+            .as_slice(),
+            false,
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for name in ["FreshMain", "ResetMain"]
+            .into_iter()
+            .chain(authored.then_some("ReferenceMain"))
+            .chain(authored.then_some("ObjectMain"))
+        {
+            run_cli_nominal_outcome(image, &seed, &core, &format!("Example.{name}"), 0, None);
+        }
+    }
+}

@@ -23,7 +23,7 @@ public sealed partial class AssemblyBuilder
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters and property attributes remain unsupported.
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character support ldobj/stobj through typed managed references; other imported primitive/enum storage remains unsupported.
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
-    /// Top-level unconstrained invariant generic classes/structs retain GenericParam rows and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Imported generic owners, generic properties/interfaces, method generics and constraints remain outside this slice. Generic default initialization uses initobj with a VAR TypeSpec; direct TypeDef/TypeRef initobj operands remain unsupported.
+    /// Top-level unconstrained invariant generic classes/structs retain GenericParam rows and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Imported generic owners, generic properties/interfaces, method generics and constraints remain outside this slice. Default initialization uses standard initobj with local nominal TypeDef, supported nominal TypeRef or scoped TypeSpec operands; bare generic definitions and unsupported imported value storage reject.
     /// Nominal Int32/Single/Double literals retain static literal Field/Constant rows and exact floating bits without storage.
     /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Imported/wider enums remain unsupported.
     /// Supported assembly/module/TypeDef custom attributes retain primitive fixed/named data and local Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
@@ -55,7 +55,9 @@ public sealed partial class AssemblyBuilder
             if (identity.Name == Identity.Name || identity.Culture.Length != 0 || identity.Flags != 0 ||
                 type.GenericArity != 0 || type.TypeArguments.Count != 0 || type.DeclaringType is not null)
                 throw new InvalidDataException("unsupported extended nominal signature import");
-            if (Equals(type, ExternalObjectRoot)) return CoreType("Object", identity);
+            if (Equals(type, ExternalObjectRoot) ||
+                (identity.Equals(CoreLibrary) && type.Namespace == "System" && type.Name == "Object" && !type.IsValueType))
+                return CoreType("Object", identity);
             var key = (identity, type.Namespace, type.Name);
             if (nominalTypes.TryGetValue(key, out var existing))
             {
@@ -329,6 +331,19 @@ public sealed partial class AssemblyBuilder
                 specifications.Add(signature, handle);
             }
             return MetadataTokens.GetToken(handle);
+        }
+        int InitializationToken(SignatureType type)
+        {
+            if (type.ImportedType is { } imported)
+                return MetadataTokens.GetToken(ImportedType(imported));
+            var definition = type.ClassType ?? types.SingleOrDefault(t => t.NativePrimitive is not null && t.NativePrimitive == type.Primitive);
+            if (definition is not null && types.Contains(definition))
+            {
+                if (definition.GenericParameterNames.Count != 0)
+                    throw new InvalidDataException("initobj requires an instantiated generic owner");
+                return 0x02000002 + types.IndexOf(definition);
+            }
+            return TypeToken(type);
         }
         var constructedFields = new Dictionary<(FieldBuilder, int), MemberReferenceHandle>();
         int FieldToken(FieldBuilder? definition, ConstructedFieldReference? construction)
@@ -611,7 +626,7 @@ public sealed partial class AssemblyBuilder
                     case "call.virtual": code.WriteByte(0x6f); code.WriteInt32(Target(op.Target!)); break;
                     case "call": code.WriteByte(0x28); code.WriteInt32(Target(op.Target!)); break;
                     case "local.initialize":
-                        code.WriteByte(0xfe); code.WriteByte(0x15); code.WriteInt32(TypeToken(op.Type!)); break;
+                        code.WriteByte(0xfe); code.WriteByte(0x15); code.WriteInt32(InitializationToken(op.Type!)); break;
                     case "type.token": code.WriteByte(0xd0); code.WriteInt32(TypeToken(op.Type!)); break;
                     case "add": code.WriteByte(0x58); break;
                     case "subtract": code.WriteByte(0x59); break;

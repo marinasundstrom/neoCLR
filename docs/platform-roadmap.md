@@ -5,6 +5,12 @@ is completed and verified, continue Raven porting/bootstrapping integration in e
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
 migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
 
+**Nominal initialization (2026-11-21):** Standard initobj now accepts nominal
+TypeDef/TypeRef operands, preserving exact managed-reference checks and generic scope.
+Raven fresh/reset struct defaults and authored class/Object null resets pass both engines
+and the authored controls agree with .NET. Imported storage coverage and full-core gates
+remain open. [Evidence](validation/cli-nominal-initialization-20261121/README.md).
+
 **Constructed generic calls (2026-11-21):** Standard TypeSpec-owned method MemberRefs
 now carry local constructed newobj/call/callvirt. Raven emits and executes these call
 sites in both engines, including tuple storage and open-owner forwarding. Exact method

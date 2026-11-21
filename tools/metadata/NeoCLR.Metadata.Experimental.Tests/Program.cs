@@ -4,6 +4,7 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--extended-nominal-initialization", var nominalInitOutput]) { ExtendedNominalInitializationChecks.Run(nominalInitOutput); return 0; }
 if (args is ["--extended-generic-calls", var callsOutput]) { ExtendedGenericCallChecks.Run(callsOutput); return 0; }
 if (args is ["--extended-generic-fields", var fieldsOutput]) { ExtendedGenericFieldChecks.Run(fieldsOutput); return 0; }
 if (args is ["--extended-generic-initialization", var initializationOutput]) { ExtendedGenericInitializationChecks.Run(initializationOutput); return 0; }

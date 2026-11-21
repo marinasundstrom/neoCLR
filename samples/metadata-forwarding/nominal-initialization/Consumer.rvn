@@ -1,0 +1,22 @@
+module Example
+
+public struct Cell {
+    field Value: int
+
+    init(value: int) {
+        Value = value
+    }
+
+    func Get() -> int => Value
+}
+
+public func FreshMain() -> int {
+    let cell = default(Cell)
+    return cell.Get()
+}
+
+public func ResetMain() -> int {
+    var cell = Cell(42)
+    cell = default(Cell)
+    return cell.Get()
+}

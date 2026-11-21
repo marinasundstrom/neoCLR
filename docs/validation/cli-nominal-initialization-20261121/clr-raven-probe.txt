@@ -1,0 +1,13 @@
+Unhandled exception. System.Reflection.TargetInvocationException: Exception has been thrown by the target of an invocation.
+ ---> System.IO.FileNotFoundException: Could not load file or assembly 'NeoCLR.CoreProbe, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null'. The system cannot find the file specified.
+
+File name: 'NeoCLR.CoreProbe, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null'
+   at FreshMain()
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+   --- End of inner exception stack trace ---
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+   at ExtendedNominalInitializationChecks.Run(String output, String ravenImage) in /Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.Experimental.Tests/ExtendedNominalInitializationChecks.cs:line 69
+   at Program.<Main>$(String[] args) in /Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.Experimental.Tests/Program.cs:line 7
+   at Program.<Main>(String[] args)

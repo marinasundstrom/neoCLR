@@ -11,7 +11,9 @@ public sealed partial class MethodBuilder
 
     /// <summary>Initializes storage through an exact managed reference; validates on write.</summary>
     /// <param name="type">Non-Void supported signature type in the current generic scope.</param>
-    /// <remarks>Extended CLI persistence admits type-parameter, closed structural and local constructed nominal operands.
+    /// <remarks>Extended CLI persistence admits local nominal, supported imported nominal, type-parameter, closed structural and local constructed nominal operands.
+    /// Nominal operands use TypeDef/TypeRef tokens; structural and constructed operands use TypeSpec.
+    /// Bare generic definitions and unsupported imported primitive/enum storage reject.
     /// Fresh local initialization requires an adjacent LoadLocalAddress/InitializeObject pair.
     /// Other persistence profiles retain their existing operand support.</remarks>
     /// <exception cref="ArgumentNullException">Null type.</exception>
