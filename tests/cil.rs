@@ -101,7 +101,7 @@ fn invalid_tokens_unsupported_code_and_limits_are_rejected() {
     for (opcode, token) in [
         (0x28, 0x06000000u32),
         (0x28, 0x04000001),
-        (0x28, 0x2b000001),
+        (0x28, 0x2b000000),
         (0x72, 0x70000000),
         (0x72, 0x01000001),
     ] {
@@ -110,7 +110,7 @@ fn invalid_tokens_unsupported_code_and_limits_are_rejected() {
         assert!(decode(&code).unwrap_err().message.contains("token"));
     }
     // Also reject unsupported instructions in unreachable bytes after ret.
-    for code in [vec![0x2a, 0x7a], vec![0xfe, 0x14], vec![0xff]] {
+    for code in [vec![0x2a, 0x27], vec![0xfe, 0x14], vec![0xff]] {
         assert!(decode(&code).unwrap_err().message.contains("unsupported"));
     }
     assert!(decode(&[]).is_err());
@@ -201,7 +201,7 @@ fn constructor_and_field_operands_preserve_standard_tokens() {
 }
 
 #[test]
-fn ordinary_arithmetic_decodes_but_checked_and_unsigned_division_remain_outside_profile() {
+fn ordinary_arithmetic_decodes_but_checked_arithmetic_remains_outside_profile() {
     use neoclr::cil::{Operation, decode};
     let operations: Vec<_> = decode(&[0x58, 0x59, 0x5a, 0x65])
         .unwrap()
@@ -217,7 +217,7 @@ fn ordinary_arithmetic_decodes_but_checked_and_unsigned_division_remain_outside_
             Operation::Negate
         ]
     );
-    for opcode in [0xd6, 0xd8, 0xda, 0x5c] {
+    for opcode in [0xd6, 0xd8, 0xda] {
         assert!(decode(&[opcode]).is_err());
     }
 }
@@ -242,7 +242,7 @@ fn standard_bitwise_opcodes_decode() {
 }
 
 #[test]
-fn standard_signed_shift_opcodes_decode() {
+fn standard_signed_and_unsigned_shift_opcodes_decode() {
     use neoclr::cil::{Operation, decode};
     let operations: Vec<_> = decode(&[0x62, 0x63])
         .unwrap()
@@ -253,11 +253,14 @@ fn standard_signed_shift_opcodes_decode() {
         operations,
         vec![Operation::ShiftLeft, Operation::ShiftRight]
     );
-    assert!(decode(&[0x64]).is_err());
+    assert_eq!(
+        decode(&[0x64]).unwrap()[0].operation,
+        Operation::ShiftRightUnsigned
+    );
 }
 
 #[test]
-fn signed_division_and_remainder_decode() {
+fn signed_and_unsigned_division_and_remainder_decode() {
     use neoclr::cil::{Operation, decode};
     let operations: Vec<_> = decode(&[0x5b, 0x5d])
         .unwrap()
@@ -265,9 +268,14 @@ fn signed_division_and_remainder_decode() {
         .map(|i| i.operation)
         .collect();
     assert_eq!(operations, vec![Operation::Divide, Operation::Remainder]);
-    for opcode in [0x5c, 0x5e] {
-        assert!(decode(&[opcode]).is_err());
-    }
+    assert_eq!(
+        decode(&[0x5c, 0x5e])
+            .unwrap()
+            .iter()
+            .map(|i| i.operation.clone())
+            .collect::<Vec<_>>(),
+        [Operation::DivideUnsigned, Operation::RemainderUnsigned]
+    );
 }
 
 #[test]
@@ -442,12 +450,22 @@ fn callable_instructions_preserve_standard_tokens() {
     assert_eq!(code.iter().map(|i| i.offset).collect::<Vec<_>>(), [0, 1, 7, 12, 17]);
     assert_eq!(code[1].operation, Op::LoadFunction(0x06000001));
     assert_eq!(code[3].operation, Op::CallVirtual(0x0a000002));
-    for token in [0x06000000u32, 0x04000001, 0x2b000001] {
+    for token in [0x06000000u32, 0x04000001, 0x2b000000] {
         for opcode in [&[0xfe, 6][..], &[0x6f][..]] {
             let mut bytes = opcode.to_vec(); bytes.extend(token.to_le_bytes());
             assert!(decode(&bytes).is_err());
         }
     }
+    assert_eq!(
+        decode(&[0x28, 1, 0, 0, 0x2b]).unwrap()[0].operation,
+        Op::Call(0x2b000001)
+    );
+    assert_eq!(
+        decode(&[0x6f, 1, 0, 0, 0x2b]).unwrap()[0].operation,
+        Op::CallVirtual(0x2b000001)
+    );
+    assert!(decode(&[0xfe, 6, 1, 0, 0, 0x2b]).is_err());
+    assert_eq!(decode(&[0x7a]).unwrap()[0].operation, Op::Throw);
 }
 
 #[test]

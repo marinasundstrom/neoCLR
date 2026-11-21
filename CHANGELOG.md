@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Correct five stale CLI decoder tests to recognize existing unsigned division,
+  remainder and shift instructions, MethodSpec calls and throw. Keep rejection of
+  nil/wrong-table tokens, unsupported ldftn MethodSpec and checked arithmetic.
+  All 27 decoder tests pass; no runtime or Raven behavior changes.
+
 - Persist array length as standard CLI ldlen, preserving the native-sized stack
   result and Raven's Int32 conversion. Authored and Raven scalar/reference/jagged,
   empty and null cases execute in both engines. Full-core emission advances to

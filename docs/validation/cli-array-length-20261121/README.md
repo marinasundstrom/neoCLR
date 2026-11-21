@@ -37,7 +37,7 @@ the CLI reference's Array<T>.Create mapping; it is not full-core qualification.
 
 The broad `cargo test --test cil` audit reports 22 passed and 5 failed. These are
 stale rejection expectations for already-supported MethodSpec calls, throw,
-checked/unsigned arithmetic and unsigned shifts. The relevant decoder arms already
+unsigned arithmetic and unsigned shifts. The relevant decoder arms already
 exist in pre-slice commit b61561cdb; they are unrelated to ldlen. Retain the failing
 log and correct them in a separate cleanup commit rather than weaken the decoder.
 
@@ -45,3 +45,15 @@ The source-core project was copied to target/cli-length-20261121/full-core and r
 using `rvnc neoclr --project <project>`. It passes array.length emission and now
 stops at `System.Enum.Parse (generic category constraints)`. Full-core execution,
 remaining migration qualification and the default-format switch remain open.
+
+
+## Separate decoder-test correction
+
+The five audit failures were incorrect expectations, not runtime regressions:
+valid MethodSpec tokens are accepted for call/callvirt (but remain rejected for
+ldftn); throw is decoded for the existing terminal-failure lowering; unsigned
+division/remainder and shifts already have standard decoder arms. Checked arithmetic
+remains unsupported and its rejection checks are retained. Tests now assert the
+supported operations and still reject nil/wrong-table tokens and unreachable
+unsupported jmp. The full decoder suite passes 27/27; see decoder-correction.txt.
+No implementation, compiler source or runtime semantics changed in this cleanup.
