@@ -18,8 +18,9 @@ public sealed partial class AssemblyBuilder
     /// Reference isinst supports local classes/interfaces, core Object and intrinsic String; local and imported ordinary struct/explicit Character targets retain boxed Object results; other imported enum/primitive and structural targets remain unsupported.
     /// Local value types support standard box/unbox.any, retaining value-copy semantics and explicit Object scope.
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
+    /// Array bodies persist standard newarr, typed ldelem/stelem and scalar element TypeSpecs, with I4 lengths/indices. Other array opcodes remain outside this bounded profile.
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
-    /// Local classes/structs retain CLI initonly instance fields and support scalar, callable and local nominal fields, including constructed generic fields with owner-scoped arguments, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
+    /// Local classes/structs retain CLI initonly instance fields and support scalar, callable and local nominal fields, including constructed generic and vector-array fields with owner-scoped arguments, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
     /// Instance fields may store structural function values, including owner-scoped VAR components; callable TypeSpecs and Invoke MemberRefs retain caller-scope validation.
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters retain required IsExternalInit return modifiers; property attributes remain unsupported.
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character support ldobj/stobj through typed managed references; other imported primitive/enum storage remains unsupported.
@@ -203,7 +204,7 @@ public sealed partial class AssemblyBuilder
                     continue;
                 }
                 if ((field.FieldType.Primitive is not (PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String) &&
-                    (field.FieldType.ClassType is not { } referenceType || !types.Contains(referenceType)) && field.FieldType.TypeParameterIndex is null && field.FieldType.FunctionSignature is null && field.FieldType.GenericInstance is null) || (field.Definition.Attributes & ~0x27) != 0 ||
+                    (field.FieldType.ClassType is not { } referenceType || !types.Contains(referenceType)) && field.FieldType.TypeParameterIndex is null && field.FieldType.FunctionSignature is null && field.FieldType.GenericInstance is null && field.FieldType.ArrayElement is null) || (field.Definition.Attributes & ~0x27) != 0 ||
                     field.Definition.CustomAttributes.Count != 0 || field.Definition.Constant is not null)
                     throw new InvalidDataException($"extended CLI field {type.Namespace}.{type.Name}.{field.Name} requires supported scalar, callable or local nominal instance storage (flags 0x{field.Definition.Attributes:x})");
                 var fieldSignature = new BlobBuilder();
@@ -341,8 +342,8 @@ public sealed partial class AssemblyBuilder
         var specifications = new Dictionary<BlobHandle, TypeSpecificationHandle>();
         int TypeToken(SignatureType type)
         {
-            if (type.GenericInstance is null && type.TypeParameterIndex is null && type.Tuple is null && type.Composition is null && type.ArrayElement is null && type.FunctionSignature is null)
-                throw new InvalidDataException("extended type token requires a structural type, type parameter or local construction");
+            if (type.Primitive is null && type.GenericInstance is null && type.TypeParameterIndex is null && type.Tuple is null && type.Composition is null && type.ArrayElement is null && type.FunctionSignature is null)
+                throw new InvalidDataException("extended type token requires a supported scalar, structural type, type parameter or local construction");
             var blob = new BlobBuilder(); Type(blob, type, false);
             var signature = md.GetOrAddBlob(blob);
             if (!specifications.TryGetValue(signature, out var handle))
@@ -660,6 +661,11 @@ public sealed partial class AssemblyBuilder
                         code.WriteByte(op.Op == "reference.test" ? (byte)0x75 : (byte)0x74); code.WriteInt32(0x02000002 + types.IndexOf(castType)); break;
                     case "call.virtual": code.WriteByte(0x6f); code.WriteInt32(Target(op.Target!)); break;
                     case "call": code.WriteByte(0x28); code.WriteInt32(Target(op.Target!)); break;
+                    case "array.new":
+                    case "array.load":
+                    case "array.store":
+                        code.WriteByte(op.Op == "array.new" ? (byte)0x8d : op.Op == "array.load" ? (byte)0xa3 : (byte)0xa4);
+                        code.WriteInt32(InitializationToken(op.Type!)); break;
                     case "local.initialize":
                         code.WriteByte(0xfe); code.WriteByte(0x15); code.WriteInt32(InitializationToken(op.Type!)); break;
                     case "type.token": code.WriteByte(0xd0); code.WriteInt32(TypeToken(op.Type!)); break;

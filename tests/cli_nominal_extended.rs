@@ -2812,3 +2812,72 @@ fn init_setter_modifiers_preserve_property_contracts() {
         assert!(metadata_container::decode(image).is_err());
     }
 }
+
+#[test]
+fn array_fields_preserve_storage_and_aliasing() {
+    let image = include_bytes!("fixtures/cli-array-fields/RavenArrayFields.dll");
+    let (app, seed, core, root) = fixture::context(image);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for name in [
+        "ClassMain",
+        "StructMain",
+        "ReplaceMain",
+        "JaggedMain",
+        "AliasMain",
+    ] {
+        let main = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!("Example.{name}()")).unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            main.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn array_instructions_preserve_defaults_and_bounds() {
+    let (app, seed, core, root) =
+        fixture::context(include_bytes!("fixtures/cli-array-fields/ArrayFields.dll"));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for (name, expected) in [("Main", 42), ("DefaultMain", 0)] {
+        let main = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!("Example.{name}()")).unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            main.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(expected)
+        );
+    }
+    let bounds = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Example.BoundsMain()").unwrap())
+        .unwrap();
+    assert_eq!(
+        bounds.invoke(vec![], Limits::default()).unwrap_err().code,
+        neoclr::FaultCode::IndexOutOfRange
+    );
+    let null = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Example.NullMain()").unwrap())
+        .unwrap();
+    assert_eq!(
+        null.invoke(vec![], Limits::default()).unwrap_err().code,
+        neoclr::FaultCode::NullReference
+    );
+    assert!(
+        metadata_container::decode(include_bytes!("fixtures/cli-array-fields/VoidElement.dll"))
+            .is_err()
+    );
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-array-fields/NilElementToken.dll"
+        ))
+        .is_err()
+    );
+}

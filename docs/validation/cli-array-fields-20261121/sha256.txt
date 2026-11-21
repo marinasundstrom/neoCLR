@@ -1,0 +1,4 @@
+794d5bce66ccb11b7a1646a11076a5adc05f9e01531f77fd7723c575b3f700ba  tests/fixtures/cli-array-fields/ArrayFields.dll
+a64b04ae940c94ca1a7fb1477a16d5b82b874d3bf7b80337e809a39d58e503f5  tests/fixtures/cli-array-fields/NilElementToken.dll
+106627effb46db6f3b9c0f75647fd6cb5f5072afd31ce0fb8c2cdfb3e0933ba6  tests/fixtures/cli-array-fields/RavenArrayFields.dll
+e5525ba0a07757075d0b67fb8996bcba3c10ecb94c56b7a6688da2991b709489  tests/fixtures/cli-array-fields/VoidElement.dll

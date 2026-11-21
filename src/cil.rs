@@ -26,6 +26,12 @@ pub enum Operation {
     LoadLocalAddress(u16),
     /// CLI ldobj (0x71), reading typed storage through a managed reference.
     LoadObject(u32),
+    /// Standard CLI newarr with a module-scoped element type token.
+    NewArray(u32),
+    /// Standard typed CLI ldelem.
+    LoadArrayElement(u32),
+    /// Standard typed CLI stelem.
+    StoreArrayElement(u32),
     InitializeObject(u32),
     /// CLI stobj (0x81), writing typed storage through a managed reference.
     StoreObject(u32),
@@ -219,6 +225,9 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             0xd2 => Operation::ConvertUInt8,
             0x68 => Operation::ConvertInt16,
             0xd1 => Operation::ConvertUInt16,
+            0x8d => Operation::NewArray(u32::from_le_bytes(read(4)?.try_into().unwrap())),
+            0xa3 => Operation::LoadArrayElement(u32::from_le_bytes(read(4)?.try_into().unwrap())),
+            0xa4 => Operation::StoreArrayElement(u32::from_le_bytes(read(4)?.try_into().unwrap())),
             0x71 => Operation::LoadObject(u32::from_le_bytes(read(4)?.try_into().unwrap())),
             0x81 => Operation::StoreObject(u32::from_le_bytes(read(4)?.try_into().unwrap())),
             0x22 => Operation::Float32(u32::from_le_bytes(read(4)?.try_into().unwrap())),
@@ -463,5 +472,24 @@ mod wide_integer_tests {
                 Operation::ShiftRightUnsigned
             ]
         );
+    }
+}
+
+#[cfg(test)]
+mod array_token_tests {
+    use super::*;
+    #[test]
+    fn array_instructions_require_complete_token_operands() {
+        for (opcode, expected) in [
+            (0x8d, Operation::NewArray(0x1b000001)),
+            (0xa3, Operation::LoadArrayElement(0x1b000001)),
+            (0xa4, Operation::StoreArrayElement(0x1b000001)),
+        ] {
+            let bytes = [opcode, 1, 0, 0, 0x1b];
+            assert_eq!(decode(&bytes).unwrap()[0].operation, expected);
+            for length in 1..5 {
+                assert!(decode(&bytes[..length]).is_err());
+            }
+        }
     }
 }

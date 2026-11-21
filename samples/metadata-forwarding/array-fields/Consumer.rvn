@@ -1,0 +1,55 @@
+module Example
+
+public class Store<T> {
+    private var items: T[]
+
+    init(values: T[]) {
+        items = values
+    }
+
+    func Get() -> T[] => items
+
+    func First() -> T => items[0]
+
+    func Replace(values: T[]) {
+        items = values
+    }
+}
+
+public struct Buffer {
+    private val items: int[]
+
+    init(values: int[]) {
+        items = values
+    }
+
+    func Get() -> int[] => items
+}
+
+public func ClassMain() -> int {
+    let store = Store<int>([42, 17])
+    return store.First()
+}
+
+public func ReplaceMain() -> int {
+    let store = Store<int>([0])
+    store.Replace([42])
+    return store.Get()[0]
+}
+
+public func StructMain() -> int {
+    let buffer = Buffer([42])
+    return buffer.Get()[0]
+}
+
+public func JaggedMain() -> int {
+    let store = Store<int[]>([[17], [42]])
+    return store.Get()[1][0]
+}
+
+public func AliasMain() -> int {
+    let values = [0]
+    let buffer = Buffer(values)
+    values[0] = 42
+    return buffer.Get()[0]
+}

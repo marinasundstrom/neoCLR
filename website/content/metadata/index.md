@@ -549,3 +549,14 @@ The bounded profile supports external AssemblyRef-scoped markers and local sette
 other custom modifiers and imported setters remain gaps. Raven accessor declarations
 and authored generic setter invocation pass both engines. Full-core admission remains
 incomplete.
+
+### Development: array fields and executable array bodies (2026-11-21)
+
+WriteExtendedCliAssembly now supports vector-array instance fields and existing
+NewArray, LoadArrayElement and StoreArrayElement APIs using ordinary CLI newarr and
+typed ldelem/stelem. Scalar element types can occupy TypeSpec rows. Both readers retain
+array field signatures, generic element scope and jagged shape; readonly fields retain
+shared mutable array contents. Execution admission currently requires I4 indices and
+lengths. Bounds/null faults and default initialization use existing runtime contracts.
+Other array opcodes, native-sized counts and open VAR-bearing array TypeSpecs remain
+outside this bounded profile. Full-core qualification remains incomplete.

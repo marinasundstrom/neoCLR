@@ -3068,3 +3068,44 @@ fn init_setters_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn array_fields_execute_natively() {
+    let image = include_bytes!("../../../tests/fixtures/cli-array-fields/RavenArrayFields.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    for name in [
+        "ClassMain",
+        "StructMain",
+        "ReplaceMain",
+        "JaggedMain",
+        "AliasMain",
+    ] {
+        run_cli_nominal_outcome(image, &seed, &core, &format!("Example.{name}"), 42, None);
+    }
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn array_instructions_execute_natively() {
+    let image = include_bytes!("../../../tests/fixtures/cli-array-fields/ArrayFields.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    run_cli_nominal_outcome(image, &seed, &core, "Example.Main", 42, None);
+    run_cli_nominal_outcome(image, &seed, &core, "Example.DefaultMain", 0, None);
+    run_cli_nominal_outcome(
+        image,
+        &seed,
+        &core,
+        "Example.BoundsMain",
+        1,
+        Some("IndexOutOfRange"),
+    );
+    run_cli_nominal_outcome(
+        image,
+        &seed,
+        &core,
+        "Example.NullMain",
+        1,
+        Some("NullReference"),
+    );
+}

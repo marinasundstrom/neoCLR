@@ -480,8 +480,8 @@ public sealed partial class AssemblyDefinition
         {
             var handle = reader.GetTypeSpecification(MetadataTokens.TypeSpecificationHandle(i)).Signature;
             var bytes = reader.GetBlobBytes(handle);
-            Require(bytes.Length > 0 && (bytes[0] is 0x13 or 0x15 or 0x1d or >= 0x50 and <= 0x53) && specificationBlobs.Add(Convert.ToHexString(bytes)),
-                "TypeSpec requires a unique structural, VAR or GENERICINST signature");
+            Require(bytes.Length > 0 && (bytes[0] is 2 or >= 4 and <= 14 or 0x13 or 0x15 or 0x1d or >= 0x50 and <= 0x53) && specificationBlobs.Add(Convert.ToHexString(bytes)),
+                "TypeSpec requires a unique supported scalar, structural, VAR or GENERICINST signature");
             var blob = reader.GetBlobReader(handle);
             specifications.Add(Type(ref blob, false, typeArity: bytes[0] is 0x13 or 0x15 or 0x53 ? 32 : 0));
             Require(blob.RemainingBytes == 0, "trailing TypeSpec bytes");
@@ -590,7 +590,7 @@ public sealed partial class AssemblyDefinition
                 var fieldBlob = reader.GetBlobReader(field.Signature);
                 Require(fieldBlob.ReadByte() == 6, "requires FIELD signature");
                 var fieldType = Type(ref fieldBlob, false, typeArity: ownerType.Arity);
-                Require(fieldBlob.RemainingBytes == 0 && (fieldType.Primitive is PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String || fieldType.TypeToken != 0 || fieldType.TypeParameter is not null || fieldType.Function is not null),
+                Require(fieldBlob.RemainingBytes == 0 && (fieldType.Primitive is PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String || fieldType.TypeToken != 0 || fieldType.TypeParameter is not null || fieldType.Function is not null || fieldType.Element is not null),
                     "requires supported scalar, callable or local nominal field");
                 fields.Add(new((uint)MetadataTokens.GetToken(fieldHandle), (uint)MetadataTokens.GetToken(handle), name,
                     (ushort)field.Attributes, [], fieldType));

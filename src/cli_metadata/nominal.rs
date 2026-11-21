@@ -1091,11 +1091,13 @@ pub(super) fn collect<'a, 'image>(
     let mut seen_specs = HashSet::new();
     for blob in spec_blobs {
         let bytes = heaps.blob(blob)?;
-        if !matches!(bytes.first(), Some(0x13 | 0x15 | 0x1d | 0x50..=0x53))
-            || !seen_specs.insert(bytes)
+        if !matches!(
+            bytes.first(),
+            Some(2 | 4..=14 | 0x13 | 0x15 | 0x1d | 0x50..=0x53)
+        ) || !seen_specs.insert(bytes)
         {
             return Err(invalid(
-                "TypeSpec requires a unique structural, VAR or GENERICINST signature",
+                "TypeSpec requires a unique supported scalar, structural, VAR or GENERICINST signature",
             ));
         }
         let mut signature = Cursor::new(bytes);
@@ -1288,6 +1290,7 @@ pub(super) fn collect<'a, 'image>(
                     | Type::Named(_)
                     | Type::TypeParameter(_)
                     | Type::Function(_)
+                    | Type::ArrayRef(_)
                     | Type::Constructed { .. }
             ) {
                 return Err(invalid(
@@ -2940,6 +2943,11 @@ fn lower_nominal(
     // retains reachable instructions; declaration reading preserves original bytes.
     for ins in &instructions {
         match ins.operation {
+            cil::Operation::NewArray(token)
+            | cil::Operation::LoadArrayElement(token)
+            | cil::Operation::StoreArrayElement(token) => {
+                initialization_type(token)?;
+            }
             cil::Operation::InitializeObject(token) => {
                 initialization_type(token)?;
             }
@@ -3032,6 +3040,33 @@ fn lower_nominal(
         let (mut stack, mut initialized) = state.clone();
         let mut code = vec![];
         match ins.operation.clone() {
+            cil::Operation::NewArray(token) => {
+                let element = initialization_type(token)?;
+                expect(module, &mut stack, &Type::Int32)?;
+                stack.push(Type::ArrayRef(Box::new(element.clone())));
+                code.push(Instruction::NewArray(element));
+            }
+            operation @ (cil::Operation::LoadArrayElement(_)
+            | cil::Operation::StoreArrayElement(_)) => {
+                let (token, store) = match operation {
+                    cil::Operation::LoadArrayElement(t) => (t, false),
+                    cil::Operation::StoreArrayElement(t) => (t, true),
+                    _ => unreachable!(),
+                };
+                let element = initialization_type(token)?;
+                let mut operands = vec![Type::ArrayRef(Box::new(element.clone())), Type::Int32];
+                if store {
+                    operands.push(element.clone());
+                }
+                lowering.consume(module, &mut stack, &operands, &mut code)?;
+                if store {
+                    code.push(Instruction::StoreArrayElement(element));
+                } else {
+                    stack.push(stack_type(module, &element));
+                    code.push(Instruction::ArrayElement(element.clone()));
+                    load_stack_value(module, &element, &mut code);
+                }
+            }
             cil::Operation::InitializeObject(token) => {
                 let ty = initialization_type(token)?;
                 expect(module, &mut stack, &Type::ByRef(Box::new(ty.clone())))?;

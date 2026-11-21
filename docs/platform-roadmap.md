@@ -5,6 +5,12 @@ is completed and verified, continue Raven porting/bootstrapping integration in e
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
 migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
 
+**Array fields and operations (2026-11-21):** SZARRAY fields and standard newarr/
+typed ldelem/stelem now persist. Raven generic element loads, jagged arrays, replacement
+and shared contents pass both engines; exact authored PE controls agree with .NET.
+The full-core attempt reports System.String declaration admission; constraints and
+remaining array opcodes are still open. [Evidence](validation/cli-array-fields-20261121/README.md).
+
 **Init-only setters (2026-11-21):** Required CLI IsExternalInit return modifiers
 now retain property associations and constructed setter identity in both readers.
 Raven accessor declarations and authored generic setter calls pass both engines;

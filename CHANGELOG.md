@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist vector-array instance fields and standard CLI newarr/typed ldelem/stelem,
+  including ordinary scalar element TypeSpecs. Raven generic/jagged storage, replacement
+  and aliasing pass both engines; authored .NET controls cover defaults, bounds and null.
+  Existing array/runtime semantics remain unchanged. Other array opcodes, native-sized
+  counts, constraints and full-library qualification remain open.
+
 - Persist init-only setters with ordinary CLI IsExternalInit required return modifiers,
   preserving property associations and constructed method identity in both readers.
   Existing readonly-accessor semantics remain unchanged. Raven declarations and authored
