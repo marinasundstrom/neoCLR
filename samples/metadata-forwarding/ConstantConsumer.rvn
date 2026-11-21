@@ -1,0 +1,6 @@
+public func ConstantImportMain() -> int {
+    if Example.Constants.Answer == 42.0 {
+        return 42
+    }
+    return 0
+}

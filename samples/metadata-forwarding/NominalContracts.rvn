@@ -190,3 +190,13 @@ public func StructReferenceFieldMain() -> int {
     }
     return copy.Reader.ReadInstance()
 }
+
+public const Answer: double = 42.0
+internal const NegativeZero: double = -0.0
+
+public func ConstantMain() -> int {
+    if Answer == 42.0 {
+        return 42
+    }
+    return 0
+}

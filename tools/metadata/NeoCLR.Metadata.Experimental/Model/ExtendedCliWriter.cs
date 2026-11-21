@@ -22,9 +22,12 @@ public sealed partial class AssemblyBuilder
     {
         var methods = ValidateGraph();
         var declarationModules = Definition.DeclaredModuleNames is null ? null : Definition.GetModules().Select(m => m.Name).ToArray();
-        if (methods.Length == 0 || Identity.Culture.Length != 0 ||
-            Definition.CustomAttributes.Count != 0 || assemblyConstants.Count != 0)
-            throw new InvalidDataException("extended CLI profile requires neutral functions and bounded nominal declarations");
+        if (methods.Length == 0 && assemblyConstants.Count == 0)
+            throw new InvalidDataException("extended CLI requires functions or module constants");
+        if (Identity.Culture.Length != 0)
+            throw new InvalidDataException("extended CLI requires neutral assembly culture");
+        if (Definition.CustomAttributes.Count != 0)
+            throw new InvalidDataException("extended CLI assembly custom attributes are not yet supported");
         var md = new MetadataBuilder();
         md.AddModule(0, md.GetOrAddString(Identity.Name + ".dll"), md.GetOrAddGuid(mvid), default, default);
         md.AddAssembly(md.GetOrAddString(Identity.Name), Identity.Version, default, default, 0, AssemblyHashAlgorithm.None);
@@ -49,7 +52,20 @@ public sealed partial class AssemblyBuilder
             return handle;
         }
         int firstTypeMethod = functions.Count + 1;
-        int firstTypeField = 1;
+        var namespaces = new List<(int Token, string Namespace)>();
+        if (assemblyConstants.Count != 0) features |= 128;
+        foreach (var constant in assemblyConstants)
+        {
+            var field = md.AddFieldDefinition((FieldAttributes)(0x8050 | (constant.Visibility == MethodVisibility.Public ? 6 : 3)),
+                md.GetOrAddString(constant.Name), md.GetOrAddBlob(new byte[] { 6, 13 }));
+            md.AddConstant(field, constant.Value);
+            if (constant.Namespace.Length != 0)
+            {
+                md.GetOrAddString(constant.Namespace);
+                namespaces.Add((MetadataTokens.GetToken(field), constant.Namespace));
+            }
+        }
+        int firstTypeField = assemblyConstants.Count + 1;
         var fieldHandles = new Dictionary<FieldBuilder, FieldDefinitionHandle>();
         foreach (var type in types)
         {
@@ -91,7 +107,6 @@ public sealed partial class AssemblyBuilder
                 md.AddInterfaceImplementation(MetadataTokens.TypeDefinitionHandle(i + 2),
                     MetadataTokens.TypeDefinitionHandle(types.IndexOf(contract) + 2));
             }
-        var namespaces = new List<(int Token, string Namespace)>();
         var imports = new Dictionary<MethodBuilder, MemberReferenceHandle>();
         var parents = new Dictionary<int, ushort>();
         var callableMembers = new Dictionary<(SignatureType, bool), int>();

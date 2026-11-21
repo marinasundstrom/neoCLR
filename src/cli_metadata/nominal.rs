@@ -315,6 +315,9 @@ fn source_access(v: Visibility) -> SourceAccess {
     }
 }
 fn owned_ranges(starts: &[usize], count: usize) -> Result<Vec<usize>, Fault> {
+    if starts.is_empty() && count == 0 {
+        return Ok(vec![]);
+    }
     if starts.first() != Some(&1)
         || starts.iter().any(|s| *s == 0 || *s > count + 1)
         || starts.windows(2).any(|w| w[0] > w[1])
@@ -415,6 +418,26 @@ pub(super) fn decode(
             name: heaps.string(c.index(s)?)?,
             signature: c.index(b)?,
         });
+    }
+    let mut constant_rows = std::collections::HashMap::new();
+    for _ in 0..rows[11] {
+        let kind = c.u16()?;
+        let parent = c.u16()? as usize;
+        let value = heaps.blob(c.index(b)?)?;
+        if kind != 13
+            || parent & 3 != 0
+            || parent >> 2 == 0
+            || parent >> 2 > fields.len()
+            || value.len() != 8
+            || constant_rows
+                .insert(
+                    (parent >> 2) - 1,
+                    u64::from_le_bytes(value.try_into().unwrap()),
+                )
+                .is_some()
+        {
+            return Err(invalid("invalid module Constant row"));
+        }
     }
     let mut local_blobs = vec![];
     for _ in 0..rows[17] {
@@ -737,8 +760,49 @@ pub(super) fn decode(
             minimum_size: None,
         });
     }
-    if field_owners.contains(&0) {
-        return Err(invalid("global fields outside profile"));
+    let mut constant_names = HashSet::new();
+    for (index, field) in fields.iter().enumerate() {
+        let namespace = extensions
+            .as_ref()
+            .map(|e| e.namespace(0x04000001 + index as u32))
+            .unwrap_or_default();
+        if field_owners[index] != 0 {
+            if !namespace.is_empty() {
+                return Err(invalid("instance field cannot own namespace"));
+            }
+            continue;
+        }
+        let bits = constant_rows
+            .remove(&index)
+            .ok_or_else(|| invalid("missing module constant value"))?;
+        if types.features & 128 == 0
+            || !matches!(field.flags, 0x8053 | 0x8056)
+            || heaps.blob(field.signature)? != [6, 13]
+            || !f64::from_bits(bits).is_finite()
+            || field.name.trim().is_empty()
+            || field.name.contains('.')
+            || field.name.chars().any(char::is_control)
+            || !constant_names.insert((namespace.clone(), field.name.clone()))
+        {
+            return Err(invalid("invalid module constant field"));
+        }
+        module.assemblies[0]
+            .constants
+            .push(crate::metadata_origin::AssemblyConstant {
+                namespace,
+                name: field.name.clone(),
+                ty: "Double".into(),
+                bits: format!("{bits:016x}"),
+                visibility: if field.flags == 0x8056 {
+                    "public"
+                } else {
+                    "internal"
+                }
+                .into(),
+            });
+    }
+    if !constant_rows.is_empty() {
+        return Err(invalid("constant must belong to a module literal field"));
     }
     let mut overloads = HashSet::new();
     for (i, m) in methods.iter().enumerate() {

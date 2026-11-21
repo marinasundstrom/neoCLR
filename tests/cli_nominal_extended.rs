@@ -18,6 +18,11 @@ fn extended_cli_nominal_types_execute_with_selected_core_ancestry() {
                 .iter()
                 .any(|t| t.name.ends_with(".Pair") && !t.is_reference_type)
         );
+        let constants = &app.assemblies[0].constants;
+        assert_eq!(constants.len(), 2);
+        assert_eq!(constants[0].bits, "4045000000000000");
+        assert_eq!(constants[1].bits, "8000000000000000");
+        assert_eq!(constants[1].visibility, "internal");
         let cell_read = app
             .functions
             .iter()
@@ -79,6 +84,7 @@ fn extended_cli_nominal_types_execute_with_selected_core_ancestry() {
             "CellInterfaceMain",
             "ReferenceFieldMain",
             "StructReferenceFieldMain",
+            "ConstantMain",
         ] {
             let method = program
                 .resolve_function(
@@ -99,7 +105,24 @@ fn nominal_metadata_rejects_inconsistent_storage_and_signature_flags() {
     let report: serde_json::Value =
         serde_json::from_str(include_str!("fixtures/cli-nominal-extended/report.json")).unwrap();
     let offset = |s: &str| report[s].as_u64().unwrap() as usize;
+    let mut nonfinite = fixture::IMAGE.to_vec();
+    nonfinite[offset("ConstantBlob") + 1..offset("ConstantBlob") + 9]
+        .copy_from_slice(&f64::NAN.to_bits().to_le_bytes());
+    assert!(metadata_container::decode(&nonfinite).is_err());
+    let extension = fixture::IMAGE
+        .windows(4)
+        .position(|w| w == b"NXMD")
+        .unwrap();
+    let mut missing_feature = fixture::IMAGE.to_vec();
+    missing_feature[extension + 8] &= 127;
+    assert!(metadata_container::decode(&missing_feature).is_err());
+    let mut wrong_owner = fixture::IMAGE.to_vec();
+    wrong_owner[extension + 16] = 3; // Namespace relationship now names an instance field.
+    assert!(metadata_container::decode(&wrong_owner).is_err());
     for (position, value) in [
+        (offset("ConstantRows"), 8),
+        (offset("ConstantRows") + 2, 1),
+        (offset("ConstantBlob"), 7),
         (offset("ReferenceFieldSignature") + 1, 0),
         (offset("ReferenceFieldSignature") + 2, 0x11),
         (offset("ReferenceFieldSignature") + 3, 12),
@@ -255,4 +278,42 @@ fn abstract_contracts_reject_construction_and_direct_calls() {
             assert!(error.message.contains("abstract"), "{error:?}");
         }
     }
+}
+
+#[test]
+fn constant_only_extended_library_preserves_values_without_runtime_storage() {
+    let app = metadata_container::decode(include_bytes!(
+        "fixtures/cli-nominal-extended/ConstantsOnly.dll"
+    ))
+    .unwrap();
+    assert!(app.types.is_empty());
+    assert!(app.functions.is_empty());
+    let value = &app.assemblies[0].constants[0];
+    assert_eq!(value.namespace, "Example.Constants");
+    assert_eq!(value.name, "Answer");
+    assert_eq!(value.bits, "4045000000000000");
+}
+
+#[test]
+fn raven_imports_extended_module_constants_and_inlines_without_runtime_storage() {
+    let library = metadata_container::decode(include_bytes!(
+        "fixtures/cli-nominal-extended/RavenConstants.dll"
+    ))
+    .unwrap();
+    assert!(library.functions.is_empty());
+    assert_eq!(library.assemblies[0].constants.len(), 2);
+    let app = metadata_container::decode(include_bytes!(
+        "fixtures/cli-nominal-extended/ConstantConsumer.dll"
+    ))
+    .unwrap();
+    let program =
+        LoadedProgram::with_modules(&app, neoclr::library::system().unwrap(), &[]).unwrap();
+    program.verify().unwrap();
+    let method = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("ConstantImportMain()").unwrap())
+        .unwrap();
+    assert_eq!(
+        method.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
 }

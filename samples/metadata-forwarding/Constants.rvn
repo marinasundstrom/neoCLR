@@ -1,0 +1,4 @@
+module Example.Constants
+
+public const Answer: double = 42.0
+internal const NegativeZero: double = -0.0

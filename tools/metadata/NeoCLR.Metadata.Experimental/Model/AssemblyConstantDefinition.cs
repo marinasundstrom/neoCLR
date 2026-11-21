@@ -3,7 +3,7 @@ using System.Globalization;
 namespace NeoCLR.Metadata.Experimental.Model;
 
 /// <summary>An immutable assembly-level Double constant, with no runtime storage or initialization.</summary>
-/// <remarks>Initial native-only contract: finite Double values and public/internal visibility.
+/// <remarks>Native and extended CLI contract: finite Double values and public/internal visibility.
 /// Consumers inline the value and must be recompiled when it changes.</remarks>
 public sealed class AssemblyConstantDefinition
 {
@@ -43,7 +43,7 @@ public sealed class AssemblyConstantDefinition
 public sealed partial class AssemblyBuilder
 {
     private readonly List<AssemblyConstantDefinition> assemblyConstants = [];
-    /// <summary>Adds a native assembly-level Double constant without executable storage.</summary>
+    /// <summary>Adds an assembly-level Double constant without executable storage.</summary>
     /// <exception cref="ArgumentException">Duplicate name, invalid definition or more than 4096 constants.</exception>
     /// <exception cref="InvalidOperationException">The constant already belongs to a module.</exception>
     public void AddConstant(AssemblyConstantDefinition constant)

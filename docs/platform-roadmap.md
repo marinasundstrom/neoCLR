@@ -13,6 +13,12 @@ contracts where semantics match; retain target-specific mappings only for intent
 platform differences. Audit obsolete workarounds as their persistence gaps close.
 [Author clarification](development-timeline.md#2026-11-21--reduce-target-specific-code-generation).
 
+**Module constants (2026-11-21):** Finite Double module constants now persist in
+standard literal/Constant rows with explicit namespace ownership. Existing Raven
+imports/inlining pass both engines; constant-only libraries are admitted. Full
+System.Runtime still fails at assembly custom attributes.
+[Evidence](validation/cli-constants-20261121/README.md).
+
 **Project build migration (2026-11-21):** A temporary project selector now reaches
 the existing extended backend; the nominal sample passes both engines. Full
 System.Runtime reaches encoding but is rejected for unsupported metadata. Once the

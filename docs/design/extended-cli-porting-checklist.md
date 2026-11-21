@@ -120,3 +120,9 @@ and Raven consumers qualify, make extended CLI the default whenever Raven target
 neoCLR, remove redundant format-selection options and clean up legacy-default paths.
 The normal user choice is .NET or neoCLR. Temporary selectors are migration tools;
 retaining a permanent optional extended format does not complete this goal.
+
+2026-11-21: Existing finite Double module constants now use ordinary literal fields
+and Constant rows, with #Nex 0x80 for logical namespace ownership. Constant-only
+libraries, exact bits and existing Raven imports/inlining pass; both engines execute
+the consumer. [Evidence](../validation/cli-constants-20261121/README.md). Full
+System.Runtime now reports assembly custom attributes as its first encoding blocker.

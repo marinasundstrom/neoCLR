@@ -63,15 +63,14 @@ public sealed partial class AssemblyDefinition
         var reader = pe.GetMetadataReader();
         for (int i = 0; i < 64; i++)
         {
-            if (i is 0 or 1 or 2 or 4 or 6 or 8 or 9 or 10 or 17 or 27 or 32 or 35) continue;
+            if (i is 0 or 1 or 2 or 4 or 6 or 8 or 9 or 10 or 11 or 17 or 27 or 32 or 35) continue;
             Require(reader.GetTableRowCount((TableIndex)i) == 0, "table outside extended function profile");
         }
         Require(reader.GetTableRowCount(TableIndex.Module) == 1 && reader.GetTableRowCount(TableIndex.TypeDef) is >= 1 and <= 1024 &&
-            reader.GetTableRowCount(TableIndex.Assembly) == 1 && reader.MethodDefinitions.Count is > 0 and <= 4096 &&
+            reader.GetTableRowCount(TableIndex.Assembly) == 1 && reader.MethodDefinitions.Count <= 4096 && (reader.MethodDefinitions.Count > 0 || reader.GetTableRowCount(TableIndex.Constant) > 0) &&
             reader.GetTableRowCount(TableIndex.StandAloneSig) <= 4096 && reader.GetTableRowCount(TableIndex.Param) <= 4096 && reader.GetTableRowCount(TableIndex.TypeSpec) <= 4096 && reader.MemberReferences.Count <= 4096 && reader.AssemblyReferences.Count <= 4096, "invalid table cardinality");
         var pseudo = reader.GetTypeDefinition(MetadataTokens.TypeDefinitionHandle(1));
-        Require(reader.GetString(pseudo.Name) == "<Module>" && pseudo.Namespace.IsNil && pseudo.Attributes == 0 && pseudo.BaseType.IsNil &&
-            pseudo.GetFields().Count == 0, "invalid global ownership");
+        Require(reader.GetString(pseudo.Name) == "<Module>" && pseudo.Namespace.IsNil && pseudo.Attributes == 0 && pseudo.BaseType.IsNil, "invalid global ownership");
         string Text(StringHandle handle)
         {
             var value = reader.GetString(handle);
@@ -81,7 +80,7 @@ public sealed partial class AssemblyDefinition
         var ext = streams["#Nex"];
         int position = ext.Start;
         Require(ext.Length >= 16 && metadata.AsSpan(position, 4).SequenceEqual("NXMD"u8) && U16(position + 4) == 1 &&
-            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~127u) == 0, "unsupported extension version/features");
+            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~255u) == 0, "unsupported extension version/features");
         uint features = U32(position + 8);
         Require(reader.TypeReferences.Count <= 4096 && reader.FieldDefinitions.Count <= 4096, "nominal table limit");
         var typeReferences = reader.TypeReferences.Select(h =>
@@ -159,7 +158,7 @@ public sealed partial class AssemblyDefinition
         {
             uint token = U32(position), row = token & 0xffffff;
             int table = (int)(token >> 24);
-            Require(table is 6 or 10 && row > 0 && row <= reader.GetTableRowCount((TableIndex)table), "invalid namespace target");
+            Require((table is 6 or 10 || table == 4 && (features & 128) != 0) && row > 0 && row <= reader.GetTableRowCount((TableIndex)table), "invalid namespace target");
             var ns = Text(MetadataTokens.StringHandle(checked((int)U32(position + 4))));
             FunctionNamespaceEncoding.Validate(ns);
             Require(ns.Length != 0 && namespaces.TryAdd(token, ns), "duplicate/empty namespace relationship");
@@ -320,6 +319,25 @@ public sealed partial class AssemblyDefinition
             }
         var fieldOwners = new HashSet<FieldDefinitionHandle>();
         var fields = new List<FieldRow>();
+        var constants = new List<AssemblyConstantDefinition>();
+        var constantNames = new HashSet<(string, string)>();
+        foreach (var handle in pseudo.GetFields())
+        {
+            var field = reader.GetFieldDefinition(handle);
+            var token = (uint)MetadataTokens.GetToken(handle);
+            var ns = namespaces.GetValueOrDefault(token, "");
+            var name = Text(field.Name);
+            Require((features & 128) != 0 && (ushort)field.Attributes is 0x8053 or 0x8056 &&
+                reader.GetBlobBytes(field.Signature).SequenceEqual(new byte[] { 6, 13 }) &&
+                constantNames.Add((ns, name)) && !field.GetDefaultValue().IsNil, "invalid module constant field");
+            var constant = reader.GetConstant(field.GetDefaultValue());
+            var blob = reader.GetBlobReader(constant.Value);
+            Require(constant.Parent == handle && constant.TypeCode == ConstantTypeCode.Double && blob.Length == 8,
+                "invalid module constant value");
+            constants.Add(new(ns, name, blob.ReadDouble(), (ushort)field.Attributes == 0x8056 ? MethodVisibility.Public : MethodVisibility.Internal));
+            fieldOwners.Add(handle);
+        }
+        Require(reader.GetTableRowCount(TableIndex.Constant) == constants.Count, "orphan or unsupported constant row");
         foreach (var handle in reader.TypeDefinitions.Skip(1))
         {
             var names = new HashSet<string>();
@@ -328,7 +346,8 @@ public sealed partial class AssemblyDefinition
                 var field = reader.GetFieldDefinition(fieldHandle);
                 string name = Text(field.Name);
                 Require(fieldOwners.Add(fieldHandle) && name.Length != 0 && names.Add(name) &&
-                    ((ushort)field.Attributes & ~7) == 0 && ((ushort)field.Attributes & 7) is 1 or 3 or 6, "requires ordinary instance field");
+                    ((ushort)field.Attributes & ~7) == 0 && ((ushort)field.Attributes & 7) is 1 or 3 or 6 &&
+                    !namespaces.ContainsKey((uint)MetadataTokens.GetToken(fieldHandle)), "requires ordinary instance field");
                 var fieldBlob = reader.GetBlobReader(field.Signature);
                 Require(fieldBlob.ReadByte() == 6, "requires FIELD signature");
                 var fieldType = Type(ref fieldBlob, false);
@@ -427,6 +446,7 @@ public sealed partial class AssemblyDefinition
             r.NativeSignature.Result.Primitive is PrimitiveType.Int32 or PrimitiveType.Void), "invalid entry token/signature");
         var result = new AssemblyDefinition(identity, Text(reader.GetModuleDefinition().Name), reader.GetGuid(reader.GetModuleDefinition().Mvid),
             types, fields, [], rows, members, references, typeReferences, null, owned, entry) { IsNative = true, IsExtendedCli = true };
+        result.MainModule.SetConstants(constants);
         if (declarationModules is not null)
         {
             result.DeclaredModuleNames = declarationModules;

@@ -286,3 +286,9 @@ using `RavenNeoClrOutputFormat=ExtendedCli`. This is temporary migration configu
 After full class-library and consumer qualification, extended CLI is intended to be
 the neoCLR target default, with redundant format options removed. The full library
 currently reaches encoding but still encounters unsupported metadata.
+
+Development update (2026-11-21): module-level finite Double constants now use standard
+CLI literal fields and Constant rows, with an explicit namespace extension. Existing
+Raven import/inlining and constant-only libraries are qualified; the consumer runs
+in both engines. Full library migration still needs assembly attributes and other
+source-core declarations before extended CLI can become the default.

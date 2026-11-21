@@ -175,9 +175,25 @@ internal static class ExtendedNominalChecks
         var tuple = graph.CreateExperimentalTuple([cell, pair], ["Cell", "Pair"]);
         var echo = graph.AddFunction("Example", "Echo", new(tuple, [tuple]));
         echo.LoadArgument(0); echo.Return();
+        var constantsOnly = new AssemblyBuilder(new("ConstantsOnly", new(1, 0, 0, 0)), core);
+        constantsOnly.AddConstant(new("Example.Constants", "Answer", 42.0));
+        var constantsImage = constantsOnly.WriteExtendedCliAssembly();
+        if (AssemblyDefinition.ReadExtendedCliAssembly(constantsImage).MainModule.Constants.Single().Value != 42.0)
+            throw new Exception("constant-only library lost value");
+        if (!Equals(Assembly.Load(constantsImage).ManifestModule.GetField("Answer", BindingFlags.Public | BindingFlags.Static)!.GetRawConstantValue(), 42.0))
+            throw new Exception("ordinary CLI reflection lost literal constant");
+        File.WriteAllBytes(Path.Combine(output, "ConstantsOnly.dll"), constantsImage);
+        graph.AddConstant(new("Example.Constants", "Answer", 42.0));
+        graph.AddConstant(new("", "NegativeZero", -0.0, MethodVisibility.Internal));
+        var constantMain = graph.AddFunction("Example", "ConstantMain", new(PrimitiveType.Int32, []));
+        constantMain.LoadConstant(42); constantMain.Return();
         var image = graph.WriteExtendedCliAssembly();
         var snapshot = AssemblyDefinition.ReadExtendedCliAssembly(image);
         if (!image.SequenceEqual(snapshot.WriteExtendedCliAssembly())) throw new Exception("nominal snapshot changed");
+        var constantValues = snapshot.MainModule.Constants;
+        if (constantValues.Count != 2 || constantValues[0].FullName != "Example.Constants.Answer" || constantValues[0].Value != 42.0 ||
+            BitConverter.DoubleToInt64Bits(constantValues[1].Value) != long.MinValue || constantValues[1].Visibility != MethodVisibility.Internal)
+            throw new Exception("extended module constants lost identity, bits or visibility");
         var types = snapshot.MainModule.Types.ToArray();
         if (types.Length != 10 || types[0].IsValueType || !types[1].IsValueType ||
             types[2].BaseType?.Name != "Cell" || types[0].BaseType?.Name != "Object" || types[1].BaseType?.Name != "ValueType" ||
@@ -188,6 +204,9 @@ internal static class ExtendedNominalChecks
         var md = pe.GetMetadataReader();
         int metadata = pe.PEHeaders.MetadataStartOffset;
         int typeRows = metadata + md.GetTableMetadataOffset(TableIndex.TypeDef);
+        int extension = image.AsSpan().IndexOf("NXMD"u8);
+        int constantRows = metadata + md.GetTableMetadataOffset(TableIndex.Constant);
+        int constantBlob = metadata + md.GetHeapMetadataOffset(HeapIndex.Blob) + MetadataTokens.GetHeapOffset(md.GetConstant(MetadataTokens.ConstantHandle(1)).Value);
         int fieldRows = metadata + md.GetTableMetadataOffset(TableIndex.Field);
         int abstractType = typeRows + 4 * md.GetTableRowSize(TableIndex.TypeDef);
         int derivedBase = typeRows + 3 * md.GetTableRowSize(TableIndex.TypeDef) + 8;
@@ -212,16 +231,20 @@ internal static class ExtendedNominalChecks
         var referenceFieldHandle = md.FieldDefinitions.First(h => md.GetString(md.GetFieldDefinition(h).Name) == "Item");
         int referenceFieldSignature = blob + MetadataTokens.GetHeapOffset(md.GetFieldDefinition(referenceFieldHandle).Signature);
         int readSignature = blob + MetadataTokens.GetHeapOffset(md.GetMethodDefinition(readHandle).Signature);
-        foreach (var (position, value) in new[] { (referenceFieldSignature + 1, (byte)0), (referenceFieldSignature + 2, (byte)0x11), (referenceFieldSignature + 3, (byte)12), (interfaceRows, (byte)1), (interfaceRows + 2, (byte)8), (implementationFlags, (byte)0xa6), (abstractType, (byte)1), (abstractMethod, (byte)1), (abstractMethod + 6, (byte)6), (derivedBase, (byte)16), (derivedBase, (byte)12), (derivedBase, (byte)4), (virtualFlags, (byte)0x56), (methodRows + 6, (byte)0x86), (readSignature + 4, (byte)0x12), (fieldRows, (byte)0x16), (typeRows + 2 * md.GetTableRowSize(TableIndex.TypeDef) + 1, (byte)0) })
+        foreach (var (position, value) in new[] { (extension + 8, (byte)(image[extension + 8] & 127)), (extension + 16, (byte)3), (constantRows, (byte)8), (constantRows + 2, (byte)1), (constantBlob, (byte)7), (referenceFieldSignature + 1, (byte)0), (referenceFieldSignature + 2, (byte)0x11), (referenceFieldSignature + 3, (byte)12), (interfaceRows, (byte)1), (interfaceRows + 2, (byte)8), (implementationFlags, (byte)0xa6), (abstractType, (byte)1), (abstractMethod, (byte)1), (abstractMethod + 6, (byte)6), (derivedBase, (byte)16), (derivedBase, (byte)12), (derivedBase, (byte)4), (virtualFlags, (byte)0x56), (methodRows + 6, (byte)0x86), (readSignature + 4, (byte)0x12), (fieldRows, (byte)0x16), (typeRows + 2 * md.GetTableRowSize(TableIndex.TypeDef) + 1, (byte)0) })
         {
             var bad = (byte[])image.Clone(); bad[position] = value;
             try { AssemblyDefinition.ReadExtendedCliAssembly(bad); throw new Exception("invalid nominal image accepted"); }
             catch (InvalidDataException) { }
         }
+        var nonfinite = (byte[])image.Clone();
+        System.Buffers.Binary.BinaryPrimitives.WriteInt64LittleEndian(nonfinite.AsSpan(constantBlob + 1, 8), BitConverter.DoubleToInt64Bits(double.NaN));
+        try { AssemblyDefinition.ReadExtendedCliAssembly(nonfinite); throw new Exception("nonfinite constant accepted"); }
+        catch (InvalidDataException) { }
         File.WriteAllBytes(Path.Combine(output, "Contracts.dll"), image);
         File.WriteAllText(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new {
             CoreName = core.Name, CoreVersion = core.Version.ToString(), CoreIdentity = $"{core.Name}, Version={core.Version}, Culture=neutral, PublicKeyToken={core.PublicKeyToken}",
-            ReferenceFieldSignature = referenceFieldSignature, InterfaceRows = interfaceRows, ImplementationFlags = implementationFlags, AbstractType = abstractType, AbstractMethod = abstractMethod, DerivedBase = derivedBase, VirtualFlags = virtualFlags, MethodRows = methodRows, TypeRows = typeRows, TypeRowSize = md.GetTableRowSize(TableIndex.TypeDef), FieldRows = fieldRows, ReadSignature = readSignature, ReadCode = readCode
+            ConstantRows = constantRows, ConstantBlob = constantBlob, ReferenceFieldSignature = referenceFieldSignature, InterfaceRows = interfaceRows, ImplementationFlags = implementationFlags, AbstractType = abstractType, AbstractMethod = abstractMethod, DerivedBase = derivedBase, VirtualFlags = virtualFlags, MethodRows = methodRows, TypeRows = typeRows, TypeRowSize = md.GetTableRowSize(TableIndex.TypeDef), FieldRows = fieldRows, ReadSignature = readSignature, ReadCode = readCode
         }) + "\n");
         Console.WriteLine("PASS class/struct ancestry, constructors, fields, instance/static/virtual methods, null checks, structural nominal components and ordinary CLI comparison");
     }

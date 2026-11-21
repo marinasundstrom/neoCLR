@@ -11605,3 +11605,17 @@ references in both engines. C# authoring also checks null stores and compares or
 .NET execution. Other field types, static/readonly fields, external/generic fields and
 full class-library migration remain separate gaps. Evidence:
 [validation](../docs/validation/cli-reference-fields-20261121/README.md).
+
+## Extended module constants — 2026-11-21
+
+`AssemblyBuilder.AddConstant` and `ModuleDefinition.Constants` now round-trip the
+existing finite Double/public-or-internal contract through extended CLI, including
+constant-only assemblies. Standard global literal FIELD/R8 and Constant rows preserve
+exact bits; #Nex required feature 0x80 carries logical namespaces on their FieldDef
+tokens. Constants retain no runtime storage and consumers inline values. Ordinary
+.NET reflection can read the global literal; tools unaware of #Nex see its simple name.
+No signature or language behavior changes. Existing validation rejects nonfinite
+values, invalid flags/parents/signatures, missing feature admission and namespace
+relationships on instance fields.
+
+[Validation](../docs/validation/cli-constants-20261121/README.md).

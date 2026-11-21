@@ -985,12 +985,26 @@ fn extended_cli_nominal_classes_and_structs_execute_natively() {
             "CellInterfaceMain",
             "ReferenceFieldMain",
             "StructReferenceFieldMain",
+            "ConstantMain",
         ] {
             run_cli_nominal(image, &seed, &core, &format!("{namespace}.{method}"));
         }
         let host = cli_nominal_extended_fixture::with_tuple_caller(app, namespace);
         run_cli_nominal(&encode(&host), &seed, &core, "TupleMain");
     }
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_module_constants_import_natively() {
+    let (_, seed, core, _) =
+        cli_nominal_extended_fixture::context(cli_nominal_extended_fixture::IMAGE);
+    run_cli_nominal(
+        include_bytes!("../../../tests/fixtures/cli-nominal-extended/ConstantConsumer.dll"),
+        &seed,
+        &core,
+        "ConstantImportMain",
+    );
 }
 
 #[test]

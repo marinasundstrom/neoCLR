@@ -3483,3 +3483,7 @@ remaining reflection parity gap. No guest signature/reference-selection changes.
 2026-11-21: The experimental metadata reference now documents local class/interface
 reference fields and null-store lowering; signatures are unchanged. See the
 [qualification](../docs/validation/cli-reference-fields-20261121/README.md).
+
+2026-11-21: Experimental metadata reference covers extended module constants through
+the existing AddConstant/Constants APIs. XML contract remarks now include extended
+CLI; the Raven class-library reference snapshot has no API change.

@@ -15,7 +15,7 @@ impl Extensions {
             ));
         }
         let features = c.u32()?;
-        if features & 3 != 3 || features & !127 != 0 {
+        if features & 3 != 3 || features & !255 != 0 {
             return Err(invalid("unsupported required extension features"));
         }
         let count = c.u32()? as usize;
@@ -27,7 +27,10 @@ impl Extensions {
             let token = c.u32()?;
             let table = (token >> 24) as usize;
             let row = (token & 0xffffff) as usize;
-            if !matches!(table, 6 | 10) || row == 0 || row > rows[table] {
+            if !(matches!(table, 6 | 10) || table == 4 && features & 128 != 0)
+                || row == 0
+                || row > rows[table]
+            {
                 return Err(invalid("invalid namespace relationship token"));
             }
             let ns = heaps.string(c.u32()? as usize)?;

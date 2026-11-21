@@ -1,0 +1,1 @@
+/Users/robert/Projects/neoclr/target/cli-constants-20261121/PrivateConsumer.rvn(1,53): error RAV0500: The field 'const NegativeZero: double = -0' is inaccessible due to its visibility

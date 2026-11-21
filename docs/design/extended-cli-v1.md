@@ -67,6 +67,7 @@ neoCLR v1 only, not to ECMA or an unmodified CLR.
 | #Nex feature bit | `0x4` | Structural union signatures |
 | #Nex feature bit | `0x8` | Structural intersections and bounded empty interface declarations |
 | Signature extension | `0x54` | Owner-bound Self in interface contract signatures; not a standalone TypeSpec |
+| #Nex feature bit | `0x80` | Module literal constants and FieldDef namespace relationships |
 | #Nex feature bit | `0x40` | Bodyless interface methods and owner-bound Self signatures |
 | #Nex feature bit | `0x20` | Structural function signatures |
 | #Nex feature bit | `0x10` | Explicit logical declaration-module manifest |
@@ -77,7 +78,7 @@ neoCLR v1 only, not to ECMA or an unmodified CLR.
 magic              byte[4] = "NXMD"
 major              UInt16  = 1
 minor              UInt16  = 0
-requiredFeatures   UInt32  = 3 | used extension bits (known mask 0x1F)
+requiredFeatures   UInt32  = 3 | used extension bits (known mask 0xFF)
 relationshipCount  UInt32  (0..8192)
 relationships[relationshipCount]:
     functionToken  UInt32  (non-nil MethodDef or MemberRef token)
@@ -1264,3 +1265,31 @@ references in both engines. C# authoring also checks null stores and compares or
 .NET execution. Other field types, static/readonly fields, external/generic fields and
 full class-library migration remain separate gaps. Evidence:
 [validation](../validation/cli-reference-fields-20261121/README.md).
+
+## Module constants — 2026-11-21
+
+Port the existing AssemblyConstantDefinition contract: finite binary64 values,
+public/internal visibility, no runtime storage, consumer-side inlining. Constants use
+ordinary global Field rows owned by `<Module>`, FIELD/R8 signatures (`06 0D`), flags
+Static|Literal|HasDefault with Public (`0x8056`) or Assembly (`0x8053`) visibility,
+and Constant rows with ELEMENT_TYPE_R8, HasConstant parent Field and eight little-endian
+value bytes. Preserve negative-zero bits. Constant-only libraries need no MethodDef.
+
+Required feature `0x80` admits module literal fields and extends the existing #Nex
+namespace relationship targets to FieldDef (`0x04`), restricted to those constants.
+This carries the existing neoCLR namespace/module identity that ordinary CLI global
+fields cannot express. Ordinary .NET reflection can read the literal global value;
+without #Nex interpretation generic CLI tools see simple global field names. No
+private value encoding or runtime load instruction is introduced. Consumers inline
+values and must be recompiled when constants change, as before.
+
+Both readers reject missing feature admission, invalid FIELD/R8 signatures, incorrect
+visibility/storage flags, orphan/duplicate/non-Field Constant parents, nonfinite or
+wrong-size values, duplicate logical names and namespace edges on instance fields.
+C# inspection exposes the existing Constants/GetMembers APIs; Rust retains the existing
+AssemblyMetadata.constants model. Constant fields never become runtime object fields.
+
+Raven's existing emitter/importer works unchanged, including internal accessibility.
+[Evidence](../validation/cli-constants-20261121/README.md). Full System.Runtime now
+reports assembly custom attributes as its first encoding blocker. General literal
+field types, attributes, source-core definitions and broader declarations remain gaps.

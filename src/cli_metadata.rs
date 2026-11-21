@@ -258,6 +258,7 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
         | (1 << 8)
         | (1 << 9)
         | (1 << 10)
+        | (1 << 11)
         | (1 << 17)
         | (1 << 27)
         | (1 << 32)
@@ -274,9 +275,9 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
             return Err(invalid("table exceeds 4096-row profile limit"));
         }
     }
-    if rows[0] != 1 || rows[2] == 0 || rows[6] == 0 || rows[32] != 1 {
+    if rows[0] != 1 || rows[2] == 0 || (rows[6] == 0 && rows[11] == 0) || rows[32] != 1 {
         return Err(invalid(
-            "profile requires one module, module pseudo-type and assembly, with methods",
+            "profile requires one module, module pseudo-type and assembly, with functions or constants",
         ));
     }
     let s = sizes & 1 != 0;
@@ -311,6 +312,7 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
         || rows[8] > 0
         || rows[9] > 0
         || rows[10] > 0
+        || rows[11] > 0
         || rows[35] > 0
     {
         return nominal::decode(

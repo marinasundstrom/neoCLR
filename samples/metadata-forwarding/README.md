@@ -208,3 +208,8 @@ The `NominalContracts.rvnproj` development fixture builds through
 the explicit test core and temporary `RavenNeoClrOutputFormat=ExtendedCli` selector;
 it does not represent full class-library readiness. Extended CLI will become the
 neoCLR target default after migration, with redundant selectors removed.
+
+`Constants.rvn` is a constant-only module. Compile it as an extended CLI library,
+then compile `ConstantConsumer.rvn` with `--reference <Constants.dll>`. Its
+`ConstantImportMain` returns 42 in both engines without runtime constant storage.
+`ConstantMain` in the nominal project also qualifies local inlining.
