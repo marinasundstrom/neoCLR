@@ -1,0 +1,11 @@
+module Imported
+
+public func Main() -> int {
+    if Example.Count() != 0 {
+        return 1
+    }
+    if Example.Count(7, 42) != 2 {
+        return 2
+    }
+    return 42
+}

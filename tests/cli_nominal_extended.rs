@@ -4609,3 +4609,48 @@ fn cli_tuple_field_invalid_position_is_rejected() {
     image[position + 4] = b'3';
     assert!(metadata_container::decode(&image).is_err());
 }
+
+#[test]
+fn cli_parameter_arrays_execute_and_import() {
+    let library_image = include_bytes!("fixtures/cli-params/RavenParameterArrays.dll");
+    for (image, name, imported) in [
+        (
+            include_bytes!("fixtures/cli-params/ParameterArrays.dll").as_slice(),
+            "Main",
+            false,
+        ),
+        (library_image.as_slice(), "Example.Main", false),
+        (
+            include_bytes!("fixtures/cli-params/RavenParameterArrayImport.dll").as_slice(),
+            "Imported.Main",
+            true,
+        ),
+    ] {
+        let (_, seed, core, root) = fixture::context(if imported { library_image } else { image });
+        let app = metadata_container::decode(image).unwrap();
+        let mut dependencies = vec![core];
+        if imported {
+            dependencies.push(fixture::context(library_image).0);
+        }
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &dependencies, &root).unwrap();
+        program.verify().unwrap();
+        let entry = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn cli_parameter_array_return_marker_is_rejected() {
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-params/InvalidReturnMarker.dll"
+        ))
+        .is_err()
+    );
+}

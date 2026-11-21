@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Parameter-array persistence (2026-11-21):** Standard ParamArrayAttribute now
+persists on the final vector parameter; Raven imports retain expanded-call behavior.
+Full-core advances to unconstrained generic boxing in TaskOutcome<T>.ToString.
+[Evidence](validation/cli-params-20261121/README.md).
+
 **Tuple field reads (2026-11-21):** Existing structural tuple reads persist as
 ldfld plus TypeSpec-owned positional field MemberRefs. Named Raven tuples execute
 in both engines. Full-core now reaches the parameter-array marker on CreateInstance.

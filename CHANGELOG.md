@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist parameter arrays with standard ParamArrayAttribute on Param rows and
+  expose ParameterArrayIndex on extended reads. Validate placement and payload;
+  Raven local/imported expanded calls execute in both engines. Full-core advances
+  to unconstrained generic boxing in TaskOutcome<T>.ToString.
+
 - Persist structural tuple reads as standard ldfld with positional field MemberRefs
   owned by tuple TypeSpecs. Validate field signatures and positions in both readers;
   named Raven tuples execute in both engines. Full-core advances to the parameter-array

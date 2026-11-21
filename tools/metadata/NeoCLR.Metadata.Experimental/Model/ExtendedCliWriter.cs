@@ -577,15 +577,30 @@ public sealed partial class AssemblyBuilder
         int parameterCount = 0;
         TypeReferenceHandle nullableMarker = default;
         var nullableConstructors = new Dictionary<bool, MemberReferenceHandle>();
+        MemberReferenceHandle parameterArrayConstructor = default;
         void DeclareMethod(MethodBuilder method, BlobHandle signature, int rva)
         {
             var firstParameter = MetadataTokens.ParameterHandle(parameterCount + 1);
-            foreach (int position in method.Definition.ParameterNames.Keys.Concat(method.Definition.NullableAnnotations.Keys).Concat(method.Definition.ParameterDefaults.Keys).Concat(method.Signature.OutParameters).Distinct().Order())
+            var positions = method.Definition.ParameterNames.Keys
+                .Concat(method.Definition.NullableAnnotations.Keys)
+                .Concat(method.Definition.ParameterDefaults.Keys)
+                .Concat(method.Signature.OutParameters)
+                .Concat(method.Definition.ParameterArrayIndex is { } arrayIndex ? new[] { arrayIndex } : Array.Empty<int>());
+            foreach (int position in positions.Distinct().Order())
             {
                 if (++parameterCount > 4096) throw new InvalidDataException("Param table limit exceeded");
                 bool hasDefault = method.Definition.ParameterDefaults.TryGetValue(position, out var defaultValue);
                 var parameter = md.AddParameter((hasDefault ? ParameterAttributes.Optional | ParameterAttributes.HasDefault : 0) | (method.Signature.OutParameters.Contains(position) ? ParameterAttributes.Out : 0), md.GetOrAddString(method.Definition.ParameterNames.GetValueOrDefault(position, "")), position + 1);
                 if (hasDefault) md.AddConstant(parameter, defaultValue!.Value);
+                if (method.Definition.ParameterArrayIndex == position)
+                {
+                    if (parameterArrayConstructor.IsNil)
+                    {
+                        var marker = md.AddTypeReference(CoreScope(CoreLibrary), md.GetOrAddString("System"), md.GetOrAddString("ParamArrayAttribute"));
+                        parameterArrayConstructor = md.AddMemberReference(marker, md.GetOrAddString(".ctor"), md.GetOrAddBlob(new byte[] { 0x20, 0, 1 }));
+                    }
+                    md.AddCustomAttribute(parameter, parameterArrayConstructor, md.GetOrAddBlob(new byte[] { 1, 0, 0, 0 }));
+                }
                 if (method.Definition.NullableAnnotations.TryGetValue(position, out var annotation))
                 {
 
@@ -612,7 +627,7 @@ public sealed partial class AssemblyBuilder
         {
             if (method.Locals.Count > 256 || method.Definition.ImplementationAttributes is not (0 or 0x1000) ||
                 method.Definition.CustomAttributes.Count != 0 ||
-                method.Definition.SpecialConstraints.Values.Any(flags => ((int)flags & ~28) != 0) || method.Definition.TypeConstraints.Count != 0 || method.Definition.ParameterArrayIndex is not null ||
+                method.Definition.SpecialConstraints.Values.Any(flags => ((int)flags & ~28) != 0) || method.Definition.TypeConstraints.Count != 0 ||
                 method.Definition.ReturnCustomAttributes.Count != 0 || method.Definition.ParameterAttributes.Any(p => p.Value.Count != 0))
             {
                 var unsupported = new List<string>();
@@ -621,7 +636,6 @@ public sealed partial class AssemblyBuilder
                 if (method.Definition.CustomAttributes.Count != 0) unsupported.Add("method attributes");
                 if (method.Definition.SpecialConstraints.Values.Any(flags => ((int)flags & ~28) != 0)) unsupported.Add("generic category constraints");
                 if (method.Definition.TypeConstraints.Count != 0) unsupported.Add("generic type constraints");
-                if (method.Definition.ParameterArrayIndex is not null) unsupported.Add("parameter array marker");
                 if (method.Definition.ReturnCustomAttributes.Count != 0) unsupported.Add("return attributes");
                 if (method.Definition.ParameterAttributes.Any(p => p.Value.Count != 0)) unsupported.Add("parameter attributes");
                 string owner = method.DeclaringType is { } declaring

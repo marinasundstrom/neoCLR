@@ -765,8 +765,9 @@ pub(super) fn collect<'a, 'image>(
         return Err(invalid("too many custom attributes"));
     }
     let mut attributes = vec![];
+    let mut parameter_arrays = HashSet::new();
     let mut nullable_parameters = BTreeMap::new();
-    let mut nullable_members = HashSet::new();
+    let mut parameter_marker_members = HashSet::new();
     let mut attribute_members = HashSet::new();
     let mut attribute_types = HashSet::new();
     for _ in 0..rows[12] {
@@ -813,10 +814,20 @@ pub(super) fn collect<'a, 'image>(
         };
         if parameter_owner {
             if constructor & 7 != 3 {
-                return Err(invalid("nullable marker requires external constructor"));
+                return Err(invalid("parameter marker requires external constructor"));
             }
             let member_index = (constructor >> 3) - 1;
             let member = &members[member_index];
+            if references[(member.parent >> 3) - 1].name == "System.ParamArrayAttribute" {
+                if heaps.blob(signature)? != [0x20, 0, 1]
+                    || heaps.blob(blob)? != [1, 0, 0, 0]
+                    || !parameter_arrays.insert((parent >> 5) - 1)
+                {
+                    return Err(invalid("invalid/duplicate parameter-array marker"));
+                }
+                parameter_marker_members.insert(member_index);
+                continue;
+            }
             if references[(member.parent >> 3) - 1].name
                 != "System.Runtime.CompilerServices.NullableAttribute"
             {
@@ -831,7 +842,7 @@ pub(super) fn collect<'a, 'image>(
             if nullable_parameters.insert(row, annotation).is_some() {
                 return Err(invalid("duplicate nullable annotation"));
             }
-            nullable_members.insert(member_index);
+            parameter_marker_members.insert(member_index);
         } else {
             attributes.push((parent, constructor, blob, signature));
         }
@@ -2107,6 +2118,14 @@ pub(super) fn collect<'a, 'image>(
                 o.parameter_tokens[sequence - 1] = 0x08000001 + row as u32;
                 parameter_names[sequence - 1] = (!name.is_empty()).then(|| name.clone());
             }
+            if parameter_arrays.remove(&row) {
+                if *sequence == 0
+                    || *sequence != parameters.len()
+                    || !matches!(parameters[sequence - 1], Type::ArrayRef(_))
+                {
+                    return Err(invalid("parameter-array requires final by-value vector"));
+                }
+            }
             if let Some(annotation) = nullable_parameters.remove(&row) {
                 o.nullable_annotations.push(annotation);
             }
@@ -2338,7 +2357,7 @@ pub(super) fn collect<'a, 'image>(
         if !namespace.is_empty() {
             return Err(invalid("namespace relationship requires global import"));
         }
-        if nullable_members.contains(&i) {
+        if parameter_marker_members.contains(&i) {
             external.push(None);
             continue;
         }

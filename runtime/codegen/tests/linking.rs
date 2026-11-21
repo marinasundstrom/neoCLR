@@ -3884,3 +3884,43 @@ fn cli_tuple_reads_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_parameter_arrays_execute_natively() {
+    let library_image =
+        include_bytes!("../../../tests/fixtures/cli-params/RavenParameterArrays.dll");
+    for (image, name, imported) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-params/ParameterArrays.dll").as_slice(),
+            "Main",
+            false,
+        ),
+        (library_image.as_slice(), "Example.Main", false),
+        (
+            include_bytes!("../../../tests/fixtures/cli-params/RavenParameterArrayImport.dll")
+                .as_slice(),
+            "Imported.Main",
+            true,
+        ),
+    ] {
+        let (_, seed, core, _) =
+            cli_nominal_extended_fixture::context(if imported { library_image } else { image });
+        let dependencies: Vec<&[u8]> = if imported {
+            vec![library_image]
+        } else {
+            vec![]
+        };
+        run_cli_nominal_with_dependencies(
+            image,
+            &seed,
+            &core,
+            name,
+            42,
+            None,
+            &dependencies,
+            &[],
+            None,
+        );
+    }
+}

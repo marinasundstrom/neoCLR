@@ -173,6 +173,7 @@ public sealed partial class AssemblyDefinition
         Require(reader.TypeReferences.Count <= 4096 && reader.FieldDefinitions.Count <= 4096, "nominal table limit");
         var attributeConstructors = new HashSet<MemberReferenceHandle>();
         Require(reader.CustomAttributes.Count <= 512, "too many custom attributes");
+        var parameterArrays = new HashSet<ParameterHandle>();
         var nullableParameters = new Dictionary<ParameterHandle, NullableAnnotation>();
         foreach (var handle in reader.CustomAttributes)
         {
@@ -183,7 +184,7 @@ public sealed partial class AssemblyDefinition
                 attribute.Constructor.Kind is HandleKind.MemberReference or HandleKind.MethodDefinition, "requires assembly/module/type attribute constructor");
             if (attribute.Constructor.Kind == HandleKind.MethodDefinition)
             {
-                Require(attribute.Parent.Kind != HandleKind.Parameter, "nullable marker requires external constructor");
+                Require(attribute.Parent.Kind != HandleKind.Parameter, "parameter marker requires external constructor");
                 var local = reader.GetMethodDefinition((MethodDefinitionHandle)attribute.Constructor);
                 Require(Text(local.Name) == ".ctor" && !local.GetDeclaringType().IsNil && MetadataTokens.GetRowNumber(local.GetDeclaringType()) > 1 &&
                     ((uint)local.Attributes & 0x17) == 6, "requires public instance attribute constructor");
@@ -195,6 +196,13 @@ public sealed partial class AssemblyDefinition
             if (attribute.Parent.Kind == HandleKind.Parameter)
             {
                 var marker = reader.GetTypeReference((TypeReferenceHandle)constructor.Parent);
+                if (Text(marker.Namespace) == "System" && Text(marker.Name) == "ParamArrayAttribute")
+                {
+                    Require(reader.GetBlobBytes(constructor.Signature).AsSpan().SequenceEqual(new byte[] { 0x20, 0, 1 }) &&
+                        reader.GetBlobBytes(attribute.Value).AsSpan().SequenceEqual(new byte[] { 1, 0, 0, 0 }) &&
+                        parameterArrays.Add((ParameterHandle)attribute.Parent), "invalid/duplicate parameter-array marker");
+                    continue;
+                }
                 Require(Text(marker.Namespace) == "System.Runtime.CompilerServices" && Text(marker.Name) == "NullableAttribute", "unsupported parameter attribute");
                 var signature = reader.GetBlobBytes(constructor.Signature);
                 bool uniform = signature.AsSpan().SequenceEqual(new byte[] { 0x20, 1, 1, 5 });
@@ -839,7 +847,19 @@ public sealed partial class AssemblyDefinition
                 if (nullableParameters.TryGetValue(p, out var annotation)) annotations.Add(parameter.SequenceNumber - 1, annotation);
             }
             signature = signature with { OutParameters = outParameters.ToArray() };
-            return new MethodRow(token, owner, name, (ushort)m.Attributes, (ushort)m.ImplAttributes, signature.GenericNames?.Length ?? 0, [], false, outParameters.ToArray(), signature, namespaces.GetValueOrDefault(token, ""), ParameterNames: parameterNames, ParameterDefaults: parameterDefaults, NullableAnnotations: annotations, ExceptionRegions: exceptionRegions, SpecialConstraints: methodCategories.GetValueOrDefault(h));
+            var arrayParameters = m.GetParameters().Where(parameterArrays.Contains).ToArray();
+            Require(arrayParameters.Length <= 1, "duplicate parameter-array parameter");
+            int? parameterArray = null;
+            if (arrayParameters.Length == 1)
+            {
+                int index = reader.GetParameter(arrayParameters[0]).SequenceNumber - 1;
+                Require(index >= 0 && index == signature.Parameters.Length - 1 &&
+                    signature.Parameters[index].Element is not null &&
+                    !signature.Parameters[index].IsByReference && !signature.Parameters[index].IsPointer,
+                    "parameter-array requires final by-value vector");
+                parameterArray = index;
+            }
+            return new MethodRow(token, owner, name, (ushort)m.Attributes, (ushort)m.ImplAttributes, signature.GenericNames?.Length ?? 0, [], false, outParameters.ToArray(), signature, namespaces.GetValueOrDefault(token, ""), ParameterArrayIndex: parameterArray, ParameterNames: parameterNames, ParameterDefaults: parameterDefaults, NullableAnnotations: annotations, ExceptionRegions: exceptionRegions, SpecialConstraints: methodCategories.GetValueOrDefault(h));
         }).ToArray();
         Require(reader.GetTableRowCount(TableIndex.Constant) == constants.Count + nominalConstants + parameterConstantCount, "orphan or unsupported constant row");
         Require(reader.GetTableRowCount(TableIndex.MethodSpec) <= 4096, "MethodSpec limit");

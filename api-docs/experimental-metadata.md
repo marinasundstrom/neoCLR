@@ -12699,3 +12699,12 @@ The zero-based authoring index maps to a positional ItemN field MemberRef on the
 tuple TypeSpec, loaded by ldfld. The result retains the exact element type. Existing
 foreign-owner and out-of-range checks remain; construction and copy-returning tuple
 updates are not qualified by this change.
+
+### Parameter arrays in extended persistence (2026-11-21)
+
+MethodBuilder.SetParameterArray and MethodDefinition.SetParameterArray now persist
+through extended CLI using ordinary ParamArrayAttribute on the final Param row.
+The loaded MethodDefinition.ParameterArrayIndex exposes that zero-based position.
+The final parameter must remain a by-value vector; no varargs calling convention
+is introduced. Call-site expansion belongs to the compiler. Existing argument and
+loaded-definition mutation checks remain unchanged.
