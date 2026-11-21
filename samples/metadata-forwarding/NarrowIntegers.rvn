@@ -1,0 +1,30 @@
+module Example.NarrowIntegers
+
+public func EchoSByte(value: sbyte) -> sbyte {
+    let local = value
+    return local
+}
+
+public func EchoByte(value: byte) -> byte => value
+public func EchoInt16(value: short) -> short => value
+public func EchoUInt16(value: ushort) -> ushort => value
+
+public func NarrowSByte(value: int) -> sbyte => (sbyte)value
+public func NarrowByte(value: int) -> byte => (byte)value
+public func NarrowInt16(value: int) -> short => (short)value
+public func NarrowUInt16(value: int) -> ushort => (ushort)value
+
+public func NarrowMain() -> int {
+    let signed = EchoSByte(NarrowSByte(128))
+    let unsigned = EchoByte(NarrowByte(-1))
+    let signed16 = EchoInt16(NarrowInt16(32768))
+    let unsigned16 = EchoUInt16(NarrowUInt16(-1))
+    if signed != -128 || unsigned != 255 || signed16 != -32768 || unsigned16 != 65535 {
+        return 1
+    }
+    let wrapped = (sbyte)(signed - 1)
+    if wrapped != 127 {
+        return 2
+    }
+    return 42
+}

@@ -222,6 +222,10 @@ impl Types {
                 crate::compositions::check_shape(&Type::Union(parts.clone()))?;
                 Ok(crate::compositions::normalized(true, parts))
             }
+            4 => Ok(Type::SByte),
+            5 => Ok(Type::Byte),
+            6 => Ok(Type::Int16),
+            7 => Ok(Type::UInt16),
             2 if self.features != 0 => Ok(Type::Boolean),
             0x50 if self.features & 2 != 0 => {
                 let count = c.compressed()?;
@@ -1428,7 +1432,10 @@ fn target(f: &Function) -> FunctionRef {
     }
 }
 fn stack_type(ty: &Type) -> Type {
-    if matches!(ty, Type::Boolean | Type::UInt32) {
+    if matches!(
+        ty,
+        Type::Boolean | Type::SByte | Type::Byte | Type::Int16 | Type::UInt16 | Type::UInt32
+    ) {
         Type::Int32
     } else if *ty == Type::Single {
         Type::Double
@@ -1809,6 +1816,21 @@ fn lower_nominal(
                     .ok_or_else(|| invalid("invalid TypeSpec token"))?;
                 stack.push(Type::RuntimeTypeHandle);
                 code.push(Instruction::LoadTypeToken(ty.clone()));
+            }
+            operation @ (cil::Operation::ConvertInt32
+            | cil::Operation::ConvertInt8
+            | cil::Operation::ConvertUInt8
+            | cil::Operation::ConvertInt16
+            | cil::Operation::ConvertUInt16) => {
+                expect(&mut stack, &Type::Int32)?;
+                stack.push(Type::Int32);
+                code.push(match operation {
+                    cil::Operation::ConvertInt32 => Instruction::ConvertInt32,
+                    cil::Operation::ConvertInt8 => Instruction::ConvertInt8,
+                    cil::Operation::ConvertUInt8 => Instruction::ConvertUInt8,
+                    cil::Operation::ConvertInt16 => Instruction::ConvertInt16,
+                    _ => Instruction::ConvertUInt16,
+                });
             }
             operation @ (cil::Operation::Add
             | cil::Operation::Subtract

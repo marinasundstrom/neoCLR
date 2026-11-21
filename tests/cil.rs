@@ -485,3 +485,23 @@ fn castclass_requires_a_complete_non_nil_type_token() {
         assert!(decode(bytes).is_err());
     }
 }
+
+#[test]
+fn narrow_conversions_preserve_standard_opcode_offsets() {
+    let body = decode(&[0x67, 0xd2, 0x68, 0xd1, 0x69, 0x2a]).unwrap();
+    assert_eq!(
+        body.iter().map(|i| i.offset).collect::<Vec<_>>(),
+        [0, 1, 2, 3, 4, 5]
+    );
+    assert_eq!(
+        body.iter().map(|i| i.operation.clone()).collect::<Vec<_>>(),
+        [
+            Op::ConvertInt8,
+            Op::ConvertUInt8,
+            Op::ConvertInt16,
+            Op::ConvertUInt16,
+            Op::ConvertInt32,
+            Op::Return
+        ]
+    );
+}

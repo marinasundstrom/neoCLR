@@ -258,3 +258,13 @@ The explicit test core executes `Example.Properties.PropertyMain` as 42 in both
 engines. C# contract fixtures additionally cover tuple indexers and struct/interface
 property descriptors. See [validation](../../docs/validation/cli-properties-20261121/README.md).
 This does not qualify full System.Runtime, external member imports or init-only metadata.
+
+## Narrow integer persistence
+
+`NarrowIntegers.rvn` checks signed/unsigned byte and 16-bit conversions, typed calls,
+and arithmetic followed by narrowing. Runtime-parameter conversion helpers deliberately
+avoid out-of-range constant casts, which Raven correctly diagnoses at compile time.
+Compile as an extended library with the matching compiler and native core reference;
+`Example.NarrowIntegers.NarrowMain` returns 42 in both engines. See
+[validation](../../docs/validation/cli-narrow-20261121/README.md) for the command and
+remaining primitive declaration/conversion limits.

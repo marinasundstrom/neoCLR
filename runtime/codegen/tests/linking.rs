@@ -1948,3 +1948,23 @@ fn extended_cli_properties_execute_natively() {
         run_cli_nominal(image, &seed, &core, name);
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_narrow_integers_execute_natively() {
+    for (image, name) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/NarrowIntegers.dll")
+                .as_slice(),
+            "NarrowMain",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenNarrowIntegers.dll")
+                .as_slice(),
+            "Example.NarrowIntegers.NarrowMain",
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal(image, &seed, &core, name);
+    }
+}

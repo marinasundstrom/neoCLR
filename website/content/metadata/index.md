@@ -324,3 +324,8 @@ accessor tables. Existing views preserve static/instance accessors, index parame
 and supported structural signatures. Raven property assignment/getting passes both
 engines; primitive property reflection also passes a .NET comparison. Init-only setters
 and property attributes remain unported. Full-core encoding now reaches System.SByte.
+
+Development (2026-11-21): narrow signed/unsigned integer signatures and ordinary
+conversion instructions now preserve I4 stack behavior through typed calls, locals
+and results. .NET boundary comparisons and Raven samples pass both engines. Runtime
+primitive declarations and broader numeric instruction coverage remain migration work.

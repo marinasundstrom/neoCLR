@@ -11710,3 +11710,24 @@ flags, Other methods and generic declarations remain unported and reject explici
 No .NET or Raven property semantics are changed. See the tested
 [Raven sample](../samples/metadata-forwarding/Properties.rvn) and
 [evidence](../docs/validation/cli-properties-20261121/README.md).
+
+## Extended CLI narrow integers (development, 2026-11-21)
+
+`WriteExtendedCliAssembly()` and `ReadExtendedCliAssembly()` now preserve existing
+`PrimitiveType.SByte`, `Byte`, `Int16` and `UInt16` in admitted signatures, including
+parameters, results and locals. `TryGetSignature()` returns those storage types;
+loads use CLI I4 evaluation semantics. Existing `OpCode.Conv_I1`, `Conv_U1`, `Conv_I2`,
+`Conv_U2` and `Conv_I4` emit their standard CLI bytes. No API is added or renamed.
+
+The execution loader currently admits I4 sources for these conversions. Other source
+categories, checked conversions, narrow fields and wider primitive/provider metadata
+remain migration work. Typed calls/locals/results use existing runtime truncation and
+extension rules; this does not change Raven's constant-expression overflow diagnostics.
+See [sample](../samples/metadata-forwarding/NarrowIntegers.rvn) and
+[validation](../docs/validation/cli-narrow-20261121/README.md).
+
+Rust's public `neoclr::cil::Operation` adds `ConvertInt8`, `ConvertUInt8`, `ConvertInt16`,
+`ConvertUInt16` and `ConvertInt32`. `cil::decode` recognizes their one-byte opcodes and
+preserves offsets; it does not perform stack verification. Loader admission provides
+that validation. Downstream exhaustive matches on this development enum must handle
+these new variants.

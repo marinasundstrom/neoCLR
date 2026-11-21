@@ -1481,3 +1481,32 @@ The [source-owned primitive plan](extended-cli-primitives.md) records the existi
 storage/ownership contract and the narrow-integer signature/body prerequisites exposed
 by System.SByte. Its proposed #Nex binding section is not part of the admitted v1
 encoding yet. No feature bit or primitive kind assignment is allocated by this plan.
+
+## Narrow integer signatures and conversions (2026-11-21)
+
+Extended signatures now admit CLI I1/U1/I2/U2 (0x04–0x07) for existing SByte, Byte,
+Int16 and UInt16 storage types. The decoder/writer use ordinary conv.i1 (0x67),
+conv.u1 (0xD2), conv.i2 (0x68), conv.u2 (0xD1) and conv.i4 (0x69). No extension flag,
+new primitive representation or Raven codegen case is added.
+
+The CLI evaluation category remains I4: signed narrow loads extend the sign, unsigned
+loads extend with zero, and integer narrowing discards high bits. Calls, typed locals
+and results use the runtime's existing precise storage boundary conversions. Arithmetic
+uses I4 before explicit narrowing; a source sbyte expression does not imply eight-bit
+arithmetic throughout. The implementation reuses existing verifier/interpreter/native
+conversion operations instead of introducing parallel target semantics. This follows
+[conv.i1](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.conv_i1)
+and [conv.i4](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.conv_i4).
+
+Execution admission in this slice covers I4 conversion inputs. I8/native-width and
+floating inputs, checked conversions, narrow record fields and broader finally-region
+composition are not newly qualified. Wider primitive signatures and source-owned
+primitive declarations remain separate prerequisites. The ordinary scalar decoder also
+recognizes these opcodes; the ordinary image signature profile is not globally expanded.
+
+C# compares ordinary and extended images under .NET execution for 15 boundary inputs
+per storage type. Explicit conversion, typed argument/call/result and local-store flows
+all agree. Raven's sample preserves existing constant overflow diagnostics by performing
+conversions in functions with runtime parameters, then checks high-bit values and
+arithmetic followed by narrowing. Both engines execute these fixtures and return 42.
+[Evidence](../validation/cli-narrow-20261121/README.md).

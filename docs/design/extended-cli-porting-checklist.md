@@ -183,3 +183,10 @@ guard. [Evidence](../validation/cli-properties-20261121/README.md).
 the extended signature gap independently of the System.SByte declaration guard;
 existing primitive-reference linking tests retain the one-owner/memberless constraints.
 The proposed required storage-binding section is not yet allocated or implemented.
+
+2026-11-21: The narrow-integer prerequisite now persists I1/U1/I2/U2 signatures and
+conv.i1/u1/i2/u2/i4 for I4 inputs. Typed call/local/result boundaries match .NET and
+Raven executes in both engines. The earlier isolated probe now emits extended CLI.
+Source primitive storage bindings and local ValueType declaration support remain
+pending; the full-core System.SByte declaration guard is unchanged.
+[Evidence](../validation/cli-narrow-20261121/README.md).

@@ -27,6 +27,16 @@ pub enum Operation {
     LoadLocal(u16),
     StoreLocal(u16),
     Int32(i32),
+    /// CLI conv.i4 (0x69), leaving an I4 stack value.
+    ConvertInt32,
+    /// CLI conv.i1 (0x67), truncating and sign-extending to I4.
+    ConvertInt8,
+    /// CLI conv.u1 (0xD2), truncating and zero-extending to I4.
+    ConvertUInt8,
+    /// CLI conv.i2 (0x68), truncating and sign-extending to I4.
+    ConvertInt16,
+    /// CLI conv.u2 (0xD1), truncating and zero-extending to I4.
+    ConvertUInt16,
     /// CIL ldc.r4, preserving the encoded IEEE-754 bits.
     Float32(u32),
     /// CIL ldc.r8, preserving the encoded IEEE-754 bits.
@@ -177,6 +187,11 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             0x15..=0x1e => Operation::Int32(i32::from(opcode) - 0x16),
             0x1f => Operation::Int32(i32::from(read(1)?[0] as i8)),
             0x20 => Operation::Int32(i32::from_le_bytes(read(4)?.try_into().unwrap())),
+            0x69 => Operation::ConvertInt32,
+            0x67 => Operation::ConvertInt8,
+            0xd2 => Operation::ConvertUInt8,
+            0x68 => Operation::ConvertInt16,
+            0xd1 => Operation::ConvertUInt16,
             0x22 => Operation::Float32(u32::from_le_bytes(read(4)?.try_into().unwrap())),
             0x23 => Operation::Float64(u64::from_le_bytes(read(8)?.try_into().unwrap())),
             0xdc => Operation::EndFinally,

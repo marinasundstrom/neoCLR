@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Add extended CLI narrow integer signatures and standard conv.i1/u1/i2/u2/i4 for
+  I4 inputs, preserving typed storage and CLI stack semantics. .NET boundary
+  comparisons and Raven pass both engines. Source-owned primitive declarations,
+  wider/floating conversion inputs and checked conversion admission remain gaps.
+  Rust decoder Operation adds five variants; downstream exhaustive matches must update.
+
 - Audit source-owned primitive migration prerequisites. Record a Raven probe that
   emits natively but fails extended narrow-integer signatures, preserve the existing
   primitive-reference linking baseline, and document a proposed storage-binding

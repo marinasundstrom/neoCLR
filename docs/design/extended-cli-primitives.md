@@ -120,3 +120,11 @@ assignments in the implementation commit; older readers must reject the required
 These are dependency steps toward the existing goal, not a new feature roadmap or
 permission gate. API authoring contracts should remain usable by Raven; any necessary
 compiler change must be documented and validated on unified main for affected targets.
+
+## Progress — narrow integer prerequisite (2026-11-21)
+
+Step 1 now has a bounded implementation: I1/U1/I2/U2 signatures and
+conv.i1/u1/i2/u2/i4 for I4 inputs, with .NET boundary comparisons and Raven in both
+engines. [Evidence](../validation/cli-narrow-20261121/README.md). I8/native-width,
+floating-input and checked conversions are still gaps. No primitive storage binding
+has been allocated or implemented; the System.SByte declaration guard remains.

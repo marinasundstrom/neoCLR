@@ -19,6 +19,7 @@ internal static class ExtendedNominalChecks
         Directory.CreateDirectory(output);
         ExtendedObjectRootChecks.Run(output);
         ExtendedPropertyChecks.Run(output);
+        ExtendedNarrowIntegerChecks.Run(output);
         var name = typeof(object).Assembly.GetName();
         var core = new AssemblyIdentity(name.Name!, name.Version!, "", Convert.ToHexString(name.GetPublicKeyToken()!));
         var moduleProbe = new AssemblyBuilder(new("PhysicalModuleProbe", new(1, 0, 0, 0)), core);

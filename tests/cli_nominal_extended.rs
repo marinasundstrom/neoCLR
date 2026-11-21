@@ -694,3 +694,63 @@ fn cli_property_signature_must_match_accessors() {
         assert!(metadata_container::decode(&image).is_err());
     }
 }
+
+#[test]
+fn narrow_integer_signatures_and_conversions_use_cli_stack_semantics() {
+    for (image, namespace) in [
+        (
+            include_bytes!("fixtures/cli-nominal-extended/NarrowIntegers.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("fixtures/cli-nominal-extended/RavenNarrowIntegers.dll").as_slice(),
+            "Example.NarrowIntegers.",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let main = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!("{namespace}NarrowMain()"))
+                    .unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            main.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+        for (name, argument) in [
+            ("EchoSByte(SByte)", Value::SByte(-128)),
+            ("EchoByte(Byte)", Value::Byte(255)),
+            ("EchoInt16(Int16)", Value::Int16(-32768)),
+            ("EchoUInt16(UInt16)", Value::UInt16(65535)),
+        ] {
+            let echo = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{namespace}{name}")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                echo.invoke(vec![argument.clone()], Limits::default())
+                    .unwrap()
+                    .value,
+                argument
+            );
+        }
+    }
+}
+
+#[test]
+fn narrow_conversion_rejects_noninteger_stack_inputs() {
+    let report: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/cli-nominal-extended/NarrowIntegers.report.json"
+    ))
+    .unwrap();
+    for tag in [12, 14] {
+        let mut image = include_bytes!("fixtures/cli-nominal-extended/NarrowIntegers.dll").to_vec();
+        image[report["Signature"].as_u64().unwrap() as usize + 3] = tag;
+        assert!(metadata_container::decode(&image).is_err());
+    }
+}

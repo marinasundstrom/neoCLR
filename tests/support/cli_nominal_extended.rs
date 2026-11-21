@@ -15,6 +15,10 @@ pub fn images() -> [(&'static [u8], &'static str); 2] {
 }
 pub fn context(image: &[u8]) -> (Module, Module, Module, TypeDefId) {
     let app = metadata_container::decode(image).unwrap();
+    if app.references.as_ref().is_some_and(Vec::is_empty) {
+        let (seed, core, root) = super::cli_nominal_fixture::context();
+        return (app, seed, core, root);
+    }
     let ModuleReference::Assembly {
         name,
         revision,

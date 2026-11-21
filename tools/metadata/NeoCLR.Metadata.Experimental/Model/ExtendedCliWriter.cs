@@ -11,7 +11,8 @@ public sealed partial class AssemblyBuilder
     /// <summary>Writes version-1 extended CLI tables, structural signatures and namespace functions.</summary>
     /// <returns>Owned PE bytes with authoritative CLI bodies and required #Nex relationships.</returns>
     /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
-    /// Supports nongeneric Int32/UInt32/Single/Double/Boolean/String/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, standard #US/ldstr literals, calls and returns.
+    /// Supports nongeneric SByte/Byte/Int16/UInt16/Int32/UInt32/Single/Double/Boolean/String/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, standard #US/ldstr literals, calls and returns.
+    /// Narrow integer storage signatures retain CLI I4 stack behavior; conv.i1/u1/i2/u2/i4 use standard opcodes. Execution admission currently requires I4 inputs.
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
     /// Local classes/structs support Int32 and local class/interface reference fields, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
@@ -184,6 +185,17 @@ public sealed partial class AssemblyBuilder
             if (type.ArrayElement is { } element)
             {
                 blob.WriteByte(0x1d); Type(blob, element, false, depth + 1, allowSelf); return;
+            }
+            if (type.Primitive is PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16)
+            {
+                blob.WriteByte(type.Primitive switch
+                {
+                    PrimitiveType.SByte => 4,
+                    PrimitiveType.Byte => 5,
+                    PrimitiveType.Int16 => 6,
+                    _ => 7
+                });
+                return;
             }
             if (type.Primitive == PrimitiveType.String) { blob.WriteByte(14); return; }
             if (type.Primitive == PrimitiveType.Boolean) { blob.WriteByte(2); return; }
@@ -358,6 +370,11 @@ public sealed partial class AssemblyBuilder
                 }
                 switch (op.Op)
                 {
+                    case "convert32": code.WriteByte(0x69); break;
+                    case "convertSByte": code.WriteByte(0x67); break;
+                    case "convertByte": code.WriteByte(0xd2); break;
+                    case "convertInt16": code.WriteByte(0x68); break;
+                    case "convertUInt16": code.WriteByte(0xd1); break;
                     case "string": code.WriteByte(0x72); code.WriteInt32(MetadataTokens.GetToken(md.GetOrAddUserString(op.Text!))); break;
                     case "constantSingle": code.WriteByte(0x22); code.WriteInt32(op.Value); break;
                     case "constantDouble": code.WriteByte(0x23); code.WriteInt64(op.LongValue); break;

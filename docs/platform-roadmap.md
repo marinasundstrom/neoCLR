@@ -13,6 +13,12 @@ contracts where semantics match; retain target-specific mappings only for intent
 platform differences. Audit obsolete workarounds as their persistence gaps close.
 [Author clarification](development-timeline.md#2026-11-21--reduce-target-specific-code-generation).
 
+**Narrow integer prerequisite (2026-11-21):** I1/U1/I2/U2 signatures and standard
+integer conversions now pass .NET comparisons and Raven in both engines, retaining
+I4 stack semantics. The audit probe now emits extended CLI. Source-owned primitive
+bindings remain pending; this does not clear the System.SByte full-core guard.
+[Evidence](validation/cli-narrow-20261121/README.md).
+
 **Primitive migration audit (2026-11-21, implementation pending):** The System.SByte
 failure requires explicit runtime-storage/owner-reference persistence, local ValueType
 ancestry and scalar body support. A Raven narrow-integer probe succeeds in native
