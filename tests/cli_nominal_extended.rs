@@ -4334,3 +4334,56 @@ fn raven_out_parameters_survive_artifact_only_import() {
         );
     }
 }
+
+#[test]
+fn cli_array_length_preserves_native_stack_and_raven_int32_results() {
+    for (image, prefix) in [
+        (
+            include_bytes!("fixtures/cli-array-length/Lengths.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("fixtures/cli-array-length/RavenLengths.dll").as_slice(),
+            "Example.",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for name in ["Main", "Bytes", "References", "Jagged", "Empty", "Null"] {
+            let entry = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{prefix}{name}()")).unwrap(),
+                )
+                .unwrap();
+            let result = entry.invoke(vec![], Limits::default());
+            if name == "Null" {
+                assert_eq!(result.unwrap_err().code, neoclr::FaultCode::NullReference);
+            } else {
+                assert_eq!(result.unwrap().value, Value::Int32(42));
+            }
+        }
+    }
+}
+
+#[test]
+fn cli_array_length_rejects_scalars_and_faults_on_literal_null() {
+    assert!(
+        metadata_container::decode(include_bytes!("fixtures/cli-array-length/Scalar.dll"))
+            .unwrap_err()
+            .message
+            .contains("ldlen requires an array reference")
+    );
+    let (app, seed, core, root) =
+        fixture::context(include_bytes!("fixtures/cli-array-length/LiteralNull.dll"));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    let entry = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        entry.invoke(vec![], Limits::default()).unwrap_err().code,
+        neoclr::FaultCode::NullReference
+    );
+}

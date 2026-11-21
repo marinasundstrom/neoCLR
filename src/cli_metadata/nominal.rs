@@ -3625,6 +3625,24 @@ fn lower_nominal(
                 stack.push(Type::ArrayRef(Box::new(element.clone())));
                 code.push(Instruction::NewArray(element));
             }
+            cil::Operation::ArrayLength => {
+                let array = stack
+                    .last()
+                    .ok_or_else(|| invalid("stack underflow"))?
+                    .clone();
+                let array = if array == literal_null() {
+                    Type::ArrayRef(Box::new(Type::Byte))
+                } else if matches!(array, Type::ArrayRef(_)) {
+                    array
+                } else {
+                    return Err(invalid("ldlen requires an array reference"));
+                };
+                lowering.consume(module, &mut stack, &[array], &mut code)?;
+                code.push(Instruction::ArrayLength);
+                // Runtime storage is UIntPtr; CLI uses the common native-int stack category.
+                code.push(Instruction::ConvertNativeInt);
+                stack.push(Type::IntPtr);
+            }
             operation @ (cil::Operation::LoadArrayElement(_)
             | cil::Operation::StoreArrayElement(_)) => {
                 let (token, store) = match operation {

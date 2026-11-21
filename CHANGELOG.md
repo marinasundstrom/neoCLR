@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist array length as standard CLI ldlen, preserving the native-sized stack
+  result and Raven's Int32 conversion. Authored and Raven scalar/reference/jagged,
+  empty and null cases execute in both engines. Full-core emission advances to
+  System.Enum.Parse generic category constraints. Decoder-suite audit also exposes
+  five pre-existing stale rejection tests, tracked for a separate correction.
+
 - Persist ref/out method parameters with standard BYREF signatures and Param.Out,
   including imported module functions and scalar/generic ldobj/stobj operands.
   Reuse runtime managed-reference assignment checks; admit ordinary native ref

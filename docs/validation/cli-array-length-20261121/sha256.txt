@@ -1,0 +1,4 @@
+222ed2346e9300f3c11bdd8d1006c97c2626e6b6b8e307274bfcd4da0c5b2164  tests/fixtures/cli-array-length/Lengths.dll
+c032e3b17161f324fb350473122de3ff68efc5da9a7488b14251d361c9cf0f4e  tests/fixtures/cli-array-length/LiteralNull.dll
+83f3e7fb3da678dfb330e9646b7298a4a0562a1e4cf8f103185d26ab64a601e6  tests/fixtures/cli-array-length/RavenLengths.dll
+ab4967552e5c54ac8caad51f715c0a35fad2c43742bf63c04b732e0f6302c8a6  tests/fixtures/cli-array-length/Scalar.dll

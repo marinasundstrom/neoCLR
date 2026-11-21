@@ -101,3 +101,12 @@ managed addresses and reference-target unbox.any remain persistence gaps. Existi
 local storage bindings and Object/ValueType ancestry remain intact. The loader does
 not infer an imported Character's grapheme representation from its name: dependency
 classification must accompany the later imported-value slice.
+
+
+### Array length (2026-11-21)
+
+`Operation::ArrayLength` decodes standard ldlen (0x8e), with no token operand.
+Extended metadata lowering requires a vector reference (or literal null), retains
+the native integer stack category, and uses the existing runtime length operation.
+Raven's Int32 Length result keeps its ordinary conv.i4. Literal null retains the
+NullReference terminal fault. [Validation](validation/cli-array-length-20261121/README.md).

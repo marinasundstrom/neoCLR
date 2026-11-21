@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Array-length persistence (2026-11-21):** Standard ldlen now preserves existing
+native-sized length and Raven Int32 conversion in both engines. Full-core advances
+to System.Enum.Parse generic category constraints. Five stale decoder expectations
+remain a separate cleanup. [Evidence](validation/cli-array-length-20261121/README.md).
+
 **Ref/out persistence (2026-11-21):** Standard BYREF signatures and Param.Out
 now preserve existing method contracts, with scalar/generic typed loads/stores.
 Artifact-only Raven ref/out calls execute in both engines. Full source-core emission

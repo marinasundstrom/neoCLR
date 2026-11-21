@@ -784,6 +784,7 @@ public sealed partial class AssemblyBuilder
                     case "call.generic":
                         code.WriteByte(0x28); code.WriteInt32(GenericTarget(op.GenericTarget!)); break;
                     case "call": code.WriteByte(0x28); code.WriteInt32(Target(op.Target!)); break;
+                    case "array.length": code.WriteByte(0x8e); break;
                     case "array.new":
                     case "array.load":
                     case "array.store":

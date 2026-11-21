@@ -12647,3 +12647,15 @@ nested byrefs and byref/out structural function signatures remain outside this
 extended profile. This does not add escaping references or readonly parameters.
 
 [Execution and migration evidence](../docs/validation/cli-out-20261121/README.md).
+
+
+## Extended CLI array length (development 2026-11-21)
+
+`MethodBuilder.LoadArrayLength()` and `MethodILGenerator.LoadArrayLength()` now
+persist their existing ldlen/conv.i4 sequence in extended CLI. Raw `Emit(OpCode.Ldlen)`
+retains its unsigned native-sized stack result; the existing authoring profile
+consumes that result through conv.i4. The Rust CLI decoder exposes
+`cil::Operation::ArrayLength` for opcode 0x8e and lowers it using the existing native
+integer stack category. Non-array operands are rejected; null arrays cause the
+existing terminal NullReference fault. No guest API signatures or array layout
+semantics change. See [evidence](../docs/validation/cli-array-length-20261121/README.md).

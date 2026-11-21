@@ -3750,3 +3750,34 @@ fn cli_raven_out_parameters_execute_natively_after_import() {
     );
     run_cli_nominal(library, &seed, &core, "Example.GenericMain");
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_array_lengths_execute_natively() {
+    for (image, prefix) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-array-length/Lengths.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-array-length/RavenLengths.dll").as_slice(),
+            "Example.",
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for name in ["Main", "Bytes", "References", "Jagged", "Empty"] {
+            run_cli_nominal(image, &seed, &core, &format!("{prefix}{name}"));
+        }
+        run_cli_nominal_outcome(
+            image,
+            &seed,
+            &core,
+            &format!("{prefix}Null"),
+            1,
+            Some("NullReference"),
+        );
+    }
+    let image = include_bytes!("../../../tests/fixtures/cli-array-length/LiteralNull.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    run_cli_nominal_outcome(image, &seed, &core, "Main", 1, Some("NullReference"));
+}

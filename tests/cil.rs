@@ -541,3 +541,15 @@ fn boxing_opcodes_require_non_nil_type_tokens() {
         assert!(decode(&[opcode, 2, 0, 0, 6]).is_err());
     }
 }
+
+#[test]
+fn array_length_preserves_the_standard_cli_opcode() {
+    assert_eq!(
+        decode(&[0x8e, 0x69, 0x2a])
+            .unwrap()
+            .iter()
+            .map(|i| i.operation.clone())
+            .collect::<Vec<_>>(),
+        [Op::ArrayLength, Op::ConvertInt32, Op::Return]
+    );
+}

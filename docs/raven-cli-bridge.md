@@ -18962,3 +18962,17 @@ See [validation](validation/cli-out-20261121/README.md) for both-engine Raven ev
 remaining full-core array.length persistence. The native extended reader/writer,
 compiler emitter and both execution engines own this contract; legacy bridge
 projection is not the authoritative definition.
+
+
+### Array length persistence — 2026-11-21
+
+Existing array.length now persists as standard ldlen (0x8e), followed by conv.i4
+where Raven requests Int32 Length. The decoder and lowering preserve native-sized
+length storage and the common native integer evaluation category. This follows
+[.NET ldlen](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.ldlen?view=net-10.0);
+null remains neoCLR's existing terminal NullReference fault, not a catchable exception.
+No new metadata extension, class-library API or compiler mapping is required.
+Runtime Contract selection is unchanged. The temporary CLI bootstrap reference
+still needs --bootstrap-intrinsics for Array<T>.Create in the focused sample;
+full native core emission is not yet qualified. Full-core now reaches System.Enum.Parse
+generic category constraints. [Evidence](validation/cli-array-length-20261121/README.md).

@@ -1,0 +1,31 @@
+module Example
+
+public func Main() -> int {
+    let values = System.Array<int>.Create(42)
+    return values.Length
+}
+
+public func Bytes() -> int {
+    let values = System.Array<byte>.Create(42)
+    return values.Length
+}
+
+public func References() -> int {
+    let values = System.Array<string?>.Create(42)
+    return values.Length
+}
+
+public func Jagged() -> int {
+    let values = System.Array<int[]>.Create(42)
+    return values.Length
+}
+
+public func Empty() -> int {
+    let values = System.Array<int>.Create(0)
+    return values.Length + 42
+}
+
+public func Null() -> int {
+    let values = System.Array<int[]>.Create(1)
+    return values[0].Length
+}

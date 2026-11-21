@@ -37,6 +37,8 @@ pub enum Operation {
     LoadObject(u32),
     /// Standard CLI newarr with a module-scoped element type token.
     NewArray(u32),
+    /// Standard CLI ldlen, producing an unsigned native-sized length.
+    ArrayLength,
     /// Standard typed CLI ldelem.
     LoadArrayElement(u32),
     /// Standard typed CLI stelem.
@@ -249,6 +251,7 @@ pub(crate) fn decode_extended(
             0x68 => Operation::ConvertInt16,
             0xd1 => Operation::ConvertUInt16,
             0x8d => Operation::NewArray(u32::from_le_bytes(read(4)?.try_into().unwrap())),
+            0x8e => Operation::ArrayLength,
             0xa3 => Operation::LoadArrayElement(u32::from_le_bytes(read(4)?.try_into().unwrap())),
             0xa4 => Operation::StoreArrayElement(u32::from_le_bytes(read(4)?.try_into().unwrap())),
             0x71 => Operation::LoadObject(u32::from_le_bytes(read(4)?.try_into().unwrap())),
