@@ -515,3 +515,13 @@ shifts. Mixed-width operands reject during execution admission. No API signature
 Raven semantic changes; floating/integer conversions and native-sized integers remain
 outside this bounded profile. Full-core qualification is still open.
 See [the metadata API reference](../../docs/experimental-metadata/).
+
+### Development: constructed generic fields (2026-11-21)
+
+WriteExtendedCliAssembly now persists local constructed generic instance fields,
+including owner VAR arguments and nested constructed types. ReadExtendedCliAssembly
+and FieldDefinition.TryGetSignature expose the existing ReferencedGenericInstance
+view; snapshots retain exact bytes. Definition, arity, category and argument scope
+remain validated. Existing generic field operations execute in both engines without
+changing Raven semantics. Imported generic definitions and readonly fields remain
+outside this bounded profile; full-library qualification remains open.

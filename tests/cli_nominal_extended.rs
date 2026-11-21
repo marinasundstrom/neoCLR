@@ -2688,3 +2688,42 @@ fn wide_integer_admission_rejects_mixed_widths_and_non_integer_shift_counts() {
     assert!(module.types.iter().any(|t| t.name == "System.UInt64"
         && t.representation == neoclr::metadata::Representation::Runtime));
 }
+
+#[test]
+fn constructed_generic_field_storage_executes() {
+    for (image, entries) in [
+        (
+            include_bytes!("fixtures/cli-constructed-storage/RavenConstructedStorage.dll")
+                .as_slice(),
+            vec!["ClassMain", "StructMain", "ReplaceMain", "NestedMain"],
+        ),
+        (
+            include_bytes!("fixtures/cli-constructed-storage/ConstructedStorage.dll").as_slice(),
+            vec!["Main"],
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for name in entries {
+            let main = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("Example.{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                main.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42),
+                "{name}"
+            );
+        }
+    }
+    for image in [
+        include_bytes!("fixtures/cli-constructed-storage/WrongScope.dll").as_slice(),
+        include_bytes!("fixtures/cli-constructed-storage/WrongCategory.dll").as_slice(),
+        include_bytes!("fixtures/cli-constructed-storage/WrongArity.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+}

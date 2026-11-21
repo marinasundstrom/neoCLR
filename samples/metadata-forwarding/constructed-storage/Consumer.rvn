@@ -1,0 +1,55 @@
+module Example
+
+public class Box<T> {
+    private var value: T
+
+    init(value: T) {
+        self.value = value
+    }
+
+    func Get() -> T => value
+}
+
+public struct Cell<T> {
+    private var value: T
+
+    init(value: T) {
+        self.value = value
+    }
+
+    func Get() -> T => value
+}
+
+public class Holder<T> {
+    private var box: Box<T>
+    private var cell: Cell<T>
+
+    init(value: T) {
+        box = Box<T>(value)
+        cell = Cell<T>(value)
+    }
+
+    func FromBox() -> T => box.Get()
+
+    func FromCell() -> T => cell.Get()
+
+    func Replace(value: T) -> T {
+        box = Box<T>(value)
+        cell = Cell<T>(value)
+        return cell.Get()
+    }
+}
+
+public func ClassMain() -> int => Holder<int>(42).FromBox()
+
+public func StructMain() -> int => Holder<int>(42).FromCell()
+
+public func ReplaceMain() -> int {
+    let holder = Holder<int>(0)
+    return holder.Replace(42)
+}
+
+public func NestedMain() -> int {
+    let holder = Holder<Box<int>>(Box<int>(42))
+    return holder.FromBox().Get()
+}

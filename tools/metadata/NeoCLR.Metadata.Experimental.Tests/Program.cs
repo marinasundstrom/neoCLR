@@ -4,6 +4,7 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--extended-constructed-storage", var constructedStorageOutput]) { ExtendedConstructedStorageChecks.Run(constructedStorageOutput); return 0; }
 if (args is ["--extended-wide-integers", var wideIntegersOutput]) { ExtendedWideIntegerChecks.Run(wideIntegersOutput); return 0; }
 if (args is ["--extended-callable-fields", var callableFieldsOutput]) { ExtendedCallableFieldChecks.Run(callableFieldsOutput); return 0; }
 if (args is ["--extended-memory-views", var extendedViewsOutput]) { ExtendedMemoryViewChecks.Run(extendedViewsOutput); return 0; }

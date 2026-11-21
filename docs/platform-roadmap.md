@@ -5,6 +5,11 @@ is completed and verified, continue Raven porting/bootstrapping integration in e
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
 migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
 
+**Constructed field storage (2026-11-21):** Local GENERICINST fields now persist
+with owner-scoped and nested arguments. Raven class/struct storage and replacement
+pass both engines; authored exact-PE execution agrees with .NET. The full-core writer
+now stops at readonly System.Range.start. [Evidence](validation/cli-constructed-storage-20261121/README.md).
+
 **Wide integers (2026-11-21):** Int64/UInt64 storage and ordinary CLI I8 operations
 now persist and execute in both engines. Raven high-bit unsigned storage, arithmetic,
 conversions and shifts pass. Full core advances to HashSet<T>.comparer field storage;

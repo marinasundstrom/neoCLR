@@ -2999,3 +2999,29 @@ fn wide_integer_cli_operations_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn constructed_generic_field_storage_executes_natively() {
+    for (image, entries) in [
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-constructed-storage/RavenConstructedStorage.dll"
+            )
+            .as_slice(),
+            vec!["ClassMain", "StructMain", "ReplaceMain", "NestedMain"],
+        ),
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-constructed-storage/ConstructedStorage.dll"
+            )
+            .as_slice(),
+            vec!["Main"],
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for name in entries {
+            run_cli_nominal_outcome(image, &seed, &core, &format!("Example.{name}"), 42, None);
+        }
+    }
+}

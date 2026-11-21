@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Admit local constructed generic instance fields in extended CLI, preserving owner
+  scope, arity and class/value category checks. Raven nested class/struct storage and
+  replacement pass both engines; an authored exact-PE control agrees with .NET.
+  Full-core emission advances to readonly System.Range.start; complete-library
+  qualification and imported generic definitions remain open.
+
 - Persist Int64/UInt64 storage and CLI I8 literals, conversions, arithmetic and branches,
   including unsigned division/remainder and shifts with I4 counts. Raven consumers and
   authored .NET controls pass both engines; malformed mixed widths reject. Full-core

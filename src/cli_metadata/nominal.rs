@@ -1269,6 +1269,7 @@ pub(super) fn collect<'a, 'image>(
                     | Type::Named(_)
                     | Type::TypeParameter(_)
                     | Type::Function(_)
+                    | Type::Constructed { .. }
             ) {
                 return Err(invalid(
                     "profile fields require supported scalar, callable or local nominal storage",
