@@ -2645,3 +2645,31 @@ counts reject. Other literal payload types and guest field-reflection enumeratio
 remain explicit gaps. Old strict readers reject the additive metadata field;
 compiler/runtime bundles must be paired. SDK metadata introspection retains the
 field's identity, access and value. See the [host API reference](../../api-docs/experimental-metadata.md#int32-class-constants-development).
+
+## Closed hierarchy persistence (2026-11-21)
+
+Required feature `0x400` adds the existing closed-family classification to version-1
+#Nex. Append after the optional memory-view section: one little-endian UInt32 count,
+then that many UInt32 TypeDef tokens. Count is 1..4096; tokens must be unique, refer to
+non-module TypeDefs and describe nongeneric top-level abstract nonsealed classes or
+interfaces. Primitive, memory-view and Object/ValueType foundation bindings reject.
+Unknown feature bits, omitted sections, contradictory declarations and trailing bytes reject.
+The known required-feature mask is now `0x7ff`.
+
+Ordinary TypeDef Abstract/Sealed, Extends and InterfaceImpl remain authoritative.
+Closure is distinct from [CLI Sealed](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.typeattributes):
+its direct children/implementations must belong to the defining assembly; open children
+remain extensible. Direct children are derived from existing relationships, without a
+new permits list. This preserves existing neoCLR/Raven behavior rather than introducing
+new family rules or instructions. .NET can execute the ordinary inheritance control
+but does not enforce the neoCLR extension's assembly-local closure.
+
+A required side-table preserves standard TypeDef flags and makes unsupported readers
+reject rather than silently erase closure. It costs one token per closed root plus
+count/feature overhead and requires the paired metadata readers. Reusing Abstract or
+Sealed would change semantics; a custom attribute alone would not establish required
+runtime support. Richer explicit permits/source-file policies remain separate designs.
+
+The C# facade retains IsClosedHierarchy and GetPermittedDirectSubtypes through explicit
+dependencies; Rust decoding retains the existing runtime flag and identity-based
+class/interface linking checks. See [validation](../validation/cli-closed-hierarchies-20261121/README.md).

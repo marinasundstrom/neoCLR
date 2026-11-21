@@ -1,0 +1,2 @@
+Compiler exited 0 and emitted RavenClosedHierarchies.dll.
+Execution is recorded in interpreter.txt and native.txt.

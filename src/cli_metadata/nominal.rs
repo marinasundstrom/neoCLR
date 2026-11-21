@@ -934,6 +934,18 @@ pub(super) fn collect<'a, 'image>(
                 .definitions
                 .get((d.base >> 2).wrapping_sub(1))
                 .is_some_and(|p| p.name == "System.Object");
+        if extensions
+            .as_ref()
+            .is_some_and(|e| e.closed_hierarchies.contains(&(0x02000001 + i as u32)))
+            && (root
+                || foundation
+                || types.values[i]
+                || !d.generic_parameters.is_empty()
+                || d.declaring.is_some()
+                || d.flags & 0x180 != 0x80)
+        {
+            return Err(invalid("invalid closed-hierarchy declaration"));
+        }
         if memory_view.is_some_and(|kind| {
             d.name != kind.name()
                 || d.generic_parameters.len() != 1
@@ -1443,7 +1455,9 @@ pub(super) fn collect<'a, 'image>(
             },
             is_abstract: !interface && d.flags & 0x80 != 0,
             is_sealed: d.flags & 0x100 != 0,
-            is_closed_hierarchy: false,
+            is_closed_hierarchy: extensions
+                .as_ref()
+                .is_some_and(|e| e.closed_hierarchies.contains(&(0x02000001 + i as u32))),
             properties: vec![],
             representation: if primitive.is_some() {
                 crate::metadata::Representation::Runtime

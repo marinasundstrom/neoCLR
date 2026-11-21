@@ -5,6 +5,12 @@ is completed and verified, continue Raven porting/bootstrapping integration in e
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
 migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
 
+**Closed hierarchy persistence (2026-11-21):** Required #Nex 0x400 markers retain
+existing class/interface closure with ordinary inheritance tables and direct-child
+views. Authored/Raven flows pass both engines; external direct extensions reject and
+open branches stay extensible. Full-core next reports nested .Completed<T> admission.
+[Evidence](validation/cli-closed-hierarchies-20261121/README.md).
+
 **Generic category constraints (2026-11-21):** Standard GenericParam flags now
 preserve existing reference/value/default-constructor constraints and valid combinations.
 Authored and Raven flows execute in both engines; malformed flags and violated closed

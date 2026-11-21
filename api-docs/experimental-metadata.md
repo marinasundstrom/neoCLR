@@ -12419,3 +12419,20 @@ no extended mapping in this slice: its host enum value 32 must not be persisted 
 .NET's `AllowByRefLike`. Nominal bounds, generic interfaces, method constraints and
 imported generic owners remain separate gaps. No change to structural-type eligibility
 or Raven source semantics is implied.
+
+## Extended closed hierarchies (development, 2026-11-21)
+
+`AssemblyBuilder.AddClosedClass` (including its owned-base overload),
+`AddClosedInterface`, and equivalent manually attached definitions now persist through
+`WriteExtendedCliAssembly`. Existing nongeneric/top-level, abstract/nonsealed category
+validation is unchanged. `TypeDefinition.IsClosedHierarchy` and introspection's
+`NominalTypeInfo.IsClosedHierarchy` retain that fact on loaded snapshots.
+`GetPermittedDirectSubtypes()` derives direct children in metadata order from ordinary
+base/interface relationships; supply exact dependency snapshots when those bases are
+external. It executes no constructors.
+
+A required #Nex `0x400` section marks TypeDefs. Closure constrains direct children to
+the defining assembly; an open child remains extensible. CLI Abstract and Sealed keep
+their usual meanings. Ordinary executable CLI emission still rejects native closed-family
+authoring, while this extended path preserves it. No new public method or runtime
+instruction is introduced. Generic/nested closed roots remain outside the existing contract.

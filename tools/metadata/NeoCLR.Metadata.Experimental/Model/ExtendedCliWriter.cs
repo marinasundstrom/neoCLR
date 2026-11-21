@@ -34,6 +34,7 @@ public sealed partial class AssemblyBuilder
     /// Supported assembly/module/TypeDef custom attributes retain primitive fixed/named data and local Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
     /// Source-owned baseless Object roots and protected instance constructors retain explicit host root selection.
     /// Nominal interface implementations and class-reference interface calls are supported. Interface declarations and inherited bases must be local and nongeneric; bodyless methods may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
+    /// Nongeneric top-level closed classes/interfaces preserve existing family semantics through required #Nex 0x400 TypeDef markers. Ordinary Abstract, Sealed, Extends and InterfaceImpl metadata is unchanged; direct children are derived from those relationships.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
     /// <exception cref="InvalidDataException">Graph uses unsupported metadata, instructions or identities.</exception>
     public byte[] WriteExtendedCliAssembly()
@@ -157,7 +158,7 @@ public sealed partial class AssemblyBuilder
                  type.NativeGrapheme || d.DeclaringType is not null || type.SpecialConstraints.Values.Any(flags => ((int)flags & ~28) != 0) || type.GenericConstraints.Count != 0);
             if (type.NativePrimitive is { } primitive && !AssemblyDefinition.PrimitiveStorageKinds.Values.Contains(primitive) ||
                 unsupportedGeneric || d.Properties.Any(p => p.CustomAttributes.Count != 0) ||
-                d.IsClosedHierarchy || type.NativePrimitive == PrimitiveType.String && (d.IsNativePrimitiveReference || type.HasExplicitClassBase && type.LocalBase is not { IsNativeObjectRoot: true } && type.ExternalBase is not { Namespace: "System", Name: "Object" }) ||
+                type.NativePrimitive == PrimitiveType.String && (d.IsNativePrimitiveReference || type.HasExplicitClassBase && type.LocalBase is not { IsNativeObjectRoot: true } && type.ExternalBase is not { Namespace: "System", Name: "Object" }) ||
                 (type.IsInterface ? d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
                     d.Fields.Count != 0 || type.Methods.Any(m => !m.IsAbstract)
                 : (type.HasExplicitClassBase && !supportedCoreBase && (type.LocalBase is null || type.LocalBase.IsValueType || type.LocalBase.IsInterface || !types.Contains(type.LocalBase))) ||
@@ -175,7 +176,6 @@ public sealed partial class AssemblyBuilder
                 {
                     if (property.CustomAttributes.Count != 0) reasons.Add($"attributes on property {property.Name}");
                 }
-                if (d.IsClosedHierarchy) reasons.Add("closed hierarchy");
                 if (reasons.Count == 0) reasons.Add("nominal flags, base or method contract");
                 throw new InvalidDataException($"extended CLI type {type.Namespace}.{type.Name} is outside the supported nominal profile: {string.Join("; ", reasons)} (flags 0x{d.Attributes:x})");
             }
@@ -775,6 +775,8 @@ public sealed partial class AssemblyBuilder
         if (primitiveBindings.Length != 0) features |= 256;
         var memoryViews = types.Where(t => t.Definition.MemoryView is not null).ToArray();
         if (memoryViews.Length != 0) features |= 512;
+        var closedHierarchies = types.Where(t => t.Definition.IsClosedHierarchy).ToArray();
+        if (closedHierarchies.Length != 0) features |= 1024;
         var extension = new BlobBuilder(); extension.WriteBytes("NXMD"u8.ToArray());
         extension.WriteUInt16(1); extension.WriteUInt16(0); extension.WriteUInt32(features);
         extension.WriteInt32(namespaces.Count);
@@ -804,6 +806,11 @@ public sealed partial class AssemblyBuilder
                 extension.WriteByte((byte)type.Definition.MemoryView!.Value);
                 extension.WriteByte(0); extension.WriteUInt16(0);
             }
+        }
+        if (closedHierarchies.Length != 0)
+        {
+            extension.WriteInt32(closedHierarchies.Length);
+            foreach (var type in closedHierarchies) extension.WriteInt32(0x02000002 + types.IndexOf(type));
         }
         var result = ExtendedCliContainer.Attach(image, extension.ToArray());
         _ = AssemblyDefinition.ReadExtendedCliAssembly(result);

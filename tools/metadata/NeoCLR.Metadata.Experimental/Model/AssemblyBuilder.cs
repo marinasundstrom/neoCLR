@@ -259,7 +259,7 @@ public sealed partial class AssemblyBuilder
     /// <param name="visibility">Public or Internal.</param>
     /// <returns>An attached native closed-family definition.</returns>
     /// <exception cref="ArgumentException">Invalid visibility, name, duplicate type or exceeded limit.</exception>
-    /// <remarks>Use protected constructors for derived initialization. Native PE emission preserves closure; ordinary CLI executable emission rejects it explicitly.</remarks>
+    /// <remarks>Use protected constructors for derived initialization. Native PE and extended CLI emission preserve closure; ordinary CLI executable emission rejects it explicitly.</remarks>
     public TypeBuilder AddClosedClass(string @namespace, string name, TypeVisibility visibility = TypeVisibility.Public)
     {
         if (!Enum.IsDefined(visibility)) throw new ArgumentException("invalid visibility", nameof(visibility));
@@ -292,7 +292,7 @@ public sealed partial class AssemblyBuilder
     /// <param name="visibility">Public or Internal.</param>
     /// <returns>An attached native closed-family interface.</returns>
     /// <exception cref="ArgumentException">Invalid visibility/name, duplicate type or exceeded limit.</exception>
-    /// <remarks>CLI flags remain Interface and Abstract. Closure is native metadata, enforced when dependencies are linked; executable CLI emission rejects it.</remarks>
+    /// <remarks>CLI flags remain Interface and Abstract. Closure is native or required extended CLI metadata, enforced when dependencies are linked; ordinary executable CLI emission rejects it.</remarks>
     public TypeBuilder AddClosedInterface(string @namespace, string name, TypeVisibility visibility = TypeVisibility.Public)
     {
         if (!Enum.IsDefined(visibility)) throw new ArgumentException("invalid visibility", nameof(visibility));

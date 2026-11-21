@@ -18582,3 +18582,18 @@ its host enum value 32 collides with .NET AllowByRefLike and is rejected here. G
 interfaces, nominal bounds, method constraints and imported generic owners remain gaps.
 Full-core now reaches RuntimeMemberInfo closed-hierarchy admission; this is not full
 library qualification or authorization to change those semantics.
+
+### Extended closed hierarchy persistence (2026-11-21)
+
+Existing Raven sealed class/interface families now persist using required #Nex 0x400
+TypeDef markers. Ordinary Abstract, Sealed, Extends and InterfaceImpl retain CLI meanings;
+closure remains an assembly-local direct-child restriction, with extensible open branches.
+The C# metadata library owns the counted-token encoding and facade projection; the Rust
+reader feeds existing runtime closure checks. Source-file/permits policy stays in Raven.
+Compiler source remains unified main 8b49fc998 with refreshed metadata DLL and unchanged
+Runtime Contracts. Authored and Raven executions pass both engines; shared linker checks
+reject external direct children and permit open branches. Ordinary .NET controls cover
+inheritance rather than the runtime-specific closure extension.
+[Evidence](validation/cli-closed-hierarchies-20261121/README.md).
+Full-core now reaches nested generic .Completed<T> declarations. Generic/nested closed
+roots and broader imports/bodies remain outside current qualification; no default switch.

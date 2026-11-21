@@ -6,6 +6,7 @@ pub(super) struct Extensions {
     pub(super) declaration_modules: Option<crate::metadata_origin::DeclarationModules>,
     pub(super) primitives: BTreeMap<u32, (Type, bool)>,
     pub(super) memory_views: BTreeMap<u32, crate::metadata::MemoryViewKind>,
+    pub(super) closed_hierarchies: std::collections::HashSet<u32>,
     namespaces: BTreeMap<u32, String>,
 }
 impl Extensions {
@@ -17,7 +18,7 @@ impl Extensions {
             ));
         }
         let features = c.u32()?;
-        if features & 3 != 3 || features & !1023 != 0 {
+        if features & 3 != 3 || features & !2047 != 0 {
             return Err(invalid("unsupported required extension features"));
         }
         let count = c.u32()? as usize;
@@ -140,6 +141,25 @@ impl Extensions {
                 }
             }
         }
+        let mut closed_hierarchies = std::collections::HashSet::new();
+        if features & 1024 != 0 {
+            let count = c.u32()?;
+            if count == 0 || count > 4096 {
+                return Err(invalid("invalid closed-hierarchy count"));
+            }
+            for _ in 0..count {
+                let token = c.u32()?;
+                if token >> 24 != 2
+                    || token & 0xffffff < 2
+                    || (token & 0xffffff) as usize > rows[2]
+                    || primitives.contains_key(&token)
+                    || memory_views.contains_key(&token)
+                    || !closed_hierarchies.insert(token)
+                {
+                    return Err(invalid("invalid/duplicate closed-hierarchy token"));
+                }
+            }
+        }
         c.end()?;
         Ok(Self {
             features,
@@ -147,6 +167,7 @@ impl Extensions {
             namespaces,
             primitives,
             memory_views,
+            closed_hierarchies,
         })
     }
     pub(super) fn namespace(&self, token: u32) -> String {

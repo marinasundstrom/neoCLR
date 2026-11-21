@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist existing closed class/interface families in extended CLI through required
+  #Nex TypeDef markers, preserving standard inheritance flags and direct-child views.
+  Keep assembly-local closure enforcement and extensible open branches. Authored and
+  Raven samples pass both engines; malformed markers reject. Full-core now reaches
+  nested generic declaration admission. No new family semantics or permits list.
+
 - Persist existing reference/value/default-constructor requirements on supported
   generic classes and structs using standard CLI GenericParam flags. Preserve loaded
   constraint views and runtime argument validation; reject contradictory or unsupported

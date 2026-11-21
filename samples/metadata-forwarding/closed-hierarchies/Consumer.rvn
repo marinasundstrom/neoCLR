@@ -1,0 +1,24 @@
+module Example
+
+public sealed interface Contract { }
+public interface OpenContract : Contract { }
+
+public sealed class Root {
+    public field Value: int
+
+    protected init(value: int) {
+        Value = value
+    }
+}
+
+public open class Child : Root, Contract {
+    init() : base(42) { }
+    func Read() -> int => Value
+}
+
+public class Indirect : OpenContract { }
+
+public func Main() -> int {
+    let child = Child()
+    return child.Read()
+}

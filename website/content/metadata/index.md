@@ -606,3 +606,10 @@ Extended CLI preserves reference, value and default-constructor constraints usin
 standard generic parameter flags. Tested Raven closed-type calls execute in both engines;
 invalid arguments are rejected. Broader constraints and full-library qualification remain
 open. See the [metadata API reference](../../docs/experimental-metadata/).
+
+### Development: closed families (2026-11-21)
+
+Extended CLI preserves closed class/interface families and direct-child inspection.
+Tested Raven inheritance runs in both engines. Direct extensions remain confined to
+the defining assembly, while open children stay extensible. Full-library qualification
+remains open. See the [metadata API reference](../../docs/experimental-metadata/).

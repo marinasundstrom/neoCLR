@@ -3291,3 +3291,93 @@ fn raven_category_constraints_execute() {
         );
     }
 }
+
+#[test]
+fn closed_hierarchies_preserve_family_and_assembly_boundaries() {
+    for (image, entry) in [
+        (
+            include_bytes!("fixtures/cli-closed-hierarchies/ClosedHierarchies.dll").as_slice(),
+            "Main()",
+        ),
+        (
+            include_bytes!("fixtures/cli-closed-hierarchies/RavenClosedHierarchies.dll").as_slice(),
+            "Example.Main()",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        for name in ["Example.Root", "Example.Contract"] {
+            assert!(
+                app.types
+                    .iter()
+                    .find(|t| t.name == name)
+                    .unwrap()
+                    .is_closed_hierarchy
+            );
+        }
+        assert!(
+            !app.types
+                .iter()
+                .find(|t| t.name == "Example.Child")
+                .unwrap()
+                .is_closed_hierarchy
+        );
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core.clone()], &root)
+                .unwrap();
+        program.verify().unwrap();
+        let main = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(entry).unwrap())
+            .unwrap();
+        assert_eq!(
+            main.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+        for (relationship, parent, allowed) in [
+            ("extends", "Root", false),
+            ("implements", "Contract", false),
+            ("extends", "Child", true),
+            ("implements", "OpenContract", true),
+        ] {
+            let mut external = neoclr::assembler::assemble(
+                ".module Outside\n.type class External\n.end\n.entry OutsideMain\n.function OutsideMain() -> Int32\nldc.i4 42\nret\n.end"
+            ).unwrap();
+            external.references = Some(vec![neoclr::metadata::ModuleReference::Name(
+                app.name.clone(),
+            )]);
+            let parent = neoclr::metadata::Type::Named(format!("Example.{parent}"));
+            if relationship == "extends" {
+                external.types[0].base = Some(parent);
+            } else {
+                external.types[0].implements.push(parent);
+            }
+            let linked = LoadedProgram::with_modules_and_object_root(
+                &external,
+                &seed,
+                &[core.clone(), app.clone()],
+                &root,
+            );
+            if allowed {
+                let linked = linked.unwrap();
+                linked.verify().unwrap();
+                assert_eq!(
+                    linked.run(Limits::default()).unwrap().value,
+                    Value::Int32(42)
+                );
+            } else {
+                let error = match linked {
+                    Err(error) => error,
+                    Ok(_) => panic!("external closed child admitted"),
+                };
+                assert!(error.to_string().contains("closed"), "{error}");
+            }
+        }
+    }
+    for image in [
+        include_bytes!("fixtures/cli-closed-hierarchies/Duplicate.dll").as_slice(),
+        include_bytes!("fixtures/cli-closed-hierarchies/WrongToken.dll").as_slice(),
+        include_bytes!("fixtures/cli-closed-hierarchies/WrongCategory.dll").as_slice(),
+        include_bytes!("fixtures/cli-closed-hierarchies/MissingFeature.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+}
