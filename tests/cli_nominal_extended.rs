@@ -2252,3 +2252,55 @@ fn generic_struct_field_storage_executes_instance_method() {
         Value::Int32(42)
     );
 }
+
+#[test]
+fn generic_initobj_resets_scalar_and_structural_storage() {
+    for image in [
+        include_bytes!("fixtures/cli-generic-initialization/GenericInitialization.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-initialization/RavenGenericInitialization.dll")
+            .as_slice(),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        assert!(
+            app.functions
+                .iter()
+                .any(|f| f.body.iter().any(|op| matches!(
+                    op,
+                    neoclr::metadata::Instruction::InitializeObject(
+                        neoclr::metadata::Type::TypeParameter(0)
+                    )
+                )))
+        );
+        for owner in ["Identity", "Cell"] {
+            for host in [
+                fixture::generic_initialization_host(&app, owner, false),
+                fixture::generic_initialization_host(&app, owner, true),
+                fixture::generic_reference_initialization_host(&app, owner),
+            ] {
+                let program = LoadedProgram::with_modules_and_object_root(
+                    &host,
+                    &seed,
+                    &[core.clone(), app.clone()],
+                    &root,
+                )
+                .unwrap();
+                program.verify().unwrap();
+                let main = program
+                    .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+                    .unwrap();
+                assert_eq!(
+                    main.invoke(vec![], Limits::default()).unwrap().value,
+                    Value::Int32(0)
+                );
+            }
+        }
+    }
+    for invalid in [
+        include_bytes!("fixtures/cli-generic-initialization/WrongScope.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-initialization/NilToken.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-initialization/WrongTokenFamily.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-initialization/WrongLocal.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(invalid).is_err());
+    }
+}

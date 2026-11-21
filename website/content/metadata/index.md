@@ -464,3 +464,11 @@ Generic class and struct declarations now retain standard CLI parameter metadata
 formal type signatures. Compiled Raven identity methods run on closed integer and tuple
 owners in both engines. Constructed references, generic initialization and memory-view
 persistence remain migration work; this is not full class-library qualification.
+
+### Generic defaults in extended CLI (development, 2026-11-21)
+
+Raven's `default(T)` now persists with standard CLI `initobj` and a VAR TypeSpec.
+Class/struct reset methods run with integer, tuple and reference arguments in both
+engines. Fresh-local initialization is checked as an adjacent address/initialize pair.
+Direct nominal operands, constructed generic call sites and full-core qualification
+remain migration work; the default format has not changed.

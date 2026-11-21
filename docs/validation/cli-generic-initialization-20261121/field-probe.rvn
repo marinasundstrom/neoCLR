@@ -1,0 +1,9 @@
+module Example
+public class Identity<T> {
+    field Value: T
+    static func Reset(value: T) -> T => default(T)
+}
+public struct Cell<T> {
+    field Value: T
+    static func Reset(value: T) -> T => default(T)
+}

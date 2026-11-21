@@ -1,0 +1,13 @@
+module Example
+
+public class Identity<T> {
+    static func Reset(value: T) -> T {
+        var result = value
+        result = default(T)
+        return result
+    }
+}
+
+public struct Cell<T> {
+    static func Reset(value: T) -> T => default(T)
+}

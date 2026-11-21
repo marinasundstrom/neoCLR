@@ -4,6 +4,7 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--extended-generic-initialization", var initializationOutput]) { ExtendedGenericInitializationChecks.Run(initializationOutput); return 0; }
 if (args is ["--extended-generic-declarations", var genericOutput]) { ExtendedGenericDeclarationChecks.Run(genericOutput); return 0; }
 if (args is ["--extended-arithmetic", var arithmeticOutput]) { ExtendedArithmeticChecks.Run(arithmeticOutput); return 0; }
 if (args is ["--extended-literal-fields", var literalOutput]) { ExtendedLiteralFieldChecks.Run(literalOutput); return 0; }

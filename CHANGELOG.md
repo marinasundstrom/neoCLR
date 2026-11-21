@@ -14,7 +14,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   scopes. Raven methods execute on closed integer and structural-tuple owners in both engines. Fix imported
   return-contract comparison to run after generic-owner substitution, and native type
   specialization to include arity when resolving a definition. Constructed
-  signatures, initobj, constraints and memory-view persistence remain open.
+  signatures, constraints and memory-view persistence remain open. Follow up with standard
+  initobj/VAR TypeSpec persistence for generic default initialization, including checked
+  fresh-local assignment and exact pointer/scope validation. Raven integer, tuple and
+  reference defaults execute in both engines; direct nominal operands remain unported.
 
 - Admit floating add/sub/mul/div/rem/neg in extended CLI bodies using the existing CLI F
   stack category. Preserve Single storage rounding and reject mixed integer/floating and

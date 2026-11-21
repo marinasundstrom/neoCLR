@@ -460,3 +460,38 @@ pub fn generic_both_arities_host(app: &Module) -> Module {
     ]);
     host
 }
+
+/// Calls the actual extended CLI generic reset method with a non-default value.
+pub fn generic_initialization_host(app: &Module, owner: &str, tuple: bool) -> Module {
+    let mut host = generic_declaration_host(app, owner, tuple, 1);
+    for op in &mut host.functions[0].body {
+        if let neoclr::metadata::Instruction::Call(target) = op {
+            target.name = format!("Example.{owner}.Reset");
+        }
+    }
+    host
+}
+
+pub fn generic_reference_initialization_host(app: &Module, owner: &str) -> Module {
+    use neoclr::metadata::{Instruction as I, Type};
+    let mut host = generic_initialization_host(app, owner, false);
+    let body = &mut host.functions[0].body;
+    body[0] = I::String("previous value".into());
+    if let I::Call(target) = &mut body[1] {
+        if let Some(Type::Scoped { arguments, .. }) = &mut target.owner {
+            arguments[0] = Type::String;
+        }
+        target.parameters = vec![Type::String];
+        target.import.as_mut().unwrap().returns = Type::String;
+    }
+    body.pop();
+    body.extend([
+        I::ReferenceIsNull,
+        I::BranchFalse(6),
+        I::Int(0),
+        I::Return,
+        I::Int(1),
+        I::Return,
+    ]);
+    host
+}

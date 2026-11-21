@@ -2719,3 +2719,39 @@ fn generic_struct_storage_executes_natively() {
         None,
     );
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn generic_initobj_executes_natively() {
+    for image in [
+        include_bytes!(
+            "../../../tests/fixtures/cli-generic-initialization/GenericInitialization.dll"
+        )
+        .as_slice(),
+        include_bytes!(
+            "../../../tests/fixtures/cli-generic-initialization/RavenGenericInitialization.dll"
+        )
+        .as_slice(),
+    ] {
+        let (app, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for owner in ["Identity", "Cell"] {
+            for host in [
+                cli_nominal_extended_fixture::generic_initialization_host(&app, owner, false),
+                cli_nominal_extended_fixture::generic_initialization_host(&app, owner, true),
+                cli_nominal_extended_fixture::generic_reference_initialization_host(&app, owner),
+            ] {
+                run_cli_nominal_with_dependencies(
+                    &encode(&host),
+                    &seed,
+                    &core,
+                    "Main",
+                    0,
+                    None,
+                    &[image],
+                    &[],
+                    None,
+                );
+            }
+        }
+    }
+}

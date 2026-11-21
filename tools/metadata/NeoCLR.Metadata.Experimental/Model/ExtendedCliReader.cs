@@ -434,10 +434,10 @@ public sealed partial class AssemblyDefinition
         {
             var handle = reader.GetTypeSpecification(MetadataTokens.TypeSpecificationHandle(i)).Signature;
             var bytes = reader.GetBlobBytes(handle);
-            Require(bytes.Length > 0 && (bytes[0] is 0x1d or >= 0x50 and <= 0x53) && specificationBlobs.Add(Convert.ToHexString(bytes)),
-                "TypeSpec requires a unique structural signature");
+            Require(bytes.Length > 0 && (bytes[0] is 0x13 or 0x1d or >= 0x50 and <= 0x53) && specificationBlobs.Add(Convert.ToHexString(bytes)),
+                "TypeSpec requires a unique structural or VAR signature");
             var blob = reader.GetBlobReader(handle);
-            specifications.Add(Type(ref blob, false));
+            specifications.Add(Type(ref blob, false, typeArity: bytes[0] == 0x13 ? 32 : 0));
             Require(blob.RemainingBytes == 0, "trailing TypeSpec bytes");
         }
         AssemblyIdentity Identity(string name, Version version, string culture, byte[] key, uint flags)

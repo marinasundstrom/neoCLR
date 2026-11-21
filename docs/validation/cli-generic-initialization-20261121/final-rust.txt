@@ -1,0 +1,73 @@
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `normalize_nominal_scopes` is never used
+   --> src/scope.rs:203:15
+    |
+203 | pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib test) generated 2 warnings
+warning: fields `assembly` and `token` are never read
+    --> src/cli_metadata/nominal.rs:2052:16
+     |
+2051 | pub(super) struct ResolvedDeclaration<'a> {
+     |                   ------------------- fields in this struct
+2052 |     pub(super) assembly: &'a str,
+     |                ^^^^^^^^
+2053 |     pub(super) definition: &'a TypeDef,
+2054 |     pub(super) token: u32,
+     |                ^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `resolve_reference` is never used
+    --> src/cli_metadata/nominal.rs:2132:19
+     |
+2131 | impl Declarations<'_, '_> {
+     | ------------------------- method in this implementation
+2132 |     pub(super) fn resolve_reference<'catalog>(
+     |                   ^^^^^^^^^^^^^^^^^
+
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib) generated 4 warnings (1 duplicate)
+warning: constant `IMAGE` is never used
+ --> tests/support/cli_nominal.rs:2:11
+  |
+2 | pub const IMAGE: &[u8] = include_bytes!("../fixtures/cli-authoritative/nominal.dll");
+  |           ^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `imported_grapheme_consumer` is never used
+   --> tests/support/cli_nominal_extended.rs:349:8
+    |
+349 | pub fn imported_grapheme_consumer(app: &Module, namespace: &str) -> Module {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (test "cli_nominal_extended") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.01s
+     Running unittests src/lib.rs (target/debug/deps/neoclr-552dc2137edebb2f)
+
+running 1 test
+test cil::initialization_tests::initobj_requires_complete_non_nil_type_token ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 449 filtered out; finished in 0.01s
+
+     Running tests/cli_nominal_extended.rs (target/debug/deps/cli_nominal_extended-16b9317e53881212)
+
+running 1 test
+test generic_initobj_resets_scalar_and_structural_storage ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 64 filtered out; finished in 1.97s

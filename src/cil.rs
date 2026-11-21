@@ -26,6 +26,7 @@ pub enum Operation {
     LoadLocalAddress(u16),
     /// CLI ldobj (0x71), reading typed storage through a managed reference.
     LoadObject(u32),
+    InitializeObject(u32),
     /// CLI stobj (0x81), writing typed storage through a managed reference.
     StoreObject(u32),
     LoadLocal(u16),
@@ -343,6 +344,13 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                 Operation::LoadString(token)
             }
             0xfe => match read(1)?[0] {
+                0x15 => {
+                    let token = u32::from_le_bytes(read(4)?.try_into().unwrap());
+                    if !matches!(token >> 24, 0x01 | 0x02 | 0x1b) || token & 0xffffff == 0 {
+                        return Err(error("initobj requires a non-nil type token"));
+                    }
+                    Operation::InitializeObject(token)
+                }
                 0x06 => {
                     let token = u32::from_le_bytes(read(4)?.try_into().unwrap());
                     if !matches!(token >> 24, 0x06 | 0x0a) || token & 0xffffff == 0 {
@@ -391,4 +399,24 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
         }
     }
     Ok(result)
+}
+
+#[cfg(test)]
+mod initialization_tests {
+    use super::*;
+
+    #[test]
+    fn initobj_requires_complete_non_nil_type_token() {
+        assert!(matches!(
+            decode(&[0xfe, 0x15, 1, 0, 0, 0x1b]).unwrap()[0].operation,
+            Operation::InitializeObject(0x1b000001)
+        ));
+        for bytes in [
+            &[0xfe, 0x15, 1, 0][..],
+            &[0xfe, 0x15, 0, 0, 0, 0x1b],
+            &[0xfe, 0x15, 1, 0, 0, 0x06],
+        ] {
+            assert!(decode(bytes).is_err());
+        }
+    }
 }

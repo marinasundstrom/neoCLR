@@ -11,6 +11,9 @@ public sealed partial class MethodBuilder
 
     /// <summary>Initializes an addressed local using its exact type; validates on write.</summary>
     /// <param name="type">Non-Void supported signature type in the current generic scope.</param>
+    /// <remarks>Extended CLI persistence admits type-parameter and closed structural operands.
+    /// Fresh local initialization requires an adjacent LoadLocalAddress/InitializeObject pair.
+    /// Other persistence profiles retain their existing operand support.</remarks>
     /// <exception cref="ArgumentNullException">Null type.</exception>
     /// <exception cref="ArgumentException">Void, foreign owner or out-of-scope parameter.</exception>
     /// <exception cref="InvalidDataException">Instruction limit exceeded or invalid stack on write.</exception>

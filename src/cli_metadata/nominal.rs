@@ -1022,11 +1022,14 @@ pub(super) fn collect<'a, 'image>(
     let mut seen_specs = HashSet::new();
     for blob in spec_blobs {
         let bytes = heaps.blob(blob)?;
-        if !matches!(bytes.first(), Some(0x1d | 0x50..=0x53)) || !seen_specs.insert(bytes) {
-            return Err(invalid("TypeSpec requires a unique structural signature"));
+        if !matches!(bytes.first(), Some(0x13 | 0x1d | 0x50..=0x53)) || !seen_specs.insert(bytes) {
+            return Err(invalid(
+                "TypeSpec requires a unique structural or VAR signature",
+            ));
         }
         let mut signature = Cursor::new(bytes);
-        let ty = types.signature(&mut signature, false)?;
+        let ty =
+            types.signature_scoped(&mut signature, false, if bytes[0] == 0x13 { 32 } else { 0 })?;
         signature.end()?;
         types.specifications.push(ty);
     }
@@ -2440,6 +2443,20 @@ fn lower_nominal(
     literal_bytes: &mut usize,
 ) -> Result<(Vec<Instruction>, Vec<Type>), Fault> {
     let f = &module.functions[index];
+    let type_arguments = match &f.owner {
+        Some(Type::Constructed { arguments, .. }) => arguments.clone(),
+        _ => vec![],
+    };
+    let specification = |token: u32| -> Result<Type, Fault> {
+        if token >> 24 != 0x1b {
+            return Err(invalid("extended initobj/ldtoken requires TypeSpec"));
+        }
+        let ty = types
+            .specifications
+            .get((token & 0xffffff).wrapping_sub(1) as usize)
+            .ok_or_else(|| invalid("invalid TypeSpec token"))?;
+        ty.substitute_type_parameters(&type_arguments)
+    };
     let storage_type = |token: u32| -> Result<Type, Fault> {
         if token >> 24 == 1 {
             let row = (token as usize & 0xffffff).wrapping_sub(1);
@@ -2526,6 +2543,24 @@ fn lower_nominal(
             }
         }
     }
+    // A fresh local may expose its address only to this checked initialization pair.
+    // General managed-pointer provenance remains outside this bounded profile.
+    let mut local_initializers = std::collections::HashMap::new();
+    for i in 0..instructions.len().saturating_sub(1) {
+        if let (cil::Operation::LoadLocalAddress(local), cil::Operation::InitializeObject(token)) =
+            (&instructions[i].operation, &instructions[i + 1].operation)
+        {
+            let local = *local as usize;
+            let ty = specification(*token)?;
+            if f.locals.get(local) != Some(&ty) {
+                return Err(invalid("initobj local/type mismatch"));
+            }
+            local_initializers.insert(i, (local, ty));
+            interiors.insert(instructions[i + 1].offset);
+            instructions[i].operation = cil::Operation::Nop;
+            instructions[i + 1].operation = cil::Operation::Nop;
+        }
+    }
     for instruction in &mut instructions {
         if let cil::Operation::Call(token) = instruction.operation {
             let (target, _) = resolve(token)?;
@@ -2547,7 +2582,9 @@ fn lower_nominal(
             _ => &[],
         };
         if targets.iter().any(|t| interiors.contains(t)) {
-            return Err(invalid("branch enters callable construction"));
+            return Err(invalid(
+                "branch enters indivisible construction/initialization",
+            ));
         }
     }
     let offsets: std::collections::BTreeMap<_, _> = instructions
@@ -2582,6 +2619,9 @@ fn lower_nominal(
     // retains reachable instructions; declaration reading preserves original bytes.
     for ins in &instructions {
         match ins.operation {
+            cil::Operation::InitializeObject(token) | cil::Operation::LoadTypeToken(token) => {
+                specification(token)?;
+            }
             cil::Operation::LoadObject(token) | cil::Operation::StoreObject(token) => {
                 storage_type(token)?;
             }
@@ -2608,11 +2648,6 @@ fn lower_nominal(
                 if *literal_bytes > 4 * 1024 * 1024 {
                     return Err(invalid("decoded string literals exceed limit"));
                 }
-            }
-            cil::Operation::LoadTypeToken(t)
-                if t >> 24 != 0x1b || (t & 0xffffff) as usize > types.specifications.len() =>
-            {
-                return Err(invalid("invalid TypeSpec token"));
             }
             cil::Operation::Call(t)
             | cil::Operation::CallVirtual(t)
@@ -2669,6 +2704,11 @@ fn lower_nominal(
         let (mut stack, mut initialized) = state.clone();
         let mut code = vec![];
         match ins.operation.clone() {
+            cil::Operation::InitializeObject(token) => {
+                let ty = specification(token)?;
+                expect(module, &mut stack, &Type::ByRef(Box::new(ty.clone())))?;
+                code.push(Instruction::InitializeObject(ty));
+            }
             operation @ (cil::Operation::LoadObject(_) | cil::Operation::StoreObject(_)) => {
                 let (token, store) = match operation {
                     cil::Operation::LoadObject(token) => (token, false),
@@ -2861,6 +2901,14 @@ fn lower_nominal(
                 code.push(Instruction::Load(null_slot.unwrap()));
             }
             cil::Operation::Nop => {
+                if let Some((local, ty)) = local_initializers.get(&pc) {
+                    if stack.len() + 1 > body.max_stack as usize {
+                        return Err(invalid("local initialization exceeds maxstack"));
+                    }
+                    code.push(Instruction::LocalAddress(*local));
+                    code.push(Instruction::InitializeObject(ty.clone()));
+                    initialized[*local] = true;
+                }
                 if let Some((function_type, target)) = bindings.get(&pc) {
                     if stack.len() + 2 > body.max_stack as usize {
                         return Err(invalid("callable construction exceeds maxstack"));

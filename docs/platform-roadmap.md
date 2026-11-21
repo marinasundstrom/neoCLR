@@ -1,9 +1,15 @@
 # neoCLR platform roadmap
 
+**Generic initialization (2026-11-21):** Standard initobj and VAR TypeSpecs now persist
+Raven default(T), with checked fresh-local initialization. Int32, tuple and reference
+defaults are qualified in both engines. Direct nominal operands, constructed call sites
+and full-core/memory-view admission remain open.
+[Evidence](validation/cli-generic-initialization-20261121/README.md).
+
 **Generic declarations (2026-11-21):** Unconstrained top-level generic classes/structs
 now preserve GenericParam and owner-scoped VAR signatures. Compiled Raven identity
 methods run on closed Int32 and tuple owners in both engines via runtime test hosts.
-Constructed call-site encoding, initobj and memory views remain prerequisites for full core.
+Constructed call-site/member encoding and memory views remain prerequisites for full core.
 [Evidence](validation/cli-generic-declarations-20261121/README.md).
 
 **Floating arithmetic (2026-11-21):** Standard CLI F add/sub/mul/div/rem/neg now load

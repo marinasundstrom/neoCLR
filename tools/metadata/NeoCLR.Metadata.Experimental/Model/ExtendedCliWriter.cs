@@ -23,7 +23,7 @@ public sealed partial class AssemblyBuilder
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters and property attributes remain unsupported.
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character support ldobj/stobj through typed managed references; other imported primitive/enum storage remains unsupported.
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
-    /// Top-level unconstrained invariant generic classes/structs retain GenericParam rows and owner-scoped VAR fields, parameters, returns and locals. Constructed generic references, generic properties/interfaces, method generics, constraints and initobj remain outside this slice.
+    /// Top-level unconstrained invariant generic classes/structs retain GenericParam rows and owner-scoped VAR fields, parameters, returns and locals. Constructed generic references, generic properties/interfaces, method generics, constraints remain outside this slice. Generic default initialization uses initobj with a VAR TypeSpec; direct nominal initobj operands remain unsupported.
     /// Nominal Int32/Single/Double literals retain static literal Field/Constant rows and exact floating bits without storage.
     /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Imported/wider enums remain unsupported.
     /// Supported assembly/module/TypeDef custom attributes retain primitive fixed/named data and local Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
@@ -308,8 +308,8 @@ public sealed partial class AssemblyBuilder
         var specifications = new Dictionary<BlobHandle, TypeSpecificationHandle>();
         int TypeToken(SignatureType type)
         {
-            if (type.Tuple is null && type.Composition is null && type.ArrayElement is null && type.FunctionSignature is null)
-                throw new InvalidDataException("extended ldtoken requires a structural type");
+            if (type.TypeParameterIndex is null && type.Tuple is null && type.Composition is null && type.ArrayElement is null && type.FunctionSignature is null)
+                throw new InvalidDataException("extended type token requires a structural type or type parameter");
             var blob = new BlobBuilder(); Type(blob, type, false);
             var signature = md.GetOrAddBlob(blob);
             if (!specifications.TryGetValue(signature, out var handle))
@@ -563,6 +563,8 @@ public sealed partial class AssemblyBuilder
                         code.WriteByte(op.Op == "reference.test" ? (byte)0x75 : (byte)0x74); code.WriteInt32(0x02000002 + types.IndexOf(castType)); break;
                     case "call.virtual": code.WriteByte(0x6f); code.WriteInt32(Target(op.Target!)); break;
                     case "call": code.WriteByte(0x28); code.WriteInt32(Target(op.Target!)); break;
+                    case "local.initialize":
+                        code.WriteByte(0xfe); code.WriteByte(0x15); code.WriteInt32(TypeToken(op.Type!)); break;
                     case "type.token": code.WriteByte(0xd0); code.WriteInt32(TypeToken(op.Type!)); break;
                     case "add": code.WriteByte(0x58); break;
                     case "subtract": code.WriteByte(0x59); break;
