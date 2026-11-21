@@ -1,0 +1,30 @@
+module Example
+
+public func Roundtrip<T>(value: T) -> T where T: struct {
+    let boxed: object = value
+    return (T)boxed
+}
+
+public func Main() -> int {
+    return Roundtrip<int>(42)
+}
+
+public func Boolean() -> int {
+    if Roundtrip<bool>(true) { return 42 }
+    return 0
+}
+
+public func Floating() -> int {
+    return (int)Roundtrip<double>(42.0)
+}
+
+public class BoxOwner<T> where T: struct {
+    public static func Roundtrip(value: T) -> T {
+        let boxed: object = value
+        return (T)boxed
+    }
+}
+
+public func Owner() -> int {
+    return BoxOwner<int>.Roundtrip(42)
+}

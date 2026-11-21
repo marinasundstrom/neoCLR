@@ -100,6 +100,8 @@ if (args is ["--constructor-delegation"]) { ConstructorDelegationChecks.Run(); r
 
 if (args is ["--static-interface-helpers"]) { StaticInterfaceHelperChecks.Run(); StaticInterfaceChecks.Run(); ConstrainedInterfaceChecks.Run(); ImportedInterfaceChecks.Run(); return 0; }
 
+if (args is ["--extended-generic-boxes", var boxOutput]) { ExtendedGenericBoxChecks.Run(boxOutput); return 0; }
+
 if (args is ["--extended-method-categories", var categoryOutput]) { ExtendedMethodCategoryChecks.Run(categoryOutput); return 0; }
 
 if (args is ["--extended-array-length", var lengthOutput]) { ExtendedArrayLengthChecks.Run(lengthOutput); return 0; }

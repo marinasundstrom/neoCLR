@@ -3322,6 +3322,52 @@ fn lower_nominal(
         }
         Ok(ty)
     };
+    let boxing_type = |token: u32| -> Result<Type, Fault> {
+        if token >> 24 != 0x1b {
+            return storage_type(token);
+        }
+        let ty = specification(token)?;
+        let value_parameter = match &ty {
+            Type::MethodTypeParameter(parameter) => f.generic_constraints.iter().any(|c| {
+                c.parameter == *parameter && c.kind == crate::metadata::ConstraintKind::ValueType
+            }),
+            Type::TypeParameter(parameter) => f
+                .owner
+                .as_ref()
+                .and_then(|owner| module.type_definition(owner))
+                .is_some_and(|owner| {
+                    owner.generic_constraints.iter().any(|c| {
+                        c.parameter == *parameter
+                            && c.kind == crate::metadata::ConstraintKind::ValueType
+                    })
+                }),
+            _ => false,
+        };
+        if !value_parameter
+            && !types.value(&ty)
+            && !matches!(
+                ty,
+                Type::Boolean
+                    | Type::SByte
+                    | Type::Byte
+                    | Type::Int16
+                    | Type::UInt16
+                    | Type::Int32
+                    | Type::UInt32
+                    | Type::Int64
+                    | Type::UInt64
+                    | Type::IntPtr
+                    | Type::UIntPtr
+                    | Type::Single
+                    | Type::Double
+            )
+        {
+            return Err(invalid(
+                "boxing operand requires value storage or a value-constrained parameter",
+            ));
+        }
+        Ok(ty)
+    };
     let args = f.argument_types();
     let mut instructions = super::finally::expand(
         body,
@@ -3541,9 +3587,7 @@ fn lower_nominal(
                 initialization_type(token)?;
             }
             cil::Operation::BoxValue(token) | cil::Operation::UnboxAny(token) => {
-                if !types.value(&storage_type(token)?) {
-                    return Err(invalid("boxing/unboxing requires value type"));
-                }
+                boxing_type(token)?;
                 types.object_type()?;
             }
             cil::Operation::IsInstance(token) if types.value(&types.cast_target(token)?) => {
@@ -3713,13 +3757,13 @@ fn lower_nominal(
                 }
             }
             cil::Operation::BoxValue(token) => {
-                let ty = storage_type(token)?;
+                let ty = boxing_type(token)?;
                 lowering.consume(module, &mut stack, &[ty.clone()], &mut code)?;
                 code.push(Instruction::BoxValue(ty));
                 stack.push(types.object_type()?);
             }
             cil::Operation::UnboxAny(token) => {
-                let ty = storage_type(token)?;
+                let ty = boxing_type(token)?;
                 let source = pop(&mut stack)?;
                 if !object_operand(module, &source) {
                     return Err(invalid("unbox.any requires object reference"));

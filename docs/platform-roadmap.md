@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Generic value boxing (2026-11-21):** Primitive and value-constrained VAR/MVAR
+box/unbox.any operands now persist via TypeSpec. Both engines execute Raven generic
+value calls and authored enum/scalar checks. Full-core reaches convertDouble.
+Unconstrained/reference generic boxing and split bootstrap foundation ownership
+remain unqualified. [Evidence](validation/cli-generic-boxing-20261121/README.md).
+
 **Method category constraints (2026-11-21):** Existing reference/value/constructor
 requirements now persist in GenericParam flags and execute in both engines. Full-core
 advances to unsupported boxing/unboxing operands; native function constraints and

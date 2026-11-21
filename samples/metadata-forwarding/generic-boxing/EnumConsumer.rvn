@@ -1,0 +1,9 @@
+module Example
+
+public enum Choice {
+    Answer = 42
+}
+
+public func Enum() -> int {
+    return (int)Roundtrip<Choice>(Choice.Answer)
+}

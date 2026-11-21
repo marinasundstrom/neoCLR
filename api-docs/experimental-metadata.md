@@ -12672,3 +12672,15 @@ admit `FunctionType` or method type bounds in the extended profile. Invalid vari
 unknown flags and simultaneous reference/value requirements are rejected. Closed
 method arguments still undergo the existing runtime constraint checks.
 [Evidence](../docs/validation/cli-method-categories-20261121/README.md).
+
+
+## Extended CLI generic value boxing (development 2026-11-21)
+
+`Emit(OpCode.Box, type)` and `Emit(OpCode.UnboxAny, type)` now persist primitive
+numeric/Boolean storage and method/declaring-type parameters with a ValueType
+constraint using standard TypeSpec operands. Existing local/imported nominal value
+operands remain supported. Scoped parameter indices are validated; runtime exact
+boxed-type checks are preserved. This bounded extended profile still rejects
+unconstrained/reference generic operands and structural boxing; those are migration
+gaps, not new language restrictions. No public guest signature changes.
+[Validation](../docs/validation/cli-generic-boxing-20261121/README.md).

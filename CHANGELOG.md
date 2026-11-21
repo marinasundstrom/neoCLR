@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist primitive and value-constrained VAR/MVAR boxing operands with standard
+  box/unbox.any TypeSpec tokens, preserving runtime exact-type checks. Raven
+  method/owner generic calls and authored enum/scalar cases pass both engines.
+  Full-core advances to convertDouble. Split bootstrap foundation ownership for
+  Raven enums remains unqualified; unconstrained/reference generic boxing is a gap.
+
 - Persist ordinary method generic category constraints using CLI GenericParam
   flags, preserving reference/value/default-constructor requirements in both readers.
   Authored and Raven calls execute in both engines; malformed flags and violated

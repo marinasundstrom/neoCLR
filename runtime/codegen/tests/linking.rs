@@ -3808,3 +3808,31 @@ fn cli_method_category_constraints_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_value_constrained_generic_boxes_execute_natively() {
+    let authored = include_bytes!("../../../tests/fixtures/cli-generic-boxes/GenericBoxes.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(authored);
+    for name in ["Main", "Boolean", "Floating", "Scalar", "Enum"] {
+        run_cli_nominal(authored, &seed, &core, name);
+    }
+    run_cli_nominal_outcome(authored, &seed, &core, "Mismatch", 1, None);
+    let image = include_bytes!("../../../tests/fixtures/cli-generic-boxes/RavenGenericBoxes.dll");
+    let root_image =
+        include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenObjectRoot.dll");
+    let (root_module, seed, _) = cli_nominal_extended_fixture::owned_root_context(root_image);
+    for name in ["Main", "Boolean", "Floating", "Owner"] {
+        run_cli_nominal_with_dependencies(
+            image,
+            &seed,
+            &root_module,
+            &format!("Example.{name}"),
+            42,
+            None,
+            &[],
+            &[],
+            Some(root_image),
+        );
+    }
+}

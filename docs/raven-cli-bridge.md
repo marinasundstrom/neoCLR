@@ -18995,3 +18995,24 @@ are unchanged. Rebuild the metadata DLL used by the compiler. Full source-core n
 passes Enum.Parse's struct constraint and reaches unsupported boxing/unboxing
 operands. Method type-bound rows, native function constraints and final default-format
 qualification remain open. [Validation](validation/cli-method-categories-20261121/README.md).
+
+
+### Generic value boxing operands — 2026-11-21
+
+Standard box/unbox.any now use TypeSpec operands for primitive storage and
+value-constrained VAR/MVAR. Existing TypeDef/TypeRef nominal operands are retained.
+The loader validates generic scope and value constraints before lowering to the
+existing runtime operations; Boolean, unsigned and floating stack adaptations use
+the established CLI stack/storage conversion path. No boxing representation or
+language-semantic redesign is introduced. Exact boxed-type mismatches still fault
+terminally in neoCLR; .NET throws InvalidCastException.
+
+Raven's existing boxed casts require no compiler source or Runtime Contract change.
+The focused sample explicitly selects the existing Object provider. Declaring-type
+and method type parameters execute in both engines; generic enum boxing is tested
+with a consistent authored core. A Raven enum with the split CLI-bootstrap core
+and separate Object provider remains unqualified because the runtime requires
+Object/ValueType/Enum foundation ownership to agree. Its source reproducer is retained.
+Unconstrained/reference generic boxing remains an extended-profile gap, not a new
+semantic rule. Full-core now passes Enum.Parse's unbox.any !!0 and reaches
+convertDouble persistence. [Evidence](validation/cli-generic-boxing-20261121/README.md).

@@ -1,0 +1,25 @@
+PASS I8 exact snapshot and .NET sign/zero extension and unsigned shift controls
+PASS constructed FIELD owner scope, snapshot, malformed signatures and exact CLR execution
+PASS initonly field snapshots, exact CLR constructor initialization and invalid-store fixture
+PASS init-only property/modreq snapshots, constructed setter calls, exact CLR control and malformed modifiers
+PASS array field snapshots, CLI allocation/access, defaults/bounds and exact CLR execution
+PASS String constructor metadata and ordinary CLI starg CLR control, short form and bad-index fixture
+PASS native integer bindings, exact snapshot and CLR conversion controls
+PASS Value binding, nominal signatures/defaults, snapshot, CLR default control and invalid bindings
+PASS closed class/interface metadata, direct-child facade, mixed extension sections, CLR control and malformed rejection
+PASS terminal fail uses standard ldstr/throw and exact metadata snapshots
+PASS Value operation encoding, generic operands and snapshots
+PASS generic method locals, forwarding, two instantiations and CLR controls
+PASS 96 conversion cases; 72 CLR controls (small overflow retains existing neoCLR saturation)
+PASS standard InternalCall flags, bodyless declarations, immutable snapshots and malformed declarations
+PASS Self in constructed interface inheritance and immutable snapshot
+PASS generic interface variance, constructed inheritance, dispatch and CLR control
+PASS ordinary System namespace types, exact snapshot, CLR controls and unbound intrinsic rejection
+PASS local class/interface bounds, CLR controls, exact snapshots and malformed owner/target rejection
+PASS TypeHandle binding, nominal signatures/token flows, snapshot, CLR image loading and invalid bindings
+PASS generic pointer storage and parameter/return flow with CLR control
+PASS nested generic scopes, private outer-field access, identity, exact snapshot and CLR controls
+PASS unit binding, value/no-result distinction, exact snapshot and CLR nominal control
+PASS standard category constraints, exact snapshot, CLR execution and rejections
+PASS static flags, initializer snapshot and CLR once-only control
+PASS class/struct ancestry, constructors, fields, instance/static/virtual methods, null checks, structural nominal components and ordinary CLI comparison

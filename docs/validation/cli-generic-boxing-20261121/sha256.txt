@@ -1,0 +1,2 @@
+afa00bfe8dedfeef72b8457f8968e619492d1e6459ba50bf453386affd66af0f  tests/fixtures/cli-generic-boxes/GenericBoxes.dll
+d4bc0287915f972dbb4d8b456e83f54fd7642c9c1fe2e97ba0ddb9a25dcfec5b  tests/fixtures/cli-generic-boxes/RavenGenericBoxes.dll
