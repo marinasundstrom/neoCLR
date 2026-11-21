@@ -1,0 +1,1 @@
+PASS extended CLI Object/ValueType and Character provider authoring

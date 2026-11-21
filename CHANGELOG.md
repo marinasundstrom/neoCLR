@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Correct the extended Object-root test setup to complete its imported base contract.
+  Run that dedicated generator explicitly; it is not part of the default 203-test
+  command. The prior Raven runtime checks remain valid.
+
 - Admit CLI Abstract|Sealed static classes in both metadata readers while rejecting
   abstract structs. Preserve selected Object scope for default ancestry/constructors
   and avoid incidental Object TypeRefs when writing nullable/init markers. Raven

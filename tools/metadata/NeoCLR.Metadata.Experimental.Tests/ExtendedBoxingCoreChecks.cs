@@ -29,11 +29,13 @@ internal static class ExtendedBoxingCoreChecks
         var app = new AssemblyBuilder(new("AuthoredCharacterBoxes", new(1, 0, 0, 0)), core);
         var importedRoot = app.ImportReference(provider.MainModule.Types.Single(t => t.Name == "Object"), core);
         app.SetNativeObjectRoot(importedRoot);
+        var rootSlots = new List<ImportedMethodReference>();
         foreach (var slot in new[] {
             ("ToString", new MethodSignature(PrimitiveType.String, [])),
             ("Equals", new MethodSignature(PrimitiveType.Boolean, [importedRoot])),
             ("GetHashCode", new MethodSignature(PrimitiveType.Int32, [])) })
-            app.CreateObjectSlotReference(slot.Item1, slot.Item2);
+            rootSlots.Add(app.CreateObjectSlotReference(slot.Item1, slot.Item2));
+        app.CompleteClassBaseReference(importedRoot, rootSlots, 0);
         var importedChar = app.ImportReference(provider.MainModule.Types.Single(t => t.Name == "Character"), core);
         var copy = app.AddFunction("ImportedCopy", new(importedChar, [importedChar, importedChar]));
         copy.LoadArgument(1);

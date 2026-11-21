@@ -50,3 +50,13 @@ Still open: the full dynamic-array Raven fixture's source/imported RuntimeTypeHa
 and ValueType ownership, full-core optional parameter defaults, earlier array opcode
 persistence gaps, and the full-library/default-format qualification gates. This slice
 does not qualify the full class library or change output-format defaults.
+
+## Validation correction (2026-11-21)
+
+The default 203-test command does not invoke ExtendedBoxingCoreChecks. Its dedicated
+command initially rejected the new derived test owner because the test had not called
+CompleteClassBaseReference. The setup now supplies all three imported Object slots
+and the fieldless layout contract. `--extended-boxing-core <fresh-directory>` passes,
+including nullable/init marker scope, explicit/default bases and snapshot assertions.
+The earlier wording above grouped that coverage under the default suite incorrectly;
+the Raven interpreter/native execution evidence remains unchanged. See root-contract.txt.
