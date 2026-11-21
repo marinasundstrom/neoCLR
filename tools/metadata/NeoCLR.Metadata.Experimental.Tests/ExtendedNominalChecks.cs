@@ -33,6 +33,7 @@ internal static class ExtendedNominalChecks
         ExtendedNominalImportChecks.Run(output);
         ExtendedObjectChecks.Run(output);
         ExtendedTypeTestChecks.Run(output);
+        ExtendedBoxChecks.Run(output);
         ExtendedEnumAttributeChecks.Run(output);
         var name = typeof(object).Assembly.GetName();
         var core = new AssemblyIdentity(name.Name!, name.Version!, "", Convert.ToHexString(name.GetPublicKeyToken()!));

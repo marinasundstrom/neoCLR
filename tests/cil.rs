@@ -530,3 +530,14 @@ fn isinst_requires_a_complete_non_nil_type_token() {
         assert!(decode(bytes).is_err());
     }
 }
+
+#[test]
+fn boxing_opcodes_require_non_nil_type_tokens() {
+    assert_eq!(decode(&[0x8c, 2, 0, 0, 2]).unwrap()[0].operation, Op::BoxValue(0x02000002));
+    assert_eq!(decode(&[0xa5, 2, 0, 0, 2]).unwrap()[0].operation, Op::UnboxAny(0x02000002));
+    for opcode in [0x8c, 0xa5] {
+        assert!(decode(&[opcode, 2, 0, 0]).is_err());
+        assert!(decode(&[opcode, 0, 0, 0, 2]).is_err());
+        assert!(decode(&[opcode, 2, 0, 0, 6]).is_err());
+    }
+}

@@ -1,0 +1,5 @@
+82b0af07ef8caebd9612655a96f7cfdb40ca6a7df060c3dacf538f8d0ab555c9  tests/fixtures/cli-nominal-extended/ValueBoxes.dll
+4a6883a73c8c2dcae80634dae8bfd333f8f4a3b01081ea72634886bfc20f17cf  tests/fixtures/cli-nominal-extended/RavenValueBoxes.dll
+500a111eb16e98919206f0f860aaab6a3d8e2a6a741349dcfc4cb48efaa3b14c  target/cli-valuebox-20261121/compiler/rvnc.dll
+c474682ddd1c38ce634fe295bcbff0e3e3fbdf574fe7c97b1395af20c3d2dcd5  target/cli-valuebox-20261121/compiler/Raven.CodeAnalysis.dll
+31a2a13135dbfe383acc89b4a776100b5dab2f571f1fd5a1fb02af7436e67aff  target/cli-valuebox-20261121/compiler/NeoCLR.Metadata.Experimental.dll

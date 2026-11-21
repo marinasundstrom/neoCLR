@@ -156,6 +156,20 @@ impl Types {
             },
         )
     }
+    fn object_type(&self) -> Result<Type, Fault> {
+        let mut roots = self
+            .references
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| r.name == "System.Object");
+        let (index, _) = roots
+            .next()
+            .ok_or_else(|| invalid("boxing requires explicit Object scope"))?;
+        if roots.next().is_some() {
+            return Err(invalid("ambiguous Object scope"));
+        }
+        self.resolve(((index + 1) << 2) | 1)
+    }
     fn signature(&self, c: &mut Cursor<'_>, allow_void: bool) -> Result<Type, Fault> {
         let ty = self.signature_depth(c, allow_void, 0)?;
         if ty.contains_self() {
@@ -2150,6 +2164,18 @@ fn lower_nominal(
             cil::Operation::LoadObject(token) | cil::Operation::StoreObject(token) => {
                 storage_type(token)?;
             }
+            cil::Operation::BoxValue(token) | cil::Operation::UnboxAny(token) => {
+                if !types.value(&storage_type(token)?) {
+                    return Err(invalid("boxing/unboxing requires local value type"));
+                }
+                types.object_type()?;
+            }
+            cil::Operation::IsInstance(token)
+                if token >> 24 == 2 && types.value(&types.cast_target(token)?) =>
+            {
+                storage_type(token)?;
+                types.object_type()?;
+            }
             cil::Operation::CastClass(token) | cil::Operation::IsInstance(token) => {
                 if !cli_object_reference(module, &types.cast_target(token)?) {
                     return Err(invalid("castclass requires class/interface or core Object"));
@@ -2246,14 +2272,40 @@ fn lower_nominal(
                     load_stack_value(module, &ty, &mut code);
                 }
             }
+            cil::Operation::BoxValue(token) => {
+                let ty = storage_type(token)?;
+                lowering.consume(module, &mut stack, &[ty.clone()], &mut code)?;
+                code.push(Instruction::BoxValue(ty));
+                stack.push(types.object_type()?);
+            }
+            cil::Operation::UnboxAny(token) => {
+                let ty = storage_type(token)?;
+                let source = pop(&mut stack)?;
+                if !object_operand(module, &source) {
+                    return Err(invalid("unbox.any requires object reference"));
+                }
+                if source == Type::Void {
+                    code.extend(lowering.adapt(module, &[source], &[types.object_type()?])?);
+                }
+                code.push(Instruction::UnboxAny(ty.clone()));
+                stack.push(stack_type(module, &ty));
+                load_stack_value(module, &ty, &mut code);
+            }
             operation @ (cil::Operation::CastClass(token) | cil::Operation::IsInstance(token)) => {
                 let ty = types.cast_target(token)?;
-                if !cli_object_reference(module, &ty) {
+                let value_test =
+                    matches!(operation, cil::Operation::IsInstance(_)) && types.value(&ty);
+                let result = if value_test {
+                    types.object_type()?
+                } else {
+                    ty.clone()
+                };
+                if !value_test && !cli_object_reference(module, &ty) {
                     return Err(invalid("castclass requires class/interface target"));
                 }
                 let source = pop(&mut stack)?;
                 if source == Type::Void {
-                    code.extend(lowering.adapt(module, &[source], &[ty.clone()])?);
+                    code.extend(lowering.adapt(module, &[source], &[result.clone()])?);
                 } else {
                     if !cli_object_reference(module, &source) {
                         return Err(invalid("castclass requires class/interface receiver"));
@@ -2264,7 +2316,7 @@ fn lower_nominal(
                         Instruction::CastClass(ty.clone())
                     });
                 }
-                stack.push(ty);
+                stack.push(result);
             }
             cil::Operation::LoadTypeToken(token) => {
                 if token >> 24 != 0x1b {

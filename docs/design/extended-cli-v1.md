@@ -1906,3 +1906,32 @@ ordering; no new #Nex record is introduced. See the
 Reduced Choice now advances past String.Replace to an unsupported System.Character
 isinst target. Full-core generic TaskRunWork<T> admission remains unchanged.
 [Evidence](../validation/cli-instance-import-20261121/README.md).
+
+## Local value boxing (development, 2026-11-21)
+
+`WriteExtendedCliAssembly` now emits `MethodBuilder.Emit` Box, Isinst and UnboxAny
+for supported local nominal value types using standard CLI 0x8c, 0x75 and 0xa5
+instructions with TypeDef operands. `cil::Operation` exposes BoxValue(u32) and
+UnboxAny(u32); token shape/truncation is checked by the decoder, and the loader
+validates local value storage and an explicit unambiguous Object reference.
+
+Boxing copies the value into an object; a successful value-target isinst retains
+the box as an Object reference, while mismatch/null yields null. UnboxAny extracts
+a value copy. Raven and C# fixtures verify that mutating the extracted copy does not
+change the boxed payload. Runtime instructions and exception-free failure semantics
+are unchanged. No new #Nex encoding is needed.
+
+Imported value targets (including Character), structural/generic targets, unbox
+managed addresses and reference-target unbox.any remain persistence gaps. Existing
+local storage bindings and Object/ValueType ancestry remain intact. The loader does
+not infer an imported Character's grapheme representation from its name: dependency
+classification must accompany the later imported-value slice.
+
+The value-copy behavior follows the standard
+[box](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.box?view=net-10.0)
+and [unbox.any](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.unbox_any?view=net-10.0)
+contracts. The existing terminal-failure model is retained instead of adding CLR
+exceptions. Local definitions supply value classification before lowering. Imported
+TypeRefs do not contain that classification; resolving their declarations/storage
+bindings is still needed, rather than encoding a new semantic rule from a type name.
+[Evidence](../validation/cli-local-value-boxing-20261121/README.md).

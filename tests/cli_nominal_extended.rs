@@ -1719,3 +1719,31 @@ fn raven_imported_instance_calls_preserve_string_receiver() {
         Value::Int32(42)
     );
 }
+
+#[test]
+fn local_value_boxes_roundtrip_without_aliasing() {
+    for (image, entry) in [
+        (
+            include_bytes!("fixtures/cli-nominal-extended/ValueBoxes.dll").as_slice(),
+            "BoxMain()",
+        ),
+        (
+            include_bytes!("fixtures/cli-nominal-extended/RavenValueBoxes.dll").as_slice(),
+            "Example.BoxMain()",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        assert_eq!(
+            program
+                .resolve_function(&neoclr::assembler::parse_function_ref(entry).unwrap())
+                .unwrap()
+                .invoke(vec![], Limits::default())
+                .unwrap()
+                .value,
+            Value::Int32(42)
+        );
+    }
+}

@@ -440,3 +440,9 @@ remain migration gaps; this does not change source-level type-test semantics.
 Extended CLI now carries direct reference-instance MemberRefs. A separate Raven
 String provider/consumer pair passes both engines with explicit ownership selection.
 Imported callvirt, value receivers and generic owners remain migration gaps.
+
+### Local value boxing (development)
+
+Extended CLI now supports standard box, value-target isinst and unbox.any for local
+value types. A Raven sample verifies copy isolation in both engines. Imported value
+classification and generic/structural boxing remain migration gaps.

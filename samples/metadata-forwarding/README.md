@@ -392,3 +392,9 @@ See `docs/validation/cli-isinst-20261121/README.md` for both-engine evidence.
 `instance-import/Consumer.rvn` calls the String provider in `string-storage/String.rvn`
 using its explicit ownership manifest. Both engines return 42; exact commands and
 reference identities are in `docs/validation/cli-instance-import-20261121/README.md`.
+
+### Local value boxing
+
+`value-boxing/Box.rvn` boxes a struct, tests its runtime type, and mutates an unboxed
+copy. Reading the original box still returns 42. Both engines are covered by
+`docs/validation/cli-local-value-boxing-20261121/README.md`.

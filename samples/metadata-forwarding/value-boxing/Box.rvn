@@ -1,0 +1,23 @@
+module Example
+
+public struct Payload {
+    var Number: int
+    init(number: int) {
+        Number = number
+    }
+}
+
+public struct Other {}
+
+public func BoxMain() -> int {
+    let value: object = Payload(42)
+    if value is Other {
+        return 1
+    }
+    if value is Payload {
+        var copy = (Payload)value
+        copy.Number = 99
+        return ((Payload)value).Number
+    }
+    return 0
+}

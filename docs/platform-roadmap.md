@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Local value boxing (2026-11-21):** Extended bodies now carry standard box,
+value-target isinst and unbox.any for local value types. Raven copy-isolation and
+mismatch tests pass both engines. Imported Character classification remains open;
+this is its boxing prerequisite, not imported-value or full-core qualification.
+[Evidence](validation/cli-local-value-boxing-20261121/README.md).
+
 **Direct instance imports (2026-11-21):** HASTHIS MemberRefs and explicit receiver
 consumption now preserve direct reference-instance calls. Separate Raven String
 provider/consumer execution passes both engines. Reduced Choice next reaches a

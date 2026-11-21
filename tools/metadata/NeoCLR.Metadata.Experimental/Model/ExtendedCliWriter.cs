@@ -15,7 +15,8 @@ public sealed partial class AssemblyBuilder
     /// Narrow integer storage signatures retain CLI I4 stack behavior; conv.i1/u1/i2/u2/i4 use standard opcodes. Execution admission currently requires I4 inputs.
     /// Nongeneric nominal static imports retain ordinary TypeRef-owned MemberRefs and exact dependency/signature checks; direct reference-instance imports retain HASTHIS. Imported constructors/value receivers, generic owners and nested owners remain unsupported.
     /// External core Object signatures use CLI OBJECT and one explicit System.Object TypeRef; castclass to that core reference is supported. Other external nominal signatures remain unsupported.
-    /// Reference isinst supports local classes/interfaces, core Object and intrinsic String; boxed-value and structural targets remain unsupported.
+    /// Reference isinst supports local classes/interfaces, core Object and intrinsic String; local value targets retain boxed Object results; imported value and structural targets remain unsupported.
+    /// Local value types support standard box/unbox.any, retaining value-copy semantics and explicit Object scope.
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
     /// Local classes/structs support Int32 and local class/interface reference fields, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
@@ -472,8 +473,20 @@ public sealed partial class AssemblyBuilder
                             throw new InvalidDataException("extended CLI field operation requires a local instance field");
                         code.WriteByte(op.Op == "field.load" ? (byte)0x7b : op.Op == "field.address" ? (byte)0x7c : (byte)0x7d);
                         code.WriteInt32(MetadataTokens.GetToken(fieldHandle)); break;
+                    case "object.box":
+                    case "object.unbox":
+                        if (op.Type?.ClassType is not { IsValueType: true } valueType || !types.Contains(valueType))
+                            throw new InvalidDataException("extended boxing/unboxing requires a local value type");
+                        CoreType("Object");
+                        code.WriteByte(op.Op == "object.box" ? (byte)0x8c : (byte)0xa5);
+                        code.WriteInt32(0x02000002 + types.IndexOf(valueType)); break;
                     case "reference.cast":
                     case "reference.test":
+                        if (op.Op == "reference.test" && op.Type?.ClassType is { IsValueType: true } testedValue && types.Contains(testedValue))
+                        {
+                            CoreType("Object");
+                            code.WriteByte(0x75); code.WriteInt32(0x02000002 + types.IndexOf(testedValue)); break;
+                        }
                         if (op.Type?.Primitive == PrimitiveType.String)
                         {
                             code.WriteByte(op.Op == "reference.test" ? (byte)0x75 : (byte)0x74);

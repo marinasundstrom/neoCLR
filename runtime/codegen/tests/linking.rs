@@ -2366,3 +2366,23 @@ fn raven_extended_cli_imported_instance_calls_execute_natively() {
         None,
     );
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_local_value_boxes_execute_natively() {
+    for (image, entry) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/ValueBoxes.dll")
+                .as_slice(),
+            "BoxMain",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenValueBoxes.dll")
+                .as_slice(),
+            "Example.BoxMain",
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal_with_dependencies(image, &seed, &core, entry, 42, None, &[], &[], None);
+    }
+}

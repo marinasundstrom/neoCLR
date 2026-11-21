@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist local value box/isinst/unbox.any using standard CLI instructions and
+  explicit Object scope. Tests verify box identity on .NET and Raven value-copy
+  isolation in both engines. Imported Character/value classification remains open.
+
 - Preserve the earlier instance-call validation evidence and give direct imported
   instance-call qualification its own directory; correct the evidence links.
 
