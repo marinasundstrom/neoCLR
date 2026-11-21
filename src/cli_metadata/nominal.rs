@@ -723,7 +723,7 @@ pub(super) fn collect<'a, 'image>(
                 let resolved = catalog.resolve(&assembly.full, &r.name)?;
                 if resolved
                     .storage
-                    .is_some_and(|storage| *storage != Type::String)
+                    .is_some_and(|storage| !matches!(storage, Type::String | Type::Char))
                 {
                     return Err(invalid(
                         "imported primitive storage requires binding admission",
@@ -731,9 +731,13 @@ pub(super) fn collect<'a, 'image>(
                 }
                 types.imported_values.insert(index, resolved.is_value_type);
                 if resolved.is_value_type
-                    && resolved.storage.is_none()
                     && resolved.definition.enum_info.is_none()
-                    && resolved.definition.representation == crate::metadata::Representation::Record
+                    && ((resolved.storage.is_none()
+                        && resolved.definition.representation
+                            == crate::metadata::Representation::Record)
+                        || (resolved.storage == Some(&Type::Char)
+                            && resolved.definition.representation
+                                == crate::metadata::Representation::Runtime))
                 {
                     types.imported_value_storage.insert(index);
                 }

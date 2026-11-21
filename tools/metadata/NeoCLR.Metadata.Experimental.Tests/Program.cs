@@ -4,6 +4,7 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--extended-imported-grapheme", var graphemeImportOutput]) { ExtendedImportedGraphemeChecks.Run(graphemeImportOutput); return 0; }
 if (args is ["--extended-imported-boxes", var boxesOutput]) { ExtendedImportedBoxChecks.Run(boxesOutput); return 0; }
 if (args is ["--extended-imported-signatures", var signatureOutput]) { ExtendedImportedSignatureChecks.Run(signatureOutput); return 0; }
 if (args is ["--extended-nominal", var nominalOutput]) { ExtendedNominalChecks.Run(nominalOutput); return 0; }

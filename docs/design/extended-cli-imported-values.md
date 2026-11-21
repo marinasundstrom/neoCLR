@@ -239,3 +239,15 @@ Additional observed CLI gap: current definite-assignment admission rejects ldloc
 an uninitialized local even when followed by stobj. The storage fixture initializes its
 local first. Track address-taking for initialization as separate verifier alignment;
 this is not a new language or permanent runtime semantic rule.
+
+
+## Implemented: imported Character storage — 2026-11-21
+
+The declaration catalog now admits explicit Character runtime storage alongside ordinary
+value records. Scoped signatures and operands retain provider identity until linked scope
+normalization validates the unique Runtime owner. The writer uses ordinary TypeRef tokens;
+no extension or source semantic change is added. Raven qualified bootstrap Character
+references use the explicitly selected provider during emission. Authored storage/boxing
+and Raven forwarding pass both engines. Other primitive/enum mappings and the generic
+source-core gate remain open. Bootstrap-source Object boxing is an additional observed gap.
+[Evidence](../validation/cli-imported-grapheme-20261121/README.md).

@@ -23,7 +23,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   engines; authored forwarding also matches .NET. Add imported ordinary struct
   box/isinst/unbox.any and ldobj/stobj operands using provider-resolved storage;
   authored/Raven round-trips and guest null/mismatch tests pass both engines. Imported
-  primitive/enum/generic storage remains open.
+  primitive/enum/generic storage remains open. Add provider-resolved imported Character
+  signatures and value operands with UTF-8 grapheme storage, preserving scope until
+  linking. Raven forwarding and authored storage/boxing run in both engines; other
+  primitive/enum stack mappings remain open.
 
 - Audit imported value metadata with a reproducible ordinary-struct/grapheme probe.
   Document declaration resolution before CLI body lowering as the next migration

@@ -2513,3 +2513,40 @@ fn imported_struct_boxes_execute_natively() {
         );
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_grapheme_executes_natively() {
+    for (consumer, provider, namespace) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-imported-values/ImportedGrapheme.dll")
+                .as_slice(),
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/GraphemeStorage.dll")
+                .as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-imported-values/RavenImportedGrapheme.dll")
+                .as_slice(),
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenGraphemeStorage.dll")
+                .as_slice(),
+            "Consumer",
+        ),
+    ] {
+        let (_, _, core, _) = cli_nominal_extended_fixture::context(provider);
+        let seed = cli_nominal_extended_fixture::grapheme_seed();
+        let modules = neoclr::metadata_container::decode_modules(&[consumer, provider]).unwrap();
+        let host = cli_nominal_extended_fixture::imported_grapheme_consumer(&modules[0], namespace);
+        run_cli_nominal_with_dependencies(
+            &encode(&host),
+            &seed,
+            &core,
+            "Main",
+            42,
+            None,
+            &[consumer, provider],
+            &["--bind-character-text", "--bind-utf8-text"],
+            None,
+        );
+    }
+}

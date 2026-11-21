@@ -75,7 +75,29 @@ fn normalize_type_profile(
                     return Err(Fault::new("scoped primitive requires canonical type name"));
                 }
                 let origin = if canonical.is_primitive() {
-                    "System"
+                    if module == "System" {
+                        // Retain the legacy canonical primitive scope. An explicit
+                        // provider scope must instead match an owned runtime binding.
+                        "System"
+                    } else {
+                        let mut owners = context.types.iter().filter(|definition| {
+                            definition.name == *name
+                                && !definition.primitive_reference
+                                && definition.representation
+                                    == crate::metadata::Representation::Runtime
+                        });
+                        let owner = owners
+                            .next()
+                            .ok_or_else(|| Fault::new("missing scoped primitive owner"))?;
+                        if owners.next().is_some() {
+                            return Err(Fault::new("ambiguous scoped primitive owner"));
+                        }
+                        owner
+                            .definition
+                            .as_ref()
+                            .map(|id| id.module.as_str())
+                            .ok_or_else(|| Fault::new("scoped primitive owner has no identity"))?
+                    }
                 } else {
                     context
                         .types
@@ -233,4 +255,43 @@ fn normalize_module_profile(
         )?;
     }
     Ok(result)
+}
+
+#[cfg(test)]
+mod primitive_owner_tests {
+    use super::*;
+
+    #[test]
+    fn explicit_primitive_scope_requires_its_runtime_owner() {
+        let mut context = crate::metadata_container::decode(include_bytes!(
+            "../tests/fixtures/cli-nominal-extended/GraphemeStorage.dll"
+        ))
+        .unwrap();
+        context.normalize_definition_ids().unwrap();
+        let scoped = Type::Scoped {
+            module: context.name.clone(),
+            name: "System.Character".into(),
+            arguments: vec![],
+        };
+        assert_eq!(normalize_type(&context, &scoped).unwrap(), Type::Char);
+        let wrong = Type::Scoped {
+            module: "Unrelated".into(),
+            name: "System.Character".into(),
+            arguments: vec![],
+        };
+        assert!(normalize_type(&context, &wrong).is_err());
+        let legacy = Type::Scoped {
+            module: "System".into(),
+            name: "System.Character".into(),
+            arguments: vec![],
+        };
+        assert_eq!(normalize_type(&context, &legacy).unwrap(), Type::Char);
+        context.types[0].representation = crate::metadata::Representation::Record;
+        assert!(normalize_type(&context, &scoped).is_err());
+        context.types[0].representation = crate::metadata::Representation::Runtime;
+        context.types.push(context.types[0].clone());
+        assert!(normalize_type(&context, &scoped).is_err());
+        context.types.clear();
+        assert!(normalize_type(&context, &scoped).is_err());
+    }
 }

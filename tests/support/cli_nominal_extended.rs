@@ -345,3 +345,15 @@ pub fn imported_box_probes(probe: &str, object: neoclr::metadata::Type, boolean:
     function.body = body;
     host
 }
+
+pub fn imported_grapheme_consumer(app: &Module, namespace: &str) -> Module {
+    let mut host = grapheme_consumer(app, namespace);
+    if let neoclr::metadata::Instruction::Call(call) = &mut host.functions[0].body[4] {
+        call.name = if namespace.is_empty() {
+            "ImportedCopy".into()
+        } else {
+            format!("{namespace}.ImportedCopy")
+        };
+    }
+    host
+}

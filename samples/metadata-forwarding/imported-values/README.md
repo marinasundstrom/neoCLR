@@ -24,3 +24,14 @@ branch must match Payload; its fallback would attempt an invalid string unbox an
 Guest harnesses additionally test `Matches` with null and an unrelated String. Both
 engines preserve existing boxed-value/reference semantics. The authored fixture also
 qualifies imported ldobj/stobj through initialized managed storage.
+
+
+`Character.rvn` forwards canonical `System.Character` from RavenGraphemeStorage.
+Run Raven's `NeoClrMetadataProbe --grapheme-driver <matching-driver> <neoclr-root>
+<fresh-output>` to compile both provider and consumer using the explicit bootstrap
+ownership manifest. Standard TypeRef/VALUETYPE signatures retain that provider;
+UTF-8 grapheme storage is resolved from its #Nex binding. Both engines preserve the
+multi-codepoint character. The authored counterpart also covers managed copy and
+boxing. A richer bootstrap-source boxing example still needs Object dependency
+mapping; no full-core qualification is claimed.
+[Evidence](../../../docs/validation/cli-imported-grapheme-20261121/README.md).

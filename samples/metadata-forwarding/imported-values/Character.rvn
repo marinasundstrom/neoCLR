@@ -1,0 +1,5 @@
+module Consumer
+
+public func ImportedCopy(original: System.Character, replacement: System.Character) -> System.Character {
+    return replacement
+}

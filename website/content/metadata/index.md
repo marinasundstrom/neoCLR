@@ -28,8 +28,10 @@ Nominal support includes Int32 instance fields, constructors, checked signatures
 explicit core-library identities. Local calls, stack bounds and initialization are
 validated; unsupported metadata is rejected. The same emitted fixtures run in .NET
 and both neoCLR execution engines. This starts a broader migration toward CLI
-metadata with explicit neoCLR extensions; general CLI assembly support and those
-extensions are not yet implemented by this reader. The existing Object/ValueType
+metadata with explicit neoCLR extensions; general CLI assembly support remains
+incomplete. Bounded extended-CLI loading also resolves imported ordinary structs and
+explicit Character providers. Character retains neoCLR UTF-8 grapheme storage, with
+standard scoped nominal signatures and value instructions. The existing Object/ValueType
 hierarchy is preserved. [Reader contract and example](https://github.com/marinasundstrom/neoCLR/blob/main/docs/cli-metadata-profile.md).
 
 ## The existing native artifact layers

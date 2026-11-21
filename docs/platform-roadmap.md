@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Imported Character storage (2026-11-21):** Provider-scoped Character signatures and
+value operands now preserve UTF-8 grapheme storage through linking. Authored storage/boxing
+and Raven forwarding pass both engines. Scalar/enum mappings, bootstrap Object
+boxing and full-core qualification remain open.
+[Evidence](validation/cli-imported-grapheme-20261121/README.md).
+
 **Imported struct operands (2026-11-21):** Standard box/isinst/unbox.any and
 ldobj/stobj now use exact provider-resolved ordinary struct storage. Authored and
 new Raven consumers pass both engines. Imported primitive/enum storage and generic

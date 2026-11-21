@@ -1882,3 +1882,56 @@ fn imported_struct_boxes_execute_with_provider_storage() {
         assert!(metadata_container::decode(consumer).is_err());
     }
 }
+
+#[test]
+fn imported_grapheme_preserves_provider_and_utf8_storage() {
+    for (consumer, provider, namespace, owner) in [
+        (
+            include_bytes!("fixtures/cli-imported-values/ImportedGrapheme.dll").as_slice(),
+            include_bytes!("fixtures/cli-nominal-extended/GraphemeStorage.dll").as_slice(),
+            "",
+            "GraphemeStorage",
+        ),
+        (
+            include_bytes!("fixtures/cli-imported-values/RavenImportedGrapheme.dll").as_slice(),
+            include_bytes!("fixtures/cli-nominal-extended/RavenGraphemeStorage.dll").as_slice(),
+            "Consumer.",
+            "RavenGraphemeStorage",
+        ),
+    ] {
+        let (_, _, core, root) = fixture::context(provider);
+        let seed = fixture::grapheme_seed();
+        let modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+        assert!(
+            matches!(&modules[0].functions[0].returns, neoclr::metadata::Type::Scoped { module, name, .. } if module == owner && name == "System.Character")
+        );
+        let program = LoadedProgram::with_modules_and_object_root(
+            &modules[0],
+            &seed,
+            &[modules[1].clone(), core],
+            &root,
+        )
+        .unwrap();
+        program.verify().unwrap();
+        let copy = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!(
+                    "{namespace}ImportedCopy(Char,Char)"
+                ))
+                .unwrap(),
+            )
+            .unwrap();
+        for value in ["A", "é", "👩‍💻", "🇸🇪"] {
+            assert_eq!(
+                copy.invoke(
+                    vec![Value::Char("x".into()), Value::Char(value.into())],
+                    Limits::default()
+                )
+                .unwrap()
+                .value,
+                Value::Char(value.into())
+            );
+        }
+        assert!(metadata_container::decode(consumer).is_err());
+    }
+}

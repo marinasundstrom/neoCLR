@@ -3560,3 +3560,10 @@ summaries and the [manual metadata reference](experimental-metadata.md#imported-
 state supported storage, failures and tested Raven usage. No new host signature or
 guest type changes; host-only APIs remain outside RavenDoc extraction. Reference
 fingerprints pass without guest snapshot regeneration.
+
+
+### Imported Character operands (2026-11-21)
+
+Updated host writer XML summaries and the manual metadata reference for provider-scoped
+Character signatures/value operands. No guest API signatures changed; the existing
+snapshot fingerprint check passes. No website build is required for this host-only slice.

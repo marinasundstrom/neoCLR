@@ -12037,3 +12037,16 @@ parameter support is added. Taking an uninitialized local's address remains a kn
 CLI admission gap; this validation uses initialized storage.
 [Sample](../samples/metadata-forwarding/imported-values/Boxes.rvn) and
 [evidence](../docs/validation/cli-imported-boxes-20261121/README.md).
+
+
+## Imported Character operands (development, 2026-11-21)
+
+`AssemblyBuilder.ImportReference` and `WriteExtendedCliAssembly` now retain an explicitly
+bound Character import in signatures and Box, Isinst, UnboxAny, Ldobj and Stobj operands.
+The reader preserves its ordinary TypeRef; callers must supply the exact provider to
+`metadata_container::decode_modules`. The provider's existing native-grapheme binding
+selects UTF-8 storage, distinct from CLI UTF-16 Char. No API signature or wire extension
+is added. Missing, ambiguous, unbound or wrongly scoped runtime owners fail admission
+or linking. Other imported scalar primitives and enums remain unsupported.
+[Sample](../samples/metadata-forwarding/imported-values/Character.rvn) and
+[evidence](../docs/validation/cli-imported-grapheme-20261121/README.md).

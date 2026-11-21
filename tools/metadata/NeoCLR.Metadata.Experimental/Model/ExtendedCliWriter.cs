@@ -15,14 +15,14 @@ public sealed partial class AssemblyBuilder
     /// Narrow integer storage signatures retain CLI I4 stack behavior; conv.i1/u1/i2/u2/i4 use standard opcodes. Execution admission currently requires I4 inputs.
     /// Nongeneric nominal static imports retain ordinary TypeRef-owned MemberRefs and exact dependency/signature checks; direct reference-instance imports retain HASTHIS. Imported constructors/value receivers, generic owners and nested owners remain unsupported.
     /// External core Object signatures use CLI OBJECT and one explicit System.Object TypeRef; castclass to that core reference is supported. Other nongeneric top-level nominal signatures retain scoped CLASS/VALUETYPE tokens; execution requires explicit dependency-set admission.
-    /// Reference isinst supports local classes/interfaces, core Object and intrinsic String; local and imported ordinary struct targets retain boxed Object results; imported enum/primitive and structural targets remain unsupported.
+    /// Reference isinst supports local classes/interfaces, core Object and intrinsic String; local and imported ordinary struct/explicit Character targets retain boxed Object results; other imported enum/primitive and structural targets remain unsupported.
     /// Local value types support standard box/unbox.any, retaining value-copy semantics and explicit Object scope.
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
     /// Local classes/structs support Int32 and local class/interface reference fields, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters and property attributes remain unsupported.
-    /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs support ldobj/stobj through typed managed references; imported primitive/enum storage remains unsupported.
-    /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme storage remains unsupported.
+    /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character support ldobj/stobj through typed managed references; other imported primitive/enum storage remains unsupported.
+    /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
     /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Imported/wider enums remain unsupported.
     /// Supported assembly/module/TypeDef custom attributes retain primitive fixed/named data and local Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
     /// Source-owned baseless Object roots and protected instance constructors retain explicit host root selection.
@@ -51,7 +51,7 @@ public sealed partial class AssemblyBuilder
         {
             var identity = type.AssemblyIdentity;
             if (identity.Name == Identity.Name || identity.Culture.Length != 0 || identity.Flags != 0 ||
-                type.GenericArity != 0 || type.TypeArguments.Count != 0 || type.DeclaringType is not null || IsNativeGrapheme(type))
+                type.GenericArity != 0 || type.TypeArguments.Count != 0 || type.DeclaringType is not null)
                 throw new InvalidDataException("unsupported extended nominal signature import");
             var key = (identity, type.Namespace, type.Name);
             if (nominalTypes.TryGetValue(key, out var existing))
