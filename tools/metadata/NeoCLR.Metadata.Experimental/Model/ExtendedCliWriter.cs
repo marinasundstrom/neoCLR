@@ -15,6 +15,7 @@ public sealed partial class AssemblyBuilder
     /// Narrow integer storage signatures retain CLI I4 stack behavior; conv.i1/u1/i2/u2/i4 use standard opcodes. Execution admission currently requires I4 inputs.
     /// Nongeneric nominal static imports retain ordinary TypeRef-owned MemberRefs and exact dependency/signature checks; imported instances, generic owners and nested owners remain unsupported.
     /// External core Object signatures use CLI OBJECT and one explicit System.Object TypeRef; castclass to that core reference is supported. Other external nominal signatures remain unsupported.
+    /// Reference isinst supports local classes/interfaces, core Object and intrinsic String; boxed-value and structural targets remain unsupported.
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
     /// Local classes/structs support Int32 and local class/interface reference fields, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
@@ -472,13 +473,19 @@ public sealed partial class AssemblyBuilder
                         code.WriteByte(op.Op == "field.load" ? (byte)0x7b : op.Op == "field.address" ? (byte)0x7c : (byte)0x7d);
                         code.WriteInt32(MetadataTokens.GetToken(fieldHandle)); break;
                     case "reference.cast":
+                    case "reference.test":
+                        if (op.Type?.Primitive == PrimitiveType.String)
+                        {
+                            code.WriteByte(op.Op == "reference.test" ? (byte)0x75 : (byte)0x74);
+                            code.WriteInt32(MetadataTokens.GetToken(CoreType("String"))); break;
+                        }
                         if (op.Type?.ImportedType is { Namespace: "System", Name: "Object", GenericArity: 0, IsValueType: false, DeclaringType: null } objectTarget && objectTarget.AssemblyIdentity.Equals(CoreLibrary))
                         {
-                            code.WriteByte(0x74); code.WriteInt32(MetadataTokens.GetToken(CoreType("Object"))); break;
+                            code.WriteByte(op.Op == "reference.test" ? (byte)0x75 : (byte)0x74); code.WriteInt32(MetadataTokens.GetToken(CoreType("Object"))); break;
                         }
                         if (op.Type?.ClassType is not { IsValueType: false } castType || !types.Contains(castType))
-                            throw new InvalidDataException("extended castclass requires a local class/interface");
-                        code.WriteByte(0x74); code.WriteInt32(0x02000002 + types.IndexOf(castType)); break;
+                            throw new InvalidDataException($"extended {op.Op} requires a local class/interface or core Object: {op.Type?.ClassType?.Name ?? op.Type?.ImportedType?.ToString() ?? op.Type?.Primitive?.ToString() ?? op.Type?.ToString() ?? "unknown"}");
+                        code.WriteByte(op.Op == "reference.test" ? (byte)0x75 : (byte)0x74); code.WriteInt32(0x02000002 + types.IndexOf(castType)); break;
                     case "call.virtual": code.WriteByte(0x6f); code.WriteInt32(Target(op.Target!)); break;
                     case "call": code.WriteByte(0x28); code.WriteInt32(Target(op.Target!)); break;
                     case "type.token": code.WriteByte(0xd0); code.WriteInt32(TypeToken(op.Type!)); break;

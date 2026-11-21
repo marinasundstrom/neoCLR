@@ -11930,3 +11930,18 @@ then returns 42 in both engines. C# authoring verifies the exact signature bytes
 object/null identity on .NET. External non-core nominal signatures, Object instance
 imports, boxing and isinst are not newly enabled by this slice. Source-owned Object
 short-form signatures require further work; existing local nominal encoding remains.
+
+## Reference type tests (development, 2026-11-21)
+
+`MethodBuilder.Emit(OpCode.Isinst, SignatureType)` now persists as standard CLI
+isinst (0x75) in extended bodies. Local classes/interfaces, explicitly scoped core
+Object and intrinsic String are admitted. String castclass uses the same type-token
+mapping. The decoder exposes `Operation.IsInstance(u32)` and validates complete,
+non-nil TypeDef/TypeRef/TypeSpec token operands; target admission is the loader's job.
+The current loader rejects structural TypeSpec and boxed-value isinst targets.
+
+Compatible references retain identity; mismatch and null return null. This reuses
+the existing runtime IsInstance operation in both engines, without changing Raven
+pattern semantics. A tested Raven sample combines class and String matches/misses;
+C# authoring additionally compares null and reference identity on ordinary and extended
+.NET execution. Nullable method annotations remain a separate persistence gap.

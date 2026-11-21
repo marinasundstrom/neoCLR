@@ -141,10 +141,20 @@ impl Types {
             _ => return Err(invalid("invalid castclass token")),
         };
         let ty = self.resolve((((token & 0xffffff) << 2) | tag) as usize)?;
-        if tag == 1 && !matches!(&ty, Type::Scoped { name, .. } if name == "System.Object") {
-            return Err(invalid("external castclass requires core Object"));
+        if tag == 1
+            && !matches!(&ty, Type::Scoped { name, .. } if matches!(name.as_str(), "System.Object" | "System.String"))
+        {
+            return Err(invalid(
+                "external reference test/cast requires core Object/String",
+            ));
         }
-        Ok(ty)
+        Ok(
+            if matches!(&ty, Type::Scoped { name, .. } if name == "System.String") {
+                Type::String
+            } else {
+                ty
+            },
+        )
     }
     fn signature(&self, c: &mut Cursor<'_>, allow_void: bool) -> Result<Type, Fault> {
         let ty = self.signature_depth(c, allow_void, 0)?;
@@ -673,7 +683,11 @@ pub(super) fn decode(
         if r.scope >= types.assemblies.len()
             || !matches!(
                 r.name.as_str(),
-                "System.Object" | "System.ValueType" | "System.Enum" | "System.Attribute"
+                "System.Object"
+                    | "System.ValueType"
+                    | "System.Enum"
+                    | "System.Attribute"
+                    | "System.String"
             ) && !attribute_types.contains(&index)
                 && !static_member_types.contains(&index)
         {
@@ -2127,7 +2141,7 @@ fn lower_nominal(
             cil::Operation::LoadObject(token) | cil::Operation::StoreObject(token) => {
                 storage_type(token)?;
             }
-            cil::Operation::CastClass(token) => {
+            cil::Operation::CastClass(token) | cil::Operation::IsInstance(token) => {
                 if !cli_object_reference(module, &types.cast_target(token)?) {
                     return Err(invalid("castclass requires class/interface or core Object"));
                 }
@@ -2223,7 +2237,7 @@ fn lower_nominal(
                     load_stack_value(module, &ty, &mut code);
                 }
             }
-            cil::Operation::CastClass(token) => {
+            operation @ (cil::Operation::CastClass(token) | cil::Operation::IsInstance(token)) => {
                 let ty = types.cast_target(token)?;
                 if !cli_object_reference(module, &ty) {
                     return Err(invalid("castclass requires class/interface target"));
@@ -2235,7 +2249,11 @@ fn lower_nominal(
                     if !cli_object_reference(module, &source) {
                         return Err(invalid("castclass requires class/interface receiver"));
                     }
-                    code.push(Instruction::CastClass(ty.clone()));
+                    code.push(if matches!(operation, cil::Operation::IsInstance(_)) {
+                        Instruction::IsInstance(ty.clone())
+                    } else {
+                        Instruction::CastClass(ty.clone())
+                    });
                 }
                 stack.push(ty);
             }

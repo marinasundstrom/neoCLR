@@ -1857,3 +1857,25 @@ record or feature bit. Runtime representation and Raven semantics are unchanged.
 The reduced Choice union now reaches unsupported reference.test (isinst), advancing
 past its Object signature. The last full-core generic TaskRunWork<T> blocker is
 unchanged and was not rerun. [Evidence](../validation/cli-object-20261121/README.md).
+
+## Reference type tests (development, 2026-11-21)
+
+`MethodBuilder.Emit(OpCode.Isinst, SignatureType)` now persists as standard CLI
+isinst (0x75) in extended bodies. Local classes/interfaces, explicitly scoped core
+Object and intrinsic String are admitted. String castclass uses the same type-token
+mapping. The decoder exposes `Operation.IsInstance(u32)` and validates complete,
+non-nil TypeDef/TypeRef/TypeSpec token operands; target admission is the loader's job.
+The current loader rejects structural TypeSpec and boxed-value isinst targets.
+
+Compatible references retain identity; mismatch and null return null. This reuses
+the existing runtime IsInstance operation in both engines, without changing Raven
+pattern semantics. A tested Raven sample combines class and String matches/misses;
+C# authoring additionally compares null and reference identity on ordinary and extended
+.NET execution. Nullable method annotations remain a separate persistence gap.
+
+[Microsoft's isinst contract](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.isinst?view=net-10.0)
+specifies reference-or-null results, not a Boolean stack result. No #Nex change is
+needed. String uses the existing UTF-8 intrinsic representation rather than CLR
+UTF-16 storage. The reduced Choice union advances to imported String.Replace instance
+ownership; boxed-value tests remain unqualified rather than a new semantic restriction.
+[Evidence](../validation/cli-isinst-20261121/README.md).

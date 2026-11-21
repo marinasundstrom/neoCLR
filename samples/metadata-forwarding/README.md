@@ -381,3 +381,8 @@ extended artifact. ImportMain returns 42 in both engines with the provider suppl
 `object-signature/Object.rvn` passes a class through Object arguments/return values
 and returns 42. It is verified in both engines with explicit core selection; see
 `docs/validation/cli-object-20261121/README.md` for reproduction and limitations.
+
+### Reference type tests
+
+`type-test/TypeTest.rvn` combines class and String matches/misses and returns 42.
+See `docs/validation/cli-isinst-20261121/README.md` for both-engine evidence.

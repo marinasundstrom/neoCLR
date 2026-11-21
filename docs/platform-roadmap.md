@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Reference isinst (2026-11-21):** Extended CLI carries class/interface, core Object
+and intrinsic String type tests. Raven class/String matches and misses pass both
+engines. Reduced Choice next reaches imported String.Replace instance ownership.
+[Evidence](validation/cli-isinst-20261121/README.md).
+
 **Core Object signatures (2026-11-21):** Explicit external Object parameters and
 returns use CLI OBJECT, with castclass Object and a Raven consumer passing both
 engines. Reduced Choice now reaches isinst; generic full-core admission remains open.

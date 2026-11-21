@@ -519,3 +519,14 @@ fn typed_storage_opcodes_preserve_tokens_and_reject_truncation() {
         }
     }
 }
+
+#[test]
+fn isinst_requires_a_complete_non_nil_type_token() {
+    for table in [1, 2, 0x1b] {
+        assert_eq!(decode(&[0x75, 2, 0, 0, table]).unwrap()[0].operation,
+            Op::IsInstance(((table as u32) << 24) | 2));
+    }
+    for bytes in [&[0x75, 2, 0, 0][..], &[0x75, 0, 0, 0, 2], &[0x75, 1, 0, 0, 6]] {
+        assert!(decode(bytes).is_err());
+    }
+}

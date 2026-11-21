@@ -1,0 +1,1 @@
+error NEOMETA003: Native metadata encoding failed: extended CLI import System.Runtime:System.String::Replace requires unsupported instance/generic/nested ownership.

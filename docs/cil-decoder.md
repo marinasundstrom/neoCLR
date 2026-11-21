@@ -66,3 +66,18 @@ instruction diagnostics. The decoder alone must never be treated as input verifi
 The constructor follow-up admits standard constructor/field token operands. `newobj` uses
 MethodDef/MemberRef token kinds; field loads/stores use Field/MemberRef. Existence, member
 kind within MemberRef, ownership and signatures remain unresolved at decoding time.
+
+## Reference type tests (development, 2026-11-21)
+
+`MethodBuilder.Emit(OpCode.Isinst, SignatureType)` now persists as standard CLI
+isinst (0x75) in extended bodies. Local classes/interfaces, explicitly scoped core
+Object and intrinsic String are admitted. String castclass uses the same type-token
+mapping. The decoder exposes `Operation.IsInstance(u32)` and validates complete,
+non-nil TypeDef/TypeRef/TypeSpec token operands; target admission is the loader's job.
+The current loader rejects structural TypeSpec and boxed-value isinst targets.
+
+Compatible references retain identity; mismatch and null return null. This reuses
+the existing runtime IsInstance operation in both engines, without changing Raven
+pattern semantics. A tested Raven sample combines class and String matches/misses;
+C# authoring additionally compares null and reference identity on ordinary and extended
+.NET execution. Nullable method annotations remain a separate persistence gap.

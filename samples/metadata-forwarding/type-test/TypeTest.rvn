@@ -1,0 +1,20 @@
+module Example
+
+public class Cell {}
+public class Other {}
+
+public func IsCell(value: object) -> int {
+    if value is Cell {
+        return 21
+    }
+    return 0
+}
+
+public func IsText(value: object) -> int {
+    if value is string {
+        return 21
+    }
+    return 0
+}
+
+public func TypeTestMain() -> int => IsCell(Cell()) + IsText("text") + IsCell(Other()) + IsText(Cell())

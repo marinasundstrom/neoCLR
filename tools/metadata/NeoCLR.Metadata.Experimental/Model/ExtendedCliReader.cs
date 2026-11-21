@@ -169,7 +169,7 @@ public sealed partial class AssemblyDefinition
         {
             var r = reader.GetTypeReference(h);
             Require(Text(r.Name).Length != 0 && !Text(r.Name).Any(c => c is '.' or '+' or '`') && !Text(r.Namespace).Any(char.IsControl), "invalid attribute TypeRef name");
-            Require((Text(r.Namespace) == "System" && Text(r.Name) is "Object" or "ValueType" or "Enum" or "Attribute" || attributeTypes.Contains(h) || staticMemberTypes.Contains(h)) &&
+            Require((Text(r.Namespace) == "System" && Text(r.Name) is "Object" or "ValueType" or "Enum" or "Attribute" or "String" || attributeTypes.Contains(h) || staticMemberTypes.Contains(h)) &&
                 r.ResolutionScope.Kind == HandleKind.AssemblyReference && MetadataTokens.GetRowNumber(r.ResolutionScope) > 0 &&
                 MetadataTokens.GetRowNumber(r.ResolutionScope) <= reader.AssemblyReferences.Count, "requires core ancestry TypeRef");
             return new TypeReferenceRow((uint)MetadataTokens.GetToken(h), Text(r.Namespace), Text(r.Name), (uint)MetadataTokens.GetToken(r.ResolutionScope));

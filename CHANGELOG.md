@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Decode and persist reference isinst in extended CLI, retaining reference-or-null
+  semantics for local classes/interfaces, core Object and intrinsic String. Raven
+  class/String tests pass both engines; reduced union emission reaches String.Replace
+  instance imports. Boxed-value and structural targets remain migration gaps.
+
 - Persist external core Object signatures using CLI OBJECT, retaining explicit core
   identity and supporting castclass Object. Raven class-to-Object round-tripping
   passes both engines; reduced union emission next reaches unsupported isinst.

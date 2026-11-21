@@ -1634,3 +1634,22 @@ fn core_object_signatures_execute() {
         Value::Int32(42)
     );
 }
+
+#[test]
+fn reference_type_tests_execute() {
+    let image = include_bytes!("fixtures/cli-nominal-extended/RavenTypeTest.dll");
+    let (app, seed, core, root) = fixture::context(image);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    assert_eq!(
+        program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref("Example.TypeTestMain()").unwrap()
+            )
+            .unwrap()
+            .invoke(vec![], Limits::default())
+            .unwrap()
+            .value,
+        Value::Int32(42)
+    );
+}

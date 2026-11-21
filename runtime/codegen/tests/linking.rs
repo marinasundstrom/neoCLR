@@ -2306,3 +2306,21 @@ fn extended_cli_core_object_executes_natively() {
         None,
     );
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_reference_type_tests_execute_natively() {
+    let image = include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenTypeTest.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    run_cli_nominal_with_dependencies(
+        image,
+        &seed,
+        &core,
+        "Example.TypeTestMain",
+        42,
+        None,
+        &[],
+        &[],
+        None,
+    );
+}

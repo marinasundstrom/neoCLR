@@ -428,3 +428,9 @@ See the [metadata API reference](../../docs/experimental-metadata/).
 Extended CLI now retains explicit core Object identity through standard OBJECT
 signatures and castclass Object. A Raven class-to-Object round trip passes both
 engines. Broader imported nominal signatures and isinst remain migration gaps.
+
+### Reference type tests (development)
+
+Extended CLI now carries reference isinst with matching-reference/null semantics.
+A Raven class/String sample passes both engines. Boxed-value and structural targets
+remain migration gaps; this does not change source-level type-test semantics.
