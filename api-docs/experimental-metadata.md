@@ -11810,3 +11810,16 @@ Invalid enum declarations throw `InvalidDataException` when reading. Imported en
 wider underlying kinds, source-owned System.Enum and enum-valued attribute arguments
 remain outside this bounded profile. No public signature or native-format change.
 [Executable example and evidence](../docs/validation/cli-enum-20261121/README.md).
+
+## Extended enum fixed attribute arguments (development, 2026-11-21)
+
+`CustomAttributeArgument` with a local enum `SignatureType` and Int32 value now
+persists through `WriteExtendedCliAssembly()` for the existing assembly, physical
+module and TypeDef owners. `ReadExtendedCliAssembly()` and `GetArguments()` retain
+the enum reference and signed payload without constructor execution. Existing
+`CustomAttributeDefinition` authoring and public signatures are unchanged.
+
+Malformed/non-enum signature tokens reject during extended reading. Imported enum
+arguments, named enum values and type/array payloads remain unsupported; local fixed
+enum arguments supersede that limitation in the preceding development entry.
+[Sample and validation](../docs/validation/cli-enum-attributes-20261121/README.md).

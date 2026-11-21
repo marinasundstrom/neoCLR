@@ -314,3 +314,11 @@ unnamed and extreme values. Compile with the same `--extended-cli --library` and
 explicit native core reference used above. `Example.Enums.EnumMain()` returns 42 in
 both engines. [Evidence](../../docs/validation/cli-enum-20261121/README.md) also covers
 metadata-authored managed-address storage; imported/wider enums remain unsupported.
+
+## Enum-valued attributes (2026-11-21)
+
+`EnumAttributes.rvn` annotates a class with a negative enum value. Reading it must not
+execute the constructor (which would divide by zero for that argument).
+`EnumAttributeMain()` explicitly constructs with zero and returns 42 in both engines.
+Use the same extended library invocation and explicit core reference as above.
+[Evidence](../../docs/validation/cli-enum-attributes-20261121/README.md).

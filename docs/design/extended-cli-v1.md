@@ -1643,3 +1643,32 @@ unsupported methods/interfaces/properties. C# facade IsEnum/IsValueType/IsFlagsE
 and literal constants survive reading. Native-format flag behavior is unchanged.
 [Validation](../validation/cli-enum-20261121/README.md) includes .NET comparisons,
 Raven compilation and execution in both engines with an explicit synthetic core.
+
+## Enum fixed attribute arguments — 2026-11-21
+
+CustomAttribute constructor signatures now admit VALUETYPE plus a TypeDefOrRef coded
+index naming a local, admitted Int32 enum. The fixed argument is the ordinary four-byte
+little-endian underlying value in the blob; its declared enum identity remains in the
+constructor signature. Local MethodDef constructors retain their signature; external
+MemberRef constructor signatures are encoded using output token assignment rather than
+copying a tokenless authored signature. No #Nex record or extra discriminator is needed.
+
+This follows [ECMA-335 II.23.3](https://ecma-international.org/wp-content/uploads/ECMA-335_6th_edition_june_2012.pdf)
+and the existing ordinary CLI writer/custom-attribute facade. C# inspection retains
+the enum SignatureType and Int32 payload; Rust retains the enum FunctionRef parameter
+and existing AttributeArgument::Int32. A bare integer signature would lose nominal
+identity and is not an equivalent encoding. Reading data never executes constructors.
+
+Both readers require the referenced declaration to be an enum, not merely a struct,
+class or primitive provider. Nil, pseudo-type and non-enum references reject; the
+existing prolog, payload, trailing-data and argument-count bounds remain. The bounded
+profile still excludes imported enum arguments, named enum values and type/array
+payloads. These are migration gaps, not new language restrictions. No runtime enum or
+attribute API representation change, and no performance claim.
+
+The Raven sample and C# authored fixture preserve a negative enum argument, inspect it
+without invoking its failing constructor, and explicitly construct a different value
+that returns 42 in both engines. .NET CustomAttributeData confirms nominal identity
+and payload. [Evidence](../validation/cli-enum-attributes-20261121/README.md).
+The full-core attempt gets past the previous argument guard and next rejects the
+System.Character declaration; complete source-core execution is not yet qualified.

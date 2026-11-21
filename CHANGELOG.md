@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Preserve local Int32 enum fixed arguments in extended CLI custom attributes,
+  retaining nominal constructor signatures and signed payloads without executing
+  constructors. .NET comparisons, Raven and both engines pass; invalid enum tokens
+  reject. Full System.Runtime emission advances to unsupported System.Character.
+  Imported enum arguments, named enum values and type/array payloads remain gaps.
+
 - Persist local Int32 enums using standard CLI System.Enum ancestry, value__ fields
   and literal constants. Adapt CLI I4 stack values at nominal storage/call boundaries
   without changing native enum semantics. Flags, aliases, signed/unnamed values,

@@ -3497,3 +3497,8 @@ RavenDoc type selection or guest snapshot change is required.
 Extended CLI local Int32 enum admission (2026-11-21) is covered by the existing
 [manual host reference](experimental-metadata.md#extended-int32-enum-persistence-development-2026-11-21).
 The host-only RavenDoc exclusion remains unchanged; no new public type is introduced.
+
+Extended CLI enum fixed attribute arguments (2026-11-21) use the existing host-only
+manual metadata reference and RavenDoc exclusion. No new API type is introduced;
+[the updated contract](experimental-metadata.md#extended-enum-fixed-attribute-arguments-development-2026-11-21)
+records supported local enum arguments and remaining import/named-value gaps.

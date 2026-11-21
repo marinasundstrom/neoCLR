@@ -1,0 +1,19 @@
+public enum Choice {
+    Answer = 42
+    Negative = -1
+}
+
+public class MarkerAttribute : System.Attribute {
+    field Value: Choice
+
+    init(value: Choice) {
+        // Inspecting the annotation must not execute this failing argument.
+        Value = (Choice)(42 / ((int)value + 1))
+    }
+}
+
+[Marker(Choice.Negative)]
+public class Tagged {
+}
+
+public func EnumAttributeMain() -> int => (int)MarkerAttribute((Choice)0).Value

@@ -361,3 +361,11 @@ value__ storage, literal constants and FlagsAttribute. Signed and unnamed values
 calls, fields and managed-address storage preserve the existing runtime contract.
 The Raven EnumStorage sample passes both execution engines. Imported/wider enums
 and enum-valued attribute arguments remain migration gaps.
+
+
+### Enum-valued attribute data (development)
+
+Local Int32 enum fixed arguments now persist with their nominal constructor signature
+and signed payload. Metadata inspection does not run constructors. The Raven
+EnumAttributes sample passes both engines; imported enum arguments, named enum values
+and type/array payloads remain migration gaps.

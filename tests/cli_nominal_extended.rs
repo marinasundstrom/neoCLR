@@ -1135,3 +1135,59 @@ fn invalid_enum_declarations_reject_before_execution() {
         );
     }
 }
+
+#[test]
+fn enum_attribute_arguments_preserve_nominal_identity_and_underlying_payload() {
+    for (image, namespace) in [
+        (
+            include_bytes!("fixtures/cli-nominal-extended/EnumAttributes.dll").as_slice(),
+            "Example.",
+        ),
+        (
+            include_bytes!("fixtures/cli-nominal-extended/RavenEnumAttributes.dll").as_slice(),
+            "",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let tagged = app
+            .types
+            .iter()
+            .find(|t| t.name == format!("{namespace}Tagged"))
+            .unwrap();
+        let attribute = &tagged.custom_attributes[0];
+        assert_eq!(
+            attribute.constructor.parameters,
+            vec![neoclr::metadata::Type::Named(format!("{namespace}Choice"))]
+        );
+        assert_eq!(
+            attribute.arguments,
+            vec![neoclr::metadata::AttributeArgument::Int32(-1)]
+        );
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let main = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref("EnumAttributeMain()").unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            main.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn non_enum_attribute_parameter_tokens_are_rejected() {
+    let report: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/cli-nominal-extended/EnumAttributes.report.json"
+    ))
+    .unwrap();
+    let signature = report["Signature"].as_u64().unwrap() as usize;
+    for token in [0, 4, 12, 16, 9] {
+        let mut image = include_bytes!("fixtures/cli-nominal-extended/EnumAttributes.dll").to_vec();
+        image[signature + 4] = token;
+        assert!(metadata_container::decode(&image).is_err(), "token {token}");
+    }
+}

@@ -28,7 +28,7 @@ fn string(c: &mut Cursor<'_>) -> Result<Option<String>, Fault> {
 fn value(c: &mut Cursor<'_>, ty: &Type) -> Result<AttributeArgument, Fault> {
     Ok(match ty {
         Type::String => AttributeArgument::String(string(c)?),
-        Type::Int32 => AttributeArgument::Int32(c.u32()? as i32),
+        Type::Int32 | Type::Named(_) => AttributeArgument::Int32(c.u32()? as i32),
         Type::Boolean => match c.u8()? {
             0 => AttributeArgument::Boolean(false),
             1 => AttributeArgument::Boolean(true),
@@ -37,7 +37,12 @@ fn value(c: &mut Cursor<'_>, ty: &Type) -> Result<AttributeArgument, Fault> {
         _ => return Err(invalid("unsupported attribute value")),
     })
 }
-pub(super) fn constructor(owner: Type, name: &str, signature: &[u8]) -> Result<FunctionRef, Fault> {
+pub(super) fn constructor(
+    owner: Type,
+    name: &str,
+    signature: &[u8],
+    mut enum_type: impl FnMut(usize) -> Result<Type, Fault>,
+) -> Result<FunctionRef, Fault> {
     let mut c = Cursor::new(signature);
     if c.u8()? != 0x20 {
         return Err(invalid("attribute constructor requires HASTHIS"));
@@ -48,7 +53,12 @@ pub(super) fn constructor(owner: Type, name: &str, signature: &[u8]) -> Result<F
     }
     let mut parameters = vec![];
     for _ in 0..count {
-        parameters.push(argument_type(&mut c)?);
+        parameters.push(if c.data.get(c.offset) == Some(&0x11) {
+            c.u8()?;
+            enum_type(c.compressed()?)?
+        } else {
+            argument_type(&mut c)?
+        });
     }
     c.end()?;
     Ok(FunctionRef {
@@ -114,7 +124,10 @@ mod tests {
     use super::*;
 
     fn ctor(signature: &[u8]) -> FunctionRef {
-        constructor(Type::Named("Marker".into()), "Marker", signature).unwrap()
+        constructor(Type::Named("Marker".into()), "Marker", signature, |_| {
+            Err(invalid("enum not configured"))
+        })
+        .unwrap()
     }
 
     #[test]
@@ -150,6 +163,38 @@ mod tests {
     }
 
     #[test]
+    fn enum_fixed_values_keep_signature_identity_and_signed_payload() {
+        let make = || {
+            constructor(
+                Type::Named("Marker".into()),
+                "Marker",
+                &[0x20, 1, 1, 0x11, 8],
+                |token| {
+                    assert_eq!(token, 8);
+                    Ok(Type::Named("Choice".into()))
+                },
+            )
+            .unwrap()
+        };
+        let attribute = decode(make(), &[1, 0, 0xff, 0xff, 0xff, 0xff, 0, 0]).unwrap();
+        assert_eq!(
+            attribute.constructor.parameters,
+            vec![Type::Named("Choice".into())]
+        );
+        assert_eq!(attribute.arguments, vec![AttributeArgument::Int32(-1)]);
+        assert!(decode(make(), &[1, 0, 0xff, 0xff, 0xff]).is_err());
+        assert!(
+            constructor(
+                Type::Named("Marker".into()),
+                "Marker",
+                &[0x20, 1, 1, 0x11, 8],
+                |_| Err(invalid("not an enum"))
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
     fn malformed_or_unsupported_attribute_data_is_rejected() {
         for signature in [
             &[0, 0, 1][..],
@@ -157,7 +202,12 @@ mod tests {
             &[0x20, 1, 1, 0x12],
             &[0x20, 0, 1, 0],
         ] {
-            assert!(constructor(Type::Named("Marker".into()), "Marker", signature).is_err());
+            assert!(
+                constructor(Type::Named("Marker".into()), "Marker", signature, |_| Err(
+                    invalid("enum not configured")
+                ))
+                .is_err()
+            );
         }
         for blob in [
             &[0, 0, 0, 0][..],

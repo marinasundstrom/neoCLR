@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Enum attribute arguments (2026-11-21):** Local Int32 enum fixed arguments now retain
+nominal identity and payloads through extended CLI authoring, reading and Raven in
+both engines. The full-core retry advances to System.Character declaration admission.
+Imported enum arguments, named enum values and source-core qualification remain open.
+[Evidence](validation/cli-enum-attributes-20261121/README.md).
+
 **Enum prerequisite (2026-11-21):** Local Int32 enum declarations, constants and
 FlagsAttribute now persist in ordinary CLI tables; I4 stack flows adapt to existing
 nominal runtime values. Raven calls/locals/fields pass both engines; authoring also

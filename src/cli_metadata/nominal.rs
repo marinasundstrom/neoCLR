@@ -1279,6 +1279,19 @@ pub(super) fn decode(
             .property_tokens
             .push(0x17000001 + index as u32);
     }
+    // Attribute enum signatures must identify an admitted local enum, not merely a value type.
+    let attribute_enum = |coded: usize| {
+        if coded & 3 != 0
+            || !types
+                .enums
+                .get((coded >> 2).wrapping_sub(1))
+                .copied()
+                .unwrap_or(false)
+        {
+            return Err(invalid("attribute parameter requires a local Int32 enum"));
+        }
+        types.resolve(coded)
+    };
     let mut external = vec![];
     for (i, member) in members.into_iter().enumerate() {
         let namespace = extensions
@@ -1331,7 +1344,12 @@ pub(super) fn decode(
             let owner = types.resolve(((member.parent >> 3) << 2) | 1)?;
             let name = &types.references[(member.parent >> 3) - 1].name;
             external.push((
-                super::attributes::constructor(owner, name, heaps.blob(member.signature)?)?,
+                super::attributes::constructor(
+                    owner,
+                    name,
+                    heaps.blob(member.signature)?,
+                    attribute_enum,
+                )?,
                 None,
             ));
             continue;
@@ -1441,6 +1459,7 @@ pub(super) fn decode(
                     .strip_suffix("..ctor")
                     .ok_or_else(|| invalid("attribute constructor name"))?,
                 signature,
+                attribute_enum,
             )?
         } else {
             external[(constructor >> 3) - 1].0.clone()

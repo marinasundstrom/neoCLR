@@ -18,8 +18,8 @@ public sealed partial class AssemblyBuilder
     /// Local classes/structs support Int32 and local class/interface reference fields, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters and property attributes remain unsupported.
     /// Local value types, including explicitly bound scalar primitives, support ldobj/stobj through typed managed references; other storage token categories remain unsupported.
-    /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Imported/wider enums and enum-valued attribute arguments remain unsupported.
-    /// Supported TypeDef custom attributes retain primitive fixed/named data in standard CustomAttribute rows; inspection does not execute constructors.
+    /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Imported/wider enums remain unsupported.
+    /// Supported assembly/module/TypeDef custom attributes retain primitive fixed/named data and local Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
     /// Source-owned baseless Object roots and protected instance constructors retain explicit host root selection.
     /// Nominal interface implementations and class-reference interface calls are supported. Interface declarations and inherited bases must be local and nongeneric; bodyless methods may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
@@ -62,8 +62,9 @@ public sealed partial class AssemblyBuilder
         {
             attribute.ValidateContract(Definition.MainModule);
             var type = attribute.AttributeType;
-            if (attribute.GetArguments().Any(a => a.Type.Primitive is not (PrimitiveType.String or PrimitiveType.Int32 or PrimitiveType.Boolean)))
-                throw new InvalidDataException("extended attributes require primitive arguments");
+            if (attribute.GetArguments().Any(a => a.Type.Primitive is not (PrimitiveType.String or PrimitiveType.Int32 or PrimitiveType.Boolean) &&
+                (a.Type.ClassType is not { IsEnum: true } enumType || !types.Contains(enumType))))
+                throw new InvalidDataException("extended attributes require primitive or local Int32 enum arguments");
             if (type.ExplicitScope is not { } scope)
             {
                 var expected = new MethodSignature(PrimitiveType.Void, attribute.GetArguments().Select(a => a.Type));
@@ -82,7 +83,12 @@ public sealed partial class AssemblyBuilder
                 assemblies.Add(scope, assembly);
             }
             var owner = md.AddTypeReference(assembly, md.GetOrAddString(type.Namespace), md.GetOrAddString(type.Name));
-            var constructor = md.AddMemberReference(owner, md.GetOrAddString(".ctor"), md.GetOrAddBlob(attribute.GetConstructorSignature()));
+            var signature = new BlobBuilder();
+            signature.WriteByte(0x20);
+            signature.WriteCompressedInteger(attribute.GetArguments().Count);
+            signature.WriteByte(1);
+            foreach (var argument in attribute.GetArguments()) Type(signature, argument.Type, false);
+            var constructor = md.AddMemberReference(owner, md.GetOrAddString(".ctor"), md.GetOrAddBlob(signature));
             md.AddCustomAttribute(MetadataTokens.EntityHandle(target), constructor, md.GetOrAddBlob(attribute.GetValue()));
         }
         int firstTypeMethod = functions.Count + 1;

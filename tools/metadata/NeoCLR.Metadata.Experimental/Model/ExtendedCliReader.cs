@@ -633,7 +633,8 @@ public sealed partial class AssemblyDefinition
                 reader.GetBlobBytes(constructorSignature), reader.GetBlobBytes(attribute.Value));
             if (attribute.Constructor.Kind == HandleKind.MethodDefinition)
                 Require(!value.AttributeType.Resolve().IsValueType, "attribute constructor requires a reference class");
-            Require(value.GetArguments().All(a => a.Type.Primitive is PrimitiveType.String or PrimitiveType.Int32 or PrimitiveType.Boolean), "unsupported attribute arguments");
+            Require(value.GetArguments().All(a => a.Type.Primitive is PrimitiveType.String or PrimitiveType.Int32 or PrimitiveType.Boolean ||
+                a.Type.ReferencedType is { ExplicitScope: null } enumReference && enumReference.Resolve().IsEnum), "unsupported attribute arguments");
             _ = value.GetNamedArguments();
             return (Target: attribute.Parent.Kind, Token: (uint)MetadataTokens.GetToken(attribute.Parent), Value: value);
         }).ToArray();
