@@ -207,6 +207,35 @@ impl Types {
             return Err(invalid("signature nesting exceeds 32"));
         }
         match c.u8()? {
+            0x15 if self.features != 0 => {
+                let category = c.u8()?;
+                let coded = c.compressed()?;
+                let row = (coded >> 2).wrapping_sub(1);
+                let definition = self
+                    .definitions
+                    .get(row)
+                    .ok_or_else(|| invalid("invalid GENERICINST definition"))?;
+                if coded & 3 != 0
+                    || !matches!(category, 0x11 | 0x12)
+                    || self.values[row] != (category == 0x11)
+                {
+                    return Err(invalid(
+                        "GENERICINST requires matching local nominal category",
+                    ));
+                }
+                let count = c.compressed()?;
+                if count == 0 || count != definition.generic_parameters.len() {
+                    return Err(invalid("GENERICINST arity mismatch"));
+                }
+                let mut arguments = Vec::with_capacity(count);
+                for _ in 0..count {
+                    arguments.push(self.signature_depth(c, false, depth + 1)?);
+                }
+                Ok(Type::Constructed {
+                    definition: definition.name.clone(),
+                    arguments,
+                })
+            }
             0x13 if self.features != 0 => {
                 let ordinal = c.compressed()?;
                 if ordinal >= 32 {
@@ -1022,14 +1051,23 @@ pub(super) fn collect<'a, 'image>(
     let mut seen_specs = HashSet::new();
     for blob in spec_blobs {
         let bytes = heaps.blob(blob)?;
-        if !matches!(bytes.first(), Some(0x13 | 0x1d | 0x50..=0x53)) || !seen_specs.insert(bytes) {
+        if !matches!(bytes.first(), Some(0x13 | 0x15 | 0x1d | 0x50..=0x53))
+            || !seen_specs.insert(bytes)
+        {
             return Err(invalid(
-                "TypeSpec requires a unique structural or VAR signature",
+                "TypeSpec requires a unique structural, VAR or GENERICINST signature",
             ));
         }
         let mut signature = Cursor::new(bytes);
-        let ty =
-            types.signature_scoped(&mut signature, false, if bytes[0] == 0x13 { 32 } else { 0 })?;
+        let ty = types.signature_scoped(
+            &mut signature,
+            false,
+            if matches!(bytes[0], 0x13 | 0x15) {
+                32
+            } else {
+                0
+            },
+        )?;
         signature.end()?;
         types.specifications.push(ty);
     }
@@ -1712,6 +1750,7 @@ pub(super) fn collect<'a, 'image>(
         types.resolve(coded)
     };
     let mut external = vec![];
+    let mut field_members = BTreeMap::new();
     for (i, member) in members.into_iter().enumerate() {
         let namespace = extensions
             .as_ref()
@@ -1737,7 +1776,7 @@ pub(super) fn collect<'a, 'image>(
                 parameters.push(types.signature(&mut sig, false)?);
             }
             sig.end()?;
-            external.push((
+            external.push(Some((
                 FunctionRef {
                     import: Some(crate::metadata::FunctionImport {
                         module: a.name.clone(),
@@ -1753,7 +1792,7 @@ pub(super) fn collect<'a, 'image>(
                     parameters,
                 },
                 (returns != Type::Void).then_some(returns),
-            ));
+            )));
             continue;
         }
         if !namespace.is_empty() {
@@ -1762,7 +1801,7 @@ pub(super) fn collect<'a, 'image>(
         if attribute_members.contains(&i) {
             let owner = types.resolve(((member.parent >> 3) << 2) | 1)?;
             let name = &types.references[(member.parent >> 3) - 1].name;
-            external.push((
+            external.push(Some((
                 super::attributes::constructor(
                     owner,
                     name,
@@ -1770,7 +1809,51 @@ pub(super) fn collect<'a, 'image>(
                     attribute_enum,
                 )?,
                 None,
-            ));
+            )));
+            continue;
+        }
+        if member.parent & 7 == 4 && heaps.blob(member.signature)?.first() == Some(&6) {
+            let owner = types
+                .specifications
+                .get((member.parent >> 3).wrapping_sub(1))
+                .ok_or_else(|| invalid("invalid field TypeSpec owner"))?
+                .clone();
+            let Type::Constructed {
+                definition,
+                arguments,
+            } = &owner
+            else {
+                return Err(invalid(
+                    "field MemberRef requires constructed nominal owner",
+                ));
+            };
+            let owner_row = types
+                .definitions
+                .iter()
+                .position(|d| {
+                    &d.name == definition && d.generic_parameters.len() == arguments.len()
+                })
+                .ok_or_else(|| invalid("missing constructed field owner"))?;
+            let mut signature = Cursor::new(heaps.blob(member.signature)?);
+            signature.u8()?;
+            let field_type = types.signature_scoped(&mut signature, false, arguments.len())?;
+            signature.end()?;
+            let matches = fields
+                .iter()
+                .enumerate()
+                .filter(|(row, field)| {
+                    field_owners[*row] == owner_row
+                        && field.name == member.name
+                        && field_types[*row] == field_type
+                        && field_type != Type::Void
+                })
+                .map(|(row, _)| row)
+                .collect::<Vec<_>>();
+            if matches.len() != 1 {
+                return Err(invalid("constructed field definition/signature mismatch"));
+            }
+            field_members.insert(i, (owner, matches[0]));
+            external.push(None);
             continue;
         }
         if types.features & 32 != 0 && member.parent & 7 == 4 {
@@ -1810,7 +1893,7 @@ pub(super) fn collect<'a, 'image>(
             } else {
                 return Err(invalid("unsupported callable member"));
             };
-            external.push((
+            external.push(Some((
                 FunctionRef {
                     import: None,
                     definition: None,
@@ -1821,7 +1904,7 @@ pub(super) fn collect<'a, 'image>(
                     parameters,
                 },
                 result,
-            ));
+            )));
             continue;
         }
         if member.parent & 7 != 1 || member.parent >> 3 == 0 {
@@ -1860,7 +1943,7 @@ pub(super) fn collect<'a, 'image>(
                 parameters.push(types.signature(&mut sig, false)?);
             }
             sig.end()?;
-            external.push((
+            external.push(Some((
                 FunctionRef {
                     import: Some(crate::metadata::FunctionImport {
                         module: assembly.name.clone(),
@@ -1880,7 +1963,7 @@ pub(super) fn collect<'a, 'image>(
                     parameters,
                 },
                 (returns != Type::Void).then_some(returns),
-            ));
+            )));
             continue;
         }
         if !matches!(&owner,Type::Scoped{name,..} if name=="System.Object" || name=="System.Attribute")
@@ -1891,7 +1974,7 @@ pub(super) fn collect<'a, 'image>(
                 "only Object/Attribute constructor MemberRef admitted",
             ));
         }
-        external.push((
+        external.push(Some((
             FunctionRef {
                 import: None,
                 definition: None,
@@ -1905,7 +1988,7 @@ pub(super) fn collect<'a, 'image>(
                 parameters: vec![],
             },
             None,
-        ));
+        )));
     }
     let mut attribute_bytes = 0usize;
     for (parent, constructor, blob, signature) in attributes {
@@ -1936,7 +2019,11 @@ pub(super) fn collect<'a, 'image>(
                 attribute_enum,
             )?
         } else {
-            external[(constructor >> 3) - 1].0.clone()
+            external[(constructor >> 3) - 1]
+                .as_ref()
+                .ok_or_else(|| invalid("field is not attribute constructor"))?
+                .0
+                .clone()
         };
         let attribute = super::attributes::decode(constructor, data)?;
         let target = if parent == 46 {
@@ -2019,6 +2106,7 @@ pub(super) fn collect<'a, 'image>(
         methods,
         types,
         external,
+        field_members,
         attribute_members,
         locals,
         field_owners,
@@ -2035,7 +2123,8 @@ pub(super) struct Declarations<'a, 'image> {
     module: Module,
     methods: Vec<MethodRow>,
     types: Types,
-    external: Vec<(FunctionRef, Option<Type>)>,
+    external: Vec<Option<(FunctionRef, Option<Type>)>>,
+    field_members: BTreeMap<usize, (Type, usize)>,
     attribute_members: HashSet<usize>,
     locals: Vec<Vec<Type>>,
     field_owners: Vec<usize>,
@@ -2175,6 +2264,7 @@ impl Declarations<'_, '_> {
             methods,
             types,
             external,
+            field_members,
             attribute_members,
             locals,
             field_owners,
@@ -2231,6 +2321,7 @@ impl Declarations<'_, '_> {
                 &body,
                 &types,
                 &external,
+                &field_members,
                 &field_owners,
                 &field_indices,
                 &field_types,
@@ -2435,7 +2526,8 @@ fn lower_nominal(
     index: usize,
     body: &pe::MethodBody<'_>,
     types: &Types,
-    external: &[(FunctionRef, Option<Type>)],
+    external: &[Option<(FunctionRef, Option<Type>)>],
+    field_members: &BTreeMap<usize, (Type, usize)>,
     field_owners: &[usize],
     field_indices: &[usize],
     field_types: &[Type],
@@ -2456,6 +2548,42 @@ fn lower_nominal(
             .get((token & 0xffffff).wrapping_sub(1) as usize)
             .ok_or_else(|| invalid("invalid TypeSpec token"))?;
         ty.substitute_type_parameters(&type_arguments)
+    };
+    let field_operand = |token: u32| -> Result<(usize, Type, Type), Fault> {
+        let (row, owner) = if token >> 24 == 0x0a {
+            let (owner, row) = field_members
+                .get(&((token & 0xffffff).wrapping_sub(1) as usize))
+                .ok_or_else(|| invalid("invalid field MemberRef token"))?;
+            (*row, owner.substitute_type_parameters(&type_arguments)?)
+        } else if token >> 24 == 4 {
+            let row = (token & 0xffffff).wrapping_sub(1) as usize;
+            let owner = *field_owners
+                .get(row)
+                .ok_or_else(|| invalid("invalid Field token"))?;
+            if owner == 0 {
+                return Err(invalid("global field unsupported"));
+            }
+            (
+                row,
+                if types.definitions[owner].generic_parameters.is_empty() {
+                    Type::Named(types.definitions[owner].name.clone())
+                } else {
+                    module.types[owner - 1].open_type()
+                },
+            )
+        } else {
+            return Err(invalid("field access requires FieldDef or field MemberRef"));
+        };
+        if field_types[row] == Type::Void {
+            return Err(invalid("literal field unsupported"));
+        }
+        let field_type = match &owner {
+            Type::Constructed { arguments, .. } => {
+                field_types[row].substitute_type_parameters(arguments)?
+            }
+            _ => field_types[row].clone(),
+        };
+        Ok((row, owner, field_type))
     };
     let storage_type = |token: u32| -> Result<Type, Fault> {
         if token >> 24 == 1 {
@@ -2501,6 +2629,7 @@ fn lower_nominal(
         } else {
             external
                 .get((token & 0xffffff).wrapping_sub(1) as usize)
+                .and_then(Option::as_ref)
                 .cloned()
                 .ok_or_else(|| invalid("invalid callback member token"))
         }
@@ -2657,7 +2786,10 @@ fn lower_nominal(
                 } else {
                     external.len()
                 };
-                if (t & 0xffffff) as usize > count {
+                if (t & 0xffffff) as usize > count
+                    || t >> 24 == 10
+                        && field_members.contains_key(&((t & 0xffffff).wrapping_sub(1) as usize))
+                {
                     return Err(invalid("invalid method token"));
                 }
                 if matches!(ins.operation, cil::Operation::Construct(_)) && t >> 24 != 6 {
@@ -2666,10 +2798,8 @@ fn lower_nominal(
             }
             cil::Operation::LoadField(t)
             | cil::Operation::LoadFieldAddress(t)
-            | cil::Operation::StoreField(t)
-                if t >> 24 != 4 || (t & 0xffffff) as usize > field_owners.len() =>
-            {
-                return Err(invalid("invalid Field token"));
+            | cil::Operation::StoreField(t) => {
+                field_operand(t)?;
             }
             cil::Operation::LoadArgument(i) | cil::Operation::LoadArgumentAddress(i)
                 if i as usize >= args.len() =>
@@ -3037,7 +3167,8 @@ fn lower_nominal(
                 } else {
                     external
                         .get((t & 0xffffff) as usize - 1)
-                        .ok_or_else(|| invalid("invalid MemberRef token"))?
+                        .and_then(Option::as_ref)
+                        .ok_or_else(|| invalid("invalid method MemberRef token"))?
                         .clone()
                 };
                 if matches!(target.owner, Some(Type::Function(_))) {
@@ -3123,21 +3254,8 @@ fn lower_nominal(
             cil::Operation::LoadField(t)
             | cil::Operation::LoadFieldAddress(t)
             | cil::Operation::StoreField(t) => {
-                if t >> 24 != 4 {
-                    return Err(invalid("field access requires local Field token"));
-                }
-                let row = (t & 0xffffff) as usize - 1;
-                let owner = *field_owners
-                    .get(row)
-                    .ok_or_else(|| invalid("invalid Field token"))?;
-                if owner == 0 || field_types[row] == Type::Void {
-                    return Err(invalid("global/literal field unsupported"));
-                }
-                let field_ty = if types.definitions[owner].generic_parameters.is_empty() {
-                    Type::Named(types.definitions[owner].name.clone())
-                } else {
-                    module.types[owner - 1].open_type()
-                };
+                let (row, field_ty, field_type) = field_operand(t)?;
+                let owner = field_owners[row];
                 let store = matches!(ins.operation, cil::Operation::StoreField(_));
                 let address = matches!(ins.operation, cil::Operation::LoadFieldAddress(_));
                 let width = if store { 2 } else { 1 };
@@ -3150,7 +3268,7 @@ fn lower_nominal(
                     required[0] = field_ty.clone();
                 }
                 if store {
-                    required[1] = field_types[row].clone();
+                    required[1] = field_type.clone();
                 }
                 code.extend(lowering.adapt(module, &stack[start..], &required)?);
                 stack[start..].clone_from_slice(&required);
@@ -3181,10 +3299,10 @@ fn lower_nominal(
                     code.push(Instruction::Pop);
                 } // native stfld-byref returns inhabited unit; CLI does not.
                 if address {
-                    stack.push(Type::ByRef(Box::new(field_types[row].clone())));
+                    stack.push(Type::ByRef(Box::new(field_type.clone())));
                 } else if !store {
-                    stack.push(stack_type(module, &field_types[row]));
-                    load_stack_value(module, &field_types[row], &mut code);
+                    stack.push(stack_type(module, &field_type));
+                    load_stack_value(module, &field_type, &mut code);
                 }
             }
             cil::Operation::Return => {

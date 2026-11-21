@@ -1,0 +1,8 @@
+module Example
+
+public class Caller {
+    static func Run() -> int {
+        let value = Identity<int>(17)
+        return value.Replace(42)
+    }
+}

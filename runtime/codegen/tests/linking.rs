@@ -2755,3 +2755,65 @@ fn generic_initobj_executes_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn generic_field_members_execute_natively() {
+    for image in [
+        include_bytes!("../../../tests/fixtures/cli-generic-fields/GenericFields.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-generic-fields/RavenGenericFields.dll")
+            .as_slice(),
+    ] {
+        let (app, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for (host, expected) in [
+            (
+                cli_nominal_extended_fixture::generic_field_host(&app, "Identity", false),
+                42,
+            ),
+            (
+                cli_nominal_extended_fixture::generic_field_host(&app, "Identity", true),
+                42,
+            ),
+            (
+                cli_nominal_extended_fixture::generic_field_host(&app, "Cell", false),
+                42,
+            ),
+            (
+                cli_nominal_extended_fixture::generic_field_host(&app, "Cell", true),
+                42,
+            ),
+            (
+                cli_nominal_extended_fixture::generic_closed_field_host(&app),
+                42,
+            ),
+            (
+                cli_nominal_extended_fixture::generic_clear_field_host(&app, "Identity", false),
+                0,
+            ),
+            (
+                cli_nominal_extended_fixture::generic_clear_field_host(&app, "Identity", true),
+                0,
+            ),
+            (
+                cli_nominal_extended_fixture::generic_clear_field_host(&app, "Cell", false),
+                0,
+            ),
+            (
+                cli_nominal_extended_fixture::generic_clear_field_host(&app, "Cell", true),
+                0,
+            ),
+        ] {
+            run_cli_nominal_with_dependencies(
+                &encode(&host),
+                &seed,
+                &core,
+                "Main",
+                expected,
+                None,
+                &[image],
+                &[],
+                None,
+            );
+        }
+    }
+}

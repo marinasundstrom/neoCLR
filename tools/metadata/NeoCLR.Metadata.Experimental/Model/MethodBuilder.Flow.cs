@@ -384,9 +384,22 @@ public sealed partial class MethodBuilder
                     if (instruction.Op == "object.load") stack.Add(instruction.Type!);
                     break;
                 case "local.initialize":
-                    if (stack.Count == 0 || stack[^1].AddressedLocal is not { } initialized || locals[initialized].SignatureType != instruction.Type)
-                        throw new InvalidDataException("initobj requires an owned local address of the exact type");
-                    stack.RemoveAt(stack.Count - 1); assigned[initialized] = true; break;
+                    if (stack.Count == 0) throw new InvalidDataException("initobj requires an exact managed-reference target");
+                    var initializationAddress = stack[^1];
+                    if (initializationAddress.AddressedLocal is { } initialized)
+                    {
+                        if (locals[initialized].SignatureType != instruction.Type)
+                            throw new InvalidDataException("initobj local type mismatch");
+                        assigned[initialized] = true;
+                    }
+                    else
+                    {
+                        if (initializationAddress.ByReferenceElement != instruction.Type)
+                            throw new InvalidDataException("initobj requires an exact managed-reference target");
+                        if (initializationAddress.AddressedParameter is { } initializedParameter)
+                            assigned[locals.Count + initializedParameter] = true;
+                    }
+                    stack.RemoveAt(stack.Count - 1); break;
                 case "local.load":
                     if (!assigned[instruction.Value]) throw new InvalidDataException($"local {instruction.Value} loaded before store at instruction {index}");
                     stack.Add(LocalType(locals[instruction.Value])); break;

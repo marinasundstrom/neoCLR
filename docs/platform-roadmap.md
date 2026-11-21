@@ -1,5 +1,12 @@
 # neoCLR platform roadmap
 
+**Constructed generic fields (2026-11-21):** Local GENERICINST signatures and TypeSpec-
+owned field MemberRefs now preserve Raven generic field initialization/read/write.
+Class/struct constructors, integer/tuple storage and concrete owner references pass
+both engines. Constructed method references and imported generic owners remain next
+prerequisites; full-core qualification is still open.
+[Evidence](validation/cli-generic-fields-20261121/README.md).
+
 **Generic initialization (2026-11-21):** Standard initobj and VAR TypeSpecs now persist
 Raven default(T), with checked fresh-local initialization. Int32, tuple and reference
 defaults are qualified in both engines. Direct nominal operands, constructed call sites

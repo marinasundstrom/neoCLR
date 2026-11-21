@@ -2304,3 +2304,51 @@ fn generic_initobj_resets_scalar_and_structural_storage() {
         assert!(metadata_container::decode(invalid).is_err());
     }
 }
+
+#[test]
+fn generic_field_members_read_and_write_constructed_owners() {
+    for image in [
+        include_bytes!("fixtures/cli-generic-fields/GenericFields.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-fields/RavenGenericFields.dll").as_slice(),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        for (host, expected) in [
+            (fixture::generic_field_host(&app, "Identity", false), 42),
+            (fixture::generic_field_host(&app, "Identity", true), 42),
+            (fixture::generic_field_host(&app, "Cell", false), 42),
+            (fixture::generic_field_host(&app, "Cell", true), 42),
+            (fixture::generic_closed_field_host(&app), 42),
+            (
+                fixture::generic_clear_field_host(&app, "Identity", false),
+                0,
+            ),
+            (fixture::generic_clear_field_host(&app, "Identity", true), 0),
+            (fixture::generic_clear_field_host(&app, "Cell", false), 0),
+            (fixture::generic_clear_field_host(&app, "Cell", true), 0),
+        ] {
+            let program = LoadedProgram::with_modules_and_object_root(
+                &host,
+                &seed,
+                &[core.clone(), app.clone()],
+                &root,
+            )
+            .unwrap();
+            program.verify().unwrap();
+            let main = program
+                .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+                .unwrap();
+            assert_eq!(
+                main.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(expected)
+            );
+        }
+    }
+    for invalid in [
+        include_bytes!("fixtures/cli-generic-fields/WrongCategory.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-fields/WrongArity.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-fields/WrongScope.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-fields/FieldAsMethod.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(invalid).is_err());
+    }
+}

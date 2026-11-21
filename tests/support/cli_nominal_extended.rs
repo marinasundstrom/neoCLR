@@ -495,3 +495,98 @@ pub fn generic_reference_initialization_host(app: &Module, owner: &str) -> Modul
     ]);
     host
 }
+
+pub fn generic_field_host(app: &Module, name: &str, tuple: bool) -> Module {
+    use neoclr::metadata::{Instruction as I, Type};
+    let mut host = generic_storage_host(app);
+    let field_type = if tuple {
+        neoclr::assembler::parse_type("tuple<Int32,Int32>").unwrap()
+    } else {
+        Type::Int32
+    };
+    let owner = Type::Scoped {
+        module: app.name.clone(),
+        name: format!("Example.{name}"),
+        arguments: vec![field_type.clone()],
+    };
+    let mut get = host.functions[0]
+        .body
+        .iter()
+        .find_map(|op| match op {
+            I::Call(target) => Some(target.clone()),
+            _ => None,
+        })
+        .unwrap();
+    get.name = format!("Example.{name}.Get");
+    get.owner = Some(owner.clone());
+    get.import.as_mut().unwrap().returns = field_type.clone();
+    let mut replace = get.clone();
+    replace.name = format!("Example.{name}.Replace");
+    replace.parameters = vec![field_type.clone()];
+    let mut constructor = get.clone();
+    constructor.name = format!("Example.{name}..ctor");
+    constructor.parameters = vec![field_type.clone()];
+    constructor.import.as_mut().unwrap().returns = Type::Void;
+    let receiver = if name == "Cell" {
+        I::LocalAddress(0)
+    } else {
+        I::Load(0)
+    };
+    host.functions[0].locals = vec![owner.clone()];
+    let body = &mut host.functions[0].body;
+    *body = vec![I::Int(17)];
+    if tuple {
+        body.extend([I::Int(19), I::New(field_type.clone())]);
+    }
+    body.extend([
+        I::Construct(constructor),
+        I::Store(0),
+        receiver.clone(),
+        I::Int(42),
+    ]);
+    if tuple {
+        body.extend([I::Int(23), I::New(field_type)]);
+    }
+    body.extend([I::Call(replace), I::Pop, receiver, I::Call(get)]);
+    if tuple {
+        body.push(I::Field(0));
+    }
+    body.push(I::Return);
+    host
+}
+
+pub fn generic_closed_field_host(app: &Module) -> Module {
+    use neoclr::metadata::{Instruction as I, Type};
+    let mut host = generic_field_host(app, "Identity", false);
+    let mut target = host.functions[0]
+        .body
+        .iter()
+        .rev()
+        .find_map(|op| match op {
+            I::Call(target) => Some(target.clone()),
+            _ => None,
+        })
+        .unwrap();
+    target.parameters = vec![host.functions[0].locals[0].clone()];
+    target.instance = false;
+    target.name = "Example.Probes.ReadClosed".into();
+    target.owner = Some(Type::Scoped {
+        module: app.name.clone(),
+        name: "Example.Probes".into(),
+        arguments: vec![],
+    });
+    let length = host.functions[0].body.len();
+    host.functions[0].body[length - 2] = I::Call(target);
+    host
+}
+
+pub fn generic_clear_field_host(app: &Module, name: &str, tuple: bool) -> Module {
+    let mut host = generic_field_host(app, name, tuple);
+    for op in host.functions[0].body.iter_mut().rev() {
+        if let neoclr::metadata::Instruction::Call(target) = op {
+            target.name = format!("Example.{name}.Clear");
+            break;
+        }
+    }
+    host
+}

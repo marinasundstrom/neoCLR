@@ -18,6 +18,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   initobj/VAR TypeSpec persistence for generic default initialization, including checked
   fresh-local assignment and exact pointer/scope validation. Raven integer, tuple and
   reference defaults execute in both engines; direct nominal operands remain unported.
+  Persist local GENERICINST signatures and TypeSpec-owned field MemberRefs, with exact
+  owner/signature validation and Raven class/struct constructor/read/write coverage in
+  both engines. Allow initobj authoring through exact managed field references; reject
+  mismatched initialization types. Imported generic owners and constructed method-call
+  persistence remain open.
 
 - Admit floating add/sub/mul/div/rem/neg in extended CLI bodies using the existing CLI F
   stack category. Preserve Single storage rounding and reject mixed integer/floating and

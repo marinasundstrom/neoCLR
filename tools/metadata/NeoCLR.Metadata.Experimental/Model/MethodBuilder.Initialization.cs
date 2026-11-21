@@ -9,7 +9,7 @@ public sealed partial class MethodBuilder
     /// <exception cref="InvalidDataException">Instruction limit exceeded.</exception>
     public void LoadLocalAddress(LocalDefinition local) => GetILGenerator().LoadLocalAddress(local);
 
-    /// <summary>Initializes an addressed local using its exact type; validates on write.</summary>
+    /// <summary>Initializes storage through an exact managed reference; validates on write.</summary>
     /// <param name="type">Non-Void supported signature type in the current generic scope.</param>
     /// <remarks>Extended CLI persistence admits type-parameter and closed structural operands.
     /// Fresh local initialization requires an adjacent LoadLocalAddress/InitializeObject pair.

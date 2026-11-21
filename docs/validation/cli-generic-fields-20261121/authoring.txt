@@ -1,0 +1,1 @@
+PASS GENERICINST field MemberRefs, exact snapshot, CLR field read/write comparison and malformed owner checks

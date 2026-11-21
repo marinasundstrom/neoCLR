@@ -517,7 +517,7 @@ public interface IILGenerator
     /// <exception cref="ArgumentNullException">Null local.</exception>
     /// <exception cref="InvalidDataException">Instruction limit exceeded.</exception>
     void LoadLocalAddress(LocalDefinition local);
-    /// <summary>Initializes an addressed local using its exact type; validates on write.</summary>
+    /// <summary>Initializes storage through an exact managed reference; validates on write.</summary>
     /// <param name="type">Non-Void supported signature type in the current generic scope.</param>
     /// <exception cref="ArgumentNullException">Null type.</exception>
     /// <exception cref="ArgumentException">Void, foreign owner or out-of-scope parameter.</exception>

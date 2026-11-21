@@ -472,3 +472,12 @@ Class/struct reset methods run with integer, tuple and reference arguments in bo
 engines. Fresh-local initialization is checked as an adjacent address/initialize pair.
 Direct nominal operands, constructed generic call sites and full-core qualification
 remain migration work; the default format has not changed.
+
+### Constructed generic fields (development, 2026-11-21)
+
+Local constructed generic signatures now use standard GENERICINST encoding. Their
+field references use ordinary MemberRef rows with TypeSpec owners. The tested Raven
+sample covers class/struct construction, field reads/writes, defaults and concrete
+Identity<int> access, with integer and tuple storage running in both engines.
+Constructed method references, imported generic owners and full-core qualification
+remain migration work.

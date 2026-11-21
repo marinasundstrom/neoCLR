@@ -317,6 +317,18 @@ public sealed partial class AssemblyDefinition
                 Require(ordinal < typeArity, "VAR outside declaring type scope");
                 return new(null, 0, TypeParameter: ordinal);
             }
+            if (tag == 0x15)
+            {
+                int category = blob.ReadByte();
+                int coded = Compressed(ref blob);
+                Require(category is 0x11 or 0x12 && (coded & 3) == 0 && (coded >> 2) >= 2 && (coded >> 2) <= types.Length + 1, "GENERICINST requires a local nominal definition");
+                var definition = types[(coded >> 2) - 2];
+                int count = Compressed(ref blob);
+                Require(count > 0 && count == definition.Arity && definition.IsValueType == (category == 0x11), "GENERICINST arity/category mismatch");
+                var arguments = new NativeSignatureTypeRow[count];
+                for (int i = 0; i < count; i++) arguments[i] = Type(ref blob, false, depth + 1, allowSelf, typeArity);
+                return new(null, 0x02000000u + (uint)(coded >> 2), Arguments: arguments);
+            }
             if (tag == 0x1c)
             {
                 var roots = typeReferences.Where(t => t.Namespace == "System" && t.Name == "Object").ToArray();
@@ -434,10 +446,10 @@ public sealed partial class AssemblyDefinition
         {
             var handle = reader.GetTypeSpecification(MetadataTokens.TypeSpecificationHandle(i)).Signature;
             var bytes = reader.GetBlobBytes(handle);
-            Require(bytes.Length > 0 && (bytes[0] is 0x13 or 0x1d or >= 0x50 and <= 0x53) && specificationBlobs.Add(Convert.ToHexString(bytes)),
-                "TypeSpec requires a unique structural or VAR signature");
+            Require(bytes.Length > 0 && (bytes[0] is 0x13 or 0x15 or 0x1d or >= 0x50 and <= 0x53) && specificationBlobs.Add(Convert.ToHexString(bytes)),
+                "TypeSpec requires a unique structural, VAR or GENERICINST signature");
             var blob = reader.GetBlobReader(handle);
-            specifications.Add(Type(ref blob, false, typeArity: bytes[0] == 0x13 ? 32 : 0));
+            specifications.Add(Type(ref blob, false, typeArity: bytes[0] is 0x13 or 0x15 ? 32 : 0));
             Require(blob.RemainingBytes == 0, "trailing TypeSpec bytes");
         }
         AssemblyIdentity Identity(string name, Version version, string culture, byte[] key, uint flags)
@@ -674,6 +686,23 @@ public sealed partial class AssemblyDefinition
             if ((parent & 7) == 4)
             {
                 int row = parent >> 3;
+                Require(row > 0 && row <= specifications.Count, "invalid MemberRef TypeSpec owner");
+                if (specifications[row - 1] is { Arguments: not null } construction)
+                {
+                    var field = reader.GetMemberReference(h);
+                    var fieldName = Text(field.Name);
+                    var signature = reader.GetBlobReader(field.Signature);
+                    Require(signature.ReadByte() == 6 && !namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)), "constructed field requires FIELD signature");
+                    var owner = types[(int)(construction.TypeToken & 0xffffff) - 2];
+                    _ = Type(ref signature, false, typeArity: owner.Arity);
+                    Require(signature.RemainingBytes == 0, "trailing field signature");
+                    var matches = reader.GetTypeDefinition(MetadataTokens.TypeDefinitionHandle((int)(construction.TypeToken & 0xffffff))).GetFields()
+                        .Select(reader.GetFieldDefinition).Where(f => Text(f.Name) == fieldName && (f.Attributes & (System.Reflection.FieldAttributes.Static | System.Reflection.FieldAttributes.Literal)) == 0 &&
+                            reader.GetBlobBytes(f.Signature).SequenceEqual(reader.GetBlobBytes(field.Signature))).ToArray();
+                    Require(matches.Length == 1, "constructed field definition/signature mismatch");
+                    members.Add(new((uint)MetadataTokens.GetToken(h), 0x1b000000u + (uint)row, fieldName, reader.GetBlobBytes(field.Signature)));
+                    continue;
+                }
                 Require(row > 0 && row <= specifications.Count && specifications[row - 1].Function is not null, "callable member requires function TypeSpec");
                 var callable = reader.GetMemberReference(h);
                 var name = Text(callable.Name);

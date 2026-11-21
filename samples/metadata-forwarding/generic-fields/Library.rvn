@@ -1,0 +1,45 @@
+module Example
+
+public class Identity<T> {
+    field Value: T
+
+    init(value: T) {
+        Value = value
+    }
+
+    func Get() -> T => Value
+
+    func Clear() -> T {
+        Value = default(T)
+        return Value
+    }
+
+    func Replace(value: T) -> T {
+        Value = value
+        return Value
+    }
+}
+
+public struct Cell<T> {
+    field Value: T
+
+    init(value: T) {
+        Value = value
+    }
+
+    func Get() -> T => Value
+
+    func Clear() -> T {
+        Value = default(T)
+        return Value
+    }
+
+    func Replace(value: T) -> T {
+        Value = value
+        return Value
+    }
+}
+
+public class Probes {
+    static func ReadClosed(value: Identity<int>) -> int => value.Value
+}
