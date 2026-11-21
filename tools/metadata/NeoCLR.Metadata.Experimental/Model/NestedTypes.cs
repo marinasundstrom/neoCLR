@@ -5,7 +5,7 @@ public sealed partial class TypeDefinition
     internal TypeDefinition? AuthoredDeclaringType { get; set; }
     private IList<TypeDefinition>? nestedTypes;
     /// <summary>Gets immediate nested definitions. Authored owners accept append-only detached definitions; loaded snapshots are read-only.</summary>
-    /// <remarks>Authored nesting currently requires empty child namespaces, and NestedPublic or NestedAssembly visibility. Module.Types remains the complete physical declaration list. Extended CLI persists supported nongeneric class/struct ownership in the standard NestedClass table; nested interfaces, enums and imported nested references remain outside that profile.</remarks>
+    /// <remarks>Authored nesting currently requires empty child namespaces, and NestedPublic or NestedAssembly visibility. Module.Types remains the complete physical declaration list. Extended CLI persists supported class/struct ownership, including explicit generic scopes, in the standard NestedClass table; nested interfaces, enums and imported nested references remain outside that profile.</remarks>
     public IList<TypeDefinition> NestedTypes => nestedTypes ??= MetadataToken != 0
         ? Array.AsReadOnly(Module.Types.Where(t => ReferenceEquals(t.DeclaringType, this)).ToArray())
         : new DefinitionCollection<TypeDefinition>([], child =>

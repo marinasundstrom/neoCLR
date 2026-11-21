@@ -12436,3 +12436,13 @@ the defining assembly; an open child remains extensible. CLI Abstract and Sealed
 their usual meanings. Ordinary executable CLI emission still rejects native closed-family
 authoring, while this extended path preserves it. No new public method or runtime
 instruction is introduced. Generic/nested closed roots remain outside the existing contract.
+
+## Extended nested generics (development, 2026-11-21)
+
+`AddNestedGenericClass` and `AddNestedGenericValueType` now persist supported explicit
+scopes through `WriteExtendedCliAssembly`, including nesting under generic owners.
+`DeclaringType`, `NestedTypes` and `GenericParameters` retain ownership and local scope
+on loaded snapshots. Pass the complete nested parameter list: enclosing parameters
+are not implicitly captured. Standard NestedClass/GenericParam and VAR/GENERICINST
+encode these contracts; no new extension section is needed. Nested interfaces/enums,
+imported generic owners and unsupported constraints remain outside this profile.

@@ -1,0 +1,3 @@
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/nested-generics/Consumer.rvn(10,5): warning RAV0908: Modifier 'public' is redundant because type members are public by default.
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/nested-generics/Consumer.rvn(16,5): warning RAV0908: Modifier 'public' is redundant because type members are public by default.
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/nested-generics/Consumer.rvn(10,5): error NEOMETA001: Native emission does not support supported public/internal static classes, root classes or unconstrained value types: class Frame<U>.

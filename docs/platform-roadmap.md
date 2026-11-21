@@ -13,6 +13,13 @@ is completed and verified, continue Raven porting/bootstrapping integration in e
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
 migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
 
+**Nested generic persistence (2026-11-21):** Existing explicit class/struct parameter
+scopes now use standard NestedClass/GenericParam and constructed signatures. Both engines
+retain enclosing arities and ownership. Raven's supported nested generic struct passes;
+ordinary class capture under generic owners remains a pre-existing compiler gap. Full-core
+now reaches Ptr<T> pointer-field encoding. No new metadata extension or source semantics.
+[Evidence](validation/cli-nested-generics-20261121/README.md).
+
 **Closed hierarchy persistence (2026-11-21):** Required #Nex 0x400 markers retain
 existing class/interface closure with ordinary inheritance tables and direct-child
 views. Authored/Raven flows pass both engines; external direct extensions reject and

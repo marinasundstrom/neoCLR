@@ -273,7 +273,7 @@ public sealed partial class AssemblyDefinition
                 (root || foundation || primitive || memoryView || Text(d.Namespace) != "System" && !Text(d.Namespace).StartsWith("System.", StringComparison.Ordinal)), "invalid interface name");
             Require(!closedHierarchies.Contains(token) || parameters.Count == 0 && declaring.IsNil && !root && !foundation && !value &&
                 ((uint)d.Attributes & 0x180) == 0x80, "invalid closed-hierarchy declaration");
-            Require(parameters.Count == 0 || !contract && !enumType && !primitive && !root && !foundation && declaring.IsNil, "unsupported generic declaration category");
+            Require(parameters.Count == 0 || !contract && !enumType && !primitive && !root && !foundation, "unsupported generic declaration category");
             return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), parameters.Count, declaring.IsNil ? 0u : (uint)MetadataTokens.GetToken(declaring), (uint)d.Attributes, true, value, null, BaseTypeToken: d.BaseType.IsNil ? 0 : (uint)MetadataTokens.GetToken(d.BaseType), NativePrimitive: primitive ? binding.Kind : null, NativeGrapheme: primitive && binding.Grapheme, PrimitiveReference: primitive && binding.Reference, IsEnum: enumType, IsClosedHierarchy: closedHierarchies.Contains(token), NativeGenericNames: parameters.ToArray(), NativeSpecialConstraints: genericCategories.GetValueOrDefault(h), MemoryView: memoryView ? view : null);
         }).ToArray();
         for (int i = 0; i < types.Length; i++)
@@ -300,7 +300,6 @@ public sealed partial class AssemblyDefinition
             {
                 Require(seen.Add(current.Token) && seen.Count < 16, "cyclic/deep nested ownership");
                 current = types[(int)(current.DeclaringToken & 0xffffff) - 2];
-                Require(current.Arity == 0, "nested generic ownership outside current profile");
                 names.Add(current.Name);
             }
             names.Reverse();

@@ -613,3 +613,10 @@ Extended CLI preserves closed class/interface families and direct-child inspecti
 Tested Raven inheritance runs in both engines. Direct extensions remain confined to
 the defining assembly, while open children stay extensible. Full-library qualification
 remains open. See the [metadata API reference](../../docs/experimental-metadata/).
+
+### Development: nested generics (2026-11-21)
+
+Extended CLI retains explicit nested class/struct parameter scopes and ownership using
+standard CLI tables. A Raven nested generic struct and authored nested classes execute
+in both engines. Broader source capture and full-library qualification remain open.
+See the [metadata API reference](../../docs/experimental-metadata/).

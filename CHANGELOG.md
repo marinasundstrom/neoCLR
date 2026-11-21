@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist explicit nested generic class/struct scopes using standard CLI tables and
+  signatures. Preserve enclosing arities in runtime validation and native specialization.
+  Authored and Raven nested generic consumers pass both engines; ordinary source class
+  capture under generic owners remains a documented pre-existing compiler gap. Full-core
+  now reaches Ptr<T> pointer-field encoding; no new metadata extension or source semantics.
+
 - Record the author's migration scope boundary: preserve existing attribute conventions
   and defer optional metadata extensions until after porting; add only what existing
   neoCLR contracts require. No runtime or compiler behavior changes.

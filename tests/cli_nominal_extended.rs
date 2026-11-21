@@ -3381,3 +3381,54 @@ fn closed_hierarchies_preserve_family_and_assembly_boundaries() {
         assert!(metadata_container::decode(image).is_err());
     }
 }
+
+#[test]
+fn nested_generic_ownership_preserves_explicit_scopes_and_identity() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-nested-generics/NestedGenerics.dll"
+    ));
+    for name in ["Example.Owner`1.Frame", "Example.Owner`2.Frame"] {
+        let frame = app.types.iter().find(|t| t.name == name).unwrap();
+        assert_eq!(frame.generic_parameters.len(), 2);
+        assert!(frame
+            .origin
+            .as_ref()
+            .unwrap()
+            .declaring_type_token
+            .is_some());
+    }
+    let deep = app
+        .types
+        .iter()
+        .find(|t| t.name == "Example.Owner`1.Frame`2.Deep")
+        .unwrap();
+    assert_eq!(deep.generic_parameters.len(), 3);
+    assert!(!deep.is_reference_type);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for entry in ["Main()", "OtherMain()"] {
+        let function = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(entry).unwrap())
+            .unwrap();
+        assert_eq!(
+            function.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn raven_nested_generic_value_type_executes() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-nested-generics/RavenNestedGenerics.dll"
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    let function = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Example.StructMain()").unwrap())
+        .unwrap();
+    assert_eq!(
+        function.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+}

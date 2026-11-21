@@ -155,7 +155,7 @@ public sealed partial class AssemblyBuilder
                 coreBase.AssemblyIdentity.Equals(CoreLibrary) && ExternalClassFieldCount(coreBase) == 0;
             bool unsupportedGeneric = type.GenericParameterNames.Count != 0 &&
                 (type.IsInterface || type.IsEnum || type.NativePrimitive is not null ||
-                 type.NativeGrapheme || d.DeclaringType is not null || type.SpecialConstraints.Values.Any(flags => ((int)flags & ~28) != 0) || type.GenericConstraints.Count != 0);
+                 type.NativeGrapheme || type.SpecialConstraints.Values.Any(flags => ((int)flags & ~28) != 0) || type.GenericConstraints.Count != 0);
             if (type.NativePrimitive is { } primitive && !AssemblyDefinition.PrimitiveStorageKinds.Values.Contains(primitive) ||
                 unsupportedGeneric || d.Properties.Any(p => p.CustomAttributes.Count != 0) ||
                 type.NativePrimitive == PrimitiveType.String && (d.IsNativePrimitiveReference || type.HasExplicitClassBase && type.LocalBase is not { IsNativeObjectRoot: true } && type.ExternalBase is not { Namespace: "System", Name: "Object" }) ||
@@ -169,7 +169,7 @@ public sealed partial class AssemblyBuilder
                 {
                     if (type.SpecialConstraints.Count != 0) reasons.Add("generic special constraints");
                     if (type.GenericConstraints.Count != 0) reasons.Add("generic nominal constraints");
-                    if (type.IsInterface || type.IsEnum || type.NativePrimitive is not null || type.NativeGrapheme || d.DeclaringType is not null)
+                    if (type.IsInterface || type.IsEnum || type.NativePrimitive is not null || type.NativeGrapheme)
                         reasons.Add("generic declaration category");
                 }
                 foreach (var property in d.Properties)

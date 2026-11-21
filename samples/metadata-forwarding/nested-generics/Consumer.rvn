@@ -1,0 +1,18 @@
+module Example
+
+public class Container {
+    struct Cell<T> {
+        private var stored: T
+
+        init(value: T) {
+            stored = value
+        }
+
+        func Read() -> T => stored
+    }
+}
+
+public func StructMain() -> int {
+    let cell = Container.Cell<int>(42)
+    return cell.Read()
+}

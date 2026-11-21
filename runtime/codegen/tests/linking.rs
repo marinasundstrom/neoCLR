@@ -3293,3 +3293,22 @@ fn cli_closed_hierarchies_execute_natively() {
         run_cli_nominal(image, &seed, &core, entry);
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_nested_generics_execute_natively() {
+    let image = include_bytes!("../../../tests/fixtures/cli-nested-generics/NestedGenerics.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    for entry in ["Main", "OtherMain"] {
+        run_cli_nominal(image, &seed, &core, entry);
+    }
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn raven_nested_generics_execute_natively() {
+    let image =
+        include_bytes!("../../../tests/fixtures/cli-nested-generics/RavenNestedGenerics.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    run_cli_nominal(image, &seed, &core, "Example.StructMain");
+}

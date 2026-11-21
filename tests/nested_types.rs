@@ -215,3 +215,28 @@ ret
             .contains("access denied")
     );
 }
+
+#[test]
+fn enclosing_cli_arity_must_match_the_declaring_definition() {
+    let source = ".module Names\n.type Outer<T>\n.type Case<U>\n.end\n.end";
+    let original = assemble(source).unwrap();
+    for (name, accepted) in [
+        ("Outer`1.Case", true),
+        ("Outer`2.Case", false),
+        ("Other`1.Case", false),
+        ("Outer`1.Middle.Case", false),
+    ] {
+        let mut module = original.clone();
+        module
+            .types
+            .iter_mut()
+            .find(|t| t.name == "Outer.Case")
+            .unwrap()
+            .name = name.into();
+        assert_eq!(
+            neoclr::load(&serde_json::to_string(&module).unwrap()).is_ok(),
+            accepted,
+            "{name}"
+        );
+    }
+}

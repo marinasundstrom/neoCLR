@@ -409,6 +409,7 @@ impl Specializer<'_> {
                 };
                 let suffix = private_name
                     .strip_prefix(&format!("{}.", owner.name))
+                    .or_else(|| private_name.strip_prefix(&format!("{}`{count}.", owner.name)))
                     .ok_or("invalid specialized lexical name")?;
                 private_name = format!("{parent_name}.{suffix}");
                 self.shapes

@@ -1,0 +1,1 @@
+PASS nested generic scopes, private outer-field access, identity, exact snapshot and CLR controls

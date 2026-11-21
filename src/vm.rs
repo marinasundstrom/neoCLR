@@ -423,11 +423,15 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
                 ));
             }
             let prefix = format!("{}.", parent.name);
-            if current
-                .name
-                .strip_prefix(&prefix)
-                .is_none_or(|name| name.is_empty() || name.contains('.'))
-            {
+            // CLI-qualified nested names retain enclosing arities. Ownership is
+            // still established by the exact same-module definition identity.
+            let generic_prefix = format!("{}`{}.", parent.name, parent.generic_parameters.len());
+            let child_name = current.name.strip_prefix(&prefix).or_else(|| {
+                (!parent.generic_parameters.is_empty())
+                    .then(|| current.name.strip_prefix(&generic_prefix))
+                    .flatten()
+            });
+            if child_name.is_none_or(|name| name.is_empty() || name.contains('.')) {
                 return Err(Fault::new(
                     "nested type name must qualify its immediate owner",
                 ));

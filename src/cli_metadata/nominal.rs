@@ -796,8 +796,7 @@ pub(super) fn collect<'a, 'image>(
         let count = d.generic_parameters.len();
         if count == 0 && d.name.contains('`')
             || count != 0
-                && (d.declaring.is_some()
-                    || d.flags & 0x20 != 0
+                && (d.flags & 0x20 != 0
                     || d.name.matches('`').count() != 1
                     || !d.name.ends_with(&format!("`{count}")))
         {
@@ -820,9 +819,6 @@ pub(super) fn collect<'a, 'image>(
         while let Some(parent) = definitions[current].declaring {
             if !seen.insert(current) || seen.len() >= 16 {
                 return Err(invalid("cyclic/deep nested ownership"));
-            }
-            if !definitions[parent].generic_parameters.is_empty() {
-                return Err(invalid("nested generic ownership outside current profile"));
             }
             names.push(definitions[parent].name.clone());
             current = parent;

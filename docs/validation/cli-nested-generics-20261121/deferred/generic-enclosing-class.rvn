@@ -1,0 +1,35 @@
+module Example
+
+public class Owner<T> {
+    private var stored: T
+
+    init(value: T) {
+        stored = value
+    }
+
+    public class Frame<U> {
+        static func Read(owner: Owner<T>) -> T => owner.stored
+    }
+}
+
+public class Container {
+    public struct Cell<T> {
+        private var stored: T
+
+        init(value: T) {
+            stored = value
+        }
+
+        func Read() -> T => stored
+    }
+}
+
+public func Main() -> int {
+    let owner = Owner<int>(42)
+    return Owner<int>.Frame<string>.Read(owner)
+}
+
+public func StructMain() -> int {
+    let cell = Container.Cell<int>(42)
+    return cell.Read()
+}
