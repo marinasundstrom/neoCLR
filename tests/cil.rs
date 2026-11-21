@@ -505,3 +505,17 @@ fn narrow_conversions_preserve_standard_opcode_offsets() {
         ]
     );
 }
+
+#[test]
+fn typed_storage_opcodes_preserve_tokens_and_reject_truncation() {
+    for (opcode, operation) in [
+        (0x71, Op::LoadObject(0x02000002)),
+        (0x81, Op::StoreObject(0x02000002)),
+    ] {
+        let bytes = [opcode, 2, 0, 0, 2];
+        assert_eq!(decode(&bytes).unwrap()[0].operation, operation);
+        for length in 1..5 {
+            assert!(decode(&bytes[..length]).is_err());
+        }
+    }
+}

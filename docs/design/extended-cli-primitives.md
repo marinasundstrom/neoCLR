@@ -128,3 +128,11 @@ conv.i1/u1/i2/u2/i4 for I4 inputs, with .NET boundary comparisons and Raven in b
 engines. [Evidence](../validation/cli-narrow-20261121/README.md). I8/native-width,
 floating-input and checked conversions are still gaps. No primitive storage binding
 has been allocated or implemented; the System.SByte declaration guard remains.
+
+## Progress — local struct body prerequisite (2026-11-21)
+
+Standard ldobj/stobj now round-trip local struct storage through typed managed
+references, with .NET comparisons and Raven in both engines. This establishes the
+body lowering path needed before primitive storage can be admitted. Primitive
+bindings, local core ancestry and the System.SByte declaration guard remain open.
+[Evidence](../validation/cli-storage-20261121/README.md).

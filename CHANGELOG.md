@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Support standard ldobj/stobj for local struct TypeDef storage in extended CLI,
+  preserving typed managed references and independent value copies. .NET comparisons
+  and Raven run in both engines. Broader storage tokens and primitive bindings remain
+  gaps. Rust decoder Operation adds LoadObject/StoreObject; exhaustive matches must update.
+
 - Add extended CLI narrow integer signatures and standard conv.i1/u1/i2/u2/i4 for
   I4 inputs, preserving typed storage and CLI stack semantics. .NET boundary
   comparisons and Raven pass both engines. Source-owned primitive declarations,

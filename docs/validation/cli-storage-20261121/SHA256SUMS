@@ -1,0 +1,6 @@
+d1f3505a21edd130d14942f5c17efc9ce6212d13ac4ff771e96919e51d1d9cda  tests/fixtures/cli-nominal-extended/RavenStructStorage.dll
+c99dc408026e8742891707e69e7b966f15fa28fcfefe474f447f1c3478b1b5c7  tests/fixtures/cli-nominal-extended/StructStorage.dll
+42014d9bcb0e81bbcd126c1b0907b9dbde5351f7ba23fb6ff555c3436a8e8c41  tests/fixtures/cli-nominal-extended/StructStorage.report.json
+6f1b07985bdd4e8617f9738bc2447872d303b8a16603e35ef3434593ca87a01d  target/cli-storage-20261121/compiler/rvnc.dll
+2c7767a23e3475508addaa2db2c19bf765261b518e038f40151d7032cccf7096  target/cli-storage-20261121/compiler/NeoCLR.Metadata.Experimental.dll
+7116198f289d4cbfc9d900317ddd175ebab8cf4ae4f3a05e082930c1a023c085  target/cli-typespec-20261114/bundle/lib/System.Runtime.dll

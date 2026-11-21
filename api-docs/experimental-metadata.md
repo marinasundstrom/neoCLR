@@ -11731,3 +11731,18 @@ Rust's public `neoclr::cil::Operation` adds `ConvertInt8`, `ConvertUInt8`, `Conv
 preserves offsets; it does not perform stack verification. Loader admission provides
 that validation. Downstream exhaustive matches on this development enum must handle
 these new variants.
+
+## Extended local struct storage (development, 2026-11-21)
+
+Existing `IILGenerator.LoadObject(SignatureType type)` and
+`IILGenerator.StoreObject(SignatureType type)` author standard ldobj/stobj in
+extended CLI for a local value type. LoadObject consumes its typed managed reference
+and produces a copied value; StoreObject consumes the reference followed by the
+matching value and replaces storage. Unsupported storage type categories fail
+extended emission with InvalidDataException. TypeRef/TypeSpec operands, primitive
+bindings and general byref signature admission remain unsupported in this profile.
+
+The public Rust decoder adds `Operation::LoadObject(u32)` and
+`Operation::StoreObject(u32)`, retaining the CLI type token; downstream exhaustive
+matches must handle them. The extended loader validates the token and stack types.
+See [contract and evidence](../docs/validation/cli-storage-20261121/README.md).

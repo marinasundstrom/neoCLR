@@ -190,3 +190,11 @@ Raven executes in both engines. The earlier isolated probe now emits extended CL
 Source primitive storage bindings and local ValueType declaration support remain
 pending; the full-core System.SByte declaration guard is unchanged.
 [Evidence](../validation/cli-narrow-20261121/README.md).
+
+## Local struct storage prerequisite (2026-11-21)
+
+Completed local value TypeDef ldobj/stobj persistence and checked lowering, reusing
+existing engine semantics. Raven Copy and authored whole-value replacement pass
+both engines. Primitive storage bindings, non-local storage tokens and broader
+managed-reference provenance remain pending.
+[Evidence](../validation/cli-storage-20261121/README.md).

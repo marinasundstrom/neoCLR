@@ -1510,3 +1510,25 @@ all agree. Raven's sample preserves existing constant overflow diagnostics by pe
 conversions in functions with runtime parameters, then checks high-bit values and
 arithmetic followed by narrowing. Both engines execute these fixtures and return 42.
 [Evidence](../validation/cli-narrow-20261121/README.md).
+
+## Local struct storage — 2026-11-21
+
+Extended bodies now persist existing LoadObject/StoreObject operations as standard
+CLI ldobj (0x71) and stobj (0x81), with local value TypeDef tokens. Loading copies
+from a typed managed reference; storing replaces the referenced value. Existing
+runtime operations implement these semantics in both engines; no new extension bit
+or value representation is introduced. Invalid tokens, reference types, mismatched
+struct types and incorrect stack operands are rejected, including token validation
+in unreachable instructions.
+
+This admission is limited to local record value types and existing initialized
+managed storage. TypeRef/TypeSpec storage tokens, primitive storage bindings,
+general byref signatures and uninitialized-local provenance remain migration gaps,
+not new language restrictions. Raven's existing struct Copy emission exercises
+ldobj; the metadata-authored fixture also exercises stobj. Both preserve a saved
+copy after mutation of the original. No Raven compiler or Runtime Contract change.
+
+The standard behavior is compared by executing the authored ordinary and extended
+images on .NET. Reference contracts: Microsoft [ldobj](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.ldobj)
+and [stobj](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.stobj).
+See [validation](../validation/cli-storage-20261121/README.md).

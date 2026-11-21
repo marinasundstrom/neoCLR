@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Local struct body prerequisite (2026-11-21):** Standard ldobj/stobj now preserve
+value copies and typed managed storage in both engines, including Raven Copy.
+Source-owned primitive bindings remain pending; the full-core System.SByte guard
+is unchanged. [Evidence](validation/cli-storage-20261121/README.md).
+
 **Author-directed migration goal (2026-11-20):** Port existing documented neoCLR
 semantics to extended CLI, including neoCLR-specific concepts. Consult current
 feature docs and contract tests; validate Raven in both engines and commit bounded
@@ -21,10 +26,8 @@ bindings remain pending; this does not clear the System.SByte full-core guard.
 
 **Primitive migration audit (2026-11-21, implementation pending):** The System.SByte
 failure requires explicit runtime-storage/owner-reference persistence, local ValueType
-ancestry and scalar body support. A Raven narrow-integer probe succeeds in native
-emission but fails the extended signature guard. Implement narrow integer signatures
-and CLI stack/conversion behavior first, then the binding/declaration slice; neither
-is qualified yet. [Plan and acceptance](design/extended-cli-primitives.md).
+ancestry and scalar body support. The audit initially found a narrow-integer signature gap, now addressed by the
+qualified narrow-integer slice above. The binding/declaration slice remains pending. [Plan and acceptance](design/extended-cli-primitives.md).
 
 **Property persistence (2026-11-21):** Ordinary property tables now preserve accessor
 associations and supported indexed/structural signatures. C#/.NET comparison and Raven

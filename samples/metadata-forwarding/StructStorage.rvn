@@ -1,0 +1,22 @@
+module Example.StructStorage
+
+public struct Pair {
+    field Number: int
+
+    init(value: int) {
+        self.Number = value
+    }
+
+    func Copy() -> Pair => self
+
+    func Replace(value: Pair) {
+        self.Number = value.Number
+    }
+}
+
+public func StorageMain() -> int {
+    var original = Pair(20)
+    let copy = original.Copy()
+    original.Replace(Pair(22))
+    return copy.Number + original.Number
+}

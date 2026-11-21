@@ -754,3 +754,61 @@ fn narrow_conversion_rejects_noninteger_stack_inputs() {
         assert!(metadata_container::decode(&image).is_err());
     }
 }
+
+#[test]
+fn typed_struct_storage_copies_without_aliasing() {
+    for (image, name) in [
+        (
+            include_bytes!("fixtures/cli-nominal-extended/StructStorage.dll").as_slice(),
+            "StorageMain",
+        ),
+        (
+            include_bytes!("fixtures/cli-nominal-extended/RavenStructStorage.dll").as_slice(),
+            "Example.StructStorage.StorageMain",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        assert!(app.functions.iter().any(|f| {
+            f.body
+                .iter()
+                .any(|op| matches!(op, neoclr::metadata::Instruction::LoadObject(_)))
+        }));
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let entry = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn typed_struct_storage_rejects_invalid_type_tokens() {
+    let report: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/cli-nominal-extended/StructStorage.report.json"
+    ))
+    .unwrap();
+    for (name, wrong_opcode) in [("Copy", 0x81), ("Replace", 0x71)] {
+        let mut image = include_bytes!("fixtures/cli-nominal-extended/StructStorage.dll").to_vec();
+        image[report[name].as_u64().unwrap() as usize - 1] = wrong_opcode;
+        assert!(metadata_container::decode(&image).is_err());
+    }
+    for name in ["Copy", "Replace"] {
+        for token in [
+            0u32, 0x02000001, 0x02000003, 0x02000004, 0x0200ffff, 0x01000001, 0x06000001,
+        ] {
+            let mut image =
+                include_bytes!("fixtures/cli-nominal-extended/StructStorage.dll").to_vec();
+            let position = report[name].as_u64().unwrap() as usize;
+            image[position..position + 4].copy_from_slice(&token.to_le_bytes());
+            assert!(
+                metadata_container::decode(&image).is_err(),
+                "{name} {token:x}"
+            );
+        }
+    }
+}

@@ -268,3 +268,14 @@ Compile as an extended library with the matching compiler and native core refere
 `Example.NarrowIntegers.NarrowMain` returns 42 in both engines. See
 [validation](../../docs/validation/cli-narrow-20261121/README.md) for the command and
 remaining primitive declaration/conversion limits.
+
+## Struct storage (development, 2026-11-21)
+
+`StructStorage.rvn` copies a struct, mutates the original through an instance method,
+and returns 42 from `Example.StructStorage.StorageMain`. The saved copy stays 20.
+
+```sh
+dotnet compiler/rvnc.dll neoclr --extended-cli --library --native-core-reference target/cli-typespec-20261114/bundle/lib/System.Runtime.dll -o fresh/RavenStructStorage.dll samples/metadata-forwarding/StructStorage.rvn
+```
+
+[Both-engine evidence and explicit test-core limits](../../docs/validation/cli-storage-20261121/README.md).

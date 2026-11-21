@@ -24,6 +24,10 @@ pub enum Operation {
     LoadArgumentAddress(u16),
     /// CLI ldloca/ldloca.s with a zero-based local index.
     LoadLocalAddress(u16),
+    /// CLI ldobj (0x71), reading typed storage through a managed reference.
+    LoadObject(u32),
+    /// CLI stobj (0x81), writing typed storage through a managed reference.
+    StoreObject(u32),
     LoadLocal(u16),
     StoreLocal(u16),
     Int32(i32),
@@ -192,6 +196,8 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             0xd2 => Operation::ConvertUInt8,
             0x68 => Operation::ConvertInt16,
             0xd1 => Operation::ConvertUInt16,
+            0x71 => Operation::LoadObject(u32::from_le_bytes(read(4)?.try_into().unwrap())),
+            0x81 => Operation::StoreObject(u32::from_le_bytes(read(4)?.try_into().unwrap())),
             0x22 => Operation::Float32(u32::from_le_bytes(read(4)?.try_into().unwrap())),
             0x23 => Operation::Float64(u64::from_le_bytes(read(8)?.try_into().unwrap())),
             0xdc => Operation::EndFinally,

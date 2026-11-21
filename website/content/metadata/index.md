@@ -329,3 +329,11 @@ Development (2026-11-21): narrow signed/unsigned integer signatures and ordinary
 conversion instructions now preserve I4 stack behavior through typed calls, locals
 and results. .NET boundary comparisons and Raven samples pass both engines. Runtime
 primitive declarations and broader numeric instruction coverage remain migration work.
+
+### Local struct storage (development)
+
+Extended CLI bodies now preserve local struct copies and replacement through standard
+ldobj/stobj and typed managed references. The tested Raven StructStorage sample
+preserves its saved copy when the original changes. Primitive storage bindings and
+broader managed-reference admission remain migration work; full-core/default-format
+qualification is still pending.

@@ -17,6 +17,7 @@ public sealed partial class AssemblyBuilder
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
     /// Local classes/structs support Int32 and local class/interface reference fields, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters and property attributes remain unsupported.
+    /// Local value types support ldobj/stobj through typed managed references; other storage token categories remain unsupported.
     /// Source-owned baseless Object roots and protected instance constructors retain explicit host root selection.
     /// Nominal interface implementations and class-reference interface calls are supported. Interface declarations and inherited bases must be local and nongeneric; bodyless methods may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
@@ -370,6 +371,13 @@ public sealed partial class AssemblyBuilder
                 }
                 switch (op.Op)
                 {
+                    case "object.load":
+                    case "object.store":
+                        if (op.Type!.ClassType is not { IsValueType: true } storage || !types.Contains(storage))
+                            throw new InvalidDataException("extended ldobj/stobj requires a local value type");
+                        code.WriteByte(op.Op == "object.load" ? (byte)0x71 : (byte)0x81);
+                        code.WriteInt32(0x02000002 + types.IndexOf(storage));
+                        break;
                     case "convert32": code.WriteByte(0x69); break;
                     case "convertSByte": code.WriteByte(0x67); break;
                     case "convertByte": code.WriteByte(0xd2); break;

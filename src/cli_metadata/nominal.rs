@@ -1595,6 +1595,18 @@ fn lower_nominal(
     literal_bytes: &mut usize,
 ) -> Result<(Vec<Instruction>, Vec<Type>), Fault> {
     let f = &module.functions[index];
+    let storage_type = |token: u32| -> Result<Type, Fault> {
+        if token >> 24 != 2 {
+            return Err(invalid("ldobj/stobj requires local value TypeDef"));
+        }
+        let ty = types.resolve(((token & 0xffffff) << 2) as usize)?;
+        if !module.type_definition(&ty).is_some_and(|d| {
+            !d.is_reference_type && d.representation == crate::metadata::Representation::Record
+        }) {
+            return Err(invalid("ldobj/stobj requires local value storage"));
+        }
+        Ok(ty)
+    };
     let args = f.argument_types();
     let mut instructions = super::finally::expand(
         body,
@@ -1711,6 +1723,9 @@ fn lower_nominal(
     // retains reachable instructions; declaration reading preserves original bytes.
     for ins in &instructions {
         match ins.operation {
+            cil::Operation::LoadObject(token) | cil::Operation::StoreObject(token) => {
+                storage_type(token)?;
+            }
             cil::Operation::CastClass(token) => {
                 if token >> 24 != 2
                     || !module.is_object_reference_type(
@@ -1787,6 +1802,24 @@ fn lower_nominal(
         let (mut stack, mut initialized) = state.clone();
         let mut code = vec![];
         match ins.operation.clone() {
+            operation @ (cil::Operation::LoadObject(_) | cil::Operation::StoreObject(_)) => {
+                let (token, store) = match operation {
+                    cil::Operation::LoadObject(token) => (token, false),
+                    cil::Operation::StoreObject(token) => (token, true),
+                    _ => unreachable!(),
+                };
+                let ty = storage_type(token)?;
+                if store {
+                    expect(&mut stack, &ty)?;
+                }
+                expect(&mut stack, &Type::ByRef(Box::new(ty.clone())))?;
+                if store {
+                    code.push(Instruction::StoreObject(ty));
+                } else {
+                    stack.push(ty.clone());
+                    code.push(Instruction::LoadObject(ty));
+                }
+            }
             cil::Operation::CastClass(token) => {
                 if token >> 24 != 2 {
                     return Err(invalid("castclass requires local class/interface"));
