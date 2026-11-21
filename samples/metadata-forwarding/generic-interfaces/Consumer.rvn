@@ -1,0 +1,42 @@
+module Example
+
+public interface Root<out T> {
+    func Read() -> T
+}
+
+public interface Derived<out T> : Root<T> { }
+
+public class Box : Derived<int> {
+    func Read() -> int => 42
+}
+
+public func Main() -> int {
+    let source: Root<int> = Box()
+    return source.Read()
+}
+
+public open class Animal { }
+public class Dog : Animal { }
+
+public class DogBox : Derived<Dog> {
+    func Read() -> Dog => Dog()
+}
+
+public interface Sink<in T> {
+    func Put(value: T) -> int
+}
+
+public class Receiver : Sink<Animal> {
+    func Put(value: Animal) -> int => 42
+}
+
+public func CovariantMain() -> int {
+    let source: Root<Animal> = DogBox()
+    let value = source.Read()
+    return 42
+}
+
+public func ContravariantMain() -> int {
+    let sink: Sink<Dog> = Receiver()
+    return sink.Put(Dog())
+}

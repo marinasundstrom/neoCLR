@@ -12482,3 +12482,18 @@ Extended read/write admission now accepts ordinary supported nominal definitions
 unchanged. Canonical primitive, foundation and memory-view names retain their explicit
 binding requirements; a namespace does not confer intrinsic storage. This fixes an
 admission gap and adds no new public method.
+
+## Extended CLI generic interfaces (2026-11-21 development update)
+
+`AssemblyBuilder.AddGenericInterface`, `SetVariance`, `AddBaseInterface`, and
+`AddInterfaceImplementation` now retain supported local generic interface contracts
+through `WriteExtendedCliAssembly`. Use `MakeGenericInstance` for constructed bases
+and `MakeConstructedReference` for interface method calls. Existing signatures and
+argument validation are unchanged. `ReadExtendedCliAssembly` preserves
+`GenericParameterVariance` and constructed interface signatures; immutable snapshots
+write back exactly. Reserved variance flags, bare generic bases and invalid argument
+scopes raise `InvalidDataException`. Runtime validation additionally checks variance
+safety and implementations. Imported generic owners and method generics remain gaps.
+
+See the tested [Raven consumer](../samples/metadata-forwarding/generic-interfaces/Consumer.rvn)
+and [validation](../docs/validation/cli-generic-interfaces-20261121/README.md).

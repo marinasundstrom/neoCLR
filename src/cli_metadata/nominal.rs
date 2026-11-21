@@ -7,6 +7,7 @@ use crate::metadata_origin::{AssemblyMetadata, MetadataOrigin, SourceAccess};
 struct Definition {
     generic_parameters: Vec<String>,
     generic_tokens: Vec<u32>,
+    variance: Vec<crate::metadata::Variance>,
     generic_constraints: Vec<crate::metadata::GenericConstraint>,
     declaring: Option<usize>,
     namespace_empty: bool,
@@ -140,6 +141,16 @@ impl Types {
         }
     }
     fn cast_target(&self, token: u32) -> Result<Type, Fault> {
+        if token >> 24 == 0x1b {
+            let ty = self
+                .specifications
+                .get((token as usize & 0xffffff).wrapping_sub(1))
+                .ok_or_else(|| invalid("invalid cast TypeSpec"))?;
+            if !matches!(ty, Type::Constructed { .. }) {
+                return Err(invalid("cast TypeSpec requires constructed nominal type"));
+            }
+            return Ok(ty.clone());
+        }
         let tag = match token >> 24 {
             2 => 0,
             1 => 1,
@@ -585,6 +596,7 @@ pub(super) fn collect<'a, 'image>(
             generic_parameters: vec![],
             generic_constraints: vec![],
             generic_tokens: vec![],
+            variance: vec![],
             declaring: None,
             namespace_empty: ns.is_empty(),
             full_name: String::new(),
@@ -802,7 +814,8 @@ pub(super) fn collect<'a, 'image>(
         let name = heaps.string(c.index(s)?)?;
         let index = owner >> 1;
         if extensions.is_none()
-            || flags & !28 != 0
+            || flags & !31 != 0
+            || flags & 3 == 3
             || flags & 12 == 12
             || owner & 1 != 0
             || index < 2
@@ -810,6 +823,9 @@ pub(super) fn collect<'a, 'image>(
             || index < previous_generic_owner
         {
             return Err(invalid("unsupported generic parameter owner/flags/order"));
+        }
+        if flags & 3 != 0 && definitions[index - 1].flags & 0x20 == 0 {
+            return Err(invalid("variance requires interface owner"));
         }
         previous_generic_owner = index;
         let d = &mut definitions[index - 1];
@@ -834,6 +850,11 @@ pub(super) fn collect<'a, 'image>(
                     });
             }
         }
+        d.variance.push(match flags & 3 {
+            1 => crate::metadata::Variance::Covariant,
+            2 => crate::metadata::Variance::Contravariant,
+            _ => crate::metadata::Variance::Invariant,
+        });
         d.generic_parameters.push(name);
         d.generic_tokens.push(0x2a000001 + row as u32);
     }
@@ -861,9 +882,7 @@ pub(super) fn collect<'a, 'image>(
         let count = d.generic_parameters.len();
         if count == 0 && d.name.contains('`')
             || count != 0
-                && (d.flags & 0x20 != 0
-                    || d.name.matches('`').count() != 1
-                    || !d.name.ends_with(&format!("`{count}")))
+                && (d.name.matches('`').count() != 1 || !d.name.ends_with(&format!("`{count}")))
         {
             return Err(invalid("generic declaration arity/name/category mismatch"));
         }
@@ -1132,49 +1151,6 @@ pub(super) fn collect<'a, 'image>(
             parent = base.base;
         }
     }
-    let mut bases = vec![Vec::new(); types.definitions.len()];
-    for (owner, target) in interface_edges {
-        let parent = target >> 2;
-        if owner < 2
-            || owner > types.definitions.len()
-            || target & 3 != 0
-            || parent < 2
-            || parent > types.definitions.len()
-            || types.definitions[parent - 1].flags & 0x20 == 0
-            || bases[owner - 1].len() >= 256
-            || bases[owner - 1].contains(&(parent - 1))
-        {
-            return Err(invalid("invalid/duplicate local base interface"));
-        }
-        bases[owner - 1].push(parent - 1);
-    }
-    fn height(
-        index: usize,
-        depth: usize,
-        bases: &[Vec<usize>],
-        heights: &mut [i32],
-    ) -> Result<i32, Fault> {
-        if depth > 256 || heights[index] == -1 {
-            return Err(invalid("cyclic/deep interface inheritance"));
-        }
-        if heights[index] > 0 {
-            return Ok(heights[index]);
-        }
-        heights[index] = -1;
-        let mut result = 1;
-        for &parent in &bases[index] {
-            result = result.max(1 + height(parent, depth + 1, bases, heights)?);
-        }
-        if result > 256 {
-            return Err(invalid("interface inheritance exceeds depth limit"));
-        }
-        heights[index] = result;
-        Ok(result)
-    }
-    let mut heights = vec![0; bases.len()];
-    for i in 1..bases.len() {
-        height(i, 1, &bases, &mut heights)?;
-    }
     if let Some(manifest) = extensions
         .as_ref()
         .and_then(|e| e.declaration_modules.as_ref())
@@ -1250,6 +1226,77 @@ pub(super) fn collect<'a, 'image>(
         )?;
         signature.end()?;
         types.specifications.push(ty);
+    }
+    let mut bases = vec![Vec::new(); types.definitions.len()];
+    let mut interface_signatures = vec![Vec::new(); types.definitions.len()];
+    for (owner, target) in interface_edges {
+        if owner < 2 || owner > types.definitions.len() {
+            return Err(invalid("invalid interface owner"));
+        }
+        let signature = match target & 3 {
+            0 => types.resolve(target)?,
+            2 => types
+                .specifications
+                .get((target >> 2).wrapping_sub(1))
+                .cloned()
+                .ok_or_else(|| invalid("invalid interface TypeSpec"))?,
+            _ => {
+                return Err(invalid(
+                    "interface requires local definition or construction",
+                ));
+            }
+        };
+        let name = match &signature {
+            Type::Named(name) => name,
+            Type::Constructed { definition, .. } if target & 3 == 2 => definition,
+            _ => return Err(invalid("invalid interface signature")),
+        };
+        let parent = types
+            .definitions
+            .iter()
+            .position(|d| &d.name == name)
+            .ok_or_else(|| invalid("missing interface definition"))?;
+        if types.definitions[parent].flags & 0x20 == 0
+            || (target & 3 == 0 && !types.definitions[parent].generic_parameters.is_empty())
+            || bases[owner - 1].len() >= 256
+            || interface_signatures[owner - 1].contains(&signature)
+        {
+            return Err(invalid("invalid/duplicate local base interface"));
+        }
+        signature.substitute_type_parameters(
+            &(0..types.definitions[owner - 1].generic_parameters.len())
+                .map(|i| Type::TypeParameter(i as u16))
+                .collect::<Vec<_>>(),
+        )?;
+        bases[owner - 1].push(parent);
+        interface_signatures[owner - 1].push(signature);
+    }
+    fn height(
+        index: usize,
+        depth: usize,
+        bases: &[Vec<usize>],
+        heights: &mut [i32],
+    ) -> Result<i32, Fault> {
+        if depth > 256 || heights[index] == -1 {
+            return Err(invalid("cyclic/deep interface inheritance"));
+        }
+        if heights[index] > 0 {
+            return Ok(heights[index]);
+        }
+        heights[index] = -1;
+        let mut result = 1;
+        for &parent in &bases[index] {
+            result = result.max(1 + height(parent, depth + 1, bases, heights)?);
+        }
+        if result > 256 {
+            return Err(invalid("interface inheritance exceeds depth limit"));
+        }
+        heights[index] = result;
+        Ok(result)
+    }
+    let mut heights = vec![0; bases.len()];
+    for i in 1..bases.len() {
+        height(i, 1, &bases, &mut heights)?;
     }
     let field_owners = owned_ranges(
         &types
@@ -1552,10 +1599,7 @@ pub(super) fn collect<'a, 'image>(
             fields: actual_fields,
             static_fields,
             literal_fields,
-            implements: bases[i]
-                .iter()
-                .map(|parent| types.resolve((parent + 1) << 2))
-                .collect::<Result<_, _>>()?,
+            implements: interface_signatures[i].clone(),
             base: if interface || d.base == 0 || memory_view.is_some() {
                 None
             } else {
@@ -1575,7 +1619,15 @@ pub(super) fn collect<'a, 'image>(
                 crate::metadata::Representation::Record
             },
             generic_parameters: d.generic_parameters.iter().cloned().map(Some).collect(),
-            generic_variance: vec![],
+            generic_variance: if d
+                .variance
+                .iter()
+                .any(|v| *v != crate::metadata::Variance::Invariant)
+            {
+                d.variance.clone()
+            } else {
+                vec![]
+            },
             generic_constraints: d.generic_constraints.clone(),
             packing: None,
             minimum_size: None,
@@ -2730,6 +2782,12 @@ fn null_storage() -> Type {
 // Persistence validation runs before the selected external core is linked. Walk
 // only already-validated local class/interface edges, without requiring the core's body.
 fn local_reference_upcast(module: &Module, source: &Type, target: &Type) -> bool {
+    local_reference_upcast_at(module, source, target, 0)
+}
+fn local_reference_upcast_at(module: &Module, source: &Type, target: &Type, depth: usize) -> bool {
+    if depth >= 64 {
+        return false;
+    }
     if !cli_object_reference(module, source) || !cli_object_reference(module, target) {
         return false;
     }
@@ -2739,14 +2797,52 @@ fn local_reference_upcast(module: &Module, source: &Type, target: &Type) -> bool
         if &current == target {
             return true;
         }
+        if let (
+            Type::Constructed {
+                definition: from,
+                arguments: a,
+            },
+            Type::Constructed {
+                definition: to,
+                arguments: b,
+            },
+        ) = (&current, target)
+        {
+            if from == to
+                && a.len() == b.len()
+                && module.type_definition(&current).is_some_and(|d| {
+                    d.representation == crate::metadata::Representation::Interface
+                        && a.len() == d.generic_parameters.len()
+                        && a.iter().zip(b).enumerate().all(|(i, (left, right))| {
+                            left == right
+                                || match d.generic_variance.get(i) {
+                                    Some(crate::metadata::Variance::Covariant) => {
+                                        local_reference_upcast_at(module, left, right, depth + 1)
+                                    }
+                                    Some(crate::metadata::Variance::Contravariant) => {
+                                        local_reference_upcast_at(module, right, left, depth + 1)
+                                    }
+                                    _ => false,
+                                }
+                        })
+                })
+            {
+                return true;
+            }
+        }
         if !seen.insert(current.clone()) {
             continue;
         }
         if let Some(definition) = module.type_definition(&current) {
             if let Some(parent) = &definition.base {
-                pending.push(parent.clone());
+                if let Ok(parent) = parent.substitute_type_parameters(current.generic_arguments()) {
+                    pending.push(parent);
+                }
             }
-            pending.extend(definition.implements.iter().cloned());
+            pending.extend(definition.implements.iter().filter_map(|t| {
+                t.substitute_type_parameters(current.generic_arguments())
+                    .ok()
+            }));
         }
     }
     false
@@ -2784,7 +2880,9 @@ impl StackLowering {
                 && !local_reference_upcast(module, a, r)
                 && !(*a == literal_null() && *r != literal_null() && object_operand(module, r))
             {
-                return Err(invalid("CLI evaluation stack type mismatch"));
+                return Err(invalid(format!(
+                    "CLI evaluation stack type mismatch: {a:?} to {r:?}"
+                )));
             }
         }
         // Ordinary upcasts are implicit in native storage/call contracts. Avoid

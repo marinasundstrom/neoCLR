@@ -3626,3 +3626,54 @@ fn ordinary_system_namespaces_preserve_nominal_identity() {
         .is_err()
     );
 }
+
+#[test]
+fn generic_interface_inheritance_dispatches_closed_slots() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-generic-interfaces/GenericInterfaces.dll"
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for name in ["Main()", "CovariantMain()", "ContravariantMain()"] {
+        let entry = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(name).unwrap())
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn raven_generic_interface_variance_dispatches() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-generic-interfaces/RavenGenericInterfaces.dll"
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for name in [
+        "Example.Main()",
+        "Example.CovariantMain()",
+        "Example.ContravariantMain()",
+    ] {
+        let entry = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(name).unwrap())
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn malformed_generic_interface_metadata_is_rejected() {
+    for image in [
+        include_bytes!("fixtures/cli-generic-interfaces/InvalidVariance.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-interfaces/InvalidInterfaceScope.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-interfaces/BareGenericInterface.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+}

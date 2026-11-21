@@ -22,6 +22,11 @@ the same name without becoming the same owner.
 
 ## CLI-authoritative migration in development
 
+Local generic interfaces now retain variance and constructed inheritance in standard
+CLI metadata. The tested Raven consumer covers inherited calls, covariance and
+contravariance in both engines. Imported generics and full class-library qualification
+remain migration work; no source-language change is implied.
+
 Bounded runtime readers now execute ordinary CLI scalar methods and local classes
 and structs from their tables, signatures and method bodies, without a #Neo payload.
 Nominal support includes Int32 instance fields, constructors, checked signatures and

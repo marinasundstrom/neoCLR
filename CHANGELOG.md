@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist existing local generic interface variance and constructed inheritance with
+  standard CLI flags and TypeSpecs. Preserve inherited calls and constructed casts;
+  authored CLR controls and Raven consumers pass both engines. Invalid flags and
+  interface scopes reject. Full-core now reaches a Self owner-context gap.
+
 - Fix extended CLI readers rejecting ordinary types under System namespaces. Preserve
   explicit bindings for exact intrinsic names. Authored and Raven class-field flows
   pass both engines, with CLR controls and unbound-intrinsic rejection. Generic

@@ -198,27 +198,31 @@ public sealed partial class AssemblyDefinition
             return new TypeReferenceRow((uint)MetadataTokens.GetToken(h), Text(r.Namespace), Text(r.Name), (uint)MetadataTokens.GetToken(r.ResolutionScope));
         }).ToArray();
         var genericNames = new Dictionary<TypeDefinitionHandle, List<string>>();
+        var genericVariance = new Dictionary<TypeDefinitionHandle, List<GenericVariance>>();
         var genericCategories = new Dictionary<TypeDefinitionHandle, Dictionary<int, TypeParameterConstraints>>();
         Require(reader.GetTableRowCount(TableIndex.GenericParam) <= 4096, "generic parameter table limit");
         int previousGenericOwner = 0;
         for (int row = 1; row <= reader.GetTableRowCount(TableIndex.GenericParam); row++)
         {
             var parameter = reader.GetGenericParameter(MetadataTokens.GenericParameterHandle(row));
-            Require(parameter.Parent.Kind == HandleKind.TypeDefinition && ((int)parameter.Attributes & ~28) == 0 &&
+            Require(parameter.Parent.Kind == HandleKind.TypeDefinition && ((int)parameter.Attributes & ~31) == 0 && ((int)parameter.Attributes & 3) != 3 &&
                 ((int)parameter.Attributes & 12) != 12,
-                "requires invariant type parameter with supported category constraints");
+                "requires supported type parameter variance and category constraints");
             var owner = (TypeDefinitionHandle)parameter.Parent;
             int ownerRow = MetadataTokens.GetRowNumber(owner);
             Require(ownerRow >= 2 && ownerRow <= reader.TypeDefinitions.Count && ownerRow >= previousGenericOwner, "invalid generic owner/order");
+            Require(((int)parameter.Attributes & 3) == 0 || (reader.GetTypeDefinition(owner).Attributes & System.Reflection.TypeAttributes.Interface) != 0, "variance requires interface owner");
+            if (!genericVariance.TryGetValue(owner, out var variance)) genericVariance.Add(owner, variance = []);
+            variance.Add((GenericVariance)((int)parameter.Attributes & 3));
             previousGenericOwner = ownerRow;
             if (!genericNames.TryGetValue(owner, out var names)) genericNames.Add(owner, names = []);
             string name = Text(parameter.Name);
             Require(names.Count < 32 && parameter.Index == names.Count && name.Length != 0 && !name.Any(char.IsControl) && !names.Contains(name), "invalid generic parameter name/number");
             names.Add(name);
-            if (parameter.Attributes != 0)
+            if (((int)parameter.Attributes & 28) != 0)
             {
                 if (!genericCategories.TryGetValue(owner, out var categories)) genericCategories.Add(owner, categories = []);
-                categories.Add(parameter.Index, (TypeParameterConstraints)parameter.Attributes);
+                categories.Add(parameter.Index, (TypeParameterConstraints)((int)parameter.Attributes & 28));
             }
         }
         var types = reader.TypeDefinitions.Skip(1).Select(h =>
@@ -278,8 +282,8 @@ public sealed partial class AssemblyDefinition
                 (root || foundation || primitive || memoryView || !reservedStorageName), "invalid interface name");
             Require(!closedHierarchies.Contains(token) || parameters.Count == 0 && declaring.IsNil && !root && !foundation && !value &&
                 ((uint)d.Attributes & 0x180) == 0x80, "invalid closed-hierarchy declaration");
-            Require(parameters.Count == 0 || !contract && !enumType && !primitive && !root && !foundation, "unsupported generic declaration category");
-            return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), parameters.Count, declaring.IsNil ? 0u : (uint)MetadataTokens.GetToken(declaring), (uint)d.Attributes, true, value, null, BaseTypeToken: d.BaseType.IsNil ? 0 : (uint)MetadataTokens.GetToken(d.BaseType), NativePrimitive: primitive ? binding.Kind : null, NativeGrapheme: primitive && binding.Grapheme, PrimitiveReference: primitive && binding.Reference, IsEnum: enumType, IsClosedHierarchy: closedHierarchies.Contains(token), NativeGenericNames: parameters.ToArray(), NativeSpecialConstraints: genericCategories.GetValueOrDefault(h), MemoryView: memoryView ? view : null);
+            Require(parameters.Count == 0 || !enumType && !primitive && !root && !foundation, "unsupported generic declaration category");
+            return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), parameters.Count, declaring.IsNil ? 0u : (uint)MetadataTokens.GetToken(declaring), (uint)d.Attributes, true, value, null, BaseTypeToken: d.BaseType.IsNil ? 0 : (uint)MetadataTokens.GetToken(d.BaseType), NativePrimitive: primitive ? binding.Kind : null, NativeGrapheme: primitive && binding.Grapheme, PrimitiveReference: primitive && binding.Reference, IsEnum: enumType, IsClosedHierarchy: closedHierarchies.Contains(token), NativeGenericNames: parameters.ToArray(), NativeSpecialConstraints: genericCategories.GetValueOrDefault(h), NativeVariance: genericVariance.GetValueOrDefault(h)?.ToArray(), MemoryView: memoryView ? view : null);
         }).ToArray();
         for (int i = 0; i < types.Length; i++)
         {
@@ -329,37 +333,6 @@ public sealed partial class AssemblyDefinition
                 (((int)parameter.Attributes & 8) == 0 || (types[target].Attributes & 0x20) != 0), "requires local nongeneric class/interface bound");
             types[owner] = types[owner] with { NativeTypeConstraints = [.. types[owner].NativeTypeConstraints ?? [], new MethodConstraintRow(parameter.Index, types[target].Token)] };
         }
-        Require(reader.GetTableRowCount(TableIndex.InterfaceImpl) <= 4096 && pseudo.GetInterfaceImplementations().Count == 0,
-            "invalid interface relationship count/owner");
-        var bases = new List<int>[types.Length];
-        int edgeCount = 0;
-        for (int i = 0; i < types.Length; i++)
-        {
-            bases[i] = [];
-            foreach (var edge in reader.GetTypeDefinition(MetadataTokens.TypeDefinitionHandle(i + 2)).GetInterfaceImplementations())
-            {
-                var target = reader.GetInterfaceImplementation(edge).Interface;
-                int index = MetadataTokens.GetRowNumber(target) - 2;
-                Require(target.Kind == HandleKind.TypeDefinition && index >= 0 && index < types.Length &&
-                    (types[index].Attributes & 0x20) != 0 && bases[i].Count < 256 && !bases[i].Contains(index), "invalid/duplicate local base interface");
-                bases[i].Add(index);
-                edgeCount++;
-            }
-            types[i] = types[i] with { NativeInterfaces = bases[i].Select(index => new NativeSignatureTypeRow(null, types[index].Token)).ToArray() };
-        }
-        Require(edgeCount == reader.GetTableRowCount(TableIndex.InterfaceImpl), "invalid interface relationship owner");
-        var heights = new int[types.Length];
-        int Height(int index, int depth)
-        {
-            Require(depth <= 256 && heights[index] != -1, "cyclic/deep interface inheritance");
-            if (heights[index] > 0) return heights[index];
-            heights[index] = -1;
-            int height = 1;
-            foreach (int parent in bases[index]) height = Math.Max(height, 1 + Height(parent, depth + 1));
-            Require(height <= 256, "interface inheritance exceeds depth limit");
-            return heights[index] = height;
-        }
-        for (int i = 0; i < types.Length; i++) Height(i, 1);
         int Compressed(ref BlobReader blob)
         {
             int before = blob.Offset;
@@ -542,6 +515,53 @@ public sealed partial class AssemblyDefinition
             specifications.Add(Type(ref blob, false, typeArity: bytes[0] is 0x0f or 0x13 or 0x15 or 0x53 ? 32 : 0));
             Require(blob.RemainingBytes == 0, "trailing TypeSpec bytes");
         }
+        Require(reader.GetTableRowCount(TableIndex.InterfaceImpl) <= 4096 && pseudo.GetInterfaceImplementations().Count == 0,
+            "invalid interface relationship count/owner");
+        var bases = new List<int>[types.Length];
+        int edgeCount = 0;
+        for (int i = 0; i < types.Length; i++)
+        {
+            bases[i] = [];
+            var signatures = new List<NativeSignatureTypeRow>();
+            var seenTargets = new HashSet<EntityHandle>();
+            foreach (var edge in reader.GetTypeDefinition(MetadataTokens.TypeDefinitionHandle(i + 2)).GetInterfaceImplementations())
+            {
+                var target = reader.GetInterfaceImplementation(edge).Interface;
+                NativeSignatureTypeRow signature;
+                if (target.Kind == HandleKind.TypeSpecification)
+                {
+                    var blob = reader.GetBlobReader(reader.GetTypeSpecification((TypeSpecificationHandle)target).Signature);
+                    signature = Type(ref blob, false, typeArity: types[i].Arity);
+                    Require(blob.RemainingBytes == 0 && signature.Arguments is not null, "interface TypeSpec requires construction");
+                }
+                else
+                {
+                    Require(target.Kind == HandleKind.TypeDefinition, "interface requires local definition or construction");
+                    signature = new(null, (uint)MetadataTokens.GetToken(target));
+                }
+                int index = (int)(signature.TypeToken & 0xffffff) - 2;
+                Require(signature.TypeToken >> 24 == 2 && index >= 0 && index < types.Length &&
+                    (types[index].Attributes & 0x20) != 0 && (signature.Arguments is not null || types[index].Arity == 0) &&
+                    bases[i].Count < 256 && seenTargets.Add(target), "invalid/duplicate local base interface");
+                bases[i].Add(index);
+                signatures.Add(signature);
+                edgeCount++;
+            }
+            types[i] = types[i] with { NativeInterfaces = signatures.ToArray() };
+        }
+        Require(edgeCount == reader.GetTableRowCount(TableIndex.InterfaceImpl), "invalid interface relationship owner");
+        var heights = new int[types.Length];
+        int Height(int index, int depth)
+        {
+            Require(depth <= 256 && heights[index] != -1, "cyclic/deep interface inheritance");
+            if (heights[index] > 0) return heights[index];
+            heights[index] = -1;
+            int height = 1;
+            foreach (int parent in bases[index]) height = Math.Max(height, 1 + Height(parent, depth + 1));
+            Require(height <= 256, "interface inheritance exceeds depth limit");
+            return heights[index] = height;
+        }
+        for (int i = 0; i < types.Length; i++) Height(i, 1);
         AssemblyIdentity Identity(string name, Version version, string culture, byte[] key, uint flags)
         {
             Require(name.Length != 0 && culture.Length == 0 && flags == 0 && key.Length is 0 or 8, "unsupported assembly identity");

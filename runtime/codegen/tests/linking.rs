@@ -3394,3 +3394,29 @@ fn system_namespace_types_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_generic_interfaces_execute_natively() {
+    let image =
+        include_bytes!("../../../tests/fixtures/cli-generic-interfaces/GenericInterfaces.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    for name in ["Main", "CovariantMain", "ContravariantMain"] {
+        run_cli_nominal(image, &seed, &core, name);
+    }
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_raven_generic_interfaces_execute_natively() {
+    let image =
+        include_bytes!("../../../tests/fixtures/cli-generic-interfaces/RavenGenericInterfaces.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    for name in [
+        "Example.Main",
+        "Example.CovariantMain",
+        "Example.ContravariantMain",
+    ] {
+        run_cli_nominal(image, &seed, &core, name);
+    }
+}

@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Generic interface persistence (2026-11-21):** Standard variance flags and constructed
+InterfaceImpl edges retain existing dispatch in both engines, including Raven consumers.
+Full-core now reaches a Self owner-context gap; the migration and default switch remain
+incomplete. [Evidence](validation/cli-generic-interfaces-20261121/README.md).
+
 **Migration scope clarification (2026-11-21):** Port existing behavior first. Preserve
 attribute-based conventions, including current nullability annotations, rather than
 promoting them into new metadata features in this round. Further extensions/design

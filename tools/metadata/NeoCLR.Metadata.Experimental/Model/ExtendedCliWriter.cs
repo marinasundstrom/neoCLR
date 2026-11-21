@@ -26,7 +26,7 @@ public sealed partial class AssemblyBuilder
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters retain required IsExternalInit return modifiers; property attributes remain unsupported.
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character support ldobj/stobj through typed managed references; other imported primitive/enum storage remains unsupported.
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
-    /// Top-level invariant generic classes/structs retain GenericParam rows and standard reference/value/default-constructor flags and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Imported generic owners, generic interfaces, method generics and function constraints remain outside this slice. One local nongeneric class/interface bound per declaring-type parameter uses GenericParamConstraint. Default initialization uses standard initobj with local nominal TypeDef, supported nominal TypeRef or scoped TypeSpec operands; bare generic definitions and unsupported imported value storage reject.
+    /// Top-level invariant generic classes/structs retain GenericParam rows and standard reference/value/default-constructor flags and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Local generic interfaces retain CLI variance flags and constructed InterfaceImpl edges. Imported generic owners, method generics and function constraints remain outside this slice. One local nongeneric class/interface bound per declaring-type parameter uses GenericParamConstraint. Default initialization uses standard initobj with local nominal TypeDef, supported nominal TypeRef or scoped TypeSpec operands; bare generic definitions and unsupported imported value storage reject.
     /// Canonical System.RuntimeTypeHandle uses binding kind 0x83 and local nominal VALUETYPE signatures; token identity and non-address semantics are unchanged.
     /// Canonical System.Void unit storage uses required binding kind 0x82 and attached nominal VALUETYPE signatures; raw CLI VOID remains no-result. Unit parameters, fields, locals, results and callable components retain inhabited values distinct from literal null.
     /// Canonical fieldless generic memory views retain an explicit required #Nex 0x200 binding; properties retain owner-scoped VAR signatures. Runtime storage/lifetime rules are unchanged.
@@ -155,7 +155,7 @@ public sealed partial class AssemblyBuilder
             bool supportedCoreBase = type.ExternalBase is { Namespace: "System", Name: "Object" or "Attribute" } coreBase &&
                 coreBase.AssemblyIdentity.Equals(CoreLibrary) && ExternalClassFieldCount(coreBase) == 0;
             bool unsupportedGeneric = type.GenericParameterNames.Count != 0 &&
-                (type.IsInterface || type.IsEnum || type.NativePrimitive is not null ||
+                (type.IsEnum || type.NativePrimitive is not null ||
                  type.NativeGrapheme || type.SpecialConstraints.Values.Any(flags => ((int)flags & ~28) != 0));
             if (type.NativePrimitive is { } primitive && !AssemblyDefinition.PrimitiveStorageKinds.Values.Contains(primitive) ||
                 unsupportedGeneric || d.Properties.Any(p => p.CustomAttributes.Count != 0) ||
@@ -169,7 +169,7 @@ public sealed partial class AssemblyBuilder
                 if (unsupportedGeneric)
                 {
                     if (type.SpecialConstraints.Count != 0) reasons.Add("generic special constraints");
-                    if (type.IsInterface || type.IsEnum || type.NativePrimitive is not null || type.NativeGrapheme)
+                    if (type.IsEnum || type.NativePrimitive is not null || type.NativeGrapheme)
                         reasons.Add("generic declaration category");
                 }
                 foreach (var property in d.Properties)
@@ -187,7 +187,7 @@ public sealed partial class AssemblyBuilder
             for (int parameter = 0; parameter < type.GenericParameterNames.Count; parameter++)
             {
                 var handle = md.AddGenericParameter(MetadataTokens.TypeDefinitionHandle(types.IndexOf(type) + 2),
-                    (GenericParameterAttributes)type.SpecialConstraints.GetValueOrDefault(parameter), md.GetOrAddString(type.GenericParameterNames[parameter]), parameter);
+                    (GenericParameterAttributes)((int)type.SpecialConstraints.GetValueOrDefault(parameter) | (int)(d.GenericParameterVariance?[parameter] ?? GenericVariance.Invariant)), md.GetOrAddString(type.GenericParameterNames[parameter]), parameter);
                 foreach (var bound in type.GenericConstraints.Where(c => c.ParameterIndex == parameter))
                     md.AddGenericParameterConstraint(handle, MetadataTokens.TypeDefinitionHandle(types.IndexOf(bound.BaseType) + 2));
             }
@@ -222,15 +222,6 @@ public sealed partial class AssemblyBuilder
             firstTypeMethod += type.Methods.Count;
             if (type.IsInterface) features |= type.Methods.Count == 0 ? 8u : 72u;
         }
-        int interfaceEdges = 0;
-        for (int i = 0; i < types.Count; i++)
-            foreach (var parent in types[i].InterfaceSignatures)
-            {
-                if (parent.ClassType is not { IsInterface: true } contract || !types.Contains(contract) || ++interfaceEdges > 4096)
-                    throw new InvalidDataException("extended CLI inheritance requires bounded local nongeneric interfaces");
-                md.AddInterfaceImplementation(MetadataTokens.TypeDefinitionHandle(i + 2),
-                    MetadataTokens.TypeDefinitionHandle(types.IndexOf(contract) + 2));
-            }
         var imports = new Dictionary<MethodBuilder, MemberReferenceHandle>();
         var parents = new Dictionary<int, ushort>();
         var callableMembers = new Dictionary<(SignatureType, bool), int>();
@@ -375,6 +366,18 @@ public sealed partial class AssemblyBuilder
             }
             return MetadataTokens.GetToken(handle);
         }
+        int interfaceEdges = 0;
+        for (int i = 0; i < types.Count; i++)
+            foreach (var parent in types[i].InterfaceSignatures)
+            {
+                var contract = parent.ClassType ?? parent.GenericInstance?.Definition;
+                if (contract is not { IsInterface: true } || !types.Contains(contract) || ++interfaceEdges > 4096)
+                    throw new InvalidDataException("extended CLI inheritance requires bounded local interfaces");
+                var target = parent.GenericInstance is null
+                    ? (EntityHandle)MetadataTokens.TypeDefinitionHandle(types.IndexOf(contract) + 2)
+                    : MetadataTokens.EntityHandle(TypeToken(parent));
+                md.AddInterfaceImplementation(MetadataTokens.TypeDefinitionHandle(i + 2), target);
+            }
         int InitializationToken(SignatureType type)
         {
             if (type.ImportedType is { } imported)
@@ -681,6 +684,10 @@ public sealed partial class AssemblyBuilder
                         if (op.Type?.ImportedType is { Namespace: "System", Name: "Object", GenericArity: 0, IsValueType: false, DeclaringType: null } objectTarget && (objectTarget.AssemblyIdentity.Equals(CoreLibrary) || Equals(objectTarget, ExternalObjectRoot)))
                         {
                             code.WriteByte(op.Op == "reference.test" ? (byte)0x75 : (byte)0x74); code.WriteInt32(MetadataTokens.GetToken(CoreType("Object", objectTarget.AssemblyIdentity))); break;
+                        }
+                        if (op.Type?.GenericInstance is { Definition.IsValueType: false } castInstance && types.Contains(castInstance.Definition))
+                        {
+                            code.WriteByte(op.Op == "reference.test" ? (byte)0x75 : (byte)0x74); code.WriteInt32(TypeToken(op.Type)); break;
                         }
                         if (op.Type?.ClassType is not { IsValueType: false } castType || !types.Contains(castType))
                             throw new InvalidDataException($"extended {op.Op} requires a local class/interface or core Object: {op.Type?.ClassType?.Name ?? op.Type?.ImportedType?.ToString() ?? op.Type?.Primitive?.ToString() ?? op.Type?.ToString() ?? "unknown"}");

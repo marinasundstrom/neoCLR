@@ -1,0 +1,260 @@
+PASS interface ownership, bodyless static/instance methods, Self/array signatures, introspection and invalid scope
+PASS Extended CLI Self declarations
+PASS standard InterfaceImpl diamond, transitive introspection and invalid owner/base/duplicate/cycle rejection
+PASS interface ownership, bodyless static/instance methods, Self/array signatures, introspection and invalid scope
+PASS Extended CLI interface inheritance
+PASS I8 exact snapshot and .NET sign/zero extension and unsigned shift controls
+PASS constructed FIELD owner scope, snapshot, malformed signatures and exact CLR execution
+PASS initonly field snapshots, exact CLR constructor initialization and invalid-store fixture
+PASS init-only property/modreq snapshots, constructed setter calls, exact CLR control and malformed modifiers
+PASS array field snapshots, CLI allocation/access, defaults/bounds and exact CLR execution
+PASS String constructor metadata and ordinary CLI starg CLR control, short form and bad-index fixture
+PASS native integer bindings, exact snapshot and CLR conversion controls
+PASS Value binding, nominal signatures/defaults, snapshot, CLR default control and invalid bindings
+PASS closed class/interface metadata, direct-child facade, mixed extension sections, CLR control and malformed rejection
+PASS generic interface variance, constructed inheritance, dispatch and CLR control
+PASS ordinary System namespace types, exact snapshot, CLR controls and unbound intrinsic rejection
+PASS local class/interface bounds, CLR controls, exact snapshots and malformed owner/target rejection
+PASS TypeHandle binding, nominal signatures/token flows, snapshot, CLR image loading and invalid bindings
+PASS generic pointer storage and parameter/return flow with CLR control
+PASS nested generic scopes, private outer-field access, identity, exact snapshot and CLR controls
+PASS unit binding, value/no-result distinction, exact snapshot and CLR nominal control
+PASS standard category constraints, exact snapshot, CLR execution and rejections
+PASS static flags, initializer snapshot and CLR once-only control
+PASS class/struct ancestry, constructors, fields, instance/static/virtual methods, null checks, structural nominal components and ordinary CLI comparison
+PASS Extended CLI nominal declarations
+PASS callback authoring, TypeSpec MemberRefs, no-result invocation, snapshot and ordinary CLI execution
+PASS Extended CLI callbacks
+PASS function signatures, nested/no-result shapes, TypeSpec, snapshots and malformed contracts
+PASS Extended CLI structural functions
+PASS finally authoring: small/fat clauses, CLR 12 cases, snapshots, ownership, clearing, invalid control flow and native output gate
+PASS Finally region authoring
+PASS Owned Object overrides
+PASS Native Object root slots
+PASS Native Object root authoring
+PASS native self-core local definitions, primitive ownership, marker, deterministic output and rejection controls
+PASS Self-owned native core references
+PASS Method visibility and reference projection
+PASS Integer shifts and count width validation
+PASS Integer bitwise operations and operand validation
+PASS Internal assembly function access
+PASS Assembly function namespaces
+PASS Root class and instance field metadata
+PASS Nominal local identity and aliasing
+PASS Array signatures, slots and projection
+PASS Indexed property signatures and overloads
+PASS Generic method declarations and projection
+PASS Generic instantiated and forwarded calls
+PASS Generic instance calls and projection
+PASS Typed and generic default initialization
+PASS Typed local object reads stores and definite assignment
+PASS Managed-reference signatures calls and projection
+PASS Output parameters assignment imports and projection
+PASS Value receivers and imported generic output calls
+PASS Terminal failure flow and diagnostics
+PASS Constrained value interface dispatch
+PASS Byte discriminator storage and conversions
+PASS Tagged generic value payload layouts
+PASS Direct native nested value constructor import
+PASS Direct native value constructor import
+PASS Imported value constructor initialization
+PASS Nested definition ownership and execution
+PASS Generic nested definition ownership
+PASS Imported nested constructors
+PASS Structural Function signatures and binding
+PASS Instance callback receiver identity
+PASS Constructed and interface callback bindings
+PASS String vector entry arguments
+PASS Concrete value overrides retain direct dispatch
+PASS Reference nullness and runtime type tests
+PASS Mutable owned field addresses
+PASS Typed boxing and core Object
+PASS Type custom attributes and explicit metadata introspection
+PASS generic parameter attributes: type/method native/CLI roundtrip, projection, introspection and malformed identities
+PASS Generic parameter custom attributes
+PASS instance/static field and property attributes: native/CLI roundtrip, projection and introspection
+PASS Storage custom attributes
+PASS return attributes: CLI reflection, native roundtrip, projection, introspection and malformed targets
+PASS Return custom attributes
+PASS member attribute authoring, CLI/native snapshots, type/field/property/parameter inspection, metadata-only discovery, projection and invalid metadata
+PASS Member custom attributes and classless discovery
+PASS Parameter names survive native and CLI metadata
+PASS Native callback signatures project canonical generic views
+PASS Symbol-authored nested value constructors execute on CLR
+PASS Value override definition and builder authoring
+PASS UnboxAny preserves exact values and reference identity
+PASS Reference casts preserve object identity and dispatch
+PASS Constructed interface inheritance
+PASS Generic class interface implementation
+PASS Checked reserved arrays
+PASS Explicit nominal array backing
+PASS Core-marked namespace function binding
+PASS Direct native definition materialization
+PASS native interface variance metadata, authoring, projection, immutable snapshots and polarity checks
+PASS Native interface variance metadata
+PASS authored structural method constraints
+PASS Authored structural method constraints
+PASS structural method constraint metadata and introspection
+PASS Structural method constraint reads
+PASS Experimental native reference composition reads
+PASS experimental composition callable imports, native serialization, union/intersection call entailment and default CLI/storage gates plus explicit result locals
+PASS Experimental native composition callable imports
+PASS Native generic static method definitions
+PASS Native generic class definitions
+PASS External native generic signatures
+PASS Explicit interface mappings
+PASS External interface declarations
+PASS Authored native function references
+PASS Definition body generator
+PASS Native parameter passing modes
+PASS Native Self signatures and scoped views
+PASS Native Self implementation substitution
+PASS Static interface contracts and inherited Self
+PASS Open method-parameter constrained calls
+PASS Method interface bounds, snapshots and introspection
+PASS Floating point signatures and execution
+PASS Integer widths and unsigned execution
+PASS Native integer signatures and conversions
+PASS Pointer signature round trips and introspection
+PASS Generic class with source Object root
+PASS generic derived class authoring, storage, constructor chaining and CLR identity
+PASS Generic class with ordinary base
+PASS external constructed bases, protected initialization, inherited storage/interface and invariant rejection
+PASS External constructed class bases
+PASS generic class virtual slots, reordered overrides, direct base calls and reference/value arguments
+PASS Generic class virtual slots
+PASS generic class virtual slots, reordered overrides, direct base calls and reference/value arguments
+PASS Abstract generic classes
+PASS imported special/nominal constraints, constructor facts, symbolic base proofs, late checks and CLR execution
+PASS Imported special constraints
+PASS native method function-kind authoring, forwarding, import, introspection and CLI rejection
+PASS native function-kind constraint and introspection
+PASS Native function-kind constraints
+PASS dependent function signature authoring and generic reflection materialization
+PASS Dependent function signatures
+PASS class, struct and generic constructor delegation; invalid owner and repeated initialization rejection
+PASS Constructor delegation
+PASS constructed class base authoring, reordered arguments, transitive storage and CLR dispatch
+PASS Constructed class bases
+PASS Native primitive declaration representation
+PASS Native String reference representation
+PASS Native grapheme declaration representation
+PASS exact String/Character Object overrides and rejected invalid contracts
+PASS Text override references
+PASS Metadata-only introspection load context
+PASS Native nominal signature snapshot and import
+PASS Native nominal field snapshot and import
+PASS External native signature resolution
+PASS Native array signature materialization and import
+PASS Native property definitions and accessor imports
+PASS native init accessor authoring, containers and invalid shapes
+PASS Native init accessors
+PASS Native interface definitions and dispatch imports
+PASS Imported primitive field operands
+PASS Local core nominal and Function signatures
+PASS Explicit native library bindings preserve CLI reference scope
+PASS By-value argument address contracts
+PASS Constructed generic static owners
+PASS Constructed generic instance classes
+PASS Nominal type constraints
+PASS Special type constraints
+PASS Interface declarations
+PASS Interface dispatch
+PASS Array instructions and execution
+PASS Readonly field construction and projection
+PASS Nominal property identity and accessors
+PASS Nominal field identity and alias storage
+PASS Nominal parameter and result identity
+PASS Owned property snapshots and accessor identity
+PASS Property accessor metadata and projection
+PASS Root class construction and instance field bodies
+PASS Signed integer remainder results and faults
+PASS checked arithmetic: 108 CLI executions and native images; invalid stack categories rejected
+PASS Checked integer arithmetic results and faults
+PASS checked conversions: 852 CLI executions and native images; invalid stacks rejected
+PASS Checked numeric conversions
+PASS Signed integer division results and faults
+PASS Type visibility and projection
+PASS Typed argument stores bounds and caller isolation
+PASS String signatures literals locals and rejected operands
+PASS Signed unary integer operations and boundaries
+PASS Int64 signatures constants conversions and locals
+PASS Primitive signatures projections overloads and imports
+PASS Branch labels typed stack joins and loop execution
+PASS Int32 local ownership initialization and execution
+PASS Opcode emission typed operands and helper equivalence
+PASS No-result entry points across CLI and native containers
+PASS Native library inventory and explicit static callable projections
+PASS Library binary profile and UInt64 bounds
+PASS Expanded library byte budget
+PASS Explicit native unit value representation
+PASS Existing native module transport
+PASS Binary CBOR profile and container roundtrips
+PASS Native console literal emission and bounds
+PASS Runtime PE container and required execution schema
+PASS Native dependency identity and snapshot ownership
+PASS Native declaration reader and reference-only projection
+PASS Bodyless runtime internal-call authoring
+PASS inlining flags: native, CLI, reference, entry and rejection contracts
+PASS Method inlining flags
+PASS Sealed class definitions, CLI and native facade
+PASS Consistent authored and reader type-row limits
+PASS Inherited public interface implementation dispatch
+PASS Parameter array definitions, builders and CLI execution
+PASS Nullable annotation definitions and CLI execution
+PASS Reference Object override authoring and CLI execution
+PASS Source-owned module descriptor contract
+PASS Opaque runtime type handles and type-token authoring
+PASS Closed class family authoring and native round trip
+PASS Class base authoring and constructor initialization
+PASS Class virtual and abstract slot authoring
+PASS Native local class base snapshots and facade identity
+PASS scoped external class base snapshots and resolution
+PASS Native scoped external class base snapshots
+PASS external base storage, virtual dispatch and constructor chaining
+PASS External fieldless class bases
+PASS fieldless native ValueType base contracts
+PASS Fieldless ValueType ancestry
+PASS method category constraints, forwarding, imports and CLI/native/reference round trips
+PASS Method category constraints
+PASS nominal method class constraints and CLI/native/reference/import contracts
+PASS Method class constraints
+PASS native Enum base contracts
+PASS Fieldless Enum ancestry
+PASS intrinsic primitive ValueType ancestry
+PASS Primitive ValueType ancestry
+PASS Read-only callable imports and emission
+PASS CLI and native Int32 enum definitions and builders
+PASS Bounded library PE profile and native declaration round trip
+PASS Character core signatures and CLI code-unit preservation
+PASS Primitive vector imported signatures
+PASS Imported nominal and constructed type signatures
+PASS Generic imported signatures and MethodSpec execution
+PASS Imported generic interface dispatch
+PASS Imported value signatures and CLR execution
+PASS Nominal imported method signatures and CLR execution
+PASS Value-type categories defaults and CLI/native projection
+PASS Manual definitions share builder identity and writers
+PASS Generic signature recognition and constraint rejection
+PASS Producer MemberRef dependency and overload resolution
+PASS Local MemberRef resolution and unsupported contracts
+PASS MemberRef reader bounds and parent validation
+PASS Callable declaration roundtrip and ownership
+PASS Callable signature recognition and opaque preservation
+PASS Callable reader resource limits
+PASS Native emission and top-level functions
+PASS Writer construction editing imports and validation
+PASS Resolves physical top-level and nested TypeRefs
+PASS Rejects missing nominal type and cyclic TypeRef
+PASS Reads identity and AssemblyRef ownership
+PASS Resolves only through explicit host policy
+PASS Rejects missing and wrong-name dependencies
+PASS Rejects version culture key and flag mismatches
+PASS Normalizes full public keys and tokens
+PASS Identity equality is exact and hash-consistent
+PASS Rejects invalid constructed identities
+PASS Rejects malformed key representations
+PASS Enforces reference count boundary
+PASS Identity survives input mutation and reader disposal
+PASS Resolver exceptions retain host meaning
+203/203 C# metadata contract tests passed
