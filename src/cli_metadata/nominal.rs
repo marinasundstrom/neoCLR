@@ -377,6 +377,16 @@ impl Types {
                 }
                 Ok(Type::MethodTypeParameter(index as u16))
             }
+            0x55 if self.features & 8192 != 0 => {
+                let operand = self.signature_depth(c, false, depth + 1)?;
+                if !matches!(
+                    operand,
+                    Type::TypeParameter(_) | Type::MethodTypeParameter(_)
+                ) {
+                    return Err(invalid("open function result projection requires VAR/MVAR"));
+                }
+                Type::function_return(operand)
+            }
             0x54 if self.features & 64 != 0 => Ok(Type::SelfType),
             0x53 if self.features & 32 != 0 => {
                 // Managed structural callable, not CLI FNPTR. Default, nongeneric,
@@ -396,7 +406,7 @@ impl Types {
                 }
                 fn nesting(ty: &Type) -> usize {
                     match ty {
-                        Type::ArrayRef(t) => 1 + nesting(t),
+                        Type::ArrayRef(t) | Type::FunctionReturn(t) => 1 + nesting(t),
                         Type::Tuple(t) => 1 + t.iter().map(nesting).max().unwrap_or(0),
                         Type::Union(t) | Type::Intersection(t) => {
                             1 + t.iter().map(nesting).max().unwrap_or(0)
@@ -1429,7 +1439,7 @@ pub(super) fn collect<'a, 'image>(
         let bytes = heaps.blob(blob)?;
         if !matches!(
             bytes.first(),
-            Some(2 | 4..=14 | 0x0f | 0x13 | 0x15 | 0x18 | 0x19 | 0x1d | 0x1e | 0x50..=0x53)
+            Some(2 | 4..=14 | 0x0f | 0x13 | 0x15 | 0x18 | 0x19 | 0x1d | 0x1e | 0x50..=0x53 | 0x55)
         ) || !seen_specs.insert(bytes)
         {
             return Err(invalid(
@@ -1438,13 +1448,17 @@ pub(super) fn collect<'a, 'image>(
         }
         let mut signature = Cursor::new(bytes);
         let ty = types.signature_depth(&mut signature, false, 0)?;
-        let arity = if matches!(bytes[0], 0x0f | 0x13 | 0x15 | 0x53) {
+        let arity = if matches!(bytes[0], 0x0f | 0x13 | 0x15 | 0x53 | 0x55) {
             32
         } else {
             0
         };
         ty.substitute_type_parameters(&(0..arity).map(Type::TypeParameter).collect::<Vec<_>>())?;
-        let method_arity = if bytes[0] == 0x1e { 32 } else { 0 };
+        let method_arity = if matches!(bytes[0], 0x1e | 0x53 | 0x55) {
+            32
+        } else {
+            0
+        };
         ty.substitute_method_parameters(
             &(0..method_arity)
                 .map(Type::MethodTypeParameter)
@@ -1585,7 +1599,7 @@ pub(super) fn collect<'a, 'image>(
             array_backing: None,
             constants: vec![],
         }],
-        format: 5,
+        format: if types.features & 8192 != 0 { 6 } else { 5 },
         name: a.name.clone(),
         revision: Some(a.version.clone()),
         references: Some(

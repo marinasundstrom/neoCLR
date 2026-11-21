@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist existing ReturnType<T> projections in extended CLI signatures and TypeSpecs
+  under required #Nex feature 0x2000. Method/type scope, locals and nested function
+  signatures survive loading; runtime imports select existing format-6 projection
+  semantics. Old readers reject the required feature instead of erasing the projection.
+
 - Emit standard isinst with constructed local value-type TypeSpec operands in
   extended CLI. Box identity, exact generic arguments and null/mismatch behavior
   reuse existing runtime semantics; generic-owner Raven type tests are covered.

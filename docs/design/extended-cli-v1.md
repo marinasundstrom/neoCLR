@@ -2443,3 +2443,22 @@ produce null. The existing loader resolves value storage and the runtime checks 
 constructed nominal identity. CLR controls and Raven open-owner patterns validate
 this persistence expansion. Castclass value targets remain rejected. Imported generic
 value targets and other structural type-test operands are not qualified by this slice.
+
+### Open function result projections (2026-11-21)
+
+Required feature `0x2000` enables signature byte `0x55`, immediately followed by one
+VAR or MVAR signature. The operand retains its ordinary declaring-type/method scope.
+This is the existing `ReturnType<T>` type expression, not a nominal generic instance;
+known concrete function results reduce before persistence. The feature adds no stream
+payload. It composes recursively with supported signatures and standalone TypeSpecs.
+Depth limits apply; invalid operand kinds, missing features and out-of-scope ordinals
+are rejected. Runtime semantic verification requires the operand's function constraint.
+
+The C# facade projects to existing FunctionReturn signature/type-info views. The runtime
+reader constructs existing Type::FunctionReturn nodes and marks its internal module as
+native format 6, leaving the PE/CLI version unchanged. Function TypeSpecs admit contextual
+MVAR operands, including nested result projections, with use-site scope validation.
+This extension is necessary because CLI generics do not express structural function
+result projection. Nominal carriers or erasure would lose dependency/type identity;
+the cost is explicit reader support. Older readers reject the required feature.
+Whole-signature dependent methods are a separate contract and remain outside this slice.

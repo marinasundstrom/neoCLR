@@ -5026,3 +5026,78 @@ fn constructed_value_isinst_preserves_box_identity_and_type_arguments() {
         }
     }
 }
+
+#[test]
+fn function_return_projections_specialize_and_execute() {
+    for (image, names) in [
+        (
+            include_bytes!("fixtures/cli-function-returns/FunctionReturns.dll").as_slice(),
+            &["Main", "Owner"][..],
+        ),
+        (
+            include_bytes!("fixtures/cli-function-returns/RavenFunctionReturns.dll").as_slice(),
+            &["Main", "Owner", "Boolean"][..],
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let echo = app.functions.iter().find(|f| f.name == "Echo").unwrap();
+        assert!(matches!(
+            echo.returns,
+            neoclr::metadata::Type::FunctionReturn(_)
+        ));
+        assert_eq!(app.format, 6);
+        let mut unconstrained = app.clone();
+        unconstrained
+            .functions
+            .iter_mut()
+            .find(|f| f.name == "Echo")
+            .unwrap()
+            .generic_constraints
+            .clear();
+        let error = match LoadedProgram::with_modules_and_object_root(
+            &unconstrained,
+            &seed,
+            &[core.clone()],
+            &root,
+        ) {
+            Ok(program) => program.verify().unwrap_err(),
+            Err(error) => error,
+        };
+        assert!(
+            error.message.contains("function-constrained"),
+            "{}",
+            error.message
+        );
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for name in names {
+            let entry = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                entry.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42),
+                "{name}"
+            );
+        }
+    }
+}
+
+#[test]
+fn malformed_function_return_projections_reject() {
+    let original = include_bytes!("fixtures/cli-function-returns/FunctionReturns.dll");
+    let report: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/cli-function-returns/report.json")).unwrap();
+    let operand = report["Operand"].as_u64().unwrap() as usize;
+    for (offset, value) in [(operand, 8), (operand + 1, 31), (operand, 0x13)] {
+        let mut image = original.to_vec();
+        image[offset] = value;
+        assert!(metadata_container::decode(&image).is_err());
+    }
+    let mut unmarked = original.to_vec();
+    unmarked[report["Features"].as_u64().unwrap() as usize + 1] &= !0x20;
+    assert!(metadata_container::decode(&unmarked).is_err());
+}

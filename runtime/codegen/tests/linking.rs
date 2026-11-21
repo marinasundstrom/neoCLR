@@ -4069,3 +4069,25 @@ fn cli_constructed_value_isinst_executes_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_function_return_projections_execute_natively() {
+    for (image, names) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-function-returns/FunctionReturns.dll")
+                .as_slice(),
+            &["Main", "Owner"][..],
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-function-returns/RavenFunctionReturns.dll")
+                .as_slice(),
+            &["Main", "Owner", "Boolean"][..],
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for name in names {
+            run_cli_nominal(image, &seed, &core, name);
+        }
+    }
+}

@@ -3635,3 +3635,7 @@ signatures and rendered snapshots are unchanged.
 2026-11-21: Host OpCode.Isinst emission now accepts local constructed value TypeSpecs
 in extended CLI. The host manual documents box/null semantics and remaining target
 limits. Guest signatures/rendered snapshots are unchanged.
+
+2026-11-21: Existing host FunctionReturn signatures now persist through extended CLI
+under required feature 0x2000. The host manual covers scope, specialization and limits;
+guest signatures and rendered snapshots are unchanged.

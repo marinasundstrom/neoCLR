@@ -1,0 +1,57 @@
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
+using System.Reflection.PortableExecutable;
+using System.Text.Json;
+using NeoCLR.Metadata.Experimental.Model;
+using AssemblyBuilder = NeoCLR.Metadata.Experimental.Model.AssemblyBuilder;
+using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
+
+internal static class ExtendedFunctionReturnChecks
+{
+    internal static void Run(string output)
+    {
+        Directory.CreateDirectory(output);
+        var host = typeof(object).Assembly.GetName();
+        var graph = new AssemblyBuilder(new("FunctionReturns", new(1, 0, 0, 0)), new(host.Name!, host.Version!));
+        graph.AddValueType("System", "Int32").SetNativePrimitive(PrimitiveType.Int32);
+        var projected = SignatureType.FunctionReturn(SignatureType.MethodParameter(0));
+        var echo = graph.AddFunction("Echo", new(projected, [projected], ["T"]));
+        echo.SetSpecialConstraints(0, TypeParameterConstraints.FunctionType);
+        echo.GetILGenerator().LoadTypeToken(projected); echo.Emit(OpCode.Pop);
+        echo.GetILGenerator().LoadTypeToken(SignatureType.Function(new(projected, []))); echo.Emit(OpCode.Pop);
+        var local = echo.DeclareLocal(projected);
+        echo.LoadArgument(0); echo.StoreLocal(local); echo.LoadLocal(local); echo.Return();
+        var owner = graph.AddGenericClass("Example", "Projector", ["T"]);
+        owner.SetSpecialConstraints(0, TypeParameterConstraints.FunctionType);
+        var ownerResult = SignatureType.FunctionReturn(SignatureType.TypeParameter(0));
+        owner.AddField("Nested", SignatureType.Function(new(ownerResult, [])));
+        var forward = owner.AddMethod("Forward", new(ownerResult, [ownerResult]));
+        forward.LoadArgument(0); forward.Return();
+        var shape = SignatureType.Function(new(PrimitiveType.Int32, []));
+        var main = graph.AddFunction("Main", new(PrimitiveType.Int32, []));
+        main.LoadConstant(42); main.GetILGenerator().Call(echo.MakeGenericInstance(shape)); main.Return();
+        var ownerMain = graph.AddFunction("Owner", new(PrimitiveType.Int32, []));
+        ownerMain.LoadConstant(42); ownerMain.GetILGenerator().Call(forward.MakeConstructedReference([shape])); ownerMain.Return();
+        var image = graph.WriteExtendedCliAssembly();
+        var snapshot = AssemblyDefinition.ReadExtendedCliAssembly(image);
+        if (!snapshot.WriteExtendedCliAssembly().SequenceEqual(image)) throw new Exception("snapshot changed");
+        var loaded = snapshot.MainModule.Functions.Single(m => m.Name == "Echo");
+        if (!loaded.TryGetSignature(out var signature) || signature!.ReturnType.FunctionReturnOperand?.MethodParameterIndex != 0)
+            throw new Exception("open projection lost");
+        using var pe = new PEReader(new MemoryStream(image));
+        var md = pe.GetMetadataReader();
+        var method = md.GetMethodDefinition(md.MethodDefinitions.Single(h => md.GetString(md.GetMethodDefinition(h).Name) == "Echo"));
+        var bytes = md.GetBlobBytes(method.Signature);
+        var offset = Array.IndexOf(bytes, (byte)0x55);
+        if (offset < 0) throw new Exception("missing projection signature");
+        int blob = pe.PEHeaders.MetadataStartOffset + md.GetHeapMetadataOffset(HeapIndex.Blob) + MetadataTokens.GetHeapOffset(method.Signature);
+        if (image[blob] >= 128) throw new Exception("expected short blob");
+        var operand = blob + 1 + offset + 1;
+        var bad = (byte[])image.Clone(); bad[operand] = 8;
+        try { AssemblyDefinition.ReadExtendedCliAssembly(bad); throw new Exception("non-variable projection accepted"); }
+        catch (InvalidDataException) { }
+        File.WriteAllBytes(Path.Combine(output, "FunctionReturns.dll"), image);
+        File.WriteAllText(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new { Operand = operand, Features = image.AsSpan().IndexOf("NXMD"u8) + 8 }) + "\n");
+        Console.WriteLine("PASS method/type result projections, locals/nested fields, snapshots and malformed operand rejection");
+    }
+}

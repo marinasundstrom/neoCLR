@@ -276,6 +276,11 @@ field persistence, after passing ReadOnlySlice<T> declaration admission. Full vi
 bodies/imports and complete core remain unqualified.
 [Evidence](validation/cli-memory-view-declarations-20261121/README.md).
 
+**Function result projections (2026-11-21):** Required signature extension 0x55 retains
+ReturnType<T> through method/type scopes, locals and nested callable signatures. Both
+engines execute authored/Raven specializations. Full-core advances to WithContext's
+nominal generic method bounds. [Evidence](validation/cli-function-returns-20261121/README.md).
+
 **Constructed value type tests (2026-11-21):** Standard isinst TypeSpecs now preserve
 boxed constructed local structs, including open-owner Raven patterns. CLR controls
 verify box identity/null behavior; both-engine consumers cover matching type arguments

@@ -12770,3 +12770,14 @@ boxed-value behavior applies: a matching test returns the original Object refere
 a mismatch or null receiver returns null. Open type arguments retain their owner scope.
 This does not add value targets to Castclass or qualify imported generic value targets.
 No public signature changes; existing boxed-value operand validation and execution operations are reused.
+
+### Extended CLI result projections (development, 2026-11-21)
+
+`SignatureType.FunctionReturn` now persists open VAR/MVAR operands through extended CLI
+signatures and TypeSpecs, including locals and nested structural function types. Existing
+loaded signatures and FunctionReturn introspection views retain the dependency. Generic
+specialization resolves it using the existing function-only constraint contract. Concrete
+projections still reduce to the result type. Required feature 0x2000 prevents old readers
+from silently ignoring the expression; ordinary CLI emission does not gain this feature.
+Malformed operand kinds/scope and unconstrained runtime projections are rejected.
+This does not imply dependent whole-function method declaration support.

@@ -1,0 +1,16 @@
+public func Echo<T>(value: ReturnType<T>) -> ReturnType<T> where T: func => value
+
+public class Projector<T> where T: func {
+    static func Forward(value: ReturnType<T>) -> ReturnType<T> => value
+}
+
+public func Main() -> int => Echo<() -> int>(42)
+
+public func Owner() -> int => Projector<() -> int>.Forward(42)
+
+public func Boolean() -> int {
+    if Echo<() -> bool>(true) {
+        return 42
+    }
+    return 0
+}

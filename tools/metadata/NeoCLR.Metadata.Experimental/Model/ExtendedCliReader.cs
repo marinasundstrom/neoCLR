@@ -93,7 +93,7 @@ public sealed partial class AssemblyDefinition
         var ext = streams["#Nex"];
         int position = ext.Start;
         Require(ext.Length >= 16 && metadata.AsSpan(position, 4).SequenceEqual("NXMD"u8) && U16(position + 4) == 1 &&
-            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~8191u) == 0, "unsupported extension version/features");
+            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~16383u) == 0, "unsupported extension version/features");
         uint features = U32(position + 8);
         int count = checked((int)U32(position + 12)); position += 16;
         Require(count <= 8192 && ext.Length >= 16 + count * 8, "invalid extension length");
@@ -406,6 +406,7 @@ public sealed partial class AssemblyDefinition
         }
         int Nesting(NativeSignatureTypeRow type) => type.Function is { } f
             ? 1 + f.Parameters.Append(f.Result).Max(Nesting)
+            : type.FunctionReturn is { } projection ? 1 + Nesting(projection)
             : type.Element is { } e ? 1 + Nesting(e)
             : type.TupleElements is { } tuple ? 1 + tuple.Max(Nesting)
             : type.Constituents is { } parts ? 1 + parts.Max(Nesting) : 0;
@@ -474,6 +475,13 @@ public sealed partial class AssemblyDefinition
                 Require((coded & 3) == 0 && (coded >> 2) >= 2 && (coded >> 2) <= types.Length + 1, "requires local nominal token");
                 Require(types[(coded >> 2) - 2].Arity == 0 && types[(coded >> 2) - 2].IsValueType == (tag == 0x11), "CLASS/VALUETYPE disagrees with ancestry");
                 return new(null, 0x02000000u + (uint)(coded >> 2));
+            }
+            if (tag == 0x55)
+            {
+                Require((features & 8192) != 0, "function result projection requires feature");
+                var operand = Type(ref blob, false, depth + 1, allowSelf, typeArity, methodArity);
+                Require(operand.TypeParameter is not null || operand.MethodParameter is not null, "open function result projection requires VAR/MVAR");
+                return new(null, 0, FunctionReturn: operand);
             }
             if (tag == 0x54)
             {
@@ -586,10 +594,10 @@ public sealed partial class AssemblyDefinition
         {
             var handle = reader.GetTypeSpecification(MetadataTokens.TypeSpecificationHandle(i)).Signature;
             var bytes = reader.GetBlobBytes(handle);
-            Require(bytes.Length > 0 && (bytes[0] is 2 or >= 4 and <= 14 or 0x0f or 0x13 or 0x15 or 0x18 or 0x19 or 0x1d or 0x1e or >= 0x50 and <= 0x53) && specificationBlobs.Add(Convert.ToHexString(bytes)),
+            Require(bytes.Length > 0 && (bytes[0] is 2 or >= 4 and <= 14 or 0x0f or 0x13 or 0x15 or 0x18 or 0x19 or 0x1d or 0x1e or >= 0x50 and <= 0x53 or 0x55) && specificationBlobs.Add(Convert.ToHexString(bytes)),
                 "TypeSpec requires a unique supported scalar, structural, VAR/MVAR or GENERICINST signature");
             var blob = reader.GetBlobReader(handle);
-            specifications.Add(Type(ref blob, false, allowSelf: bytes[0] == 0x15, typeArity: bytes[0] is 0x0f or 0x13 or 0x15 or 0x53 ? 32 : 0, methodArity: bytes[0] == 0x1e ? 32 : 0));
+            specifications.Add(Type(ref blob, false, allowSelf: bytes[0] == 0x15, typeArity: bytes[0] is 0x0f or 0x13 or 0x15 or 0x53 or 0x55 ? 32 : 0, methodArity: bytes[0] is 0x1e or 0x53 or 0x55 ? 32 : 0));
             Require(blob.RemainingBytes == 0, "trailing TypeSpec bytes");
         }
         Require(reader.GetTableRowCount(TableIndex.InterfaceImpl) <= 4096 && pseudo.GetInterfaceImplementations().Count == 0,

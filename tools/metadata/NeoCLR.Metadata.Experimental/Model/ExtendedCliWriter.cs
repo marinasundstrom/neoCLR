@@ -28,6 +28,7 @@ public sealed partial class AssemblyBuilder
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
     /// Explicit parameter/return nullable annotations retain standard NullableAttribute scalar/vector payloads without changing signatures.
     /// Local constructed value isinst operands use standard TypeSpecs and preserve boxed identity/null behavior.
+    /// Open ReturnType<T> projections use signature tag 0x55 under required #Nex feature 0x2000 and retain generic scope.
     /// FunctionType generic categories use required #Nex 0x1000 GenericParam bindings; standard CLI generic flags are unchanged.
     /// Existing Value pack/test/unpack operations use required feature 0x800 and typed extension instructions; Object boxing remains separate.
     /// Terminal Fail diagnostics persist as ldstr/throw with neoCLR terminal semantics; no catchable exceptions are introduced.
@@ -308,6 +309,13 @@ public sealed partial class AssemblyBuilder
                 if (!allowSelf) throw new InvalidDataException("Self requires an interface owner");
                 features |= 64; blob.WriteByte(0x54); return;
             }
+            if (type.FunctionReturnOperand is { } resultOperand)
+            {
+                features |= 8192;
+                blob.WriteByte(0x55);
+                Type(blob, resultOperand, false, depth + 1, allowSelf);
+                return;
+            }
             if (type.FunctionSignature is { } function)
             {
                 if (function.ParameterTypes.Count > 16 || function.OutParameters.Count != 0 ||
@@ -398,7 +406,7 @@ public sealed partial class AssemblyBuilder
         var specifications = new Dictionary<BlobHandle, TypeSpecificationHandle>();
         int TypeToken(SignatureType type, bool allowSelf = false)
         {
-            if (type.Primitive is null && type.GenericInstance is null && type.TypeParameterIndex is null && type.MethodParameterIndex is null && type.Tuple is null && type.Composition is null && type.ArrayElement is null && type.FunctionSignature is null && type.PointerElement is null)
+            if (type.Primitive is null && type.GenericInstance is null && type.TypeParameterIndex is null && type.MethodParameterIndex is null && type.Tuple is null && type.Composition is null && type.ArrayElement is null && type.FunctionSignature is null && type.FunctionReturnOperand is null && type.PointerElement is null)
                 throw new InvalidDataException("extended type token requires a supported scalar, structural type, type parameter or local construction");
             var blob = new BlobBuilder(); Type(blob, type, false, allowSelf: allowSelf);
             var signature = md.GetOrAddBlob(blob);
