@@ -2234,3 +2234,23 @@ fn extended_cli_scalar_fields_execute_natively() {
         run_cli_nominal(image, &seed, &core, entry);
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_string_binding_executes_natively() {
+    for (image, entry) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/StringBinding.dll")
+                .as_slice(),
+            "StringMain",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenStringStorage.dll")
+                .as_slice(),
+            "System.StringMain",
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal(image, &seed, &core, entry);
+    }
+}

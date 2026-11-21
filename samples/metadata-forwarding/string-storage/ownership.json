@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "libraries": [
+    {
+      "assemblyName": "RavenStringStorage",
+      "sources": ["samples/metadata-forwarding/string-storage/String.rvn"],
+      "types": ["System.String"]
+    }
+  ],
+  "nativePrimitives": {
+    "System.String": "RavenStringStorage"
+  }
+}

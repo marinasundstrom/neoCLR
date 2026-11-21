@@ -13,7 +13,7 @@ public sealed partial class AssemblyDefinition
         {
             [2] = PrimitiveType.Boolean, [4] = PrimitiveType.SByte, [5] = PrimitiveType.Byte,
             [6] = PrimitiveType.Int16, [7] = PrimitiveType.UInt16, [8] = PrimitiveType.Int32,
-            [9] = PrimitiveType.UInt32, [12] = PrimitiveType.Single, [13] = PrimitiveType.Double
+            [9] = PrimitiveType.UInt32, [12] = PrimitiveType.Single, [13] = PrimitiveType.Double, [14] = PrimitiveType.String
         };
 
     /// <summary>Writes the authored graph as extended CLI, or copies an already extended immutable snapshot.</summary>
@@ -134,7 +134,7 @@ public sealed partial class AssemblyDefinition
                 uint token = U32(position);
                 Require(token >> 24 == 2 && (token & 0xffffff) >= 2 && (token & 0xffffff) <= reader.TypeDefinitions.Count, "invalid primitive binding token");
                 bool grapheme = metadata[position + 4] == 0x80;
-                Require((grapheme || PrimitiveStorageKinds.ContainsKey(metadata[position + 4])) && metadata[position + 5] <= (grapheme ? 0 : 1) && U16(position + 6) == 0, "unknown primitive kind/flags/reserved bytes");
+                Require((grapheme || PrimitiveStorageKinds.ContainsKey(metadata[position + 4])) && metadata[position + 5] <= (grapheme || metadata[position + 4] == 14 ? 0 : 1) && U16(position + 6) == 0, "unknown primitive kind/flags/reserved bytes");
                 PrimitiveType? kind = grapheme ? null : PrimitiveStorageKinds[metadata[position + 4]];
                 Require(kinds.Add(metadata[position + 4]) && primitiveBindings.TryAdd(token, (kind, metadata[position + 5] == 1, grapheme)), "duplicate primitive binding");
             }
@@ -198,8 +198,11 @@ public sealed partial class AssemblyDefinition
             bool value = parent?.Name == "ValueType" || localValue || enumType;
             Require(!enumType || ((uint)d.Attributes & ~0x100000u) is 0x100 or 0x101 && d.GetMethods().Count == 0 && d.GetInterfaceImplementations().Count == 0 && d.GetProperties().Count == 0,
                 "invalid enum declaration");
-            Require(!primitive || Text(d.Namespace) == "System" && Text(d.Name) == (binding.Grapheme ? "Character" : binding.Kind.ToString()) && value &&
-                ((uint)d.Attributes & 0x1b8) == 0x108 && d.GetFields().Count == 0 &&
+            bool stringBase = parent is { Namespace: "System", Name: "Object" } ||
+                d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil &&
+                reader.GetTypeDefinition((TypeDefinitionHandle)d.BaseType) is var stringParent &&
+                Text(stringParent.Namespace) == "System" && Text(stringParent.Name) == "Object";
+            Require(!primitive || Text(d.Namespace) == "System" && Text(d.Name) == (binding.Grapheme ? "Character" : binding.Kind.ToString()) && (binding.Kind == PrimitiveType.String ? stringBase && !value && ((uint)d.Attributes & 0xa0) == 0 : value && ((uint)d.Attributes & 0x1b8) == 0x108) && d.GetFields().Count == 0 &&
                 !d.GetMethods().Any(m => Text(reader.GetMethodDefinition(m).Name) is ".ctor" or ".cctor") &&
                 (!binding.Reference || d.GetMethods().Count == 0 && d.GetProperties().Count == 0 && d.GetInterfaceImplementations().Count == 0), "invalid primitive declaration");
             Require(contract ? (features & 8) != 0 && (uint)d.Attributes is 0xa0 or 0xa1 && d.BaseType.IsNil &&

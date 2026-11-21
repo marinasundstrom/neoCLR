@@ -115,7 +115,7 @@ public sealed partial class AssemblyBuilder
                 coreBase.AssemblyIdentity.Equals(CoreLibrary) && ExternalClassFieldCount(coreBase) == 0;
             if (type.NativePrimitive is { } primitive && !AssemblyDefinition.PrimitiveStorageKinds.Values.Contains(primitive) || d.MemoryView is not null ||
                 type.GenericParameterNames.Count != 0 || d.Properties.Any(p => p.IsInitOnly || p.CustomAttributes.Count != 0) ||
-                d.IsClosedHierarchy ||
+                d.IsClosedHierarchy || type.NativePrimitive == PrimitiveType.String && (d.IsNativePrimitiveReference || type.Methods.Any(m => m.IsConstructor) || type.HasExplicitClassBase && type.LocalBase is not { IsNativeObjectRoot: true } && type.ExternalBase is not { Namespace: "System", Name: "Object" }) ||
                 (type.IsInterface ? d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
                     d.Fields.Count != 0 || type.Methods.Any(m => !m.IsAbstract)
                 : (type.HasExplicitClassBase && !supportedCoreBase && (type.LocalBase is null || type.LocalBase.IsValueType || type.LocalBase.IsInterface || !types.Contains(type.LocalBase))) ||

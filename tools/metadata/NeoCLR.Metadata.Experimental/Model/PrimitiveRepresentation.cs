@@ -11,7 +11,7 @@ public sealed partial class TypeDefinition
     /// <exception cref="InvalidOperationException">The declaration is a loaded snapshot.</exception>
     /// <exception cref="ArgumentException">The identity/category/storage is incompatible or the designation conflicts.</exception>
     /// <remarks>No record fields, static constructors, nesting or generic parameters are allowed. Only String admits instance constructors. Single and Double may declare storage-free scalar constants. Numeric/Boolean bodies access scalar storage through ldobj/stobj; String bodies use the reference receiver directly. This does not authorize duplicate primitive ownership across dependencies.
-    /// Native emission preserves existing Runtime representation. Extended CLI preserves supported scalar kinds through a required storage binding; ordinary executable CLI emission rejects this designation.</remarks>
+    /// Native emission preserves existing Runtime representation. Extended CLI preserves supported scalar kinds and owned fieldless String declarations through a required storage binding; String constructors and reference-only bindings remain unsupported there. Ordinary executable CLI emission rejects this designation.</remarks>
     public void SetNativePrimitive(PrimitiveType primitive)
     {
         if (authoredFields is null) throw new InvalidOperationException("loaded primitive declarations are immutable");

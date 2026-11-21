@@ -11883,3 +11883,17 @@ CLI truncation/rounding; Conv_U4 is admitted for I4 inputs. No public signatures
 Void and unsupported kinds reject with InvalidDataException during extended reading.
 Readonly/static fields, wider/native integers, generic payloads and nullable String
 flows remain gaps. [Comparison, Raven sample and validation](../docs/validation/cli-scalar-fields-20261121/README.md).
+
+## Extended owned String binding (development, 2026-11-21)
+
+`TypeBuilder.SetNativePrimitive(PrimitiveType.String)` and its TypeDefinition equivalent
+now persist through `WriteExtendedCliAssembly()` for the owned canonical fieldless
+System.String class. Extended readback retains `NativePrimitive`, `IsValueType == false`
+and Object ancestry. Existing direct instance methods receive runtime String values.
+No public signatures change; ordinary executable CLI writing still rejects the designation.
+
+Noncanonical identity/base, unknown kinds, reference flags and reserved bits reject with
+InvalidDataException on extended read. Constructors, imported String bindings and
+reference-only String providers remain unsupported. This does not qualify nullable
+String flows or the complete String implementation.
+[Tested Raven sample](../docs/validation/cli-string-binding-20261121/README.md).

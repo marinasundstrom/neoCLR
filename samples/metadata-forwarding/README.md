@@ -360,3 +360,11 @@ CLI byte truncation with a direct stfld. [Evidence](../../docs/validation/cli-ca
 on Settings. ScalarMain validates values and mutation; TextReference returns stored
 text. Constructor parameters avoid Raven's checked overflowing constant expressions.
 [Both-engine comparison and bounds](../../docs/validation/cli-scalar-fields-20261121/README.md).
+
+## Owned String storage (2026-11-21)
+
+`string-storage/String.rvn` declares a small explicitly owned System.String provider.
+Its Echo method uses the existing m_value runtime-storage convention; StringMain returns
+42 and Roundtrip preserves decomposed Unicode text. The ownership manifest is required.
+The standalone fixture uses the retained CLI CoreProbe bootstrap, not a complete native
+core. [Commands and qualification](../../docs/validation/cli-string-binding-20261121/README.md).

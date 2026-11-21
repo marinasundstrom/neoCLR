@@ -3524,3 +3524,7 @@ emission. No new public type or RavenDoc exclusion.
 Extended scalar fields (2026-11-21) update AddField XML remarks and its host-only
 manual reference, including exact scalar kinds and current gaps. No new API type or
 RavenDoc exclusion. [Contract](experimental-metadata.md#extended-scalar-fields-development-2026-11-21).
+
+Extended owned String binding (2026-11-21) updates SetNativePrimitive XML remarks
+and the existing host-only manual metadata reference. No new public type or RavenDoc
+exclusion. [Contract](experimental-metadata.md#extended-owned-string-binding-development-2026-11-21).

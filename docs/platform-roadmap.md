@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Owned String binding (2026-11-21):** Required storage kind 0x0e preserves the
+existing UTF-8 runtime String representation, Object ancestry and direct receivers.
+C# and Raven fixtures pass both engines. The full-core retry next rejects generic
+System.Concurrency.Tasks.TaskRunWork<T>; complete String/core qualification remains open.
+[Evidence](validation/cli-string-binding-20261121/README.md).
+
 **Scalar fields (2026-11-21):** Existing scalar signature kinds now persist in mutable
 instance fields, with CLI storage conversions and explicit floating-stack adaptation.
 Raven uint casts use conv.u4 on I4 inputs. The actual full-core retry advances to

@@ -1484,3 +1484,74 @@ fn unsupported_scalar_field_signatures_reject() {
         assert!(metadata_container::decode(&image).is_err());
     }
 }
+
+#[test]
+fn string_binding_preserves_reference_ancestry_and_receiver() {
+    for (image, prefix) in [
+        (
+            include_bytes!("fixtures/cli-nominal-extended/StringBinding.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("fixtures/cli-nominal-extended/RavenStringStorage.dll").as_slice(),
+            "System.",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let text = app
+            .types
+            .iter()
+            .find(|t| t.name == "System.String")
+            .unwrap();
+        // Runtime String has intrinsic storage, not ordinary record-object storage.
+        assert!(!text.is_reference_type);
+        assert_eq!(
+            text.representation,
+            neoclr::metadata::Representation::Runtime
+        );
+        let echo = app
+            .functions
+            .iter()
+            .find(|f| f.name.ends_with("Echo"))
+            .unwrap();
+        assert!(!echo.receiver_byref);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for (name, result) in [
+            ("StringMain()", Value::Int32(42)),
+            ("Roundtrip()", Value::String("e\u{301} 🦀".into())),
+        ] {
+            assert_eq!(
+                program
+                    .resolve_function(
+                        &neoclr::assembler::parse_function_ref(&format!("{prefix}{name}")).unwrap()
+                    )
+                    .unwrap()
+                    .invoke(vec![], Limits::default())
+                    .unwrap()
+                    .value,
+                result
+            );
+        }
+    }
+}
+
+#[test]
+fn invalid_string_binding_records_reject() {
+    let report: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/cli-nominal-extended/StringBinding.report.json"
+    ))
+    .unwrap();
+    let record = report["Record"].as_u64().unwrap() as usize;
+    for (offset, value) in [
+        (record + 4, 15),
+        (record + 4, 8),
+        (record + 5, 1),
+        (record + 6, 1),
+    ] {
+        let mut image = include_bytes!("fixtures/cli-nominal-extended/StringBinding.dll").to_vec();
+        image[offset] = value;
+        assert!(metadata_container::decode(&image).is_err());
+    }
+}

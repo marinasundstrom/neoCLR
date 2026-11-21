@@ -406,3 +406,11 @@ Extended CLI supports Boolean, 8/16/32-bit integer, floating and String instance
 with existing truncation and rounding behavior. The Raven settings sample runs in both
 engines. Readonly/static fields, wider integers and nullable String flows remain migration
 gaps. See the [metadata API reference](../../docs/experimental-metadata/).
+
+### Owned String storage (development)
+
+Extended CLI can bind an owned System.String declaration to existing UTF-8 runtime
+storage while retaining Object ancestry. A small Raven provider executes direct instance
+methods in both engines. Full String implementation, constructors, imported bindings
+and generic class-library declarations remain migration work.
+See the [metadata API reference](../../docs/experimental-metadata/).

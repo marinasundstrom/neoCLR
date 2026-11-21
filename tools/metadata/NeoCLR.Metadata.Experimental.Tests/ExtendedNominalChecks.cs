@@ -29,6 +29,7 @@ internal static class ExtendedNominalChecks
         ExtendedValueOverrideChecks.Run(output);
         ExtendedCarrierStorageChecks.Run(output);
         ExtendedScalarFieldChecks.Run(output);
+        ExtendedStringBindingChecks.Run(output);
         ExtendedEnumAttributeChecks.Run(output);
         var name = typeof(object).Assembly.GetName();
         var core = new AssemblyIdentity(name.Name!, name.Version!, "", Convert.ToHexString(name.GetPublicKeyToken()!));

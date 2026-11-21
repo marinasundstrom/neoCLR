@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist owned System.String runtime storage through extended CLI binding kind 0x0e,
+  retaining Object ancestry and direct receivers in both engines, including Raven.
+  Preserve UTF-8 storage; reject unsupported binding flags. Constructors/imported
+  bindings remain gaps. Full-core admission next reports generic TaskRunWork<T>.
+
 - Persist supported scalar signatures in extended CLI instance fields, preserving
   Boolean byte bits, integer truncation, floating rounding and non-null String storage.
   Admit conv.u4 on I4 inputs and fix Single/Double stack adaptation for native execution.

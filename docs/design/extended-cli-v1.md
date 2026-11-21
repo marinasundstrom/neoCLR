@@ -1784,3 +1784,27 @@ on String was rejected by the existing authoring contract; nullable String/refer
 flows remain a gap, not a newly defined divergence. Ordinary .NET compares scalar
 storage and returned text. Full-core emission now reaches System.String declaration
 admission. [Evidence](../validation/cli-scalar-fields-20261121/README.md).
+
+## Owned String storage binding — 2026-11-21
+
+Required #Nex storage-binding kind 0x0e now designates canonical System.String,
+reusing the CLI String element-kind number. The record keeps its existing TypeDef
+index, kind, flags and reserved fields; String requires flags/reserved zero. The
+binding table now permits eleven distinct kinds including graphemes. Older readers
+reject the new kind. No native runtime semantics or String ABI changes.
+
+String retains ordinary class metadata and a System.Object base, not ValueType.
+Signatures can use the existing STRING form or the bound CLASS TypeDef. The runtime
+projection uses intrinsic String storage and a direct receiver; its record-reference
+flag stays false, as in native metadata. That flag does not redefine CLI ancestry.
+C# readback retains NativePrimitive.String and IsValueType false. Canonical identity,
+base and no-record-storage constraints are validated. References and constructors
+remain outside this initial extended profile; direct local instance calls execute.
+
+This ports the existing [String storage contract](../string-storage-design.md), which
+uses UTF-8 rather than CLR UTF-16. It does not make an application-defined CLI class
+named System.String executable as the CLR intrinsic. No ordinary-.NET execution claim
+is made for the storage binding. The tested Raven owner uses existing bootstrap
+ownership and m_value source lowering; no compiler source changes.
+Full-core admission next reports generic TaskRunWork<T>.
+[Evidence](../validation/cli-string-binding-20261121/README.md).

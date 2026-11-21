@@ -285,7 +285,10 @@ impl Types {
     }
     fn value(&self, ty: &Type) -> bool {
         *ty == Type::Int32
-            || self.primitives.values().any(|(kind, _)| kind == ty)
+            || self
+                .primitives
+                .values()
+                .any(|(kind, _)| kind != &Type::String && kind == ty)
             || self
                 .definitions
                 .iter()
@@ -653,9 +656,14 @@ pub(super) fn decode(
                 .definitions
                 .get((d.base >> 2).wrapping_sub(1))
                 .is_some_and(|p| p.name == "System.Object");
-        if primitive
-            .is_some_and(|(kind, _)| Type::from_name(&d.name) != *kind || d.flags & 0x1b8 != 0x108)
-        {
+        if primitive.is_some_and(|(kind, _)| {
+            Type::from_name(&d.name) != *kind
+                || if *kind == Type::String {
+                    d.flags & 0xa0 != 0
+                } else {
+                    d.flags & 0x1b8 != 0x108
+                }
+        }) {
             return Err(invalid("primitive binding disagrees with declaration"));
         }
         if !type_names.insert(&d.name)
@@ -679,13 +687,19 @@ pub(super) fn decode(
         }
         let base = types.resolve(d.base)?;
         let name = match base {
-            Type::Named(name) if name == "System.ValueType" => name,
+            Type::Named(name) if name == "System.ValueType" || name == "System.Object" => name,
             Type::Named(_) if primitive.is_none() => continue,
             Type::Scoped { name, .. } => name,
             _ => return Err(invalid("nominal profile requires class or core ancestry")),
         };
-        if primitive.is_some() && name != "System.ValueType" {
-            return Err(invalid("primitive requires ValueType ancestry"));
+        if primitive.is_some_and(|(kind, _)| {
+            name != if *kind == Type::String {
+                "System.Object"
+            } else {
+                "System.ValueType"
+            }
+        }) {
+            return Err(invalid("primitive requires its canonical core ancestry"));
         }
         if name == "System.ValueType" || name == "System.Enum" {
             if d.flags & 0x100 == 0 {
@@ -989,7 +1003,7 @@ pub(super) fn decode(
             native_string_view: false,
             primitive_reference: primitive.is_some_and(|p| p.1),
             origin: Some(o),
-            is_reference_type: !interface && !types.values[i],
+            is_reference_type: !interface && !types.values[i] && primitive.is_none(),
             enum_info: types.enums[i].then_some(crate::metadata::EnumInfo {
                 underlying: Type::Int32,
                 flags: false,
