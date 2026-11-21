@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Tuple field reads (2026-11-21):** Existing structural tuple reads persist as
+ldfld plus TypeSpec-owned positional field MemberRefs. Named Raven tuples execute
+in both engines. Full-core now reaches the parameter-array marker on CreateInstance.
+Construction, updates and addresses remain separate.
+[Evidence](validation/cli-tuple-read-20261121/README.md).
+
 **Floating conversion persistence (2026-11-21):** Standard conv.r4/r8/r.un
 now preserve signed/unsigned integer conversion and binary32 rounding through the
 CLI F stack. Authored CLR controls and Raven consumers validate both engines.

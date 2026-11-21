@@ -556,6 +556,21 @@ public sealed partial class AssemblyBuilder
             callableMembers.Add((type, constructor), token);
             return token;
         }
+        var tupleFields = new Dictionary<(SignatureType, int), int>();
+        int TupleField(SignatureType type, int index)
+        {
+            if (tupleFields.TryGetValue((type, index), out var token)) return token;
+            var tuple = type.Tuple ?? throw new InvalidDataException("tuple field requires tuple owner");
+            if (index < 0 || index >= tuple.ElementTypes.Count) throw new InvalidDataException("tuple field index outside arity");
+            var signature = new BlobBuilder();
+            signature.WriteByte(6);
+            Type(signature, tuple.ElementTypes[index], false);
+            token = MetadataTokens.GetToken(md.AddMemberReference(
+                MetadataTokens.TypeSpecificationHandle(TypeToken(type) & 0xffffff),
+                md.GetOrAddString($"Item{index + 1}"), md.GetOrAddBlob(signature)));
+            tupleFields.Add((type, index), token);
+            return token;
+        }
         var bodies = new BlobBuilder();
         var encoder = new MethodBodyStreamEncoder(bodies);
         int bodyBytes = 0;
@@ -681,6 +696,10 @@ public sealed partial class AssemblyBuilder
                     case "object.store":
                         code.WriteByte(op.Op == "object.load" ? (byte)0x71 : (byte)0x81);
                         code.WriteInt32(InitializationToken(op.Type!));
+                        break;
+                    case "tuple.load":
+                        code.WriteByte(0x7b);
+                        code.WriteInt32(TupleField(op.Type!, op.Value));
                         break;
                     case "convertSingle": code.WriteByte(0x6b); break;
                     case "convertDouble": code.WriteByte(0x6c); break;

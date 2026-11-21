@@ -1,0 +1,8 @@
+module Example
+
+public func Read(value: (left: int, right: int)) -> int => value.right
+
+public func Main() -> int {
+    let value = default((left: int, right: int))
+    return Read(value) + 42
+}

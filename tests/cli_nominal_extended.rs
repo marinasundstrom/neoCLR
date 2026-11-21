@@ -4526,3 +4526,86 @@ fn cli_to_float_conversions_roundtrip() {
         }
     }
 }
+
+#[test]
+fn cli_tuple_reads_roundtrip() {
+    for (image, names) in [
+        (
+            include_bytes!("fixtures/cli-tuple-read/TupleReads.dll").as_slice(),
+            &["Main"][..],
+        ),
+        (
+            include_bytes!("fixtures/cli-tuple-read/RavenTupleReads.dll").as_slice(),
+            &["Example.Main"][..],
+        ),
+    ] {
+        let (mut app, seed, core, root) = fixture::context(image);
+        let read = app
+            .functions
+            .iter()
+            .find(|f| f.name.ends_with("Read"))
+            .unwrap();
+        let target = neoclr::metadata::FunctionRef {
+            name: read.name.clone(),
+            owner: None,
+            instance: false,
+            definition: None,
+            generic_arguments: vec![],
+            parameters: read.parameters.clone(),
+            import: None,
+        };
+        let tuple_type = read.parameters[0].clone();
+        let mut caller = app
+            .functions
+            .iter()
+            .find(|f| f.name.ends_with("Main"))
+            .unwrap()
+            .clone();
+        caller.name = "Nonzero".into();
+        caller.namespace.clear();
+        caller.definition = None;
+        caller.origin = None;
+        caller.locals.clear();
+        use neoclr::metadata::Instruction as I;
+        caller.body = vec![
+            I::Int(7),
+            I::Int(42),
+            I::New(tuple_type),
+            I::Call(target),
+            I::Return,
+        ];
+        app.functions.push(caller);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let result = program
+            .resolve_function(&neoclr::assembler::parse_function_ref("Nonzero()").unwrap())
+            .unwrap()
+            .invoke(vec![], Limits::default())
+            .unwrap();
+        assert_eq!(result.value, Value::Int32(42));
+        for name in names {
+            let entry = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                entry.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42),
+                "{name}"
+            );
+        }
+    }
+}
+
+#[test]
+fn cli_tuple_field_invalid_position_is_rejected() {
+    let mut image = include_bytes!("fixtures/cli-tuple-read/TupleReads.dll").to_vec();
+    let position = image
+        .windows(6)
+        .position(|bytes| bytes == b"Item2\0")
+        .unwrap();
+    image[position + 4] = b'3';
+    assert!(metadata_container::decode(&image).is_err());
+}

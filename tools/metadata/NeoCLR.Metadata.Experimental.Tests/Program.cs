@@ -100,6 +100,7 @@ if (args is ["--constructor-delegation"]) { ConstructorDelegationChecks.Run(); r
 
 if (args is ["--static-interface-helpers"]) { StaticInterfaceHelperChecks.Run(); StaticInterfaceChecks.Run(); ConstrainedInterfaceChecks.Run(); ImportedInterfaceChecks.Run(); return 0; }
 
+if (args is ["--extended-tuple-read", var tupleReadOutput]) { ExtendedTupleReadChecks.Run(tupleReadOutput); return 0; }
 if (args is ["--extended-to-float", var toFloatOutput]) { ExtendedToFloatChecks.Run(toFloatOutput); return 0; }
 
 if (args is ["--extended-generic-boxes", var boxOutput]) { ExtendedGenericBoxChecks.Run(boxOutput); return 0; }

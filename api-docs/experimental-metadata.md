@@ -12691,3 +12691,11 @@ Existing IILGenerator.Emit operations Conv_R4, Conv_R8 and Conv_R_Un now persist
 in extended CLI bodies using their standard opcodes. Conv_R4 rounds to binary32;
 Conv_R8 produces binary64; Conv_R_Un interprets integer input as unsigned. The
 loader retains the common CLI F evaluation category. No new authoring API is added.
+
+### Structural tuple reads in extended bodies (2026-11-21)
+
+IILGenerator.LoadTupleElement(type, index) now supports extended CLI persistence.
+The zero-based authoring index maps to a positional ItemN field MemberRef on the
+tuple TypeSpec, loaded by ldfld. The result retains the exact element type. Existing
+foreign-owner and out-of-range checks remain; construction and copy-returning tuple
+updates are not qualified by this change.

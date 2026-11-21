@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist structural tuple reads as standard ldfld with positional field MemberRefs
+  owned by tuple TypeSpecs. Validate field signatures and positions in both readers;
+  named Raven tuples execute in both engines. Full-core advances to the parameter-array
+  marker on CreateInstance. Tuple updates/construction remain separate gaps.
+
 - Persist floating conversions with standard conv.r4/r8/r.un, preserving binary32
   rounding and unsigned high bits across both engines. Authored CLR controls and
   Raven consumers pass; full-core emission advances to tuple.load.

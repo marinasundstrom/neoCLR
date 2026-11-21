@@ -915,6 +915,34 @@ public sealed partial class AssemblyDefinition
                 Require(row > 0 && row <= specifications.Count, "invalid MemberRef TypeSpec owner");
                 var ownerBlob = reader.GetBlobReader(reader.GetTypeSpecification(MetadataTokens.TypeSpecificationHandle(row)).Signature);
                 _ = Type(ref ownerBlob, false, typeArity: 32); // Executable member owners cannot bind Self.
+                if (specifications[row - 1].TupleElements is { } tupleElements)
+                {
+                    var field = reader.GetMemberReference(h);
+                    var tupleFieldName = Text(field.Name);
+                    int tuplePosition = 0;
+                    Require(tupleFieldName.StartsWith("Item", StringComparison.Ordinal) &&
+                        int.TryParse(tupleFieldName.AsSpan(4), out tuplePosition) && tuplePosition > 0 &&
+                        tuplePosition <= tupleElements.Length && tupleFieldName == $"Item{tuplePosition}",
+                        "invalid tuple field position");
+                    var tupleBlob = reader.GetBlobReader(reader.GetTypeSpecification(MetadataTokens.TypeSpecificationHandle(row)).Signature);
+                    tupleBlob.ReadByte();
+                    Compressed(ref tupleBlob);
+                    byte[] elementBytes = [];
+                    for (int element = 0; element < tuplePosition; element++)
+                    {
+                        tupleBlob.ReadBytes(Compressed(ref tupleBlob));
+                        int start = tupleBlob.Offset;
+                        _ = Type(ref tupleBlob, false, typeArity: 32);
+                        if (element == tuplePosition - 1)
+                            elementBytes = reader.GetBlobBytes(reader.GetTypeSpecification(MetadataTokens.TypeSpecificationHandle(row)).Signature)
+                                .Skip(start).Take(tupleBlob.Offset - start).ToArray();
+                    }
+                    var tupleFieldBytes = reader.GetBlobBytes(field.Signature);
+                    Require(tupleFieldBytes.SequenceEqual(new byte[] { 6 }.Concat(elementBytes)) &&
+                        !namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)), "tuple field signature mismatch");
+                    members.Add(new((uint)MetadataTokens.GetToken(h), 0x1b000000u + (uint)row, tupleFieldName, tupleFieldBytes));
+                    continue;
+                }
                 if (specifications[row - 1] is { Arguments: not null } construction)
                 {
                     var member = reader.GetMemberReference(h);

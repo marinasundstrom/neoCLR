@@ -2358,6 +2358,25 @@ pub(super) fn collect<'a, 'image>(
         }
         if member.parent & 7 == 4 && heaps.blob(member.signature)?.first() == Some(&6) {
             let owner = types.value_specification(member.parent >> 3)?.clone();
+            if let Type::Tuple(elements) = &owner {
+                let index = member
+                    .name
+                    .strip_prefix("Item")
+                    .and_then(|n| n.parse::<usize>().ok())
+                    .and_then(|n| n.checked_sub(1))
+                    .filter(|&n| member.name == format!("Item{}", n + 1) && n < elements.len())
+                    .ok_or_else(|| invalid("invalid tuple field position"))?;
+                let mut signature = Cursor::new(heaps.blob(member.signature)?);
+                signature.u8()?;
+                let field_type = types.signature_scoped(&mut signature, false, 32)?;
+                signature.end()?;
+                if field_type != elements[index] {
+                    return Err(invalid("tuple field signature mismatch"));
+                }
+                field_members.insert(i, (owner, index));
+                external.push(None);
+                continue;
+            }
             let Type::Constructed {
                 definition,
                 arguments,
@@ -3285,6 +3304,10 @@ fn lower_nominal(
         } else {
             return Err(invalid("field access requires FieldDef or field MemberRef"));
         };
+        if let Type::Tuple(elements) = &owner {
+            let element = elements[row].clone();
+            return Ok((row, owner, element));
+        }
         if field_types[row] == absent_field() {
             return Err(invalid("literal field unsupported"));
         }
@@ -3636,7 +3659,13 @@ fn lower_nominal(
             | cil::Operation::StoreField(t)
             | cil::Operation::LoadStaticField(t)
             | cil::Operation::StoreStaticField(t) => {
-                let (row, _, _) = field_operand(t)?;
+                let (row, owner, _) = field_operand(t)?;
+                if matches!(owner, Type::Tuple(_)) {
+                    if !matches!(ins.operation, cil::Operation::LoadField(_)) {
+                        return Err(invalid("tuple field currently requires ldfld"));
+                    }
+                    continue;
+                }
                 if field_is_static[row]
                     != matches!(
                         ins.operation,
@@ -4241,6 +4270,13 @@ fn lower_nominal(
                     stack.push(stack_type(module, &field_type));
                     load_stack_value(module, &field_type, &mut code);
                 }
+            }
+            cil::Operation::LoadField(t) if matches!(field_operand(t)?.1, Type::Tuple(_)) => {
+                let (index, owner, element) = field_operand(t)?;
+                lowering.consume(module, &mut stack, &[owner], &mut code)?;
+                code.push(Instruction::Field(index));
+                stack.push(stack_type(module, &element));
+                load_stack_value(module, &element, &mut code);
             }
             cil::Operation::LoadField(t)
             | cil::Operation::LoadFieldAddress(t)
