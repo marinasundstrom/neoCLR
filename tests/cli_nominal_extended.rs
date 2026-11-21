@@ -3527,13 +3527,15 @@ fn raven_type_handle_binding_executes_typeof_contract() {
     ));
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
     program.verify().unwrap();
-    let function = program
-        .resolve_function(&neoclr::assembler::parse_function_ref("Example.Main()").unwrap())
-        .unwrap();
-    assert_eq!(
-        function.invoke(vec![], Limits::default()).unwrap().value,
-        Value::Int32(42)
-    );
+    for name in ["Example.Main()", "Example.GenericMain()"] {
+        let function = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(name).unwrap())
+            .unwrap();
+        assert_eq!(
+            function.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
 }
 
 #[test]
@@ -3870,6 +3872,7 @@ fn generic_method_structural_arguments_roundtrip() {
 #[test]
 fn malformed_generic_method_metadata_rejects() {
     for image in [
+        include_bytes!("fixtures/cli-generic-methods/InvalidTokenScope.dll").as_slice(),
         include_bytes!("fixtures/cli-generic-methods/WrongOwner.dll").as_slice(),
         include_bytes!("fixtures/cli-generic-methods/InvalidMvar.dll").as_slice(),
         include_bytes!("fixtures/cli-generic-methods/WrongArity.dll").as_slice(),

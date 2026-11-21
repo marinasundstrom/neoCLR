@@ -14,9 +14,12 @@ internal static class ExtendedGenericMethodChecks
         var core = typeof(object).Assembly.GetName();
         var graph = new AssemblyBuilder(new("GenericMethods", new(1, 0, 0, 0)), new(core.Name!, core.Version!));
         graph.AddGenericClass("Example", "Marker", ["T"]);
+        graph.AddValueType("System", "Int32").SetNativePrimitive(PrimitiveType.Int32);
+        graph.AddValueType("System", "Double").SetNativePrimitive(PrimitiveType.Double);
         var parameter = SignatureType.MethodParameter(0);
         var echo = graph.AddFunction("Echo", new(parameter, [parameter], ["T"]));
         var il = echo.GetILGenerator();
+        il.LoadTypeToken(parameter); il.Emit(OpCode.Pop);
         var local = il.DeclareLocal(parameter);
         il.LoadArgument(0); il.StoreLocal(local); il.LoadLocal(local); il.Return();
         var forward = graph.AddFunction("Forward", new(parameter, [parameter], ["U"]));
@@ -64,6 +67,15 @@ internal static class ExtendedGenericMethodChecks
             catch (InvalidDataException) { }
             File.WriteAllBytes(Path.Combine(output, name + ".dll"), bad);
         }
+        var methodParameterSpec = md.GetTypeSpecification(MetadataTokens.TypeSpecificationHandle(1)).Signature;
+        if (!md.GetBlobBytes(methodParameterSpec).SequenceEqual(new byte[] { 0x1e, 0 }))
+            throw new Exception("method type token requires MVAR TypeSpec");
+        var tokenOffset = pe.PEHeaders.MetadataStartOffset + md.GetHeapMetadataOffset(HeapIndex.Blob) + MetadataTokens.GetHeapOffset(methodParameterSpec);
+        var invalidTokenScope = (byte[])image.Clone(); invalidTokenScope[tokenOffset + 2] = 1;
+        // Declaration inspection preserves the open TypeSpec; execution must validate it
+        // against the referencing method's arity, rather than the global profile limit.
+        _ = AssemblyDefinition.ReadExtendedCliAssembly(invalidTokenScope);
+        File.WriteAllBytes(Path.Combine(output, "InvalidTokenScope.dll"), invalidTokenScope);
         var tuple = graph.CreateExperimentalTuple([PrimitiveType.Int32, PrimitiveType.Int32]);
         var tupleMain = graph.AddFunction("TupleForward", new(tuple, [tuple]));
         var ti = tupleMain.GetILGenerator(); ti.LoadArgument(0);

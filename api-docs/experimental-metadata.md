@@ -12553,8 +12553,7 @@ MVAR carries parameter ordinals, and MethodSpec carries instantiations.
 `AssemblyDefinition.ReadExtendedCliAssembly()` retains `MethodDefinition.GenericArity`
 and `TryGetSignature` generic parameter names; unchanged snapshots round-trip exactly.
 Malformed generic metadata throws `InvalidDataException`. Imported generic methods,
-constructed generic method owners, generic virtual dispatch, method constraints and
-standalone MVAR TypeSpec operands remain outside this bounded profile. No new public
+constructed generic method owners, generic virtual dispatch and method constraints remain outside this bounded profile. No new public
 API or new extension bit. [Executable sample and validation](../docs/validation/cli-generic-methods-20261121/README.md).
 
 ## Extended CLI terminal failure (development, 2026-11-21)
@@ -12584,3 +12583,13 @@ unnamed parameter annotations are retained; unchanged snapshots preserve bytes. 
 payloads, duplicate annotation owners and invalid row positions reject. Shape interpretation
 belongs to the consuming compiler. Context compression and field/property annotations are
 not added. [Sample and validation](../docs/validation/cli-nullable-20261121/README.md).
+
+## Method-parameter TypeSpec operands (development, 2026-11-21)
+
+`IILGenerator.LoadTypeToken(SignatureType.MethodParameter(index))` now persists through
+`WriteExtendedCliAssembly()` using a standard MVAR TypeSpec. The C# reader preserves the
+open expression. Runtime admission checks each executable operand against the method's
+generic arity; an out-of-scope ordinal rejects. Generic specialization retains the actual
+closed represented type, including structural instantiations. No new API or feature bit.
+Composed TypeSpecs containing nested MVAR are not qualified by this slice.
+[Tests and sample](../docs/validation/cli-method-typespec-20261121/README.md).

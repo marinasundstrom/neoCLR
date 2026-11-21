@@ -374,7 +374,7 @@ public sealed partial class AssemblyBuilder
         var specifications = new Dictionary<BlobHandle, TypeSpecificationHandle>();
         int TypeToken(SignatureType type, bool allowSelf = false)
         {
-            if (type.Primitive is null && type.GenericInstance is null && type.TypeParameterIndex is null && type.Tuple is null && type.Composition is null && type.ArrayElement is null && type.FunctionSignature is null && type.PointerElement is null)
+            if (type.Primitive is null && type.GenericInstance is null && type.TypeParameterIndex is null && type.MethodParameterIndex is null && type.Tuple is null && type.Composition is null && type.ArrayElement is null && type.FunctionSignature is null && type.PointerElement is null)
                 throw new InvalidDataException("extended type token requires a supported scalar, structural type, type parameter or local construction");
             var blob = new BlobBuilder(); Type(blob, type, false, allowSelf: allowSelf);
             var signature = md.GetOrAddBlob(blob);

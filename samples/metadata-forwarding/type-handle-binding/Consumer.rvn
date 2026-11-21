@@ -22,3 +22,6 @@ public class Context {
 }
 
 public func Main() -> int => typeof(int).Number
+
+public func GenericType<T>() -> int => typeof(T).Number
+public func GenericMain() -> int => GenericType<int>()

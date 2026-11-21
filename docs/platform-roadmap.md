@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Method TypeSpec prerequisite (2026-11-21):** Bare MVAR type operands now persist
+and validate in method scope. Authored generic tokens and Raven typeof(T) execute in
+both engines. This prepares existing Value helpers; value.pack emission remains open.
+[Evidence](validation/cli-method-typespec-20261121/README.md).
+
 **Nullable annotation persistence (2026-11-21):** Explicit NullableAttribute parameter
 and return metadata now round-trips through extended CLI and both reader APIs. Raven
 artifact-only nullable calls execute in both engines. Full-core advances to value.pack;

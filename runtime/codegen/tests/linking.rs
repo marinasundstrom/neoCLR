@@ -3347,6 +3347,7 @@ fn raven_type_handle_binding_executes_natively() {
         include_bytes!("../../../tests/fixtures/cli-type-handle/RavenTypeHandleBinding.dll");
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
     run_cli_nominal(image, &seed, &core, "Example.Main");
+    run_cli_nominal(image, &seed, &core, "Example.GenericMain");
 }
 
 #[test]

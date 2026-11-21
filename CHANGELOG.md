@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Admit standard MVAR TypeSpec operands and validate their executable method scope.
+  Authored generic type tokens and Raven typeof(T) retain specialization in both engines.
+  This prepares Value helper persistence; value.pack encoding remains pending.
+
 - Preserve explicit nullable parameter/return annotations in extended CLI using standard
   NullableAttribute payloads and Param rows. Both readers restore the existing views;
   Raven artifact-only nullable calls pass both engines. No signature/null-check changes.

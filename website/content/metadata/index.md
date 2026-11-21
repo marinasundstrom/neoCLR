@@ -679,3 +679,6 @@ Explicit nullable parameter and return annotations now survive the development e
 CLI format using standard .NET NullableAttribute metadata. Raven consumers can recover
 those annotations from compiled libraries; reference layout and runtime null behavior
 remain unchanged.
+
+The development type-token profile includes method type parameters through standard
+MVAR TypeSpec metadata. Generic typeof retains its method scope and runtime type identity.

@@ -1305,11 +1305,11 @@ pub(super) fn collect<'a, 'image>(
         let bytes = heaps.blob(blob)?;
         if !matches!(
             bytes.first(),
-            Some(2 | 4..=14 | 0x0f | 0x13 | 0x15 | 0x18 | 0x19 | 0x1d | 0x50..=0x53)
+            Some(2 | 4..=14 | 0x0f | 0x13 | 0x15 | 0x18 | 0x19 | 0x1d | 0x1e | 0x50..=0x53)
         ) || !seen_specs.insert(bytes)
         {
             return Err(invalid(
-                "TypeSpec requires a unique supported scalar, structural, VAR or GENERICINST signature",
+                "TypeSpec requires a unique supported scalar, structural, VAR/MVAR or GENERICINST signature",
             ));
         }
         let mut signature = Cursor::new(bytes);
@@ -1320,6 +1320,12 @@ pub(super) fn collect<'a, 'image>(
             0
         };
         ty.substitute_type_parameters(&(0..arity).map(Type::TypeParameter).collect::<Vec<_>>())?;
+        let method_arity = if bytes[0] == 0x1e { 32 } else { 0 };
+        ty.substitute_method_parameters(
+            &(0..method_arity)
+                .map(Type::MethodTypeParameter)
+                .collect::<Vec<_>>(),
+        )?;
         if ty.contains_self() && bytes[0] != 0x15 {
             return Err(invalid("Self TypeSpec requires an interface construction"));
         }
@@ -3123,7 +3129,12 @@ fn lower_nominal(
             return Err(invalid("extended initobj/ldtoken requires TypeSpec"));
         }
         let ty = types.value_specification((token & 0xffffff) as usize)?;
-        ty.substitute_type_parameters(&type_arguments)
+        ty.substitute_type_parameters(&type_arguments)?
+            .substitute_method_parameters(
+                &(0..f.generic_parameters.len())
+                    .map(|i| Type::MethodTypeParameter(i as u16))
+                    .collect::<Vec<_>>(),
+            )
     };
     let initialization_type = |token: u32| -> Result<Type, Fault> {
         if token >> 24 == 0x1b {
@@ -3636,9 +3647,9 @@ fn lower_nominal(
                 if token >> 24 != 0x1b {
                     return Err(invalid("extended ldtoken requires TypeSpec"));
                 }
-                let ty = types.value_specification((token & 0xffffff) as usize)?;
+                let ty = specification(token)?;
                 stack.push(Type::RuntimeTypeHandle);
-                code.push(Instruction::LoadTypeToken(ty.clone()));
+                code.push(Instruction::LoadTypeToken(ty));
             }
             operation @ (cil::Operation::ConvertInt64
             | cil::Operation::ConvertUInt64

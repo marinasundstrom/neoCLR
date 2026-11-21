@@ -10,3 +10,7 @@ adds a tuple instantiation; RavenGenericMethods includes the equivalent Raven fo
 WrongOwner, InvalidMvar, WrongArity and NongenericTarget deliberately mutate metadata.
 
 See `docs/validation/cli-generic-methods-20261121/README.md` for regeneration and scope.
+
+The method-TypeSpec slice adds ldtoken T to Echo<T>, with explicit Int32/Double primitive
+owners. InvalidTokenScope has an out-of-scope MVAR operand. The existing structural tuple
+instantiation also exercises generic type-token specialization.

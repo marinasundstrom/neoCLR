@@ -2333,3 +2333,12 @@ count. No #Nex feature or signature code. Both readers restore the existing call
 annotation view without executing constructors. Flags remain 0/1/2 and vectors are bounded
 to 4096; malformed payloads/duplicates reject. Missing annotation is not a non-null claim.
 See [contract and evidence](../validation/cli-nullable-20261121/README.md).
+
+## Method-scoped type operands — 2026-11-21
+
+TypeSpec now admits bare MVAR (0x1e plus the method-parameter ordinal), alongside the
+existing VAR representation. No extension bit. Declarations retain the open expression;
+executable operand use validates the referencing method/owner scope before lowering.
+ldtoken uses that scoped expression. Generic typeof and structural instantiations retain
+the existing runtime type identity contract. Nested MVAR compositions and Value-operation
+encodings remain separate gaps. [Evidence](../validation/cli-method-typespec-20261121/README.md).
