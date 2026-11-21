@@ -377,7 +377,7 @@ internal static class ExtendedNominalChecks
         int attributeRows = metadata + md.GetTableMetadataOffset(TableIndex.CustomAttribute);
         var firstAttribute = md.GetCustomAttribute(md.CustomAttributes.First());
         int attributeBlob = blob + MetadataTokens.GetHeapOffset(firstAttribute.Value);
-        foreach (var (position, value) in new[] { (attributeRows, (byte)32), (attributeRows + 2, (byte)10), (attributeBlob + 1, (byte)2) })
+        foreach (var (position, value) in new[] { (attributeRows, (byte)0), (attributeRows + 2, (byte)10), (attributeBlob + 1, (byte)2) })
         {
             var bad = (byte[])image.Clone(); bad[position] = value;
             try { AssemblyDefinition.ReadExtendedCliAssembly(bad); throw new Exception("invalid attribute owner/constructor/blob accepted"); }

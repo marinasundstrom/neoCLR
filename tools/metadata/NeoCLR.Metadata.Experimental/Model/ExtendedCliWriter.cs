@@ -38,7 +38,7 @@ public sealed partial class AssemblyBuilder
     /// Canonical fieldless generic memory views retain an explicit required #Nex 0x200 binding; properties retain owner-scoped VAR signatures. Runtime storage/lifetime rules are unchanged.
     /// Nominal Int32/Single/Double literals retain static literal Field/Constant rows and exact floating bits without storage.
     /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Imported/wider enums remain unsupported.
-    /// Supported assembly/module/TypeDef custom attributes retain primitive fixed/named data and local Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
+    /// Supported assembly/module/TypeDef/MethodDef custom attributes retain primitive fixed/named data and local Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
     /// Source-owned baseless Object roots and protected instance constructors retain explicit host root selection.
     /// Static classes retain Abstract|Sealed. Default ancestry and implicit base constructors retain a selected external Object root; nullable/init markers add only their required core assembly scope.
     /// Nominal interface implementations and class-reference interface calls are supported. Interface declarations and inherited bases must be local; bodyless methods and constructed base-interface arguments may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
@@ -111,7 +111,8 @@ public sealed partial class AssemblyBuilder
         }
         foreach (var (attribute, target) in Definition.CustomAttributes.Select(a => (a, 0x20000001))
             .Concat(Definition.MainModule.CustomAttributes.Select(a => (a, 0x00000001)))
-            .Concat(types.SelectMany((t, i) => t.Definition.CustomAttributes.Select(a => (a, 0x02000002 + i)))))
+            .Concat(types.SelectMany((t, i) => t.Definition.CustomAttributes.Select(a => (a, 0x02000002 + i))))
+            .Concat(methods.SelectMany((m, i) => m.Definition.CustomAttributes.Select(a => (a, 0x06000001 + i)))))
         {
             attribute.ValidateContract(Definition.MainModule);
             var type = attribute.AttributeType;
@@ -626,14 +627,12 @@ public sealed partial class AssemblyBuilder
         foreach (var method in methods)
         {
             if (method.Locals.Count > 256 || method.Definition.ImplementationAttributes is not (0 or 0x1000) ||
-                method.Definition.CustomAttributes.Count != 0 ||
                 method.Definition.SpecialConstraints.Values.Any(flags => ((int)flags & ~28) != 0) || method.Definition.TypeConstraints.Count != 0 ||
                 method.Definition.ReturnCustomAttributes.Count != 0 || method.Definition.ParameterAttributes.Any(p => p.Value.Count != 0))
             {
                 var unsupported = new List<string>();
                 if (method.Locals.Count > 256) unsupported.Add("local count exceeds 256");
                 if (method.Definition.ImplementationAttributes is not (0 or 0x1000)) unsupported.Add("implementation flags");
-                if (method.Definition.CustomAttributes.Count != 0) unsupported.Add("method attributes");
                 if (method.Definition.SpecialConstraints.Values.Any(flags => ((int)flags & ~28) != 0)) unsupported.Add("generic category constraints");
                 if (method.Definition.TypeConstraints.Count != 0) unsupported.Add("generic type constraints");
                 if (method.Definition.ReturnCustomAttributes.Count != 0) unsupported.Add("return attributes");

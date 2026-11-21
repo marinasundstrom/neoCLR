@@ -415,7 +415,7 @@ fn invalid_attribute_owner_constructor_and_blob_are_rejected() {
     let report: serde_json::Value =
         serde_json::from_str(include_str!("fixtures/cli-nominal-extended/report.json")).unwrap();
     for (offset, value) in [
-        (report["AttributeRows"].as_u64().unwrap() as usize, 32),
+        (report["AttributeRows"].as_u64().unwrap() as usize, 0),
         (report["AttributeRows"].as_u64().unwrap() as usize + 2, 10),
         (report["AttributeBlob"].as_u64().unwrap() as usize + 1, 2),
     ] {
@@ -1046,7 +1046,7 @@ fn invalid_type_attribute_owners_reject_before_execution() {
     ))
     .unwrap();
     let row = report["AttributeRows"].as_u64().unwrap() as usize;
-    for owner in [3u16, 35, 0xffe3, 32, 33, 36, 71, 78] {
+    for owner in [3u16, 35, 0xffe3, 0, 33, 36, 71, 78] {
         let mut image = include_bytes!("fixtures/cli-nominal-extended/TypeAttributes.dll").to_vec();
         image[row..row + 2].copy_from_slice(&owner.to_le_bytes());
         assert!(
@@ -4815,4 +4815,82 @@ fn cli_virtual_binding_rejects_partial_and_direct_virtual_sequences() {
     direct[bind] = 0; // Remove dup and request direct ldftn of a virtual slot.
     direct[bind + 2] = 6;
     assert!(metadata_container::decode(&direct).is_err());
+}
+
+#[test]
+fn method_attributes_retain_data_without_executing_constructors() {
+    use neoclr::metadata::AttributeArgument;
+    for image in [
+        include_bytes!("fixtures/cli-method-attributes/MethodAttributes.dll").as_slice(),
+        include_bytes!("fixtures/cli-method-attributes/RavenMethodAttributes.dll").as_slice(),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        assert!(app.assemblies[0].custom_attributes.is_empty());
+        assert!(app.assemblies[0].module_custom_attributes.is_empty());
+        assert!(app.types.iter().all(|t| t.custom_attributes.is_empty()));
+        for name in ["Main", "Read"] {
+            let method = app
+                .functions
+                .iter()
+                .find(|m| m.name == name || m.name.ends_with(&format!(".{name}")))
+                .unwrap();
+            let attribute = &method.custom_attributes[0];
+            assert_eq!(method.custom_attributes.len(), 1);
+            assert_eq!(
+                attribute.arguments,
+                vec![
+                    AttributeArgument::String(Some("method ☃".into())),
+                    AttributeArgument::Int32(7),
+                    AttributeArgument::Boolean(true)
+                ]
+            );
+            assert_eq!(attribute.named_arguments[0].name, "Number");
+            assert_eq!(
+                attribute.named_arguments[0].value,
+                AttributeArgument::Int32(9)
+            );
+        }
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let main = program
+            .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+            .unwrap();
+        assert_eq!(
+            main.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn invalid_method_attribute_parents_reject() {
+    let original = include_bytes!("fixtures/cli-method-attributes/MethodAttributes.dll");
+    let report: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/cli-method-attributes/report.json")).unwrap();
+    let row = report["Row"].as_u64().unwrap() as usize;
+    for parent in [0u16, 0xffe0] {
+        let mut bytes = original.to_vec();
+        bytes[row..row + 2].copy_from_slice(&parent.to_le_bytes());
+        assert!(metadata_container::decode(&bytes).is_err());
+    }
+}
+
+#[test]
+fn external_method_attributes_retain_constructor_identity() {
+    let app = metadata_container::decode(include_bytes!(
+        "fixtures/cli-method-attributes/ExternalMethodAttributes.dll"
+    ))
+    .unwrap();
+    let legacy = app.functions.iter().find(|m| m.name == "Legacy").unwrap();
+    let attribute = &legacy.custom_attributes[0];
+    assert_eq!(
+        attribute.arguments,
+        vec![neoclr::metadata::AttributeArgument::String(Some(
+            "legacy method".into()
+        ))]
+    );
+    assert!(
+        matches!(&attribute.constructor.owner, Some(neoclr::metadata::Type::Scoped {name, ..}) if name == "System.ObsoleteAttribute")
+    );
 }

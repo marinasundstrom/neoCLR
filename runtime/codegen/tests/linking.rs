@@ -4010,3 +4010,17 @@ fn cli_virtual_binding_checks_null_natively() {
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
     run_cli_nominal_outcome(image, &seed, &core, "NullBinding", 1, Some("NullReference"));
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_method_attributes_preserve_native_execution() {
+    for image in [
+        include_bytes!("../../../tests/fixtures/cli-method-attributes/MethodAttributes.dll")
+            .as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-method-attributes/RavenMethodAttributes.dll")
+            .as_slice(),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal(image, &seed, &core, "Main");
+    }
+}

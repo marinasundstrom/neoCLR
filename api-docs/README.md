@@ -3623,3 +3623,7 @@ targets and persist ldvirtftn callback construction in extended CLI. The host ma
 `experimental-metadata.md` documents receiver/null behavior and remaining binding
 limitations. Guest API signatures and rendered snapshots are unchanged; fingerprint
 validation passes.
+
+2026-11-21: Existing host method/function custom-attribute APIs now round-trip through
+extended CLI MethodDef owners. The host manual documents this persistence expansion;
+no guest API signatures or rendered reference snapshots change.

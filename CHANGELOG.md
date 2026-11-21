@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist method and module-level function custom attributes in standard extended
+  CLI MethodDef-owned CustomAttribute rows. C# and runtime readers retain fixed/named
+  data without running constructors. Existing attribute APIs and Raven semantics
+  are unchanged; full-core now reaches generic category constraints on reflection Invoke.
+
 - Support extended CLI `ldvirtftn` callback construction with virtual/interface
   dispatch and binding-time NullReference faults in both engines. Broaden existing
   binding persistence to static, closed generic and constructed-owner methods;

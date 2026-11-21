@@ -780,9 +780,12 @@ pub(super) fn collect<'a, 'image>(
         let blob = c.index(b)?;
         let type_owner = parent & 31 == 3 && parent >> 5 >= 2 && parent >> 5 <= rows[2];
         let parameter_owner = parent & 31 == 4 && parent >> 5 > 0 && parent >> 5 <= rows[8];
-        if !(matches!(parent, 39 | 46) || type_owner || parameter_owner) || constructor >> 3 == 0 {
+        let method_owner = parent & 31 == 0 && parent >> 5 > 0 && parent >> 5 <= rows[6];
+        if !(matches!(parent, 39 | 46) || type_owner || parameter_owner || method_owner)
+            || constructor >> 3 == 0
+        {
             return Err(invalid(
-                "invalid assembly/module/type attribute owner or constructor",
+                "invalid assembly/module/type/method attribute owner or constructor",
             ));
         }
         let signature = match constructor & 7 {
@@ -2744,6 +2747,8 @@ pub(super) fn collect<'a, 'image>(
         let attribute = super::attributes::decode(constructor, data)?;
         let target = if parent == 46 {
             &mut module.assemblies[0].custom_attributes
+        } else if parent & 31 == 0 {
+            &mut module.functions[(parent >> 5) - 1].custom_attributes
         } else if parent & 31 == 3 {
             &mut module.types[(parent >> 5) - 2].custom_attributes
         } else {

@@ -100,6 +100,7 @@ if (args is ["--constructor-delegation"]) { ConstructorDelegationChecks.Run(); r
 
 if (args is ["--static-interface-helpers"]) { StaticInterfaceHelperChecks.Run(); StaticInterfaceChecks.Run(); ConstrainedInterfaceChecks.Run(); ImportedInterfaceChecks.Run(); return 0; }
 
+if (args is ["--extended-method-attributes", var methodAttributeOutput]) { ExtendedMethodAttributeChecks.Run(methodAttributeOutput); return 0; }
 if (args is ["--extended-bound-methods", var boundOutput]) { ExtendedBoundMethodChecks.Run(boundOutput); return 0; }
 if (args is ["--extended-explicit-methods", var explicitOutput]) { ExtendedExplicitChecks.Run(explicitOutput); return 0; }
 if (args is ["--extended-unconstrained-boxes", var unconstrainedOutput]) { ExtendedUnconstrainedBoxChecks.Run(unconstrainedOutput); return 0; }

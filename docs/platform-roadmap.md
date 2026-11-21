@@ -276,6 +276,11 @@ field persistence, after passing ReadOnlySlice<T> declaration admission. Full vi
 bodies/imports and complete core remain unqualified.
 [Evidence](validation/cli-memory-view-declarations-20261121/README.md).
 
+**Method annotations (2026-11-21):** Standard MethodDef-owned CustomAttribute rows
+preserve existing method/function data. Raven annotations are qualified in both engines;
+full-core advances to FunctionReflection.Invoke generic category constraints.
+[Evidence](validation/cli-method-attributes-20261121/README.md).
+
 **Virtual callback binding (2026-11-21):** Extended bodies now persist standard
 ldvirtftn construction, closed generic/static and constructed instance callbacks.
 Authored and Raven override/interface consumers pass both engines; null binding faults

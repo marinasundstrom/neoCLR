@@ -2401,3 +2401,12 @@ Full source-core emission passes MemoryStream.SyncInputStream.Read and reaches t
 existing callable-binding restriction requiring a nongeneric global static target.
 This is emission progress, not full-core execution qualification. The default-format
 switch remains open. See neoCLR docs/validation/cli-explicit-methods-20261121/README.md.
+
+### Method-owned annotations (2026-11-21)
+
+Standard CustomAttribute table 0x0c now accepts MethodDef HasCustomAttribute parents
+(tag 0, nonzero existing row). No new stream record, flag or opcode is introduced.
+Both readers preserve data on method/function definitions, using the already supported
+constructor and blob forms. This follows ECMA-335 II.22.10, reusing the existing
+attribute research and .NET CustomAttributeData controls. Arbitrary attribute argument
+kinds and other member owners remain gaps, not changed language semantics.

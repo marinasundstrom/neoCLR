@@ -1,0 +1,16 @@
+public class MarkerAttribute : System.Attribute {
+    field Number: int
+
+    init(message: string, value: int, enabled: bool) {
+        // Inspection must not execute this constructor with value 7.
+        Number = 1 / (value - 7)
+    }
+}
+
+public class Service {
+    [Marker("method ☃", 7, true, Number: 9)]
+    static func Read() -> int => 42
+}
+
+[Marker("method ☃", 7, true, Number: 9)]
+public func Main() -> int => Service.Read()

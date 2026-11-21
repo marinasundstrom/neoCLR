@@ -98,7 +98,7 @@ internal static class ExtendedTypeAttributeChecks
         using var pe = new PEReader(new MemoryStream(extended));
         var md = pe.GetMetadataReader();
         int rows = pe.PEHeaders.MetadataStartOffset + md.GetTableMetadataOffset(TableIndex.CustomAttribute);
-        foreach (ushort owner in new ushort[] { 3, 35, 0xffe3, 32, 33, 36, 71, 78 })
+        foreach (ushort owner in new ushort[] { 3, 35, 0xffe3, 0, 33, 36, 71, 78 })
         {
             var invalid = (byte[])extended.Clone();
             BinaryPrimitives.WriteUInt16LittleEndian(invalid.AsSpan(rows), owner);

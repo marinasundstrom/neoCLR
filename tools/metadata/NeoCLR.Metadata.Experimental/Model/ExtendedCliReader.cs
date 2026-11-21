@@ -31,7 +31,7 @@ public sealed partial class AssemblyDefinition
     /// <returns>Immutable declarations using existing tuple, composition, namespace and owner-bound Self APIs; Write preserves original bytes.</returns>
     /// <remarks>No dependency loading or executable body verification. Signature and relationship metadata are checked.
     /// Property owners, getter/setter associations and supported indexed signatures are validated and exposed through existing property views.
-    /// TypeDef custom attributes retain supported fixed/named arguments in immutable existing type views.
+    /// TypeDef and MethodDef custom attributes retain supported fixed/named arguments in immutable existing definition views.
     /// Existing parameter defaults retain scalar kinds, floating bits and explicit nulls from standard Param/Constant rows.
     /// Imports remain assembly-scoped. Raven can import the returned definitions through its existing explicit import API.</remarks>
     /// <exception cref="InvalidDataException">Unsupported version, feature, table, signature or malformed relationship.</exception>
@@ -180,8 +180,9 @@ public sealed partial class AssemblyDefinition
             var attribute = reader.GetCustomAttribute(handle);
             Require((attribute.Parent.Kind is HandleKind.AssemblyDefinition or HandleKind.ModuleDefinition && MetadataTokens.GetRowNumber(attribute.Parent) == 1 ||
                 attribute.Parent.Kind == HandleKind.TypeDefinition && MetadataTokens.GetRowNumber(attribute.Parent) > 1 && MetadataTokens.GetRowNumber(attribute.Parent) <= reader.TypeDefinitions.Count ||
+                attribute.Parent.Kind == HandleKind.MethodDefinition && MetadataTokens.GetRowNumber(attribute.Parent) > 0 && MetadataTokens.GetRowNumber(attribute.Parent) <= reader.MethodDefinitions.Count ||
                 attribute.Parent.Kind == HandleKind.Parameter && MetadataTokens.GetRowNumber(attribute.Parent) > 0 && MetadataTokens.GetRowNumber(attribute.Parent) <= reader.GetTableRowCount(TableIndex.Param)) &&
-                attribute.Constructor.Kind is HandleKind.MemberReference or HandleKind.MethodDefinition, "requires assembly/module/type attribute constructor");
+                attribute.Constructor.Kind is HandleKind.MemberReference or HandleKind.MethodDefinition, "requires assembly/module/type/method attribute constructor");
             if (attribute.Constructor.Kind == HandleKind.MethodDefinition)
             {
                 Require(attribute.Parent.Kind != HandleKind.Parameter, "parameter marker requires external constructor");
@@ -1146,6 +1147,11 @@ public sealed partial class AssemblyDefinition
         {
             Require(group.Count() <= 256, "too many attributes on owner");
             result.MainModule.GetTypeDefinition(group.Key)!.SetLoadedAttributes(group.Select(a => a.Value).ToArray());
+        }
+        foreach (var group in attributes.Where(a => a.Target == HandleKind.MethodDefinition).GroupBy(a => a.Token))
+        {
+            Require(group.Count() <= 256, "too many attributes on owner");
+            result.MainModule.GetMethodDefinition(group.Key)!.SetLoadedAttributes(group.Select(a => a.Value).ToArray());
         }
         result.SetLoadedAttributes(assemblyAttributes);
         result.MainModule.SetLoadedAttributes(moduleAttributes);

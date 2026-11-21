@@ -12740,3 +12740,13 @@ virtual overrides are preserved in both engines. Null instance binding reports t
 Method pointers cannot escape the checked construction sequence. Direct `ldftn` on a
 virtual slot (base-method binding), value receivers and arbitrary `calli` remain outside
 this extended profile. No guest API signature or exception model changes.
+
+### Extended CLI method attributes (development, 2026-11-21)
+
+`MethodBuilder.AddCustomAttribute` and `MethodDefinition.CustomAttributes` now persist
+through `WriteExtendedCliAssembly` and `ReadExtendedCliAssembly`, including module-level
+functions. Loaded collections are immutable. MethodDef-owned CustomAttribute rows retain
+local or external constructors, String/Int32/Boolean and local Int32-enum fixed data,
+and supported primitive named assignments. Inspection never executes constructors or
+assignments. Existing owner, payload and per-owner limits apply. Invalid/nil MethodDef
+parents are rejected. General parameter/return attributes remain outside this profile.
