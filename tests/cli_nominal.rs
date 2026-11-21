@@ -83,7 +83,7 @@ fn malformed_bases_ranges_scopes_and_constructor_references_are_rejected() {
     rejects(&bytes, "must be sealed");
     let mut bytes = fixture::IMAGE.to_vec();
     bytes[td + width + 8..td + width + 10].copy_from_slice(&8u16.to_le_bytes()); // self TypeDef base
-    rejects(&bytes, "direct core ancestry");
+    rejects(&bytes, "cyclic/deep/sealed class ancestry");
     let mut bytes = fixture::IMAGE.to_vec();
     bytes[td + width + 10..td + width + 12].fill(0);
     rejects(&bytes, "ownership ranges");

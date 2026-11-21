@@ -470,3 +470,18 @@ fn managed_slot_address_encodings_preserve_offsets_and_indices() {
         ]
     );
 }
+
+#[test]
+fn castclass_requires_a_complete_non_nil_type_token() {
+    assert_eq!(
+        decode(&[0x74, 2, 0, 0, 2]).unwrap()[0].operation,
+        Op::CastClass(0x02000002)
+    );
+    for bytes in [
+        &[0x74, 2, 0, 0][..],
+        &[0x74, 0, 0, 0, 2],
+        &[0x74, 1, 0, 0, 6],
+    ] {
+        assert!(decode(bytes).is_err());
+    }
+}

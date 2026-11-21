@@ -92,6 +92,8 @@ pub enum Operation {
     Return,
     LoadString(u32),
     LoadTypeToken(u32),
+    /// Standard castclass; token resolution and reference admission belong to the loader.
+    CastClass(u32),
 }
 
 /// CLI numeric branch predicates. Unsigned variants also include unordered floats.
@@ -252,6 +254,13 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             0x66 => Operation::BitNot,
             0x25 => Operation::Dup,
             0x26 => Operation::Pop,
+            0x74 => {
+                let token = u32::from_le_bytes(read(4)?.try_into().unwrap());
+                if !matches!(token >> 24, 0x01 | 0x02 | 0x1b) || token & 0xffffff == 0 {
+                    return Err(error("castclass requires a type token"));
+                }
+                Operation::CastClass(token)
+            }
             0xd0 => {
                 let token = u32::from_le_bytes(read(4)?.try_into().unwrap());
                 if !matches!(token >> 24, 0x01 | 0x02 | 0x1b) || token & 0xffffff == 0 {

@@ -261,3 +261,8 @@ receiver mutation and copy independence. Virtual dispatch persistence remains pe
 Development (2026-11-21): root-class virtual methods and local class `callvirt` now
 persist with standard CLI flags and receiver null checks. Raven virtual calls run
 in both engines; derived overrides and abstract classes still need migration.
+
+Development (2026-11-21): local concrete derived classes now preserve base constructor
+calls, inherited fields and overridden methods through standard CLI metadata. Raven
+base views and class casts run in both engines. Abstract/interface/generic relationships
+remain migration work.

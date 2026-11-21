@@ -1165,3 +1165,31 @@ persistence still require the class-inheritance slice. Interface invocation and
 external member imports are not newly admitted. Structural Invoke behavior is unchanged.
 [Evidence](../validation/cli-virtual-20261121/README.md) includes Raven virtual
 calls in both engines, ordinary .NET comparison and virtual/nonvirtual null failures.
+
+### Local class inheritance, overrides and casts — 2026-11-21
+
+`AssemblyBuilder.AddClass(namespace, name, baseType)` now persists local nongeneric
+concrete class inheritance through ordinary TypeDef.Extends. `AddOverride` persists
+public concrete virtual reuse-slot methods (Virtual without NewSlot), preserving
+`BaseType` and virtual/override inspection. Derived constructors explicitly `Call`
+their local base constructor; only root constructors receive implicit Object
+initialization. Inherited fields retain their declared owner and base-first runtime
+offsets. Class upcasts for arguments, local storage and returns keep existing implicit
+reference semantics; they do not allocate or copy an object.
+
+`MethodILGenerator.CastReference` now emits standard `castclass` for local class
+targets in extended output. Public Rust `cil::Operation::CastClass(u32)` retains the
+metadata token; `cil::decode` rejects nil/non-type/truncated operands. The nominal
+loader checks local class targets even in unreachable code, then uses the runtime's
+existing CastClass operation for non-null class values. Null casts retain typed null.
+Failed casts remain terminal InvalidCast faults in neoCLR; ordinary .NET comparison
+uses InvalidCastException. No guest catch/throw behavior is introduced.
+
+Readers reject cyclic, sealed, value-type, interface or invalid local class bases.
+The bounded profile admits at most 63 local classes in an ancestry chain, leaving
+room for the selected Object foundation in the existing runtime limit. Abstract
+classes, interface implementations, generic/external inheritance and broader cast
+targets still need migration. Branch-stack joins retain their existing bounded rules;
+this slice does not claim arbitrary common-base join inference.
+[Evidence](../validation/cli-derived-20261121/README.md) and the
+[Raven sample](../../samples/metadata-forwarding/NominalContracts.rvn).

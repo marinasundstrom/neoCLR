@@ -25248,3 +25248,18 @@ extended-body binding/invocation and broader function conventions remain open.
   for actual compiler/runtime outcomes and remaining migration scope. This direction
   calls for resolving encountered implementation gaps; it does not authorize changing
   Raven semantics to fit a narrower metadata profile. The broader migration remains active.
+
+## 2026-11-21 — Reduce target-specific code generation
+
+During the local-inheritance persistence slice, the author clarified: “The goal is to
+reduce special code gen cases for neoCLR target as we are aligning some of the
+semantics and reader and writer apis”. The assistant agreed to treat ordinary CLI
+emission and shared reader/writer contracts as the baseline where semantics match,
+while retaining explicit target ownership for intentional neoCLR differences.
+
+The current implementation ports Extends, virtual reuse slots, constructor calls
+and castclass without adding Raven compiler special cases. Its tests pass in both
+engines; [evidence](validation/cli-derived-20261121/README.md). No compiler workaround
+removal is claimed in this slice. Follow-up migration work should audit which existing
+bridges become removable as native persistence support arrives; the full migration
+and this simplification audit remain open.

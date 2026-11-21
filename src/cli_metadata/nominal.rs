@@ -480,8 +480,11 @@ pub(super) fn decode(
             return Err(invalid("abstract classes outside nominal profile"));
         }
         let base = types.resolve(d.base)?;
+        if matches!(base, Type::Named(_)) {
+            continue;
+        }
         let Type::Scoped { name, .. } = base else {
-            return Err(invalid("nominal profile requires direct core ancestry"));
+            return Err(invalid("nominal profile requires class or core ancestry"));
         };
         if name == "System.ValueType" {
             if d.flags & 0x100 == 0 {
@@ -490,6 +493,35 @@ pub(super) fn decode(
             types.values[i] = true;
         } else if name != "System.Object" {
             return Err(invalid("invalid nominal base"));
+        }
+    }
+    let mut inherited_fields = vec![0; types.definitions.len()];
+    for (i, d) in types.definitions.iter().enumerate().skip(1) {
+        let mut parent = d.base;
+        let mut seen = HashSet::new();
+        seen.insert(i);
+        while parent != 0 && parent & 3 == 0 {
+            let index = (parent >> 2) as usize - 1;
+            let base = types
+                .definitions
+                .get(index)
+                .ok_or_else(|| invalid("invalid class base"))?;
+            if index == 0
+                || !seen.insert(index)
+                || seen.len() > 63
+                || types.values[index]
+                || base.flags & 0x120 != 0
+            {
+                return Err(invalid("invalid/cyclic/deep/sealed class ancestry"));
+            }
+            let end = types
+                .definitions
+                .get(index + 1)
+                .map_or(fields.len() + 1, |d| d.fields);
+            inherited_fields[i] += end
+                .checked_sub(base.fields)
+                .ok_or_else(|| invalid("invalid inherited field range"))?;
+            parent = base.base;
         }
     }
     let mut bases = vec![Vec::new(); types.definitions.len()];
@@ -635,7 +667,7 @@ pub(super) fn decode(
                 return Err(invalid("profile fields must be Int32"));
             }
             sig.end()?;
-            field_indices[f] = actual_fields.len();
+            field_indices[f] = inherited_fields[i] + actual_fields.len();
             actual_fields.push(Field {
                 deferred: false,
                 visibility,
@@ -714,7 +746,7 @@ pub(super) fn decode(
                         && (owner == 0
                             || types.values[owner]
                             || ctor
-                            || m.flags & !0x80 != 0x146))
+                            || !matches!(m.flags & !0x80, 0x146 | 0x46)))
                     || (ctor && (owner == 0 || m.flags & 0x1810 != 0x1800))
                     || (!ctor && (m.flags & 0x1800 != 0 || (owner == 0 && instance)))
             }
@@ -822,7 +854,7 @@ pub(super) fn decode(
             receiver_byref: instance && types.values[owner],
             receiver_readonly: false,
             is_virtual: m.flags & 0x40 != 0 && instance,
-            is_override: false,
+            is_override: !contract && m.flags & 0x140 == 0x40,
             interface_implementations: vec![],
             generic_constraints: vec![],
             generic_parameters: vec![],
@@ -1061,6 +1093,28 @@ fn object_operand(module: &Module, ty: &Type) -> bool {
 fn null_storage() -> Type {
     Type::ArrayRef(Box::new(Type::Int32))
 }
+// Persistence validation runs before the selected external core is linked. Walk
+// only already-validated local class edges, without requiring the core's body.
+fn local_class_upcast(module: &Module, source: &Type, target: &Type) -> bool {
+    if !module.is_reference_type(source) || !module.is_reference_type(target) {
+        return false;
+    }
+    let mut current = source.clone();
+    for _ in 0..64 {
+        if &current == target {
+            return true;
+        }
+        let Some(parent) = module
+            .type_definition(&current)
+            .and_then(|d| d.base.clone())
+        else {
+            return false;
+        };
+        current = parent;
+    }
+    false
+}
+
 struct NullLowering {
     base: usize,
     locals: Vec<Type>,
@@ -1089,17 +1143,26 @@ impl NullLowering {
             return Err(invalid("stack height mismatch"));
         }
         for (a, r) in actual.iter().zip(required) {
-            if a != r && !(*a == Type::Void && *r != Type::Void && object_operand(module, r)) {
+            if a != r
+                && !local_class_upcast(module, a, r)
+                && !(*a == Type::Void && *r != Type::Void && object_operand(module, r))
+            {
                 return Err(invalid("CLI evaluation stack type mismatch"));
             }
         }
-        if actual == required {
+        // Ordinary upcasts are implicit in native storage/call contracts. Avoid
+        // obscuring constructor initialization with unnecessary temporary stores.
+        if !actual
+            .iter()
+            .zip(required)
+            .any(|(a, r)| *a == Type::Void && a != r)
+        {
             return Ok(vec![]);
         }
         let mut code = vec![];
         let mut slots = vec![];
         for (position, (a, r)) in actual.iter().zip(required).enumerate().rev() {
-            if a != r {
+            if *a == Type::Void && a != r {
                 // The verifier knows this value is literal null. Re-materialize
                 // its destination storage type without a runtime object cast.
                 code.push(Instruction::Pop);
@@ -1265,6 +1328,14 @@ fn lower_nominal(
     // retains reachable instructions; declaration reading preserves original bytes.
     for ins in &instructions {
         match ins.operation {
+            cil::Operation::CastClass(token) => {
+                if token >> 24 != 2
+                    || !module
+                        .is_reference_type(&types.resolve(((token & 0xffffff) << 2) as usize)?)
+                {
+                    return Err(invalid("castclass requires local class"));
+                }
+            }
             cil::Operation::LoadString(_) => {
                 return Err(invalid("instruction outside nominal profile"));
             }
@@ -1326,6 +1397,25 @@ fn lower_nominal(
         let (mut stack, mut initialized) = state.clone();
         let mut code = vec![];
         match ins.operation.clone() {
+            cil::Operation::CastClass(token) => {
+                if token >> 24 != 2 {
+                    return Err(invalid("castclass requires local class"));
+                }
+                let ty = types.resolve(((token & 0xffffff) << 2) as usize)?;
+                if !module.is_reference_type(&ty) {
+                    return Err(invalid("castclass requires class target"));
+                }
+                let source = pop(&mut stack)?;
+                if source == Type::Void {
+                    code.extend(lowering.adapt(module, &[source], &[ty.clone()])?);
+                } else {
+                    if !module.is_reference_type(&source) {
+                        return Err(invalid("castclass requires class receiver"));
+                    }
+                    code.push(Instruction::CastClass(ty.clone()));
+                }
+                stack.push(ty);
+            }
             cil::Operation::LoadTypeToken(token) => {
                 if token >> 24 != 0x1b {
                     return Err(invalid("extended ldtoken requires TypeSpec"));
@@ -1642,7 +1732,10 @@ fn lower_nominal(
                 }
                 let receiver = pop(&mut stack)?;
                 let byref = receiver == Type::ByRef(Box::new(field_ty.clone()));
-                if receiver != field_ty && !byref {
+                if receiver != field_ty
+                    && !byref
+                    && !local_class_upcast(module, &receiver, &field_ty)
+                {
                     return Err(invalid("Field token owner differs from receiver"));
                 }
                 if store && types.values[owner] && !byref {

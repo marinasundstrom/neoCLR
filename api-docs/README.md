@@ -3466,3 +3466,7 @@ exclusion or RavenDoc type-selection change is needed.
 2026-11-21: Document AddVirtualMethod extended persistence and the corrected
 CallVirtual(MethodBuilder) nonvirtual-class admission in the host metadata reference.
 No guest signature/reference-selection changes.
+
+2026-11-21: Document local inheritance/override/CastReference extended persistence
+and Rust cil::Operation::CastClass(u32) in the host metadata reference. Guest API
+selection and signatures are unchanged.

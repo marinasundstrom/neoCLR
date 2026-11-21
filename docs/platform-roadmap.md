@@ -7,6 +7,18 @@ slices separately. Defer semantic redesign until parity is established.
 [Porting checklist](design/extended-cli-porting-checklist.md).
 [Decision record](development-timeline.md#2026-11-20--port-existing-semantics-before-redesign).
 
+**Compiler simplification direction (2026-11-21):** Alignment should reduce Raven's
+neoCLR-specific code generation. Prefer ordinary CLI emission and shared reader/writer
+contracts where semantics match; retain target-specific mappings only for intentional
+platform differences. Audit obsolete workarounds as their persistence gaps close.
+[Author clarification](development-timeline.md#2026-11-21--reduce-target-specific-code-generation).
+
+**Local derived classes (2026-11-21):** Standard Extends and reuse-slot metadata now
+preserve base construction, inherited fields and overrides in both engines. Raven's
+local class castclass mapping uses existing runtime cast semantics. Abstract classes
+and implementation relationships remain gaps.
+[Evidence](validation/cli-derived-20261121/README.md).
+
 **Root virtual slots and callvirt (2026-11-21):** Standard virtual/newslot metadata
 and class callvirt now persist with runtime null checks, including nonvirtual class
 methods. Raven root virtual calls run in both engines. Derived overrides and abstract

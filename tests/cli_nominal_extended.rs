@@ -18,6 +18,19 @@ fn extended_cli_nominal_types_execute_with_selected_core_ancestry() {
                 .iter()
                 .any(|t| t.name.ends_with(".Pair") && !t.is_reference_type)
         );
+        let derived = app
+            .types
+            .iter()
+            .find(|t| t.name.ends_with(".DerivedCell"))
+            .unwrap();
+        assert!(
+            matches!(&derived.base, Some(neoclr::metadata::Type::Named(name)) if name.ends_with(".Cell"))
+        );
+        assert!(
+            app.functions
+                .iter()
+                .any(|f| f.name.ends_with(".DerivedCell.Answer") && f.is_override && f.is_virtual)
+        );
         let answer = app
             .functions
             .iter()
@@ -54,6 +67,7 @@ fn extended_cli_nominal_types_execute_with_selected_core_ancestry() {
             "ClassInstanceMain",
             "StructInstanceMain",
             "VirtualMain",
+            "DerivedMain",
         ] {
             let method = program
                 .resolve_function(
@@ -75,7 +89,9 @@ fn nominal_metadata_rejects_inconsistent_storage_and_signature_flags() {
         serde_json::from_str(include_str!("fixtures/cli-nominal-extended/report.json")).unwrap();
     let offset = |s: &str| report[s].as_u64().unwrap() as usize;
     for (position, value) in [
-        (offset("VirtualFlags") + 1, 0),
+        (offset("DerivedBase"), 16),
+        (offset("DerivedBase"), 12),
+        (offset("DerivedBase"), 4),
         (offset("VirtualFlags"), 0x56),
         (offset("MethodRows") + 6, 0x86),
         (offset("ReadSignature") + 4, 0x12),
@@ -121,4 +137,18 @@ fn persisted_callvirt_checks_null_before_entering_constant_body() {
         let fault = method.invoke(vec![], Limits::default()).unwrap_err();
         assert!(fault.message.contains("null class receiver"), "{fault:?}");
     }
+}
+
+#[test]
+fn persisted_class_downcast_preserves_invalid_cast_failure() {
+    let (app, seed, core, root) = fixture::context(fixture::IMAGE);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    let method = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Example.BadCastMain()").unwrap())
+        .unwrap();
+    assert_eq!(
+        method.invoke(vec![], Limits::default()).unwrap_err().code,
+        neoclr::FaultCode::InvalidCast
+    );
 }

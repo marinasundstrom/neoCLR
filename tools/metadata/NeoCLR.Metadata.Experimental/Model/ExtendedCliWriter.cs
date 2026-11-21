@@ -14,7 +14,7 @@ public sealed partial class AssemblyBuilder
     /// Supports nongeneric Int32/UInt32/Single/Double/Boolean/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, calls and returns.
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
-    /// Root classes/structs support Int32 instance fields, constructors, instance/static methods and public virtual class slots, retaining Object/ValueType ancestry.
+    /// Local concrete classes/structs support Int32 fields, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
     /// Interface declarations and inherited bases must be local and nongeneric; bodyless methods may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
     /// <exception cref="InvalidDataException">Graph uses unsupported metadata, instructions or identities.</exception>
@@ -59,10 +59,11 @@ public sealed partial class AssemblyBuilder
                 d.DeclaringType is not null || d.NestedTypes.Count != 0 || d.IsClosedHierarchy ||
                 (type.IsInterface ? d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
                     d.Fields.Count != 0 || type.Methods.Any(m => !m.IsAbstract)
-                : type.IsAbstract || type.HasExplicitClassBase || d.Interfaces.Count != 0 ||
-                    (d.Attributes & ~0x100109u) != 0 || type.Methods.Any(m => m.IsAbstract || (m.IsVirtual && (type.IsValueType || (m.Definition.Attributes & ~0x80) != 0x146)))))
-                throw new InvalidDataException("extended CLI requires local nongeneric interfaces or root classes/structs with supported methods");
-            EntityHandle baseType = type.IsInterface ? default : CoreType(type.IsValueType ? "ValueType" : "Object",
+                : type.IsAbstract || (type.HasExplicitClassBase && (type.LocalBase is null || type.LocalBase.IsValueType || type.LocalBase.IsInterface || !types.Contains(type.LocalBase))) || d.Interfaces.Count != 0 ||
+                    (d.Attributes & ~0x100109u) != 0 || type.Methods.Any(m => m.IsAbstract || (m.IsVirtual && (type.IsValueType || (m.Definition.Attributes & ~0x80) is not (0x146 or 0x46))))))
+                throw new InvalidDataException("extended CLI requires local nongeneric interfaces or concrete classes/structs with supported local ancestry and methods");
+            EntityHandle baseType = type.IsInterface ? default : type.LocalBase is { } parentClass
+                ? MetadataTokens.TypeDefinitionHandle(types.IndexOf(parentClass) + 2) : CoreType(type.IsValueType ? "ValueType" : "Object",
                 d.BaseType?.ExplicitScope ?? throw new InvalidDataException("extended CLI requires assembly-scoped core ancestry"));
             md.AddTypeDefinition((TypeAttributes)d.Attributes, md.GetOrAddString(type.Namespace), md.GetOrAddString(type.Name),
                 baseType, MetadataTokens.FieldDefinitionHandle(firstTypeField), MetadataTokens.MethodDefinitionHandle(firstTypeMethod));
@@ -258,7 +259,7 @@ public sealed partial class AssemblyBuilder
             var signature = Signature(method);
             if (method.IsAbstract) { DeclareMethod(method, signature, -1); continue; }
             var code = new BlobBuilder();
-            if (method.IsConstructor && !method.DeclaringType!.IsValueType)
+            if (method.IsConstructor && !method.DeclaringType!.IsValueType && !method.DeclaringType.HasExplicitClassBase)
             {
                 var constructor = md.AddMemberReference(CoreType("Object"), md.GetOrAddString(".ctor"), md.GetOrAddBlob(new byte[] { 0x20, 0, 1 }));
                 code.WriteByte(0x02);
@@ -343,6 +344,10 @@ public sealed partial class AssemblyBuilder
                             throw new InvalidDataException("extended CLI field operation requires a local instance field");
                         code.WriteByte(op.Op == "field.load" ? (byte)0x7b : (byte)0x7d);
                         code.WriteInt32(MetadataTokens.GetToken(fieldHandle)); break;
+                    case "reference.cast":
+                        if (op.Type?.ClassType is not { IsValueType: false, IsInterface: false } castType || !types.Contains(castType))
+                            throw new InvalidDataException("extended castclass requires a local class");
+                        code.WriteByte(0x74); code.WriteInt32(0x02000002 + types.IndexOf(castType)); break;
                     case "call.virtual": code.WriteByte(0x6f); code.WriteInt32(Target(op.Target!)); break;
                     case "call": code.WriteByte(0x28); code.WriteInt32(Target(op.Target!)); break;
                     case "type.token": code.WriteByte(0xd0); code.WriteInt32(TypeToken(op.Type!)); break;

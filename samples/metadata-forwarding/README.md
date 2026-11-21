@@ -187,3 +187,6 @@ Both instance entry points return 42 in both engines.
 
 `VirtualMain` calls a virtual method on the explicitly open Raven `Cell` class.
 It returns 42 in both engines from the persisted standard `callvirt` body.
+
+`DerivedMain` constructs `DerivedCell(17, 25)`, invokes through a `Cell` base view,
+and returns 42 from the override using both inherited and declared fields.

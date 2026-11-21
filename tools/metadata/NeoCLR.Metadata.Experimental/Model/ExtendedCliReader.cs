@@ -101,13 +101,26 @@ public sealed partial class AssemblyDefinition
             bool value = parent?.Name == "ValueType";
             Require(contract ? (features & 8) != 0 && (uint)d.Attributes is 0xa0 or 0xa1 && d.BaseType.IsNil &&
                 d.GetFields().Count == 0 && (d.GetMethods().Count == 0 || (features & 64) != 0)
-                : parent is not null && ((uint)d.Attributes & ~0x100109u) == 0 && (!value || ((uint)d.Attributes & 0x100) != 0) &&
+                : (parent is not null || d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil) && ((uint)d.Attributes & ~0x100109u) == 0 && (!value || ((uint)d.Attributes & 0x100) != 0) &&
                     d.GetInterfaceImplementations().Count == 0, "requires bounded interface or root class/struct");
             Require(Text(d.Name).Length != 0 && !Text(d.Name).Contains('.') && !Text(d.Name).Contains('`') &&
                 !Text(d.Name).Contains('+') && !Text(d.Namespace).Any(char.IsControl) &&
                 Text(d.Namespace) != "System" && !Text(d.Namespace).StartsWith("System.", StringComparison.Ordinal), "invalid interface name");
-            return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), 0, 0, (uint)d.Attributes, true, value, null, BaseTypeToken: parent?.Token ?? 0);
+            return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), 0, 0, (uint)d.Attributes, true, value, null, BaseTypeToken: d.BaseType.IsNil ? 0 : (uint)MetadataTokens.GetToken(d.BaseType));
         }).ToArray();
+        for (int i = 0; i < types.Length; i++)
+        {
+            var seen = new HashSet<uint>();
+            var current = types[i];
+            while ((current.BaseTypeToken >> 24) == 2)
+            {
+                int parentIndex = (int)(current.BaseTypeToken & 0xffffff) - 2;
+                Require(parentIndex >= 0 && parentIndex < types.Length && seen.Add(current.Token) && seen.Count < 63,
+                    "invalid/cyclic/deep class ancestry");
+                current = types[parentIndex];
+                Require(!current.IsValueType && (current.Attributes & 0x120) == 0, "class base must be an unsealed class");
+            }
+        }
         Require(types.Select(t => (t.Namespace, t.Name)).Distinct().Count() == types.Length, "duplicate interface name");
         Require(reader.GetTableRowCount(TableIndex.InterfaceImpl) <= 4096 && pseudo.GetInterfaceImplementations().Count == 0,
             "invalid interface relationship count/owner");
@@ -336,7 +349,7 @@ public sealed partial class AssemblyDefinition
             Require(name.Length != 0 && (!name.Contains('.') || constructor) && m.ImplAttributes == 0 &&
                 (contract ? (features & 64) != 0 && ((ushort)m.Attributes & ~0x90) == 0x546 && m.RelativeVirtualAddress == 0 && !namespaces.ContainsKey(token)
                           : ((ushort)m.Attributes & ~0x19d7) == 0 &&
-                            (((ushort)m.Attributes & 0x140) == 0 || (owner != 0 && !constructor && !types[(int)(owner & 0xffffff) - 2].IsValueType && ((ushort)m.Attributes & ~0x80) == 0x146)) && ((ushort)m.Attributes & 7) is 1 or 3 or 6 &&
+                            (((ushort)m.Attributes & 0x140) == 0 || (owner != 0 && !constructor && !types[(int)(owner & 0xffffff) - 2].IsValueType && ((ushort)m.Attributes & ~0x80) is 0x146 or 0x46)) && ((ushort)m.Attributes & 7) is 1 or 3 or 6 &&
                             (constructor ? owner != 0 && ((ushort)m.Attributes & 0x1810) == 0x1800 : ((ushort)m.Attributes & 0x1800) == 0 && (owner != 0 || !instance)) &&
                             (owner == 0 || !namespaces.ContainsKey(token))),
                 $"unsupported function/interface declaration: {name} owner={owner:x} flags={(ushort)m.Attributes:x} RVA={m.RelativeVirtualAddress}");

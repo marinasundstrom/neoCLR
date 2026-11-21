@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist local concrete class inheritance and overrides with standard Extends and
+  virtual reuse-slot metadata. Preserve base constructor calls, inherited field
+  offsets and implicit upcasts. Add local class castclass persistence with existing
+  InvalidCast behavior; qualify C# and Raven consumers in both engines. Abstract,
+  interface and generic inheritance persistence remains unfinished.
+
 - Persist public root-class virtual slots and class callvirt using standard CLI flags
   and instructions. Preserve null checks for virtual and nonvirtual methods; correct
   the metadata authoring API's rejection of valid nonvirtual class callvirt. Qualify

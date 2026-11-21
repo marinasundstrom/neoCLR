@@ -76,3 +76,21 @@ public func ClassInstanceMain() -> int {
 public func VirtualMain() -> int {
     return Cell(17).Answer()
 }
+
+public class DerivedCell : Cell {
+    field Extra: int
+
+    init(value: int, extra: int) : base(value) {
+        self.Extra = extra
+    }
+
+    override func Answer() -> int {
+        return self.Number + self.Extra
+    }
+}
+
+public func DerivedMain() -> int {
+    let derived = DerivedCell(17, 25)
+    let view: Cell = derived
+    return view.Answer()
+}
