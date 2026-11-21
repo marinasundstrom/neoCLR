@@ -2254,3 +2254,37 @@ fn extended_cli_string_binding_executes_natively() {
         run_cli_nominal(image, &seed, &core, entry);
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_static_imports_execute_natively() {
+    for (image, dependency, entry) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/StaticConsumer.dll")
+                .as_slice(),
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/StaticProvider.dll")
+                .as_slice(),
+            "ImportMain",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenStaticConsumer.dll")
+                .as_slice(),
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenStaticProvider.dll")
+                .as_slice(),
+            "Consumer.ImportMain",
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(dependency);
+        run_cli_nominal_with_dependencies(
+            image,
+            &seed,
+            &core,
+            entry,
+            42,
+            None,
+            &[dependency],
+            &[],
+            None,
+        );
+    }
+}

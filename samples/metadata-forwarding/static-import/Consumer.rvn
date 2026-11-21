@@ -1,0 +1,5 @@
+module Consumer
+
+import Example.*
+
+public func ImportMain() -> int => Math.Add(20, 21) + Other.Add(0, 1)

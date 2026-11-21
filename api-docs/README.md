@@ -3528,3 +3528,8 @@ RavenDoc exclusion. [Contract](experimental-metadata.md#extended-scalar-fields-d
 Extended owned String binding (2026-11-21) updates SetNativePrimitive XML remarks
 and the existing host-only manual metadata reference. No new public type or RavenDoc
 exclusion. [Contract](experimental-metadata.md#extended-owned-string-binding-development-2026-11-21).
+
+Extended nominal static imports (2026-11-21) update MemberReference.ResolveMethod and
+writer XML remarks, plus the host-only manual metadata reference. The manual entry also
+records FunctionImport's extended static-owner contract; serialized fields are unchanged.
+No new RavenDoc exclusion. [Contract](experimental-metadata.md#extended-nominal-static-imports-development-2026-11-21).

@@ -1555,3 +1555,63 @@ fn invalid_string_binding_records_reject() {
         assert!(metadata_container::decode(&image).is_err());
     }
 }
+
+#[test]
+fn nominal_static_imports_retain_owner_and_return_contract() {
+    for (image, dependency, entry) in [
+        (
+            include_bytes!("fixtures/cli-nominal-extended/StaticConsumer.dll").as_slice(),
+            include_bytes!("fixtures/cli-nominal-extended/StaticProvider.dll").as_slice(),
+            "ImportMain()",
+        ),
+        (
+            include_bytes!("fixtures/cli-nominal-extended/RavenStaticConsumer.dll").as_slice(),
+            include_bytes!("fixtures/cli-nominal-extended/RavenStaticProvider.dll").as_slice(),
+            "Consumer.ImportMain()",
+        ),
+    ] {
+        let app = metadata_container::decode(image).unwrap();
+        let (provider, seed, core, root) = fixture::context(dependency);
+        let program = LoadedProgram::with_modules_and_object_root(
+            &app,
+            &seed,
+            &[core.clone(), provider.clone()],
+            &root,
+        )
+        .unwrap();
+        program.verify().unwrap();
+        assert_eq!(
+            program
+                .resolve_function(&neoclr::assembler::parse_function_ref(entry).unwrap())
+                .unwrap()
+                .invoke(vec![], Limits::default())
+                .unwrap()
+                .value,
+            Value::Int32(42)
+        );
+        let mut wrong = provider.clone();
+        wrong
+            .functions
+            .iter_mut()
+            .find(|f| f.name == "Example.Math.Add")
+            .unwrap()
+            .returns = neoclr::metadata::Type::Boolean;
+        assert!(
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core.clone(), wrong], &root)
+                .and_then(|p| p.verify())
+                .is_err()
+        );
+        let mut inaccessible = provider.clone();
+        inaccessible
+            .functions
+            .iter_mut()
+            .find(|f| f.name == "Example.Math.Add")
+            .unwrap()
+            .visibility = neoclr::metadata::Visibility::Private;
+        assert!(
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core, inaccessible], &root)
+                .and_then(|p| p.verify())
+                .is_err()
+        );
+    }
+}

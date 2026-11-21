@@ -13,6 +13,7 @@ public sealed partial class AssemblyBuilder
     /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
     /// Supports nongeneric SByte/Byte/Int16/UInt16/Int32/UInt32/Single/Double/Boolean/String/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, standard #US/ldstr literals, calls and returns.
     /// Narrow integer storage signatures retain CLI I4 stack behavior; conv.i1/u1/i2/u2/i4 use standard opcodes. Execution admission currently requires I4 inputs.
+    /// Nongeneric nominal static imports retain ordinary TypeRef-owned MemberRefs and exact dependency/signature checks; imported instances, generic owners and nested owners remain unsupported.
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
     /// Local classes/structs support Int32 and local class/interface reference fields, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
@@ -240,7 +241,7 @@ public sealed partial class AssemblyBuilder
             if (type.Primitive == PrimitiveType.Int32) { blob.WriteByte(8); return; }
             if (allowVoid && type.Primitive == PrimitiveType.Void) { blob.WriteByte(1); return; }
             if (type.Tuple is not { } tuple || tuple.ElementTypes.Count is < 1 or > 256)
-                throw new InvalidDataException("extended CLI signature outside supported structural profile");
+                throw new InvalidDataException($"extended CLI signature outside supported structural profile: {type.Primitive?.ToString() ?? type.ImportedType?.ToString() ?? type.ClassType?.Name ?? "unclassified"}");
             blob.WriteByte(0x50); blob.WriteCompressedInteger(tuple.ElementTypes.Count);
             for (int i = 0; i < tuple.ElementTypes.Count; i++)
             {
@@ -283,7 +284,8 @@ public sealed partial class AssemblyBuilder
             if (target.IsConstructor && target.DeclaringType is { Namespace: "System", Name: "Object" or "Attribute" } &&
                 target.Assembly.Identity.Equals(CoreLibrary) && target.ParameterCount == 0)
                 return MetadataTokens.GetToken(md.AddMemberReference(CoreType(target.DeclaringType.Name), md.GetOrAddString(".ctor"), md.GetOrAddBlob(new byte[] { 0x20, 0, 1 })));
-            if (target.DeclaringType is not null) throw new InvalidDataException("extended CLI imports require global functions");
+            if (target.DeclaringType is { } declaring && (!target.IsStatic || target.IsConstructor || target.IsAbstract || declaring.IsInterface || declaring.GenericParameterNames.Count != 0 || declaring.Definition.DeclaringType is not null))
+                throw new InvalidDataException($"extended CLI import {target.Assembly.Identity.Name}:{declaring.Namespace}.{declaring.Name}::{target.Name} requires unsupported instance/generic/nested ownership");
             if (imports.TryGetValue(target, out var existing)) return MetadataTokens.GetToken(existing);
             var identity = target.Assembly.Identity;
             if (identity.Name == Identity.Name || identity.Culture.Length != 0 || identity.Flags != 0 || imports.Count >= 4096)
@@ -294,6 +296,13 @@ public sealed partial class AssemblyBuilder
                 assembly = md.AddAssemblyReference(md.GetOrAddString(identity.Name), identity.Version, default,
                     md.GetOrAddBlob(Convert.FromHexString(identity.PublicKeyToken)), 0, default);
                 assemblies.Add(identity, assembly);
+            }
+            if (target.DeclaringType is { } owner)
+            {
+                var type = md.AddTypeReference(assembly, md.GetOrAddString(owner.Namespace), md.GetOrAddString(owner.Name));
+                var nominal = md.AddMemberReference(type, md.GetOrAddString(target.Name), Signature(target));
+                imports.Add(target, nominal);
+                return MetadataTokens.GetToken(nominal);
             }
             // SRM does not encode our reserved MemberRefParent tag. Patch only this
             // coded index after ordinary table emission; no definition is duplicated.

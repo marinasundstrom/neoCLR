@@ -162,11 +162,14 @@ public sealed partial class AssemblyDefinition
             attributeConstructors.Add((MemberReferenceHandle)attribute.Constructor);
             attributeTypes.Add((TypeReferenceHandle)constructor.Parent);
         }
+        var staticMemberTypes = reader.MemberReferences.Select(reader.GetMemberReference)
+            .Where(m => m.Parent.Kind == HandleKind.TypeReference && reader.GetBlobBytes(m.Signature).FirstOrDefault((byte)255) == 0)
+            .Select(m => (TypeReferenceHandle)m.Parent).ToHashSet();
         var typeReferences = reader.TypeReferences.Select(h =>
         {
             var r = reader.GetTypeReference(h);
             Require(Text(r.Name).Length != 0 && !Text(r.Name).Any(c => c is '.' or '+' or '`') && !Text(r.Namespace).Any(char.IsControl), "invalid attribute TypeRef name");
-            Require((Text(r.Namespace) == "System" && Text(r.Name) is "Object" or "ValueType" or "Enum" or "Attribute" || attributeTypes.Contains(h)) &&
+            Require((Text(r.Namespace) == "System" && Text(r.Name) is "Object" or "ValueType" or "Enum" or "Attribute" || attributeTypes.Contains(h) || staticMemberTypes.Contains(h)) &&
                 r.ResolutionScope.Kind == HandleKind.AssemblyReference && MetadataTokens.GetRowNumber(r.ResolutionScope) > 0 &&
                 MetadataTokens.GetRowNumber(r.ResolutionScope) <= reader.AssemblyReferences.Count, "requires core ancestry TypeRef");
             return new TypeReferenceRow((uint)MetadataTokens.GetToken(h), Text(r.Namespace), Text(r.Name), (uint)MetadataTokens.GetToken(r.ResolutionScope));
@@ -620,6 +623,14 @@ public sealed partial class AssemblyDefinition
                 {
                     Require(reference is not null && !namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)), "invalid attribute constructor owner");
                     members.Add(new((uint)MetadataTokens.GetToken(h), reference!.Token, ".ctor", signature));
+                    continue;
+                }
+                if (signature.Length != 0 && signature[0] == 0)
+                {
+                    Require(reference is not null && !namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)) &&
+                        Text(constructor.Name).Length != 0 && !Text(constructor.Name).Contains('.'), "invalid nominal static member");
+                    members.Add(new((uint)MetadataTokens.GetToken(h), reference!.Token, Text(constructor.Name), signature,
+                        NativeSignature: Signature(constructor.Signature)));
                     continue;
                 }
                 Require(reference is { Namespace: "System", Name: "Object" or "Attribute" } && Text(constructor.Name) == ".ctor" &&

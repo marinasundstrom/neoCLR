@@ -1,0 +1,9 @@
+module Example
+
+public class Math {
+    static func Add(left: int, right: int) -> int => left + right
+}
+
+public struct Other {
+    static func Add(left: int, right: int) -> int => left + right
+}

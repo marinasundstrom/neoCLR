@@ -414,3 +414,11 @@ storage while retaining Object ancestry. A small Raven provider executes direct 
 methods in both engines. Full String implementation, constructors, imported bindings
 and generic class-library declarations remain migration work.
 See the [metadata API reference](../../docs/experimental-metadata/).
+
+### Nominal static imports (development)
+
+Extended CLI uses ordinary TypeRef-owned MemberRefs for supported static methods on
+external nongeneric classes and structs. Separate Raven provider/consumer examples run
+in both engines; dependency identity, visibility and result signatures remain checked.
+Imported instance methods and generic owners are still migration work.
+See the [metadata API reference](../../docs/experimental-metadata/).

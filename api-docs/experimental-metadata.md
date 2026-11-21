@@ -11897,3 +11897,21 @@ InvalidDataException on extended read. Constructors, imported String bindings an
 reference-only String providers remain unsupported. This does not qualify nullable
 String flows or the complete String implementation.
 [Tested Raven sample](../docs/validation/cli-string-binding-20261121/README.md).
+
+## Extended nominal static imports (development, 2026-11-21)
+
+`AssemblyBuilder.ImportReference(MethodDefinition, ...)`, existing Call authoring and
+`WriteExtendedCliAssembly()` now persist supported nongeneric static methods on external
+top-level classes/structs as ordinary TypeRef-owned MemberRefs. Imported source contracts
+retain their explicit dependency identity. No public signatures change.
+
+`MemberReference.ResolveMethod(resolver)` now resolves this extended subset through the
+TypeRef owner. An explicit resolver, public nongeneric class/struct owner, public static
+method and exact supported parameter/result signature are required. Missing/mismatched
+or ambiguous contracts throw InvalidDataException; no body is executed. Native
+FunctionRef.import also admits such static owners while retaining module/revision/result
+validation; nominal methods use an empty import namespace. Its serialized shape is unchanged.
+
+Instance/virtual calls, constructors, inherited lookup, generic/interface/nested owners
+and imported nominal parameter/result signatures remain unsupported in extended output.
+[Tested separate-library example](../docs/validation/cli-static-import-20261121/README.md).

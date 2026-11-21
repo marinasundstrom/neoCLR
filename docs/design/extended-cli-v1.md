@@ -1808,3 +1808,29 @@ is made for the storage binding. The tested Raven owner uses existing bootstrap
 ownership and m_value source lowering; no compiler source changes.
 Full-core admission next reports generic TaskRunWork<T>.
 [Evidence](../validation/cli-string-binding-20261121/README.md).
+
+## Nominal static method imports — 2026-11-21
+
+Imported public nongeneric static methods on top-level classes/structs now use standard
+TypeRef (AssemblyRef ResolutionScope) and TypeRef-owned MemberRef rows. Their signature
+uses the ordinary static default calling convention. This follows the existing CLI
+[MemberReference parent/signature model](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.metadata.memberreference?view=net-10.0);
+no new #Nex relationship or reserved parent tag is needed for nominal members. The
+reserved AssemblyRef parent remains specific to namespace/global functions.
+
+The C# facade resolves these imports with an explicit exact-identity resolver, public
+owner/member checks and complete supported signatures including results. Runtime lowering
+retains the scoped nominal owner and extends the existing FunctionImport contract to
+nongeneric static members: namespace is empty, module/revision and expected result stay
+mandatory. Existing overload parameters and owner matching remain authoritative. Private
+methods and return mismatches reject before execution. No native serialized field shape
+changes; old readers that only accept ownerless import contracts reject the new use.
+
+This admits existing supported signatures, not arbitrary external nominal signature
+types. Instance/virtual calls, imported constructors, generic/interface/nested owners,
+inherited lookup and imported nominal parameter/result types remain gaps. The first
+reduced-union import was identified as static System.String.Concat; earlier evidence
+called this an instance-import blocker too broadly. With static ownership admitted,
+Choice now rejects the external System.Object signature. The last full-core run remains
+blocked at TaskRunWork<T> (see preceding String evidence); it was not repeated here.
+[Comparison, Raven consumers and validation](../validation/cli-static-import-20261121/README.md).

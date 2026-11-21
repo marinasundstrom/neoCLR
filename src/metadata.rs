@@ -795,7 +795,8 @@ impl Function {
     }
 }
 
-/// Exact external ownerless function scope and expected result signature.
+/// Exact external nongeneric static callable scope and expected result signature.
+/// Nominal static members retain their owner on FunctionRef and use an empty namespace.
 /// Assembly identity is required separately by the containing module's references.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -811,7 +812,7 @@ pub struct FunctionImport {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FunctionRef {
-    /// Symbolic external ownerless call contract, resolved before native relocation.
+    /// Symbolic external nongeneric static call contract, resolved before native relocation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub import: Option<FunctionImport>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

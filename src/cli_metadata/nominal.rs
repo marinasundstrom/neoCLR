@@ -635,12 +635,21 @@ pub(super) fn decode(
     // This slice imports the core references, not a CLR core library. Exact assembly
     // identity is retained and checked at linking; host-selected root checks enforce
     // the actual runtime foundation. No implicit binding to bundled System occurs.
+    let mut static_member_types = HashSet::new();
+    if extensions.is_some() {
+        for member in &members {
+            if member.parent & 7 == 1 && heaps.blob(member.signature)?.first() == Some(&0) {
+                static_member_types.insert((member.parent >> 3).wrapping_sub(1));
+            }
+        }
+    }
     for (index, r) in types.references.iter().enumerate() {
         if r.scope >= types.assemblies.len()
             || !matches!(
                 r.name.as_str(),
                 "System.Object" | "System.ValueType" | "System.Enum" | "System.Attribute"
             ) && !attribute_types.contains(&index)
+                && !static_member_types.contains(&index)
         {
             return Err(invalid("unsupported external type in nominal profile"));
         }
@@ -1531,6 +1540,54 @@ pub(super) fn decode(
             return Err(invalid("unsupported MemberRef owner"));
         }
         let owner = types.resolve(((member.parent >> 3) << 2) | 1)?;
+        if extensions.is_some() && heaps.blob(member.signature)?.first() == Some(&0) {
+            let Type::Scoped {
+                module: assembly_name,
+                name: owner_name,
+                ..
+            } = &owner
+            else {
+                return Err(invalid("nominal member requires scoped owner"));
+            };
+            let assembly = types
+                .assemblies
+                .iter()
+                .find(|a| &a.name == assembly_name)
+                .ok_or_else(|| invalid("missing nominal member assembly"))?;
+            if member.name.is_empty() || member.name.contains('.') {
+                return Err(invalid("invalid nominal static member name"));
+            }
+            let mut sig = Cursor::new(heaps.blob(member.signature)?);
+            sig.u8()?;
+            let count = sig.compressed()?;
+            if count > 256 {
+                return Err(invalid("too many member parameters"));
+            }
+            let returns = types.signature(&mut sig, true)?;
+            let mut parameters = vec![];
+            for _ in 0..count {
+                parameters.push(types.signature(&mut sig, false)?);
+            }
+            sig.end()?;
+            external.push((
+                FunctionRef {
+                    import: Some(crate::metadata::FunctionImport {
+                        module: assembly.name.clone(),
+                        revision: assembly.version.clone(),
+                        namespace: String::new(),
+                        returns: returns.clone(),
+                    }),
+                    definition: None,
+                    name: format!("{owner_name}.{}", member.name),
+                    owner: Some(owner),
+                    instance: false,
+                    generic_arguments: vec![],
+                    parameters,
+                },
+                (returns != Type::Void).then_some(returns),
+            ));
+            continue;
+        }
         if !matches!(&owner,Type::Scoped{name,..} if name=="System.Object" || name=="System.Attribute")
             || member.name != ".ctor"
             || heaps.blob(member.signature)? != [0x20, 0, 1]

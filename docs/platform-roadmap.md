@@ -1,5 +1,12 @@
 # neoCLR platform roadmap
 
+**Nominal static imports (2026-11-21):** Ordinary TypeRef/MemberRef ownership now
+preserves static class/struct imports with exact scope, signature and access checks.
+Raven separate-library consumers pass both engines. Reduced Choice advances past
+static String.Concat ownership to an unsupported external Object signature. Generic
+TaskRunWork<T> remains the last observed full-core blocker.
+[Evidence](validation/cli-static-import-20261121/README.md).
+
 **Owned String binding (2026-11-21):** Required storage kind 0x0e preserves the
 existing UTF-8 runtime String representation, Object ancestry and direct receivers.
 C# and Raven fixtures pass both engines. The full-core retry next rejects generic

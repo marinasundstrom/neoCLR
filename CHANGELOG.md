@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist nominal static imports in extended CLI using ordinary TypeRef-owned
+  MemberRefs. Retain exact dependency, owner, access and return-signature checks in
+  the facade and runtime; Raven separate-library fixtures pass both engines.
+  Reduced union emission now reaches an external System.Object signature gap.
+
 - Correct the extended CLI unknown-feature rejection test to mutate bit 0x200.
   Its former 0x80 bit is supported by module constants, so the old expectation was
   stale. Runtime admission and Raven semantics are unchanged; focused test passes.

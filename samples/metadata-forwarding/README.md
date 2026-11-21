@@ -368,3 +368,10 @@ Its Echo method uses the existing m_value runtime-storage convention; StringMain
 42 and Roundtrip preserves decomposed Unicode text. The ownership manifest is required.
 The standalone fixture uses the retained CLI CoreProbe bootstrap, not a complete native
 core. [Commands and qualification](../../docs/validation/cli-string-binding-20261121/README.md).
+
+## Nominal static imports (2026-11-21)
+
+`static-import/Provider.rvn` defines equally named static methods on a class and struct.
+Compile it first, then compile `static-import/Consumer.rvn` with `--reference` to that
+extended artifact. ImportMain returns 42 in both engines with the provider supplied.
+[Commands, .NET comparison and limits](../../docs/validation/cli-static-import-20261121/README.md).
