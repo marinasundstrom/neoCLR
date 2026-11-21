@@ -8,6 +8,13 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist ref/out method parameters with standard BYREF signatures and Param.Out,
+  including imported module functions and scalar/generic ldobj/stobj operands.
+  Reuse runtime managed-reference assignment checks; admit ordinary native ref
+  parameters. Raven artifact-only calls pass both engines. Full-core emission now
+  reaches array.length; callback byrefs and full-core/default-format qualification
+  remain open. Rebuild matching compiler and metadata/runtime consumers together.
+
 - Persist existing parameter defaults through standard CLI Param/Constant metadata,
   preserving scalar kinds, floating bits and explicit nulls in both readers. Raven
   artifact-only optional calls execute in both engines; runtime arity is unchanged.

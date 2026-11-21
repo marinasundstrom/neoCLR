@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Ref/out persistence (2026-11-21):** Standard BYREF signatures and Param.Out
+now preserve existing method contracts, with scalar/generic typed loads/stores.
+Artifact-only Raven ref/out calls execute in both engines. Full source-core emission
+advances to array.length (standard ldlen remains to be persisted). Default-format
+qualification remains open. [Evidence](validation/cli-out-20261121/README.md).
+
 **Parameter-default persistence (2026-11-21):** Existing defaults now use standard
 Param/Constant rows. Artifact-only Raven optional calls, including nominal defaults,
 execute in both engines. Full-core emission advances to Result.TryGetOutput's out

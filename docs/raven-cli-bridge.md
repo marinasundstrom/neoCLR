@@ -18934,3 +18934,31 @@ this is the native extended-format representation of the existing contract.
 Matched compiler metadata and runtime readers are required. Unsupported default
 kinds remain existing profile gaps, not new semantics. The source-core build now
 reaches an out-signature gap in Result.TryGetOutput. [Evidence](validation/cli-parameter-defaults-20261121/README.md).
+
+
+### Ref/out method persistence — 2026-11-21
+
+Existing ref/out parameters now use CLI BYREF (0x10) signatures and Param.Out
+(0x0002), without a new neoCLR signature marker. Ordinary ldobj/stobj carry scalar,
+nominal or scoped generic TypeSpec operands. Imported module-function references
+preserve BYREF; output positions come from the resolved MethodDef, as Param flags
+are not part of MemberRef signatures. Runtime Contract configuration is unchanged.
+Raven's neoCLR symbol-only emitter and metadata authoring API now admit these
+existing contracts. Ordinary .NET emission is unchanged.
+
+The loader handles stack types; managed-pointer provenance and definite assignment
+remain with the runtime verifier and engine. The interpreter checks output writes
+dynamically; native code proves them before emission. Ordinary initialized ref
+parameters now use the same native address representation as out parameters.
+No reference escaping, readonly/in, byref returns/locals/fields or callback byref
+support is claimed. This extends persistence of existing semantics rather than
+introducing new language behavior. Native CBOR remains the default until full-core
+and consumer qualification; this is not a default-format switch.
+
+The mapping follows [CLI Param flags](https://download.microsoft.com/download/7/3/3/733ad403-90b2-4064-a81e-01035a7fe13c/ms%20partition%20ii.pdf)
+and [typed stobj](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.stobj?view=net-10.0).
+Unlike the CLI itself, neoCLR retains its existing output-assignment contract.
+See [validation](validation/cli-out-20261121/README.md) for both-engine Raven evidence and
+remaining full-core array.length persistence. The native extended reader/writer,
+compiler emitter and both execution engines own this contract; legacy bridge
+projection is not the authoritative definition.

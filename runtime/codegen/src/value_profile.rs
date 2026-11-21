@@ -137,7 +137,7 @@ impl<'a> Profile<'a> {
         object_display: Option<&HashMap<usize, Vec<(usize, usize)>>>,
         string_dispatch: Option<&HashMap<usize, usize>>,
         interface_dispatch: Option<&HashMap<usize, Vec<(usize, usize)>>>,
-        primitive_receivers: Option<&[usize]>,
+        _primitive_receivers: Option<&[usize]>,
         native_stack_budget: bool,
     ) -> Result<Self, Error> {
         if input.name == "System"
@@ -482,16 +482,8 @@ impl<'a> Profile<'a> {
             } else if f.instance || f.receiver_byref {
                 return Err("instance member requires a record owner".into());
             }
-            for (index, t) in f.parameters.iter().enumerate() {
+            for t in &f.parameters {
                 if let Type::ByRef(target) = t {
-                    let projected_receiver = index == 0
-                        && crate::selection::projected_value_member(target)
-                        && primitive_receivers.is_some_and(|indices| indices.contains(&i));
-                    if !f.out_parameters.contains(&index) && !projected_receiver {
-                        return Err(
-                            "explicit borrowed parameters require an output contract".into()
-                        );
-                    }
                     args.push(p.stored(target)?.address());
                 } else {
                     args.push(p.stored(t)?);

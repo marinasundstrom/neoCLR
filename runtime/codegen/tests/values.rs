@@ -2348,7 +2348,7 @@ fn selected_value_type_budget_accepts_1024_and_rejects_1025() {
 }
 
 #[test]
-fn ordinary_int32_borrow_is_not_authorized_by_a_primitive_like_name() {
+fn ordinary_int32_borrow_does_not_require_a_primitive_receiver_contract() {
     let source = ".module BorrowedInput\n.function System.Int32.ToString(Int32& value) -> Int32\nldarg value\nldobj Int32\nret\n.end\n.function Main() -> Int32\n.local Int32 value\nldc.i4 42\nstloc value\nldloca value\ncall System.Int32.ToString(Int32&)\nret\n.end\n";
     let module = neoclr::assemble(source).unwrap();
     let temp = Temp::new();
@@ -2358,12 +2358,12 @@ fn ordinary_int32_borrow_is_not_authorized_by_a_primitive_like_name() {
         "Main",
         true,
     );
-    assert!(!result.status.success());
     assert!(
+        result.status.success(),
+        "{}",
         String::from_utf8_lossy(&result.stderr)
-            .contains("explicit borrowed parameters require an output contract")
     );
-    assert!(!temp.0.join("value.o").exists());
+    assert!(temp.0.join("value.o").exists());
 }
 
 #[test]

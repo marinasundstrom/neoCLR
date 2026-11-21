@@ -4269,3 +4269,68 @@ fn raven_parameter_defaults_survive_artifact_only_import() {
         );
     }
 }
+
+#[test]
+fn cli_out_parameters_preserve_assignment_and_generic_storage() {
+    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-out/Out.dll"));
+    assert_eq!(
+        app.functions
+            .iter()
+            .find(|f| f.name == "Fill")
+            .unwrap()
+            .out_parameters,
+        vec![0]
+    );
+    assert!(
+        app.functions
+            .iter()
+            .find(|f| f.name == "Read")
+            .unwrap()
+            .out_parameters
+            .is_empty()
+    );
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for name in ["Main", "Generic", "Boolean", "Reference"] {
+        let entry = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn cli_out_parameters_reject_invalid_return_and_uninitialized_ref_input() {
+    assert!(metadata_container::decode(include_bytes!("fixtures/cli-out/ReturnOut.dll")).is_err());
+    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-out/RefInput.dll"));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    assert!(program.verify().is_err());
+}
+
+#[test]
+fn raven_out_parameters_survive_artifact_only_import() {
+    let library_image = include_bytes!("fixtures/cli-out/RavenOut.dll");
+    let consumer = metadata_container::decode_modules(&[
+        include_bytes!("fixtures/cli-out/RavenOutConsumer.dll"),
+        library_image,
+    ])
+    .unwrap()
+    .remove(0);
+    let (library, seed, core, root) = fixture::context(library_image);
+    let program =
+        LoadedProgram::with_modules_and_object_root(&consumer, &seed, &[core, library], &root)
+            .unwrap();
+    program.verify().unwrap();
+    for name in ["Consumer.Main", "Example.GenericMain"] {
+        let entry = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}

@@ -1,0 +1,8 @@
+import Example.*
+
+module Consumer
+
+public func Main() -> int {
+    Forward(out var value)
+    return Read(ref value)
+}

@@ -254,9 +254,16 @@ public sealed partial class AssemblyBuilder
         {
             if (ns.Length != 0) { md.GetOrAddString(ns); namespaces.Add((token, ns)); }
         }
-        void Type(BlobBuilder blob, SignatureType type, bool allowVoid, int depth = 0, bool allowSelf = false)
+        void Type(BlobBuilder blob, SignatureType type, bool allowVoid, int depth = 0, bool allowSelf = false, bool allowByReference = false)
         {
             if (depth > 32) throw new InvalidDataException("signature depth exceeds 32");
+            if (type.ByReferenceElement is { } referenced)
+            {
+                if (!allowByReference) throw new InvalidDataException("byref is supported only in method parameters");
+                blob.WriteByte(0x10);
+                Type(blob, referenced, false, depth + 1, allowSelf);
+                return;
+            }
             if (type.PointerElement is { } pointer)
             {
                 blob.WriteByte(0x0f);
@@ -444,7 +451,7 @@ public sealed partial class AssemblyBuilder
         {
             bool contract = method.DeclaringType is { IsInterface: true } && method.IsAbstract;
             if ((!contract && method.DeclaringType is null && !method.IsStatic) || method.Signature.GenericParameterNames.Count > 32 ||
-                method.Signature.IsDependent || method.Signature.OutParameters.Count != 0 || method.ParameterCount > 256 ||
+                method.Signature.IsDependent || method.ParameterCount > 256 ||
                 (method.Name.Contains('.') && !method.IsConstructor && !method.IsTypeInitializer) || (method.Signature.ReturnType.Primitive == PrimitiveType.Void && !method.Signature.NoResult)) throw new InvalidDataException($"extended CLI requires supported globals, nominal methods or bodyless interface contracts: {method.DeclaringType?.Namespace}.{method.DeclaringType?.Name}.{method.Name} (dependent={method.Signature.IsDependent}, out={method.Signature.OutParameters.Count}, parameters={method.ParameterCount}, noResult={method.Signature.NoResult})");
             var blob = new BlobBuilder();
             int arity = method.Signature.GenericParameterNames.Count;
@@ -461,7 +468,7 @@ public sealed partial class AssemblyBuilder
                 blob.WriteCompressedInteger((MetadataTokens.GetRowNumber(initMarker) << 2) | 1);
             }
             Type(blob, method.Signature.ReturnType, true, allowSelf: contract);
-            foreach (var type in method.Signature.ParameterTypes) Type(blob, type, false, allowSelf: contract);
+            foreach (var type in method.Signature.ParameterTypes) Type(blob, type, false, allowSelf: contract, allowByReference: true);
             return md.GetOrAddBlob(blob);
         }
         var constructedMethods = new Dictionary<(MethodBuilder, int), MemberReferenceHandle>();
@@ -557,11 +564,11 @@ public sealed partial class AssemblyBuilder
         void DeclareMethod(MethodBuilder method, BlobHandle signature, int rva)
         {
             var firstParameter = MetadataTokens.ParameterHandle(parameterCount + 1);
-            foreach (int position in method.Definition.ParameterNames.Keys.Concat(method.Definition.NullableAnnotations.Keys).Concat(method.Definition.ParameterDefaults.Keys).Distinct().Order())
+            foreach (int position in method.Definition.ParameterNames.Keys.Concat(method.Definition.NullableAnnotations.Keys).Concat(method.Definition.ParameterDefaults.Keys).Concat(method.Signature.OutParameters).Distinct().Order())
             {
                 if (++parameterCount > 4096) throw new InvalidDataException("Param table limit exceeded");
                 bool hasDefault = method.Definition.ParameterDefaults.TryGetValue(position, out var defaultValue);
-                var parameter = md.AddParameter(hasDefault ? ParameterAttributes.Optional | ParameterAttributes.HasDefault : 0, md.GetOrAddString(method.Definition.ParameterNames.GetValueOrDefault(position, "")), position + 1);
+                var parameter = md.AddParameter((hasDefault ? ParameterAttributes.Optional | ParameterAttributes.HasDefault : 0) | (method.Signature.OutParameters.Contains(position) ? ParameterAttributes.Out : 0), md.GetOrAddString(method.Definition.ParameterNames.GetValueOrDefault(position, "")), position + 1);
                 if (hasDefault) md.AddConstant(parameter, defaultValue!.Value);
                 if (method.Definition.NullableAnnotations.TryGetValue(position, out var annotation))
                 {
@@ -671,16 +678,8 @@ public sealed partial class AssemblyBuilder
                         break;
                     case "object.load":
                     case "object.store":
-                        if (op.Type?.ImportedType is { IsValueType: true } importedStorage && !enumReferences.Contains(importedStorage))
-                        {
-                            code.WriteByte(op.Op == "object.load" ? (byte)0x71 : (byte)0x81);
-                            code.WriteInt32(MetadataTokens.GetToken(ImportedType(importedStorage))); break;
-                        }
-                        var storage = op.Type!.ClassType ?? types.SingleOrDefault(t => t.NativePrimitive is not null && t.NativePrimitive == op.Type.Primitive);
-                        if (storage is not { IsValueType: true } || !types.Contains(storage))
-                            throw new InvalidDataException("extended ldobj/stobj requires a local value type");
                         code.WriteByte(op.Op == "object.load" ? (byte)0x71 : (byte)0x81);
-                        code.WriteInt32(0x02000002 + types.IndexOf(storage));
+                        code.WriteInt32(InitializationToken(op.Type!));
                         break;
                     case "convert64": code.WriteByte(0x6a); break;
                     case "convertUInt64": code.WriteByte(0x6e); break;

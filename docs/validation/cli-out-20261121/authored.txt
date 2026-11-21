@@ -1,0 +1,1 @@
+PASS extended ref/out signatures, generic stores, CLR execution, snapshots and malformed/out-assignment rejection

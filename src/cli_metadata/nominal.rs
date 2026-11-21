@@ -255,6 +255,24 @@ impl Types {
         }
         Ok(ty)
     }
+    fn parameter_signature(
+        &self,
+        c: &mut Cursor<'_>,
+        arity: usize,
+        method_arity: usize,
+        allow_self: bool,
+    ) -> Result<Type, Fault> {
+        let byref = c.data.get(c.offset) == Some(&0x10);
+        if byref {
+            c.u8()?;
+        }
+        let ty = if allow_self {
+            self.signature_depth(c, false, 0)?
+        } else {
+            self.signature_method(c, false, arity, method_arity)?
+        };
+        Ok(if byref { Type::ByRef(Box::new(ty)) } else { ty })
+    }
     fn signature_depth(
         &self,
         c: &mut Cursor<'_>,
@@ -684,7 +702,7 @@ pub(super) fn collect<'a, 'image>(
     let mut parameter_rows = vec![];
     for _ in 0..rows[8] {
         let flags = c.u16()?;
-        if !matches!(flags, 0 | 0x1010) {
+        if !matches!(flags, 0 | 2 | 0x1010) {
             return Err(invalid("Param flags outside profile"));
         }
         parameter_rows.push((c.u16()? as usize, heaps.string(c.index(s)?)?, flags));
@@ -1952,16 +1970,12 @@ pub(super) fn collect<'a, 'image>(
         }
         let mut parameters = vec![];
         for _ in 0..count {
-            parameters.push(if contract {
-                types.signature_depth(&mut sig, false, 0)?
-            } else {
-                types.signature_method(
-                    &mut sig,
-                    false,
-                    types.definitions[owner].generic_parameters.len(),
-                    method_arity,
-                )?
-            });
+            parameters.push(types.parameter_signature(
+                &mut sig,
+                types.definitions[owner].generic_parameters.len(),
+                method_arity,
+                contract,
+            )?);
         }
         sig.end()?;
         let type_arguments = (0..types.definitions[owner].generic_parameters.len())
@@ -2022,6 +2036,7 @@ pub(super) fn collect<'a, 'image>(
         };
         let mut previous_sequence = None;
         let mut parameter_defaults = vec![None; count];
+        let mut out_parameters = vec![];
         for (row, (sequence, name, flags)) in parameter_rows
             .iter()
             .enumerate()
@@ -2030,6 +2045,12 @@ pub(super) fn collect<'a, 'image>(
             if previous_sequence.is_some_and(|previous| *sequence <= previous) || *sequence > count
             {
                 return Err(invalid("invalid Param sequence"));
+            }
+            if *flags == 2 {
+                if *sequence == 0 || !matches!(parameters[sequence - 1], Type::ByRef(_)) {
+                    return Err(invalid("out requires a byref parameter"));
+                }
+                out_parameters.push(sequence - 1);
             }
             let default = parameter_constants.remove(&row);
             if (*flags == 0x1010) != default.is_some() || *sequence == 0 && default.is_some() {
@@ -2097,7 +2118,7 @@ pub(super) fn collect<'a, 'image>(
             } else {
                 vec![]
             },
-            out_parameters: vec![],
+            out_parameters,
             out_when_true: vec![],
             readonly_parameters: vec![],
             receiver_byref: instance && types.values[owner],
@@ -2271,7 +2292,7 @@ pub(super) fn collect<'a, 'image>(
             let returns = types.signature(&mut sig, true)?;
             let mut parameters = vec![];
             for _ in 0..count {
-                parameters.push(types.signature(&mut sig, false)?);
+                parameters.push(types.parameter_signature(&mut sig, 0, 0, false)?);
             }
             sig.end()?;
             external.push(Some((
@@ -2373,10 +2394,11 @@ pub(super) fn collect<'a, 'image>(
                 let returns = types.signature_scoped(&mut signature, true, arguments.len())?;
                 let mut parameters = vec![];
                 for _ in 0..count {
-                    parameters.push(types.signature_scoped(
+                    parameters.push(types.parameter_signature(
                         &mut signature,
-                        false,
                         arguments.len(),
+                        0,
+                        false,
                     )?);
                 }
                 signature.end()?;
@@ -2492,7 +2514,7 @@ pub(super) fn collect<'a, 'image>(
             let returns = types.signature(&mut sig, true)?;
             let mut parameters = vec![];
             for _ in 0..count {
-                parameters.push(types.signature(&mut sig, false)?);
+                parameters.push(types.parameter_signature(&mut sig, 0, 0, false)?);
             }
             sig.end()?;
             external.push(Some((
@@ -3404,8 +3426,8 @@ fn lower_nominal(
             }
         }
     }
-    // A fresh local may expose its address only to this checked initialization pair.
-    // General managed-pointer provenance remains outside this bounded profile.
+    // Normalize adjacent initialization without losing the runtime verifier's
+    // managed-pointer provenance and definite-assignment checks.
     let mut local_initializers = std::collections::HashMap::new();
     for i in 0..instructions.len().saturating_sub(1) {
         if let (cil::Operation::LoadLocalAddress(local), cil::Operation::InitializeObject(token)) =
@@ -3495,7 +3517,7 @@ fn lower_nominal(
                 specification(token)?;
             }
             cil::Operation::LoadObject(token) | cil::Operation::StoreObject(token) => {
-                storage_type(token)?;
+                initialization_type(token)?;
             }
             cil::Operation::BoxValue(token) | cil::Operation::UnboxAny(token) => {
                 if !types.value(&storage_type(token)?) {
@@ -3576,22 +3598,25 @@ fn lower_nominal(
             _ => (),
         }
     }
+    // Track CLI evaluation types here. The runtime verifier owns local/reference
+    // assignment, including writes through forwarded out arguments. A local-only
+    // initialization lattice would incorrectly reject those writes.
     let mut states = vec![None; instructions.len()];
-    states[0] = Some((Vec::<Type>::new(), vec![body.init_locals; f.locals.len()]));
+    states[0] = Some(Vec::<Type>::new());
     let mut pending = std::collections::VecDeque::from([0usize]);
     let mut chunks = vec![vec![]; instructions.len()];
     let mut outputs = vec![vec![]; instructions.len()];
     let mut edges = vec![vec![]; instructions.len()];
     let mut steps = 0usize;
-    let mut state_slots = f.locals.len();
+    let mut state_slots = 0;
     while let Some(pc) = pending.pop_front() {
         let state = states[pc].as_ref().unwrap();
-        steps += 1 + state.0.len() + state.1.len();
+        steps += 1 + state.len();
         if steps > 1_048_576 {
             return Err(invalid("control-flow work budget exceeded"));
         }
         let ins = &instructions[pc];
-        let (mut stack, mut initialized) = state.clone();
+        let mut stack = state.clone();
         let mut code = vec![];
         match ins.operation.clone() {
             cil::Operation::NewArray(token) => {
@@ -3632,17 +3657,17 @@ fn lower_nominal(
                     cil::Operation::StoreObject(token) => (token, true),
                     _ => unreachable!(),
                 };
-                let ty = storage_type(token)?;
+                let ty = initialization_type(token)?;
                 if store {
-                    expect(module, &mut stack, &ty)?;
-                }
-                expect(module, &mut stack, &Type::ByRef(Box::new(ty.clone())))?;
-                if store {
-                    if is_enum(module, &ty) {
-                        code.push(Instruction::New(ty.clone()));
-                    }
+                    lowering.consume(
+                        module,
+                        &mut stack,
+                        &[Type::ByRef(Box::new(ty.clone())), ty.clone()],
+                        &mut code,
+                    )?;
                     code.push(Instruction::StoreObject(ty));
                 } else {
+                    expect(module, &mut stack, &Type::ByRef(Box::new(ty.clone())))?;
                     stack.push(stack_type(module, &ty));
                     code.push(Instruction::LoadObject(ty.clone()));
                     load_stack_value(module, &ty, &mut code);
@@ -3876,7 +3901,6 @@ fn lower_nominal(
                     }
                     code.push(Instruction::LocalAddress(*local));
                     code.push(Instruction::InitializeObject(ty.clone()));
-                    initialized[*local] = true;
                 }
                 if let Some((function_type, target)) = bindings.get(&pc) {
                     if stack.len() + 2 > body.max_stack as usize {
@@ -3921,9 +3945,6 @@ fn lower_nominal(
                 code.push(Instruction::ArgumentAddress(i as usize));
             }
             cil::Operation::LoadLocalAddress(i) => {
-                if initialized.get(i as usize) != Some(&true) {
-                    return Err(invalid("uninitialized local address"));
-                }
                 stack.push(Type::ByRef(Box::new(f.locals[i as usize].clone())));
                 code.push(Instruction::LocalAddress(i as usize));
             }
@@ -3944,9 +3965,6 @@ fn lower_nominal(
                 load_stack_value(module, &args[i as usize], &mut code);
             }
             cil::Operation::LoadLocal(i) => {
-                if initialized.get(i as usize) != Some(&true) {
-                    return Err(invalid("uninitialized local"));
-                }
                 stack.push(stack_type(module, &f.locals[i as usize]));
                 code.push(Instruction::Load(i as usize));
                 load_stack_value(module, &f.locals[i as usize], &mut code);
@@ -3957,7 +3975,6 @@ fn lower_nominal(
                     .get(i as usize)
                     .ok_or_else(|| invalid("invalid local index"))?;
                 lowering.consume(module, &mut stack, &[ty.clone()], &mut code)?;
-                initialized[i as usize] = true;
                 code.push(Instruction::Store(i as usize));
             }
             cil::Operation::Dup => {
@@ -4309,11 +4326,7 @@ fn lower_nominal(
         // A table can fan out to many edges; include edge merge work in the
         // existing budget before copying stacks or constructing null adapters.
         steps = steps
-            .checked_add(
-                successors
-                    .len()
-                    .saturating_mul(1 + stack.len() + initialized.len()),
-            )
+            .checked_add(successors.len().saturating_mul(1 + stack.len()))
             .filter(|work| *work <= 1_048_576)
             .ok_or_else(|| invalid("control-flow edge budget exceeded"))?;
         outputs[pc] = stack.clone();
@@ -4323,7 +4336,7 @@ fn lower_nominal(
                 return Err(invalid("reachable fallthrough outside method"));
             }
             match &mut states[next] {
-                Some((previous_stack, previous_initialized)) => {
+                Some(previous_stack) => {
                     if previous_stack.len() != stack.len() {
                         return Err(invalid("incompatible evaluation stacks at branch join"));
                     }
@@ -4339,22 +4352,16 @@ fn lower_nominal(
                             return Err(invalid("incompatible evaluation stacks at branch join"));
                         }
                     }
-                    for (previous, current) in previous_initialized.iter_mut().zip(&initialized) {
-                        if *previous && !*current {
-                            *previous = false;
-                            changed = true;
-                        }
-                    }
                     if changed {
                         pending.push_back(next);
                     }
                 }
                 slot @ None => {
-                    state_slots += stack.len() + initialized.len();
+                    state_slots += stack.len();
                     if state_slots > 1_048_576 {
                         return Err(invalid("control-flow state budget exceeded"));
                     }
-                    *slot = Some((stack.clone(), initialized.clone()));
+                    *slot = Some(stack.clone());
                     pending.push_back(next);
                 }
             }
@@ -4365,7 +4372,7 @@ fn lower_nominal(
     for pc in 0..instructions.len() {
         for (edge, &next) in edges[pc].iter().enumerate() {
             let mut adapter =
-                lowering.adapt(module, &outputs[pc], &states[next].as_ref().unwrap().0)?;
+                lowering.adapt(module, &outputs[pc], states[next].as_ref().unwrap())?;
             if adapter.is_empty() {
                 continue;
             }

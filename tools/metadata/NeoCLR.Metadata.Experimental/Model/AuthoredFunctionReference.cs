@@ -10,7 +10,7 @@ public sealed partial class AssemblyBuilder
     /// <param name="artifactSha256">64 hexadecimal digits identifying the selected native dependency image.</param>
     /// <param name="namespace">Function namespace; empty for global functions.</param>
     /// <param name="name">Simple function name.</param>
-    /// <param name="signature">Primitive, structural function, bounded unmanaged pointer, method-parameter, external top-level nominal construction and recursive vector signature; no byrefs.</param>
+    /// <param name="signature">Primitive, structural function, bounded unmanaged pointer, method-parameter, external top-level nominal construction and recursive vector signature, including ref/out method parameters.</param>
     /// <param name="interfaceBounds">Optional generic parameter bounds limited to output-owned nongeneric nominal interface references.</param>
     /// <param name="isInternalCall">Whether the resolved function is a bodyless runtime service, preserving its exact native service name.</param>
     /// <returns>An interned output-owned callable reference.</returns>
@@ -34,10 +34,10 @@ public sealed partial class AssemblyBuilder
             throw new ArgumentException("expected SHA-256 hexadecimal digest", nameof(artifactSha256));
         if (!CoreLibrary.Equals(dependencyCoreLibrary) || dependency.Equals(Identity) || dependency.PublicKeyToken.Length != 0 || dependency.Flags != 0)
             throw new InvalidDataException("unsupported dependency identity or core contract");
-        if (!Supported(signature.ReturnType, true) || signature.ParameterTypes.Any(t => !Supported(t, false)) || signature.OutParameters.Count != 0)
+        if (!Supported(signature.ReturnType, true) || signature.ParameterTypes.Any(t => !Supported(t.ByReferenceElement ?? t, false)))
             throw new InvalidDataException("unsupported authored function signature");
         signature.ReturnType.ValidateOwner(this, signature.GenericParameterNames.Count, 0);
-        foreach (var parameter in signature.ParameterTypes) parameter.ValidateOwner(this, signature.GenericParameterNames.Count, 0);
+        foreach (var parameter in signature.ParameterTypes) parameter.ValidateOwner(this, signature.GenericParameterNames.Count, 0, allowByReference: true);
         // Validate declaration spelling before adding anything to the output's reference state.
         _ = new MethodDefinition(name, signature, @namespace: @namespace);
         var snapshot = "native:" + artifactSha256.ToUpperInvariant();

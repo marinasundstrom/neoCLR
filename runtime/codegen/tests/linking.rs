@@ -3720,3 +3720,33 @@ fn cli_raven_optional_arguments_execute_natively_after_import() {
         );
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_out_parameters_execute_natively() {
+    let image = include_bytes!("../../../tests/fixtures/cli-out/Out.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    for name in ["Main", "Generic", "Boolean", "Reference"] {
+        run_cli_nominal(image, &seed, &core, name);
+    }
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_raven_out_parameters_execute_natively_after_import() {
+    let image = include_bytes!("../../../tests/fixtures/cli-out/RavenOutConsumer.dll");
+    let library = include_bytes!("../../../tests/fixtures/cli-out/RavenOut.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(library);
+    run_cli_nominal_with_dependencies(
+        image,
+        &seed,
+        &core,
+        "Consumer.Main",
+        42,
+        None,
+        &[library],
+        &[],
+        None,
+    );
+    run_cli_nominal(library, &seed, &core, "Example.GenericMain");
+}

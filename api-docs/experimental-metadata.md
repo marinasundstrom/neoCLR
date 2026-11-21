@@ -5106,7 +5106,8 @@ closed/open constructions), and recursively nested single-dimensional vectors of
 non-Void elements. Jagged vectors retain each array level; element scope and output
 ownership are checked recursively.
 Construction arguments are checked recursively, including method-parameter scope and
-output ownership. Nested types, owner parameters, byrefs and out parameters are
+output ownership. Method parameters may be managed references, with output positions
+provided through MethodSignature.OutParameters. Nested types and owner parameters are
 rejected. The caller must supply the nominal declaration facts; this does not import
 inheritance or interface conversion information. Function names
 and namespaces obey the existing authored declaration rules. A required null argument
@@ -12631,3 +12632,18 @@ represent the existing nominal value-type default; absence means a required para
 Runtime call arity is unchanged. Return defaults, mismatched kinds, duplicate/orphan
 constants, inconsistent flags and malformed payloads are rejected. This does not add
 optional-without-constant or new constant kinds. No public API signature changes.
+
+
+## Extended CLI ref/out persistence (development 2026-11-21)
+
+`SignatureType.ByReference(T)` in method parameters now writes standard BYREF
+signatures. `MethodSignature.OutParameters` writes Param.Out (0x0002), and both
+readers preserve those positions. Ref and out share their CLI signature; the
+resolved declaration supplies output semantics. `CreateFunctionReference` now
+accepts these contracts, with its existing identity, scope and conflict checks.
+`LoadObject(T)` and `StoreObject(T)` accept supported scalar and scoped generic
+TypeSpec operands as well as existing nominal storage. Return/field/local byrefs,
+nested byrefs and byref/out structural function signatures remain outside this
+extended profile. This does not add escaping references or readonly parameters.
+
+[Execution and migration evidence](../docs/validation/cli-out-20261121/README.md).

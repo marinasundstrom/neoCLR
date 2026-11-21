@@ -380,10 +380,15 @@ public sealed partial class AssemblyDefinition
             : type.Element is { } e ? 1 + Nesting(e)
             : type.TupleElements is { } tuple ? 1 + tuple.Max(Nesting)
             : type.Constituents is { } parts ? 1 + parts.Max(Nesting) : 0;
-        NativeSignatureTypeRow Type(ref BlobReader blob, bool allowVoid, int depth = 0, bool allowSelf = false, int typeArity = 0, int methodArity = 0)
+        NativeSignatureTypeRow Type(ref BlobReader blob, bool allowVoid, int depth = 0, bool allowSelf = false, int typeArity = 0, int methodArity = 0, bool allowByReference = false)
         {
             Require(depth <= 32, "signature depth exceeds 32");
             int tag = blob.ReadByte();
+            if (tag == 0x10)
+            {
+                Require(allowByReference, "byref is supported only in method parameters");
+                return new(null, 0, Element: Type(ref blob, false, depth + 1, allowSelf, typeArity, methodArity), IsByReference: true);
+            }
             if (tag == 0x1e)
             {
                 int ordinal = Compressed(ref blob);
@@ -533,7 +538,7 @@ public sealed partial class AssemblyDefinition
             else blob.Offset = returnOffset;
             var result = Type(ref blob, true, allowSelf: allowSelf, typeArity: typeArity, methodArity: methodArity);
             var parameters = new NativeSignatureTypeRow[count];
-            for (int i = 0; i < count; i++) parameters[i] = Type(ref blob, false, allowSelf: allowSelf, typeArity: typeArity, methodArity: methodArity);
+            for (int i = 0; i < count; i++) parameters[i] = Type(ref blob, false, allowSelf: allowSelf, typeArity: typeArity, methodArity: methodArity, allowByReference: true);
             Require(blob.RemainingBytes == 0, "trailing signature bytes");
             return new(result, parameters, methodNames);
         }
@@ -780,13 +785,19 @@ public sealed partial class AssemblyDefinition
             Require(!initializer || signature.Parameters.Length == 0, "initializer requires no parameters");
             var parameterNames = new Dictionary<int, string>();
             var parameterDefaults = new Dictionary<int, ParameterDefaultValue>();
+            var outParameters = new List<int>();
             int previousSequence = -1;
             var annotations = new Dictionary<int, NullableAnnotation>();
             foreach (var p in m.GetParameters())
             {
                 var parameter = reader.GetParameter(p);
-                Require(parameterOwners.Add(p) && (ushort)parameter.Attributes is 0 or 0x1010 && parameter.SequenceNumber > previousSequence &&
+                Require(parameterOwners.Add(p) && (ushort)parameter.Attributes is 0 or 2 or 0x1010 && parameter.SequenceNumber > previousSequence &&
                     parameter.SequenceNumber <= signature.Parameters.Length, "invalid Param ownership, flags or sequence");
+                if ((ushort)parameter.Attributes == 2)
+                {
+                    Require(parameter.SequenceNumber != 0 && signature.Parameters[parameter.SequenceNumber - 1].IsByReference, "out requires a byref parameter");
+                    outParameters.Add(parameter.SequenceNumber - 1);
+                }
                 bool hasDefault = (ushort)parameter.Attributes == 0x1010;
                 Require(hasDefault == !parameter.GetDefaultValue().IsNil && (!hasDefault || parameter.SequenceNumber != 0), "invalid parameter default flags");
                 if (hasDefault)
@@ -821,7 +832,8 @@ public sealed partial class AssemblyDefinition
                 if (parameterName.Length != 0) parameterNames.Add(parameter.SequenceNumber - 1, parameterName);
                 if (nullableParameters.TryGetValue(p, out var annotation)) annotations.Add(parameter.SequenceNumber - 1, annotation);
             }
-            return new MethodRow(token, owner, name, (ushort)m.Attributes, (ushort)m.ImplAttributes, signature.GenericNames?.Length ?? 0, [], false, [], signature, namespaces.GetValueOrDefault(token, ""), ParameterNames: parameterNames, ParameterDefaults: parameterDefaults, NullableAnnotations: annotations, ExceptionRegions: exceptionRegions);
+            signature = signature with { OutParameters = outParameters.ToArray() };
+            return new MethodRow(token, owner, name, (ushort)m.Attributes, (ushort)m.ImplAttributes, signature.GenericNames?.Length ?? 0, [], false, outParameters.ToArray(), signature, namespaces.GetValueOrDefault(token, ""), ParameterNames: parameterNames, ParameterDefaults: parameterDefaults, NullableAnnotations: annotations, ExceptionRegions: exceptionRegions);
         }).ToArray();
         Require(reader.GetTableRowCount(TableIndex.Constant) == constants.Count + nominalConstants + parameterConstantCount, "orphan or unsupported constant row");
         Require(reader.GetTableRowCount(TableIndex.MethodSpec) <= 4096, "MethodSpec limit");

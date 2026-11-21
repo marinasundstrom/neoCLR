@@ -1,0 +1,22 @@
+module Example
+
+public func Fill(out value: int) {
+    value = 42
+}
+
+public func Forward(out value: int) {
+    Fill(out value)
+}
+
+public func Copy<T>(out value: T, source: T) {
+    value = source
+}
+
+public func GenericMain() -> int {
+    Copy<int>(out var value, 42)
+    return value
+}
+
+public func Read(ref value: int) -> int {
+    return value
+}

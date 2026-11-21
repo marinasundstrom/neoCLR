@@ -1,0 +1,5 @@
+e5e2063f52d23f0e6fc264508174f6bd10a1f7502fb2573841a608a242fbe706  tests/fixtures/cli-out/Out.dll
+01abf059f3160573a6de4787d3b36c5c93b6c7c5f8a411f85f4874f54c134f5f  tests/fixtures/cli-out/RavenOut.dll
+919e30bb625859cf2bc25a3eebfb60e01a2f76e807869fde43fe06391325fd2a  tests/fixtures/cli-out/RavenOutConsumer.dll
+329c1df09c9a4f26492a0a2be2dd6624b25d7cb2aa7b0cc4521ace2f1055cdab  tests/fixtures/cli-out/RefInput.dll
+c955e1e8bd21b222dc8b9fece072b0350c4feda97f8b78430cedfc16d37e0694  tests/fixtures/cli-out/ReturnOut.dll
