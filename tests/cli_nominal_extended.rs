@@ -1794,3 +1794,37 @@ fn imported_value_pe_set_resolves_before_execution() {
         .is_err()
     );
 }
+
+#[test]
+fn authored_and_raven_imported_values_execute() {
+    for (consumer, provider, name) in [
+        (
+            include_bytes!("fixtures/cli-imported-values/AuthoredValueForward.dll").as_slice(),
+            include_bytes!("fixtures/cli-nominal-extended/ValueBoxes.dll").as_slice(),
+            "Forward",
+        ),
+        (
+            include_bytes!("fixtures/cli-imported-values/RavenValueForward.dll").as_slice(),
+            include_bytes!("fixtures/cli-nominal-extended/RavenValueBoxes.dll").as_slice(),
+            "Consumer.Forward",
+        ),
+    ] {
+        let (_, seed, core, root) = fixture::context(provider);
+        let mut dependencies = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+        dependencies.push(core);
+        let host = fixture::imported_value_caller_for(name, name == "Consumer.Forward");
+        let program =
+            LoadedProgram::with_modules_and_object_root(&host, &seed, &dependencies, &root)
+                .unwrap();
+        program.verify().unwrap();
+        assert_eq!(
+            program
+                .resolve_function(&neoclr::assembler::parse_function_ref("ImportMain()").unwrap())
+                .unwrap()
+                .invoke(vec![], Limits::default())
+                .unwrap()
+                .value,
+            Value::Int32(42)
+        );
+    }
+}

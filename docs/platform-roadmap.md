@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Imported nominal emission (2026-11-21):** C# metadata reader/writer now preserve
+standard scoped nominal signatures and validate resolved category expectations.
+A newly compiled Raven struct-forwarding consumer executes in both engines; authored
+forwarding also matches .NET. Primitive bindings, imported value operands and cyclic
+value declarations remain gaps. [Evidence](validation/cli-imported-emission-20261121/README.md).
+
 **PE-set loading (2026-11-21):** Both loaders now collect explicit nominal CLI
 providers before imported signature/body lowering. An ordinary struct-forwarding
 consumer executes in interpreter and native ARM64. Raven writer support, unresolved

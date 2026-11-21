@@ -14,7 +14,7 @@ public sealed partial class AssemblyBuilder
     /// Supports nongeneric SByte/Byte/Int16/UInt16/Int32/UInt32/Single/Double/Boolean/String/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, standard #US/ldstr literals, calls and returns.
     /// Narrow integer storage signatures retain CLI I4 stack behavior; conv.i1/u1/i2/u2/i4 use standard opcodes. Execution admission currently requires I4 inputs.
     /// Nongeneric nominal static imports retain ordinary TypeRef-owned MemberRefs and exact dependency/signature checks; direct reference-instance imports retain HASTHIS. Imported constructors/value receivers, generic owners and nested owners remain unsupported.
-    /// External core Object signatures use CLI OBJECT and one explicit System.Object TypeRef; castclass to that core reference is supported. Other external nominal signatures remain unsupported.
+    /// External core Object signatures use CLI OBJECT and one explicit System.Object TypeRef; castclass to that core reference is supported. Other nongeneric top-level nominal signatures retain scoped CLASS/VALUETYPE tokens; execution requires explicit dependency-set admission.
     /// Reference isinst supports local classes/interfaces, core Object and intrinsic String; local value targets retain boxed Object results; imported value and structural targets remain unsupported.
     /// Local value types support standard box/unbox.any, retaining value-copy semantics and explicit Object scope.
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
@@ -46,6 +46,30 @@ public sealed partial class AssemblyBuilder
         foreach (var name in declarationModules ?? []) md.GetOrAddString(name);
         var assemblies = new Dictionary<AssemblyIdentity, AssemblyReferenceHandle>();
         var coreTypes = new Dictionary<(AssemblyIdentity, string), TypeReferenceHandle>();
+        var nominalTypes = new Dictionary<(AssemblyIdentity, string, string), (TypeReferenceHandle Handle, bool Value)>();
+        TypeReferenceHandle ImportedType(ImportedTypeReference type)
+        {
+            var identity = type.AssemblyIdentity;
+            if (identity.Name == Identity.Name || identity.Culture.Length != 0 || identity.Flags != 0 ||
+                type.GenericArity != 0 || type.TypeArguments.Count != 0 || type.DeclaringType is not null || IsNativeGrapheme(type))
+                throw new InvalidDataException("unsupported extended nominal signature import");
+            var key = (identity, type.Namespace, type.Name);
+            if (nominalTypes.TryGetValue(key, out var existing))
+            {
+                if (existing.Value != type.IsValueType) throw new InvalidDataException("conflicting imported nominal categories");
+                return existing.Handle;
+            }
+            if (!assemblies.TryGetValue(identity, out var scope))
+            {
+                if (assemblies.Keys.Any(a => a.Name == identity.Name)) throw new InvalidDataException("conflicting import identities");
+                scope = md.AddAssemblyReference(md.GetOrAddString(identity.Name), identity.Version,
+                    default, md.GetOrAddBlob(Convert.FromHexString(identity.PublicKeyToken)), 0, default);
+                assemblies.Add(identity, scope);
+            }
+            var handle = md.AddTypeReference(scope, md.GetOrAddString(type.Namespace), md.GetOrAddString(type.Name));
+            nominalTypes.Add(key, (handle, type.IsValueType));
+            return handle;
+        }
         TypeReferenceHandle CoreType(string name, AssemblyIdentity? identity = null)
         {
             identity ??= CoreLibrary;
@@ -201,6 +225,13 @@ public sealed partial class AssemblyBuilder
             {
                 CoreType("Object"); // Retain explicit core scope for the short-form signature.
                 blob.WriteByte(0x1c); return;
+            }
+            if (type.ImportedType is { } imported)
+            {
+                var handle = ImportedType(imported);
+                blob.WriteByte(imported.IsValueType ? (byte)0x11 : (byte)0x12);
+                blob.WriteCompressedInteger((MetadataTokens.GetRowNumber(handle) << 2) | 1);
+                return;
             }
             if (type.ClassType is { } contract && types.Contains(contract))
             {

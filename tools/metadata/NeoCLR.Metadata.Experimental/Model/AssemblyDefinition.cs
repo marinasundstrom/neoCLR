@@ -485,7 +485,7 @@ public sealed partial class AssemblyDefinition
     internal sealed record MethodConstraintRow(int Parameter, uint Interface);
     internal sealed record StructuralMethodConstraintRow(int Parameter, NativeSignatureTypeRow Bound);
     internal sealed record MethodRow(uint Token, uint DeclaringToken, string Name, ushort Attributes, ushort ImplementationAttributes, int Arity, byte[] Signature, bool UnsupportedGenericParameters, int[] OutParameters, NativeMethodSignatureRow? NativeSignature = null, string? NativeNamespace = null, bool UnsupportedParameterModes = false, IReadOnlyDictionary<int, string>? ParameterNames = null, MethodConstraintRow[]? InterfaceConstraints = null, int? ParameterArrayIndex = null, IReadOnlyDictionary<int, NullableAnnotation>? NullableAnnotations = null, NativeImportDefinition? NativeImport = null, StructuralMethodConstraintRow[]? StructuralConstraints = null, IReadOnlyDictionary<int, TypeParameterConstraints>? SpecialConstraints = null, IReadOnlyDictionary<int, ParameterDefaultValue>? ParameterDefaults = null, IReadOnlyList<CliExceptionRegion>? ExceptionRegions = null);
-    internal sealed record TypeReferenceRow(uint Token, string Namespace, string Name, uint Scope);
+    internal sealed record TypeReferenceRow(uint Token, string Namespace, string Name, uint Scope, bool? ExpectedValueType = null);
     internal sealed record ReferenceRow(uint Token, AssemblyIdentity Identity);
     internal sealed record TypeRow(uint Token, string Namespace, string Name, int Arity, uint DeclaringToken, uint Attributes, bool CanImportReference, bool IsValueType, AssemblyIdentity? ValueTypeCore, NativeSignatureTypeRow[]? NativeInterfaces = null, string[]? NativeGenericNames = null, bool IsEnum = false, PrimitiveType? NativePrimitive = null, bool NativeGrapheme = false, uint BaseTypeToken = 0, bool IsClosedHierarchy = false, bool IsFlagsEnum = false, bool PrimitiveReference = false, GenericVariance[]? NativeVariance = null, NativeSignatureTypeRow? NativeBase = null, IReadOnlyDictionary<int, TypeParameterConstraints>? NativeSpecialConstraints = null, MethodConstraintRow[]? NativeTypeConstraints = null, MemoryViewKind? MemoryView = null);
 }
@@ -667,6 +667,13 @@ public sealed partial class TypeDefinition
 public sealed partial class TypeReference
 {
     private readonly bool definitionBacked;
+    private readonly bool? expectedValueType;
+    private TypeDefinition CheckCategory(TypeDefinition value)
+    {
+        if (expectedValueType is { } expected && value.IsValueType != expected)
+            throw new InvalidDataException("imported signature category disagrees with declaration");
+        return value;
+    }
     private readonly TypeDefinition? definition;
     internal TypeReference(TypeDefinition definition)
     {
@@ -674,7 +681,7 @@ public sealed partial class TypeReference
         Namespace = definition.Namespace; Name = definition.Name; definitionBacked = true;
     }
     internal TypeReference(ModuleDefinition module, AssemblyDefinition.TypeReferenceRow row)
-    { Module = module; MetadataToken = row.Token; Namespace = row.Namespace; Name = row.Name; ResolutionScopeToken = row.Scope; }
+    { Module = module; MetadataToken = row.Token; Namespace = row.Namespace; Name = row.Name; ResolutionScopeToken = row.Scope; expectedValueType = row.ExpectedValueType; }
     /// <summary>Gets the owning module snapshot; for a physical TypeRef this is the consuming module.</summary>
     public ModuleDefinition Module { get; }
     /// <summary>Gets the module-local TypeDef or TypeRef token. Native TypeRef tokens are assigned by the reader.</summary>
@@ -688,7 +695,7 @@ public sealed partial class TypeReference
     /// <summary>Resolves a nominal reference through its local module or explicit assembly resolver.</summary>
     /// <param name="resolver">Required for assembly-scoped references; unused for local definitions.</param>
     /// <returns>The unique matching owned definition.</returns>
-    /// <exception cref="InvalidDataException">Missing/mismatched dependency, absent/ambiguous type, nil or unsupported multi-module scope.</exception>
+    /// <exception cref="InvalidDataException">Missing/mismatched dependency, absent/ambiguous type, imported signature category mismatch, nil or unsupported multi-module scope.</exception>
     /// <remarks>Does not follow exported-type forwarders or bind constructed generic TypeSpecs.</remarks>
     public TypeDefinition Resolve(IAssemblyResolver? resolver = null)
     {
@@ -698,7 +705,7 @@ public sealed partial class TypeReference
             var resolved = resolver?.Resolve(scope);
             if (resolved is null || !resolved.Identity.Equals(scope)) throw new InvalidDataException("missing or mismatched explicit type scope");
             var explicitMatches = resolved.MainModule.Types.Where(t => t.Namespace == Namespace && t.Name == Name && t.DeclaringType is null).Take(2).ToArray();
-            return explicitMatches.Length == 1 ? explicitMatches[0] : throw new InvalidDataException("missing or ambiguous explicit type reference");
+            return explicitMatches.Length == 1 ? CheckCategory(explicitMatches[0]) : throw new InvalidDataException("missing or ambiguous explicit type reference");
         }
         ModuleDefinition target;
         TypeDefinition? parent = null;
@@ -723,6 +730,6 @@ public sealed partial class TypeReference
         }
         var matches = target.Types.Where(type => type.Name == Name && type.Namespace == Namespace && ReferenceEquals(type.DeclaringType, parent)).Take(2).ToArray();
         if (matches.Length != 1) throw new InvalidDataException("nominal type missing or ambiguous: " + Namespace + "." + Name);
-        return matches[0];
+        return CheckCategory(matches[0]);
     }
 }

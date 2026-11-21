@@ -4,6 +4,7 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--extended-imported-signatures", var signatureOutput]) { ExtendedImportedSignatureChecks.Run(signatureOutput); return 0; }
 if (args is ["--extended-nominal", var nominalOutput]) { ExtendedNominalChecks.Run(nominalOutput); return 0; }
 if (args is ["--extended-inheritance", var inheritanceOutput]) { ExtendedSelfChecks.Run(inheritanceOutput, true); return 0; }
 if (args is ["--extended-self", var selfOutput]) { ExtendedSelfChecks.Run(selfOutput); return 0; }

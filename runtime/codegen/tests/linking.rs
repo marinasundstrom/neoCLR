@@ -2408,3 +2408,41 @@ fn imported_value_cli_set_executes_natively() {
         None,
     );
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn authored_and_raven_imported_values_execute_natively() {
+    for (consumer, provider, name) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-imported-values/AuthoredValueForward.dll")
+                .as_slice(),
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/ValueBoxes.dll")
+                .as_slice(),
+            "Forward",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-imported-values/RavenValueForward.dll")
+                .as_slice(),
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenValueBoxes.dll")
+                .as_slice(),
+            "Consumer.Forward",
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+        let host = cli_nominal_extended_fixture::imported_value_caller_for(
+            name,
+            name == "Consumer.Forward",
+        );
+        run_cli_nominal_with_dependencies(
+            &encode(&host),
+            &seed,
+            &core,
+            "ImportMain",
+            42,
+            None,
+            &[consumer, provider],
+            &[],
+            None,
+        );
+    }
+}

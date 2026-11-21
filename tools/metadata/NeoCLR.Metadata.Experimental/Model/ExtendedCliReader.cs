@@ -142,7 +142,6 @@ public sealed partial class AssemblyDefinition
         Require(position == ext.Start + ext.Length, "trailing extension bytes");
         Require(reader.TypeReferences.Count <= 4096 && reader.FieldDefinitions.Count <= 4096, "nominal table limit");
         var attributeConstructors = new HashSet<MemberReferenceHandle>();
-        var attributeTypes = new HashSet<TypeReferenceHandle>();
         Require(reader.CustomAttributes.Count <= 512, "too many custom attributes");
         foreach (var handle in reader.CustomAttributes)
         {
@@ -160,18 +159,13 @@ public sealed partial class AssemblyDefinition
             var constructor = reader.GetMemberReference((MemberReferenceHandle)attribute.Constructor);
             Require(constructor.Parent.Kind == HandleKind.TypeReference && Text(constructor.Name) == ".ctor", "requires external attribute constructor");
             attributeConstructors.Add((MemberReferenceHandle)attribute.Constructor);
-            attributeTypes.Add((TypeReferenceHandle)constructor.Parent);
         }
-        var nominalMemberTypes = reader.MemberReferences.Select(reader.GetMemberReference)
-            .Where(m => m.Parent.Kind == HandleKind.TypeReference && reader.GetBlobBytes(m.Signature).FirstOrDefault((byte)255) is 0 or 0x20)
-            .Select(m => (TypeReferenceHandle)m.Parent).ToHashSet();
         var typeReferences = reader.TypeReferences.Select(h =>
         {
             var r = reader.GetTypeReference(h);
             Require(Text(r.Name).Length != 0 && !Text(r.Name).Any(c => c is '.' or '+' or '`') && !Text(r.Namespace).Any(char.IsControl), "invalid attribute TypeRef name");
-            Require((Text(r.Namespace) == "System" && Text(r.Name) is "Object" or "ValueType" or "Enum" or "Attribute" or "String" || attributeTypes.Contains(h) || nominalMemberTypes.Contains(h)) &&
-                r.ResolutionScope.Kind == HandleKind.AssemblyReference && MetadataTokens.GetRowNumber(r.ResolutionScope) > 0 &&
-                MetadataTokens.GetRowNumber(r.ResolutionScope) <= reader.AssemblyReferences.Count, "requires core ancestry TypeRef");
+            Require(r.ResolutionScope.Kind == HandleKind.AssemblyReference && MetadataTokens.GetRowNumber(r.ResolutionScope) > 0 &&
+                MetadataTokens.GetRowNumber(r.ResolutionScope) <= reader.AssemblyReferences.Count, "requires AssemblyRef-scoped TypeRef");
             return new TypeReferenceRow((uint)MetadataTokens.GetToken(h), Text(r.Namespace), Text(r.Name), (uint)MetadataTokens.GetToken(r.ResolutionScope));
         }).ToArray();
         var types = reader.TypeDefinitions.Skip(1).Select(h =>
@@ -303,6 +297,15 @@ public sealed partial class AssemblyDefinition
             if (tag is 0x11 or 0x12)
             {
                 int coded = Compressed(ref blob);
+                if ((coded & 3) == 1)
+                {
+                    int row = (coded >> 2) - 1;
+                    Require(row >= 0 && row < typeReferences.Length, "invalid imported nominal token");
+                    var reference = typeReferences[row];
+                    Require(reference.ExpectedValueType is null || reference.ExpectedValueType == (tag == 0x11), "conflicting imported nominal categories");
+                    typeReferences[row] = reference with { ExpectedValueType = tag == 0x11 };
+                    return new(null, reference.Token);
+                }
                 Require((coded & 3) == 0 && (coded >> 2) >= 2 && (coded >> 2) <= types.Length + 1, "requires local nominal token");
                 Require(types[(coded >> 2) - 2].IsValueType == (tag == 0x11), "CLASS/VALUETYPE disagrees with ancestry");
                 return new(null, 0x02000000u + (uint)(coded >> 2));

@@ -1,0 +1,3 @@
+module Consumer
+
+public func Forward(value: Example.Payload) -> Example.Payload => value

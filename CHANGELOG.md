@@ -17,7 +17,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   rejects a contradictory CLASS tag. Add bounded `metadata_container::decode_modules`
   and use it in mixed-input interpreter and native loading; the struct-forwarding
   consumer now executes in both engines. Unresolved declaration cycles, imported
-  primitive binding/value operands and compiler emission remain open.
+  primitive binding/value operands remain open. Extend the C# reader/writer for ordinary
+  imported nominal signatures, validate resolved categories, and avoid querying generic
+  constraints on nongeneric imports. Newly compiled Raven forwarding executes in both
+  engines; authored forwarding also matches .NET.
 
 - Audit imported value metadata with a reproducible ordinary-struct/grapheme probe.
   Document declaration resolution before CLI body lowering as the next migration

@@ -5,7 +5,7 @@ plan with the internal nominal declaration/body split and dependency catalog imp
 bounded PE-set admission is implemented; no new wire extension is allocated.** Preserve Raven,
 Object/ValueType ancestry, explicit primitive ownership and exception-free failures.
 
-## Reproduced behavior
+## Original audit evidence (before imported signature emission)
 
 The standalone [probe](../experiments/cli-imported-value-audit/Program.cs) imports
 both an ordinary Example.Payload struct and explicitly bound System.Character.
@@ -200,3 +200,22 @@ new type category hint, nullable encoding or source semantics change.
 [Evidence](../validation/cli-pe-set-20261121/README.md). The next slice should connect
 C# imported nominal signature emission and compile a Raven consumer through this path,
 then handle imported value operands and explicit primitive storage.
+
+## Implemented: imported signature writer/reader and Raven consumer — 2026-11-21
+
+The C# extended writer now emits ordinary top-level nongeneric nominal imports with
+standard CLASS/VALUETYPE tokens. The reader accepts scoped TypeRefs in those signatures,
+retains consistent category expectations and checks them through the existing explicit
+resolver. Importing a nongeneric extended snapshot no longer queries unavailable
+loaded generic constraints. This removes a facade gap without changing Raven codegen.
+
+Raven unified-main source is unchanged from the qualified compiler build; supplying
+the rebuilt metadata library compiles the new forwarding sample. Both the authored
+and Raven consumer/provider pairs execute in interpreter and native ARM64. The C#
+authoring check compares struct forwarding on .NET. Expected category is verified
+against the actual provider, never inferred from an unqualified type name.
+
+[Evidence](../validation/cli-imported-emission-20261121/README.md). Next remains imported
+value opcode operands and explicit primitive storage admission, then mutually dependent
+value declaration collection and broader class-library qualification. No generic,
+nested, inheritance or source-language redesign is introduced here.

@@ -11985,3 +11985,30 @@ managed addresses and reference-target unbox.any remain persistence gaps. Existi
 local storage bindings and Object/ValueType ancestry remain intact. The loader does
 not infer an imported Character's grapheme representation from its name: dependency
 classification must accompany the later imported-value slice.
+
+## Imported nominal signatures (development, 2026-11-21)
+
+`AssemblyBuilder.WriteExtendedCliAssembly()` now accepts output-owned
+`ImportedTypeReference` signatures for nongeneric top-level classes and value types.
+It writes ordinary AssemblyRef/TypeRef and CLASS/VALUETYPE coded indices and reuses
+signature references by exact identity/name. Conflicting identity revisions or
+categories, generic/nested shapes and explicitly designated imported grapheme storage
+fail with InvalidDataException. Existing core Object short-form signatures are retained.
+No new #Nex field or flag is allocated.
+
+`AssemblyDefinition.ReadExtendedCliAssembly()` preserves imported signature tokens
+without requiring dependency bodies. Conflicting category tags for a TypeRef fail
+while reading. `TypeReference.Resolve(IAssemblyResolver?)` now also checks a category
+expectation captured from the imported signature against the selected declaration;
+missing/mismatched providers and category disagreement throw InvalidDataException.
+The tag is a signature expectation, not a new type classification authority.
+`AssemblyBuilder.ImportReference(TypeDefinition, AssemblyIdentity)` no longer queries
+unmaterialized generic constraints when importing a nongeneric native/extended snapshot.
+
+The C# authored and Raven consumers forward an ordinary struct in both engines, using
+explicit PE-set loading. The authored consumer also runs on .NET. Reference-class
+signatures have authoring/reader/resolver coverage. No API signatures change. Imported
+value opcode operands, generic/nested imports, mutually dependent unresolved value
+signatures and primitive binding beyond existing String support remain limits.
+[Sample](../samples/metadata-forwarding/imported-values/README.md) and
+[validation](../docs/validation/cli-imported-emission-20261121/README.md).

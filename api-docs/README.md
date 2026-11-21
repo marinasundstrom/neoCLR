@@ -3542,3 +3542,12 @@ including input order, limits, failures and unresolved cycle/primitive gaps. Mix
 assembler and native loading use it. This is a Rust host API, excluded from RavenDoc's
 guest type extraction; no guest reference signatures or snapshot change. Existing
 reference fingerprints pass `scripts/build-api-docs.py --check`.
+
+### Extended nominal signature emission (2026-11-21)
+
+Existing C# host `WriteExtendedCliAssembly`, `ReadExtendedCliAssembly`,
+`ImportReference` and `TypeReference.Resolve` behavior now includes ordinary imported
+nominal signatures and provider category checks. The [manual metadata reference](experimental-metadata.md#imported-nominal-signatures-development-2026-11-21)
+covers supported shapes, failures and a tested Raven sample. These C# host APIs are
+excluded from RavenDoc guest extraction; no guest type selection or reference signature
+changed. The existing API fingerprint check passes without snapshot regeneration.

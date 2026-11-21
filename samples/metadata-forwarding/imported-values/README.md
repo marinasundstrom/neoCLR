@@ -1,0 +1,19 @@
+# Imported nominal value signatures
+
+`Consumer.rvn` forwards the public `Example.Payload` struct from the existing
+[value-boxing provider](../value-boxing/Box.rvn). The extended writer emits a standard
+AssemblyRef-scoped TypeRef with VALUETYPE parameter/result signatures. No carrier or
+consumer-side type-category extension is introduced.
+
+Validated with Raven unified main's compiler and the matching metadata library:
+
+```sh
+dotnet matching-compiler/rvnc.dll neoclr --extended-cli --library --native-core-reference target/cli-typespec-20261114/bundle/lib/System.Runtime.dll --reference tests/fixtures/cli-nominal-extended/RavenValueBoxes.dll -o fresh/RavenValueForward.dll samples/metadata-forwarding/imported-values/Consumer.rvn
+```
+
+Supply both consumer and provider PE images to the explicit dependency-set loader,
+with the matching core selection. Runtime tests construct Payload(42), forward it and
+call its public Number getter in interpreter and native ARM64. The getter is used
+because Raven's property backing field is private. This is not a full class-library
+build. Imported value opcode operands, native Character binding and generic/nested
+nominal imports remain unsupported. See the [validation record](../../../docs/validation/cli-imported-emission-20261121/README.md).

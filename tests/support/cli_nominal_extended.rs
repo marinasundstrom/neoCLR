@@ -272,3 +272,32 @@ ret
     }
     host
 }
+
+pub fn imported_value_caller_for(name: &str, property: bool) -> Module {
+    let mut host = imported_value_caller();
+    for instruction in &mut host.functions[0].body {
+        if let neoclr::metadata::Instruction::Call(call) = instruction {
+            if call.name == "Forward" {
+                call.name = name.into();
+            }
+        }
+    }
+    if property {
+        use neoclr::metadata::{Instruction, Type};
+        host.functions[0]
+            .locals
+            .push(Type::Named("Example.Payload".into()));
+        host.functions[0].body.splice(
+            3..4,
+            [
+                Instruction::Store(0),
+                Instruction::LocalAddress(0),
+                Instruction::Call(
+                    neoclr::assembler::parse_function_ref("instance Example.Payload::get_Number()")
+                        .unwrap(),
+                ),
+            ],
+        );
+    }
+    host
+}

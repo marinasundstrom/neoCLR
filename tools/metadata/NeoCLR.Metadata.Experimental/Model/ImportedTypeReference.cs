@@ -200,8 +200,9 @@ public sealed partial class AssemblyBuilder
         if (definition.Module.Assembly.IsNative)
         {
             nativeImportedDefinitions[result] = definition;
-            foreach (var (parameter, flags) in definition.SpecialConstraints)
-                SetSpecialConstraints(result, parameter, flags);
+            if (definition.GenericArity != 0)
+                foreach (var (parameter, flags) in definition.SpecialConstraints)
+                    SetSpecialConstraints(result, parameter, flags);
             foreach (var constraint in definition.NativeTypeConstraints ?? [])
             {
                 var bound = definition.Module.GetTypeDefinition(constraint.Interface)
