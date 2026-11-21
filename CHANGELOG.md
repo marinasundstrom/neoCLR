@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Audit imported value metadata with a reproducible ordinary-struct/grapheme probe.
+  Document declaration resolution before CLI body lowering as the next migration
+  step; no runtime admission or wire format changes are implemented in this audit.
+
 - Persist local value box/isinst/unbox.any using standard CLI instructions and
   explicit Object scope. Tests verify box identity on .NET and Raven value-copy
   isolation in both engines. Imported Character/value classification remains open.

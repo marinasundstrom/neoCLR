@@ -1935,3 +1935,9 @@ exceptions. Local definitions supply value classification before lowering. Impor
 TypeRefs do not contain that classification; resolving their declarations/storage
 bindings is still needed, rather than encoding a new semantic rule from a type name.
 [Evidence](../validation/cli-local-value-boxing-20261121/README.md).
+
+## Imported value resolution audit — 2026-11-21
+
+The [declaration-first loading plan](extended-cli-imported-values.md) records the
+reproduced ordinary-struct/grapheme import gap and the next implementation boundary.
+It allocates no new wire flag and does not claim imported-value execution support.

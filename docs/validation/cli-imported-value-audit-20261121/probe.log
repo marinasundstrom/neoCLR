@@ -1,0 +1,4 @@
+Example.Payload: native identity roundtrip succeeds; value=True; grapheme=False
+Extended emission gap: extended CLI signature outside supported structural profile: Example.Payload
+System.Character: native identity roundtrip succeeds; value=True; grapheme=True
+Extended emission gap: extended CLI signature outside supported structural profile: System.Character

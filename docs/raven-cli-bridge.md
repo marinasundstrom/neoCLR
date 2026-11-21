@@ -17867,3 +17867,10 @@ managed addresses and reference-target unbox.any remain persistence gaps. Existi
 local storage bindings and Object/ValueType ancestry remain intact. The loader does
 not infer an imported Character's grapheme representation from its name: dependency
 classification must accompany the later imported-value slice.
+
+## Imported-value audit (2026-11-21)
+
+The [declaration-first CLI loading plan](design/extended-cli-imported-values.md)
+records a reproducible ordinary-struct/grapheme import gap. Existing native import
+identity is intact; extended signatures still reject. No compiler or Runtime Contract
+configuration changes, new wire records or imported-value qualification are claimed.

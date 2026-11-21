@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Imported-value loader audit (2026-11-21):** Native facade identity works for both
+ordinary external structs and explicit grapheme imports; extended writing still
+rejects their signatures. The next implementation boundary is dependency declaration
+resolution before body lowering, retaining standard TypeRef signatures and provider
+storage bindings. [Plan and evidence](design/extended-cli-imported-values.md).
+
 **Local value boxing (2026-11-21):** Extended bodies now carry standard box,
 value-target isinst and unbox.any for local value types. Raven copy-isolation and
 mismatch tests pass both engines. Imported Character classification remains open;
