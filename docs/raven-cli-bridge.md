@@ -19016,3 +19016,18 @@ Object/ValueType/Enum foundation ownership to agree. Its source reproducer is re
 Unconstrained/reference generic boxing remains an extended-profile gap, not a new
 semantic rule. Full-core now passes Enum.Parse's unbox.any !!0 and reaches
 convertDouble persistence. [Evidence](validation/cli-generic-boxing-20261121/README.md).
+
+### Floating conversion persistence — 2026-11-21
+
+Extended bodies now persist existing floating conversions as standard conv.r4,
+conv.r8 and conv.r.un. The loader validates numeric operands and lowers through
+existing runtime conversion operations; conv.r4 rounds to binary32 before returning
+to the common CLI F stack category. Unsigned conversion reinterprets integer high
+bits. Runtime semantics and Raven source behavior are unchanged.
+
+Raven already emits these instructions: no compiler source or Runtime Contract
+configuration changes are needed. Rebuild the metadata DLL beside the compiler.
+The focused Raven sample and authored CLR controls exercise signed and unsigned
+32/64-bit inputs, rounding and infinity in both engines. Full source-core emission
+now reaches tuple.load, so native class-library qualification and the default-format
+switch remain open. See neoCLR docs/validation/cli-to-float-20261121/README.md.

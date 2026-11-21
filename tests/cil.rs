@@ -571,3 +571,19 @@ fn array_length_preserves_the_standard_cli_opcode() {
         [Op::ArrayLength, Op::ConvertInt32, Op::Return]
     );
 }
+
+#[test]
+fn floating_conversion_opcodes_decode() {
+    assert_eq!(
+        decode(&[0x6b, 0x6c, 0x76])
+            .unwrap()
+            .iter()
+            .map(|i| i.operation.clone())
+            .collect::<Vec<_>>(),
+        [
+            Op::ConvertFloat32,
+            Op::ConvertFloat64,
+            Op::ConvertFloatUnsigned
+        ]
+    );
+}

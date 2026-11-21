@@ -12684,3 +12684,10 @@ boxed-type checks are preserved. This bounded extended profile still rejects
 unconstrained/reference generic operands and structural boxing; those are migration
 gaps, not new language restrictions. No public guest signature changes.
 [Validation](../docs/validation/cli-generic-boxing-20261121/README.md).
+
+### Floating conversions in extended bodies (2026-11-21)
+
+Existing IILGenerator.Emit operations Conv_R4, Conv_R8 and Conv_R_Un now persist
+in extended CLI bodies using their standard opcodes. Conv_R4 rounds to binary32;
+Conv_R8 produces binary64; Conv_R_Un interprets integer input as unsigned. The
+loader retains the common CLI F evaluation category. No new authoring API is added.

@@ -1,0 +1,4 @@
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/to-floating/Consumer.rvn(3,45): info RAV1508: Explicit cast from 'int' to 'double' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/to-floating/Consumer.rvn(4,48): info RAV1508: Explicit cast from 'uint' to 'double' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/to-floating/Consumer.rvn(5,45): info RAV1508: Explicit cast from 'ulong' to 'double' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/to-floating/Consumer.rvn(13,8): info RAV1508: Explicit cast from 'float' to 'double' is unnecessary because an implicit conversion exists.

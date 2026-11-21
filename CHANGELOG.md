@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist floating conversions with standard conv.r4/r8/r.un, preserving binary32
+  rounding and unsigned high bits across both engines. Authored CLR controls and
+  Raven consumers pass; full-core emission advances to tuple.load.
+
 - Persist primitive and value-constrained VAR/MVAR boxing operands with standard
   box/unbox.any TypeSpec tokens, preserving runtime exact-type checks. Raven
   method/owner generic calls and authored enum/scalar cases pass both engines.

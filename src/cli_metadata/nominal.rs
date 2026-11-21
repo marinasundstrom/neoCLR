@@ -3810,6 +3810,31 @@ fn lower_nominal(
                 stack.push(Type::RuntimeTypeHandle);
                 code.push(Instruction::LoadTypeToken(ty));
             }
+            operation @ (cil::Operation::ConvertFloat32
+            | cil::Operation::ConvertFloat64
+            | cil::Operation::ConvertFloatUnsigned) => {
+                let source = pop(&mut stack)?;
+                if !matches!(
+                    source,
+                    Type::Int32 | Type::Int64 | Type::IntPtr | Type::Double
+                ) || matches!(operation, cil::Operation::ConvertFloatUnsigned)
+                    && source == Type::Double
+                {
+                    return Err(invalid(
+                        "floating conversion requires a numeric operand; conv.r.un requires an integer",
+                    ));
+                }
+                code.push(match operation {
+                    cil::Operation::ConvertFloat32 => Instruction::ConvertFloat32,
+                    cil::Operation::ConvertFloat64 => Instruction::ConvertFloat64,
+                    _ => Instruction::ConvertFloatUnsigned,
+                });
+                if matches!(operation, cil::Operation::ConvertFloat32) {
+                    // Round to binary32, then retain the common CLI F evaluation category.
+                    code.push(Instruction::ConvertFloat64);
+                }
+                stack.push(Type::Double);
+            }
             operation @ (cil::Operation::ConvertInt64
             | cil::Operation::ConvertUInt64
             | cil::Operation::ConvertInt32

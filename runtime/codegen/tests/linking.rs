@@ -3836,3 +3836,31 @@ fn cli_value_constrained_generic_boxes_execute_natively() {
         );
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_to_float_conversions_execute_natively() {
+    for (image, names) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-to-float/ToFloat.dll").as_slice(),
+            &[
+                "Signed",
+                "Wide",
+                "Unsigned",
+                "UnsignedWide",
+                "Single",
+                "Narrow",
+                "Infinity",
+            ][..],
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-to-float/RavenToFloat.dll").as_slice(),
+            &["Example.Main"][..],
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for name in names {
+            run_cli_nominal(image, &seed, &core, name);
+        }
+    }
+}

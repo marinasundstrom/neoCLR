@@ -4487,3 +4487,42 @@ fn cli_value_constrained_generic_boxes_preserve_exact_type() {
         }
     }
 }
+
+#[test]
+fn cli_to_float_conversions_roundtrip() {
+    for (image, names) in [
+        (
+            include_bytes!("fixtures/cli-to-float/ToFloat.dll").as_slice(),
+            &[
+                "Signed",
+                "Wide",
+                "Unsigned",
+                "UnsignedWide",
+                "Single",
+                "Narrow",
+                "Infinity",
+            ][..],
+        ),
+        (
+            include_bytes!("fixtures/cli-to-float/RavenToFloat.dll").as_slice(),
+            &["Example.Main"][..],
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for name in names {
+            let entry = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                entry.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42),
+                "{name}"
+            );
+        }
+    }
+}

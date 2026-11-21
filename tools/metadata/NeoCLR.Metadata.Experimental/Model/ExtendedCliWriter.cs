@@ -682,6 +682,9 @@ public sealed partial class AssemblyBuilder
                         code.WriteByte(op.Op == "object.load" ? (byte)0x71 : (byte)0x81);
                         code.WriteInt32(InitializationToken(op.Type!));
                         break;
+                    case "convertSingle": code.WriteByte(0x6b); break;
+                    case "convertDouble": code.WriteByte(0x6c); break;
+                    case "convertUnsignedDouble": code.WriteByte(0x76); break;
                     case "convert64": code.WriteByte(0x6a); break;
                     case "convertUInt64": code.WriteByte(0x6e); break;
                     case "convertIntPtr": code.WriteByte(0xd3); break;

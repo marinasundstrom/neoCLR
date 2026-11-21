@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Floating conversion persistence (2026-11-21):** Standard conv.r4/r8/r.un
+now preserve signed/unsigned integer conversion and binary32 rounding through the
+CLI F stack. Authored CLR controls and Raven consumers validate both engines.
+Full-core advances to tuple.load; default-format qualification remains open.
+[Evidence](validation/cli-to-float-20261121/README.md).
+
 **Generic value boxing (2026-11-21):** Primitive and value-constrained VAR/MVAR
 box/unbox.any operands now persist via TypeSpec. Both engines execute Raven generic
 value calls and authored enum/scalar checks. Full-core reaches convertDouble.

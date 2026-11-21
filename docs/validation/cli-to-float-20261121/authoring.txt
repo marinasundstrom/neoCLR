@@ -1,0 +1,1 @@
+PASS standard floating conversions, precision boundaries, unsigned high bits, infinity and CLR controls
