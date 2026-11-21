@@ -238,7 +238,8 @@ public sealed partial class AssemblyBuilder
             for (int parameter = 0; parameter < names.Count; parameter++)
             {
                 var flags = owner.Type is { } t ? (int)t.SpecialConstraints.GetValueOrDefault(parameter) |
-                    (int)(t.Definition.GenericParameterVariance?[parameter] ?? GenericVariance.Invariant) : 0;
+                    (int)(t.Definition.GenericParameterVariance?[parameter] ?? GenericVariance.Invariant) :
+                    (int)owner.Method!.Definition.SpecialConstraints.GetValueOrDefault(parameter);
                 var handle = md.AddGenericParameter(owner.Type is not null
                     ? (EntityHandle)MetadataTokens.TypeDefinitionHandle(owner.Owner >> 1)
                     : MetadataTokens.MethodDefinitionHandle(owner.Owner >> 1), (GenericParameterAttributes)flags, md.GetOrAddString(names[parameter]), parameter);
@@ -596,14 +597,14 @@ public sealed partial class AssemblyBuilder
         {
             if (method.Locals.Count > 256 || method.Definition.ImplementationAttributes is not (0 or 0x1000) ||
                 method.Definition.CustomAttributes.Count != 0 ||
-                method.Definition.SpecialConstraints.Count != 0 || method.Definition.TypeConstraints.Count != 0 || method.Definition.ParameterArrayIndex is not null ||
+                method.Definition.SpecialConstraints.Values.Any(flags => ((int)flags & ~28) != 0) || method.Definition.TypeConstraints.Count != 0 || method.Definition.ParameterArrayIndex is not null ||
                 method.Definition.ReturnCustomAttributes.Count != 0 || method.Definition.ParameterAttributes.Any(p => p.Value.Count != 0))
             {
                 var unsupported = new List<string>();
                 if (method.Locals.Count > 256) unsupported.Add("local count exceeds 256");
                 if (method.Definition.ImplementationAttributes is not (0 or 0x1000)) unsupported.Add("implementation flags");
                 if (method.Definition.CustomAttributes.Count != 0) unsupported.Add("method attributes");
-                if (method.Definition.SpecialConstraints.Count != 0) unsupported.Add("generic category constraints");
+                if (method.Definition.SpecialConstraints.Values.Any(flags => ((int)flags & ~28) != 0)) unsupported.Add("generic category constraints");
                 if (method.Definition.TypeConstraints.Count != 0) unsupported.Add("generic type constraints");
                 if (method.Definition.ParameterArrayIndex is not null) unsupported.Add("parameter array marker");
                 if (method.Definition.ReturnCustomAttributes.Count != 0) unsupported.Add("return attributes");

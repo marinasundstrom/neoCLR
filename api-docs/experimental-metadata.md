@@ -12659,3 +12659,16 @@ consumes that result through conv.i4. The Rust CLI decoder exposes
 integer stack category. Non-array operands are rejected; null arrays cause the
 existing terminal NullReference fault. No guest API signatures or array layout
 semantics change. See [evidence](../docs/validation/cli-array-length-20261121/README.md).
+
+
+## Extended CLI method category constraints (development 2026-11-21)
+
+`MethodBuilder.SetSpecialConstraints` and `MethodDefinition.SetSpecialConstraints`
+now persist ordinary `ReferenceType`, `ValueType`, and `DefaultConstructor` flags
+through extended CLI GenericParam rows. `MethodDefinition.SpecialConstraints`
+returns the same flags in loaded snapshots. Existing ordinal, ownership and
+combination checks remain; None clears an authored requirement. This does not
+admit `FunctionType` or method type bounds in the extended profile. Invalid variance,
+unknown flags and simultaneous reference/value requirements are rejected. Closed
+method arguments still undergo the existing runtime constraint checks.
+[Evidence](../docs/validation/cli-method-categories-20261121/README.md).

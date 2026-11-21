@@ -13,7 +13,7 @@ public sealed record GenericMethodTypeConstraint(int ParameterIndex, SignatureTy
 public sealed partial class MethodDefinition
 {
     private readonly Dictionary<int, TypeParameterConstraints> specialConstraints = [];
-    /// <summary>Gets native method parameter category constraints, keyed by ordinal.</summary>
+    /// <summary>Gets method parameter category constraints, keyed by ordinal.</summary>
     /// <exception cref="InvalidDataException">Loaded metadata contains unsupported generic constraints.</exception>
     public IReadOnlyDictionary<int, TypeParameterConstraints> SpecialConstraints => unsupportedGenericParameters
         ? throw new InvalidDataException("method has unsupported generic parameter constraints")

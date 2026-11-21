@@ -217,6 +217,7 @@ public sealed partial class AssemblyDefinition
                 MetadataTokens.GetRowNumber(r.ResolutionScope) <= reader.AssemblyReferences.Count, "requires AssemblyRef-scoped TypeRef");
             return new TypeReferenceRow((uint)MetadataTokens.GetToken(h), Text(r.Namespace), Text(r.Name), (uint)MetadataTokens.GetToken(r.ResolutionScope));
         }).ToArray();
+        var methodCategories = new Dictionary<MethodDefinitionHandle, Dictionary<int, TypeParameterConstraints>>();
         var methodGenericNames = new Dictionary<MethodDefinitionHandle, List<string>>();
         var genericNames = new Dictionary<TypeDefinitionHandle, List<string>>();
         var genericVariance = new Dictionary<TypeDefinitionHandle, List<GenericVariance>>();
@@ -232,12 +233,17 @@ public sealed partial class AssemblyDefinition
             if (parameter.Parent.Kind == HandleKind.MethodDefinition)
             {
                 var methodOwner = (MethodDefinitionHandle)parameter.Parent;
-                Require(MetadataTokens.GetRowNumber(methodOwner) > 0 && MetadataTokens.GetRowNumber(methodOwner) <= reader.MethodDefinitions.Count && parameter.Attributes == 0,
-                    "requires unconstrained method generic parameter");
+                Require(MetadataTokens.GetRowNumber(methodOwner) > 0 && MetadataTokens.GetRowNumber(methodOwner) <= reader.MethodDefinitions.Count && ((int)parameter.Attributes & ~28) == 0 && ((int)parameter.Attributes & 12) != 12,
+                    "requires supported method generic category constraints");
                 if (!methodGenericNames.TryGetValue(methodOwner, out var methodNames)) methodGenericNames.Add(methodOwner, methodNames = []);
                 string methodName = Text(parameter.Name);
                 Require(methodNames.Count < 32 && parameter.Index == methodNames.Count && methodName.Length != 0 && !methodName.Any(char.IsControl) && !methodNames.Contains(methodName), "invalid method generic parameter");
                 methodNames.Add(methodName);
+                if (parameter.Attributes != 0)
+                {
+                    if (!methodCategories.TryGetValue(methodOwner, out var categories)) methodCategories.Add(methodOwner, categories = []);
+                    categories.Add(parameter.Index, (TypeParameterConstraints)(int)parameter.Attributes);
+                }
                 continue;
             }
             Require(parameter.Parent.Kind == HandleKind.TypeDefinition && ((int)parameter.Attributes & ~31) == 0 && ((int)parameter.Attributes & 3) != 3 &&
@@ -833,7 +839,7 @@ public sealed partial class AssemblyDefinition
                 if (nullableParameters.TryGetValue(p, out var annotation)) annotations.Add(parameter.SequenceNumber - 1, annotation);
             }
             signature = signature with { OutParameters = outParameters.ToArray() };
-            return new MethodRow(token, owner, name, (ushort)m.Attributes, (ushort)m.ImplAttributes, signature.GenericNames?.Length ?? 0, [], false, outParameters.ToArray(), signature, namespaces.GetValueOrDefault(token, ""), ParameterNames: parameterNames, ParameterDefaults: parameterDefaults, NullableAnnotations: annotations, ExceptionRegions: exceptionRegions);
+            return new MethodRow(token, owner, name, (ushort)m.Attributes, (ushort)m.ImplAttributes, signature.GenericNames?.Length ?? 0, [], false, outParameters.ToArray(), signature, namespaces.GetValueOrDefault(token, ""), ParameterNames: parameterNames, ParameterDefaults: parameterDefaults, NullableAnnotations: annotations, ExceptionRegions: exceptionRegions, SpecialConstraints: methodCategories.GetValueOrDefault(h));
         }).ToArray();
         Require(reader.GetTableRowCount(TableIndex.Constant) == constants.Count + nominalConstants + parameterConstantCount, "orphan or unsupported constant row");
         Require(reader.GetTableRowCount(TableIndex.MethodSpec) <= 4096, "MethodSpec limit");

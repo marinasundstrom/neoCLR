@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist ordinary method generic category constraints using CLI GenericParam
+  flags, preserving reference/value/default-constructor requirements in both readers.
+  Authored and Raven calls execute in both engines; malformed flags and violated
+  instantiations are rejected. Full-core emission advances to a boxing/unboxing
+  operand gap. Native function constraints and method type bounds remain separate.
+
 - Correct five stale CLI decoder tests to recognize existing unsigned division,
   remainder and shift instructions, MethodSpec calls and throw. Keep rejection of
   nil/wrong-table tokens, unsupported ldftn MethodSpec and checked arithmetic.

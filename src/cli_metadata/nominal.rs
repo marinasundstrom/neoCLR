@@ -28,6 +28,7 @@ struct FieldRow {
     signature: usize,
 }
 struct MethodRow {
+    generic_constraints: Vec<crate::metadata::GenericConstraint>,
     generic_parameters: Vec<String>,
     generic_tokens: Vec<u32>,
     impl_flags: u16,
@@ -684,6 +685,7 @@ pub(super) fn collect<'a, 'image>(
             return Err(invalid("unsupported method implementation flags"));
         }
         let m = MethodRow {
+            generic_constraints: vec![],
             generic_parameters: vec![],
             generic_tokens: vec![],
             impl_flags,
@@ -916,8 +918,13 @@ pub(super) fn collect<'a, 'image>(
         }
         previous_generic_owner = owner;
         if owner & 1 != 0 {
-            if extensions.is_none() || index == 0 || index > methods.len() || flags != 0 {
-                return Err(invalid("requires unconstrained method generic owner"));
+            if extensions.is_none()
+                || index == 0
+                || index > methods.len()
+                || flags & !28 != 0
+                || flags & 12 == 12
+            {
+                return Err(invalid("requires supported method generic owner/flags"));
             }
             let method = &mut methods[index - 1];
             if number != method.generic_parameters.len()
@@ -927,6 +934,20 @@ pub(super) fn collect<'a, 'image>(
                 || method.generic_parameters.contains(&name)
             {
                 return Err(invalid("invalid method generic parameter"));
+            }
+            for (bit, kind) in [
+                (4, crate::metadata::ConstraintKind::ReferenceType),
+                (8, crate::metadata::ConstraintKind::ValueType),
+                (16, crate::metadata::ConstraintKind::DefaultConstructor),
+            ] {
+                if flags & bit != 0 {
+                    method
+                        .generic_constraints
+                        .push(crate::metadata::GenericConstraint {
+                            parameter: number as u16,
+                            kind,
+                        });
+                }
             }
             method.generic_parameters.push(name);
             method.generic_tokens.push(0x2a000001 + row as u32);
@@ -2126,7 +2147,7 @@ pub(super) fn collect<'a, 'image>(
             is_virtual: flags & 0x60 == 0x40 && instance,
             is_override: !contract && flags & 0x140 == 0x40,
             interface_implementations: vec![],
-            generic_constraints: vec![],
+            generic_constraints: m.generic_constraints.clone(),
             generic_parameters: m.generic_parameters.iter().cloned().map(Some).collect(),
             generic_arguments: vec![],
             is_abstract: abstract_method,

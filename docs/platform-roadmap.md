@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Method category constraints (2026-11-21):** Existing reference/value/constructor
+requirements now persist in GenericParam flags and execute in both engines. Full-core
+advances to unsupported boxing/unboxing operands; native function constraints and
+method type bounds remain separate. [Evidence](validation/cli-method-categories-20261121/README.md).
+
 **Array-length persistence (2026-11-21):** Standard ldlen now preserves existing
 native-sized length and Raven Int32 conversion in both engines. Full-core advances
 to System.Enum.Parse generic category constraints. Five stale decoder expectations

@@ -2932,3 +2932,22 @@ Runtime Contract selection is unchanged. The temporary CLI bootstrap reference
 still needs --bootstrap-intrinsics for Array<T>.Create in the focused sample;
 full native core emission is not yet qualified. Full-core now reaches System.Enum.Parse
 generic category constraints. [Evidence](../validation/cli-array-length-20261121/README.md).
+
+
+### Ordinary method generic categories — 2026-11-21
+
+Method-owned GenericParam rows now preserve the same standard flags already used
+for type-owned parameters: reference (0x04), nonnullable value (0x08), and default
+constructor (0x10). Both readers retain the existing native constraint kinds;
+method variance, contradictory categories and unrecognized bits are rejected.
+This follows [.NET GenericParameterAttributes](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.genericparameterattributes?view=net-10.0).
+No extra attribute or neoCLR metadata extension is needed. Existing nominal/type
+classification and argument validation remain authoritative; this is not a type-system
+redesign. FunctionType is a native-only category and is not reinterpreted as CLI
+AllowByRefLike (both happen to use bit 0x20 in their distinct domains).
+
+Raven already supplies these constraints; its source and Runtime Contract selection
+are unchanged. Rebuild the metadata DLL used by the compiler. Full source-core now
+passes Enum.Parse's struct constraint and reaches unsupported boxing/unboxing
+operands. Method type-bound rows, native function constraints and final default-format
+qualification remain open. [Validation](../validation/cli-method-categories-20261121/README.md).

@@ -3781,3 +3781,30 @@ fn cli_array_lengths_execute_natively() {
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
     run_cli_nominal_outcome(image, &seed, &core, "Main", 1, Some("NullReference"));
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_method_category_constraints_execute_natively() {
+    for (image, entries) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-method-categories/Categories.dll")
+                .as_slice(),
+            vec![
+                "ValueMain",
+                "ReferenceMain",
+                "ConstructorMain",
+                "ValueConstructorMain",
+            ],
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-method-categories/RavenCategories.dll")
+                .as_slice(),
+            vec!["Example.Main", "Example.Reference", "Example.Constructor"],
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for name in entries {
+            run_cli_nominal(image, &seed, &core, name);
+        }
+    }
+}

@@ -1,0 +1,31 @@
+module Example
+
+public class Item {
+    public init() { }
+}
+
+public func ValueOnly<T>(value: T) -> T where T: struct {
+    return value
+}
+
+public func ReferenceOnly<T>(value: T) -> T where T: class {
+    return value
+}
+
+public func Constructible<T>() -> int where T: new() {
+    return 42
+}
+
+public func Main() -> int {
+    return ValueOnly<int>(42)
+}
+
+public func Reference() -> int {
+    let value = ReferenceOnly<Item>(Item())
+    if value is null { return 0 }
+    return 42
+}
+
+public func Constructor() -> int {
+    return Constructible<Item>()
+}

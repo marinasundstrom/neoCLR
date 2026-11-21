@@ -4387,3 +4387,59 @@ fn cli_array_length_rejects_scalars_and_faults_on_literal_null() {
         neoclr::FaultCode::NullReference
     );
 }
+
+#[test]
+fn cli_method_categories_preserve_constraints_and_execute_raven() {
+    for (image, entries) in [
+        (
+            include_bytes!("fixtures/cli-method-categories/Categories.dll").as_slice(),
+            vec![
+                "ValueMain",
+                "ReferenceMain",
+                "ConstructorMain",
+                "ValueConstructorMain",
+            ],
+        ),
+        (
+            include_bytes!("fixtures/cli-method-categories/RavenCategories.dll").as_slice(),
+            vec!["Example.Main", "Example.Reference", "Example.Constructor"],
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        assert!(
+            app.functions
+                .iter()
+                .any(|f| !f.generic_constraints.is_empty())
+        );
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for name in entries {
+            let entry = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                entry.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
+        }
+    }
+}
+
+#[test]
+fn cli_method_categories_reject_invalid_flags_and_violated_instantiations() {
+    for image in [
+        include_bytes!("fixtures/cli-method-categories/Invalid1.dll").as_slice(),
+        include_bytes!("fixtures/cli-method-categories/Invalid12.dll").as_slice(),
+        include_bytes!("fixtures/cli-method-categories/Invalid32.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-method-categories/Violated.dll"
+    ));
+    let result = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root);
+    assert!(result.is_err() || result.unwrap().verify().is_err());
+}
