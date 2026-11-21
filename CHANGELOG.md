@@ -8,6 +8,14 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist explicit opaque memory-view declarations in required #Nex 0x200 bindings,
+  retaining ordinary GenericParam, ValueType ancestry and owner-scoped generic property
+  signatures. Both readers reject invalid bindings/shapes/scope; borrowing semantics
+  remain unchanged. Authored byte-view defaults and Raven generic property/indexer
+  consumers pass both engines. Full-core emission advances beyond ReadOnlySlice<T> to
+  function-valued field storage; full view bodies/imports and native non-byte view
+  storage remain unqualified.
+
 - Persist nominal default initialization with standard initobj TypeDef/TypeRef operands,
   preserving exact managed-reference checks and rejecting uninstantiated generic owners.
   Raven fresh/reset struct defaults and authored class/Object null resets pass both

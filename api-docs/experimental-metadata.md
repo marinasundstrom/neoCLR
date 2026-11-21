@@ -10476,9 +10476,11 @@ previous contract intact. Writing validates the final declaration again.
 contract on authored or imported declarations. Native serialization/import and
 imported method owners preserve it. `CreateReferenceAssembly` rejects assemblies
 containing these types: no CLI projection of an empty ordinary record is safe.
-Use `RuntimeAssemblyContainer.WriteLibraryBinary` for a native-only library.
-The interpreter owns the layout and enforces lifetimes; native JIT/AOT lowering
-is not established by this metadata support.
+Use `RuntimeAssemblyContainer.WriteLibraryBinary` for a native-only library, or
+`WriteExtendedCliAssembly` for the extended format with required memory-view bindings.
+Both extended readers preserve the explicit contract; generic properties/indexers
+retain owner-scoped VAR signatures. The ordinary CLI reference projection remains
+unsupported. Native execution retains its existing byte-view-only profile.
 
 Symbol-only producers use `AssemblyBuilder.SetMemoryView(importedType, kind)`
 after reading the matching native type's explicit contract. It requires a canonical
@@ -12247,3 +12249,13 @@ TypeRef initialization with core Object, not a new imported-storage matrix. Unbo
 primitive signature operands without a nominal token remain unsupported. `ldtoken`
 operand admission is unchanged. Imported generics, MethodSpec, memory views and full
 class-library qualification remain open; the extended format is not yet the default.
+
+### Extended memory-view persistence (2026-11-21)
+
+`SetMemoryView` now also participates in extended CLI writing. The required #Nex
+0x200 records carry its existing kind values (0..3) without changing TypeDef ancestry.
+Malformed kinds, duplicate bindings, incompatible shapes and property VAR scope reject.
+The declaration APIs and `TypeDefinition.MemoryView` keep their existing signatures.
+Imported generic owner/member persistence and full source-core view bodies remain
+unqualified. See [the format contract](../docs/design/extended-cli-v1.md#opaque-memory-view-declarations-and-generic-properties-2026-11-21)
+and [validation](../docs/validation/cli-memory-view-declarations-20261121/README.md).

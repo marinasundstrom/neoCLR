@@ -23,7 +23,8 @@ public sealed partial class AssemblyBuilder
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters and property attributes remain unsupported.
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character support ldobj/stobj through typed managed references; other imported primitive/enum storage remains unsupported.
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
-    /// Top-level unconstrained invariant generic classes/structs retain GenericParam rows and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Imported generic owners, generic properties/interfaces, method generics and constraints remain outside this slice. Default initialization uses standard initobj with local nominal TypeDef, supported nominal TypeRef or scoped TypeSpec operands; bare generic definitions and unsupported imported value storage reject.
+    /// Top-level unconstrained invariant generic classes/structs retain GenericParam rows and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Imported generic owners, generic interfaces, method generics and constraints remain outside this slice. Default initialization uses standard initobj with local nominal TypeDef, supported nominal TypeRef or scoped TypeSpec operands; bare generic definitions and unsupported imported value storage reject.
+    /// Canonical fieldless generic memory views retain an explicit required #Nex 0x200 binding; properties retain owner-scoped VAR signatures. Runtime storage/lifetime rules are unchanged.
     /// Nominal Int32/Single/Double literals retain static literal Field/Constant rows and exact floating bits without storage.
     /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Imported/wider enums remain unsupported.
     /// Supported assembly/module/TypeDef custom attributes retain primitive fixed/named data and local Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
@@ -143,13 +144,14 @@ public sealed partial class AssemblyBuilder
         var fieldHandles = new Dictionary<FieldBuilder, FieldDefinitionHandle>();
         foreach (var type in types)
         {
+            type.ValidateMemoryView();
             var d = type.Definition;
             bool supportedCoreBase = type.ExternalBase is { Namespace: "System", Name: "Object" or "Attribute" } coreBase &&
                 coreBase.AssemblyIdentity.Equals(CoreLibrary) && ExternalClassFieldCount(coreBase) == 0;
             bool unsupportedGeneric = type.GenericParameterNames.Count != 0 &&
-                (type.Properties.Count != 0 || type.IsInterface || type.IsEnum || type.NativePrimitive is not null ||
+                (type.IsInterface || type.IsEnum || type.NativePrimitive is not null ||
                  type.NativeGrapheme || d.DeclaringType is not null || type.SpecialConstraints.Count != 0 || type.GenericConstraints.Count != 0);
-            if (type.NativePrimitive is { } primitive && !AssemblyDefinition.PrimitiveStorageKinds.Values.Contains(primitive) || d.MemoryView is not null ||
+            if (type.NativePrimitive is { } primitive && !AssemblyDefinition.PrimitiveStorageKinds.Values.Contains(primitive) ||
                 unsupportedGeneric || d.Properties.Any(p => p.IsInitOnly || p.CustomAttributes.Count != 0) ||
                 d.IsClosedHierarchy || type.NativePrimitive == PrimitiveType.String && (d.IsNativePrimitiveReference || type.Methods.Any(m => m.IsConstructor) || type.HasExplicitClassBase && type.LocalBase is not { IsNativeObjectRoot: true } && type.ExternalBase is not { Namespace: "System", Name: "Object" }) ||
                 (type.IsInterface ? d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
@@ -720,6 +722,8 @@ public sealed partial class AssemblyBuilder
         }
         var primitiveBindings = types.Where(t => t.NativePrimitive is not null || t.NativeGrapheme).ToArray();
         if (primitiveBindings.Length != 0) features |= 256;
+        var memoryViews = types.Where(t => t.Definition.MemoryView is not null).ToArray();
+        if (memoryViews.Length != 0) features |= 512;
         var extension = new BlobBuilder(); extension.WriteBytes("NXMD"u8.ToArray());
         extension.WriteUInt16(1); extension.WriteUInt16(0); extension.WriteUInt32(features);
         extension.WriteInt32(namespaces.Count);
@@ -738,6 +742,16 @@ public sealed partial class AssemblyBuilder
                 extension.WriteByte(type.NativeGrapheme ? (byte)0x80 : AssemblyDefinition.PrimitiveStorageKinds.Single(p => p.Value == type.NativePrimitive).Key);
                 extension.WriteByte(type.Definition.IsNativePrimitiveReference ? (byte)1 : (byte)0);
                 extension.WriteUInt16(0);
+            }
+        }
+        if (memoryViews.Length != 0)
+        {
+            extension.WriteInt32(memoryViews.Length);
+            foreach (var type in memoryViews)
+            {
+                extension.WriteInt32(0x02000002 + types.IndexOf(type));
+                extension.WriteByte((byte)type.Definition.MemoryView!.Value);
+                extension.WriteByte(0); extension.WriteUInt16(0);
             }
         }
         var result = ExtendedCliContainer.Attach(image, extension.ToArray());

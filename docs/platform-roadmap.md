@@ -5,6 +5,15 @@ is completed and verified, continue Raven porting/bootstrapping integration in e
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
 migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
 
+**Memory-view declarations (2026-11-21):** Required #Nex 0x200 bindings retain
+opaque view kinds while ordinary generic/property tables remain authoritative.
+Authored byte-view defaults and Raven generic property consumers pass both engines;
+borrowing restrictions and native byte-only storage remain unchanged. The fresh
+263-source core build now stops at FunctionEqualityComparer<T>.equal function-valued
+field persistence, after passing ReadOnlySlice<T> declaration admission. Full view
+bodies/imports and complete core remain unqualified.
+[Evidence](validation/cli-memory-view-declarations-20261121/README.md).
+
 **Nominal initialization (2026-11-21):** Standard initobj now accepts nominal
 TypeDef/TypeRef operands, preserving exact managed-reference checks and generic scope.
 Raven fresh/reset struct defaults and authored class/Object null resets pass both engines

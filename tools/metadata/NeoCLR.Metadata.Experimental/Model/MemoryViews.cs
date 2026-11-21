@@ -4,13 +4,13 @@ namespace NeoCLR.Metadata.Experimental.Model;
 public enum MemoryViewKind
 {
     /// <summary>A borrowed writable view.</summary>
-    Slice,
+    Slice = 0,
     /// <summary>A borrowed readonly view.</summary>
-    ReadOnlySlice,
+    ReadOnlySlice = 1,
     /// <summary>An owner-backed writable view.</summary>
-    Memory,
+    Memory = 2,
     /// <summary>An owner-backed readonly view.</summary>
-    ReadOnlyMemory
+    ReadOnlyMemory = 3
 }
 
 public sealed partial class TypeDefinition
@@ -22,7 +22,7 @@ public sealed partial class TypeDefinition
 public sealed partial class TypeBuilder
 {
     /// <summary>Marks a canonical fieldless generic value type as an opaque memory view.</summary>
-    /// <remarks>Native metadata only. The runtime owns representation and lifetime enforcement.</remarks>
+    /// <remarks>Native and extended CLI metadata preserve this explicit contract. The runtime owns representation and lifetime enforcement.</remarks>
     public void SetMemoryView(MemoryViewKind kind)
     {
         if (!Enum.IsDefined(kind)) throw new ArgumentOutOfRangeException(nameof(kind));

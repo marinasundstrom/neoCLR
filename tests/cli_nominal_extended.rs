@@ -2464,3 +2464,120 @@ fn nominal_initobj_preserves_cli_defaults() {
         assert!(metadata_container::decode(invalid).is_err());
     }
 }
+
+#[test]
+fn memory_view_declarations_and_generic_properties_execute() {
+    for (image, views) in [
+        (
+            include_bytes!("fixtures/cli-memory-view-declarations/MemoryViews.dll").as_slice(),
+            true,
+        ),
+        (
+            include_bytes!("fixtures/cli-memory-view-declarations/RavenGenericProperties.dll")
+                .as_slice(),
+            false,
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        if views {
+            for kind in [
+                neoclr::metadata::MemoryViewKind::Slice,
+                neoclr::metadata::MemoryViewKind::ReadOnlySlice,
+                neoclr::metadata::MemoryViewKind::Memory,
+                neoclr::metadata::MemoryViewKind::ReadOnlyMemory,
+            ] {
+                let definition = app.types.iter().find(|t| t.name == kind.name()).unwrap();
+                assert_eq!(definition.memory_view, Some(kind));
+                assert_eq!(
+                    definition.properties[0].ty,
+                    neoclr::metadata::Type::TypeParameter(0)
+                );
+            }
+        }
+        if views {
+            let mut invalid = app.clone();
+            let mut holder = invalid.types[0].clone();
+            holder.name = "Example.IllegalHolder".into();
+            holder.memory_view = None;
+            holder.origin = None;
+            holder.definition = None;
+            holder.generic_parameters.clear();
+            holder.properties.clear();
+            holder.fields.push(neoclr::metadata::Field {
+                name: "Borrowed".into(),
+                visibility: neoclr::metadata::Visibility::Public,
+                deferred: false,
+                ty: neoclr::metadata::Type::Constructed {
+                    definition: "System.Slice".into(),
+                    arguments: vec![neoclr::metadata::Type::Byte],
+                },
+            });
+            invalid.types.push(holder);
+            let rejected = LoadedProgram::with_modules_and_object_root(
+                &invalid,
+                &seed,
+                &[core.clone()],
+                &root,
+            )
+            .and_then(|p| p.verify());
+            assert!(
+                rejected
+                    .unwrap_err()
+                    .to_string()
+                    .contains("borrowed memory-view fields")
+            );
+        }
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        if views {
+            for name in ["MemoryDefault", "ReadOnlyMemoryDefault"] {
+                let factory = program
+                    .resolve_function(
+                        &neoclr::assembler::parse_function_ref(&format!("Example.{name}()"))
+                            .unwrap(),
+                    )
+                    .unwrap();
+                assert!(matches!(
+                    factory.invoke(vec![], Limits::default()).unwrap().value,
+                    Value::MemoryView(_)
+                ));
+            }
+        }
+        let entries = if views {
+            vec![
+                ("SliceMain", 0),
+                ("ReadOnlySliceMain", 0),
+                ("MemoryMain", 0),
+                ("ReadOnlyMemoryMain", 0),
+            ]
+        } else {
+            vec![
+                ("PropertyMain", 42),
+                ("IndexerMain", 42),
+                ("DefaultMain", 0),
+            ]
+        };
+        for (name, expected) in entries {
+            let main = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("Example.{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                main.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(expected)
+            );
+        }
+    }
+    for invalid in [
+        include_bytes!("fixtures/cli-memory-view-declarations/WrongKind.dll").as_slice(),
+        include_bytes!("fixtures/cli-memory-view-declarations/WrongFlags.dll").as_slice(),
+        include_bytes!("fixtures/cli-memory-view-declarations/WrongToken.dll").as_slice(),
+        include_bytes!("fixtures/cli-memory-view-declarations/DuplicateKind.dll").as_slice(),
+        include_bytes!("fixtures/cli-memory-view-declarations/WrongShape.dll").as_slice(),
+        include_bytes!("fixtures/cli-memory-view-declarations/WrongPropertyScope.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(invalid).is_err());
+    }
+}

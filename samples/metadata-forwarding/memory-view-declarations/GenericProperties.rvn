@@ -1,0 +1,26 @@
+module Example
+
+// Generic property signatures are also needed by the core memory-view declarations.
+public class Box<T> {
+    private var storage: T
+
+    init(value: T) {
+        storage = value
+    }
+
+    val Value: T => storage
+    val self[index: T]: T => index
+    static val DefaultItem: T => default(T)
+}
+
+public func PropertyMain() -> int {
+    let box = Box<int>(42)
+    return box.Value
+}
+
+public func IndexerMain() -> int {
+    let box = Box<int>(17)
+    return box[42]
+}
+
+public func DefaultMain() -> int => Box<int>.DefaultItem

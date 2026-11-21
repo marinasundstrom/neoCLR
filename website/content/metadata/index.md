@@ -495,3 +495,8 @@ tokens. The tested Raven example initializes and resets a struct with `default(C
 authored controls clear class/Object references. These execute in both engines without
 changing Raven semantics. See the [metadata API reference](/docs/) for operand limits;
 full class-library migration remains in progress.
+
+Development extended metadata preserves explicit opaque memory-view declarations while
+keeping ordinary generic/property tables and ValueType ancestry. Raven generic property
+and indexer consumers run in both engines. Byte-view default controls also pass; full
+view bodies/imports and broader native element support remain incomplete.

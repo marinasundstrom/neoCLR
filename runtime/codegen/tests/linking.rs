@@ -2895,3 +2895,48 @@ fn nominal_initobj_executes_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn memory_view_declarations_and_generic_properties_execute_natively() {
+    for (image, views) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-memory-view-declarations/MemoryViews.dll")
+                .as_slice(),
+            true,
+        ),
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-memory-view-declarations/RavenGenericProperties.dll"
+            )
+            .as_slice(),
+            false,
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        let entries = if views {
+            vec![
+                ("SliceMain", 0),
+                ("ReadOnlySliceMain", 0),
+                ("MemoryMain", 0),
+                ("ReadOnlyMemoryMain", 0),
+            ]
+        } else {
+            vec![
+                ("PropertyMain", 42),
+                ("IndexerMain", 42),
+                ("DefaultMain", 0),
+            ]
+        };
+        for (name, expected) in entries {
+            run_cli_nominal_outcome(
+                image,
+                &seed,
+                &core,
+                &format!("Example.{name}"),
+                expected,
+                None,
+            );
+        }
+    }
+}

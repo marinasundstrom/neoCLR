@@ -92,7 +92,7 @@ public sealed partial class AssemblyDefinition
         var ext = streams["#Nex"];
         int position = ext.Start;
         Require(ext.Length >= 16 && metadata.AsSpan(position, 4).SequenceEqual("NXMD"u8) && U16(position + 4) == 1 &&
-            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~511u) == 0, "unsupported extension version/features");
+            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~1023u) == 0, "unsupported extension version/features");
         uint features = U32(position + 8);
         int count = checked((int)U32(position + 12)); position += 16;
         Require(count <= 8192 && ext.Length >= 16 + count * 8, "invalid extension length");
@@ -127,7 +127,7 @@ public sealed partial class AssemblyDefinition
         {
             Require(position + 4 <= ext.Start + ext.Length, "missing primitive binding count");
             int bindingCount = checked((int)U32(position)); position += 4;
-            Require(bindingCount > 0 && bindingCount <= PrimitiveStorageKinds.Count + 1 && position + bindingCount * 8 == ext.Start + ext.Length, "invalid primitive binding length");
+            Require(bindingCount > 0 && bindingCount <= PrimitiveStorageKinds.Count + 1 && position + bindingCount * 8 <= ext.Start + ext.Length, "invalid primitive binding length");
             var kinds = new HashSet<byte>();
             for (int i = 0; i < bindingCount; i++, position += 8)
             {
@@ -137,6 +137,22 @@ public sealed partial class AssemblyDefinition
                 Require((grapheme || PrimitiveStorageKinds.ContainsKey(metadata[position + 4])) && metadata[position + 5] <= (grapheme || metadata[position + 4] == 14 ? 0 : 1) && U16(position + 6) == 0, "unknown primitive kind/flags/reserved bytes");
                 PrimitiveType? kind = grapheme ? null : PrimitiveStorageKinds[metadata[position + 4]];
                 Require(kinds.Add(metadata[position + 4]) && primitiveBindings.TryAdd(token, (kind, metadata[position + 5] == 1, grapheme)), "duplicate primitive binding");
+            }
+        }
+        var memoryViews = new Dictionary<uint, MemoryViewKind>();
+        if ((features & 512) != 0)
+        {
+            Require(position + 4 <= ext.Start + ext.Length, "missing memory-view count");
+            int viewCount = checked((int)U32(position)); position += 4;
+            Require(viewCount is >= 1 and <= 4 && position + viewCount * 8 == ext.Start + ext.Length, "invalid memory-view length");
+            var kinds = new HashSet<MemoryViewKind>();
+            for (int i = 0; i < viewCount; i++, position += 8)
+            {
+                uint token = U32(position);
+                var kind = (MemoryViewKind)metadata[position + 4];
+                Require(token >> 24 == 2 && (token & 0xffffff) >= 2 && (token & 0xffffff) <= reader.TypeDefinitions.Count &&
+                    Enum.IsDefined(kind) && metadata[position + 5] == 0 && U16(position + 6) == 0 &&
+                    !primitiveBindings.ContainsKey(token) && kinds.Add(kind) && memoryViews.TryAdd(token, kind), "invalid/duplicate memory-view binding");
             }
         }
         Require(position == ext.Start + ext.Length, "trailing extension bytes");
@@ -205,6 +221,7 @@ public sealed partial class AssemblyDefinition
                 MetadataTokens.GetRowNumber(declaring) >= 2 && MetadataTokens.GetRowNumber(declaring) <= reader.TypeDefinitions.Count,
                 "invalid nested visibility/owner/namespace");
             bool primitive = primitiveBindings.TryGetValue(token, out var binding);
+            bool memoryView = memoryViews.TryGetValue(token, out var view);
             bool foundation = Text(d.Namespace) == "System" && Text(d.Name) == "ValueType" &&
                 ((uint)d.Attributes & ~0x100000u) == 0x81 && d.GetFields().Count == 0 &&
                 d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil &&
@@ -215,6 +232,10 @@ public sealed partial class AssemblyDefinition
                 Text(localParent.Namespace) == "System" && Text(localParent.Name) == "ValueType";
             bool enumType = parent is { Namespace: "System", Name: "Enum" };
             bool value = parent?.Name == "ValueType" || localValue || enumType;
+            Require(!memoryView || Text(d.Namespace) == "System" && typeName == view + "`1" &&
+                parameters.Count == 1 && value && !enumType && !contract && declaring.IsNil &&
+                ((uint)d.Attributes & 0x1b8) == 0x108 && d.GetFields().Count == 0 && d.GetInterfaceImplementations().Count == 0 &&
+                !d.GetMethods().Any(m => Text(reader.GetMethodDefinition(m).Name) is ".ctor" or ".cctor"), "invalid memory-view declaration");
             Require(!enumType || ((uint)d.Attributes & ~0x100000u) is 0x100 or 0x101 && d.GetMethods().Count == 0 && d.GetInterfaceImplementations().Count == 0 && d.GetProperties().Count == 0,
                 "invalid enum declaration");
             bool stringBase = parent is { Namespace: "System", Name: "Object" } ||
@@ -229,9 +250,9 @@ public sealed partial class AssemblyDefinition
                 : (root || parent is { Namespace: "System", Name: "Object" or "ValueType" or "Enum" or "Attribute" } || d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil) && ((uint)d.Attributes & ~0x10018fu) == 0 && ((uint)d.Attributes & 0x180) != 0x180 && (!value || ((uint)d.Attributes & 0x100) != 0), "requires bounded interface or class/struct");
             Require(Text(d.Name).Length != 0 && !Text(d.Name).Contains('.') && arityName &&
                 !Text(d.Name).Contains('+') && !Text(d.Namespace).Any(char.IsControl) &&
-                (root || foundation || primitive || Text(d.Namespace) != "System" && !Text(d.Namespace).StartsWith("System.", StringComparison.Ordinal)), "invalid interface name");
+                (root || foundation || primitive || memoryView || Text(d.Namespace) != "System" && !Text(d.Namespace).StartsWith("System.", StringComparison.Ordinal)), "invalid interface name");
             Require(parameters.Count == 0 || !contract && !enumType && !primitive && !root && !foundation && declaring.IsNil, "unsupported generic declaration category");
-            return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), parameters.Count, declaring.IsNil ? 0u : (uint)MetadataTokens.GetToken(declaring), (uint)d.Attributes, true, value, null, BaseTypeToken: d.BaseType.IsNil ? 0 : (uint)MetadataTokens.GetToken(d.BaseType), NativePrimitive: primitive ? binding.Kind : null, NativeGrapheme: primitive && binding.Grapheme, PrimitiveReference: primitive && binding.Reference, IsEnum: enumType, NativeGenericNames: parameters.ToArray());
+            return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), parameters.Count, declaring.IsNil ? 0u : (uint)MetadataTokens.GetToken(declaring), (uint)d.Attributes, true, value, null, BaseTypeToken: d.BaseType.IsNil ? 0 : (uint)MetadataTokens.GetToken(d.BaseType), NativePrimitive: primitive ? binding.Kind : null, NativeGrapheme: primitive && binding.Grapheme, PrimitiveReference: primitive && binding.Reference, IsEnum: enumType, NativeGenericNames: parameters.ToArray(), MemoryView: memoryView ? view : null);
         }).ToArray();
         for (int i = 0; i < types.Length; i++)
         {
@@ -646,6 +667,7 @@ public sealed partial class AssemblyDefinition
             maps++;
             Require(MetadataTokens.GetRowNumber(owner) > 1 && ownedProperties.Count <= 256, "invalid property owner/count");
             bool contract = ((uint)reader.GetTypeDefinition(owner).Attributes & 0x20) != 0;
+            int propertyArity = genericNames.GetValueOrDefault(owner)?.Count ?? 0;
             foreach (var handle in ownedProperties)
             {
                 var property = reader.GetPropertyDefinition(handle);
@@ -659,9 +681,9 @@ public sealed partial class AssemblyDefinition
                 Require(header is 0x08 or 0x28, "requires PROPERTY signature");
                 int propertyCount = Compressed(ref blob);
                 Require(propertyCount <= 256, "property parameter limit");
-                var value = Type(ref blob, false, allowSelf: contract);
+                var value = Type(ref blob, false, allowSelf: contract, typeArity: propertyArity);
                 var parameters = new NativeSignatureTypeRow[propertyCount];
-                for (int i = 0; i < propertyCount; i++) parameters[i] = Type(ref blob, false, allowSelf: contract);
+                for (int i = 0; i < propertyCount; i++) parameters[i] = Type(ref blob, false, allowSelf: contract, typeArity: propertyArity);
                 Require(blob.RemainingBytes == 0, "trailing property signature");
                 foreach (var accessor in new[] { accessors.Getter, accessors.Setter }.Where(h => !h.IsNil))
                 {

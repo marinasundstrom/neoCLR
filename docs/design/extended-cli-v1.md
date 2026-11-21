@@ -67,6 +67,7 @@ neoCLR v1 only, not to ECMA or an unmodified CLR.
 | #Nex feature bit | `0x4` | Structural union signatures |
 | #Nex feature bit | `0x8` | Structural intersections and bounded empty interface declarations |
 | Signature extension | `0x54` | Owner-bound Self in interface contract signatures; not a standalone TypeSpec |
+| #Nex feature bit | `0x200` | Explicit opaque memory-view bindings |
 | #Nex feature bit | `0x100` | Explicit primitive storage and owner/reference bindings |
 | #Nex feature bit | `0x80` | Module literal constants and FieldDef namespace relationships |
 | #Nex feature bit | `0x40` | Bodyless interface methods and owner-bound Self signatures |
@@ -79,7 +80,7 @@ neoCLR v1 only, not to ECMA or an unmodified CLR.
 magic              byte[4] = "NXMD"
 major              UInt16  = 1
 minor              UInt16  = 0
-requiredFeatures   UInt32  = 3 | used extension bits (known mask 0x1FF)
+requiredFeatures   UInt32  = 3 | used extension bits (known mask 0x3FF)
 relationshipCount  UInt32  (0..8192)
 relationships[relationshipCount]:
     functionToken  UInt32  (non-nil MethodDef or MemberRef token)
@@ -89,11 +90,18 @@ if requiredFeatures & 0x10:
     modules[moduleCount]:
         name       UInt32  (#Strings byte offset, zero means global)
 if requiredFeatures & 0x100:
-    bindingCount   UInt32  (1..9)
+    bindingCount   UInt32  (1..11)
     bindings[bindingCount]:
         typeToken  UInt32  (local TypeDef, RID >= 2)
-        kind       UInt8   (2, 4, 5, 6, 7, 8, 9, 12 or 13)
+        kind       UInt8   (2, 4, 5, 6, 7, 8, 9, 12, 13, 14 or 0x80)
         flags      UInt8   (0 = executable owner, 1 = memberless reference)
+        reserved   UInt16  (zero)
+if requiredFeatures & 0x200:
+    viewCount      UInt32  (1..4)
+    views[viewCount]:
+        typeToken  UInt32  (local TypeDef, RID >= 2)
+        kind       UInt8   (0 = Slice, 1 = ReadOnlySlice, 2 = Memory, 3 = ReadOnlyMemory)
+        flags      UInt8   (zero)
         reserved   UInt16  (zero)
 ```
 
@@ -1468,8 +1476,9 @@ compatibility, instance/static consistency and complete table coverage. The C# f
 materializes the existing property views; runtime loading uses the existing Property
 contract. Limits are 256 properties per type, 4096 per image, and the existing method
 budgets. Unsupported flags, Other associations, property attributes and init-only setter
-metadata reject. Generics, external member imports and broader core declarations are
-separate migration work, not revised property semantics.
+metadata reject. Owner-scoped VAR property/index signatures are admitted by the
+2026-11-21 memory-view declaration slice. Generic interface/external member imports
+and broader core declarations remain migration work.
 
 Compared with .NET, primitive static/instance read/write properties pass actual .NET
 reflection execution with both ordinary and extended images. Structural tuple indexers
@@ -1950,3 +1959,43 @@ is unchanged. The prepared stage retains its original image and heap references;
 no wire extension, public API or source-language semantic change is introduced.
 See the [imported-value loading plan](extended-cli-imported-values.md) for implemented
 bounds and the still-pending dependency declaration context.
+
+## Opaque memory-view declarations and generic properties (2026-11-21)
+
+Required #Nex feature `0x200` appends the counted eight-byte records above after the
+primitive bindings, when present. It binds each canonical ``System.Slice`1``,
+``System.ReadOnlySlice`1``, ``System.Memory`1`` or ``System.ReadOnlyMemory`1`` TypeDef to
+its existing runtime memory-view kind. Tokens and kinds must be unique, in range,
+and disjoint from primitive storage bindings. Flags/reserved bytes are zero.
+The type must be a fieldless, unconstrained, invariant, top-level generic value type
+with one parameter, ValueType ancestry, no interfaces and no constructors.
+Unknown/contradictory bindings reject; readers cannot silently ignore this feature.
+
+Ordinary TypeDef/GenericParam/GENERICINST, Property/PropertyMap/MethodSemantics,
+VAR signatures and CLI call/default-initialization instructions remain authoritative.
+Property value and index types now use the declaring type's parameter scope, with
+accessor contracts checked as before. No new IL instruction is introduced.
+The C# snapshot exposes `TypeDefinition.MemoryView` and preserves the exact image.
+
+The explicit marker preserves neoCLR's existing opaque representation and borrowing
+rules; it is not inferred from a name. In the internal runtime model these types retain
+the existing implicit value ancestry (no explicit record base), while the persisted
+TypeDef retains ValueType. Borrowed fields/escapes remain invalid. Default persistent
+views produce the opaque runtime value, not an empty ordinary record.
+
+.NET offers the analogous borrowed Span/ReadOnlySpan and persistent Memory/ReadOnlyMemory
+contracts ([Microsoft overview](https://learn.microsoft.com/en-us/dotnet/standard/memory-and-spans/)).
+neoCLR's existing contract differs in its opaque managed-view representation and explicit
+runtime lifetime checks. Encoding that contract as a required binding preserves it
+without inventing CLI fields/layout. The cost is that ordinary CLI tools can inspect
+the nominal tables but cannot execute these views with correct storage semantics.
+This is a persistence port, not broader ref-struct or .NET Span interoperability.
+
+All four authored byte-view defaults and generic accessors execute in both engines;
+the interpreter also verifies opaque persistent return values and borrowed-field rejection.
+Raven generic property/indexer/static accessor consumers execute in both engines.
+Native Int32-view execution still rejects under its pre-existing byte-view profile.
+Raven source-core view declarations advance the full-core writer past ReadOnlySlice<T>,
+but complete view bodies/imports remain unqualified. The fresh 263-source full-core
+build now stops at the function-valued `FunctionEqualityComparer<T>.equal` field.
+[Evidence](../validation/cli-memory-view-declarations-20261121/README.md).

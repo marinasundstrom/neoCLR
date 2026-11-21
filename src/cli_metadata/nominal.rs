@@ -883,6 +883,10 @@ pub(super) fn collect<'a, 'image>(
     for (i, d) in types.definitions.iter().enumerate().skip(1) {
         let root = d.name == "System.Object" && d.base == 0 && d.flags & !0x100000 == 0x81;
         let primitive = types.primitives.get(&(0x02000001 + i as u32));
+        let memory_view = extensions
+            .as_ref()
+            .and_then(|e| e.memory_views.get(&(0x02000001 + i as u32)))
+            .copied();
         let foundation = d.name == "System.ValueType"
             && d.flags & !0x100000 == 0x81
             && d.base & 3 == 0
@@ -890,6 +894,14 @@ pub(super) fn collect<'a, 'image>(
                 .definitions
                 .get((d.base >> 2).wrapping_sub(1))
                 .is_some_and(|p| p.name == "System.Object");
+        if memory_view.is_some_and(|kind| {
+            d.name != kind.name()
+                || d.generic_parameters.len() != 1
+                || d.declaring.is_some()
+                || d.flags & 0x1b8 != 0x108
+        }) {
+            return Err(invalid("memory-view binding disagrees with declaration"));
+        }
         if primitive.is_some_and(|(kind, _)| {
             Type::from_name(&d.name) != *kind
                 || if *kind == Type::String {
@@ -901,7 +913,11 @@ pub(super) fn collect<'a, 'image>(
             return Err(invalid("primitive binding disagrees with declaration"));
         }
         if !type_names.insert((&d.name, d.generic_parameters.len()))
-            || (d.name.starts_with("System.") && !root && !foundation && primitive.is_none())
+            || (d.name.starts_with("System.")
+                && !root
+                && !foundation
+                && primitive.is_none()
+                && memory_view.is_none())
             || d.flags & !0x001001bf != 0
             || d.flags & 0x18 == 0x10
         {
@@ -944,6 +960,9 @@ pub(super) fn collect<'a, 'image>(
             }
         }) {
             return Err(invalid("primitive requires its canonical core ancestry"));
+        }
+        if memory_view.is_some() && name != "System.ValueType" {
+            return Err(invalid("memory view requires ValueType ancestry"));
         }
         if name == "System.ValueType" || name == "System.Enum" {
             if d.flags & 0x100 == 0 {
@@ -1278,6 +1297,10 @@ pub(super) fn collect<'a, 'image>(
             return Err(invalid("enum requires one Int32 value__ field"));
         }
         let primitive = types.primitives.get(&(0x02000001 + i as u32));
+        let memory_view = extensions
+            .as_ref()
+            .and_then(|e| e.memory_views.get(&(0x02000001 + i as u32)))
+            .copied();
         if primitive.is_some_and(|(_, reference)| {
             !actual_fields.is_empty()
                 || *reference && !literal_fields.is_empty()
@@ -1303,7 +1326,7 @@ pub(super) fn collect<'a, 'image>(
         }
         o.generic_parameter_tokens = d.generic_tokens.clone();
         module.types.push(TypeDef {
-            memory_view: None,
+            memory_view,
             before_field_init: d.flags & 0x100000 != 0,
             native_interface: None,
             native_object_root: false,
@@ -1339,7 +1362,7 @@ pub(super) fn collect<'a, 'image>(
                 .iter()
                 .map(|parent| types.resolve((parent + 1) << 2))
                 .collect::<Result<_, _>>()?,
-            base: if interface || d.base == 0 {
+            base: if interface || d.base == 0 || memory_view.is_some() {
                 None
             } else {
                 Some(types.resolve(d.base)?)
@@ -1670,17 +1693,22 @@ pub(super) fn collect<'a, 'image>(
         if count > 256 {
             return Err(invalid("property parameter limit"));
         }
-        let ty = types.signature_depth(&mut blob, false, 0)?;
+        let arity = types.definitions[owner].generic_parameters.len();
+        let ty = types.signature_scoped(&mut blob, false, arity)?;
         if ty == Type::Void {
             return Err(invalid("void property"));
         }
         let mut parameters = vec![];
         for _ in 0..count {
-            parameters.push(types.signature_depth(&mut blob, false, 0)?);
+            parameters.push(types.signature_scoped(&mut blob, false, arity)?);
         }
         blob.end()?;
         for value in parameters.iter().chain(std::iter::once(&ty)) {
-            value.substitute_type_parameters(&[])?;
+            value.substitute_type_parameters(
+                &(0..arity)
+                    .map(|i| Type::TypeParameter(i as u16))
+                    .collect::<Vec<_>>(),
+            )?;
         }
         if types.definitions[owner].flags & 0x20 == 0
             && (ty.contains_self() || parameters.iter().any(Type::contains_self))
@@ -2151,6 +2179,7 @@ pub(super) fn collect<'a, 'image>(
         }
         module.entry = f.name.clone();
     }
+    crate::memory_view_contract::validate(&module)?;
     Ok(Declarations {
         image,
         heaps: *heaps,

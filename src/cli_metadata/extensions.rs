@@ -5,6 +5,7 @@ pub(super) struct Extensions {
     pub(super) features: u32,
     pub(super) declaration_modules: Option<crate::metadata_origin::DeclarationModules>,
     pub(super) primitives: BTreeMap<u32, (Type, bool)>,
+    pub(super) memory_views: BTreeMap<u32, crate::metadata::MemoryViewKind>,
     namespaces: BTreeMap<u32, String>,
 }
 impl Extensions {
@@ -16,7 +17,7 @@ impl Extensions {
             ));
         }
         let features = c.u32()?;
-        if features & 3 != 3 || features & !511 != 0 {
+        if features & 3 != 3 || features & !1023 != 0 {
             return Err(invalid("unsupported required extension features"));
         }
         let count = c.u32()? as usize;
@@ -103,12 +104,43 @@ impl Extensions {
                 }
             }
         }
+        let mut memory_views = BTreeMap::new();
+        if features & 512 != 0 {
+            let count = c.u32()?;
+            if count == 0 || count > 4 {
+                return Err(invalid("invalid memory-view binding count"));
+            }
+            let mut kinds = std::collections::HashSet::new();
+            for _ in 0..count {
+                let token = c.u32()?;
+                let code = c.u8()?;
+                let kind = match code {
+                    0 => crate::metadata::MemoryViewKind::Slice,
+                    1 => crate::metadata::MemoryViewKind::ReadOnlySlice,
+                    2 => crate::metadata::MemoryViewKind::Memory,
+                    3 => crate::metadata::MemoryViewKind::ReadOnlyMemory,
+                    _ => return Err(invalid("unknown memory-view binding kind")),
+                };
+                if token >> 24 != 2
+                    || token & 0xffffff < 2
+                    || (token & 0xffffff) as usize > rows[2]
+                    || c.u8()? != 0
+                    || c.u16()? != 0
+                    || !kinds.insert(code)
+                    || primitives.contains_key(&token)
+                    || memory_views.insert(token, kind).is_some()
+                {
+                    return Err(invalid("invalid/duplicate memory-view binding"));
+                }
+            }
+        }
         c.end()?;
         Ok(Self {
             features,
             declaration_modules,
             namespaces,
             primitives,
+            memory_views,
         })
     }
     pub(super) fn namespace(&self, token: u32) -> String {

@@ -1,0 +1,1 @@
+PASS memory-view bindings, generic properties, snapshot and malformed records
