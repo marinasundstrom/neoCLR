@@ -26,7 +26,7 @@ public sealed partial class AssemblyBuilder
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters retain required IsExternalInit return modifiers; property attributes remain unsupported.
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character support ldobj/stobj through typed managed references; other imported primitive/enum storage remains unsupported.
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
-    /// Top-level invariant generic classes/structs retain GenericParam rows and standard reference/value/default-constructor flags and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Local generic interfaces retain CLI variance flags and constructed InterfaceImpl edges. Imported generic owners, method generics and function constraints remain outside this slice. One local nongeneric class/interface bound per declaring-type parameter uses GenericParamConstraint. Default initialization uses standard initobj with local nominal TypeDef, supported nominal TypeRef or scoped TypeSpec operands; bare generic definitions and unsupported imported value storage reject.
+    /// Top-level invariant generic classes/structs retain GenericParam rows and standard reference/value/default-constructor flags and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Local generic interfaces retain CLI variance flags and constructed InterfaceImpl edges. Local unconstrained generic functions and direct instance calls use method GenericParam, MVAR and MethodSpec. Imported generic methods, constructed generic method owners, generic virtual dispatch and method constraints remain outside this slice. One local nongeneric class/interface bound per declaring-type parameter uses GenericParamConstraint. Default initialization uses standard initobj with local nominal TypeDef, supported nominal TypeRef or scoped TypeSpec operands; bare generic definitions and unsupported imported value storage reject.
     /// Unchecked integer conversion opcodes accept floating operands; runtime truncation, saturation and NaN-to-zero behavior is preserved.
     /// Bodyless global runtime services retain standard InternalCall implementation flags and zero RVA; runtime service binding remains exact.
     /// Canonical System.RuntimeTypeHandle uses binding kind 0x83 and local nominal VALUETYPE signatures; token identity and non-address semantics are unchanged.
@@ -186,13 +186,6 @@ public sealed partial class AssemblyBuilder
                 d.BaseType?.ExplicitScope ?? throw new InvalidDataException("extended CLI requires assembly-scoped core ancestry"));
             md.AddTypeDefinition((TypeAttributes)d.Attributes, md.GetOrAddString(type.Namespace), md.GetOrAddString(type.Name),
                 baseType, MetadataTokens.FieldDefinitionHandle(firstTypeField), MetadataTokens.MethodDefinitionHandle(firstTypeMethod));
-            for (int parameter = 0; parameter < type.GenericParameterNames.Count; parameter++)
-            {
-                var handle = md.AddGenericParameter(MetadataTokens.TypeDefinitionHandle(types.IndexOf(type) + 2),
-                    (GenericParameterAttributes)((int)type.SpecialConstraints.GetValueOrDefault(parameter) | (int)(d.GenericParameterVariance?[parameter] ?? GenericVariance.Invariant)), md.GetOrAddString(type.GenericParameterNames[parameter]), parameter);
-                foreach (var bound in type.GenericConstraints.Where(c => c.ParameterIndex == parameter))
-                    md.AddGenericParameterConstraint(handle, MetadataTokens.TypeDefinitionHandle(types.IndexOf(bound.BaseType) + 2));
-            }
             if (d.DeclaringType is { } declaring)
                 md.AddNestedType(MetadataTokens.TypeDefinitionHandle(types.IndexOf(type) + 2),
                     MetadataTokens.TypeDefinitionHandle(types.IndexOf(declaring.Producer!) + 2));
@@ -224,6 +217,25 @@ public sealed partial class AssemblyBuilder
             firstTypeMethod += type.Methods.Count;
             if (type.IsInterface) features |= type.Methods.Count == 0 ? 8u : 72u;
         }
+        // GenericParam rows sort by TypeOrMethodDef coded owner, not table kind.
+        var genericOwners = types.Select((t, i) => (Owner: (i + 2) << 1, Type: (TypeBuilder?)t, Method: (MethodBuilder?)null))
+            .Concat(methods.Select((m, i) => (Owner: ((i + 1) << 1) | 1, Type: (TypeBuilder?)null, Method: (MethodBuilder?)m)))
+            .OrderBy(o => o.Owner);
+        foreach (var owner in genericOwners)
+        {
+            var names = owner.Type?.GenericParameterNames ?? owner.Method!.Signature.GenericParameterNames;
+            for (int parameter = 0; parameter < names.Count; parameter++)
+            {
+                var flags = owner.Type is { } t ? (int)t.SpecialConstraints.GetValueOrDefault(parameter) |
+                    (int)(t.Definition.GenericParameterVariance?[parameter] ?? GenericVariance.Invariant) : 0;
+                var handle = md.AddGenericParameter(owner.Type is not null
+                    ? (EntityHandle)MetadataTokens.TypeDefinitionHandle(owner.Owner >> 1)
+                    : MetadataTokens.MethodDefinitionHandle(owner.Owner >> 1), (GenericParameterAttributes)flags, md.GetOrAddString(names[parameter]), parameter);
+                if (owner.Type is { } boundOwner)
+                    foreach (var bound in boundOwner.GenericConstraints.Where(c => c.ParameterIndex == parameter))
+                        md.AddGenericParameterConstraint(handle, MetadataTokens.TypeDefinitionHandle(types.IndexOf(bound.BaseType) + 2));
+            }
+        }
         var imports = new Dictionary<MethodBuilder, MemberReferenceHandle>();
         var parents = new Dictionary<int, ushort>();
         var callableMembers = new Dictionary<(SignatureType, bool), int>();
@@ -246,6 +258,10 @@ public sealed partial class AssemblyBuilder
                 var owner = types.SingleOrDefault(t => t.NativePrimitive == PrimitiveType.RuntimeTypeHandle)
                     ?? throw new InvalidDataException("RuntimeTypeHandle requires an attached primitive declaration");
                 blob.WriteByte(0x11); blob.WriteCompressedInteger((types.IndexOf(owner) + 2) << 2); return;
+            }
+            if (type.MethodParameterIndex is { } methodOrdinal)
+            {
+                blob.WriteByte(0x1e); blob.WriteCompressedInteger(methodOrdinal); return;
             }
             if (type.TypeParameterIndex is { } ordinal)
             {
@@ -416,10 +432,14 @@ public sealed partial class AssemblyBuilder
         BlobHandle Signature(MethodBuilder method)
         {
             bool contract = method.DeclaringType is { IsInterface: true } && method.IsAbstract;
-            if ((!contract && method.DeclaringType is null && !method.IsStatic) || method.Signature.GenericParameterNames.Count != 0 ||
+            if ((!contract && method.DeclaringType is null && !method.IsStatic) || method.Signature.GenericParameterNames.Count > 32 ||
                 method.Signature.IsDependent || method.Signature.OutParameters.Count != 0 || method.ParameterCount > 256 ||
-                (method.Name.Contains('.') && !method.IsConstructor && !method.IsTypeInitializer) || (method.Signature.ReturnType.Primitive == PrimitiveType.Void && !method.Signature.NoResult)) throw new InvalidDataException("extended CLI requires nongeneric globals, nominal methods or bodyless interface contracts");
-            var blob = new BlobBuilder(); blob.WriteByte(method.IsStatic ? (byte)0 : (byte)0x20); blob.WriteCompressedInteger(method.ParameterCount);
+                (method.Name.Contains('.') && !method.IsConstructor && !method.IsTypeInitializer) || (method.Signature.ReturnType.Primitive == PrimitiveType.Void && !method.Signature.NoResult)) throw new InvalidDataException("extended CLI requires supported globals, nominal methods or bodyless interface contracts");
+            var blob = new BlobBuilder();
+            int arity = method.Signature.GenericParameterNames.Count;
+            blob.WriteByte((byte)((method.IsStatic ? 0 : 0x20) | (arity == 0 ? 0 : 0x10)));
+            if (arity != 0) blob.WriteCompressedInteger(arity);
+            blob.WriteCompressedInteger(method.ParameterCount);
             if (method.IsInitOnlySetter)
             {
                 if (initMarker.IsNil)
@@ -483,6 +503,22 @@ public sealed partial class AssemblyBuilder
             parents.Add(MetadataTokens.GetRowNumber(member) - 1, checked((ushort)((MetadataTokens.GetRowNumber(assembly) << 3) | 5)));
             Namespace(MetadataTokens.GetToken(member), target.Namespace);
             return MetadataTokens.GetToken(member);
+        }
+        var methodSpecs = new Dictionary<(MethodBuilder Definition, BlobHandle Arguments), MethodSpecificationHandle>();
+        int GenericTarget(GenericMethodInstance method)
+        {
+            int index = Array.IndexOf(methods, method.Definition);
+            if (index < 0 || method.Definition.DeclaringType?.GenericParameterNames.Count > 0)
+                throw new InvalidDataException("generic call requires local method without constructed owner");
+            var blob = new BlobBuilder(); blob.WriteByte(0x0a); blob.WriteCompressedInteger(method.TypeArguments.Count);
+            foreach (var argument in method.TypeArguments) Type(blob, argument, false);
+            var key = (method.Definition, md.GetOrAddBlob(blob));
+            if (!methodSpecs.TryGetValue(key, out var handle))
+            {
+                handle = md.AddMethodSpecification(MetadataTokens.MethodDefinitionHandle(index + 1), key.Item2);
+                methodSpecs.Add(key, handle);
+            }
+            return MetadataTokens.GetToken(handle);
         }
         int CallableMember(SignatureType type, bool constructor)
         {
@@ -702,6 +738,8 @@ public sealed partial class AssemblyBuilder
                             throw new InvalidDataException($"extended {op.Op} requires a local class/interface or core Object: {op.Type?.ClassType?.Name ?? op.Type?.ImportedType?.ToString() ?? op.Type?.Primitive?.ToString() ?? op.Type?.ToString() ?? "unknown"}");
                         code.WriteByte(op.Op == "reference.test" ? (byte)0x75 : (byte)0x74); code.WriteInt32(0x02000002 + types.IndexOf(castType)); break;
                     case "call.virtual": code.WriteByte(0x6f); code.WriteInt32(Target(op.Target!)); break;
+                    case "call.generic":
+                        code.WriteByte(0x28); code.WriteInt32(GenericTarget(op.GenericTarget!)); break;
                     case "call": code.WriteByte(0x28); code.WriteInt32(Target(op.Target!)); break;
                     case "array.new":
                     case "array.load":

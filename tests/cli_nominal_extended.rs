@@ -3799,3 +3799,82 @@ fn floating_integer_conversions_preserve_runtime_saturation() {
         );
     }
 }
+
+#[test]
+fn generic_method_specs_preserve_forwarding_and_locals() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-generic-methods/GenericMethods.dll"
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for name in ["Main()", "DoubleMain()", "InstanceMain()"] {
+        let entry = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(name).unwrap())
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn raven_generic_method_forwarding_executes() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-generic-methods/RavenGenericMethods.dll"
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for name in ["Example.Main()", "Example.DoubleMain()"] {
+        let entry = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(name).unwrap())
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[path = "support/cli_generic_methods.rs"]
+mod generic_method_fixture;
+
+#[test]
+fn generic_method_structural_arguments_roundtrip() {
+    for (image, prefix) in [
+        (
+            include_bytes!("fixtures/cli-generic-methods/StructuralGenericMethods.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("fixtures/cli-generic-methods/RavenGenericMethods.dll").as_slice(),
+            "Example.",
+        ),
+    ] {
+        let (library, seed, core, root) = fixture::context(image);
+        let host = generic_method_fixture::tuple_caller(&library, prefix);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&host, &seed, &[core, library], &root)
+                .unwrap();
+        program.verify().unwrap();
+        let entry = program
+            .resolve_function(&neoclr::assembler::parse_function_ref("TupleHostMain()").unwrap())
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn malformed_generic_method_metadata_rejects() {
+    for image in [
+        include_bytes!("fixtures/cli-generic-methods/WrongOwner.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-methods/InvalidMvar.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-methods/WrongArity.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-methods/NongenericTarget.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+}

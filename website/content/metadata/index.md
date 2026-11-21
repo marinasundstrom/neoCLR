@@ -663,3 +663,10 @@ Extended CLI now admits ordinary classes under System namespaces while retaining
 explicit checks for intrinsic types. Authored and Raven examples execute in both engines.
 Generic interfaces and full-library qualification remain open. See the
 [metadata API reference](../../docs/experimental-metadata/).
+
+### Generic methods in the development CLI profile
+
+Local unconstrained generic functions and direct instance calls now use standard CLI
+GenericParam, MVAR and MethodSpec metadata. Existing structural tuples can be method
+arguments. Imported generic methods, generic owner combinations and constraints remain
+migration work; this does not change Raven semantics or the default output format.

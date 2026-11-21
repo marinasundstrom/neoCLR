@@ -12538,3 +12538,21 @@ separate fault behavior; this does not change integer-source narrowing.
 
 See [the Raven sample](../samples/metadata-forwarding/floating-conversions/Consumer.rvn)
 and [cross-engine evidence](../docs/validation/cli-floating-conversions-20261121/README.md).
+
+
+## Extended CLI generic methods (development, 2026-11-21)
+
+`AssemblyBuilder.WriteExtendedCliAssembly()` now persists local unconstrained generic
+functions and direct instance methods on nongeneric owners. Use `MethodSignature` generic
+parameter names, `SignatureType.MethodParameter(index)`, and
+`MethodBuilder.MakeGenericInstance(arguments)` with `ILGenerator.Call(instance)`.
+Method parameters work in parameters, returns and locals; instantiation arguments may
+include existing structural tuple signatures. GenericParam rows carry method ownership,
+MVAR carries parameter ordinals, and MethodSpec carries instantiations.
+
+`AssemblyDefinition.ReadExtendedCliAssembly()` retains `MethodDefinition.GenericArity`
+and `TryGetSignature` generic parameter names; unchanged snapshots round-trip exactly.
+Malformed generic metadata throws `InvalidDataException`. Imported generic methods,
+constructed generic method owners, generic virtual dispatch, method constraints and
+standalone MVAR TypeSpec operands remain outside this bounded profile. No new public
+API or new extension bit. [Executable sample and validation](../docs/validation/cli-generic-methods-20261121/README.md).

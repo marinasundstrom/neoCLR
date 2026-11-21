@@ -73,7 +73,7 @@ public sealed partial class AssemblyDefinition
         var reader = pe.GetMetadataReader();
         for (int i = 0; i < 64; i++)
         {
-            if (i is 0 or 1 or 2 or 4 or 6 or 8 or 9 or 10 or 11 or 12 or 17 or 21 or 23 or 24 or 27 or 32 or 35 or 41 or 42 or 44) continue;
+            if (i is 0 or 1 or 2 or 4 or 6 or 8 or 9 or 10 or 11 or 12 or 17 or 21 or 23 or 24 or 27 or 32 or 35 or 41 or 42 or 43 or 44) continue;
             Require(reader.GetTableRowCount((TableIndex)i) == 0, "table outside extended function profile");
         }
         Require(reader.GetTableRowCount(TableIndex.Module) == 1 && reader.GetTableRowCount(TableIndex.TypeDef) is >= 1 and <= 1024 &&
@@ -197,6 +197,7 @@ public sealed partial class AssemblyDefinition
                 MetadataTokens.GetRowNumber(r.ResolutionScope) <= reader.AssemblyReferences.Count, "requires AssemblyRef-scoped TypeRef");
             return new TypeReferenceRow((uint)MetadataTokens.GetToken(h), Text(r.Namespace), Text(r.Name), (uint)MetadataTokens.GetToken(r.ResolutionScope));
         }).ToArray();
+        var methodGenericNames = new Dictionary<MethodDefinitionHandle, List<string>>();
         var genericNames = new Dictionary<TypeDefinitionHandle, List<string>>();
         var genericVariance = new Dictionary<TypeDefinitionHandle, List<GenericVariance>>();
         var genericCategories = new Dictionary<TypeDefinitionHandle, Dictionary<int, TypeParameterConstraints>>();
@@ -205,16 +206,29 @@ public sealed partial class AssemblyDefinition
         for (int row = 1; row <= reader.GetTableRowCount(TableIndex.GenericParam); row++)
         {
             var parameter = reader.GetGenericParameter(MetadataTokens.GenericParameterHandle(row));
+            int codedOwner = (MetadataTokens.GetRowNumber(parameter.Parent) << 1) | (parameter.Parent.Kind == HandleKind.MethodDefinition ? 1 : 0);
+            Require(codedOwner >= previousGenericOwner, "invalid generic owner order");
+            previousGenericOwner = codedOwner;
+            if (parameter.Parent.Kind == HandleKind.MethodDefinition)
+            {
+                var methodOwner = (MethodDefinitionHandle)parameter.Parent;
+                Require(MetadataTokens.GetRowNumber(methodOwner) > 0 && MetadataTokens.GetRowNumber(methodOwner) <= reader.MethodDefinitions.Count && parameter.Attributes == 0,
+                    "requires unconstrained method generic parameter");
+                if (!methodGenericNames.TryGetValue(methodOwner, out var methodNames)) methodGenericNames.Add(methodOwner, methodNames = []);
+                string methodName = Text(parameter.Name);
+                Require(methodNames.Count < 32 && parameter.Index == methodNames.Count && methodName.Length != 0 && !methodName.Any(char.IsControl) && !methodNames.Contains(methodName), "invalid method generic parameter");
+                methodNames.Add(methodName);
+                continue;
+            }
             Require(parameter.Parent.Kind == HandleKind.TypeDefinition && ((int)parameter.Attributes & ~31) == 0 && ((int)parameter.Attributes & 3) != 3 &&
                 ((int)parameter.Attributes & 12) != 12,
                 "requires supported type parameter variance and category constraints");
             var owner = (TypeDefinitionHandle)parameter.Parent;
             int ownerRow = MetadataTokens.GetRowNumber(owner);
-            Require(ownerRow >= 2 && ownerRow <= reader.TypeDefinitions.Count && ownerRow >= previousGenericOwner, "invalid generic owner/order");
+            Require(ownerRow >= 2 && ownerRow <= reader.TypeDefinitions.Count, "invalid generic owner/order");
             Require(((int)parameter.Attributes & 3) == 0 || (reader.GetTypeDefinition(owner).Attributes & System.Reflection.TypeAttributes.Interface) != 0, "variance requires interface owner");
             if (!genericVariance.TryGetValue(owner, out var variance)) genericVariance.Add(owner, variance = []);
             variance.Add((GenericVariance)((int)parameter.Attributes & 3));
-            previousGenericOwner = ownerRow;
             if (!genericNames.TryGetValue(owner, out var names)) genericNames.Add(owner, names = []);
             string name = Text(parameter.Name);
             Require(names.Count < 32 && parameter.Index == names.Count && name.Length != 0 && !name.Any(char.IsControl) && !names.Contains(name), "invalid generic parameter name/number");
@@ -326,6 +340,7 @@ public sealed partial class AssemblyDefinition
                 parameterRow >= previousConstraintOwner && constrainedParameters.Add(parameterRow), "invalid/duplicate constraint owner");
             previousConstraintOwner = parameterRow;
             var parameter = reader.GetGenericParameter(bound.Parameter);
+            Require(parameter.Parent.Kind == HandleKind.TypeDefinition, "method constraints outside profile");
             int owner = MetadataTokens.GetRowNumber(parameter.Parent) - 2;
             int target = MetadataTokens.GetRowNumber(bound.Type) - 2;
             Require(bound.Type.Kind == HandleKind.TypeDefinition && target >= 0 && target < types.Length &&
@@ -345,10 +360,16 @@ public sealed partial class AssemblyDefinition
             : type.Element is { } e ? 1 + Nesting(e)
             : type.TupleElements is { } tuple ? 1 + tuple.Max(Nesting)
             : type.Constituents is { } parts ? 1 + parts.Max(Nesting) : 0;
-        NativeSignatureTypeRow Type(ref BlobReader blob, bool allowVoid, int depth = 0, bool allowSelf = false, int typeArity = 0)
+        NativeSignatureTypeRow Type(ref BlobReader blob, bool allowVoid, int depth = 0, bool allowSelf = false, int typeArity = 0, int methodArity = 0)
         {
             Require(depth <= 32, "signature depth exceeds 32");
             int tag = blob.ReadByte();
+            if (tag == 0x1e)
+            {
+                int ordinal = Compressed(ref blob);
+                Require(ordinal < methodArity, "MVAR outside method scope");
+                return new(null, 0, MethodParameter: ordinal);
+            }
             if (tag == 0x13)
             {
                 int ordinal = Compressed(ref blob);
@@ -364,7 +385,7 @@ public sealed partial class AssemblyDefinition
                 int count = Compressed(ref blob);
                 Require(count > 0 && count == definition.Arity && definition.IsValueType == (category == 0x11), "GENERICINST arity/category mismatch");
                 var arguments = new NativeSignatureTypeRow[count];
-                for (int i = 0; i < count; i++) arguments[i] = Type(ref blob, false, depth + 1, allowSelf, typeArity);
+                for (int i = 0; i < count; i++) arguments[i] = Type(ref blob, false, depth + 1, allowSelf, typeArity, methodArity);
                 return new(null, 0x02000000u + (uint)(coded >> 2), Arguments: arguments);
             }
             if (tag == 0x1c)
@@ -383,7 +404,7 @@ public sealed partial class AssemblyDefinition
                     target.Primitive is { } primitive && primitive is not (PrimitiveType.String or PrimitiveType.RuntimeTypeHandle)), "unsupported unmanaged pointer target");
                 return new(null, 0, Element: target, IsPointer: true);
             }
-            if (tag == 0x1d) return new(null, 0, Element: Type(ref blob, false, depth + 1, allowSelf, typeArity));
+            if (tag == 0x1d) return new(null, 0, Element: Type(ref blob, false, depth + 1, allowSelf, typeArity, methodArity));
             if (tag is 0x11 or 0x12)
             {
                 int coded = Compressed(ref blob);
@@ -410,9 +431,9 @@ public sealed partial class AssemblyDefinition
                 Require((features & 32) != 0, "function requires feature bit");
                 Require(blob.ReadByte() == 0, "unsupported function calling convention");
                 int count = Compressed(ref blob); Require(count <= 16, "function arity exceeds 16");
-                var result = Type(ref blob, true, depth + 1, allowSelf, typeArity);
+                var result = Type(ref blob, true, depth + 1, allowSelf, typeArity, methodArity);
                 var parameters = new NativeSignatureTypeRow[count];
-                for (int i = 0; i < count; i++) parameters[i] = Type(ref blob, false, depth + 1, allowSelf, typeArity);
+                for (int i = 0; i < count; i++) parameters[i] = Type(ref blob, false, depth + 1, allowSelf, typeArity, methodArity);
                 Require(parameters.Append(result).All(t => Nesting(t) < 16), "function component nesting exceeds limit");
                 return new(null, 0, Function: new(result, parameters));
             }
@@ -421,7 +442,7 @@ public sealed partial class AssemblyDefinition
                 Require((features & 8) != 0, "intersection requires feature bit");
                 int count = Compressed(ref blob); Require(count is >= 2 and <= 256, "invalid intersection arity");
                 var parts = new NativeSignatureTypeRow[count];
-                for (int i = 0; i < count; i++) parts[i] = Type(ref blob, false, depth + 1, allowSelf, typeArity);
+                for (int i = 0; i < count; i++) parts[i] = Type(ref blob, false, depth + 1, allowSelf, typeArity, methodArity);
                 bool Valid(NativeSignatureTypeRow part) => part.TypeToken != 0 && (types[(int)(part.TypeToken & 0xffffff) - 2].Attributes & 0x20) != 0 ||
                     part.CompositionKind == ReferenceCompositionKind.Intersection && part.Constituents!.All(Valid);
                 Require(parts.All(Valid), "requires interface intersection alternatives");
@@ -433,7 +454,7 @@ public sealed partial class AssemblyDefinition
                 Require((features & 4) != 0, "union requires feature bit");
                 int count = Compressed(ref blob); Require(count is >= 2 and <= 256, "invalid union arity");
                 var parts = new NativeSignatureTypeRow[count];
-                for (int i = 0; i < count; i++) parts[i] = Type(ref blob, false, depth + 1, allowSelf, typeArity);
+                for (int i = 0; i < count; i++) parts[i] = Type(ref blob, false, depth + 1, allowSelf, typeArity, methodArity);
                 bool Valid(NativeSignatureTypeRow part) => part.Primitive is PrimitiveType.Int32 or PrimitiveType.Boolean ||
                     part.CompositionKind == ReferenceCompositionKind.Union && part.Constituents!.All(Valid);
                 Require(parts.All(Valid), "unsupported union alternative");
@@ -466,17 +487,19 @@ public sealed partial class AssemblyDefinition
                 Require(length <= 1024, "tuple name exceeds limit");
                 var name = new UTF8Encoding(false, true).GetString(blob.ReadBytes(length));
                 names[i] = name.Length == 0 ? null : name;
-                elements[i] = Type(ref blob, false, depth + 1, allowSelf, typeArity);
+                elements[i] = Type(ref blob, false, depth + 1, allowSelf, typeArity, methodArity);
             }
             // Reuse the existing tuple-name contract without changing tuple identity.
             _ = new TupleSignature(Enumerable.Repeat((SignatureType)PrimitiveType.Int32, arity).ToArray(), names);
             return new(null, 0, TupleElements: elements, TupleNames: names);
         }
         var initSignatures = new HashSet<BlobHandle>();
-        NativeMethodSignatureRow Signature(BlobHandle handle, bool instance = false, bool allowSelf = false, int typeArity = 0, bool allowInit = false)
+        NativeMethodSignatureRow Signature(BlobHandle handle, bool instance = false, bool allowSelf = false, int typeArity = 0, bool allowInit = false, string[]? methodNames = null)
         {
             var blob = reader.GetBlobReader(handle);
-            Require(blob.ReadByte() == (instance ? 0x20 : 0), "requires default signature");
+            int methodArity = methodNames?.Length ?? 0;
+            Require(blob.ReadByte() == ((instance ? 0x20 : 0) | (methodArity == 0 ? 0 : 0x10)), "requires matching default/generic signature");
+            if (methodArity != 0) Require(Compressed(ref blob) == methodArity, "method generic arity mismatch");
             int count = Compressed(ref blob); Require(count <= 256, "parameter limit");
             int returnOffset = blob.Offset;
             if (blob.ReadByte() == 0x1f)
@@ -488,11 +511,11 @@ public sealed partial class AssemblyDefinition
                 initSignatures.Add(handle);
             }
             else blob.Offset = returnOffset;
-            var result = Type(ref blob, true, allowSelf: allowSelf, typeArity: typeArity);
+            var result = Type(ref blob, true, allowSelf: allowSelf, typeArity: typeArity, methodArity: methodArity);
             var parameters = new NativeSignatureTypeRow[count];
-            for (int i = 0; i < count; i++) parameters[i] = Type(ref blob, false, allowSelf: allowSelf, typeArity: typeArity);
+            for (int i = 0; i < count; i++) parameters[i] = Type(ref blob, false, allowSelf: allowSelf, typeArity: typeArity, methodArity: methodArity);
             Require(blob.RemainingBytes == 0, "trailing signature bytes");
-            return new(result, parameters);
+            return new(result, parameters, methodNames);
         }
         for (int i = 1; i <= reader.GetTableRowCount(TableIndex.StandAloneSig); i++)
         {
@@ -500,7 +523,7 @@ public sealed partial class AssemblyDefinition
             Require(local.ReadByte() == 7, "requires LOCAL_SIG");
             int localCount = Compressed(ref local);
             Require(localCount <= 256, "local limit");
-            for (int j = 0; j < localCount; j++) _ = Type(ref local, false, typeArity: 32);
+            for (int j = 0; j < localCount; j++) _ = Type(ref local, false, typeArity: 32, methodArity: 32);
             Require(local.RemainingBytes == 0, "trailing local signature bytes");
         }
         var specifications = new List<NativeSignatureTypeRow>();
@@ -729,11 +752,11 @@ public sealed partial class AssemblyDefinition
                     Require(local.ReadByte() == 7, "requires LOCAL_SIG");
                     int localCount = Compressed(ref local);
                     int arity = owner == 0 ? 0 : types[(int)(owner & 0xffffff) - 2].Arity;
-                    for (int j = 0; j < localCount; j++) _ = Type(ref local, false, typeArity: arity);
+                    for (int j = 0; j < localCount; j++) _ = Type(ref local, false, typeArity: arity, methodArity: methodGenericNames.GetValueOrDefault(h)?.Count ?? 0);
                 }
             }
-            var signature = Signature(m.Signature, instance, contract, owner == 0 ? 0 : types[(int)(owner & 0xffffff) - 2].Arity, allowInit: true);
-            Require(!(constructor || initializer) || signature.Result.Primitive == PrimitiveType.Void, "constructor requires no result");
+            var signature = Signature(m.Signature, instance, contract, owner == 0 ? 0 : types[(int)(owner & 0xffffff) - 2].Arity, allowInit: true, methodNames: methodGenericNames.GetValueOrDefault(h)?.ToArray());
+            Require(!(constructor || initializer) || (signature.Result.Primitive == PrimitiveType.Void && (signature.GenericNames?.Length ?? 0) == 0), "constructor requires no result");
             Require(!initializer || signature.Parameters.Length == 0, "initializer requires no parameters");
             var parameterNames = new Dictionary<int, string>();
             int previousSequence = 0;
@@ -746,8 +769,22 @@ public sealed partial class AssemblyDefinition
                 string parameterName = Text(parameter.Name);
                 if (parameterName.Length != 0) parameterNames.Add(parameter.SequenceNumber - 1, parameterName);
             }
-            return new MethodRow(token, owner, name, (ushort)m.Attributes, (ushort)m.ImplAttributes, 0, [], false, [], signature, namespaces.GetValueOrDefault(token, ""), ParameterNames: parameterNames, ExceptionRegions: exceptionRegions);
+            return new MethodRow(token, owner, name, (ushort)m.Attributes, (ushort)m.ImplAttributes, signature.GenericNames?.Length ?? 0, [], false, [], signature, namespaces.GetValueOrDefault(token, ""), ParameterNames: parameterNames, ExceptionRegions: exceptionRegions);
         }).ToArray();
+        Require(reader.GetTableRowCount(TableIndex.MethodSpec) <= 4096, "MethodSpec limit");
+        var seenMethodSpecs = new HashSet<(EntityHandle, string)>();
+        for (int i = 1; i <= reader.GetTableRowCount(TableIndex.MethodSpec); i++)
+        {
+            var spec = reader.GetMethodSpecification(MetadataTokens.MethodSpecificationHandle(i));
+            int row = MetadataTokens.GetRowNumber(spec.Method);
+            Require(spec.Method.Kind == HandleKind.MethodDefinition && row > 0 && row <= rows.Length, "MethodSpec requires local MethodDef");
+            var method = rows[row - 1];
+            Require(method.Arity > 0 && seenMethodSpecs.Add((spec.Method, Convert.ToHexString(reader.GetBlobBytes(spec.Signature)))), "invalid/duplicate generic method instantiation");
+            var blob = reader.GetBlobReader(spec.Signature);
+            Require(blob.ReadByte() == 0x0a && Compressed(ref blob) == method.Arity, "MethodSpec arity mismatch");
+            for (int j = 0; j < method.Arity; j++) _ = Type(ref blob, false, typeArity: 32, methodArity: 32);
+            Require(blob.RemainingBytes == 0, "trailing MethodSpec bytes");
+        }
         Require(parameterOwners.Count == reader.GetTableRowCount(TableIndex.Param), "orphan Param rows");
         var properties = new List<PropertyRow>();
         var propertyOwners = new HashSet<PropertyDefinitionHandle>();

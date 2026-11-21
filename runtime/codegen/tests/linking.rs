@@ -3497,3 +3497,64 @@ fn cli_floating_integer_conversions_execute_natively() {
         run_cli_nominal(image, &seed, &core, name);
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_generic_methods_execute_natively() {
+    for (image, prefix) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-generic-methods/GenericMethods.dll")
+                .as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-generic-methods/RavenGenericMethods.dll")
+                .as_slice(),
+            "Example.",
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for name in if prefix.is_empty() {
+            vec!["Main", "DoubleMain", "InstanceMain"]
+        } else {
+            vec!["Main", "DoubleMain"]
+        } {
+            run_cli_nominal(image, &seed, &core, &format!("{prefix}{name}"));
+        }
+    }
+}
+
+#[path = "../../../tests/support/cli_generic_methods.rs"]
+mod generic_method_fixture;
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_generic_method_structural_arguments_execute_natively() {
+    for (image, prefix) in [
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-generic-methods/StructuralGenericMethods.dll"
+            )
+            .as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-generic-methods/RavenGenericMethods.dll")
+                .as_slice(),
+            "Example.",
+        ),
+    ] {
+        let (library, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        let host = generic_method_fixture::tuple_caller(&library, prefix);
+        run_cli_nominal_with_dependencies(
+            &encode(&host),
+            &seed,
+            &core,
+            "TupleHostMain",
+            42,
+            None,
+            &[image],
+            &[],
+            None,
+        );
+    }
+}

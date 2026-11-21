@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Generic method persistence (2026-11-21):** Local unconstrained generic methods now
+use CLI GenericParam/MVAR/MethodSpec, including structural tuple arguments. Full-core
+advances to the existing `fail` instruction; imported generic calls and other bounds
+remain migration gaps. Attribute conventions and semantics remain unchanged.
+[Evidence](validation/cli-generic-methods-20261121/README.md).
+
 **Floating integer conversions (2026-11-21):** Extended CLI and native lowering now
 preserve the interpreter's existing unchecked saturation policy. Authored boundary
 cases and Raven casts pass both engines. Generic-call emission and native math service

@@ -40,6 +40,7 @@ if (args is ["--extended-inheritance", var inheritanceOutput]) { ExtendedSelfChe
 if (args is ["--extended-self-interfaces", var selfInterfacesOutput]) { ExtendedSelfInterfaceChecks.Run(selfInterfacesOutput); return 0; }
 if (args is ["--extended-internal-calls", var internalCallsOutput]) { ExtendedInternalCallChecks.Run(internalCallsOutput); return 0; }
 if (args is ["--extended-floating-conversions", var floatingConversionsOutput]) { ExtendedFloatingConversionChecks.Run(floatingConversionsOutput); return 0; }
+if (args is ["--extended-generic-methods", var genericMethodsOutput]) { ExtendedGenericMethodChecks.Run(genericMethodsOutput); return 0; }
 if (args is ["--extended-self", var selfOutput]) { ExtendedSelfChecks.Run(selfOutput); return 0; }
 
 if (args is ["--extended-callbacks", var callbackOutput]) { ExtendedCallbackChecks.Run(callbackOutput); return 0; }

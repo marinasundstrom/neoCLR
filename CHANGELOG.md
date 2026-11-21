@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist local unconstrained generic methods with CLI GenericParam/MVAR/MethodSpec,
+  preserving locals, forwarding and structural tuple arguments. Add reader rejection
+  checks and authored/Raven execution coverage. Full-core now reaches unsupported `fail`;
+  imported/constructed-owner generic calls and method constraints remain gaps.
+
 - Admit floating operands for unchecked CLI integer conversions and preserve existing
   interpreter saturation in native scalar/value lowering. All integer widths retain
   NaN-to-zero and destination bounds. Authored cases, installed-CLR controls and Raven

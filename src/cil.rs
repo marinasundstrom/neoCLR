@@ -337,10 +337,11 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             }
             0x28 | 0x73 | 0x6f => {
                 let token = u32::from_le_bytes(read(4)?.try_into().unwrap());
-                // MethodSpec is intentionally excluded with generic signatures.
-                if !matches!(token >> 24, 0x06 | 0x0a) || token & 0x00ff_ffff == 0 {
+                if !(matches!(token >> 24, 0x06 | 0x0a) || opcode != 0x73 && token >> 24 == 0x2b)
+                    || token & 0x00ff_ffff == 0
+                {
                     return Err(error(
-                        "call/newobj requires a non-nil MethodDef or MemberRef token",
+                        "call/newobj requires a supported non-nil method token",
                     ));
                 }
                 if opcode == 0x28 {
@@ -524,5 +525,20 @@ mod argument_store_tests {
         for bytes in [&[0x10][..], &[0xfe, 0x0b], &[0xfe, 0x0b, 1]] {
             assert!(decode(bytes).is_err());
         }
+    }
+}
+
+#[cfg(test)]
+mod generic_call_tests {
+    use super::*;
+
+    #[test]
+    fn method_specs_are_call_operands_but_not_constructor_or_function_pointer_operands() {
+        for opcode in [0x28, 0x6f] {
+            assert!(decode(&[opcode, 1, 0, 0, 0x2b]).is_ok());
+            assert!(decode(&[opcode, 0, 0, 0, 0x2b]).is_err());
+        }
+        assert!(decode(&[0x73, 1, 0, 0, 0x2b]).is_err());
+        assert!(decode(&[0xfe, 0x06, 1, 0, 0, 0x2b]).is_err());
     }
 }

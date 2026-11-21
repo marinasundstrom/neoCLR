@@ -28,6 +28,8 @@ struct FieldRow {
     signature: usize,
 }
 struct MethodRow {
+    generic_parameters: Vec<String>,
+    generic_tokens: Vec<u32>,
     impl_flags: u16,
     parameters: usize,
     flags: u16,
@@ -96,6 +98,7 @@ struct Types {
     primitives: BTreeMap<u32, (Type, bool)>,
     features: u32,
     specifications: Vec<Type>,
+    method_specs: Vec<(usize, Vec<Type>)>,
     definitions: Vec<Definition>,
     references: Vec<Reference>,
     assemblies: Vec<Assembly>,
@@ -227,10 +230,24 @@ impl Types {
         allow_void: bool,
         arity: usize,
     ) -> Result<Type, Fault> {
+        self.signature_method(c, allow_void, arity, 0)
+    }
+    fn signature_method(
+        &self,
+        c: &mut Cursor<'_>,
+        allow_void: bool,
+        arity: usize,
+        method_arity: usize,
+    ) -> Result<Type, Fault> {
         let ty = self.signature_depth(c, allow_void, 0)?;
         ty.substitute_type_parameters(
             &(0..arity)
                 .map(|i| Type::TypeParameter(i as u16))
+                .collect::<Vec<_>>(),
+        )?;
+        ty.substitute_method_parameters(
+            &(0..method_arity)
+                .map(|i| Type::MethodTypeParameter(i as u16))
                 .collect::<Vec<_>>(),
         )?;
         if ty.contains_self() {
@@ -334,6 +351,13 @@ impl Types {
                 false,
                 depth + 1,
             )?))),
+            0x1e if self.features != 0 => {
+                let index = c.compressed()?;
+                if index >= 32 {
+                    return Err(invalid("MVAR index exceeds profile"));
+                }
+                Ok(Type::MethodTypeParameter(index as u16))
+            }
             0x54 if self.features & 64 != 0 => Ok(Type::SelfType),
             0x53 if self.features & 32 != 0 => {
                 // Managed structural callable, not CLI FNPTR. Default, nongeneric,
@@ -642,6 +666,8 @@ pub(super) fn collect<'a, 'image>(
             return Err(invalid("unsupported method implementation flags"));
         }
         let m = MethodRow {
+            generic_parameters: vec![],
+            generic_tokens: vec![],
             impl_flags,
             flags: c.u16()?,
             name: heaps.string(c.index(s)?)?,
@@ -826,6 +852,27 @@ pub(super) fn collect<'a, 'image>(
         let owner = c.u16()? as usize;
         let name = heaps.string(c.index(s)?)?;
         let index = owner >> 1;
+        if owner < previous_generic_owner {
+            return Err(invalid("generic parameters out of owner order"));
+        }
+        previous_generic_owner = owner;
+        if owner & 1 != 0 {
+            if extensions.is_none() || index == 0 || index > methods.len() || flags != 0 {
+                return Err(invalid("requires unconstrained method generic owner"));
+            }
+            let method = &mut methods[index - 1];
+            if number != method.generic_parameters.len()
+                || number >= 32
+                || name.is_empty()
+                || name.chars().any(char::is_control)
+                || method.generic_parameters.contains(&name)
+            {
+                return Err(invalid("invalid method generic parameter"));
+            }
+            method.generic_parameters.push(name);
+            method.generic_tokens.push(0x2a000001 + row as u32);
+            continue;
+        }
         if extensions.is_none()
             || flags & !31 != 0
             || flags & 3 == 3
@@ -833,14 +880,12 @@ pub(super) fn collect<'a, 'image>(
             || owner & 1 != 0
             || index < 2
             || index > definitions.len()
-            || index < previous_generic_owner
         {
             return Err(invalid("unsupported generic parameter owner/flags/order"));
         }
         if flags & 3 != 0 && definitions[index - 1].flags & 0x20 == 0 {
             return Err(invalid("variance requires interface owner"));
         }
-        previous_generic_owner = index;
         let d = &mut definitions[index - 1];
         if number != d.generic_parameters.len()
             || number >= 32
@@ -870,6 +915,19 @@ pub(super) fn collect<'a, 'image>(
         });
         d.generic_parameters.push(name);
         d.generic_tokens.push(0x2a000001 + row as u32);
+    }
+    let mut method_spec_blobs = vec![];
+    for _ in 0..rows[43] {
+        let method = c.u16()? as usize;
+        let blob = c.index(b)?;
+        if extensions.is_none()
+            || method & 1 != 0
+            || method >> 1 == 0
+            || method >> 1 > methods.len()
+        {
+            return Err(invalid("MethodSpec requires local MethodDef"));
+        }
+        method_spec_blobs.push(((method >> 1) - 1, blob));
     }
     let mut nominal_bounds = Vec::new();
     let mut previous_constraint_owner = 0;
@@ -946,6 +1004,7 @@ pub(super) fn collect<'a, 'image>(
         values: vec![false; rows[2]],
         enums: vec![false; rows[2]],
         specifications: vec![],
+        method_specs: vec![],
         imported_values: BTreeMap::new(),
         imported_value_storage: HashSet::new(),
     };
@@ -1277,6 +1336,7 @@ pub(super) fn collect<'a, 'image>(
         {
             return Err(invalid("invalid/duplicate local base interface"));
         }
+        signature.substitute_method_parameters(&[])?;
         if signature.contains_self() && types.definitions[owner - 1].flags & 0x20 == 0 {
             return Err(invalid("Self interface edge requires interface owner"));
         }
@@ -1314,6 +1374,24 @@ pub(super) fn collect<'a, 'image>(
     let mut heights = vec![0; bases.len()];
     for i in 1..bases.len() {
         height(i, 1, &bases, &mut heights)?;
+    }
+    let mut seen_method_specs = HashSet::new();
+    for (method, blob) in method_spec_blobs {
+        let bytes = heaps.blob(blob)?;
+        let arity = methods[method].generic_parameters.len();
+        if arity == 0 || !seen_method_specs.insert((method, bytes)) {
+            return Err(invalid("invalid/duplicate MethodSpec"));
+        }
+        let mut signature = Cursor::new(bytes);
+        if signature.u8()? != 0x0a || signature.compressed()? != arity {
+            return Err(invalid("MethodSpec arity mismatch"));
+        }
+        let mut arguments = vec![];
+        for _ in 0..arity {
+            arguments.push(types.signature_method(&mut signature, false, 32, 32)?);
+        }
+        signature.end()?;
+        types.method_specs.push((method, arguments));
     }
     let field_owners = owned_ranges(
         &types
@@ -1791,8 +1869,14 @@ pub(super) fn collect<'a, 'image>(
             access(flags)?
         };
         let mut sig = Cursor::new(heaps.blob(m.signature)?);
-        if sig.u8()? != if instance { 0x20 } else { 0 } {
+        let method_arity = m.generic_parameters.len();
+        if sig.u8()?
+            != (if instance { 0x20 } else { 0 }) | (if method_arity != 0 { 0x10 } else { 0 })
+        {
             return Err(invalid("method signature/flags disagree"));
+        }
+        if method_arity != 0 && (ctor || initializer || sig.compressed()? != method_arity) {
+            return Err(invalid("generic method arity/constructor mismatch"));
         }
         let count = sig.compressed()?;
         if count > 256 {
@@ -1806,10 +1890,11 @@ pub(super) fn collect<'a, 'image>(
         let returns = if contract {
             types.signature_depth(&mut sig, true, 0)?
         } else {
-            types.signature_scoped(
+            types.signature_method(
                 &mut sig,
                 true,
                 types.definitions[owner].generic_parameters.len(),
+                method_arity,
             )?
         };
         if (ctor || initializer) && !no_result {
@@ -1823,10 +1908,11 @@ pub(super) fn collect<'a, 'image>(
             parameters.push(if contract {
                 types.signature_depth(&mut sig, false, 0)?
             } else {
-                types.signature_scoped(
+                types.signature_method(
                     &mut sig,
                     false,
                     types.definitions[owner].generic_parameters.len(),
+                    method_arity,
                 )?
             });
         }
@@ -1836,6 +1922,11 @@ pub(super) fn collect<'a, 'image>(
             .collect::<Vec<_>>();
         for ty in parameters.iter().chain(std::iter::once(&returns)) {
             ty.substitute_type_parameters(&type_arguments)?;
+            ty.substitute_method_parameters(
+                &(0..method_arity)
+                    .map(|i| Type::MethodTypeParameter(i as u16))
+                    .collect::<Vec<_>>(),
+            )?;
         }
         let namespace = extensions
             .as_ref()
@@ -1895,6 +1986,7 @@ pub(super) fn collect<'a, 'image>(
             o.parameter_tokens[sequence - 1] = 0x08000001 + row as u32;
             parameter_names[sequence - 1] = (!name.is_empty()).then(|| name.clone());
         }
+        o.generic_parameter_tokens = m.generic_tokens.clone();
         module.functions.push(Function {
             native_interface_slot: None,
             function_type: None,
@@ -1927,7 +2019,7 @@ pub(super) fn collect<'a, 'image>(
             is_override: !contract && flags & 0x140 == 0x40,
             interface_implementations: vec![],
             generic_constraints: vec![],
-            generic_parameters: vec![],
+            generic_parameters: m.generic_parameters.iter().cloned().map(Some).collect(),
             generic_arguments: vec![],
             is_abstract: abstract_method,
             no_result,
@@ -2449,7 +2541,7 @@ pub(super) fn collect<'a, 'image>(
         }
         let mut list = vec![];
         for _ in 0..count {
-            list.push(types.signature_scoped(&mut sig, false, 32)?);
+            list.push(types.signature_method(&mut sig, false, 32, 32)?);
         }
         sig.end()?;
         locals.push(list);
@@ -2461,6 +2553,7 @@ pub(super) fn collect<'a, 'image>(
             .ok_or_else(|| invalid("invalid entry token"))?;
         if f.instance
             || f.is_abstract
+            || !f.generic_parameters.is_empty()
             || !f.parameters.is_empty()
             || !(f.returns == Type::Int32 || f.no_result)
         {
@@ -2687,6 +2780,11 @@ impl Declarations<'_, '_> {
                 .collect::<Vec<_>>();
             for local in &module.functions[i].locals {
                 local.substitute_type_parameters(&arguments)?;
+                local.substitute_method_parameters(
+                    &(0..module.functions[i].generic_parameters.len())
+                        .map(|n| Type::MethodTypeParameter(n as u16))
+                        .collect::<Vec<_>>(),
+                )?;
             }
             let (code, temporaries) = lower_nominal(
                 &module,
@@ -3092,7 +3190,18 @@ fn lower_nominal(
     // CLI delegate construction is admitted as a checked, indivisible sequence.
     // Method pointers never escape to storage or arbitrary calli in this profile.
     let resolve = |token: u32| -> Result<(FunctionRef, Option<Type>), Fault> {
-        let (mut reference, result) = if token >> 24 == 6 {
+        let spec = if token >> 24 == 0x2b {
+            Some(
+                types
+                    .method_specs
+                    .get((token & 0xffffff).wrapping_sub(1) as usize)
+                    .ok_or_else(|| invalid("invalid MethodSpec token"))?,
+            )
+        } else {
+            None
+        };
+        let token = spec.map_or(token, |(method, _)| 0x06000001 + *method as u32);
+        let (mut reference, mut result) = if token >> 24 == 6 {
             let f = module
                 .functions
                 .get((token & 0xffffff).wrapping_sub(1) as usize)
@@ -3101,6 +3210,9 @@ fn lower_nominal(
                 return Err(invalid(
                     "generic method owner requires a constructed MemberRef",
                 ));
+            }
+            if spec.is_none() && !f.generic_parameters.is_empty() {
+                return Err(invalid("generic call requires MethodSpec"));
             }
             let mut reference = target(f);
             reference.definition = Some(crate::metadata::MemberId {
@@ -3116,6 +3228,27 @@ fn lower_nominal(
                 .cloned()
                 .ok_or_else(|| invalid("invalid method MemberRef token"))?
         };
+        if let Some((_, arguments)) = spec {
+            let method_arguments = (0..f.generic_parameters.len())
+                .map(|n| Type::MethodTypeParameter(n as u16))
+                .collect::<Vec<_>>();
+            let arguments = arguments
+                .iter()
+                .map(|t| {
+                    t.substitute_type_parameters(&type_arguments)?
+                        .substitute_method_parameters(&method_arguments)
+                })
+                .collect::<Result<Vec<_>, Fault>>()?;
+            reference.parameters = reference
+                .parameters
+                .iter()
+                .map(|t| t.substitute_method_parameters(&arguments))
+                .collect::<Result<_, _>>()?;
+            result = result
+                .map(|t| t.substitute_method_parameters(&arguments))
+                .transpose()?;
+            reference.generic_arguments = arguments;
+        }
         reference.owner = reference
             .owner
             .as_ref()
@@ -3290,6 +3423,8 @@ fn lower_nominal(
             | cil::Operation::Construct(t) => {
                 let count = if t >> 24 == 6 {
                     module.functions.len()
+                } else if t >> 24 == 0x2b {
+                    types.method_specs.len()
                 } else {
                     external.len()
                 };

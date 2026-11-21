@@ -1,0 +1,13 @@
+module Example
+
+public func Echo<T>(value: T) -> T {
+    let saved = value
+    return saved
+}
+
+public func Forward<T>(value: T) -> T => Echo<T>(value)
+
+public func Main() -> int => Forward<int>(42)
+public func DoubleMain() -> int => (int)Forward<double>(42.75)
+
+public func TupleForward(value: (int, int)) -> (int, int) => Forward<(int, int)>(value)
