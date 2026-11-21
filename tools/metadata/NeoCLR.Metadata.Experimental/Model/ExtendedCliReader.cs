@@ -8,6 +8,14 @@ namespace NeoCLR.Metadata.Experimental.Model;
 
 public sealed partial class AssemblyDefinition
 {
+    internal static readonly IReadOnlyDictionary<byte, PrimitiveType> PrimitiveStorageKinds =
+        new Dictionary<byte, PrimitiveType>
+        {
+            [2] = PrimitiveType.Boolean, [4] = PrimitiveType.SByte, [5] = PrimitiveType.Byte,
+            [6] = PrimitiveType.Int16, [7] = PrimitiveType.UInt16, [8] = PrimitiveType.Int32,
+            [9] = PrimitiveType.UInt32, [12] = PrimitiveType.Single, [13] = PrimitiveType.Double
+        };
+
     /// <summary>Writes the authored graph as extended CLI, or copies an already extended immutable snapshot.</summary>
     /// <returns>Owned version-1 extended CLI bytes.</returns>
     /// <exception cref="InvalidDataException">The graph is outside the bounded profile or the loaded snapshot uses another format.</exception>
@@ -68,7 +76,7 @@ public sealed partial class AssemblyDefinition
             Require(reader.GetTableRowCount((TableIndex)i) == 0, "table outside extended function profile");
         }
         Require(reader.GetTableRowCount(TableIndex.Module) == 1 && reader.GetTableRowCount(TableIndex.TypeDef) is >= 1 and <= 1024 &&
-            reader.GetTableRowCount(TableIndex.Assembly) == 1 && reader.MethodDefinitions.Count <= 4096 && (reader.MethodDefinitions.Count > 0 || reader.GetTableRowCount(TableIndex.Constant) > 0) &&
+            reader.GetTableRowCount(TableIndex.Assembly) == 1 && reader.MethodDefinitions.Count <= 4096 && (reader.MethodDefinitions.Count > 0 || reader.GetTableRowCount(TableIndex.Constant) > 0 || reader.TypeDefinitions.Count > 1) &&
             reader.GetTableRowCount(TableIndex.StandAloneSig) <= 4096 && reader.GetTableRowCount(TableIndex.Param) <= 4096 && reader.GetTableRowCount(TableIndex.TypeSpec) <= 4096 && reader.MemberReferences.Count <= 4096 && reader.AssemblyReferences.Count <= 4096, "invalid table cardinality");
         Require(reader.GetTableRowCount(TableIndex.Property) <= 4096 && reader.GetTableRowCount(TableIndex.PropertyMap) <= 1023 &&
             reader.GetTableRowCount(TableIndex.MethodSemantics) <= 4096, "property table limit");
@@ -83,8 +91,53 @@ public sealed partial class AssemblyDefinition
         var ext = streams["#Nex"];
         int position = ext.Start;
         Require(ext.Length >= 16 && metadata.AsSpan(position, 4).SequenceEqual("NXMD"u8) && U16(position + 4) == 1 &&
-            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~255u) == 0, "unsupported extension version/features");
+            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~511u) == 0, "unsupported extension version/features");
         uint features = U32(position + 8);
+        int count = checked((int)U32(position + 12)); position += 16;
+        Require(count <= 8192 && ext.Length >= 16 + count * 8, "invalid extension length");
+        var namespaces = new Dictionary<uint, string>();
+        for (int i = 0; i < count; i++, position += 8)
+        {
+            uint token = U32(position), row = token & 0xffffff;
+            int table = (int)(token >> 24);
+            Require((table is 6 or 10 || table == 4 && (features & 128) != 0) && row > 0 && row <= reader.GetTableRowCount((TableIndex)table), "invalid namespace target");
+            var ns = Text(MetadataTokens.StringHandle(checked((int)U32(position + 4))));
+            FunctionNamespaceEncoding.Validate(ns);
+            Require(ns.Length != 0 && namespaces.TryAdd(token, ns), "duplicate/empty namespace relationship");
+        }
+        string[]? declarationModules = null;
+        if ((features & 16) != 0)
+        {
+            Require(position + 4 <= ext.Start + ext.Length, "missing declaration module count");
+            int moduleCount = checked((int)U32(position)); position += 4;
+            Require(moduleCount <= 4096 && position + moduleCount * 4 <= ext.Start + ext.Length, "invalid declaration module length");
+            declarationModules = new string[moduleCount];
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < moduleCount; i++, position += 4)
+            {
+                var name = Text(MetadataTokens.StringHandle(checked((int)U32(position))));
+                FunctionNamespaceEncoding.Validate(name);
+                Require(seen.Add(name), "duplicate declaration module");
+                declarationModules[i] = name;
+            }
+        }
+        var primitiveBindings = new Dictionary<uint, (PrimitiveType Kind, bool Reference)>();
+        if ((features & 256) != 0)
+        {
+            Require(position + 4 <= ext.Start + ext.Length, "missing primitive binding count");
+            int bindingCount = checked((int)U32(position)); position += 4;
+            Require(bindingCount > 0 && bindingCount <= PrimitiveStorageKinds.Count && position + bindingCount * 8 == ext.Start + ext.Length, "invalid primitive binding length");
+            var kinds = new HashSet<PrimitiveType>();
+            for (int i = 0; i < bindingCount; i++, position += 8)
+            {
+                uint token = U32(position);
+                Require(token >> 24 == 2 && (token & 0xffffff) >= 2 && (token & 0xffffff) <= reader.TypeDefinitions.Count, "invalid primitive binding token");
+                Require(PrimitiveStorageKinds.ContainsKey(metadata[position + 4]) && metadata[position + 5] <= 1 && U16(position + 6) == 0, "unknown primitive kind/flags/reserved bytes");
+                var kind = PrimitiveStorageKinds[metadata[position + 4]];
+                Require(kinds.Add(kind) && primitiveBindings.TryAdd(token, (kind, metadata[position + 5] == 1)), "duplicate primitive binding");
+            }
+        }
+        Require(position == ext.Start + ext.Length, "trailing extension bytes");
         Require(reader.TypeReferences.Count <= 4096 && reader.FieldDefinitions.Count <= 4096, "nominal table limit");
         var attributeConstructors = new HashSet<MemberReferenceHandle>();
         var attributeTypes = new HashSet<TypeReferenceHandle>();
@@ -123,14 +176,28 @@ public sealed partial class AssemblyDefinition
                 ((uint)d.Attributes & ~0x100000u) == 0x81 && d.GetFields().Count == 0;
             TypeReferenceRow? parent = d.BaseType.Kind == HandleKind.TypeReference
                 ? typeReferences.SingleOrDefault(r => r.Token == (uint)MetadataTokens.GetToken(d.BaseType)) : null;
-            bool value = parent?.Name == "ValueType";
+            uint token = (uint)MetadataTokens.GetToken(h);
+            bool primitive = primitiveBindings.TryGetValue(token, out var binding);
+            bool foundation = Text(d.Namespace) == "System" && Text(d.Name) == "ValueType" &&
+                ((uint)d.Attributes & ~0x100000u) == 0x81 && d.GetFields().Count == 0 &&
+                d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil &&
+                reader.GetTypeDefinition((TypeDefinitionHandle)d.BaseType) is var rootDefinition &&
+                Text(rootDefinition.Namespace) == "System" && Text(rootDefinition.Name) == "Object";
+            bool localValue = d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil &&
+                reader.GetTypeDefinition((TypeDefinitionHandle)d.BaseType) is var localParent &&
+                Text(localParent.Namespace) == "System" && Text(localParent.Name) == "ValueType";
+            bool value = parent?.Name == "ValueType" || localValue;
+            Require(!primitive || Text(d.Namespace) == "System" && Text(d.Name) == binding.Kind.ToString() && value &&
+                ((uint)d.Attributes & 0x1b8) == 0x108 && d.GetFields().Count == 0 &&
+                !d.GetMethods().Any(m => Text(reader.GetMethodDefinition(m).Name) is ".ctor" or ".cctor") &&
+                (!binding.Reference || d.GetMethods().Count == 0 && d.GetProperties().Count == 0 && d.GetInterfaceImplementations().Count == 0), "invalid primitive declaration");
             Require(contract ? (features & 8) != 0 && (uint)d.Attributes is 0xa0 or 0xa1 && d.BaseType.IsNil &&
                 d.GetFields().Count == 0 && (d.GetMethods().Count == 0 || (features & 64) != 0)
                 : (root || parent is { Namespace: "System", Name: "Object" or "ValueType" or "Attribute" } || d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil) && ((uint)d.Attributes & ~0x100189u) == 0 && ((uint)d.Attributes & 0x180) != 0x180 && (!value || ((uint)d.Attributes & 0x100) != 0), "requires bounded interface or class/struct");
             Require(Text(d.Name).Length != 0 && !Text(d.Name).Contains('.') && !Text(d.Name).Contains('`') &&
                 !Text(d.Name).Contains('+') && !Text(d.Namespace).Any(char.IsControl) &&
-                (root || Text(d.Namespace) != "System" && !Text(d.Namespace).StartsWith("System.", StringComparison.Ordinal)), "invalid interface name");
-            return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), 0, 0, (uint)d.Attributes, true, value, null, BaseTypeToken: d.BaseType.IsNil ? 0 : (uint)MetadataTokens.GetToken(d.BaseType));
+                (root || foundation || primitive || Text(d.Namespace) != "System" && !Text(d.Namespace).StartsWith("System.", StringComparison.Ordinal)), "invalid interface name");
+            return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), 0, 0, (uint)d.Attributes, true, value, null, BaseTypeToken: d.BaseType.IsNil ? 0 : (uint)MetadataTokens.GetToken(d.BaseType), NativePrimitive: primitive ? binding.Kind : null, PrimitiveReference: primitive && binding.Reference);
         }).ToArray();
         for (int i = 0; i < types.Length; i++)
         {
@@ -177,35 +244,6 @@ public sealed partial class AssemblyDefinition
             return heights[index] = height;
         }
         for (int i = 0; i < types.Length; i++) Height(i, 1);
-        int count = checked((int)U32(position + 12)); position += 16;
-        Require(count <= 8192 && ext.Length >= 16 + count * 8, "invalid extension length");
-        var namespaces = new Dictionary<uint, string>();
-        for (int i = 0; i < count; i++, position += 8)
-        {
-            uint token = U32(position), row = token & 0xffffff;
-            int table = (int)(token >> 24);
-            Require((table is 6 or 10 || table == 4 && (features & 128) != 0) && row > 0 && row <= reader.GetTableRowCount((TableIndex)table), "invalid namespace target");
-            var ns = Text(MetadataTokens.StringHandle(checked((int)U32(position + 4))));
-            FunctionNamespaceEncoding.Validate(ns);
-            Require(ns.Length != 0 && namespaces.TryAdd(token, ns), "duplicate/empty namespace relationship");
-        }
-        string[]? declarationModules = null;
-        if ((features & 16) != 0)
-        {
-            Require(position + 4 <= ext.Start + ext.Length, "missing declaration module count");
-            int moduleCount = checked((int)U32(position)); position += 4;
-            Require(moduleCount <= 4096 && position + moduleCount * 4 == ext.Start + ext.Length, "invalid declaration module length");
-            declarationModules = new string[moduleCount];
-            var seen = new HashSet<string>(StringComparer.Ordinal);
-            for (int i = 0; i < moduleCount; i++, position += 4)
-            {
-                var name = Text(MetadataTokens.StringHandle(checked((int)U32(position))));
-                FunctionNamespaceEncoding.Validate(name);
-                Require(seen.Add(name), "duplicate declaration module");
-                declarationModules[i] = name;
-            }
-        }
-        Require(position == ext.Start + ext.Length, "trailing extension bytes");
         int Compressed(ref BlobReader blob)
         {
             int before = blob.Offset;
@@ -346,7 +384,7 @@ public sealed partial class AssemblyDefinition
         }).ToArray();
         Require(references.All(r => r.Identity.Name != identity.Name) && references.Select(r => r.Identity.Name).Distinct().Count() == references.Length, "duplicate/self assembly reference");
         for (int i = 0; i < types.Length; i++)
-            if (types[i].IsValueType)
+            if (types[i].IsValueType && types[i].BaseTypeToken >> 24 == 1)
             {
                 var parent = typeReferences.Single(r => r.Token == types[i].BaseTypeToken);
                 types[i] = types[i] with { ValueTypeCore = references.Single(r => r.Token == parent.Scope).Identity };

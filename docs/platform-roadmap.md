@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Explicit primitive bindings (2026-11-21):** Required #Nex feature 0x100 now preserves
+supported scalar storage ownership and local/external ValueType ancestry. Raven
+SByte methods pass both engines; full-core compilation still fails, reporting
+System.ObsoleteAttribute in this attempt. Wider kinds, generic contracts and broader
+bodies remain. [Evidence](validation/cli-binding-20261121/README.md).
+
 **Local struct body prerequisite (2026-11-21):** Standard ldobj/stobj now preserve
 value copies and typed managed storage in both engines, including Raven Copy.
 Source-owned primitive bindings remain pending; the full-core System.SByte guard

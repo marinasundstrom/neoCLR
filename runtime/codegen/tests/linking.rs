@@ -1988,3 +1988,64 @@ fn extended_cli_struct_storage_executes_natively() {
         run_cli_nominal(image, &seed, &core, name);
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_primitive_storage_executes_natively() {
+    let owner = include_bytes!("../../../tests/fixtures/cli-nominal-extended/PrimitiveStorage.dll");
+    let reference =
+        include_bytes!("../../../tests/fixtures/cli-nominal-extended/PrimitiveReference.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(owner);
+    run_cli_nominal_with_dependencies(
+        owner,
+        &seed,
+        &core,
+        "PrimitiveMain",
+        42,
+        None,
+        &[reference],
+        &[],
+        None,
+    );
+
+    for (image, name) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/PrimitiveStorage.dll")
+                .as_slice(),
+            "PrimitiveMain",
+        ),
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-nominal-extended/RavenPrimitiveStorage.dll"
+            )
+            .as_slice(),
+            "System.PrimitiveMain",
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal(image, &seed, &core, name);
+    }
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_primitive_foundation_executes_natively() {
+    let image =
+        include_bytes!("../../../tests/fixtures/cli-nominal-extended/PrimitiveFoundation.dll");
+    let (core, seed, _) = cli_nominal_extended_fixture::owned_root_context(image);
+    let mut host = cli_nominal_extended_fixture::owned_root_consumer(&core, "");
+    if let neoclr::metadata::Instruction::Call(call) = &mut host.functions[0].body[0] {
+        call.name = "PrimitiveMain".into();
+    }
+    run_cli_nominal_with_dependencies(
+        &encode(&host),
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[],
+        &[],
+        Some(image),
+    );
+}

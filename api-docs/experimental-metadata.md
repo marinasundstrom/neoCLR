@@ -11746,3 +11746,31 @@ The public Rust decoder adds `Operation::LoadObject(u32)` and
 `Operation::StoreObject(u32)`, retaining the CLI type token; downstream exhaustive
 matches must handle them. The extended loader validates the token and stack types.
 See [contract and evidence](../docs/validation/cli-storage-20261121/README.md).
+
+## Extended primitive bindings (development, 2026-11-21)
+
+`TypeDefinition.SetNativePrimitive(PrimitiveType)` and the corresponding TypeBuilder
+method now persist Boolean, SByte, Byte, Int16, UInt16, Int32, UInt32, Single and Double
+in extended CLI. `SetNativePrimitiveReference(PrimitiveType)` preserves the existing
+memberless-reference contract. `NativePrimitive` and `IsNativePrimitiveReference`
+remain available on loaded definitions; loaded definitions stay immutable.
+
+`TypeBuilder.SetValueTypeBase(TypeBuilder)` retains a local fieldless abstract
+ValueType/Object foundation in extended output. ValueType itself stays a reference
+class. External ValueType ancestry also remains supported. Existing validation of
+canonical identity, storage-free declarations and reference membership applies;
+unsupported kinds or broader metadata fail extended emission with InvalidDataException.
+Ordinary executable CLI emission still rejects native primitive designation.
+
+Existing `IILGenerator.LoadObject(SignatureType)` / `StoreObject(SignatureType)` now
+accept supported scalar operands when a matching local binding exists. The emitted
+ldobj/stobj token names that local TypeDef. The loader preserves exact storage types
+and CLI stack categories. General external storage tokens remain unsupported.
+
+This requires #Nex feature 0x100; old extended readers must reject it. It does not
+select the host's trusted Object root. See [format and limits](../docs/design/extended-cli-v1.md#explicit-primitive-storage-bindings--2026-11-21)
+and [validation](../docs/validation/cli-binding-20261121/README.md).
+
+Extended assemblies with type declarations may now omit methods and module constants,
+so a memberless primitive-reference library needs no dummy function. Ordinary CLI
+admission is unchanged. The reference-only fixture is linked in both engines.

@@ -198,3 +198,12 @@ existing engine semantics. Raven Copy and authored whole-value replacement pass
 both engines. Primitive storage bindings, non-local storage tokens and broader
 managed-reference provenance remain pending.
 [Evidence](../validation/cli-storage-20261121/README.md).
+
+## Primitive bindings (2026-11-21)
+
+Completed the bounded scalar-binding section and local ValueType foundation, including
+memberless-reference linking and Raven SByte methods in both engines. Nine binding
+kinds round-trip; execution covers SByte. Full-core/default-format qualification is
+still open: this 263-source build stops at System.ObsoleteAttribute, and additional
+primitive kinds, generic contracts and bodies remain unsupported.
+[Evidence](../validation/cli-binding-20261121/README.md).

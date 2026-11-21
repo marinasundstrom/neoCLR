@@ -85,6 +85,7 @@ fn qualified(namespace: String, name: String) -> Result<String, Fault> {
     })
 }
 struct Types {
+    primitives: BTreeMap<u32, (Type, bool)>,
     features: u32,
     specifications: Vec<Type>,
     definitions: Vec<Definition>,
@@ -104,7 +105,10 @@ impl Types {
                     .get(row)
                     .filter(|_| row > 0)
                     .ok_or_else(|| invalid("invalid TypeDef token"))?;
-                Ok(Type::Named(d.name.clone()))
+                Ok(self
+                    .primitives
+                    .get(&(0x02000001 + row as u32))
+                    .map_or_else(|| Type::Named(d.name.clone()), |p| p.0.clone()))
             }
             1 => {
                 let r = self
@@ -277,6 +281,7 @@ impl Types {
     }
     fn value(&self, ty: &Type) -> bool {
         *ty == Type::Int32
+            || self.primitives.values().any(|(kind, _)| kind == ty)
             || self
                 .definitions
                 .iter()
@@ -549,6 +554,9 @@ pub(super) fn decode(
         return Err(invalid("unexpected table data"));
     }
     let mut types = Types {
+        primitives: extensions
+            .as_ref()
+            .map_or_else(BTreeMap::new, |e| e.primitives.clone()),
         features: extensions.as_ref().map_or(0, |e| e.features),
         definitions,
         references,
@@ -576,8 +584,21 @@ pub(super) fn decode(
     let mut type_names = HashSet::new();
     for (i, d) in types.definitions.iter().enumerate().skip(1) {
         let root = d.name == "System.Object" && d.base == 0 && d.flags & !0x100000 == 0x81;
+        let primitive = types.primitives.get(&(0x02000001 + i as u32));
+        let foundation = d.name == "System.ValueType"
+            && d.flags & !0x100000 == 0x81
+            && d.base & 3 == 0
+            && types
+                .definitions
+                .get((d.base >> 2).wrapping_sub(1))
+                .is_some_and(|p| p.name == "System.Object");
+        if primitive
+            .is_some_and(|(kind, _)| Type::from_name(&d.name) != *kind || d.flags & 0x1b8 != 0x108)
+        {
+            return Err(invalid("primitive binding disagrees with declaration"));
+        }
         if !type_names.insert(&d.name)
-            || (d.name.starts_with("System.") && !root)
+            || (d.name.starts_with("System.") && !root && !foundation && primitive.is_none())
             || d.flags & !0x001001b9 != 0
             || d.flags & 7 > 1
             || d.flags & 0x18 == 0x10
@@ -597,12 +618,15 @@ pub(super) fn decode(
             continue;
         }
         let base = types.resolve(d.base)?;
-        if matches!(base, Type::Named(_)) {
-            continue;
-        }
-        let Type::Scoped { name, .. } = base else {
-            return Err(invalid("nominal profile requires class or core ancestry"));
+        let name = match base {
+            Type::Named(name) if name == "System.ValueType" => name,
+            Type::Named(_) if primitive.is_none() => continue,
+            Type::Scoped { name, .. } => name,
+            _ => return Err(invalid("nominal profile requires class or core ancestry")),
         };
+        if primitive.is_some() && name != "System.ValueType" {
+            return Err(invalid("primitive requires ValueType ancestry"));
+        }
         if name == "System.ValueType" {
             if d.flags & 0x100 == 0 {
                 return Err(invalid("CLI value types must be sealed"));
@@ -807,8 +831,21 @@ pub(super) fn decode(
             o.field_access.push(source_access(visibility));
             o.field_readonly.push(false);
         }
-        if d.name == "System.Object" && !actual_fields.is_empty() {
-            return Err(invalid("Object root must be fieldless"));
+        let primitive = types.primitives.get(&(0x02000001 + i as u32));
+        if primitive.is_some_and(|(_, reference)| {
+            !actual_fields.is_empty()
+                || methods.iter().enumerate().any(|(m, row)| {
+                    method_owners[m] == i
+                        && (*reference || row.name == ".ctor" || row.name == ".cctor")
+                })
+                || *reference && !bases[i].is_empty()
+        }) {
+            return Err(invalid("invalid primitive members"));
+        }
+        if matches!(d.name.as_str(), "System.Object" | "System.ValueType")
+            && !actual_fields.is_empty()
+        {
+            return Err(invalid("Object/ValueType foundation must be fieldless"));
         }
         module.types.push(TypeDef {
             memory_view: None,
@@ -819,7 +856,7 @@ pub(super) fn decode(
             #[cfg(feature = "native-metadata")]
             native_memory_view_element: None,
             native_string_view: false,
-            primitive_reference: false,
+            primitive_reference: primitive.is_some_and(|p| p.1),
             origin: Some(o),
             is_reference_type: !interface && !types.values[i],
             enum_info: None,
@@ -848,7 +885,9 @@ pub(super) fn decode(
             is_sealed: d.flags & 0x100 != 0,
             is_closed_hierarchy: false,
             properties: vec![],
-            representation: if interface {
+            representation: if primitive.is_some() {
+                crate::metadata::Representation::Runtime
+            } else if interface {
                 crate::metadata::Representation::Interface
             } else {
                 crate::metadata::Representation::Record
@@ -1037,7 +1076,11 @@ pub(super) fn decode(
             custom_attributes: vec![],
             origin: Some(o),
             name,
-            owner: (owner != 0).then(|| Type::Named(types.definitions[owner].name.clone())),
+            owner: if owner == 0 {
+                None
+            } else {
+                Some(types.resolve((owner + 1) << 2)?)
+            },
             instance,
             parameters,
             parameter_names,
@@ -1601,7 +1644,12 @@ fn lower_nominal(
         }
         let ty = types.resolve(((token & 0xffffff) << 2) as usize)?;
         if !module.type_definition(&ty).is_some_and(|d| {
-            !d.is_reference_type && d.representation == crate::metadata::Representation::Record
+            !d.is_reference_type
+                && matches!(
+                    d.representation,
+                    crate::metadata::Representation::Record
+                        | crate::metadata::Representation::Runtime
+                )
         }) {
             return Err(invalid("ldobj/stobj requires local value storage"));
         }
@@ -1816,7 +1864,7 @@ fn lower_nominal(
                 if store {
                     code.push(Instruction::StoreObject(ty));
                 } else {
-                    stack.push(ty.clone());
+                    stack.push(stack_type(&ty));
                     code.push(Instruction::LoadObject(ty));
                 }
             }

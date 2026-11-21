@@ -812,3 +812,161 @@ fn typed_struct_storage_rejects_invalid_type_tokens() {
         }
     }
 }
+
+#[test]
+fn primitive_storage_binding_executes_existing_scalar_methods() {
+    for (image, name) in [
+        (
+            include_bytes!("fixtures/cli-nominal-extended/PrimitiveStorage.dll").as_slice(),
+            "PrimitiveMain",
+        ),
+        (
+            include_bytes!("fixtures/cli-nominal-extended/RavenPrimitiveStorage.dll").as_slice(),
+            "System.PrimitiveMain",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let scalar = app.types.iter().find(|t| t.name == "System.SByte").unwrap();
+        assert_eq!(
+            scalar.representation,
+            neoclr::metadata::Representation::Runtime
+        );
+        assert!(!scalar.is_reference_type && !scalar.primitive_reference);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let entry = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn primitive_reference_requires_exactly_one_owner() {
+    let (reference, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-nominal-extended/PrimitiveReference.dll"
+    ));
+    let owner = metadata_container::decode(include_bytes!(
+        "fixtures/cli-nominal-extended/PrimitiveStorage.dll"
+    ))
+    .unwrap();
+    let duplicate = metadata_container::decode(include_bytes!(
+        "fixtures/cli-nominal-extended/PrimitiveStorageDuplicate.dll"
+    ))
+    .unwrap();
+    assert!(reference.functions.is_empty());
+    assert!(reference.types.iter().any(|t| t.primitive_reference));
+    assert!(
+        LoadedProgram::with_modules_and_object_root(&reference, &seed, &[core.clone()], &root)
+            .is_err()
+    );
+    let program = LoadedProgram::with_modules_and_object_root(
+        &reference,
+        &seed,
+        &[core.clone(), owner.clone()],
+        &root,
+    )
+    .unwrap();
+    program.verify().unwrap();
+    assert!(reference.types.iter().any(|t| t.primitive_reference));
+    assert!(
+        LoadedProgram::with_modules_and_object_root(
+            &reference,
+            &seed,
+            &[core, owner, duplicate],
+            &root
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn primitive_binding_preserves_local_value_type_foundation() {
+    let image = include_bytes!("fixtures/cli-nominal-extended/PrimitiveFoundation.dll");
+    let (app, seed, root) = fixture::owned_root_context(image);
+    let foundation = app
+        .types
+        .iter()
+        .find(|t| t.name == "System.ValueType")
+        .unwrap();
+    assert!(foundation.is_reference_type && foundation.is_abstract);
+    let mut host = fixture::owned_root_consumer(&app, "");
+    if let neoclr::metadata::Instruction::Call(call) = &mut host.functions[0].body[0] {
+        call.name = "PrimitiveMain".into();
+    }
+    let program = LoadedProgram::with_modules_and_object_root(&host, &seed, &[app], &root).unwrap();
+    program.verify().unwrap();
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+}
+
+#[test]
+fn malformed_primitive_bindings_reject() {
+    let report: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/cli-nominal-extended/PrimitiveStorage.report.json"
+    ))
+    .unwrap();
+    let extension = report["Extension"].as_u64().unwrap() as usize;
+    let binding = report["Binding"].as_u64().unwrap() as usize;
+    let mut wrong_base =
+        include_bytes!("fixtures/cli-nominal-extended/PrimitiveStorage.dll").to_vec();
+    let base_name = wrong_base
+        .windows(10)
+        .position(|bytes| bytes == b"ValueType\0")
+        .unwrap();
+    wrong_base[base_name..base_name + 9].copy_from_slice(b"Attribute");
+    assert!(metadata_container::decode(&wrong_base).is_err());
+    for (offset, value) in [
+        (binding, 0u32),
+        (binding, 0x01000001),
+        (binding, 0x02000001),
+        (binding + 4, 0),
+        (binding + 4, 5),
+        (binding + 4, 0x204),
+        (binding + 4, 0x10004),
+        (binding + 4, 0x104),
+        (extension + 8, 3),
+        (extension + 8, 0x303),
+        (extension + 16, 0),
+        (extension + 16, 2),
+    ] {
+        let mut image =
+            include_bytes!("fixtures/cli-nominal-extended/PrimitiveStorage.dll").to_vec();
+        image[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+        assert!(
+            metadata_container::decode(&image).is_err(),
+            "{offset}: {value:x}"
+        );
+    }
+}
+
+#[test]
+fn primitive_kind_bindings_are_explicit_and_unique() {
+    use neoclr::metadata::{Representation, Type};
+    let image = include_bytes!("fixtures/cli-nominal-extended/PrimitiveKinds.dll");
+    let (app, seed, core, root) = fixture::context(image);
+    assert_eq!(app.types.len(), 9);
+    for ty in &app.types {
+        assert_eq!(ty.representation, Representation::Runtime);
+        assert!(Type::from_name(&ty.name).is_primitive());
+    }
+    LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root)
+        .unwrap()
+        .verify()
+        .unwrap();
+    let binding = image.windows(4).position(|b| b == b"NXMD").unwrap() + 20;
+    for offset in [binding + 8, binding + 12] {
+        let mut duplicate = image.to_vec();
+        duplicate[offset..offset + 4].copy_from_slice(&image[offset - 8..offset - 4]);
+        assert!(metadata_container::decode(&duplicate).is_err());
+    }
+}

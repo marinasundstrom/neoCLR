@@ -1,9 +1,8 @@
 # Source-owned primitives: extended CLI migration plan
 
 2026-11-21 implementation audit under the existing metadata migration goal.
-**Not implemented:** this document selects prerequisites and proposes a persistence
-mapping; it does not expand the admitted format. The full-core gate still rejects
-System.SByte. Keep existing source and runtime semantics, including Object/ValueType
+**Original audit and proposal, now partly implemented:** progress entries below
+record the bounded admitted slices. Full-core qualification remains incomplete. Keep existing source and runtime semantics, including Object/ValueType
 ancestry, primitive ownership and exception-free terminal failures.
 
 ## Observed gap
@@ -136,3 +135,19 @@ references, with .NET comparisons and Raven in both engines. This establishes th
 body lowering path needed before primitive storage can be admitted. Primitive
 bindings, local core ancestry and the System.SByte declaration guard remain open.
 [Evidence](../validation/cli-storage-20261121/README.md).
+
+## Progress — explicit bindings and local foundation (2026-11-21)
+
+Step 2 now has a bounded implementation: required feature 0x100 persists nine
+existing scalar kinds and the owner/reference distinction. Local ValueType/Object
+ancestry, facade facts, Runtime representation and existing owner resolution are
+covered. SByte instance read/write methods compile from Raven and execute in both
+engines, including signed boundaries. The C# fixture also executes with a local
+foundation. Required kind/flag assignments are now specified in
+[the format contract](extended-cli-v1.md#explicit-primitive-storage-bindings--2026-11-21).
+
+The full 263-source System.Runtime project was retried and failed at the
+System.ObsoleteAttribute nominal declaration guard. This does not qualify the full
+SByte implementation with its generic interfaces, parsing Result and native services.
+Unsupported kinds and broader bodies remain, as does the complete class-library
+completion gate. [Evidence](../validation/cli-binding-20261121/README.md).

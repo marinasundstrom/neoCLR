@@ -1,0 +1,27 @@
+module System
+
+public struct SByte {
+    #pragma warning disable-next-line RAV9032
+    private field m_value: sbyte
+
+    func Read() -> sbyte => m_value
+
+    func Replace(value: sbyte) {
+        m_value = value
+    }
+}
+
+public func PrimitiveMain() -> int {
+    var value = (sbyte)-128
+    if value.Read() != (sbyte)-128 {
+        return 1
+    }
+    value.Replace((sbyte)-1)
+    if value.Read() != (sbyte)-1 {
+        return 2
+    }
+    value = (sbyte)20
+    let original = value.Read()
+    value.Replace((sbyte)22)
+    return original + value.Read()
+}

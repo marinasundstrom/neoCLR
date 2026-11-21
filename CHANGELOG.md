@@ -8,6 +8,14 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist supported primitive storage bindings in extended CLI using required #Nex
+  feature 0x100, retaining executable-owner versus memberless-reference distinction
+  and ordinary local/external ValueType ancestry. Type-only extended libraries no
+  longer need dummy functions. Existing C# facade facts, Raven
+  SByte read/write methods and both engines are covered. Older readers reject the
+  new required bit; ordinary CLI and native-format semantics are unchanged. Full-core
+  qualification remains incomplete; this attempt stops at System.ObsoleteAttribute.
+
 - Support standard ldobj/stobj for local struct TypeDef storage in extended CLI,
   preserving typed managed references and independent value copies. .NET comparisons
   and Raven run in both engines. Broader storage tokens and primitive bindings remain

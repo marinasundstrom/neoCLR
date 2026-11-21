@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "libraries": [
+    {
+      "assemblyName": "RavenPrimitiveStorage",
+      "sources": [
+        "samples/metadata-forwarding/primitive-storage/SByte.rvn"
+      ],
+      "types": [
+        "System.SByte"
+      ]
+    }
+  ],
+  "nativePrimitives": {
+    "System.SByte": "RavenPrimitiveStorage"
+  }
+}

@@ -337,3 +337,11 @@ ldobj/stobj and typed managed references. The tested Raven StructStorage sample
 preserves its saved copy when the original changes. Primitive storage bindings and
 broader managed-reference admission remain migration work; full-core/default-format
 qualification is still pending.
+
+### Primitive storage bindings (development)
+
+Extended CLI now preserves supported scalar providers and memberless primitive
+references through an explicit required metadata binding. Ordinary TypeDef ancestry
+retains the Object/ValueType hierarchy. The tested Raven SByte provider reads and
+replaces scalar storage in both engines, including signed boundaries. Broader core
+library support and default-format qualification remain work in progress.

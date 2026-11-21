@@ -279,3 +279,16 @@ dotnet compiler/rvnc.dll neoclr --extended-cli --library --native-core-reference
 ```
 
 [Both-engine evidence and explicit test-core limits](../../docs/validation/cli-storage-20261121/README.md).
+
+## Primitive storage provider (development, 2026-11-21)
+
+`primitive-storage/SByte.rvn` and its ownership manifest demonstrate existing
+source-owned primitive Read/Replace methods. `System.PrimitiveMain` checks signed
+boundaries and returns 42 after reading and replacing scalar storage.
+
+```sh
+dotnet compiler/rvnc.dll neoclr --extended-cli --library --core-reference api-docs/reference/NeoCLR.CoreProbe.dll --bootstrap-intrinsics --bootstrap-ownership samples/metadata-forwarding/primitive-storage/ownership.json -o fresh/RavenPrimitiveStorage.dll samples/metadata-forwarding/primitive-storage/SByte.rvn
+```
+
+This is an isolated provider qualification, not a replacement core library.
+[Both-engine evidence and reproduction](../../docs/validation/cli-binding-20261121/README.md).

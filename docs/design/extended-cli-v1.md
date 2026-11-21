@@ -67,6 +67,7 @@ neoCLR v1 only, not to ECMA or an unmodified CLR.
 | #Nex feature bit | `0x4` | Structural union signatures |
 | #Nex feature bit | `0x8` | Structural intersections and bounded empty interface declarations |
 | Signature extension | `0x54` | Owner-bound Self in interface contract signatures; not a standalone TypeSpec |
+| #Nex feature bit | `0x100` | Explicit primitive storage and owner/reference bindings |
 | #Nex feature bit | `0x80` | Module literal constants and FieldDef namespace relationships |
 | #Nex feature bit | `0x40` | Bodyless interface methods and owner-bound Self signatures |
 | #Nex feature bit | `0x20` | Structural function signatures |
@@ -78,7 +79,7 @@ neoCLR v1 only, not to ECMA or an unmodified CLR.
 magic              byte[4] = "NXMD"
 major              UInt16  = 1
 minor              UInt16  = 0
-requiredFeatures   UInt32  = 3 | used extension bits (known mask 0xFF)
+requiredFeatures   UInt32  = 3 | used extension bits (known mask 0x1FF)
 relationshipCount  UInt32  (0..8192)
 relationships[relationshipCount]:
     functionToken  UInt32  (non-nil MethodDef or MemberRef token)
@@ -87,6 +88,13 @@ if requiredFeatures & 0x10:
     moduleCount    UInt32  (0..4096)
     modules[moduleCount]:
         name       UInt32  (#Strings byte offset, zero means global)
+if requiredFeatures & 0x100:
+    bindingCount   UInt32  (1..9)
+    bindings[bindingCount]:
+        typeToken  UInt32  (local TypeDef, RID >= 2)
+        kind       UInt8   (2, 4, 5, 6, 7, 8, 9, 12 or 13)
+        flags      UInt8   (0 = executable owner, 1 = memberless reference)
+        reserved   UInt16  (zero)
 ```
 
 Every relationship has a unique function token and a nonempty valid namespace.
@@ -1532,3 +1540,47 @@ The standard behavior is compared by executing the authored ordinary and extende
 images on .NET. Reference contracts: Microsoft [ldobj](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.ldobj)
 and [stobj](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.stobj).
 See [validation](../validation/cli-storage-20261121/README.md).
+
+## Explicit primitive storage bindings — 2026-11-21
+
+Required feature 0x100 allocates the counted, eight-byte binding records above,
+after namespace relationships and the optional logical-module manifest. Kinds reuse
+CLI scalar element codes: Boolean=2, SByte=4, Byte=5, Int16=6, UInt16=7, Int32=8,
+UInt32=9, Single=12 and Double=13. Tokens and kinds must be unique. Unknown kinds,
+flags, reserved bits, empty sections, invalid tokens and inconsistent lengths fail.
+Older readers reject the required feature; absence of a binding never grants storage
+based on a System name alone. This is an extension contract, not ordinary CLI behavior.
+
+TypeDef/Extends, methods and properties remain authoritative. Each bound declaration
+must have the exact canonical System name, sealed sequential value category, no
+record fields or constructors, and ValueType ancestry. A reference must additionally
+have no methods, properties or implemented interfaces. Linking retains the native
+rule: exactly one executable owner is required; a reference is removed from the
+linked graph without mutating the input. Neither binding grants Object-root selection.
+
+A local fieldless abstract System.ValueType over an authored baseless Object is now
+admitted and remains a reference class. Its children are value types by ancestry,
+matching the external ValueType case. Explicit primitive bindings select Runtime
+storage independently of that classification. This preserves the existing neoCLR
+Object/ValueType hierarchy rather than implementing the deferred hierarchy redesign.
+
+Method owners and typed managed receivers resolve through these bindings. Standard
+ldobj/stobj may address a bound local scalar TypeDef, with narrow values normalized
+to I4 on load and typed storage on store. The writer reuses a bound TypeDef when the
+existing authoring API supplies a scalar ldobj/stobj operand. No Raven workaround or
+new VM/native operation is introduced. Existing ordinary scalar signature encodings
+are unchanged. This ports existing explicit native storage semantics; stock .NET
+cannot execute these alternate fieldless primitive providers. .NET comparison for
+standard narrow conversions remains the preceding slice's evidence.
+
+Kinds without admitted signatures/storage (I8/native-width, String provider, unit,
+RuntimeTypeHandle, erased Value and grapheme Character) remain rejected. Primitive
+constants, generic contracts, external storage tokens and broader managed-reference
+provenance remain gaps. All nine bindings round-trip and verify; executable provider
+coverage is SByte, including signed reads/writes and both local/external foundations.
+See [validation and Raven sample](../validation/cli-binding-20261121/README.md) and
+[research and alternatives](extended-cli-primitives.md).
+
+Extended assemblies with type declarations may now omit methods and module constants,
+so a memberless primitive-reference library needs no dummy function. Ordinary CLI
+admission is unchanged. The reference-only fixture is linked in both engines.

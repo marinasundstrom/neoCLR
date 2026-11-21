@@ -310,9 +310,13 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
             return Err(invalid("table exceeds 4096-row profile limit"));
         }
     }
-    if rows[0] != 1 || rows[2] == 0 || (rows[6] == 0 && rows[11] == 0) || rows[32] != 1 {
+    if rows[0] != 1
+        || rows[2] == 0
+        || (rows[6] == 0 && rows[11] == 0 && !(streams.entries.contains_key("#Nex") && rows[2] > 1))
+        || rows[32] != 1
+    {
         return Err(invalid(
-            "profile requires one module, module pseudo-type and assembly, with functions or constants",
+            "profile requires one module, module pseudo-type and assembly, with functions, constants or extended type declarations",
         ));
     }
     let s = sizes & 1 != 0;

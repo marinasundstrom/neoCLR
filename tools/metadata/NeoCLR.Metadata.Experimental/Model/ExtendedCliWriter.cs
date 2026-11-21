@@ -17,7 +17,7 @@ public sealed partial class AssemblyBuilder
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
     /// Local classes/structs support Int32 and local class/interface reference fields, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters and property attributes remain unsupported.
-    /// Local value types support ldobj/stobj through typed managed references; other storage token categories remain unsupported.
+    /// Local value types, including explicitly bound scalar primitives, support ldobj/stobj through typed managed references; other storage token categories remain unsupported.
     /// Source-owned baseless Object roots and protected instance constructors retain explicit host root selection.
     /// Nominal interface implementations and class-reference interface calls are supported. Interface declarations and inherited bases must be local and nongeneric; bodyless methods may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
@@ -26,8 +26,8 @@ public sealed partial class AssemblyBuilder
     {
         var methods = ValidateGraph();
         var declarationModules = Definition.DeclaredModuleNames is null ? null : Definition.GetModules().Select(m => m.Name).ToArray();
-        if (methods.Length == 0 && assemblyConstants.Count == 0)
-            throw new InvalidDataException("extended CLI requires functions or module constants");
+        if (methods.Length == 0 && assemblyConstants.Count == 0 && types.Count == 0)
+            throw new InvalidDataException("extended CLI requires declarations");
         if (Identity.Culture.Length != 0)
             throw new InvalidDataException("extended CLI requires neutral assembly culture");
 
@@ -103,7 +103,7 @@ public sealed partial class AssemblyBuilder
             var d = type.Definition;
             bool supportedCoreBase = type.ExternalBase is { Namespace: "System", Name: "Object" or "Attribute" } coreBase &&
                 coreBase.AssemblyIdentity.Equals(CoreLibrary) && ExternalClassFieldCount(coreBase) == 0;
-            if (type.IsEnum || type.NativePrimitive is not null || type.NativeGrapheme || d.MemoryView is not null ||
+            if (type.IsEnum || type.NativePrimitive is { } primitive && !AssemblyDefinition.PrimitiveStorageKinds.Values.Contains(primitive) || type.NativeGrapheme || d.MemoryView is not null ||
                 type.GenericParameterNames.Count != 0 || d.Properties.Any(p => p.IsInitOnly || p.CustomAttributes.Count != 0) || d.CustomAttributes.Count != 0 ||
                 d.DeclaringType is not null || d.NestedTypes.Count != 0 || d.IsClosedHierarchy ||
                 (type.IsInterface ? d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
@@ -373,7 +373,8 @@ public sealed partial class AssemblyBuilder
                 {
                     case "object.load":
                     case "object.store":
-                        if (op.Type!.ClassType is not { IsValueType: true } storage || !types.Contains(storage))
+                        var storage = op.Type!.ClassType ?? types.SingleOrDefault(t => t.NativePrimitive is not null && t.NativePrimitive == op.Type.Primitive);
+                        if (storage is not { IsValueType: true } || !types.Contains(storage))
                             throw new InvalidDataException("extended ldobj/stobj requires a local value type");
                         code.WriteByte(op.Op == "object.load" ? (byte)0x71 : (byte)0x81);
                         code.WriteInt32(0x02000002 + types.IndexOf(storage));
@@ -520,6 +521,8 @@ public sealed partial class AssemblyBuilder
             int size = reader.GetTableRowSize(TableIndex.MemberRef);
             foreach (var (row, parent) in parents) BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(offset + row * size), parent);
         }
+        var primitiveBindings = types.Where(t => t.NativePrimitive is not null).ToArray();
+        if (primitiveBindings.Length != 0) features |= 256;
         var extension = new BlobBuilder(); extension.WriteBytes("NXMD"u8.ToArray());
         extension.WriteUInt16(1); extension.WriteUInt16(0); extension.WriteUInt32(features);
         extension.WriteInt32(namespaces.Count);
@@ -528,6 +531,17 @@ public sealed partial class AssemblyBuilder
         {
             extension.WriteInt32(declarationModules.Length);
             foreach (var name in declarationModules) extension.WriteInt32(namespaceOffsets[name]);
+        }
+        if (primitiveBindings.Length != 0)
+        {
+            extension.WriteInt32(primitiveBindings.Length);
+            foreach (var type in primitiveBindings)
+            {
+                extension.WriteInt32(0x02000002 + types.IndexOf(type));
+                extension.WriteByte(AssemblyDefinition.PrimitiveStorageKinds.Single(p => p.Value == type.NativePrimitive).Key);
+                extension.WriteByte(type.Definition.IsNativePrimitiveReference ? (byte)1 : (byte)0);
+                extension.WriteUInt16(0);
+            }
         }
         var result = ExtendedCliContainer.Attach(image, extension.ToArray());
         _ = AssemblyDefinition.ReadExtendedCliAssembly(result);
