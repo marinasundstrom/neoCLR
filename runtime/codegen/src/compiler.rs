@@ -631,7 +631,9 @@ fn compile_scalar_impl<M: Module>(
                         } else {
                             types::I64
                         };
-                        let converted = if source == target {
+                        let converted = if source.is_float() {
+                            crate::floating_conversion::emit(&mut builder, op, value)
+                        } else if source == target {
                             value
                         } else if target == types::I32 {
                             builder.ins().ireduce(target, value)

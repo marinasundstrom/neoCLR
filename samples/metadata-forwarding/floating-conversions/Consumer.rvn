@@ -1,0 +1,26 @@
+module Example
+
+public func Signed(value: double) -> int => (int)value
+public func Unsigned(value: double) -> uint => (uint)value
+public func Wide(value: double) -> long => (long)value
+public func Small(value: double) -> byte => (byte)value
+public func Single(value: float) -> int => (int)value
+
+public func Main() -> int {
+    if Signed(-42.75) != -42 {
+        return 1
+    }
+    if Unsigned(42.75) != (uint)42 {
+        return 2
+    }
+    if Wide(-42.75) != -42L {
+        return 3
+    }
+    if Small(1000.0) != 255 {
+        return 4
+    }
+    if Single(42.75f) != 42 {
+        return 5
+    }
+    return 42
+}

@@ -1,0 +1,8 @@
+{
+  "raven_source": "8b49fc998",
+  "neoclr_base": "a186b20f0cb156e58211981da07471b3fb6e6705",
+  "fixture_sha256": {
+    "FloatingConversions.dll": "2880bee81dc6f9d3ed6776a62881a086629d7a3dcb0aacfc0ed4c48b37944155",
+    "RavenFloatingConversions.dll": "9d318516b56295b0e1461129f1c5bbb7a766f247e77e89c9730d794e32e1f29f"
+  }
+}

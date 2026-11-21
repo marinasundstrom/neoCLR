@@ -3772,3 +3772,30 @@ fn internal_call_binding_still_rejects_unknown_services() {
     };
     assert!(!accepted, "unknown internal call was admitted");
 }
+
+#[test]
+fn floating_integer_conversions_preserve_runtime_saturation() {
+    for (image, name) in [
+        (
+            include_bytes!("fixtures/cli-floating-conversions/FloatingConversions.dll").as_slice(),
+            "Main()",
+        ),
+        (
+            include_bytes!("fixtures/cli-floating-conversions/RavenFloatingConversions.dll")
+                .as_slice(),
+            "Example.Main()",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let entry = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(name).unwrap())
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}

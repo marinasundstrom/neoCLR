@@ -2026,3 +2026,33 @@ int main(int argc, char **argv) {
         println!("baseline:\n{}", String::from_utf8_lossy(&result.stdout));
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn scalar_floating_integer_conversions_execute() {
+    for (constant, conversion, expected) in [
+        ("ldc.r4 -42.75", "conv.i4", -42),
+        ("ldc.r8 42.75", "conv.u8\nconv.i4", 42),
+    ] {
+        let dir = Temp::new();
+        let text = format!(
+            ".module FloatingConversion\n.function Calculate(Int32 value) -> Int32\n{constant}\n{conversion}\nret\n.end\n"
+        );
+        let result = compile(&dir, &text, &["--native-imports"]);
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        let host = dir.0.join("host.c");
+        fs::write(&host, format!("#include <stdint.h>\nextern int32_t neoclr_entry_v2(int32_t,int32_t*);\nint main(void) {{ int32_t result=0; return neoclr_entry_v2(0,&result) || result!={expected}; }}\n")).unwrap();
+        let resolver = Path::new(env!("CARGO_MANIFEST_DIR")).join("../native/interop/imports.c");
+        let executable = dir.0.join("app");
+        cc(
+            &[&host, &resolver, &dir.0.join("app.o")],
+            &["-pthread", "-Wall", "-Wextra", "-Werror"],
+            &executable,
+        );
+        assert!(Command::new(executable).status().unwrap().success());
+    }
+}

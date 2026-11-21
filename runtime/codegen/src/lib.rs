@@ -4,6 +4,7 @@ mod bindings;
 mod boxing;
 mod union_objects;
 mod checked_conversion;
+mod floating_conversion;
 mod class_dispatch;
 mod compiler;
 mod enum_queries;

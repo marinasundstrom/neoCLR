@@ -3474,8 +3474,13 @@ fn lower_nominal(
             | cil::Operation::ConvertUInt16
             | cil::Operation::ConvertNativeInt
             | cil::Operation::ConvertNativeUInt) => {
-                if !matches!(pop(&mut stack)?, Type::Int32 | Type::Int64 | Type::IntPtr) {
-                    return Err(invalid("integer conversion requires I4, I8 or native int"));
+                if !matches!(
+                    pop(&mut stack)?,
+                    Type::Int32 | Type::Int64 | Type::IntPtr | Type::Double
+                ) {
+                    return Err(invalid(
+                        "integer conversion requires I4, I8, native int or F",
+                    ));
                 }
                 stack.push(
                     if matches!(

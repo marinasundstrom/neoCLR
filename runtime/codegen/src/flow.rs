@@ -187,7 +187,10 @@ pub(super) fn analyze(
             | Op::ConvertNativeInt
             | Op::ConvertNativeUInt
             | Op::ConvertUInt32
-            | Op::ConvertInt32 => popped.iter().copied().all(integer),
+            | Op::ConvertInt32 => popped
+                .iter()
+                .copied()
+                .all(|k| integer(k) || matches!(k, Kind::Single | Kind::Double)),
             Op::InitializeObject(t) => {
                 matches!(popped.as_slice(), [Kind::LocalAddress(index)] if function.locals[*index] == *t)
             }

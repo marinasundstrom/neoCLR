@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Admit floating operands for unchecked CLI integer conversions and preserve existing
+  interpreter saturation in native scalar/value lowering. All integer widths retain
+  NaN-to-zero and destination bounds. Authored cases, installed-CLR controls and Raven
+  casts pass; generic calls and native math service bindings remain separate gaps.
+
 - Persist existing bodyless global runtime services using the standard CLI InternalCall
   implementation flag. Retain exact runtime binding and reject malformed declarations.
   Authored and Raven WriteLine calls pass both engines; MathAbs passes in the interpreter.

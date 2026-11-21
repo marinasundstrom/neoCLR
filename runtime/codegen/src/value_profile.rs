@@ -1933,10 +1933,14 @@ impl<'a> Profile<'a> {
                     let source = pop(&mut stack)?;
                     let enum_storage = matches!(op, Op::ConvertInt32)
                         && matches!(source, Ty::Record(n) if self.input.types[n].enum_info.is_some());
-                    if !matches!(source, Ty::Int | Ty::Size | Ty::Wide) && !enum_storage {
+                    if !matches!(
+                        source,
+                        Ty::Int | Ty::Size | Ty::Wide | Ty::Single | Ty::Double
+                    ) && !enum_storage
+                    {
                         return Err(fail(
                             pc,
-                            "conversion requires an integer stack category or enum-to-Int32",
+                            "conversion requires a numeric stack category or enum-to-Int32",
                         ));
                     }
                     stack.push(match op {

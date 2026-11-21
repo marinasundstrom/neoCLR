@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Floating integer conversions (2026-11-21):** Extended CLI and native lowering now
+preserve the interpreter's existing unchecked saturation policy. Authored boundary
+cases and Raven casts pass both engines. Generic-call emission and native math service
+bindings remain open. [Evidence](validation/cli-floating-conversions-20261121/README.md).
+
 **Internal-call persistence (2026-11-21):** Standard MethodDef implementation flags
 now retain bodyless runtime services. Authored and Raven WriteLine calls pass both engines;
 MathAbs passes in the interpreter, with native math binding still missing.

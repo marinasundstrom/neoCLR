@@ -5111,6 +5111,12 @@ fn compile_with_driver<M: Module>(
                                 site.as_ref(),
                             ));
                         }
+                        _ if crate::floating_conversion::supports(op)
+                            && matches!(top(), Ty::Single | Ty::Double) =>
+                        {
+                            let value = pop(&mut stack);
+                            stack.push(crate::floating_conversion::emit(&mut b, op, value));
+                        }
                         Op::ConvertInt32 | Op::ConvertUInt32 => {
                             if matches!(top(), Ty::Size | Ty::Wide) {
                                 let value = pop(&mut stack);

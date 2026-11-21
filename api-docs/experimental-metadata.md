@@ -12525,3 +12525,16 @@ a readable declaration does not establish a valid runtime binding.
 See [the Raven sample](../samples/metadata-forwarding/internal-calls/Consumer.rvn) and
 [validation](../docs/validation/cli-internal-calls-20261121/README.md). Other implementation
 flags and broader service signatures remain subject to existing profile limits.
+
+## Floating integer conversions in extended CLI (2026-11-21)
+
+`IILGenerator.Emit` with `Conv_I1`, `Conv_U1`, `Conv_I2`, `Conv_U2`, `Conv_I4`,
+`Conv_U4`, `Conv_I8`, `Conv_U8`, `Conv_I`, or `Conv_U` can now execute floating operands
+through extended CLI in both engines. Existing authoring and read/write signatures
+are unchanged. Results truncate toward zero and saturate to the destination bounds;
+NaN maps to zero, preserving neoCLR's existing interpreter behavior. Narrow values
+remain sign/zero-extended on the I4 evaluation stack. Checked conversions retain their
+separate fault behavior; this does not change integer-source narrowing.
+
+See [the Raven sample](../samples/metadata-forwarding/floating-conversions/Consumer.rvn)
+and [cross-engine evidence](../docs/validation/cli-floating-conversions-20261121/README.md).
