@@ -12063,3 +12063,21 @@ actual Object root. `CoreObjectType` retains its bootstrap identity. No public s
 or wire extension changes. Arbitrary imported reference casts remain outside this slice.
 [Sample](../samples/metadata-forwarding/imported-values/CharacterBoxes.rvn) and
 [evidence](../docs/validation/cli-selected-object-boxing-20261121/README.md).
+
+
+## Nominal scalar literals (development, 2026-11-21)
+
+`WriteExtendedCliAssembly` now persists existing nominal `FieldDefinition` literals
+of Int32, Single and Double through standard Field/Constant rows. The reader exposes
+`FieldDefinition.Constant`, `IsLiteral`, visibility and signature through the existing
+API. Values retain their exact scalar type and floating bits, including NaN payloads,
+infinities and signed zero. Owned Single/Double primitive declarations may retain their
+existing literals; reference-only primitive declarations may not.
+
+Constants occupy no instance/static runtime storage and introduce no initialization code.
+Only existing private/internal/public literal visibility is supported. Malformed flags,
+missing constants, unsupported types and signature/value mismatches reject. Literal-field
+custom attributes and mutable static fields remain unsupported. No guest API signature
+or #Nex record is added.
+[Sample](../samples/metadata-forwarding/literal-fields/Consumer.rvn) and
+[evidence](../docs/validation/cli-literal-fields-20261121/README.md).

@@ -1976,3 +1976,79 @@ fn imported_grapheme_boxing_uses_selected_external_object_root() {
         );
     }
 }
+
+#[test]
+fn nominal_literal_fields_preserve_scalar_bits_without_storage() {
+    use neoclr::metadata::{Instruction, LiteralValue};
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-literal-fields/LiteralFields.dll"
+    ));
+    let values = app
+        .types
+        .iter()
+        .find(|t| t.name == "Example.Values")
+        .unwrap();
+    assert!(values.fields.is_empty() && values.static_fields.is_empty());
+    assert_eq!(values.literal_fields.len(), 5);
+    assert!(matches!(
+        values.literal_fields[0].value,
+        LiteralValue::Int32(42)
+    ));
+    assert!(matches!(
+        values.literal_fields[1].value.instruction().unwrap(),
+        Instruction::Float32 { bits: 0x7fc01234 }
+    ));
+    assert!(matches!(
+        values.literal_fields[4].value.instruction().unwrap(),
+        Instruction::Float64 {
+            bits: 0x8000000000000000
+        }
+    ));
+    let single = app
+        .types
+        .iter()
+        .find(|t| t.name == "System.Single")
+        .unwrap();
+    assert!(single.fields.is_empty());
+    assert!(matches!(
+        single.literal_fields[0].value.instruction().unwrap(),
+        Instruction::Float32 { bits: 0x7fc05678 }
+    ));
+    LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root)
+        .unwrap()
+        .verify()
+        .unwrap();
+    for invalid in [
+        include_bytes!("fixtures/cli-literal-fields/WrongLiteralType.dll").as_slice(),
+        include_bytes!("fixtures/cli-literal-fields/WrongLiteralFlags.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(invalid).is_err());
+    }
+}
+
+#[test]
+fn raven_imports_literal_fields_with_floating_special_values() {
+    let (_, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-literal-fields/NativeLiteralFields.dll"
+    ));
+    let modules = metadata_container::decode_modules(&[
+        include_bytes!("fixtures/cli-literal-fields/RavenLiteralConsumer.dll"),
+        include_bytes!("fixtures/cli-literal-fields/NativeLiteralFields.dll"),
+    ])
+    .unwrap();
+    let program = LoadedProgram::with_modules_and_object_root(
+        &modules[0],
+        &seed,
+        &[modules[1].clone(), core],
+        &root,
+    )
+    .unwrap();
+    program.verify().unwrap();
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Consumer.Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+}

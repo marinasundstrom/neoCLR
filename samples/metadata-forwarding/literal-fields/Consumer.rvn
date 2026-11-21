@@ -1,0 +1,17 @@
+module Consumer
+
+public func Check(value: double) -> int {
+    let nan = Example.Values.SingleNaN
+    if nan == nan {
+        return 1
+    }
+    if value != Example.Values.NegativeInfinity {
+        return 2
+    }
+    if Example.Values.PositiveInfinity <= value {
+        return 3
+    }
+    return Example.Values.Answer
+}
+
+public func Main() -> int => Check(Example.Values.NegativeInfinity)

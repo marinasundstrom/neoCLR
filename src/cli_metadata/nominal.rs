@@ -511,7 +511,7 @@ pub(super) fn collect<'a, 'image>(
         let kind = c.u16()?;
         let parent = c.u16()? as usize;
         let value = heaps.blob(c.index(b)?)?;
-        if !matches!((kind, value.len()), (13, 8) | (8, 4))
+        if !matches!((kind, value.len()), (13, 8) | (8, 4) | (12, 4))
             || parent & 3 != 0
             || parent >> 2 == 0
             || parent >> 2 > fields.len()
@@ -520,7 +520,7 @@ pub(super) fn collect<'a, 'image>(
                     (parent >> 2) - 1,
                     (
                         kind,
-                        if kind == 8 {
+                        if kind == 8 || kind == 12 {
                             u32::from_le_bytes(value.try_into().unwrap()) as u64
                         } else {
                             u64::from_le_bytes(value.try_into().unwrap())
@@ -993,6 +993,7 @@ pub(super) fn collect<'a, 'image>(
         }
         let mut actual_fields = vec![];
         let mut enum_members = vec![];
+        let mut literal_fields = vec![];
         if types.enums[i] && (method_owners.contains(&i) || !bases[i].is_empty()) {
             return Err(invalid(
                 "enum methods/interfaces outside existing enum contract",
@@ -1028,6 +1029,40 @@ pub(super) fn collect<'a, 'image>(
                 enum_members.push(crate::metadata::EnumMember {
                     name: row.name.clone(),
                     value: bits as u32 as i32,
+                });
+                continue;
+            }
+            if !types.enums[i] && row.flags & 0x40 != 0 {
+                if !matches!(row.flags, 0x8051 | 0x8053 | 0x8056)
+                    || row.name.is_empty()
+                    || !names.insert(&row.name)
+                    || literal_fields.len() >= 256
+                {
+                    return Err(invalid("invalid literal field flags/name"));
+                }
+                let mut signature = Cursor::new(heaps.blob(row.signature)?);
+                if signature.u8()? != 6 {
+                    return Err(invalid("requires literal FIELD signature"));
+                }
+                let ty = types.signature(&mut signature, false)?;
+                signature.end()?;
+                let (kind, bits) = constant_rows
+                    .remove(&f)
+                    .ok_or_else(|| invalid("missing literal constant"))?;
+                let value = match (ty, kind) {
+                    (Type::Int32, 8) => crate::metadata::LiteralValue::Int32(bits as u32 as i32),
+                    (Type::Single, 12) => crate::metadata::LiteralValue::Single {
+                        single_bits: format!("{bits:08x}"),
+                    },
+                    (Type::Double, 13) => crate::metadata::LiteralValue::Double {
+                        double_bits: format!("{bits:016x}"),
+                    },
+                    _ => return Err(invalid("literal signature/constant mismatch")),
+                };
+                literal_fields.push(crate::metadata::LiteralField {
+                    name: row.name.clone(),
+                    value,
+                    visibility: access(row.flags & 7)?,
                 });
                 continue;
             }
@@ -1092,6 +1127,7 @@ pub(super) fn collect<'a, 'image>(
         let primitive = types.primitives.get(&(0x02000001 + i as u32));
         if primitive.is_some_and(|(_, reference)| {
             !actual_fields.is_empty()
+                || *reference && !literal_fields.is_empty()
                 || methods.iter().enumerate().any(|(m, row)| {
                     method_owners[m] == i
                         && (*reference || row.name == ".ctor" || row.name == ".cctor")
@@ -1137,7 +1173,7 @@ pub(super) fn collect<'a, 'image>(
             name: d.name.clone(),
             fields: actual_fields,
             static_fields: vec![],
-            literal_fields: vec![],
+            literal_fields,
             implements: bases[i]
                 .iter()
                 .map(|parent| types.resolve((parent + 1) << 2))

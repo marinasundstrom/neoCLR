@@ -199,7 +199,7 @@ public sealed partial class AssemblyDefinition
                 d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil &&
                 reader.GetTypeDefinition((TypeDefinitionHandle)d.BaseType) is var stringParent &&
                 Text(stringParent.Namespace) == "System" && Text(stringParent.Name) == "Object";
-            Require(!primitive || Text(d.Namespace) == "System" && Text(d.Name) == (binding.Grapheme ? "Character" : binding.Kind.ToString()) && (binding.Kind == PrimitiveType.String ? stringBase && !value && ((uint)d.Attributes & 0xa0) == 0 : value && ((uint)d.Attributes & 0x1b8) == 0x108) && d.GetFields().Count == 0 &&
+            Require(!primitive || Text(d.Namespace) == "System" && Text(d.Name) == (binding.Grapheme ? "Character" : binding.Kind.ToString()) && (binding.Kind == PrimitiveType.String ? stringBase && !value && ((uint)d.Attributes & 0xa0) == 0 : value && ((uint)d.Attributes & 0x1b8) == 0x108) && d.GetFields().All(f => !binding.Reference && binding.Kind is PrimitiveType.Single or PrimitiveType.Double && (reader.GetFieldDefinition(f).Attributes & System.Reflection.FieldAttributes.Literal) != 0) &&
                 !d.GetMethods().Any(m => Text(reader.GetMethodDefinition(m).Name) is ".ctor" or ".cctor") &&
                 (!binding.Reference || d.GetMethods().Count == 0 && d.GetProperties().Count == 0 && d.GetInterfaceImplementations().Count == 0), "invalid primitive declaration");
             Require(contract ? (features & 8) != 0 && (uint)d.Attributes is 0xa0 or 0xa1 && d.BaseType.IsNil &&
@@ -451,12 +451,13 @@ public sealed partial class AssemblyDefinition
             constants.Add(new(ns, name, blob.ReadDouble(), (ushort)field.Attributes == 0x8056 ? MethodVisibility.Public : MethodVisibility.Internal));
             fieldOwners.Add(handle);
         }
-        int enumConstants = 0;
+        int nominalConstants = 0;
         foreach (var handle in reader.TypeDefinitions.Skip(1))
         {
             var names = new HashSet<string>();
             var ownerType = types[MetadataTokens.GetRowNumber(handle) - 2];
             int enumStorage = 0;
+            int literalCount = 0;
             foreach (var fieldHandle in reader.GetTypeDefinition(handle).GetFields())
             {
                 var field = reader.GetFieldDefinition(fieldHandle);
@@ -478,9 +479,33 @@ public sealed partial class AssemblyDefinition
                         var bytes = reader.GetBlobReader(literal.Value);
                         Require(literal.Parent == fieldHandle && literal.TypeCode == ConstantTypeCode.Int32 && bytes.Length == 4, "invalid enum constant");
                         value = bytes.ReadInt32();
-                        enumConstants++;
+                        nominalConstants++;
                     }
                     fields.Add(new((uint)MetadataTokens.GetToken(fieldHandle), ownerType.Token, name, (ushort)field.Attributes, [], enumType, value));
+                    continue;
+                }
+                if ((field.Attributes & System.Reflection.FieldAttributes.Literal) != 0)
+                {
+                    Require(++literalCount <= 256 && fieldOwners.Add(fieldHandle) && name.Length != 0 && names.Add(name) &&
+                        (ushort)field.Attributes is 0x8051 or 0x8053 or 0x8056 &&
+                        (ownerType.Attributes & 0x20) == 0 && !field.GetDefaultValue().IsNil &&
+                        !namespaces.ContainsKey((uint)MetadataTokens.GetToken(fieldHandle)), "invalid literal field");
+                    var literalSignature = reader.GetBlobReader(field.Signature);
+                    Require(literalSignature.ReadByte() == 6, "requires literal FIELD signature");
+                    var literalType = Type(ref literalSignature, false);
+                    Require(literalSignature.RemainingBytes == 0, "trailing literal signature");
+                    var constant = reader.GetConstant(field.GetDefaultValue());
+                    var value = reader.GetBlobReader(constant.Value);
+                    Require(constant.Parent == fieldHandle, "invalid literal constant parent");
+                    object literal = (literalType.Primitive, constant.TypeCode, value.Length) switch
+                    {
+                        (PrimitiveType.Int32, ConstantTypeCode.Int32, 4) => (object)value.ReadInt32(),
+                        (PrimitiveType.Single, ConstantTypeCode.Single, 4) => value.ReadSingle(),
+                        (PrimitiveType.Double, ConstantTypeCode.Double, 8) => value.ReadDouble(),
+                        _ => throw new InvalidDataException("literal signature/constant mismatch")
+                    };
+                    fields.Add(new((uint)MetadataTokens.GetToken(fieldHandle), ownerType.Token, name, (ushort)field.Attributes, [], literalType, literal));
+                    nominalConstants++;
                     continue;
                 }
                 Require(fieldOwners.Add(fieldHandle) && name.Length != 0 && names.Add(name) &&
@@ -508,7 +533,7 @@ public sealed partial class AssemblyDefinition
             completeLayouts.Add(token);
         }
         foreach (var type in types) VisitLayout(type.Token, 0);
-        Require(reader.GetTableRowCount(TableIndex.Constant) == constants.Count + enumConstants, "orphan or unsupported constant row");
+        Require(reader.GetTableRowCount(TableIndex.Constant) == constants.Count + nominalConstants, "orphan or unsupported constant row");
         Require(fieldOwners.Count == reader.FieldDefinitions.Count, "orphan field rows");
         var parameterOwners = new HashSet<ParameterHandle>();
         var propertyAccessorTokens = reader.PropertyDefinitions.SelectMany(h =>

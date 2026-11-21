@@ -23,6 +23,7 @@ public sealed partial class AssemblyBuilder
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters and property attributes remain unsupported.
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character support ldobj/stobj through typed managed references; other imported primitive/enum storage remains unsupported.
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
+    /// Nominal Int32/Single/Double literals retain static literal Field/Constant rows and exact floating bits without storage.
     /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Imported/wider enums remain unsupported.
     /// Supported assembly/module/TypeDef custom attributes retain primitive fixed/named data and local Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
     /// Source-owned baseless Object roots and protected instance constructors retain explicit host root selection.
@@ -160,7 +161,9 @@ public sealed partial class AssemblyBuilder
                     MetadataTokens.TypeDefinitionHandle(types.IndexOf(declaring.Producer!) + 2));
             foreach (var field in type.MetadataFields)
             {
-                if (type.IsEnum)
+                if (!type.IsEnum && field.Definition.IsLiteral && field.Definition.CustomAttributes.Count != 0)
+                    throw new InvalidDataException("literal field attributes outside extended profile");
+                if (type.IsEnum || field.Definition.IsLiteral)
                 {
                     var enumSignature = new BlobBuilder();
                     enumSignature.WriteByte(6); Type(enumSignature, field.FieldType, false);

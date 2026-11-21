@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist nominal Int32/Single/Double literals in standard extended CLI Field/Constant
+  rows, preserving exact floating bits without runtime field storage. Both readers reject
+  malformed flags and type/value mismatches. A Raven consumer imports the constants and
+  passes both engines; .NET reflection agrees. The actual 263-source core build advances
+  from Single.NaN to a generic ReadOnlySlice declaration; full-core qualification remains open.
+
 - Separate internal nominal CLI declaration collection from executable body lowering.
   Preserve public decode admission and original image/heap ownership; a corrupted-body
   test verifies the phase boundary. Add an internal exact-identity dependency catalog

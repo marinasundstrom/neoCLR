@@ -3574,3 +3574,10 @@ snapshot fingerprint check passes. No website build is required for this host-on
 Updated extended writer XML summaries and the manual reference for existing external
 Object selection in signatures, casts and boxing. No guest API signatures change;
 reference fingerprints pass. No website build is needed for the host metadata slice.
+
+
+### Nominal scalar literals (2026-11-21)
+
+Updated writer XML remarks and the host metadata manual for existing scalar literal
+field APIs in extended persistence. Guest signatures and snapshots are unchanged;
+reference/source fingerprints pass. No website build was needed for this host-only change.

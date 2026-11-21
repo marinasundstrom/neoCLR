@@ -1,5 +1,12 @@
 # neoCLR platform roadmap
 
+**Nominal literal fields (2026-11-21):** Int32/Single/Double constants now preserve
+Field/Constant metadata and exact floating bits. Raven import executes in both engines.
+A fresh 263-source core build advances from Single.NaN to ReadOnlySlice<T> declaration
+admission. Floating arithmetic in extended nominal bodies is also an observed gap;
+generic/memory-view declarations and complete class-library qualification remain open.
+[Evidence](validation/cli-literal-fields-20261121/README.md).
+
 **Selected Object boxing (2026-11-21):** Extended Object signatures/casts and boxing
 now retain the explicitly selected external root. Raven admits its co-owned ValueType
 foundation without requiring bootstrap special-type classification. Authored and Raven
