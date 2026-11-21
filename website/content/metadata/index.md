@@ -536,3 +536,16 @@ reject, and field addresses retain readonly restrictions. Existing init-accessor
 semantics are unchanged; this slice adds no static-field or init-accessor persistence.
 Raven class, generic and struct samples pass both engines. Full-core admission remains
 incomplete at the KeyValuePair<K,V> record-struct declaration.
+
+### Development: init-only setter persistence (2026-11-21)
+
+TypeBuilder.AddProperty(isInitOnly: true) now writes a required IsExternalInit return
+modifier on the instance Void setter in extended CLI. PropertyDefinition.IsInitOnly
+retains the association on reading; immutable snapshots preserve exact bytes.
+Constructed setter references must retain the declaration's modifier. Unknown/optional
+markers, non-Void results and unassociated modified methods reject. Existing runtime
+init-accessor privileges remain in force; this is no new runtime initialization barrier.
+The bounded profile supports external AssemblyRef-scoped markers and local setters;
+other custom modifiers and imported setters remain gaps. Raven accessor declarations
+and authored generic setter invocation pass both engines. Full-core admission remains
+incomplete.

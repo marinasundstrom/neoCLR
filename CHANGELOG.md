@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist init-only setters with ordinary CLI IsExternalInit required return modifiers,
+  preserving property associations and constructed method identity in both readers.
+  Existing readonly-accessor semantics remain unchanged. Raven declarations and authored
+  setter calls pass both engines; the exact authored PE agrees with .NET. Full-core
+  array/constraint gaps remain open; no new Raven assignment rules are introduced.
+
 - Identify unsupported init-only properties and generic constraint categories in
   extended CLI nominal diagnostics. Audit KeyValuePair<K,V>'s actual accessor blocker
   and clarify that full-core first-error ordering varies across independent gaps;

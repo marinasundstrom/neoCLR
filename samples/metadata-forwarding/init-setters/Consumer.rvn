@@ -1,0 +1,31 @@
+module Example
+
+public class Settings<T> {
+    private var stored: T
+
+    val Value: T {
+        get => stored
+        init { stored = value }
+    }
+
+    init(value: T) {
+        stored = value
+    }
+}
+
+public struct Setting {
+    private var stored: int
+
+    val Value: int {
+        get => stored
+        init { stored = value }
+    }
+
+    init(value: int) {
+        stored = value
+    }
+}
+
+public func ClassMain() -> int => Settings<int>(42).Value
+
+public func StructMain() -> int => Setting(42).Value

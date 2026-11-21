@@ -4,6 +4,7 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--extended-init-setters", var initSettersOutput]) { ExtendedInitSetterChecks.Run(initSettersOutput); return 0; }
 if (args is ["--extended-readonly-fields", var readonlyFieldsOutput]) { ExtendedReadonlyFieldChecks.Run(readonlyFieldsOutput); return 0; }
 if (args is ["--extended-constructed-storage", var constructedStorageOutput]) { ExtendedConstructedStorageChecks.Run(constructedStorageOutput); return 0; }
 if (args is ["--extended-wide-integers", var wideIntegersOutput]) { ExtendedWideIntegerChecks.Run(wideIntegersOutput); return 0; }

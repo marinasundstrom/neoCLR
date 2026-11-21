@@ -5,6 +5,13 @@ is completed and verified, continue Raven porting/bootstrapping integration in e
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
 migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
 
+**Init-only setters (2026-11-21):** Required CLI IsExternalInit return modifiers
+now retain property associations and constructed setter identity in both readers.
+Raven accessor declarations and authored generic setter calls pass both engines;
+exact authored PE execution agrees with .NET. Full-core attempt still reports array
+field storage (StreamWriter.buffer); constraints and other audited gaps remain open.
+[Evidence](validation/cli-init-setters-20261121/README.md).
+
 **Full-core gate audit (2026-11-21):** KeyValuePair<K,V> is blocked by init-only
 property setters, not record layout. Independent runs also encounter ContextError<E>
 constraints and HashSet<T>.buckets array storage. First-error order varies; later

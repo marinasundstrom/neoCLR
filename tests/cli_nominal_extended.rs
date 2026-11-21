@@ -2768,3 +2768,47 @@ fn readonly_fields_retain_constructor_initialization_and_reject_later_stores() {
     let error = program.verify().unwrap_err();
     assert!(error.to_string().contains("readonly field"), "{error}");
 }
+
+#[test]
+fn init_setter_modifiers_preserve_property_contracts() {
+    for (image, entries) in [
+        (
+            include_bytes!("fixtures/cli-init-setters/RavenInitSetters.dll").as_slice(),
+            vec!["ClassMain", "StructMain"],
+        ),
+        (
+            include_bytes!("fixtures/cli-init-setters/InitSetters.dll").as_slice(),
+            vec!["Main"],
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        assert!(
+            app.types
+                .iter()
+                .any(|t| t.properties.iter().any(|p| p.init_only))
+        );
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for name in entries {
+            let main = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("Example.{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                main.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42),
+                "{name}"
+            );
+        }
+    }
+    for image in [
+        include_bytes!("fixtures/cli-init-setters/MissingMemberModifier.dll").as_slice(),
+        include_bytes!("fixtures/cli-init-setters/OptionalModifier.dll").as_slice(),
+        include_bytes!("fixtures/cli-init-setters/WrongMarker.dll").as_slice(),
+        include_bytes!("fixtures/cli-init-setters/NonVoid.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+}

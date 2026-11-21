@@ -177,6 +177,24 @@ impl Types {
         }
         self.resolve(((index + 1) << 2) | 1)
     }
+    fn init_modifier(&self, c: &mut Cursor<'_>) -> Result<bool, Fault> {
+        if c.data.get(c.offset) != Some(&0x1f) {
+            return Ok(false);
+        }
+        c.u8()?;
+        let coded = c.compressed()?;
+        let marker = coded
+            .checked_shr(2)
+            .and_then(|r| r.checked_sub(1))
+            .and_then(|r| self.references.get(r));
+        if coded & 3 != 1
+            || !marker.is_some_and(|r| r.name == "System.Runtime.CompilerServices.IsExternalInit")
+            || c.data.get(c.offset) != Some(&1)
+        {
+            return Err(invalid("unsupported required return modifier"));
+        }
+        Ok(true)
+    }
     fn signature(&self, c: &mut Cursor<'_>, allow_void: bool) -> Result<Type, Fault> {
         self.signature_scoped(c, allow_void, 0)
     }
@@ -874,6 +892,7 @@ pub(super) fn collect<'a, 'image>(
                     | "System.Enum"
                     | "System.Attribute"
                     | "System.String"
+                    | "System.Runtime.CompilerServices.IsExternalInit"
             ) && !attribute_types.contains(&index)
                 && !nominal_member_types.contains(&index)
                 && !types.imported_values.contains_key(&index)
@@ -1475,6 +1494,7 @@ pub(super) fn collect<'a, 'image>(
         return Err(invalid("constant must belong to a module literal field"));
     }
     let mut overloads = HashSet::new();
+    let mut init_setters = vec![false; methods.len()];
     for (i, m) in methods.iter().enumerate() {
         let owner = method_owners[i];
         let ctor = m.name == ".ctor";
@@ -1528,6 +1548,10 @@ pub(super) fn collect<'a, 'image>(
         let count = sig.compressed()?;
         if count > 256 {
             return Err(invalid("too many parameters"));
+        }
+        init_setters[i] = types.init_modifier(&mut sig)?;
+        if init_setters[i] && (!instance || ctor) {
+            return Err(invalid("init modifier requires instance setter"));
         }
         let returns = if contract {
             types.signature_depth(&mut sig, true, 0)?
@@ -1662,6 +1686,15 @@ pub(super) fn collect<'a, 'image>(
             pinvoke: None,
         });
     }
+    for (index, marked) in init_setters.iter().enumerate() {
+        if *marked
+            && !property_accessors
+                .iter()
+                .any(|(_, setter)| *setter == Some(index))
+        {
+            return Err(invalid("init modifier requires associated property setter"));
+        }
+    }
     let property_owner_indices = owned_ranges(
         &property_maps
             .iter()
@@ -1751,7 +1784,7 @@ pub(super) fn collect<'a, 'image>(
             parameters,
             getter: getter.map(|i| target(&module.functions[i])),
             setter: setter.map(|i| target(&module.functions[i])),
-            init_only: false,
+            init_only: setter.is_some_and(|i| init_setters[i]),
         };
         let definition = &mut module.types[owner - 1];
         if definition.properties.len() >= 256
@@ -1908,6 +1941,7 @@ pub(super) fn collect<'a, 'image>(
                 if count > 256 {
                     return Err(invalid("too many constructed method parameters"));
                 }
+                let init = types.init_modifier(&mut signature)?;
                 let returns = types.signature_scoped(&mut signature, true, arguments.len())?;
                 let mut parameters = vec![];
                 for _ in 0..count {
@@ -1925,6 +1959,13 @@ pub(super) fn collect<'a, 'image>(
                     .map(|(i, _)| i).collect::<Vec<_>>();
                 if matches.len() != 1 {
                     return Err(invalid("constructed method definition/signature mismatch"));
+                }
+                if init != init_setters[matches[0]]
+                    || init
+                        && heaps.blob(member.signature)?
+                            != heaps.blob(methods[matches[0]].signature)?
+                {
+                    return Err(invalid("constructed init modifier mismatch"));
                 }
                 let mut reference = target(&module.functions[matches[0]]);
                 reference.definition = Some(crate::metadata::MemberId {

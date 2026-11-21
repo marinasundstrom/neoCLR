@@ -21,7 +21,7 @@ public sealed partial class AssemblyBuilder
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
     /// Local classes/structs retain CLI initonly instance fields and support scalar, callable and local nominal fields, including constructed generic fields with owner-scoped arguments, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
     /// Instance fields may store structural function values, including owner-scoped VAR components; callable TypeSpecs and Invoke MemberRefs retain caller-scope validation.
-    /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters and property attributes remain unsupported.
+    /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters retain required IsExternalInit return modifiers; property attributes remain unsupported.
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character support ldobj/stobj through typed managed references; other imported primitive/enum storage remains unsupported.
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
     /// Top-level unconstrained invariant generic classes/structs retain GenericParam rows and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Imported generic owners, generic interfaces, method generics and constraints remain outside this slice. Default initialization uses standard initobj with local nominal TypeDef, supported nominal TypeRef or scoped TypeSpec operands; bare generic definitions and unsupported imported value storage reject.
@@ -153,7 +153,7 @@ public sealed partial class AssemblyBuilder
                 (type.IsInterface || type.IsEnum || type.NativePrimitive is not null ||
                  type.NativeGrapheme || d.DeclaringType is not null || type.SpecialConstraints.Count != 0 || type.GenericConstraints.Count != 0);
             if (type.NativePrimitive is { } primitive && !AssemblyDefinition.PrimitiveStorageKinds.Values.Contains(primitive) ||
-                unsupportedGeneric || d.Properties.Any(p => p.IsInitOnly || p.CustomAttributes.Count != 0) ||
+                unsupportedGeneric || d.Properties.Any(p => p.CustomAttributes.Count != 0) ||
                 d.IsClosedHierarchy || type.NativePrimitive == PrimitiveType.String && (d.IsNativePrimitiveReference || type.Methods.Any(m => m.IsConstructor) || type.HasExplicitClassBase && type.LocalBase is not { IsNativeObjectRoot: true } && type.ExternalBase is not { Namespace: "System", Name: "Object" }) ||
                 (type.IsInterface ? d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
                     d.Fields.Count != 0 || type.Methods.Any(m => !m.IsAbstract)
@@ -170,7 +170,6 @@ public sealed partial class AssemblyBuilder
                 }
                 foreach (var property in d.Properties)
                 {
-                    if (property.IsInitOnly) reasons.Add($"init-only property {property.Name}");
                     if (property.CustomAttributes.Count != 0) reasons.Add($"attributes on property {property.Name}");
                 }
                 if (d.IsClosedHierarchy) reasons.Add("closed hierarchy");
@@ -386,6 +385,7 @@ public sealed partial class AssemblyBuilder
             }
             return MetadataTokens.GetToken(member);
         }
+        TypeReferenceHandle initMarker = default;
         BlobHandle Signature(MethodBuilder method)
         {
             bool contract = method.DeclaringType is { IsInterface: true } && method.IsAbstract;
@@ -393,6 +393,16 @@ public sealed partial class AssemblyBuilder
                 method.Signature.IsDependent || method.Signature.OutParameters.Count != 0 || method.ParameterCount > 256 ||
                 (method.Name.Contains('.') && !method.IsConstructor) || (method.Signature.ReturnType.Primitive == PrimitiveType.Void && !method.Signature.NoResult)) throw new InvalidDataException("extended CLI requires nongeneric globals, nominal methods or bodyless interface contracts");
             var blob = new BlobBuilder(); blob.WriteByte(method.IsStatic ? (byte)0 : (byte)0x20); blob.WriteCompressedInteger(method.ParameterCount);
+            if (method.IsInitOnlySetter)
+            {
+                if (initMarker.IsNil)
+                {
+                    CoreType("Object");
+                    initMarker = md.AddTypeReference(assemblies[CoreLibrary], md.GetOrAddString("System.Runtime.CompilerServices"), md.GetOrAddString("IsExternalInit"));
+                }
+                blob.WriteByte(0x1f);
+                blob.WriteCompressedInteger((MetadataTokens.GetRowNumber(initMarker) << 2) | 1);
+            }
             Type(blob, method.Signature.ReturnType, true, allowSelf: contract);
             foreach (var type in method.Signature.ParameterTypes) Type(blob, type, false, allowSelf: contract);
             return md.GetOrAddBlob(blob);

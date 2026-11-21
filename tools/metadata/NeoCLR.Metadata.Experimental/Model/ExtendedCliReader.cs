@@ -443,11 +443,22 @@ public sealed partial class AssemblyDefinition
             _ = new TupleSignature(Enumerable.Repeat((SignatureType)PrimitiveType.Int32, arity).ToArray(), names);
             return new(null, 0, TupleElements: elements, TupleNames: names);
         }
-        NativeMethodSignatureRow Signature(BlobHandle handle, bool instance = false, bool allowSelf = false, int typeArity = 0)
+        var initSignatures = new HashSet<BlobHandle>();
+        NativeMethodSignatureRow Signature(BlobHandle handle, bool instance = false, bool allowSelf = false, int typeArity = 0, bool allowInit = false)
         {
             var blob = reader.GetBlobReader(handle);
             Require(blob.ReadByte() == (instance ? 0x20 : 0), "requires default signature");
             int count = Compressed(ref blob); Require(count <= 256, "parameter limit");
+            int returnOffset = blob.Offset;
+            if (blob.ReadByte() == 0x1f)
+            {
+                int coded = Compressed(ref blob);
+                Require(allowInit && instance && (coded & 3) == 1 && typeReferences.Any(r => r.Token == 0x01000000u + (uint)(coded >> 2) && r.Namespace == "System.Runtime.CompilerServices" && r.Name == "IsExternalInit"), "unsupported required return modifier");
+                Require(blob.ReadByte() == 1, "init-only setter must return void");
+                blob.Offset--;
+                initSignatures.Add(handle);
+            }
+            else blob.Offset = returnOffset;
             var result = Type(ref blob, true, allowSelf: allowSelf, typeArity: typeArity);
             var parameters = new NativeSignatureTypeRow[count];
             for (int i = 0; i < count; i++) parameters[i] = Type(ref blob, false, allowSelf: allowSelf, typeArity: typeArity);
@@ -642,7 +653,7 @@ public sealed partial class AssemblyDefinition
                     for (int j = 0; j < localCount; j++) _ = Type(ref local, false, typeArity: arity);
                 }
             }
-            var signature = Signature(m.Signature, instance, contract, owner == 0 ? 0 : types[(int)(owner & 0xffffff) - 2].Arity);
+            var signature = Signature(m.Signature, instance, contract, owner == 0 ? 0 : types[(int)(owner & 0xffffff) - 2].Arity, allowInit: true);
             Require(!constructor || signature.Result.Primitive == PrimitiveType.Void, "constructor requires no result");
             var parameterNames = new Dictionary<int, string>();
             int previousSequence = 0;
@@ -696,9 +707,12 @@ public sealed partial class AssemblyDefinition
                 }
                 properties.Add(new((uint)MetadataTokens.GetToken(handle), (uint)MetadataTokens.GetToken(owner), name, 0,
                     reader.GetBlobBytes(property.Signature), accessors.Getter.IsNil ? 0 : (uint)MetadataTokens.GetToken(accessors.Getter),
-                    accessors.Setter.IsNil ? 0 : (uint)MetadataTokens.GetToken(accessors.Setter), [], value, parameters));
+                    accessors.Setter.IsNil ? 0 : (uint)MetadataTokens.GetToken(accessors.Setter), [], value, parameters, IsInitOnly: !accessors.Setter.IsNil && initSignatures.Contains(reader.GetMethodDefinition(accessors.Setter).Signature)));
             }
         }
+        var initSetterTokens = properties.Where(p => p.IsInitOnly).Select(p => p.Setter).ToHashSet();
+        foreach (var handle in reader.MethodDefinitions)
+            Require(!initSignatures.Contains(reader.GetMethodDefinition(handle).Signature) || initSetterTokens.Contains((uint)MetadataTokens.GetToken(handle)), "init modifier requires associated property setter");
         Require(properties.Count <= 4096 && properties.Count == reader.GetTableRowCount(TableIndex.Property) &&
             maps == reader.GetTableRowCount(TableIndex.PropertyMap) && semantics == reader.GetTableRowCount(TableIndex.MethodSemantics), "orphan property relationships");
         int memberOffset = reader.GetTableMetadataOffset(TableIndex.MemberRef), memberSize = reader.GetTableRowSize(TableIndex.MemberRef);
@@ -721,7 +735,7 @@ public sealed partial class AssemblyDefinition
                         var definition = types[(int)(construction.TypeToken & 0xffffff) - 2];
                         var memberName = Text(member.Name);
                         Require(!namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)), "nominal method cannot own namespace relationship");
-                        var signatureRow = Signature(member.Signature, memberBytes[0] == 0x20, typeArity: definition.Arity);
+                        var signatureRow = Signature(member.Signature, memberBytes[0] == 0x20, typeArity: definition.Arity, allowInit: true);
                         var candidates = reader.GetTypeDefinition(MetadataTokens.TypeDefinitionHandle((int)(construction.TypeToken & 0xffffff))).GetMethods()
                             .Select(reader.GetMethodDefinition).Where(m => Text(m.Name) == memberName && reader.GetBlobBytes(m.Signature).SequenceEqual(memberBytes)).ToArray();
                         Require(candidates.Length == 1, "constructed method definition/signature mismatch");
