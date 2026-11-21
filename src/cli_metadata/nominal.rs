@@ -96,6 +96,7 @@ struct Types {
     assemblies: Vec<Assembly>,
     values: Vec<bool>,
     enums: Vec<bool>,
+    imported_values: BTreeMap<usize, bool>,
 }
 impl Types {
     fn resolve(&self, coded: usize) -> Result<Type, Fault> {
@@ -316,12 +317,15 @@ impl Types {
             tag @ (0x11 | 0x12) => {
                 let token = c.compressed()?;
                 let ty = self.resolve(token)?;
-                // External signature types are limited to the explicitly supplied
-                // core reference classes. Local declaration category is authoritative.
+                // The selected provider's declaration is authoritative for imports;
+                // the signature tag alone cannot establish value classification.
                 let value = if token & 3 == 0 {
                     self.values[(token >> 2) - 1]
                 } else {
-                    false
+                    self.imported_values
+                        .get(&((token >> 2) - 1))
+                        .copied()
+                        .unwrap_or(false)
                 };
                 if value != (tag == 0x11) {
                     return Err(invalid(
@@ -410,6 +414,7 @@ pub(super) fn collect<'a, 'image>(
     sizes: u8,
     physical: String,
     extensions: Option<extensions::Extensions>,
+    catalog: Option<&DeclarationCatalog<'_, '_, '_>>,
 ) -> Result<Declarations<'a, 'image>, Fault> {
     let s = sizes & 1 != 0;
     let b = sizes & 4 != 0;
@@ -677,6 +682,7 @@ pub(super) fn collect<'a, 'image>(
         values: vec![false; rows[2]],
         enums: vec![false; rows[2]],
         specifications: vec![],
+        imported_values: BTreeMap::new(),
     };
     let root = &types.definitions[0];
     if root.name != "<Module>" || root.flags != 0 || root.base != 0 {
@@ -696,6 +702,21 @@ pub(super) fn collect<'a, 'image>(
         }
     }
     for (index, r) in types.references.iter().enumerate() {
+        if let Some(catalog) = catalog {
+            let assembly = types
+                .assemblies
+                .get(r.scope)
+                .ok_or_else(|| invalid("invalid dependency scope"))?;
+            if catalog.providers.contains_key(assembly.full.as_str()) {
+                let resolved = catalog.resolve(&assembly.full, &r.name)?;
+                if resolved.storage.is_some() {
+                    return Err(invalid(
+                        "imported primitive storage requires binding admission",
+                    ));
+                }
+                types.imported_values.insert(index, resolved.is_value_type);
+            }
+        }
         if r.scope >= types.assemblies.len()
             || !matches!(
                 r.name.as_str(),
@@ -706,6 +727,7 @@ pub(super) fn collect<'a, 'image>(
                     | "System.String"
             ) && !attribute_types.contains(&index)
                 && !nominal_member_types.contains(&index)
+                && !types.imported_values.contains_key(&index)
         {
             return Err(invalid("unsupported external type in nominal profile"));
         }

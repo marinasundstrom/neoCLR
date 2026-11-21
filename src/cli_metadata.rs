@@ -262,6 +262,14 @@ fn prepare<'a, 'image>(
     image: &'a pe::Image<'image>,
     streams: Streams<'image>,
 ) -> Result<PreparedImage<'a, 'image>, Fault> {
+    prepare_with_catalog(image, streams, None)
+}
+
+fn prepare_with_catalog<'a, 'image>(
+    image: &'a pe::Image<'image>,
+    streams: Streams<'image>,
+    catalog: Option<&nominal::DeclarationCatalog<'_, '_, '_>>,
+) -> Result<PreparedImage<'a, 'image>, Fault> {
     if streams.legacy_marker
         || streams.entries.keys().any(|name| {
             !matches!(
@@ -388,6 +396,7 @@ fn prepare<'a, 'image>(
             sizes,
             physical_name,
             extensions,
+            catalog,
         )?));
     }
     // TypeDef: only the standard <Module> pseudo-type is admitted in this slice.
@@ -846,6 +855,119 @@ mod declaration_stage_tests {
             "executable admission accepted invalid instructions"
         );
         assert!(crate::metadata_container::decode(&bytes).is_err());
+    }
+
+    #[test]
+    fn imported_value_signature_uses_selected_declaration_before_lowering() {
+        let provider_bytes =
+            include_bytes!("../tests/fixtures/cli-nominal-extended/ValueBoxes.dll");
+        let provider_image = pe::Image::parse(provider_bytes, pe::Profile::StaticCallsV1).unwrap();
+        let PreparedImage::Nominal(provider) =
+            prepare(&provider_image, streams(&provider_image).unwrap()).unwrap()
+        else {
+            panic!("expected nominal declarations");
+        };
+        let catalog = nominal::DeclarationCatalog::new(&[&provider]).unwrap();
+        let bytes = include_bytes!("../tests/fixtures/cli-imported-values/ValueForward.dll");
+        let image = pe::Image::parse(bytes, pe::Profile::StaticCallsV1).unwrap();
+        assert!(prepare(&image, streams(&image).unwrap()).is_err());
+        let prepared =
+            prepare_with_catalog(&image, streams(&image).unwrap(), Some(&catalog)).unwrap();
+        let module = prepared.lower().unwrap();
+        let function = module
+            .functions
+            .iter()
+            .find(|f| f.name == "Forward")
+            .unwrap();
+        let expected = Type::Scoped {
+            module: "ValueBoxes".into(),
+            name: "Example.Payload".into(),
+            arguments: vec![],
+        };
+        assert_eq!(function.returns, expected);
+        assert_eq!(function.parameters[0], expected);
+        assert!(!function.body.is_empty());
+        assert!(provider.bodies_are_deferred());
+        // Execute the lowered signature with explicit provider/core ownership.
+        let seed = crate::assemble(".module System\n.references ()\n").unwrap();
+        let provider = prepare(&provider_image, streams(&provider_image).unwrap())
+            .unwrap()
+            .lower()
+            .unwrap();
+        let core_identity = &provider.assemblies[0].references[0];
+        let core_name = core_identity.split(',').next().unwrap();
+        let core_revision = core_identity
+            .split("Version=")
+            .nth(1)
+            .unwrap()
+            .split(',')
+            .next()
+            .unwrap();
+        let mut core = crate::assemble(&format!(
+            r#".module {core_name}
+.revision {core_revision}
+.references ()
+.type class abstract System.Object
+.method instance virtual ToString() -> String
+ldstr "Object"
+ret
+.end
+.method instance virtual Equals(System.Object other) -> Boolean
+ldc.bool false
+ret
+.end
+.method instance virtual GetHashCode() -> Int32
+ldc.i4 0
+ret
+.end
+.end
+.type class abstract System.ValueType
+.extends System.Object
+.end
+"#
+        ))
+        .unwrap();
+        core.assemblies[0].full_name = core_identity.clone();
+        let root = crate::metadata::TypeDefId {
+            module: core_name.into(),
+            revision: Some(core_revision.into()),
+            index: 0,
+        };
+        let program = crate::LoadedProgram::with_modules_and_object_root(
+            &module,
+            &seed,
+            &[core, provider],
+            &root,
+        )
+        .unwrap();
+        program.verify().unwrap();
+        let forward = program
+            .resolve_function(
+                &crate::assembler::parse_function_ref("Forward([ValueBoxes]Example.Payload)")
+                    .unwrap(),
+            )
+            .unwrap();
+        let argument = crate::Value::Object {
+            ty: expected,
+            fields: vec![crate::Value::Int32(42)],
+        };
+        assert_eq!(
+            forward
+                .invoke(vec![argument], crate::Limits::default())
+                .unwrap()
+                .value,
+            crate::Value::Object {
+                ty: Type::Named("Example.Payload".into()),
+                fields: vec![crate::Value::Int32(42)]
+            }
+        );
+        let wrong = include_bytes!("../tests/fixtures/cli-imported-values/WrongClassForward.dll");
+        let wrong = pe::Image::parse(wrong, pe::Profile::StaticCallsV1).unwrap();
+        let error = match prepare_with_catalog(&wrong, streams(&wrong).unwrap(), Some(&catalog)) {
+            Ok(_) => panic!("CLASS must not describe the imported struct"),
+            Err(error) => error,
+        };
+        assert!(error.to_string().contains("CLASS/VALUETYPE"));
     }
 
     #[test]

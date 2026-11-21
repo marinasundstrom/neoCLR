@@ -2,7 +2,7 @@
 
 2026-11-21 audit under the existing extended CLI migration goal. **Implementation
 plan with the internal nominal declaration/body split and dependency catalog implemented; imported-value
-admission is not implemented and no new wire extension is allocated.** Preserve Raven,
+public dependency-aware admission is not implemented and no new wire extension is allocated.** Preserve Raven,
 Object/ValueType ancestry, explicit primitive ownership and exception-free failures.
 
 ## Reproduced behavior
@@ -150,8 +150,30 @@ It borrows declaration snapshots without copying bodies or performing executable
 Normal linking and verification remain mandatory; a declaration or primitive reference
 alone is not proof of a usable executable provider.
 
-This catalog is not yet connected to public decode, imported signature admission or
-body lowering. Cycle orchestration, storage validation across imports and external
-value operand lowering remain open. No public API, Runtime Contract configuration,
+At this prerequisite the catalog was not connected to signature admission; the next
+section records that subsequent work. Public decode, cycle orchestration, storage
+validation across imports and external value operand lowering remain open. No public API, Runtime Contract configuration,
 Raven semantic/emission behavior or format selector changes.
 [Focused validation](../validation/cli-declaration-catalog-20261121/README.md).
+
+## Implemented prerequisite: resolved nominal signatures — 2026-11-21
+
+Internal preparation can now take the declaration catalog. Collection resolves ordinary
+external nominal references supplied by that catalog and checks CLASS/VALUETYPE
+against provider ancestry. The selected assembly identity remains in AssemblyRef and
+runtime references; signature types retain scoped ownership. No consumer-side metadata
+category table is written. Missing unresolved value imports and contradictory category
+tags fail. Explicit primitive storage imports still fail pending binding admission.
+
+A standard ECMA fixture forwards an imported ordinary struct through an IL `ldarg.0;
+ret` body. Lowering retains scoped parameter/return types without decoding provider
+bodies. Subsequent ordinary linking and verification, with explicit synthetic core and
+provider modules, execute it in the interpreter and preserve its field value. Runtime
+linking retains its existing internal canonical Named representation; this is not a
+change to public nominal identity.
+
+This is an internal path, not a new public decode API. The public loader still supplies
+no catalog; dependency-set orchestration (including cycles), imported primitive storage,
+value opcode operands, C# writer/Raven emission and native-engine qualification remain
+next steps. No source semantic or Runtime Contract configuration change.
+[Validation](../validation/cli-imported-signatures-20261121/README.md).

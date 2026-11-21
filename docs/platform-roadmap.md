@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Resolved import signatures (2026-11-21):** Internal signature collection now checks
+ordinary imported nominal categories against selected provider declarations. A CLI
+struct-forwarding fixture executes in the interpreter. Public dependency orchestration,
+Raven imported-value emission, primitive bindings and native qualification remain open.
+[Evidence](validation/cli-imported-signatures-20261121/README.md).
+
 **Declaration catalog (2026-11-21):** Internal dependency lookup now selects exact
 assembly identities and provider declarations before lowering. Imported value
 signature/body admission remains open; no compiler or runtime behavior changes.
