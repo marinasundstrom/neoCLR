@@ -5,6 +5,13 @@ is completed and verified, continue Raven porting/bootstrapping integration in e
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
 migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
 
+**Static storage persistence (2026-11-21):** FieldDef Static/InitOnly flags,
+ldsfld/stsfld and ordinary .cctor bodies now preserve existing initialization rules.
+Raven ordinary/closed-generic storage passes both engines; authored .NET controls also
+cover base-static/derived-instance layout. Full core reports System.Void admission;
+static addresses/imports and broader qualification remain open.
+[Evidence](validation/cli-static-storage-20261121/README.md).
+
 **Native integer persistence (2026-11-21):** Standard native integer signatures,
 conv.i/conv.u, fields and explicit bindings now persist. Raven field/conversion flows
 and authored arithmetic controls execute in both engines; controls agree with .NET on

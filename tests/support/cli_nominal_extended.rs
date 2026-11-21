@@ -619,3 +619,24 @@ pub fn generic_call_tuple_host(app: &Module) -> Module {
     }]);
     host
 }
+
+/// Closed static-storage keys require primitive definition identities in the core.
+/// The ordinary nominal fixture supplies only the Object/ValueType foundation.
+pub fn static_storage_context(image: &[u8]) -> (Module, Module, Module, TypeDefId) {
+    let (app, seed, mut core, root) = context(image);
+    for (name, parent) in [
+        ("System.Int32", "System.ValueType"),
+        ("System.String", "System.Object"),
+    ] {
+        let mut ty = core.types[0].clone();
+        ty.name = name.into();
+        ty.is_reference_type = false;
+        ty.representation = neoclr::metadata::Representation::Runtime;
+        ty.is_abstract = false;
+        ty.base = Some(neoclr::metadata::Type::Named(parent.into()));
+        ty.origin = None;
+        ty.definition = None;
+        core.types.push(ty);
+    }
+    (app, seed, core, root)
+}

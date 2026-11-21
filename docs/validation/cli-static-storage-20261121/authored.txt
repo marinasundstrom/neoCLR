@@ -1,0 +1,1 @@
+PASS static flags, initializer snapshot and CLR once-only control

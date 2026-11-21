@@ -1,0 +1,34 @@
+module Example
+
+public class State {
+    private static var count: int
+    private static val answer: int
+
+    static init() {
+        count += 1
+        answer = 41
+    }
+
+    static func Read() -> int => answer + count
+}
+
+public class Cache<T> {
+    private static var value: int
+
+    static func Set(next: int) {
+        value = next
+    }
+
+    static func Get() -> int => value
+}
+
+public func Main() -> int {
+    let first = State.Read()
+    return State.Read()
+}
+
+public func GenericMain() -> int {
+    Cache<int>.Set(41)
+    Cache<string>.Set(1)
+    return Cache<int>.Get() + Cache<string>.Get()
+}

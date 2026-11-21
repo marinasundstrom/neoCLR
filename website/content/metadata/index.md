@@ -585,3 +585,10 @@ Extended CLI now preserves native-integer storage, standard conversions and matc
 native arithmetic. Tested Raven field/conversion examples execute in both engines;
 authored controls agree with .NET on 64-bit ARM64. Pointer signatures and full-library
 qualification remain open. See the [metadata API reference](../../docs/experimental-metadata/).
+
+### Development: static storage (2026-11-21)
+
+Extended CLI preserves static/readonly fields, standard field access and type
+initializers. Tested Raven examples retain once-only initialization and separate
+closed-generic storage in both engines. Static field addresses/imports and full-library
+qualification remain open. See the [metadata API reference](../../docs/experimental-metadata/).

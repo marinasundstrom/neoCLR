@@ -1221,7 +1221,7 @@ public sealed partial class TypeBuilder
         return AddMethodCore(".ctor", signature, visibility, false, true);
     }
     /// <summary>Adds the unique private static parameterless type initializer.</summary>
-    /// <remarks>Invoked implicitly by the runtime, never by an ordinary call. Strict timing is the default; SetBeforeFieldInit enables relaxed field-triggered timing.</remarks>
+    /// <remarks>Invoked implicitly by the runtime, never by an ordinary call. Strict timing is the default; SetBeforeFieldInit enables relaxed field-triggered timing. Extended CLI persists the ordinary private static parameterless .cctor and its body.</remarks>
     /// <exception cref="ArgumentException">An initializer already exists or the method limit is exceeded.</exception>
     /// <exception cref="InvalidOperationException">The owner is an intrinsic primitive or enum.</exception>
     public MethodBuilder AddTypeInitializer()

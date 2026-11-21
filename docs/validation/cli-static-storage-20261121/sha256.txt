@@ -1,0 +1,5 @@
+c7c34d5bbc13c8b4aca6edc4daa88f1629b424676e7246a4b65573ec16d9745e  tests/fixtures/cli-static-storage/BadInitializer.dll
+ebaba0a33cf791c29b6609ff440ba3f391cdddfac17a5335553bb3b1e2e5fa78  tests/fixtures/cli-static-storage/BadStore.dll
+4e9c00693a8140b2461262b0877a088f50f3e677b9dac1c60ed655d1a8656ea3  tests/fixtures/cli-static-storage/RavenStaticStorage.dll
+43e3c92e9885efcba281334af93c47e2e1fd16bdfd1e9ddc766fbc2c03129359  tests/fixtures/cli-static-storage/StaticStorage.dll
+2613ea448b7b9b431a99688fc8ecfa506a488c57bb2aa50175a946ce185cb080  tests/fixtures/cli-static-storage/WrongOpcode.dll

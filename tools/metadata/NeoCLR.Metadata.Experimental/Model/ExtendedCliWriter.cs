@@ -205,9 +205,9 @@ public sealed partial class AssemblyBuilder
                     continue;
                 }
                 if ((field.FieldType.Primitive is not (PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String) &&
-                    (field.FieldType.ClassType is not { } referenceType || !types.Contains(referenceType)) && field.FieldType.TypeParameterIndex is null && field.FieldType.FunctionSignature is null && field.FieldType.GenericInstance is null && field.FieldType.ArrayElement is null) || (field.Definition.Attributes & ~0x27) != 0 ||
+                    (field.FieldType.ClassType is not { } referenceType || !types.Contains(referenceType)) && field.FieldType.TypeParameterIndex is null && field.FieldType.FunctionSignature is null && field.FieldType.GenericInstance is null && field.FieldType.ArrayElement is null) || (field.Definition.Attributes & ~0x37) != 0 ||
                     field.Definition.CustomAttributes.Count != 0 || field.Definition.Constant is not null)
-                    throw new InvalidDataException($"extended CLI field {type.Namespace}.{type.Name}.{field.Name} requires supported scalar, callable or local nominal instance storage (flags 0x{field.Definition.Attributes:x})");
+                    throw new InvalidDataException($"extended CLI field {type.Namespace}.{type.Name}.{field.Name} requires supported scalar, callable or local nominal storage (flags 0x{field.Definition.Attributes:x})");
                 var fieldSignature = new BlobBuilder();
                 fieldSignature.WriteByte(6); Type(fieldSignature, field.FieldType, false);
                 fieldHandles.Add(field, md.AddFieldDefinition((FieldAttributes)field.Definition.Attributes,
@@ -395,7 +395,7 @@ public sealed partial class AssemblyBuilder
             bool contract = method.DeclaringType is { IsInterface: true } && method.IsAbstract;
             if ((!contract && method.DeclaringType is null && !method.IsStatic) || method.Signature.GenericParameterNames.Count != 0 ||
                 method.Signature.IsDependent || method.Signature.OutParameters.Count != 0 || method.ParameterCount > 256 ||
-                (method.Name.Contains('.') && !method.IsConstructor) || (method.Signature.ReturnType.Primitive == PrimitiveType.Void && !method.Signature.NoResult)) throw new InvalidDataException("extended CLI requires nongeneric globals, nominal methods or bodyless interface contracts");
+                (method.Name.Contains('.') && !method.IsConstructor && !method.IsTypeInitializer) || (method.Signature.ReturnType.Primitive == PrimitiveType.Void && !method.Signature.NoResult)) throw new InvalidDataException("extended CLI requires nongeneric globals, nominal methods or bodyless interface contracts");
             var blob = new BlobBuilder(); blob.WriteByte(method.IsStatic ? (byte)0 : (byte)0x20); blob.WriteCompressedInteger(method.ParameterCount);
             if (method.IsInitOnlySetter)
             {
@@ -626,7 +626,9 @@ public sealed partial class AssemblyBuilder
                     case "field.load":
                     case "field.address":
                     case "field.store":
-                        code.WriteByte(op.Op == "field.load" ? (byte)0x7b : op.Op == "field.address" ? (byte)0x7c : (byte)0x7d);
+                        bool staticField = (op.Field ?? op.ConstructedField!.Definition).IsStatic;
+                        if (staticField && op.Op == "field.address") throw new InvalidDataException("static field addresses remain unsupported");
+                        code.WriteByte(staticField ? (op.Op == "field.load" ? (byte)0x7e : (byte)0x80) : op.Op == "field.load" ? (byte)0x7b : op.Op == "field.address" ? (byte)0x7c : (byte)0x7d);
                         code.WriteInt32(FieldToken(op.Field, op.ConstructedField)); break;
                     case "object.box":
                     case "object.unbox":

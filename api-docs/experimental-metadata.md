@@ -12372,3 +12372,20 @@ mixed-width arithmetic, native shift counts, floating/native conversions and unm
 pointer signatures remain extended-profile gaps, not new CLI semantics. Existing
 InvalidDataException admission/emission errors apply. No Ptr<T> API is changed.
 See [tested examples and limits](../docs/validation/cli-native-integers-20261121/README.md).
+
+### Development: static fields and type initializers (2026-11-21)
+
+`TypeBuilder.AddField(..., isStatic: true)` and `isReadOnly: true` now persist in
+extended CLI for admitted field types. `LoadField`/`StoreField` emit ldsfld/stsfld for
+static fields, including local constructed-owner handles; no receiver is consumed.
+`FieldDefinition.Attributes` preserves Static and InitOnly on loaded snapshots.
+`AddTypeInitializer()` emits the ordinary private static parameterless void .cctor;
+`SetBeforeFieldInit` retains timing and `IsBeforeFieldInit` inspects the flag.
+
+Readonly static stores require the exact owning initializer. Initializers cannot be
+called directly. Existing validation rejects incompatible signatures, wrong field
+opcodes and unauthorized access. `LoadFieldAddress` remains unsupported for statics;
+imported static fields are not admitted by this slice. Immutable snapshots round-trip
+exactly. Runtime initialization lifetime/failure policy remains documented separately
+from .NET's load-context/exception behavior. See
+[contract and tested sample](../docs/validation/cli-static-storage-20261121/README.md).

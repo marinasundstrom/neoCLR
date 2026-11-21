@@ -587,8 +587,8 @@ public sealed partial class AssemblyDefinition
                     continue;
                 }
                 Require(fieldOwners.Add(fieldHandle) && name.Length != 0 && names.Add(name) &&
-                    ((ushort)field.Attributes & ~0x27) == 0 && ((ushort)field.Attributes & 7) is 1 or 3 or 6 &&
-                    !namespaces.ContainsKey((uint)MetadataTokens.GetToken(fieldHandle)), "requires ordinary instance field");
+                    ((ushort)field.Attributes & ~0x37) == 0 && ((ushort)field.Attributes & 7) is 1 or 3 or 6 &&
+                    !namespaces.ContainsKey((uint)MetadataTokens.GetToken(fieldHandle)), "requires ordinary stored field");
                 var fieldBlob = reader.GetBlobReader(field.Signature);
                 Require(fieldBlob.ReadByte() == 6, "requires FIELD signature");
                 var fieldType = Type(ref fieldBlob, false, typeArity: ownerType.Arity);
@@ -627,17 +627,18 @@ public sealed partial class AssemblyDefinition
             if (owner == 0x02000001) owner = 0;
             bool contract = owner != 0 && (types[(int)(owner & 0xffffff) - 2].Attributes & 0x20) != 0;
             bool constructor = name == ".ctor";
+            bool initializer = name == ".cctor";
             ushort methodFlags = (ushort)((ushort)m.Attributes & (propertyAccessorTokens.Contains(h) && !constructor ? ~0x800 : 0xffff));
             bool instance = ((int)m.Attributes & 0x10) == 0;
             bool abstractMethod = ((int)m.Attributes & 0x400) != 0;
             bool implicitImplementation = (methodFlags & ~0x80) == 0x166;
-            Require(name.Length != 0 && (!name.Contains('.') || constructor) && m.ImplAttributes == 0 &&
-                (contract ? (features & 64) != 0 && (methodFlags & ~0x90) == 0x546 && m.RelativeVirtualAddress == 0 && !namespaces.ContainsKey(token)
+            Require(name.Length != 0 && (!name.Contains('.') || constructor || initializer) && m.ImplAttributes == 0 &&
+                (contract ? !initializer && (features & 64) != 0 && (methodFlags & ~0x90) == 0x546 && m.RelativeVirtualAddress == 0 && !namespaces.ContainsKey(token)
                           : (methodFlags & ~0x1df7) == 0 &&
                             ((methodFlags & 0x20) == 0 || implicitImplementation) &&
                             (!abstractMethod || (owner != 0 && (types[(int)(owner & 0xffffff) - 2].Attributes & 0x80) != 0 && m.RelativeVirtualAddress == 0 && (methodFlags & ~0x80) is 0x546 or 0x446)) &&
                             ((methodFlags & 0x140) == 0 || (owner != 0 && !constructor && (implicitImplementation && types[(int)(owner & 0xffffff) - 2].NativeInterfaces!.Length != 0 || (types[(int)(owner & 0xffffff) - 2].IsValueType ? (methodFlags & ~0x80) == 0x46 : (methodFlags & ~0x80) is 0x146 or 0x46 or 0x546 or 0x446)))) && ((methodFlags & 7) is 1 or 3 or 6 || constructor && (methodFlags & 7) == 4) &&
-                            (constructor ? owner != 0 && (methodFlags & 0x1810) == 0x1800 : (methodFlags & 0x1800) == 0 && (owner != 0 || !instance)) &&
+                            (initializer ? owner != 0 && methodFlags is 0x1811 or 0x1891 : constructor ? owner != 0 && (methodFlags & 0x1810) == 0x1800 : (methodFlags & 0x1800) == 0 && (owner != 0 || !instance)) &&
                             (owner == 0 || !namespaces.ContainsKey(token))),
                 $"unsupported function/interface declaration: {name} owner={owner:x} flags={methodFlags:x} RVA={m.RelativeVirtualAddress}");
             IReadOnlyList<CliExceptionRegion> exceptionRegions = [];
@@ -656,7 +657,8 @@ public sealed partial class AssemblyDefinition
                 }
             }
             var signature = Signature(m.Signature, instance, contract, owner == 0 ? 0 : types[(int)(owner & 0xffffff) - 2].Arity, allowInit: true);
-            Require(!constructor || signature.Result.Primitive == PrimitiveType.Void, "constructor requires no result");
+            Require(!(constructor || initializer) || signature.Result.Primitive == PrimitiveType.Void, "constructor requires no result");
+            Require(!initializer || signature.Parameters.Length == 0, "initializer requires no parameters");
             var parameterNames = new Dictionary<int, string>();
             int previousSequence = 0;
             foreach (var p in m.GetParameters())
@@ -752,7 +754,7 @@ public sealed partial class AssemblyDefinition
                     _ = Type(ref signature, false, typeArity: owner.Arity);
                     Require(signature.RemainingBytes == 0, "trailing field signature");
                     var matches = reader.GetTypeDefinition(MetadataTokens.TypeDefinitionHandle((int)(construction.TypeToken & 0xffffff))).GetFields()
-                        .Select(reader.GetFieldDefinition).Where(f => Text(f.Name) == fieldName && (f.Attributes & (System.Reflection.FieldAttributes.Static | System.Reflection.FieldAttributes.Literal)) == 0 &&
+                        .Select(reader.GetFieldDefinition).Where(f => Text(f.Name) == fieldName && (f.Attributes & System.Reflection.FieldAttributes.Literal) == 0 &&
                             reader.GetBlobBytes(f.Signature).SequenceEqual(reader.GetBlobBytes(field.Signature))).ToArray();
                     Require(matches.Length == 1, "constructed field definition/signature mismatch");
                     members.Add(new((uint)MetadataTokens.GetToken(h), 0x1b000000u + (uint)row, fieldName, reader.GetBlobBytes(field.Signature)));

@@ -3084,3 +3084,62 @@ fn native_integer_signatures_storage_and_conversions() {
     assert!(bindings.types.iter().any(|t| t.name == "System.IntPtr"));
     assert!(bindings.types.iter().any(|t| t.name == "System.UIntPtr"));
 }
+
+#[test]
+fn static_storage_initializers_preserve_cli_contracts() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-static-storage/StaticStorage.dll"
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Example.State.Main()").unwrap())
+        .unwrap();
+    for _ in 0..2 {
+        assert_eq!(
+            main.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+    let inherited = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Example.Derived.Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        inherited.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-static-storage/WrongOpcode.dll"
+        ))
+        .is_err()
+    );
+    assert!(metadata_container::decode(include_bytes!("fixtures/cli-static-storage/BadInitializer.dll")).is_err());
+    let (bad, seed, core, root) =
+        fixture::context(include_bytes!("fixtures/cli-static-storage/BadStore.dll"));
+    let result = LoadedProgram::with_modules_and_object_root(&bad, &seed, &[core], &root);
+    match result {
+        Ok(program) => assert!(program.verify().is_err()),
+        Err(error) => assert!(error.to_string().contains("readonly")),
+    }
+}
+
+#[test]
+fn raven_static_storage_keeps_closed_owners_independent() {
+    let (app, seed, core, root) = fixture::static_storage_context(include_bytes!(
+        "fixtures/cli-static-storage/RavenStaticStorage.dll"
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for entry in ["Example.Main()", "Example.GenericMain()"] {
+        let main = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(entry).unwrap())
+            .unwrap();
+        for _ in 0..2 {
+            assert_eq!(
+                main.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
+        }
+    }
+}

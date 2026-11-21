@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist static/readonly FieldDefs, standard ldsfld/stsfld and type initializers in
+  extended CLI. Preserve per-closed-type storage and existing initialization semantics;
+  exclude static/literal base fields from derived instance offsets. Raven ordinary and
+  generic storage passes both engines; authored .NET controls and readonly/opcode
+  rejections pass. Static addresses/imports and full-core qualification remain open.
+
 - Persist standard native-integer signatures, conv.i/conv.u and IntPtr/UIntPtr storage
   bindings. Normalize unsigned storage at CLI stack boundaries and admit existing
   native arithmetic in host authoring and native codegen. Raven storage/conversion

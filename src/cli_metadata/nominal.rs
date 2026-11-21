@@ -1025,9 +1025,10 @@ pub(super) fn collect<'a, 'image>(
                 .definitions
                 .get(index + 1)
                 .map_or(fields.len() + 1, |d| d.fields);
-            inherited_fields[i] += end
-                .checked_sub(base.fields)
+            let range = fields
+                .get(base.fields - 1..end - 1)
                 .ok_or_else(|| invalid("invalid inherited field range"))?;
+            inherited_fields[i] += range.iter().filter(|f| f.flags & 0x10 == 0).count();
             parent = base.base;
         }
     }
@@ -1171,6 +1172,7 @@ pub(super) fn collect<'a, 'image>(
     };
     let mut field_indices = vec![0; fields.len()];
     let mut field_types = vec![Type::Void; fields.len()];
+    let field_is_static: Vec<bool> = fields.iter().map(|f| f.flags & 0x10 != 0).collect();
     for (i, d) in types.definitions.iter().enumerate().skip(1) {
         let interface = d.flags & 0x20 != 0;
         if interface
@@ -1179,6 +1181,7 @@ pub(super) fn collect<'a, 'image>(
             return Err(invalid("extended interface must be empty"));
         }
         let mut actual_fields = vec![];
+        let mut static_fields = vec![];
         let mut enum_members = vec![];
         let mut literal_fields = vec![];
         if types.enums[i] && (method_owners.contains(&i) || !bases[i].is_empty()) {
@@ -1263,7 +1266,7 @@ pub(super) fn collect<'a, 'image>(
                 continue;
             }
             let enum_storage = types.enums[i] && row.flags == 0x606 && row.name == "value__";
-            if (!enum_storage && row.flags & !0x27 != 0)
+            if (!enum_storage && row.flags & !0x37 != 0)
                 || row.name.is_empty()
                 || !names.insert(&row.name)
             {
@@ -1304,6 +1307,16 @@ pub(super) fn collect<'a, 'image>(
             }
             field_types[f] = field_type.clone();
             sig.end()?;
+            if field_is_static[f] {
+                field_indices[f] = static_fields.len();
+                static_fields.push(crate::metadata::StaticField {
+                    name: row.name.clone(),
+                    ty: field_type,
+                    visibility,
+                    readonly: row.flags & 0x20 != 0,
+                });
+                continue;
+            }
             field_indices[f] = inherited_fields[i] + actual_fields.len();
             actual_fields.push(Field {
                 deferred: false,
@@ -1318,6 +1331,14 @@ pub(super) fn collect<'a, 'image>(
             o.field_tokens.push(0x04000001 + f as u32);
             o.field_access.push(source_access(visibility));
             o.field_readonly.push(row.flags & 0x20 != 0);
+        }
+        if !types.enums[i] {
+            o.field_tokens = fields
+                .iter()
+                .enumerate()
+                .filter(|(f, _)| field_owners[*f] == i)
+                .map(|(f, _)| 0x04000001 + f as u32)
+                .collect();
         }
         if types.enums[i]
             && (actual_fields.len() != 1
@@ -1335,7 +1356,7 @@ pub(super) fn collect<'a, 'image>(
             .and_then(|e| e.memory_views.get(&(0x02000001 + i as u32)))
             .copied();
         if primitive.is_some_and(|(kind, reference)| {
-            !actual_fields.is_empty()
+            (!actual_fields.is_empty() || !static_fields.is_empty())
                 || *reference && !literal_fields.is_empty()
                 || methods.iter().enumerate().any(|(m, row)| {
                     method_owners[m] == i
@@ -1348,7 +1369,7 @@ pub(super) fn collect<'a, 'image>(
             return Err(invalid("invalid primitive members"));
         }
         if matches!(d.name.as_str(), "System.Object" | "System.ValueType")
-            && !actual_fields.is_empty()
+            && (!actual_fields.is_empty() || !static_fields.is_empty())
         {
             return Err(invalid("Object/ValueType foundation must be fieldless"));
         }
@@ -1391,7 +1412,7 @@ pub(super) fn collect<'a, 'image>(
             custom_attributes: vec![],
             name: d.name.clone(),
             fields: actual_fields,
-            static_fields: vec![],
+            static_fields,
             literal_fields,
             implements: bases[i]
                 .iter()
@@ -1508,6 +1529,7 @@ pub(super) fn collect<'a, 'image>(
     for (i, m) in methods.iter().enumerate() {
         let owner = method_owners[i];
         let ctor = m.name == ".ctor";
+        let initializer = m.name == ".cctor";
         let flags = if associated_methods.contains(&(i + 1)) && !ctor {
             m.flags & !0x800
         } else {
@@ -1519,7 +1541,11 @@ pub(super) fn collect<'a, 'image>(
         let implicit_implementation = flags & !0x80 == 0x166;
         if m.name.is_empty()
             || if contract {
-                types.features & 64 == 0 || flags & !0x90 != 0x546 || m.rva != 0 || ctor
+                types.features & 64 == 0
+                    || flags & !0x90 != 0x546
+                    || m.rva != 0
+                    || ctor
+                    || initializer
             } else {
                 flags & !0x1df7 != 0
                     || (flags & 0x20 != 0 && !implicit_implementation)
@@ -1541,7 +1567,8 @@ pub(super) fn collect<'a, 'image>(
                                 }
                             }))
                     || (ctor && (owner == 0 || flags & 0x1810 != 0x1800))
-                    || (!ctor && (flags & 0x1800 != 0 || (owner == 0 && instance)))
+                    || (initializer && (owner == 0 || !matches!(flags, 0x1811 | 0x1891)))
+                    || (!ctor && !initializer && (flags & 0x1800 != 0 || (owner == 0 && instance)))
             }
         {
             return Err(invalid("unsupported MethodDef flags/constructor"));
@@ -1572,8 +1599,11 @@ pub(super) fn collect<'a, 'image>(
                 types.definitions[owner].generic_parameters.len(),
             )?
         };
-        if ctor && returns != Type::Void {
+        if (ctor || initializer) && returns != Type::Void {
             return Err(invalid("constructor must return void"));
+        }
+        if initializer && count != 0 {
+            return Err(invalid("initializer requires no parameters"));
         }
         let mut parameters = vec![];
         for _ in 0..count {
@@ -2250,6 +2280,7 @@ pub(super) fn collect<'a, 'image>(
         field_owners,
         field_indices,
         field_types,
+        field_is_static,
     })
 }
 
@@ -2268,6 +2299,7 @@ pub(super) struct Declarations<'a, 'image> {
     field_owners: Vec<usize>,
     field_indices: Vec<usize>,
     field_types: Vec<Type>,
+    field_is_static: Vec<bool>,
 }
 // Internal declaration-only dependency view. Kept separate from executable linking;
 // consumers must still run normal linking and verification after body lowering.
@@ -2408,6 +2440,7 @@ impl Declarations<'_, '_> {
             field_owners,
             field_indices,
             field_types,
+            field_is_static,
         } = self;
         let mut budget = 1024 * 1024usize;
         let mut literal_bytes = 0usize;
@@ -2463,6 +2496,7 @@ impl Declarations<'_, '_> {
                 &field_owners,
                 &field_indices,
                 &field_types,
+                &field_is_static,
                 &heaps,
                 &mut literal_bytes,
             )?;
@@ -2679,6 +2713,7 @@ fn lower_nominal(
     field_owners: &[usize],
     field_indices: &[usize],
     field_types: &[Type],
+    field_is_static: &[bool],
     heaps: &Heaps<'_>,
     literal_bytes: &mut usize,
 ) -> Result<(Vec<Instruction>, Vec<Type>), Fault> {
@@ -3019,8 +3054,18 @@ fn lower_nominal(
             }
             cil::Operation::LoadField(t)
             | cil::Operation::LoadFieldAddress(t)
-            | cil::Operation::StoreField(t) => {
-                field_operand(t)?;
+            | cil::Operation::StoreField(t)
+            | cil::Operation::LoadStaticField(t)
+            | cil::Operation::StoreStaticField(t) => {
+                let (row, _, _) = field_operand(t)?;
+                if field_is_static[row]
+                    != matches!(
+                        ins.operation,
+                        cil::Operation::LoadStaticField(_) | cil::Operation::StoreStaticField(_)
+                    )
+                {
+                    return Err(invalid("field opcode/static flag mismatch"));
+                }
             }
             cil::Operation::LoadArgument(i)
             | cil::Operation::LoadArgumentAddress(i)
@@ -3559,6 +3604,23 @@ fn lower_nominal(
                         stack.push(stack_type(module, &ty));
                         load_stack_value(module, &ty, &mut code);
                     }
+                }
+            }
+            cil::Operation::LoadStaticField(t) | cil::Operation::StoreStaticField(t) => {
+                let (row, owner, field_type) = field_operand(t)?;
+                if matches!(ins.operation, cil::Operation::StoreStaticField(_)) {
+                    lowering.consume(module, &mut stack, &[field_type], &mut code)?;
+                    code.push(Instruction::SetStaticField {
+                        owner,
+                        index: field_indices[row],
+                    });
+                } else {
+                    code.push(Instruction::StaticField {
+                        owner,
+                        index: field_indices[row],
+                    });
+                    stack.push(stack_type(module, &field_type));
+                    load_stack_value(module, &field_type, &mut code);
                 }
             }
             cil::Operation::LoadField(t)

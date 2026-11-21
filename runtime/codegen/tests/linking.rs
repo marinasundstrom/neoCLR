@@ -3198,3 +3198,25 @@ fn native_integer_cli_executes_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_static_storage_executes_natively() {
+    for (image, entries) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-static-storage/StaticStorage.dll")
+                .as_slice(),
+            &["Example.State.Main", "Example.Derived.Main"][..],
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-static-storage/RavenStaticStorage.dll")
+                .as_slice(),
+            &["Example.Main", "Example.GenericMain"][..],
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::static_storage_context(image);
+        for entry in entries {
+            run_cli_nominal(image, &seed, &core, entry);
+        }
+    }
+}
