@@ -1,0 +1,14 @@
+module Example
+
+public enum Choice {
+    First = 0
+    Second = 1
+}
+
+public func Choose(value: Choice) -> int => match value {
+    Choice.First => 42
+    Choice.Second => 7
+}
+
+public func Main() -> int => Choose(Choice.First)
+public func Failure() -> int => Choose((Choice)2)

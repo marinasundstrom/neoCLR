@@ -1,5 +1,21 @@
 # Development conversation record
 
+## 2026-11-21 — Reuse throw encoding, retain the fail contract
+
+- **Assistant proposal:** Encode existing terminal failure in CLI's experimental opcode
+  range with a required extension feature. This was proposed while closing the full-core
+  writer's fail gap; it was not committed.
+- **Author correction:** Asked “shouldn't we just re-purpose throw op code for this?
+  Changing its semantics.” Then clarified “We can still call it fail in neoclr”.
+- **Assistant response/action:** Replaced the uncommitted experimental encoding with
+  standard ldstr/throw, preserving the existing fail API and UserFault diagnostic.
+  No exception object, catch dispatch or new feature bit. Documented the intentional
+  difference from CLR throw and the bounded literal-pair admission.
+- **Observed outcome:** Authored and Raven normal/failure paths execute in both engines;
+  full-core advances to GCKeepAlive method metadata. Existing finally restrictions and
+  full-library/default-format gates remain. See
+  [qualification](validation/cli-terminal-failure-20261121/README.md).
+
 ## 2026-11-21 — Defer optional metadata extensions until after porting
 
 - **Author:** Pointed to compiler-supported custom-attribute conventions, mentioning

@@ -38,6 +38,7 @@ internal static class ExtendedNominalChecks
         ExtendedNativeIntegerChecks.Run(Path.Combine(output, "native-integers"));
         ExtendedValueBindingChecks.Run(output);
         ExtendedClosedHierarchyChecks.Run(Path.Combine(output, "closed-hierarchies"));
+        ExtendedTerminalFailureChecks.Run(Path.Combine(output, "terminal-failure"));
         ExtendedGenericMethodChecks.Run(Path.Combine(output, "generic-methods"));
         ExtendedFloatingConversionChecks.Run(Path.Combine(output, "floating-conversions"));
         ExtendedInternalCallChecks.Run(Path.Combine(output, "internal-calls"));

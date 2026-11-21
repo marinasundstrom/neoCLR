@@ -3558,3 +3558,39 @@ fn cli_generic_method_structural_arguments_execute_natively() {
         );
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_terminal_failures_execute_natively() {
+    for (image, prefix, diagnostic) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-terminal-failure/TerminalFailure.dll")
+                .as_slice(),
+            "",
+            "terminal ☃ diagnostic",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-terminal-failure/RavenTerminalFailure.dll")
+                .as_slice(),
+            "Example.",
+            "Non-exhaustive match",
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal(image, &seed, &core, &format!("{prefix}Main"));
+        for name in if prefix.is_empty() {
+            vec!["Failure", "Caller"]
+        } else {
+            vec!["Failure"]
+        } {
+            run_cli_nominal_outcome(
+                image,
+                &seed,
+                &core,
+                &format!("{prefix}{name}"),
+                1,
+                Some(diagnostic),
+            );
+        }
+    }
+}

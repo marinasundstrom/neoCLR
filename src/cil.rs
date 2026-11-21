@@ -17,6 +17,10 @@ pub struct Instruction {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Operation {
     Nop,
+    /// Standard throw opcode; execution semantics belong to the selected runtime profile.
+    Throw,
+    /// Normalized neoCLR literal diagnostic; not a distinct persisted opcode.
+    Fail(u32),
     /// CLI ldnull; null is assignable to admitted reference types.
     LoadNull,
     LoadArgument(u16),
@@ -379,6 +383,7 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                 }
                 Operation::LoadString(token)
             }
+            0x7a => Operation::Throw,
             0xfe => match read(1)?[0] {
                 0x15 => {
                     let token = u32::from_le_bytes(read(4)?.try_into().unwrap());

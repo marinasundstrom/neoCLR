@@ -12556,3 +12556,16 @@ Malformed generic metadata throws `InvalidDataException`. Imported generic metho
 constructed generic method owners, generic virtual dispatch, method constraints and
 standalone MVAR TypeSpec operands remain outside this bounded profile. No new public
 API or new extension bit. [Executable sample and validation](../docs/validation/cli-generic-methods-20261121/README.md).
+
+## Extended CLI terminal failure (development, 2026-11-21)
+
+`MethodBuilder.Fail(string message)` and `IILGenerator.Fail(string message)` retain their
+existing empty-stack terminal-failure contract. `WriteExtendedCliAssembly()` now writes
+`ldstr message; throw`, using the ordinary CLI user-string heap. The method does not need
+a return after Fail. `ReadExtendedCliAssembly()` preserves the emitted image exactly;
+runtime admission owns executable validation. No new authoring API or feature selector.
+
+neoCLR interprets this as UserFault with the supplied diagnostic, not a catchable CLR
+exception. The bounded loader requires an adjacent literal pair and rejects branching
+into its middle, other throw operands and nonempty-stack failure. Existing finally
+restrictions remain. [Sample and validation](../docs/validation/cli-terminal-failure-20261121/README.md).

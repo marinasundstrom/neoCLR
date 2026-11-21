@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist terminal `fail` diagnostics using CLI ldstr/throw, retaining neoCLR UserFault
+  semantics without catchable exceptions or a new opcode. Verify authored and Raven
+  failure paths in both engines; reject malformed literal-pair/stack flows. Full-core
+  now reaches GCKeepAlive method metadata.
+
 - Persist local unconstrained generic methods with CLI GenericParam/MVAR/MethodSpec,
   preserving locals, forwarding and structural tuple arguments. Add reader rejection
   checks and authored/Raven execution coverage. Full-core now reaches unsupported `fail`;

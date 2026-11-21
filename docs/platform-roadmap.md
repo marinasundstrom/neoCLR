@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Terminal failure persistence (2026-11-21):** Existing `fail` now uses CLI ldstr/throw
+with neoCLR terminal semantics. Authored and Raven normal/failing paths pass both engines.
+Full-core advances to GCKeepAlive method metadata; no catch/unwinding or optional metadata
+redesign is introduced. [Evidence](validation/cli-terminal-failure-20261121/README.md).
+
 **Generic method persistence (2026-11-21):** Local unconstrained generic methods now
 use CLI GenericParam/MVAR/MethodSpec, including structural tuple arguments. Full-core
 advances to the existing `fail` instruction; imported generic calls and other bounds

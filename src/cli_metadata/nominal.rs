@@ -3184,7 +3184,7 @@ fn lower_nominal(
     let args = f.argument_types();
     let mut instructions = super::finally::expand(
         body,
-        body.decode().map_err(invalid)?,
+        terminal_failures(body.decode().map_err(invalid)?)?,
         args.iter().chain(&f.locals).chain([&f.returns]).cloned(),
     )?;
     // CLI delegate construction is admitted as a checked, indivisible sequence.
@@ -3409,7 +3409,7 @@ fn lower_nominal(
                     return Err(invalid("castclass requires class/interface or core Object"));
                 }
             }
-            cil::Operation::LoadString(token) => {
+            cil::Operation::LoadString(token) | cil::Operation::Fail(token) => {
                 let value = heaps.user_string(token)?;
                 *literal_bytes = literal_bytes
                     .checked_add(value.len())
@@ -4069,6 +4069,12 @@ fn lower_nominal(
                     load_stack_value(module, &field_type, &mut code);
                 }
             }
+            cil::Operation::Fail(token) => {
+                if !stack.is_empty() {
+                    return Err(invalid("terminal failure requires an empty stack"));
+                }
+                code.push(Instruction::Fault(heaps.user_string(token)?));
+            }
             cil::Operation::Return => {
                 if !f.no_result {
                     lowering.consume(module, &mut stack, &[f.returns.clone()], &mut code)?;
@@ -4167,7 +4173,7 @@ fn lower_nominal(
         }
         chunks[pc] = code;
         let successors = match &ins.operation {
-            cil::Operation::Return => vec![],
+            cil::Operation::Return | cil::Operation::Fail(_) => vec![],
             cil::Operation::Branch(target) | cil::Operation::Leave(target) => vec![offsets[target]],
             cil::Operation::BranchTrue(target)
             | cil::Operation::BranchFalse(target)
@@ -4312,4 +4318,75 @@ fn lower_nominal(
         }
     }
     Ok((prefix, lowering.locals))
+}
+
+// The existing native fail instruction owns an immediate diagnostic. Preserve that
+// contract with a bounded ldstr/throw pair, without adding guest exceptions.
+fn terminal_failures(code: Vec<cil::Instruction>) -> Result<Vec<cil::Instruction>, Fault> {
+    use cil::Operation as Op;
+    let mut result: Vec<cil::Instruction> = Vec::with_capacity(code.len());
+    let mut removed = HashSet::new();
+    for instruction in code {
+        if instruction.operation == Op::Throw {
+            let previous = result
+                .last_mut()
+                .ok_or_else(|| invalid("throw requires a literal diagnostic"))?;
+            let Op::LoadString(token) = previous.operation else {
+                return Err(invalid("throw requires an adjacent ldstr diagnostic"));
+            };
+            previous.operation = Op::Fail(token);
+            removed.insert(instruction.offset);
+        } else {
+            result.push(instruction);
+        }
+    }
+    for instruction in &result {
+        let targets: &[usize] = match &instruction.operation {
+            Op::Branch(target)
+            | Op::BranchTrue(target)
+            | Op::BranchFalse(target)
+            | Op::BranchCompare(_, target)
+            | Op::Leave(target) => std::slice::from_ref(target),
+            Op::Switch(targets) => targets,
+            _ => &[],
+        };
+        if targets.iter().any(|target| removed.contains(target)) {
+            return Err(invalid("cannot branch into a literal throw pair"));
+        }
+    }
+    Ok(result)
+}
+
+#[cfg(test)]
+mod terminal_failure_tests {
+    use super::*;
+    use cil::Operation as Op;
+    fn ins(offset: usize, operation: Op) -> cil::Instruction {
+        cil::Instruction { offset, operation }
+    }
+    #[test]
+    fn literal_throw_is_terminal_and_preserves_diagnostic_token() {
+        let result =
+            terminal_failures(vec![ins(0, Op::LoadString(0x70000001)), ins(5, Op::Throw)]).unwrap();
+        assert_eq!(result, vec![ins(0, Op::Fail(0x70000001))]);
+    }
+    #[test]
+    fn reject_nonliteral_throw_and_entry_into_the_pair() {
+        for code in [
+            vec![ins(0, Op::Throw)],
+            vec![ins(0, Op::LoadNull), ins(1, Op::Throw)],
+            vec![
+                ins(0, Op::Branch(10)),
+                ins(5, Op::LoadString(0x70000001)),
+                ins(10, Op::Throw),
+            ],
+            vec![
+                ins(0, Op::Switch(vec![14])),
+                ins(9, Op::LoadString(0x70000001)),
+                ins(14, Op::Throw),
+            ],
+        ] {
+            assert!(terminal_failures(code).is_err());
+        }
+    }
 }

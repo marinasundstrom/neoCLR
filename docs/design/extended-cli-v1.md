@@ -2309,3 +2309,17 @@ already admitted field kinds and broader generic/core bodies remain unqualified.
 full 263-source core attempt now reports System.Void declaration admission first;
 first-error order does not establish that all other declarations pass. The extended
 format remains opt-in. Evidence: neoCLR docs/validation/cli-static-storage-20261121.
+
+## Terminal failure mapping — 2026-11-21
+
+neoCLR `fail(message)` now persists as standard `ldstr` (0x72 with a #US token) followed
+by `throw` (0x7a). The author selected reuse of throw with neoCLR terminal semantics;
+no new opcode or #Nex feature is allocated. The loader recognizes the adjacent literal
+pair at an empty-stack boundary and restores the existing Fault(message) instruction.
+Branch/switch entry into the pair, nonstring throws and nonempty stacks reject.
+
+This is a deliberate divergence from CLR exception dispatch: no exception instance,
+catch or rethrow is implied. Existing finally restrictions remain. Arbitrary computed
+throw operands are outside this bounded persistence profile. Standard IL tools can decode
+the instruction stream, but an unmodified CLR cannot execute this string-throw contract.
+See [comparison, sample and evidence](../validation/cli-terminal-failure-20261121/README.md).

@@ -3878,3 +3878,57 @@ fn malformed_generic_method_metadata_rejects() {
         assert!(metadata_container::decode(image).is_err());
     }
 }
+
+#[test]
+fn terminal_failures_preserve_diagnostics_and_caller_termination() {
+    for (image, prefix, diagnostic) in [
+        (
+            include_bytes!("fixtures/cli-terminal-failure/TerminalFailure.dll").as_slice(),
+            "",
+            "terminal ☃ diagnostic",
+        ),
+        (
+            include_bytes!("fixtures/cli-terminal-failure/RavenTerminalFailure.dll").as_slice(),
+            "Example.",
+            "Non-exhaustive match",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let main = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!("{prefix}Main()")).unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            main.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+        for name in if prefix.is_empty() {
+            vec!["Failure", "Caller"]
+        } else {
+            vec!["Failure"]
+        } {
+            let entry = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{prefix}{name}()")).unwrap(),
+                )
+                .unwrap();
+            let fault = entry.invoke(vec![], Limits::default()).unwrap_err();
+            assert_eq!(fault.code, neoclr::FaultCode::UserFault);
+            assert_eq!(fault.message, diagnostic);
+        }
+    }
+}
+
+#[test]
+fn terminal_failure_rejects_nonstring_and_nonempty_stack_encodings() {
+    for image in [
+        include_bytes!("fixtures/cli-terminal-failure/DirtyStack.dll").as_slice(),
+        include_bytes!("fixtures/cli-terminal-failure/NonString.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+}

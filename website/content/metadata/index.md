@@ -670,3 +670,7 @@ Local unconstrained generic functions and direct instance calls now use standard
 GenericParam, MVAR and MethodSpec metadata. Existing structural tuples can be method
 arguments. Imported generic methods, generic owner combinations and constraints remain
 migration work; this does not change Raven semantics or the default output format.
+
+The development CLI profile also preserves terminal `fail` diagnostics using ldstr/throw.
+neoCLR retains its exception-free terminal behavior; this does not introduce catchable
+exceptions or broaden cleanup guarantees.
