@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Identify unsupported init-only properties and generic constraint categories in
+  extended CLI nominal diagnostics. Audit KeyValuePair<K,V>'s actual accessor blocker
+  and clarify that full-core first-error ordering varies across independent gaps;
+  no new metadata or runtime behavior is admitted by this diagnostic change.
+
 - Persist CLI initonly instance fields into existing readonly runtime metadata,
   retaining constructor initialization and verification of later stores/addresses.
   Raven class/struct consumers pass both engines; valid authored output agrees with

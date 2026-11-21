@@ -10,6 +10,26 @@ internal static class ExtendedGenericDeclarationChecks
 {
     internal static void Run(string output)
     {
+        foreach (var initOnly in new[] { false, true })
+        {
+            var rejected = new AssemblyBuilder(new("Diagnostic", new(1, 0, 0, 0)), new("System.Runtime", new(10, 0, 0, 0)));
+            var declaration = rejected.AddGenericClass("Example", "Rejected", ["T"]);
+            string reason;
+            if (initOnly)
+            {
+                var setter = declaration.AddInstanceMethod("set_Value", new(PrimitiveType.Void, [PrimitiveType.Int32]));
+                setter.Return();
+                declaration.AddProperty("Value", PrimitiveType.Int32, null, setter, isInitOnly: true);
+                reason = "init-only property Value";
+            }
+            else
+            {
+                declaration.SetSpecialConstraints(0, TypeParameterConstraints.ReferenceType);
+                reason = "generic special constraints";
+            }
+            try { rejected.WriteExtendedCliAssembly(); throw new Exception("unsupported declaration accepted"); }
+            catch (InvalidDataException error) when (error.Message.Contains("Example.Rejected`1") && error.Message.Contains(reason)) { }
+        }
         Directory.CreateDirectory(output);
         var graph = new AssemblyBuilder(new("GenericDeclarations", new(1, 0, 0, 0)), new("System.Runtime", new(10, 0, 0, 0)));
         foreach (var owner in new[] { graph.AddGenericClass("Example", "Identity", ["Element"]), graph.AddGenericValueType("Example", "Cell", ["Element"]), graph.AddGenericClass("Example", "Identity", ["Element", "Unused"]) })

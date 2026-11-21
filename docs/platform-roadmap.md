@@ -5,6 +5,13 @@ is completed and verified, continue Raven porting/bootstrapping integration in e
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
 migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
 
+**Full-core gate audit (2026-11-21):** KeyValuePair<K,V> is blocked by init-only
+property setters, not record layout. Independent runs also encounter ContextError<E>
+constraints and HashSet<T>.buckets array storage. First-error order varies; later
+first errors do not prove all preceding declarations passed. Diagnostics now identify
+unsupported declaration contracts. Init-only accessor persistence is the next targeted
+slice. [Evidence](validation/cli-core-gate-audit-20261121/README.md).
+
 **Readonly instance fields (2026-11-21):** CLI InitOnly now persists into existing
 runtime readonly provenance. Raven initialization/reads pass both engines, invalid
 later stores reject, and the authored valid PE agrees with .NET. Full-core emission

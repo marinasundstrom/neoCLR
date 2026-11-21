@@ -159,7 +159,24 @@ public sealed partial class AssemblyBuilder
                     d.Fields.Count != 0 || type.Methods.Any(m => !m.IsAbstract)
                 : (type.HasExplicitClassBase && !supportedCoreBase && (type.LocalBase is null || type.LocalBase.IsValueType || type.LocalBase.IsInterface || !types.Contains(type.LocalBase))) ||
                     (d.Attributes & ~0x10018fu) != 0 || type.Methods.Any(m => (m.IsAbstract && !type.IsAbstract) || (m.IsVirtual && (type.IsValueType ? (m.Definition.Attributes & ~0x80u) != 0x46 : (m.Definition.Attributes & ~(type.Properties.Any(p => p.GetMethod == m || p.SetMethod == m) ? 0x880u : 0x80u)) is not (0x146 or 0x46 or 0x546 or 0x446))))))
-                throw new InvalidDataException($"extended CLI type {type.Namespace}.{type.Name} is outside the supported nominal profile");
+            {
+                var reasons = new List<string>();
+                if (unsupportedGeneric)
+                {
+                    if (type.SpecialConstraints.Count != 0) reasons.Add("generic special constraints");
+                    if (type.GenericConstraints.Count != 0) reasons.Add("generic nominal constraints");
+                    if (type.IsInterface || type.IsEnum || type.NativePrimitive is not null || type.NativeGrapheme || d.DeclaringType is not null)
+                        reasons.Add("generic declaration category");
+                }
+                foreach (var property in d.Properties)
+                {
+                    if (property.IsInitOnly) reasons.Add($"init-only property {property.Name}");
+                    if (property.CustomAttributes.Count != 0) reasons.Add($"attributes on property {property.Name}");
+                }
+                if (d.IsClosedHierarchy) reasons.Add("closed hierarchy");
+                if (reasons.Count == 0) reasons.Add("nominal flags, base or method contract");
+                throw new InvalidDataException($"extended CLI type {type.Namespace}.{type.Name} is outside the supported nominal profile: {string.Join("; ", reasons)} (flags 0x{d.Attributes:x})");
+            }
             EntityHandle baseType = type.IsInterface || type.IsNativeObjectRoot ? default : type.LocalBase is { } parentClass
                 ? MetadataTokens.TypeDefinitionHandle(types.IndexOf(parentClass) + 2) : CoreType(type.IsEnum ? "Enum" : type.IsValueType ? "ValueType" : type.ExternalBase?.Name ?? "Object",
                 d.BaseType?.ExplicitScope ?? throw new InvalidDataException("extended CLI requires assembly-scoped core ancestry"));
