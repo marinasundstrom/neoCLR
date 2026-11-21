@@ -3627,3 +3627,7 @@ validation passes.
 2026-11-21: Existing host method/function custom-attribute APIs now round-trip through
 extended CLI MethodDef owners. The host manual documents this persistence expansion;
 no guest API signatures or rendered reference snapshots change.
+
+2026-11-21: Existing host generic FunctionType constraint APIs now round-trip through
+required extended GenericParam bindings. See the host metadata manual. Guest API
+signatures and rendered snapshots are unchanged.

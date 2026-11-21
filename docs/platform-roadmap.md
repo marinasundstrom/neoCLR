@@ -276,6 +276,11 @@ field persistence, after passing ReadOnlySlice<T> declaration admission. Full vi
 bodies/imports and complete core remain unqualified.
 [Evidence](validation/cli-memory-view-declarations-20261121/README.md).
 
+**Function-category constraints (2026-11-21):** Required #Nex GenericParam bindings
+preserve `where T: func` without reusing standard CLI flag bits. Authored and Raven
+forwarders pass both engines. Full-core advances to Ptr<T> reference-test persistence.
+[Evidence](validation/cli-function-constraints-20261121/README.md).
+
 **Method annotations (2026-11-21):** Standard MethodDef-owned CustomAttribute rows
 preserve existing method/function data. Raven annotations are qualified in both engines;
 full-core advances to FunctionReflection.Invoke generic category constraints.

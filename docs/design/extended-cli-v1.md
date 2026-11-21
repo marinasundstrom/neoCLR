@@ -2410,3 +2410,26 @@ Both readers preserve data on method/function definitions, using the already sup
 constructor and blob forms. This follows ECMA-335 II.22.10, reusing the existing
 attribute research and .NET CustomAttributeData controls. Arbitrary attribute argument
 kinds and other member owners remain gaps, not changed language semantics.
+
+### Structural function categories on generic parameters (2026-11-21)
+
+Required feature `0x1000` appends a function-constraint section after all existing
+#Nex declaration sections: a little-endian u32 count (1..4096), followed by that many
+u32 GenericParam metadata tokens (`0x2a`, nonnil existing rows, no duplicates). Each
+entry restores the existing `FunctionType` category on its type or method parameter.
+No structural signature is duplicated: concrete function shapes remain TypeSpecs.
+GenericParam flags keep ordinary variance/category meanings. Function-category entries
+cannot combine with ordinary category flags or GenericParamConstraint nominal bounds;
+existing interface variance remains independent. Readers reject malformed entries,
+unmarked trailing sections and unknown required features.
+
+This is a persistence extension for an existing runtime constraint, not a new type
+system rule. Copying neoCLR's internal FunctionType value (32) into GenericParam flags
+would conflict with [.NET AllowByRefLike](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.genericparameterattributes?view=net-10.0).
+A custom attribute could preserve annotation data but would not require unaware readers
+to enforce the constraint. The required #Nex entry preserves ordinary table structure
+and makes compatibility failure explicit. Cost: tools must understand the extension
+to enforce the function-only category; ordinary .NET cannot execute this contract as
+an unconstrained generic. Prior readers reject the required feature rather than silently
+weakening the bound. Dependent function signatures and result projections remain separate
+gaps, while the existing native representation and validation are unchanged.

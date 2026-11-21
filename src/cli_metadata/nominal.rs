@@ -949,6 +949,14 @@ pub(super) fn collect<'a, 'image>(
     for row in 0..rows[42] {
         let number = c.u16()? as usize;
         let flags = c.u16()?;
+        let function_constraint = extensions
+            .as_ref()
+            .is_some_and(|e| e.function_constraints.contains(&(0x2a000001 + row as u32)));
+        if function_constraint && flags & !3 != 0 {
+            return Err(invalid(
+                "function constraint conflicts with CLI category flags",
+            ));
+        }
         let owner = c.u16()? as usize;
         let name = heaps.string(c.index(s)?)?;
         let index = owner >> 1;
@@ -987,6 +995,14 @@ pub(super) fn collect<'a, 'image>(
                             kind,
                         });
                 }
+            }
+            if function_constraint {
+                method
+                    .generic_constraints
+                    .push(crate::metadata::GenericConstraint {
+                        parameter: number as u16,
+                        kind: crate::metadata::ConstraintKind::FunctionType,
+                    });
             }
             method.generic_parameters.push(name);
             method.generic_tokens.push(0x2a000001 + row as u32);
@@ -1027,6 +1043,13 @@ pub(super) fn collect<'a, 'image>(
                     });
             }
         }
+        if function_constraint {
+            d.generic_constraints
+                .push(crate::metadata::GenericConstraint {
+                    parameter: number as u16,
+                    kind: crate::metadata::ConstraintKind::FunctionType,
+                });
+        }
         d.variance.push(match flags & 3 {
             1 => crate::metadata::Variance::Covariant,
             2 => crate::metadata::Variance::Contravariant,
@@ -1063,6 +1086,14 @@ pub(super) fn collect<'a, 'image>(
         {
             return Err(invalid(
                 "invalid/duplicate generic constraint owner or target",
+            ));
+        }
+        if extensions.as_ref().is_some_and(|e| {
+            e.function_constraints
+                .contains(&(0x2a000000 + owner as u32))
+        }) {
+            return Err(invalid(
+                "function constraint cannot combine with nominal bound",
             ));
         }
         previous_constraint_owner = owner;

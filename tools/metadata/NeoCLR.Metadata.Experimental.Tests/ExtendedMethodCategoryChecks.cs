@@ -54,8 +54,10 @@ internal static class ExtendedMethodCategoryChecks
         var nativeOnly = graph.AddFunction("FunctionOnly", new(PrimitiveType.Int32, [], ["T"]));
         nativeOnly.SetSpecialConstraints(0, TypeParameterConstraints.FunctionType);
         nativeOnly.LoadConstant(42); nativeOnly.Return();
-        try { graph.WriteExtendedCliAssembly(); throw new Exception("FunctionType reinterpreted as CLI AllowByRefLike"); }
-        catch (InvalidDataException) { }
+        var functionImage = graph.WriteExtendedCliAssembly();
+        var functionSnapshot = AssemblyDefinition.ReadExtendedCliAssembly(functionImage);
+        if (functionSnapshot.MainModule.Functions.Single(m => m.Name == "FunctionOnly").SpecialConstraints[0] != TypeParameterConstraints.FunctionType)
+            throw new Exception("function category lost");
         Console.WriteLine("PASS method category flags, CLR constraints/execution, snapshots and malformed flags");
     }
 }

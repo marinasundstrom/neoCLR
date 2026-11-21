@@ -4894,3 +4894,88 @@ fn external_method_attributes_retain_constructor_identity() {
         matches!(&attribute.constructor.owner, Some(neoclr::metadata::Type::Scoped {name, ..}) if name == "System.ObsoleteAttribute")
     );
 }
+
+#[test]
+fn function_constraints_preserve_categories_and_execution() {
+    use neoclr::metadata::ConstraintKind;
+    for image in [
+        include_bytes!("fixtures/cli-function-constraints/FunctionConstraints.dll").as_slice(),
+        include_bytes!("fixtures/cli-function-constraints/RavenFunctionConstraints.dll").as_slice(),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let echo = app.functions.iter().find(|f| f.name == "Echo").unwrap();
+        assert_eq!(
+            echo.generic_constraints[0].kind,
+            ConstraintKind::FunctionType
+        );
+        let holder = app
+            .types
+            .iter()
+            .find(|t| t.name.ends_with("Holder"))
+            .unwrap();
+        assert_eq!(
+            holder.generic_constraints[0].kind,
+            ConstraintKind::FunctionType
+        );
+        let mut invalid = app.clone();
+        for method in &mut invalid.functions {
+            for instruction in &mut method.body {
+                if let neoclr::metadata::Instruction::Call(target) = instruction {
+                    if target.name == "Echo" {
+                        target.generic_arguments = vec![neoclr::metadata::Type::Int32];
+                        target.parameters = vec![neoclr::metadata::Type::Int32];
+                    }
+                }
+            }
+        }
+        let error = match LoadedProgram::with_modules_and_object_root(
+            &invalid,
+            &seed,
+            &[core.clone()],
+            &root,
+        ) {
+            Ok(program) => program.verify().unwrap_err(),
+            Err(error) => error,
+        };
+        assert!(error.message.contains("constraint"), "{}", error.message);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let main = program
+            .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+            .unwrap();
+        assert_eq!(
+            main.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn invalid_function_constraints_reject() {
+    let original = include_bytes!("fixtures/cli-function-constraints/FunctionConstraints.dll");
+    let report: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/cli-function-constraints/report.json"
+    ))
+    .unwrap();
+    let offset = |name: &str| report[name].as_u64().unwrap() as usize;
+    for flags in [4, 8, 16, 32] {
+        let mut bytes = original.to_vec();
+        bytes[offset("Flags")] = flags;
+        assert!(metadata_container::decode(&bytes).is_err());
+    }
+    for token in [0u32, 0x02000002, 0x2affffff] {
+        let mut bytes = original.to_vec();
+        bytes[offset("FirstToken")..offset("FirstToken") + 4].copy_from_slice(&token.to_le_bytes());
+        assert!(metadata_container::decode(&bytes).is_err());
+    }
+    let mut duplicate = original.to_vec();
+    duplicate.copy_within(
+        offset("FirstToken")..offset("FirstToken") + 4,
+        offset("SecondToken"),
+    );
+    assert!(metadata_container::decode(&duplicate).is_err());
+    let mut unmarked = original.to_vec();
+    unmarked[offset("Features") + 1] &= !0x10;
+    assert!(metadata_container::decode(&unmarked).is_err());
+}

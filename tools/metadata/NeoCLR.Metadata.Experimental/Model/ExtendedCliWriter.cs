@@ -27,6 +27,7 @@ public sealed partial class AssemblyBuilder
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character support ldobj/stobj through typed managed references; other imported primitive/enum storage remains unsupported.
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
     /// Explicit parameter/return nullable annotations retain standard NullableAttribute scalar/vector payloads without changing signatures.
+    /// FunctionType generic categories use required #Nex 0x1000 GenericParam bindings; standard CLI generic flags are unchanged.
     /// Existing Value pack/test/unpack operations use required feature 0x800 and typed extension instructions; Object boxing remains separate.
     /// Terminal Fail diagnostics persist as ldstr/throw with neoCLR terminal semantics; no catchable exceptions are introduced.
     /// Top-level invariant generic classes/structs retain GenericParam rows and standard reference/value/default-constructor flags and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Local generic interfaces retain CLI variance flags and constructed InterfaceImpl edges. Local unconstrained generic functions and direct instance calls use method GenericParam, MVAR and MethodSpec. Imported generic methods, constructed generic method owners, generic virtual dispatch and method constraints remain outside this slice. One local nongeneric class/interface bound per declaring-type parameter uses GenericParamConstraint. Default initialization uses standard initobj with local nominal TypeDef, supported nominal TypeRef or scoped TypeSpec operands; bare generic definitions and unsupported imported value storage reject.
@@ -169,7 +170,7 @@ public sealed partial class AssemblyBuilder
                 (coreBase.AssemblyIdentity.Equals(CoreLibrary) || Equals(coreBase, ExternalObjectRoot)) && ExternalClassFieldCount(coreBase) == 0;
             bool unsupportedGeneric = type.GenericParameterNames.Count != 0 &&
                 (type.IsEnum || type.NativePrimitive is not null ||
-                 type.NativeGrapheme || type.SpecialConstraints.Values.Any(flags => ((int)flags & ~28) != 0));
+                 type.NativeGrapheme || type.SpecialConstraints.Values.Any(flags => !TypeBuilder.ValidSpecialConstraintFlags(flags)));
             if (type.NativePrimitive is { } primitive && !AssemblyDefinition.PrimitiveStorageKinds.Values.Contains(primitive) ||
                 unsupportedGeneric || d.Properties.Any(p => p.CustomAttributes.Count != 0) ||
                 type.NativePrimitive == PrimitiveType.String && (d.IsNativePrimitiveReference || type.HasExplicitClassBase && type.LocalBase is not { IsNativeObjectRoot: true } && type.ExternalBase is not { Namespace: "System", Name: "Object" }) ||
@@ -233,6 +234,7 @@ public sealed partial class AssemblyBuilder
         var genericOwners = types.Select((t, i) => (Owner: (i + 2) << 1, Type: (TypeBuilder?)t, Method: (MethodBuilder?)null))
             .Concat(methods.Select((m, i) => (Owner: ((i + 1) << 1) | 1, Type: (TypeBuilder?)null, Method: (MethodBuilder?)m)))
             .OrderBy(o => o.Owner);
+        var functionConstraints = new List<int>();
         foreach (var owner in genericOwners)
         {
             var names = owner.Type?.GenericParameterNames ?? owner.Method!.Signature.GenericParameterNames;
@@ -241,9 +243,12 @@ public sealed partial class AssemblyBuilder
                 var flags = owner.Type is { } t ? (int)t.SpecialConstraints.GetValueOrDefault(parameter) |
                     (int)(t.Definition.GenericParameterVariance?[parameter] ?? GenericVariance.Invariant) :
                     (int)owner.Method!.Definition.SpecialConstraints.GetValueOrDefault(parameter);
+                bool functionConstraint = (flags & 32) != 0;
+                if (functionConstraint) flags &= ~32;
                 var handle = md.AddGenericParameter(owner.Type is not null
                     ? (EntityHandle)MetadataTokens.TypeDefinitionHandle(owner.Owner >> 1)
                     : MetadataTokens.MethodDefinitionHandle(owner.Owner >> 1), (GenericParameterAttributes)flags, md.GetOrAddString(names[parameter]), parameter);
+                if (functionConstraint) functionConstraints.Add(MetadataTokens.GetToken(handle));
                 if (owner.Type is { } boundOwner)
                     foreach (var bound in boundOwner.GenericConstraints.Where(c => c.ParameterIndex == parameter))
                         md.AddGenericParameterConstraint(handle, MetadataTokens.TypeDefinitionHandle(types.IndexOf(bound.BaseType) + 2));
@@ -627,13 +632,13 @@ public sealed partial class AssemblyBuilder
         foreach (var method in methods)
         {
             if (method.Locals.Count > 256 || method.Definition.ImplementationAttributes is not (0 or 0x1000) ||
-                method.Definition.SpecialConstraints.Values.Any(flags => ((int)flags & ~28) != 0) || method.Definition.TypeConstraints.Count != 0 ||
+                method.Definition.SpecialConstraints.Values.Any(flags => !TypeBuilder.ValidSpecialConstraintFlags(flags)) || method.Definition.TypeConstraints.Count != 0 ||
                 method.Definition.ReturnCustomAttributes.Count != 0 || method.Definition.ParameterAttributes.Any(p => p.Value.Count != 0))
             {
                 var unsupported = new List<string>();
                 if (method.Locals.Count > 256) unsupported.Add("local count exceeds 256");
                 if (method.Definition.ImplementationAttributes is not (0 or 0x1000)) unsupported.Add("implementation flags");
-                if (method.Definition.SpecialConstraints.Values.Any(flags => ((int)flags & ~28) != 0)) unsupported.Add("generic category constraints");
+                if (method.Definition.SpecialConstraints.Values.Any(flags => !TypeBuilder.ValidSpecialConstraintFlags(flags))) unsupported.Add("generic category constraints");
                 if (method.Definition.TypeConstraints.Count != 0) unsupported.Add("generic type constraints");
                 if (method.Definition.ReturnCustomAttributes.Count != 0) unsupported.Add("return attributes");
                 if (method.Definition.ParameterAttributes.Any(p => p.Value.Count != 0)) unsupported.Add("parameter attributes");
@@ -949,6 +954,7 @@ public sealed partial class AssemblyBuilder
         if (memoryViews.Length != 0) features |= 512;
         var closedHierarchies = types.Where(t => t.Definition.IsClosedHierarchy).ToArray();
         if (closedHierarchies.Length != 0) features |= 1024;
+        if (functionConstraints.Count != 0) features |= 4096;
         var extension = new BlobBuilder(); extension.WriteBytes("NXMD"u8.ToArray());
         extension.WriteUInt16(1); extension.WriteUInt16(0); extension.WriteUInt32(features);
         extension.WriteInt32(namespaces.Count);
@@ -983,6 +989,11 @@ public sealed partial class AssemblyBuilder
         {
             extension.WriteInt32(closedHierarchies.Length);
             foreach (var type in closedHierarchies) extension.WriteInt32(0x02000002 + types.IndexOf(type));
+        }
+        if (functionConstraints.Count != 0)
+        {
+            extension.WriteInt32(functionConstraints.Count);
+            foreach (var token in functionConstraints) extension.WriteInt32(token);
         }
         var result = ExtendedCliContainer.Attach(image, extension.ToArray());
         _ = AssemblyDefinition.ReadExtendedCliAssembly(result);

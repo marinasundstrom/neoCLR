@@ -15,7 +15,7 @@ public enum TypeParameterConstraints
     ValueType = 8,
     /// <summary>A value type or concrete class with a public parameterless constructor.</summary>
     DefaultConstructor = 16,
-    /// <summary>A native structural function signature; not a nominal delegate. Native emission only.</summary>
+    /// <summary>A native structural function signature; not a nominal delegate. Native and extended CLI emission only.</summary>
     FunctionType = 32
 }
 
@@ -33,7 +33,7 @@ public sealed partial class TypeBuilder
     /// <param name="parameterIndex">Declared parameter ordinal.</param>
     /// <param name="constraints">ReferenceType, ValueType, DefaultConstructor or compatible combinations; native FunctionType alone. None clears flags.</param>
     /// <exception cref="ArgumentException">Invalid index/bits or conflicting reference/value/base requirements.</exception>
-    /// <remarks>Extended CLI preserves ReferenceType, ValueType and DefaultConstructor using standard GenericParam flags. FunctionType has no extended encoding and is rejected, not persisted as AllowByRefLike.</remarks>
+    /// <remarks>Extended CLI preserves ReferenceType, ValueType and DefaultConstructor using standard GenericParam flags. FunctionType uses a required #Nex GenericParam binding and is never persisted as CLI AllowByRefLike.</remarks>
     public void SetSpecialConstraints(int parameterIndex, TypeParameterConstraints constraints)
     {
         if (parameterIndex < 0 || parameterIndex >= GenericParameterNames.Count || !ValidSpecialConstraintFlags(constraints) ||

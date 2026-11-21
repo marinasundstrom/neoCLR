@@ -93,7 +93,7 @@ public sealed partial class AssemblyDefinition
         var ext = streams["#Nex"];
         int position = ext.Start;
         Require(ext.Length >= 16 && metadata.AsSpan(position, 4).SequenceEqual("NXMD"u8) && U16(position + 4) == 1 &&
-            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~4095u) == 0, "unsupported extension version/features");
+            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~8191u) == 0, "unsupported extension version/features");
         uint features = U32(position + 8);
         int count = checked((int)U32(position + 12)); position += 16;
         Require(count <= 8192 && ext.Length >= 16 + count * 8, "invalid extension length");
@@ -161,12 +161,24 @@ public sealed partial class AssemblyDefinition
         {
             Require(position + 4 <= ext.Start + ext.Length, "missing closed-hierarchy count");
             uint closedCount = U32(position); position += 4;
-            Require(closedCount is >= 1 and <= 4096 && position + closedCount * 4 == ext.Start + ext.Length, "invalid closed-hierarchy length");
+            Require(closedCount is >= 1 and <= 4096 && position + closedCount * 4 <= ext.Start + ext.Length, "invalid closed-hierarchy length");
             for (int i = 0; i < closedCount; i++, position += 4)
             {
                 uint token = U32(position);
                 Require(token >> 24 == 2 && (token & 0xffffff) >= 2 && (token & 0xffffff) <= reader.TypeDefinitions.Count &&
                     !primitiveBindings.ContainsKey(token) && !memoryViews.ContainsKey(token) && closedHierarchies.Add(token), "invalid/duplicate closed-hierarchy token");
+            }
+        }
+        var functionConstraints = new HashSet<uint>();
+        if ((features & 4096) != 0)
+        {
+            Require(position + 4 <= ext.Start + ext.Length, "missing function constraint count");
+            uint functionCount = U32(position); position += 4;
+            Require(functionCount is >= 1 and <= 4096 && position + functionCount * 4 == ext.Start + ext.Length, "invalid function constraint length");
+            for (int i = 0; i < functionCount; i++, position += 4)
+            {
+                uint token = U32(position);
+                Require(token >> 24 == 0x2a && (token & 0xffffff) > 0 && (token & 0xffffff) <= reader.GetTableRowCount(TableIndex.GenericParam) && functionConstraints.Add(token), "invalid/duplicate function constraint token");
             }
         }
         Require(position == ext.Start + ext.Length, "trailing extension bytes");
@@ -236,6 +248,8 @@ public sealed partial class AssemblyDefinition
         for (int row = 1; row <= reader.GetTableRowCount(TableIndex.GenericParam); row++)
         {
             var parameter = reader.GetGenericParameter(MetadataTokens.GenericParameterHandle(row));
+            bool functionConstraint = functionConstraints.Contains(0x2a000000u + (uint)row);
+            Require(!functionConstraint || ((int)parameter.Attributes & ~3) == 0 && parameter.GetConstraints().Count == 0, "function constraint cannot combine with CLI category or nominal bounds");
             int codedOwner = (MetadataTokens.GetRowNumber(parameter.Parent) << 1) | (parameter.Parent.Kind == HandleKind.MethodDefinition ? 1 : 0);
             Require(codedOwner >= previousGenericOwner, "invalid generic owner order");
             previousGenericOwner = codedOwner;
@@ -248,10 +262,10 @@ public sealed partial class AssemblyDefinition
                 string methodName = Text(parameter.Name);
                 Require(methodNames.Count < 32 && parameter.Index == methodNames.Count && methodName.Length != 0 && !methodName.Any(char.IsControl) && !methodNames.Contains(methodName), "invalid method generic parameter");
                 methodNames.Add(methodName);
-                if (parameter.Attributes != 0)
+                if (parameter.Attributes != 0 || functionConstraint)
                 {
                     if (!methodCategories.TryGetValue(methodOwner, out var categories)) methodCategories.Add(methodOwner, categories = []);
-                    categories.Add(parameter.Index, (TypeParameterConstraints)(int)parameter.Attributes);
+                    categories.Add(parameter.Index, functionConstraint ? TypeParameterConstraints.FunctionType : (TypeParameterConstraints)(int)parameter.Attributes);
                 }
                 continue;
             }
@@ -268,10 +282,10 @@ public sealed partial class AssemblyDefinition
             string name = Text(parameter.Name);
             Require(names.Count < 32 && parameter.Index == names.Count && name.Length != 0 && !name.Any(char.IsControl) && !names.Contains(name), "invalid generic parameter name/number");
             names.Add(name);
-            if (((int)parameter.Attributes & 28) != 0)
+            if (((int)parameter.Attributes & 28) != 0 || functionConstraint)
             {
                 if (!genericCategories.TryGetValue(owner, out var categories)) genericCategories.Add(owner, categories = []);
-                categories.Add(parameter.Index, (TypeParameterConstraints)((int)parameter.Attributes & 28));
+                categories.Add(parameter.Index, functionConstraint ? TypeParameterConstraints.FunctionType : (TypeParameterConstraints)((int)parameter.Attributes & 28));
             }
         }
         var types = reader.TypeDefinitions.Skip(1).Select(h =>

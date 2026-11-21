@@ -1,0 +1,12 @@
+public func Echo<T>(value: T) -> T where T: func => value
+
+public class Holder<T> where T: func {
+}
+
+public func Answer() -> int => 42
+
+public func Main() -> int {
+    let callback: () -> int = Answer
+    let forwarded = Echo(callback)
+    return forwarded()
+}

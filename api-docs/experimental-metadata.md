@@ -12750,3 +12750,14 @@ local or external constructors, String/Int32/Boolean and local Int32-enum fixed 
 and supported primitive named assignments. Inspection never executes constructors or
 assignments. Existing owner, payload and per-owner limits apply. Invalid/nil MethodDef
 parents are rejected. General parameter/return attributes remain outside this profile.
+
+### Extended CLI function constraints (development, 2026-11-21)
+
+`TypeBuilder.SetSpecialConstraints`, `MethodBuilder.SetSpecialConstraints` and existing
+loaded `SpecialConstraints` views now preserve `TypeParameterConstraints.FunctionType`
+in extended CLI. Required #Nex GenericParam bindings carry it separately from standard
+CLI flags. It remains a structural-function requirement, not a nominal delegate bound
+or AllowByRefLike permission. Existing exclusivity and generic argument validation apply;
+loaded snapshots remain immutable. Ordinary CLI emission does not gain this category.
+Older extended readers reject the required feature. Dependent function signature and
+projection persistence are not implied by category support.

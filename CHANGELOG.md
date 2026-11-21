@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist existing structural-function generic constraints through required #Nex
+  GenericParam bindings for type and method parameters. Standard CLI generic flags
+  retain their meaning; older readers reject the new required feature. C# and runtime
+  readers preserve the existing constraint instead of treating it as AllowByRefLike.
+
 - Persist method and module-level function custom attributes in standard extended
   CLI MethodDef-owned CustomAttribute rows. C# and runtime readers retain fixed/named
   data without running constructors. Existing attribute APIs and Raven semantics

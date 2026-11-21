@@ -6,6 +6,7 @@ pub(super) struct Extensions {
     pub(super) declaration_modules: Option<crate::metadata_origin::DeclarationModules>,
     pub(super) primitives: BTreeMap<u32, (Type, bool)>,
     pub(super) memory_views: BTreeMap<u32, crate::metadata::MemoryViewKind>,
+    pub(super) function_constraints: std::collections::HashSet<u32>,
     pub(super) closed_hierarchies: std::collections::HashSet<u32>,
     namespaces: BTreeMap<u32, String>,
 }
@@ -18,7 +19,7 @@ impl Extensions {
             ));
         }
         let features = c.u32()?;
-        if features & 3 != 3 || features & !4095 != 0 {
+        if features & 3 != 3 || features & !8191 != 0 {
             return Err(invalid("unsupported required extension features"));
         }
         let count = c.u32()? as usize;
@@ -161,6 +162,23 @@ impl Extensions {
                 }
             }
         }
+        let mut function_constraints = std::collections::HashSet::new();
+        if features & 4096 != 0 {
+            let count = c.u32()?;
+            if count == 0 || count > 4096 {
+                return Err(invalid("invalid function constraint count"));
+            }
+            for _ in 0..count {
+                let token = c.u32()?;
+                if token >> 24 != 0x2a
+                    || token & 0xffffff == 0
+                    || (token & 0xffffff) as usize > rows[42]
+                    || !function_constraints.insert(token)
+                {
+                    return Err(invalid("invalid/duplicate function constraint token"));
+                }
+            }
+        }
         c.end()?;
         Ok(Self {
             features,
@@ -169,6 +187,7 @@ impl Extensions {
             primitives,
             memory_views,
             closed_hierarchies,
+            function_constraints,
         })
     }
     pub(super) fn namespace(&self, token: u32) -> String {
