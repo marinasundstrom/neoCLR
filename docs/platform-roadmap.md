@@ -276,6 +276,12 @@ field persistence, after passing ReadOnlySlice<T> declaration admission. Full vi
 bodies/imports and complete core remain unqualified.
 [Evidence](validation/cli-memory-view-declarations-20261121/README.md).
 
+**Constructed value type tests (2026-11-21):** Standard isinst TypeSpecs now preserve
+boxed constructed local structs, including open-owner Raven patterns. CLR controls
+verify box identity/null behavior; both-engine consumers cover matching type arguments
+and mismatches. Full-core passes Ptr<T>.Equals and reaches ReturnType<T> projection persistence.
+[Evidence](validation/cli-constructed-isinst-20261121/README.md).
+
 **Function-category constraints (2026-11-21):** Required #Nex GenericParam bindings
 preserve `where T: func` without reusing standard CLI flag bits. Authored and Raven
 forwarders pass both engines. Full-core advances to Ptr<T> reference-test persistence.

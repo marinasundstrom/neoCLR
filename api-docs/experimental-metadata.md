@@ -12761,3 +12761,12 @@ or AllowByRefLike permission. Existing exclusivity and generic argument validati
 loaded snapshots remain immutable. Ordinary CLI emission does not gain this category.
 Older extended readers reject the required feature. Dependent function signature and
 projection persistence are not implied by category support.
+
+### Constructed value `Isinst` persistence (development, 2026-11-21)
+
+`MethodBuilder.Emit(OpCode.Isinst, signature)` now persists local constructed value
+signatures in extended CLI. The operand is a standard GENERICINST TypeSpec. Existing
+boxed-value behavior applies: a matching test returns the original Object reference;
+a mismatch or null receiver returns null. Open type arguments retain their owner scope.
+This does not add value targets to Castclass or qualify imported generic value targets.
+No public signature changes; existing boxed-value operand validation and execution operations are reused.

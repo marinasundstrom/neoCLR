@@ -27,6 +27,7 @@ public sealed partial class AssemblyBuilder
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character support ldobj/stobj through typed managed references; other imported primitive/enum storage remains unsupported.
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
     /// Explicit parameter/return nullable annotations retain standard NullableAttribute scalar/vector payloads without changing signatures.
+    /// Local constructed value isinst operands use standard TypeSpecs and preserve boxed identity/null behavior.
     /// FunctionType generic categories use required #Nex 0x1000 GenericParam bindings; standard CLI generic flags are unchanged.
     /// Existing Value pack/test/unpack operations use required feature 0x800 and typed extension instructions; Object boxing remains separate.
     /// Terminal Fail diagnostics persist as ldstr/throw with neoCLR terminal semantics; no catchable exceptions are introduced.
@@ -384,7 +385,7 @@ public sealed partial class AssemblyBuilder
             if (type.Primitive == PrimitiveType.Int32) { blob.WriteByte(8); return; }
             if (allowVoid && type.Primitive == PrimitiveType.Void) { blob.WriteByte(1); return; }
             if (type.Tuple is not { } tuple || tuple.ElementTypes.Count is < 1 or > 256)
-                throw new InvalidDataException($"extended CLI signature outside supported structural profile: {type.Primitive?.ToString() ?? type.ImportedType?.ToString() ?? type.ClassType?.Name ?? "unclassified"}");
+                throw new InvalidDataException($"extended CLI signature outside supported structural profile: {type.Primitive?.ToString() ?? type.ImportedType?.ToString() ?? type.ClassType?.Name ?? type.ToString()}");
             blob.WriteByte(0x50); blob.WriteCompressedInteger(tuple.ElementTypes.Count);
             for (int i = 0; i < tuple.ElementTypes.Count; i++)
             {
@@ -799,6 +800,11 @@ public sealed partial class AssemblyBuilder
                         {
                             CoreType("Object", ExternalObjectRoot?.AssemblyIdentity);
                             code.WriteByte(0x75); code.WriteInt32(MetadataTokens.GetToken(ImportedType(importedTest))); break;
+                        }
+                        if (op.Op == "reference.test" && op.Type?.GenericInstance is { Definition.IsValueType: true } testedInstance && types.Contains(testedInstance.Definition))
+                        {
+                            CoreType("Object", ExternalObjectRoot?.AssemblyIdentity);
+                            code.WriteByte(0x75); code.WriteInt32(TypeToken(op.Type)); break;
                         }
                         if (op.Op == "reference.test" && op.Type?.ClassType is { IsValueType: true } testedValue && types.Contains(testedValue))
                         {

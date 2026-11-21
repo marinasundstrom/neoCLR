@@ -1,0 +1,42 @@
+module Example
+
+public struct Payload<T> {
+    val Value: T
+
+    init(value: T) {
+        Value = value
+    }
+
+    static func Matches(value: object?) -> bool => value is Payload<T>
+}
+
+public func Main() -> int {
+    let boxed: object = Payload<int>(42)
+    if boxed is Payload<int> value {
+        return value.Value
+    }
+    return 0
+}
+
+public func Mismatch() -> int {
+    let boxed: object = Payload<bool>(true)
+    if Payload<int>.Matches(boxed) {
+        return 0
+    }
+    return 42
+}
+
+public func Null() -> int {
+    if Payload<int>.Matches(null) {
+        return 0
+    }
+    return 42
+}
+
+public func Owner() -> int {
+    let boxed: object = Payload<int>(42)
+    if Payload<int>.Matches(boxed) {
+        return 42
+    }
+    return 0
+}

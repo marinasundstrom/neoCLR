@@ -2433,3 +2433,13 @@ to enforce the function-only category; ordinary .NET cannot execute this contrac
 an unconstrained generic. Prior readers reject the required feature rather than silently
 weakening the bound. Dependent function signatures and result projections remain separate
 gaps, while the existing native representation and validation are unchanged.
+
+### Constructed value isinst operands (2026-11-21)
+
+The writer now emits standard isinst with a GENERICINST TypeSpec for local constructed
+value types. This follows the existing CLI boxed-value test semantics and needs no
+#Nex extension: matching retains box identity; null/mismatching generic arguments
+produce null. The existing loader resolves value storage and the runtime checks the
+constructed nominal identity. CLR controls and Raven open-owner patterns validate
+this persistence expansion. Castclass value targets remain rejected. Imported generic
+value targets and other structural type-test operands are not qualified by this slice.

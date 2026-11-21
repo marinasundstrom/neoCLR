@@ -4979,3 +4979,50 @@ fn invalid_function_constraints_reject() {
     unmarked[offset("Features") + 1] &= !0x10;
     assert!(metadata_container::decode(&unmarked).is_err());
 }
+
+#[test]
+fn constructed_value_isinst_preserves_box_identity_and_type_arguments() {
+    for (image, names) in [
+        (
+            include_bytes!("fixtures/cli-constructed-isinst/ConstructedIsinst.dll").as_slice(),
+            &["Main", "Null", "Mismatch"][..],
+        ),
+        (
+            include_bytes!("fixtures/cli-constructed-isinst/RavenConstructedIsinst.dll").as_slice(),
+            &[
+                "Example.Main",
+                "Example.Null",
+                "Example.Mismatch",
+                "Example.Owner",
+            ][..],
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        assert!(
+            app.functions
+                .iter()
+                .flat_map(|f| &f.body)
+                .any(|op| matches!(
+                    op,
+                    neoclr::metadata::Instruction::IsInstance(
+                        neoclr::metadata::Type::Constructed { .. }
+                    )
+                ))
+        );
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for name in names {
+            let entry = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                entry.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42),
+                "{name}"
+            );
+        }
+    }
+}

@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Emit standard isinst with constructed local value-type TypeSpec operands in
+  extended CLI. Box identity, exact generic arguments and null/mismatch behavior
+  reuse existing runtime semantics; generic-owner Raven type tests are covered.
+
 - Persist existing structural-function generic constraints through required #Nex
   GenericParam bindings for type and method parameters. Standard CLI generic flags
   retain their meaning; older readers reject the new required feature. C# and runtime

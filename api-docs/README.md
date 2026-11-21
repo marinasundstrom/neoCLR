@@ -3631,3 +3631,7 @@ no guest API signatures or rendered reference snapshots change.
 2026-11-21: Existing host generic FunctionType constraint APIs now round-trip through
 required extended GenericParam bindings. See the host metadata manual. Guest API
 signatures and rendered snapshots are unchanged.
+
+2026-11-21: Host OpCode.Isinst emission now accepts local constructed value TypeSpecs
+in extended CLI. The host manual documents box/null semantics and remaining target
+limits. Guest signatures/rendered snapshots are unchanged.

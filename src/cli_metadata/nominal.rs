@@ -3822,7 +3822,7 @@ fn lower_nominal(
                 types.object_type()?;
             }
             cil::Operation::IsInstance(token) if types.value(&types.cast_target(token)?) => {
-                storage_type(token)?;
+                boxing_type(token)?;
                 types.object_type()?;
             }
             cil::Operation::CastClass(token) | cil::Operation::IsInstance(token) => {
