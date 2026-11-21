@@ -8,6 +8,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Preserve the earlier instance-call validation evidence and give direct imported
+  instance-call qualification its own directory; correct the evidence links.
+
 - Persist direct reference-instance imports with CLI HASTHIS MemberRefs, exact
   dependency/receiver contracts and existing String storage. Separate Raven
   provider/consumer tests pass both engines. Reduced union emission next reaches

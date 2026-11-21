@@ -391,4 +391,4 @@ See `docs/validation/cli-isinst-20261121/README.md` for both-engine evidence.
 
 `instance-import/Consumer.rvn` calls the String provider in `string-storage/String.rvn`
 using its explicit ownership manifest. Both engines return 42; exact commands and
-reference identities are in `docs/validation/cli-instance-20261121/README.md`.
+reference identities are in `docs/validation/cli-instance-import-20261121/README.md`.
