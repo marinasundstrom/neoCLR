@@ -15,6 +15,7 @@ public sealed partial class AssemblyBuilder
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
     /// Local classes/structs support Int32 and local class/interface reference fields, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
+    /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters and property attributes remain unsupported.
     /// Source-owned baseless Object roots and protected instance constructors retain explicit host root selection.
     /// Nominal interface implementations and class-reference interface calls are supported. Interface declarations and inherited bases must be local and nongeneric; bodyless methods may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
@@ -101,12 +102,12 @@ public sealed partial class AssemblyBuilder
             bool supportedCoreBase = type.ExternalBase is { Namespace: "System", Name: "Object" or "Attribute" } coreBase &&
                 coreBase.AssemblyIdentity.Equals(CoreLibrary) && ExternalClassFieldCount(coreBase) == 0;
             if (type.IsEnum || type.NativePrimitive is not null || type.NativeGrapheme || d.MemoryView is not null ||
-                type.GenericParameterNames.Count != 0 || d.Properties.Count != 0 || d.CustomAttributes.Count != 0 ||
+                type.GenericParameterNames.Count != 0 || d.Properties.Any(p => p.IsInitOnly || p.CustomAttributes.Count != 0) || d.CustomAttributes.Count != 0 ||
                 d.DeclaringType is not null || d.NestedTypes.Count != 0 || d.IsClosedHierarchy ||
                 (type.IsInterface ? d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
                     d.Fields.Count != 0 || type.Methods.Any(m => !m.IsAbstract)
                 : (type.HasExplicitClassBase && !supportedCoreBase && (type.LocalBase is null || type.LocalBase.IsValueType || type.LocalBase.IsInterface || !types.Contains(type.LocalBase))) ||
-                    (d.Attributes & ~0x100189u) != 0 || type.Methods.Any(m => (m.IsAbstract && !type.IsAbstract) || (m.IsVirtual && (type.IsValueType || (m.Definition.Attributes & ~0x80) is not (0x146 or 0x46 or 0x546 or 0x446))))))
+                    (d.Attributes & ~0x100189u) != 0 || type.Methods.Any(m => (m.IsAbstract && !type.IsAbstract) || (m.IsVirtual && (type.IsValueType || (m.Definition.Attributes & ~(type.Properties.Any(p => p.GetMethod == m || p.SetMethod == m) ? 0x880u : 0x80u)) is not (0x146 or 0x46 or 0x546 or 0x446))))))
                 throw new InvalidDataException($"extended CLI type {type.Namespace}.{type.Name} is outside the supported nominal profile");
             EntityHandle baseType = type.IsInterface || type.IsNativeObjectRoot ? default : type.LocalBase is { } parentClass
                 ? MetadataTokens.TypeDefinitionHandle(types.IndexOf(parentClass) + 2) : CoreType(type.IsValueType ? "ValueType" : type.ExternalBase?.Name ?? "Object",
@@ -451,6 +452,26 @@ public sealed partial class AssemblyBuilder
             }
             var rva = method.WriteCliBody(encoder, code, checked(Math.Max(method.MaxStack, method.IsConstructor && !method.DeclaringType!.IsValueType ? 1 : 0) + (method.Instructions.Any(i => i.Op == "function.bind") ? 2 : 0)), locals, MethodBodyAttributes.None, label => labels[label.Index]);
             DeclareMethod(method, signature, rva);
+        }
+        foreach (var type in types)
+        {
+            bool first = true;
+            foreach (var property in type.Properties)
+            {
+                var signature = new BlobBuilder();
+                signature.WriteByte(property.IsStatic ? (byte)0x08 : (byte)0x28);
+                signature.WriteCompressedInteger(property.ParameterTypes.Count);
+                Type(signature, property.PropertyType, false, allowSelf: type.IsInterface);
+                foreach (var parameter in property.ParameterTypes) Type(signature, parameter, false, allowSelf: type.IsInterface);
+                var handle = md.AddProperty(PropertyAttributes.None, md.GetOrAddString(property.Name), md.GetOrAddBlob(signature));
+                if (first)
+                {
+                    md.AddPropertyMap(MetadataTokens.TypeDefinitionHandle(types.IndexOf(type) + 2), handle);
+                    first = false;
+                }
+                if (property.GetMethod is { } getter) md.AddMethodSemantics(handle, MethodSemanticsAttributes.Getter, MetadataTokens.MethodDefinitionHandle(Array.IndexOf(methods, getter) + 1));
+                if (property.SetMethod is { } setter) md.AddMethodSemantics(handle, MethodSemanticsAttributes.Setter, MetadataTokens.MethodDefinitionHandle(Array.IndexOf(methods, setter) + 1));
+            }
         }
         var entry = EntryPoint is null ? default : MetadataTokens.MethodDefinitionHandle(Array.IndexOf(methods, EntryPoint) + 1);
         var builder = new ManagedPEBuilder(new PEHeaderBuilder(imageCharacteristics: Characteristics.ExecutableImage | Characteristics.LargeAddressAware),

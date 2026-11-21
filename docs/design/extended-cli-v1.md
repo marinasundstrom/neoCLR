@@ -1438,3 +1438,38 @@ the still unsupported declaration features). This is not complete source-core su
 primitive declarations, broader System types, properties, generics and richer bodies
 remain, as does native/extended identity linking. Both engines qualify the bounded
 C# and Raven root samples; see [evidence](../validation/cli-object-root-20261121/README.md).
+
+## Property tables and accessor associations (2026-11-21)
+
+Properties now use ordinary Property (0x17), PropertyMap (0x15) and MethodSemantics
+(0x18) tables. A property signature starts with PROPERTY (0x08), optionally HASTHIS
+(0x20), then the compressed index count, value type and index types. Value/index
+signatures reuse the existing extended grammar, including structural tuples; no new
+feature bit or opcode is needed. PropertyMap supplies sorted, nonempty TypeDef-owned
+ranges. Getter/setter semantics (2/1) link same-owner MethodDefs to Property tokens.
+
+The writer uses .NET's [MetadataBuilder](https://learn.microsoft.com/dotnet/api/system.reflection.metadata.ecma335.metadatabuilder)
+AddProperty, AddPropertyMap and AddMethodSemantics APIs. This follows the CLI property
+association model rather than adding native-only descriptors to #Nex. Methods remain
+ordinary callable bodies; accessibility and virtual dispatch belong to those methods.
+SpecialName is accepted for associated accessors, and source Property tokens survive
+in existing runtime metadata origins. No backing field or execution behavior is inferred.
+
+Both readers validate owners, nonempty ranges, unique accessor use, value/index/result
+compatibility, instance/static consistency and complete table coverage. The C# facade
+materializes the existing property views; runtime loading uses the existing Property
+contract. Limits are 256 properties per type, 4096 per image, and the existing method
+budgets. Unsupported flags, Other associations, property attributes and init-only setter
+metadata reject. Generics, external member imports and broader core declarations are
+separate migration work, not revised property semantics.
+
+Compared with .NET, primitive static/instance read/write properties pass actual .NET
+reflection execution with both ordinary and extended images. Structural tuple indexers
+retain neoCLR signatures and are tested through the facade, reader and runtime verifier;
+no unmodified CLR execution of those extension signatures is claimed. Class, struct and
+interface property declarations are included. Raven source assignment/getting executes
+in interpreter and native codegen without a compiler change.
+
+The full System.Runtime build now passes the previous HebrewCalendar property guard
+and reaches the System.SByte native declaration guard. Full-core compilation/execution
+and default-format selection remain open. [Evidence](../validation/cli-properties-20261121/README.md).

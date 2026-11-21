@@ -1928,3 +1928,23 @@ fn extended_cli_source_owned_object_executes_natively() {
         );
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_properties_execute_natively() {
+    for (image, name) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/Properties.dll")
+                .as_slice(),
+            "PropertyMain",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenProperties.dll")
+                .as_slice(),
+            "Example.Properties.PropertyMain",
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal(image, &seed, &core, name);
+    }
+}

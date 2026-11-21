@@ -318,3 +318,9 @@ including protected constructor calls and derived virtual dispatch. C# and Raven
 samples pass both engines using explicit host root selection. Deserialization does
 not grant root ownership. Full class-library migration remains open; the next
 observed full-core guard is HebrewCalendar's unsupported declaration profile.
+
+Development (2026-11-21): extended CLI properties now use standard property and
+accessor tables. Existing views preserve static/instance accessors, index parameters
+and supported structural signatures. Raven property assignment/getting passes both
+engines; primitive property reflection also passes a .NET comparison. Init-only setters
+and property attributes remain unported. Full-core encoding now reaches System.SByte.

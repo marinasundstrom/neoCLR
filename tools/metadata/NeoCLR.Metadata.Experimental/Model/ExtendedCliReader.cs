@@ -22,6 +22,7 @@ public sealed partial class AssemblyDefinition
     /// <param name="image">Complete PE with neoCLR.CLI.1 marker and required #Nex stream.</param>
     /// <returns>Immutable declarations using existing tuple, composition, namespace and owner-bound Self APIs; Write preserves original bytes.</returns>
     /// <remarks>No dependency loading or executable body verification. Signature and relationship metadata are checked.
+    /// Property owners, getter/setter associations and supported indexed signatures are validated and exposed through existing property views.
     /// Imports remain assembly-scoped. Raven can import the returned definitions through its existing explicit import API.</remarks>
     /// <exception cref="InvalidDataException">Unsupported version, feature, table, signature or malformed relationship.</exception>
     public static AssemblyDefinition ReadExtendedCliAssembly(ReadOnlySpan<byte> image)
@@ -63,12 +64,14 @@ public sealed partial class AssemblyDefinition
         var reader = pe.GetMetadataReader();
         for (int i = 0; i < 64; i++)
         {
-            if (i is 0 or 1 or 2 or 4 or 6 or 8 or 9 or 10 or 11 or 12 or 17 or 27 or 32 or 35) continue;
+            if (i is 0 or 1 or 2 or 4 or 6 or 8 or 9 or 10 or 11 or 12 or 17 or 21 or 23 or 24 or 27 or 32 or 35) continue;
             Require(reader.GetTableRowCount((TableIndex)i) == 0, "table outside extended function profile");
         }
         Require(reader.GetTableRowCount(TableIndex.Module) == 1 && reader.GetTableRowCount(TableIndex.TypeDef) is >= 1 and <= 1024 &&
             reader.GetTableRowCount(TableIndex.Assembly) == 1 && reader.MethodDefinitions.Count <= 4096 && (reader.MethodDefinitions.Count > 0 || reader.GetTableRowCount(TableIndex.Constant) > 0) &&
             reader.GetTableRowCount(TableIndex.StandAloneSig) <= 4096 && reader.GetTableRowCount(TableIndex.Param) <= 4096 && reader.GetTableRowCount(TableIndex.TypeSpec) <= 4096 && reader.MemberReferences.Count <= 4096 && reader.AssemblyReferences.Count <= 4096, "invalid table cardinality");
+        Require(reader.GetTableRowCount(TableIndex.Property) <= 4096 && reader.GetTableRowCount(TableIndex.PropertyMap) <= 1023 &&
+            reader.GetTableRowCount(TableIndex.MethodSemantics) <= 4096, "property table limit");
         var pseudo = reader.GetTypeDefinition(MetadataTokens.TypeDefinitionHandle(1));
         Require(reader.GetString(pseudo.Name) == "<Module>" && pseudo.Namespace.IsNil && pseudo.Attributes == 0 && pseudo.BaseType.IsNil, "invalid global ownership");
         string Text(StringHandle handle)
@@ -384,6 +387,11 @@ public sealed partial class AssemblyDefinition
         }
         Require(fieldOwners.Count == reader.FieldDefinitions.Count, "orphan field rows");
         var parameterOwners = new HashSet<ParameterHandle>();
+        var propertyAccessorTokens = reader.PropertyDefinitions.SelectMany(h =>
+        {
+            var accessors = reader.GetPropertyDefinition(h).GetAccessors();
+            return new[] { accessors.Getter, accessors.Setter }.Where(a => !a.IsNil);
+        }).ToHashSet();
         var rows = reader.MethodDefinitions.Select(h =>
         {
             var m = reader.GetMethodDefinition(h); var token = (uint)MetadataTokens.GetToken(h);
@@ -392,18 +400,19 @@ public sealed partial class AssemblyDefinition
             if (owner == 0x02000001) owner = 0;
             bool contract = owner != 0 && (types[(int)(owner & 0xffffff) - 2].Attributes & 0x20) != 0;
             bool constructor = name == ".ctor";
+            ushort methodFlags = (ushort)((ushort)m.Attributes & (propertyAccessorTokens.Contains(h) && !constructor ? ~0x800 : 0xffff));
             bool instance = ((int)m.Attributes & 0x10) == 0;
             bool abstractMethod = ((int)m.Attributes & 0x400) != 0;
-            bool implicitImplementation = ((ushort)m.Attributes & ~0x80) == 0x166;
+            bool implicitImplementation = (methodFlags & ~0x80) == 0x166;
             Require(name.Length != 0 && (!name.Contains('.') || constructor) && m.ImplAttributes == 0 &&
-                (contract ? (features & 64) != 0 && ((ushort)m.Attributes & ~0x90) == 0x546 && m.RelativeVirtualAddress == 0 && !namespaces.ContainsKey(token)
-                          : ((ushort)m.Attributes & ~0x1df7) == 0 &&
-                            (((ushort)m.Attributes & 0x20) == 0 || implicitImplementation) &&
-                            (!abstractMethod || (owner != 0 && (types[(int)(owner & 0xffffff) - 2].Attributes & 0x80) != 0 && m.RelativeVirtualAddress == 0 && ((ushort)m.Attributes & ~0x80) is 0x546 or 0x446)) &&
-                            (((ushort)m.Attributes & 0x140) == 0 || (owner != 0 && !constructor && (implicitImplementation && types[(int)(owner & 0xffffff) - 2].NativeInterfaces!.Length != 0 || !types[(int)(owner & 0xffffff) - 2].IsValueType && ((ushort)m.Attributes & ~0x80) is 0x146 or 0x46 or 0x546 or 0x446))) && (((ushort)m.Attributes & 7) is 1 or 3 or 6 || constructor && ((ushort)m.Attributes & 7) == 4) &&
-                            (constructor ? owner != 0 && ((ushort)m.Attributes & 0x1810) == 0x1800 : ((ushort)m.Attributes & 0x1800) == 0 && (owner != 0 || !instance)) &&
+                (contract ? (features & 64) != 0 && (methodFlags & ~0x90) == 0x546 && m.RelativeVirtualAddress == 0 && !namespaces.ContainsKey(token)
+                          : (methodFlags & ~0x1df7) == 0 &&
+                            ((methodFlags & 0x20) == 0 || implicitImplementation) &&
+                            (!abstractMethod || (owner != 0 && (types[(int)(owner & 0xffffff) - 2].Attributes & 0x80) != 0 && m.RelativeVirtualAddress == 0 && (methodFlags & ~0x80) is 0x546 or 0x446)) &&
+                            ((methodFlags & 0x140) == 0 || (owner != 0 && !constructor && (implicitImplementation && types[(int)(owner & 0xffffff) - 2].NativeInterfaces!.Length != 0 || !types[(int)(owner & 0xffffff) - 2].IsValueType && (methodFlags & ~0x80) is 0x146 or 0x46 or 0x546 or 0x446))) && ((methodFlags & 7) is 1 or 3 or 6 || constructor && (methodFlags & 7) == 4) &&
+                            (constructor ? owner != 0 && (methodFlags & 0x1810) == 0x1800 : (methodFlags & 0x1800) == 0 && (owner != 0 || !instance)) &&
                             (owner == 0 || !namespaces.ContainsKey(token))),
-                $"unsupported function/interface declaration: {name} owner={owner:x} flags={(ushort)m.Attributes:x} RVA={m.RelativeVirtualAddress}");
+                $"unsupported function/interface declaration: {name} owner={owner:x} flags={methodFlags:x} RVA={m.RelativeVirtualAddress}");
             IReadOnlyList<CliExceptionRegion> exceptionRegions = [];
             if (!abstractMethod)
             {
@@ -427,6 +436,48 @@ public sealed partial class AssemblyDefinition
             return new MethodRow(token, owner, name, (ushort)m.Attributes, 0, 0, [], false, [], signature, namespaces.GetValueOrDefault(token, ""), ParameterNames: parameterNames, ExceptionRegions: exceptionRegions);
         }).ToArray();
         Require(parameterOwners.Count == reader.GetTableRowCount(TableIndex.Param), "orphan Param rows");
+        var properties = new List<PropertyRow>();
+        var propertyOwners = new HashSet<PropertyDefinitionHandle>();
+        var accessorOwners = new HashSet<MethodDefinitionHandle>();
+        int semantics = 0, maps = 0;
+        foreach (var owner in reader.TypeDefinitions)
+        {
+            var ownedProperties = reader.GetTypeDefinition(owner).GetProperties();
+            if (ownedProperties.Count == 0) continue;
+            maps++;
+            Require(MetadataTokens.GetRowNumber(owner) > 1 && ownedProperties.Count <= 256, "invalid property owner/count");
+            bool contract = ((uint)reader.GetTypeDefinition(owner).Attributes & 0x20) != 0;
+            foreach (var handle in ownedProperties)
+            {
+                var property = reader.GetPropertyDefinition(handle);
+                var accessors = property.GetAccessors();
+                Require(propertyOwners.Add(handle) && property.Attributes == 0 && accessors.Others.Length == 0 &&
+                    (!accessors.Getter.IsNil || !accessors.Setter.IsNil), "unsupported property flags/accessors");
+                string name = Text(property.Name);
+                Require(!string.IsNullOrWhiteSpace(name) && !name.Any(char.IsControl), "invalid property name");
+                var blob = reader.GetBlobReader(property.Signature);
+                byte header = blob.ReadByte();
+                Require(header is 0x08 or 0x28, "requires PROPERTY signature");
+                int propertyCount = Compressed(ref blob);
+                Require(propertyCount <= 256, "property parameter limit");
+                var value = Type(ref blob, false, allowSelf: contract);
+                var parameters = new NativeSignatureTypeRow[propertyCount];
+                for (int i = 0; i < propertyCount; i++) parameters[i] = Type(ref blob, false, allowSelf: contract);
+                Require(blob.RemainingBytes == 0, "trailing property signature");
+                foreach (var accessor in new[] { accessors.Getter, accessors.Setter }.Where(h => !h.IsNil))
+                {
+                    Require(accessorOwners.Add(accessor) && reader.GetMethodDefinition(accessor).GetDeclaringType() == owner &&
+                        (((uint)reader.GetMethodDefinition(accessor).Attributes & 0x10) == 0) == (header == 0x28) &&
+                        Text(reader.GetMethodDefinition(accessor).Name) != ".ctor", "invalid property accessor ownership/staticness");
+                    semantics++;
+                }
+                properties.Add(new((uint)MetadataTokens.GetToken(handle), (uint)MetadataTokens.GetToken(owner), name, 0,
+                    reader.GetBlobBytes(property.Signature), accessors.Getter.IsNil ? 0 : (uint)MetadataTokens.GetToken(accessors.Getter),
+                    accessors.Setter.IsNil ? 0 : (uint)MetadataTokens.GetToken(accessors.Setter), [], value, parameters));
+            }
+        }
+        Require(properties.Count <= 4096 && properties.Count == reader.GetTableRowCount(TableIndex.Property) &&
+            maps == reader.GetTableRowCount(TableIndex.PropertyMap) && semantics == reader.GetTableRowCount(TableIndex.MethodSemantics), "orphan property relationships");
         int memberOffset = reader.GetTableMetadataOffset(TableIndex.MemberRef), memberSize = reader.GetTableRowSize(TableIndex.MemberRef);
         var members = new List<MemberReferenceRow>();
         foreach (var h in reader.MemberReferences)
@@ -475,7 +526,24 @@ public sealed partial class AssemblyDefinition
         Require(entry == 0 || rows.Any(r => r.Token == entry && r.DeclaringToken == 0 && r.NativeSignature!.Parameters.Length == 0 &&
             r.NativeSignature.Result.Primitive is PrimitiveType.Int32 or PrimitiveType.Void), "invalid entry token/signature");
         var result = new AssemblyDefinition(identity, Text(reader.GetModuleDefinition().Name), reader.GetGuid(reader.GetModuleDefinition().Mvid),
-            types, fields, [], rows, members, references, typeReferences, null, owned, entry) { IsNative = true, IsExtendedCli = true };
+            types, fields, properties, rows, members, references, typeReferences, null, owned, entry) { IsNative = true, IsExtendedCli = true };
+        foreach (var owner in result.MainModule.Types)
+        {
+            var signatures = new List<(string Name, IReadOnlyList<SignatureType> Parameters)>();
+            foreach (var property in owner.Properties)
+            {
+                Require(property.TryGetSignature(out var value, out var parameters, out _), "invalid property signature");
+                Require(!signatures.Any(p => p.Name == property.Name && p.Parameters.SequenceEqual(parameters)), "duplicate property signature");
+                signatures.Add((property.Name, parameters));
+                foreach (var accessor in new[] { property.GetMethod, property.SetMethod }.OfType<MethodDefinition>())
+                {
+                    bool setter = ReferenceEquals(accessor, property.SetMethod);
+                    Require(accessor.TryGetSignature(out var signature) &&
+                        signature!.ReturnType == (setter ? (SignatureType)PrimitiveType.Void : value) &&
+                        signature.ParameterTypes.SequenceEqual(setter ? parameters.Append(value!) : parameters), "property/accessor signature mismatch");
+                }
+            }
+        }
         int attributeBytes = 0;
         var attributes = reader.CustomAttributes.Select(h =>
         {

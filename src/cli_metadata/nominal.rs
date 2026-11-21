@@ -493,6 +493,39 @@ pub(super) fn decode(
     for _ in 0..rows[17] {
         local_blobs.push(c.index(b)?);
     }
+    let mut property_maps = vec![];
+    for _ in 0..rows[21] {
+        property_maps.push((c.u16()? as usize, c.u16()? as usize));
+    }
+    let mut property_rows = vec![];
+    for _ in 0..rows[23] {
+        if c.u16()? != 0 {
+            return Err(invalid("unsupported property flags"));
+        }
+        property_rows.push((heaps.string(c.index(s)?)?, c.index(b)?));
+    }
+    let mut property_accessors = vec![(None, None); rows[23]];
+    let mut associated_methods = HashSet::new();
+    for _ in 0..rows[24] {
+        let kind = c.u16()?;
+        let method = c.u16()? as usize;
+        let association = c.u16()? as usize;
+        if !matches!(kind, 1 | 2)
+            || method == 0
+            || method > methods.len()
+            || association & 1 != 1
+            || association >> 1 == 0
+            || association >> 1 > rows[23]
+            || !associated_methods.insert(method)
+        {
+            return Err(invalid("invalid property method semantics"));
+        }
+        let pair = &mut property_accessors[(association >> 1) - 1];
+        let slot = if kind == 2 { &mut pair.0 } else { &mut pair.1 };
+        if slot.replace(method - 1).is_some() {
+            return Err(invalid("duplicate property accessor"));
+        }
+    }
     let mut spec_blobs = vec![];
     for _ in 0..rows[27] {
         spec_blobs.push(c.index(b)?);
@@ -871,40 +904,45 @@ pub(super) fn decode(
     for (i, m) in methods.iter().enumerate() {
         let owner = method_owners[i];
         let ctor = m.name == ".ctor";
+        let flags = if associated_methods.contains(&(i + 1)) && !ctor {
+            m.flags & !0x800
+        } else {
+            m.flags
+        };
         let contract = owner != 0 && types.definitions[owner].flags & 0x20 != 0;
-        let instance = m.flags & 0x10 == 0;
-        let abstract_method = m.flags & 0x400 != 0;
-        let implicit_implementation = m.flags & !0x80 == 0x166;
+        let instance = flags & 0x10 == 0;
+        let abstract_method = flags & 0x400 != 0;
+        let implicit_implementation = flags & !0x80 == 0x166;
         if m.name.is_empty()
             || if contract {
-                types.features & 64 == 0 || m.flags & !0x90 != 0x546 || m.rva != 0 || ctor
+                types.features & 64 == 0 || flags & !0x90 != 0x546 || m.rva != 0 || ctor
             } else {
-                m.flags & !0x1df7 != 0
-                    || (m.flags & 0x20 != 0 && !implicit_implementation)
+                flags & !0x1df7 != 0
+                    || (flags & 0x20 != 0 && !implicit_implementation)
                     || (abstract_method
                         && (owner == 0
                             || types.definitions[owner].flags & 0x80 == 0
                             || m.rva != 0
-                            || !matches!(m.flags & !0x80, 0x546 | 0x446)))
-                    || (m.flags & 0x140 != 0
+                            || !matches!(flags & !0x80, 0x546 | 0x446)))
+                    || (flags & 0x140 != 0
                         && (owner == 0
                             || ctor
                             || if implicit_implementation {
                                 bases[owner].is_empty()
                             } else {
                                 types.values[owner]
-                                    || !matches!(m.flags & !0x80, 0x146 | 0x46 | 0x546 | 0x446)
+                                    || !matches!(flags & !0x80, 0x146 | 0x46 | 0x546 | 0x446)
                             }))
-                    || (ctor && (owner == 0 || m.flags & 0x1810 != 0x1800))
-                    || (!ctor && (m.flags & 0x1800 != 0 || (owner == 0 && instance)))
+                    || (ctor && (owner == 0 || flags & 0x1810 != 0x1800))
+                    || (!ctor && (flags & 0x1800 != 0 || (owner == 0 && instance)))
             }
         {
             return Err(invalid("unsupported MethodDef flags/constructor"));
         }
-        let visibility = if ctor && m.flags & 7 == 4 {
+        let visibility = if ctor && flags & 7 == 4 {
             Visibility::Protected
         } else {
-            access(m.flags)?
+            access(flags)?
         };
         let mut sig = Cursor::new(heaps.blob(m.signature)?);
         if sig.u8()? != if instance { 0x20 } else { 0 } {
@@ -1005,8 +1043,8 @@ pub(super) fn decode(
             readonly_parameters: vec![],
             receiver_byref: instance && types.values[owner],
             receiver_readonly: false,
-            is_virtual: m.flags & 0x60 == 0x40 && instance,
-            is_override: !contract && m.flags & 0x140 == 0x40,
+            is_virtual: flags & 0x60 == 0x40 && instance,
+            is_override: !contract && flags & 0x140 == 0x40,
             interface_implementations: vec![],
             generic_constraints: vec![],
             generic_parameters: vec![],
@@ -1020,6 +1058,103 @@ pub(super) fn decode(
             impl_flags: 0,
             pinvoke: None,
         });
+    }
+    let property_owner_indices = owned_ranges(
+        &property_maps
+            .iter()
+            .map(|(_, start)| *start)
+            .collect::<Vec<_>>(),
+        property_rows.len(),
+    )?;
+    let mut previous_owner = 1;
+    let mut previous_start = 0;
+    for &(owner, start) in &property_maps {
+        if owner <= previous_owner
+            || owner > types.definitions.len()
+            || start <= previous_start
+            || start > property_rows.len()
+        {
+            return Err(invalid("invalid PropertyMap owner/range"));
+        }
+        previous_owner = owner;
+        previous_start = start;
+    }
+    for (index, (name, signature)) in property_rows.into_iter().enumerate() {
+        let owner = property_maps[property_owner_indices[index]].0 - 1;
+        let mut blob = Cursor::new(heaps.blob(signature)?);
+        let header = blob.u8()?;
+        if !matches!(header, 0x08 | 0x28)
+            || name.trim().is_empty()
+            || name.chars().any(char::is_control)
+        {
+            return Err(invalid("invalid property name/signature"));
+        }
+        let count = blob.compressed()?;
+        if count > 256 {
+            return Err(invalid("property parameter limit"));
+        }
+        let ty = types.signature_depth(&mut blob, false, 0)?;
+        if ty == Type::Void {
+            return Err(invalid("void property"));
+        }
+        let mut parameters = vec![];
+        for _ in 0..count {
+            parameters.push(types.signature_depth(&mut blob, false, 0)?);
+        }
+        blob.end()?;
+        if types.definitions[owner].flags & 0x20 == 0
+            && (ty.contains_self() || parameters.iter().any(Type::contains_self))
+        {
+            return Err(invalid("Self property requires interface owner"));
+        }
+        let (getter, setter) = property_accessors[index];
+        if getter.is_none() && setter.is_none() {
+            return Err(invalid("property requires accessors"));
+        }
+        for (accessor, is_setter) in getter
+            .iter()
+            .map(|i| (*i, false))
+            .chain(setter.iter().map(|i| (*i, true)))
+        {
+            let function = &module.functions[accessor];
+            let mut expected = parameters.clone();
+            if is_setter {
+                expected.push(ty.clone());
+            }
+            if method_owners[accessor] != owner
+                || function.instance != (header == 0x28)
+                || methods[accessor].name == ".ctor"
+                || function.parameters != expected
+                || function.returns != if is_setter { Type::Void } else { ty.clone() }
+            {
+                return Err(invalid("property accessor contract mismatch"));
+            }
+        }
+        let property = crate::metadata::Property {
+            name,
+            instance: header == 0x28,
+            ty,
+            parameters,
+            getter: getter.map(|i| target(&module.functions[i])),
+            setter: setter.map(|i| target(&module.functions[i])),
+            init_only: false,
+        };
+        let definition = &mut module.types[owner - 1];
+        if definition.properties.len() >= 256
+            || definition
+                .properties
+                .iter()
+                .any(|p| p.name == property.name && p.parameters == property.parameters)
+        {
+            return Err(invalid("duplicate property or property limit"));
+        }
+        definition.properties.push(property);
+        definition
+            .origin
+            .as_mut()
+            .unwrap()
+            .property_tokens
+            .push(0x17000001 + index as u32);
     }
     let mut external = vec![];
     for (i, member) in members.into_iter().enumerate() {

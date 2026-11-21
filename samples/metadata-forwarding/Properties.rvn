@@ -1,0 +1,21 @@
+module Example.Properties
+
+public class PropertyCell {
+    private var storage: int = 0
+
+    init() {
+    }
+
+    var Value: int {
+        get => storage
+        set => storage = value
+    }
+
+    static val Text: string => "property"
+}
+
+public func PropertyMain() -> int {
+    let cell = PropertyCell()
+    cell.Value = 42
+    return cell.Value
+}

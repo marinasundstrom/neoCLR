@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist extended CLI properties in standard Property/PropertyMap/MethodSemantics
+  tables, preserving accessor contracts, indexed/structural signatures and runtime
+  Property origin tokens. Validate malformed owners, signatures and relationships.
+  C#/.NET reflection comparisons and Raven samples pass both engines. Full-core
+  encoding progresses to System.SByte; init-only and property attributes remain gaps.
+
 - Persist source-owned System.Object declarations in extended CLI with nil Extends,
   no bootstrap constructor call, and existing protected-constructor access. Preserve
   explicit host root selection and loaded-snapshot semantics. C# and Raven fixtures

@@ -13,6 +13,12 @@ contracts where semantics match; retain target-specific mappings only for intent
 platform differences. Audit obsolete workarounds as their persistence gaps close.
 [Author clarification](development-timeline.md#2026-11-21--reduce-target-specific-code-generation).
 
+**Property persistence (2026-11-21):** Ordinary property tables now preserve accessor
+associations and supported indexed/structural signatures. C#/.NET comparison and Raven
+pass both engines. The full core build advances to System.SByte native declaration
+admission; broader source-core support and default-format qualification remain open.
+[Evidence](validation/cli-properties-20261121/README.md).
+
 **Source-owned Object persistence (2026-11-21):** Baseless root declarations and
 protected constructors now pass C# and Raven in both engines with explicit host
 selection. The full System.Runtime build progresses to the HebrewCalendar nominal

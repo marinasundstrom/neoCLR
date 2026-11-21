@@ -608,3 +608,89 @@ fn malformed_source_owned_root_flags_reject_during_decode() {
         assert!(metadata_container::decode(&image).is_err());
     }
 }
+
+#[test]
+fn cli_properties_preserve_accessors_and_execute() {
+    for (image, namespace, count) in [
+        (
+            include_bytes!("fixtures/cli-nominal-extended/Properties.dll").as_slice(),
+            "",
+            3,
+        ),
+        (
+            include_bytes!("fixtures/cli-nominal-extended/RavenProperties.dll").as_slice(),
+            "Example.Properties.",
+            2,
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let cell = app
+            .types
+            .iter()
+            .find(|t| t.name.ends_with(".PropertyCell"))
+            .unwrap();
+        assert_eq!(cell.properties.len(), count);
+        assert_eq!(
+            cell.origin.as_ref().unwrap().property_tokens,
+            (0..count)
+                .map(|i| 0x17000001 + i as u32)
+                .collect::<Vec<_>>()
+        );
+        let value = &cell.properties[0];
+        assert!(value.instance && value.getter.is_some() && value.setter.is_some());
+        assert_eq!(value.ty, neoclr::metadata::Type::Int32);
+        assert!(!cell.properties[1].instance);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let entry = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!("{namespace}PropertyMain()"))
+                    .unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn malformed_cli_property_relationships_reject() {
+    let report: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/cli-nominal-extended/Properties.report.json"
+    ))
+    .unwrap();
+    for (row, offset, value) in [
+        ("Map", 0, 1u16),
+        ("Map", 2, 0),
+        ("Map", 6, 1),
+        ("Property", 0, 1),
+        ("Semantics", 0, 3),
+        ("Semantics", 2, 0),
+        ("Semantics", 2, 1),
+        ("Semantics", 4, 2),
+    ] {
+        let mut image = include_bytes!("fixtures/cli-nominal-extended/Properties.dll").to_vec();
+        let position = report[row].as_u64().unwrap() as usize + offset;
+        image[position..position + 2].copy_from_slice(&value.to_le_bytes());
+        assert!(
+            metadata_container::decode(&image).is_err(),
+            "{row}+{offset}"
+        );
+    }
+}
+
+#[test]
+fn cli_property_signature_must_match_accessors() {
+    let report: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/cli-nominal-extended/Properties.report.json"
+    ))
+    .unwrap();
+    for (offset, value) in [(0, 0x08), (2, 0x0e)] {
+        let mut image = include_bytes!("fixtures/cli-nominal-extended/Properties.dll").to_vec();
+        image[report["ValueSignature"].as_u64().unwrap() as usize + offset] = value;
+        assert!(metadata_container::decode(&image).is_err());
+    }
+}

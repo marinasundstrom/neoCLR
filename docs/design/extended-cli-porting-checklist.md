@@ -171,3 +171,9 @@ virtual dispatch pass C# and Raven in both engines. No root marker is inferred f
 input. Full System.Runtime progresses to the HebrewCalendar nominal-profile guard;
 properties and broader source-core metadata/body support remain unported.
 [Evidence](../validation/cli-object-root-20261121/README.md).
+
+2026-11-21: Standard property tables, accessor associations, supported indexed/structural
+signatures and Property origin tokens now persist. C#/.NET comparison and Raven in both
+engines pass. Init-only/property attributes, generic/external members and full-core
+support remain gaps. Full System.Runtime now reaches the System.SByte native declaration
+guard. [Evidence](../validation/cli-properties-20261121/README.md).

@@ -11685,3 +11685,28 @@ support and broader intrinsic-signature admission remain migration work.
 
 See the [Raven sample](../samples/metadata-forwarding/object-root/README.md) and
 [validation](../docs/validation/cli-object-root-20261121/README.md).
+
+## Extended CLI properties (development, 2026-11-21)
+
+`AssemblyBuilder.WriteExtendedCliAssembly()` now persists properties authored through
+`TypeBuilder.AddProperty()` or `TypeDefinition.Properties` in standard Property,
+PropertyMap and MethodSemantics tables. Existing getter/setter methods supply code,
+visibility, staticness and virtual dispatch. This adds no storage or property opcode.
+
+`AssemblyDefinition.ReadExtendedCliAssembly()` exposes these through the existing
+`TypeDefinition.Properties`, `PropertyDefinition.GetMethod`, `SetMethod` and
+`TryGetSignature(out type, out parameters, out isStatic)` APIs. Index parameters and
+supported structural value signatures are preserved, including tuple shapes.
+Class, struct and interface owners use their existing admission rules; ordinary
+static, instance, read-only and write-only associations are supported. Accessor
+SpecialName flags are accepted without changing call behavior. Runtime source origins
+retain Property row tokens for the existing reflection views.
+
+Readers reject invalid owners/ranges, missing or reused accessors, duplicate property
+signatures, incorrect getter/setter signatures/staticness, unsupported flags and orphan
+relationships. Limits remain 256 properties per type and 4096 per image, within the
+existing method/table budgets. Init-only setters, property attributes, nonzero property
+flags, Other methods and generic declarations remain unported and reject explicitly.
+No .NET or Raven property semantics are changed. See the tested
+[Raven sample](../samples/metadata-forwarding/Properties.rvn) and
+[evidence](../docs/validation/cli-properties-20261121/README.md).

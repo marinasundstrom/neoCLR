@@ -240,3 +240,21 @@ the exported result across an assembly boundary and use the existing UTF-8 byte-
 binding to check the 12-byte UTF-8 length, including NUL. The runtime core remains an
 explicit fixture while source-owned root migration is pending. See
 `docs/validation/cli-strings-20261121/README.md` for exact coverage and commands.
+
+## Property persistence
+
+`Properties.rvn` assigns and reads an instance Int32 property and declares a static
+String property. It uses the same getter/setter code generation and standard metadata
+associations as the existing Raven target. Compile with the matching compiler and
+source-built reference:
+
+```sh
+dotnet compiler/rvnc.dll neoclr --extended-cli --library \
+  --native-core-reference target/cli-typespec-20261114/bundle/lib/System.Runtime.dll \
+  -o fresh/RavenProperties.dll samples/metadata-forwarding/Properties.rvn
+```
+
+The explicit test core executes `Example.Properties.PropertyMain` as 42 in both
+engines. C# contract fixtures additionally cover tuple indexers and struct/interface
+property descriptors. See [validation](../../docs/validation/cli-properties-20261121/README.md).
+This does not qualify full System.Runtime, external member imports or init-only metadata.
