@@ -27,8 +27,9 @@ public sealed partial class AssemblyBuilder
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character support ldobj/stobj through typed managed references; other imported primitive/enum storage remains unsupported.
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
     /// Explicit parameter/return nullable annotations retain standard NullableAttribute scalar/vector payloads without changing signatures.
+    /// Method generic parameters preserve one local nongeneric class/interface bound in standard GenericParamConstraint rows.
     /// Local constructed value isinst operands use standard TypeSpecs and preserve boxed identity/null behavior.
-    /// Open ReturnType<T> projections use signature tag 0x55 under required #Nex feature 0x2000 and retain generic scope.
+    /// Open ReturnType&lt;T&gt; projections use signature tag 0x55 under required #Nex feature 0x2000 and retain generic scope.
     /// FunctionType generic categories use required #Nex 0x1000 GenericParam bindings; standard CLI generic flags are unchanged.
     /// Existing Value pack/test/unpack operations use required feature 0x800 and typed extension instructions; Object boxing remains separate.
     /// Terminal Fail diagnostics persist as ldstr/throw with neoCLR terminal semantics; no catchable exceptions are introduced.
@@ -254,6 +255,17 @@ public sealed partial class AssemblyBuilder
                 if (owner.Type is { } boundOwner)
                     foreach (var bound in boundOwner.GenericConstraints.Where(c => c.ParameterIndex == parameter))
                         md.AddGenericParameterConstraint(handle, MetadataTokens.TypeDefinitionHandle(types.IndexOf(bound.BaseType) + 2));
+                if (owner.Method is { } boundMethod)
+                {
+                    var bounds = boundMethod.Definition.TypeConstraints.Where(c => c.ParameterIndex == parameter).ToArray();
+                    if (bounds.Length > 1) throw new InvalidDataException("extended method parameter supports one nominal bound");
+                    foreach (var bound in bounds)
+                    {
+                        if (bound.Bound.ClassType is not { IsValueType: false, IsStatic: false, GenericParameterNames.Count: 0 } nominal || !types.Contains(nominal))
+                            throw new InvalidDataException("extended method constraint requires local nongeneric class/interface");
+                        md.AddGenericParameterConstraint(handle, MetadataTokens.TypeDefinitionHandle(types.IndexOf(nominal) + 2));
+                    }
+                }
             }
         }
         var imports = new Dictionary<MethodBuilder, MemberReferenceHandle>();
@@ -641,14 +653,13 @@ public sealed partial class AssemblyBuilder
         foreach (var method in methods)
         {
             if (method.Locals.Count > 256 || method.Definition.ImplementationAttributes is not (0 or 0x1000) ||
-                method.Definition.SpecialConstraints.Values.Any(flags => !TypeBuilder.ValidSpecialConstraintFlags(flags)) || method.Definition.TypeConstraints.Count != 0 ||
+                method.Definition.SpecialConstraints.Values.Any(flags => !TypeBuilder.ValidSpecialConstraintFlags(flags)) ||
                 method.Definition.ReturnCustomAttributes.Count != 0 || method.Definition.ParameterAttributes.Any(p => p.Value.Count != 0))
             {
                 var unsupported = new List<string>();
                 if (method.Locals.Count > 256) unsupported.Add("local count exceeds 256");
                 if (method.Definition.ImplementationAttributes is not (0 or 0x1000)) unsupported.Add("implementation flags");
                 if (method.Definition.SpecialConstraints.Values.Any(flags => !TypeBuilder.ValidSpecialConstraintFlags(flags))) unsupported.Add("generic category constraints");
-                if (method.Definition.TypeConstraints.Count != 0) unsupported.Add("generic type constraints");
                 if (method.Definition.ReturnCustomAttributes.Count != 0) unsupported.Add("return attributes");
                 if (method.Definition.ParameterAttributes.Any(p => p.Value.Count != 0)) unsupported.Add("parameter attributes");
                 string owner = method.DeclaringType is { } declaring

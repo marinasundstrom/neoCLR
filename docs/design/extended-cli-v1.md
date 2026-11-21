@@ -2462,3 +2462,14 @@ This extension is necessary because CLI generics do not express structural funct
 result projection. Nominal carriers or erasure would lose dependency/type identity;
 the cost is explicit reader support. Older readers reject the required feature.
 Whole-signature dependent methods are a separate contract and remain outside this slice.
+
+### Nominal generic method bounds (2026-11-21)
+
+GenericParamConstraint rows now cover method-owned GenericParams as well as type-owned
+parameters. One local nongeneric class/interface TypeDef bound per parameter is admitted,
+reusing the existing sorted-owner, duplicate, category and row validation. The Rust
+reader attaches the bound to the owning function's GenericConstraint collection; the
+C# reader exposes it through the existing MethodDefinition.TypeConstraints facade.
+This follows ordinary CLI constraint tables and requires no extension encoding.
+CLR controls verify declarations and argument enforcement. Multiple, imported,
+constructed and structural method bounds remain subsequent persistence gaps.

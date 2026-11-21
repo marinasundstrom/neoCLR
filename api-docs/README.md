@@ -3639,3 +3639,7 @@ limits. Guest signatures/rendered snapshots are unchanged.
 2026-11-21: Existing host FunctionReturn signatures now persist through extended CLI
 under required feature 0x2000. The host manual covers scope, specialization and limits;
 guest signatures and rendered snapshots are unchanged.
+
+2026-11-21: Existing host method nominal-bound APIs now persist one local nongeneric
+bound per parameter through extended CLI. The host manual describes scope and limits;
+guest signatures/rendered snapshots are unchanged.

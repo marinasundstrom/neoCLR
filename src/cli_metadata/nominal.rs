@@ -1409,30 +1409,32 @@ pub(super) fn collect<'a, 'image>(
         }
         let name = bound.name.clone();
         let interface = bound.flags & 0x20 != 0;
-        let owner = types
-            .definitions
+        let (tokens, constraints) = if let Some(method) = methods
             .iter_mut()
-            .find(|d| d.generic_tokens.contains(&parameter_token))
-            .ok_or_else(|| invalid("missing constraint parameter"))?;
-        let parameter = owner
-            .generic_tokens
-            .iter()
-            .position(|t| *t == parameter_token)
-            .unwrap() as u16;
+            .find(|m| m.generic_tokens.contains(&parameter_token))
+        {
+            (&method.generic_tokens, &mut method.generic_constraints)
+        } else {
+            let owner = types
+                .definitions
+                .iter_mut()
+                .find(|d| d.generic_tokens.contains(&parameter_token))
+                .ok_or_else(|| invalid("missing constraint parameter"))?;
+            (&owner.generic_tokens, &mut owner.generic_constraints)
+        };
+        let parameter = tokens.iter().position(|t| *t == parameter_token).unwrap() as u16;
         if !interface
-            && owner.generic_constraints.iter().any(|c| {
+            && constraints.iter().any(|c| {
                 c.parameter == parameter
                     && matches!(c.kind, crate::metadata::ConstraintKind::ValueType)
             })
         {
             return Err(invalid("value constraint conflicts with class bound"));
         }
-        owner
-            .generic_constraints
-            .push(crate::metadata::GenericConstraint {
-                parameter,
-                kind: crate::metadata::ConstraintKind::TypeBound(Type::Named(name)),
-            });
+        constraints.push(crate::metadata::GenericConstraint {
+            parameter,
+            kind: crate::metadata::ConstraintKind::TypeBound(Type::Named(name)),
+        });
     }
     let mut seen_specs = HashSet::new();
     for blob in spec_blobs {

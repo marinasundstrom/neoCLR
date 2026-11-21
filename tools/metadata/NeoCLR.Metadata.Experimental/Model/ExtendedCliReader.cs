@@ -379,6 +379,7 @@ public sealed partial class AssemblyDefinition
         }
         Require(types.Select(t => (t.DeclaringToken, t.Namespace, t.Name)).Distinct().Count() == types.Length, "duplicate nominal name");
         Require(reader.GetTableRowCount(TableIndex.GenericParamConstraint) <= 4096, "generic constraint table limit");
+        var methodBounds = new Dictionary<MethodDefinitionHandle, List<MethodConstraintRow>>();
         int previousConstraintOwner = 0;
         var constrainedParameters = new HashSet<int>();
         for (int row = 1; row <= reader.GetTableRowCount(TableIndex.GenericParamConstraint); row++)
@@ -389,13 +390,20 @@ public sealed partial class AssemblyDefinition
                 parameterRow >= previousConstraintOwner && constrainedParameters.Add(parameterRow), "invalid/duplicate constraint owner");
             previousConstraintOwner = parameterRow;
             var parameter = reader.GetGenericParameter(bound.Parameter);
-            Require(parameter.Parent.Kind == HandleKind.TypeDefinition, "method constraints outside profile");
+            Require(parameter.Parent.Kind is HandleKind.TypeDefinition or HandleKind.MethodDefinition, "invalid constraint parent");
             int owner = MetadataTokens.GetRowNumber(parameter.Parent) - 2;
             int target = MetadataTokens.GetRowNumber(bound.Type) - 2;
             Require(bound.Type.Kind == HandleKind.TypeDefinition && target >= 0 && target < types.Length &&
                 !types[target].IsValueType && types[target].Arity == 0 && (types[target].Attributes & 0x180) != 0x180 &&
                 (((int)parameter.Attributes & 8) == 0 || (types[target].Attributes & 0x20) != 0), "requires local nongeneric class/interface bound");
-            types[owner] = types[owner] with { NativeTypeConstraints = [.. types[owner].NativeTypeConstraints ?? [], new MethodConstraintRow(parameter.Index, types[target].Token)] };
+            if (parameter.Parent.Kind == HandleKind.MethodDefinition)
+            {
+                var methodOwner = (MethodDefinitionHandle)parameter.Parent;
+                if (!methodBounds.TryGetValue(methodOwner, out var bounds)) methodBounds.Add(methodOwner, bounds = []);
+                bounds.Add(new MethodConstraintRow(parameter.Index, types[target].Token));
+            }
+            else
+                types[owner] = types[owner] with { NativeTypeConstraints = [.. types[owner].NativeTypeConstraints ?? [], new MethodConstraintRow(parameter.Index, types[target].Token)] };
         }
         int Compressed(ref BlobReader blob)
         {
@@ -936,7 +944,7 @@ public sealed partial class AssemblyDefinition
                     "parameter-array requires final by-value vector");
                 parameterArray = index;
             }
-            return new MethodRow(token, owner, name, (ushort)m.Attributes, (ushort)m.ImplAttributes, signature.GenericNames?.Length ?? 0, [], false, outParameters.ToArray(), signature, namespaces.GetValueOrDefault(token, ""), ParameterArrayIndex: parameterArray, ParameterNames: parameterNames, ParameterDefaults: parameterDefaults, NullableAnnotations: annotations, ExceptionRegions: exceptionRegions, SpecialConstraints: methodCategories.GetValueOrDefault(h));
+            return new MethodRow(token, owner, name, (ushort)m.Attributes, (ushort)m.ImplAttributes, signature.GenericNames?.Length ?? 0, [], false, outParameters.ToArray(), signature, namespaces.GetValueOrDefault(token, ""), ParameterArrayIndex: parameterArray, ParameterNames: parameterNames, ParameterDefaults: parameterDefaults, NullableAnnotations: annotations, ExceptionRegions: exceptionRegions, SpecialConstraints: methodCategories.GetValueOrDefault(h), InterfaceConstraints: methodBounds.GetValueOrDefault(h)?.ToArray());
         }).ToArray();
         Require(reader.GetTableRowCount(TableIndex.Constant) == constants.Count + nominalConstants + parameterConstantCount, "orphan or unsupported constant row");
         Require(reader.GetTableRowCount(TableIndex.MethodSpec) <= 4096, "MethodSpec limit");

@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist local nongeneric class/interface bounds on method parameters through standard
+  GenericParamConstraint rows. Both readers retain existing generic enforcement;
+  Raven class/value implementers are covered. Correct the prior projection writer's
+  XML comment escaping so metadata builds remain valid.
+
 - Persist existing ReturnType<T> projections in extended CLI signatures and TypeSpecs
   under required #Nex feature 0x2000. Method/type scope, locals and nested function
   signatures survive loading; runtime imports select existing format-6 projection

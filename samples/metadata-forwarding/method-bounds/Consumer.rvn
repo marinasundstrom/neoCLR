@@ -1,0 +1,25 @@
+module Example
+
+public interface Marker {
+}
+
+public open class Root {
+    val Number: int => 42
+}
+
+public class Leaf : Root, Marker {
+}
+
+public struct Tagged : Marker {
+    val Number: int => 42
+}
+
+public func ClassEcho<T>(value: T) -> T where T: Root => value
+
+public func InterfaceEcho<T>(value: T) -> T where T: Marker => value
+
+public func Main() -> int => ClassEcho(Leaf()).Number
+
+public func Interface() -> int => InterfaceEcho(Leaf()).Number
+
+public func Value() -> int => InterfaceEcho(Tagged()).Number

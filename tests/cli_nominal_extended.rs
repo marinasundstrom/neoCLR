@@ -5101,3 +5101,80 @@ fn malformed_function_return_projections_reject() {
     unmarked[report["Features"].as_u64().unwrap() as usize + 1] &= !0x20;
     assert!(metadata_container::decode(&unmarked).is_err());
 }
+
+#[test]
+fn method_nominal_bounds_preserve_constraints_and_execution() {
+    for (image, names) in [
+        (
+            include_bytes!("fixtures/cli-method-bounds/MethodBounds.dll").as_slice(),
+            &["Class", "Interface"][..],
+        ),
+        (
+            include_bytes!("fixtures/cli-method-bounds/RavenMethodBounds.dll").as_slice(),
+            &["Example.Main", "Example.Interface", "Example.Value"][..],
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        for suffix in ["ClassEcho", "InterfaceEcho"] {
+            let method = app
+                .functions
+                .iter()
+                .find(|f| f.name.ends_with(suffix))
+                .unwrap();
+            assert_eq!(method.generic_constraints.len(), 1);
+            assert!(matches!(
+                method.generic_constraints[0].kind,
+                neoclr::metadata::ConstraintKind::TypeBound(_)
+            ));
+        }
+        let mut invalid = app.clone();
+        for function in &mut invalid.functions {
+            for instruction in &mut function.body {
+                if let neoclr::metadata::Instruction::Call(target) = instruction {
+                    if target.name.ends_with("ClassEcho") || target.name.ends_with("InterfaceEcho")
+                    {
+                        target.generic_arguments = vec![neoclr::metadata::Type::Int32];
+                        target.parameters = vec![neoclr::metadata::Type::Int32];
+                    }
+                }
+            }
+        }
+        let error = match LoadedProgram::with_modules_and_object_root(
+            &invalid,
+            &seed,
+            &[core.clone()],
+            &root,
+        ) {
+            Ok(program) => program.verify().unwrap_err(),
+            Err(error) => error,
+        };
+        assert!(error.message.contains("constraint"), "{}", error.message);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for name in names {
+            let entry = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                entry.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
+        }
+    }
+}
+
+#[test]
+fn invalid_method_nominal_bound_rows_reject() {
+    let original = include_bytes!("fixtures/cli-method-bounds/MethodBounds.dll");
+    let report: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/cli-method-bounds/report.json")).unwrap();
+    let row = report["Row"].as_u64().unwrap() as usize;
+    for (offset, value) in [(row, 0u16), (row, 0xffff), (row + 2, 4), (row + 2, 0xffff)] {
+        let mut image = original.to_vec();
+        image[offset..offset + 2].copy_from_slice(&value.to_le_bytes());
+        assert!(metadata_container::decode(&image).is_err());
+    }
+}

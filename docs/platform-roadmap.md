@@ -276,6 +276,11 @@ field persistence, after passing ReadOnlySlice<T> declaration admission. Full vi
 bodies/imports and complete core remain unqualified.
 [Evidence](validation/cli-memory-view-declarations-20261121/README.md).
 
+**Nominal method bounds (2026-11-21):** Standard GenericParamConstraint rows retain
+local nongeneric class/interface method bounds. Authored and Raven consumers cover
+reference and value implementers. Full-core passes WithContext and reaches Object[]
+type tests. [Evidence](validation/cli-method-bounds-20261121/README.md).
+
 **Function result projections (2026-11-21):** Required signature extension 0x55 retains
 ReturnType<T> through method/type scopes, locals and nested callable signatures. Both
 engines execute authored/Raven specializations. Full-core advances to WithContext's

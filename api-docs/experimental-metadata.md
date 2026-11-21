@@ -12781,3 +12781,13 @@ projections still reduce to the result type. Required feature 0x2000 prevents ol
 from silently ignoring the expression; ordinary CLI emission does not gain this feature.
 Malformed operand kinds/scope and unconstrained runtime projections are rejected.
 This does not imply dependent whole-function method declaration support.
+
+### Extended CLI nominal method bounds (development, 2026-11-21)
+
+`MethodBuilder.AddInterfaceConstraint`, `AddBaseTypeConstraint` and existing
+`MethodDefinition.TypeConstraints` views now preserve one local nongeneric class or
+interface bound per method parameter in extended CLI. Existing generic argument
+validation and category conflicts apply. The loaded signature remains a generic method;
+the bound is attached to its GenericParam through a standard GenericParamConstraint row.
+Imported, constructed, multiple and structural method bounds remain outside this profile.
+No public API signature or source-language restriction changes.
