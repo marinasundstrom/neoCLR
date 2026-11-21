@@ -641,3 +641,10 @@ Extended CLI preserves existing local class/interface constraints using standard
 rows. Authored and Raven constrained calls execute in both engines; invalid arguments
 reject. Broader generic constraints and full-library qualification remain open. See the
 [metadata API reference](../../docs/experimental-metadata/).
+
+### Development: class-library namespaces (2026-11-21)
+
+Extended CLI now admits ordinary classes under System namespaces while retaining
+explicit checks for intrinsic types. Authored and Raven examples execute in both engines.
+Generic interfaces and full-library qualification remain open. See the
+[metadata API reference](../../docs/experimental-metadata/).

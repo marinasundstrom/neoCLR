@@ -268,9 +268,14 @@ public sealed partial class AssemblyDefinition
             Require(contract ? (features & 8) != 0 && (uint)d.Attributes is 0xa0 or 0xa1 && d.BaseType.IsNil &&
                 d.GetFields().Count == 0 && (d.GetMethods().Count == 0 || (features & 64) != 0)
                 : (root || parent is { Namespace: "System", Name: "Object" or "ValueType" or "Enum" or "Attribute" } || d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil) && ((uint)d.Attributes & ~0x10018fu) == 0 && ((uint)d.Attributes & 0x180) != 0x180 && (!value || ((uint)d.Attributes & 0x100) != 0), "requires bounded interface or class/struct");
+            string simpleName = typeName.Split('`')[0];
+            bool reservedStorageName = Text(d.Namespace) == "System" &&
+                (PrimitiveStorageKinds.Values.Any(k => k.ToString() == simpleName) ||
+                 simpleName is "Object" or "ValueType" or "Character" || Enum.GetNames<MemoryViewKind>().Contains(simpleName)) ||
+                Text(d.Namespace) == "System.Runtime" && simpleName == "Value";
             Require(Text(d.Name).Length != 0 && !Text(d.Name).Contains('.') && arityName &&
                 !Text(d.Name).Contains('+') && !Text(d.Namespace).Any(char.IsControl) &&
-                (root || foundation || primitive || memoryView || Text(d.Namespace) != "System" && !Text(d.Namespace).StartsWith("System.", StringComparison.Ordinal)), "invalid interface name");
+                (root || foundation || primitive || memoryView || !reservedStorageName), "invalid interface name");
             Require(!closedHierarchies.Contains(token) || parameters.Count == 0 && declaring.IsNil && !root && !foundation && !value &&
                 ((uint)d.Attributes & 0x180) == 0x80, "invalid closed-hierarchy declaration");
             Require(parameters.Count == 0 || !contract && !enumType && !primitive && !root && !foundation, "unsupported generic declaration category");

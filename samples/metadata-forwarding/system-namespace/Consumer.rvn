@@ -1,0 +1,13 @@
+module System.Collections
+
+public class Probe {
+    private val number: int
+
+    init(number: int) {
+        self.number = number
+    }
+
+    func Read() -> int => number
+}
+
+public func Main() -> int => Probe(42).Read()

@@ -3588,3 +3588,41 @@ fn raven_nominal_type_constraints_execute() {
         );
     }
 }
+
+#[test]
+fn ordinary_system_namespaces_preserve_nominal_identity() {
+    for (image, entries) in [
+        (
+            include_bytes!("fixtures/cli-system-namespace/SystemNamespace.dll").as_slice(),
+            vec![
+                "System.Main()",
+                "System.Collections.Main()",
+                "System.Runtime.Main()",
+            ],
+        ),
+        (
+            include_bytes!("fixtures/cli-system-namespace/RavenSystemNamespace.dll").as_slice(),
+            vec!["System.Collections.Main()"],
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for entry in entries {
+            let function = program
+                .resolve_function(&neoclr::assembler::parse_function_ref(entry).unwrap())
+                .unwrap();
+            assert_eq!(
+                function.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
+        }
+    }
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-system-namespace/UnboundIntrinsic.dll"
+        ))
+        .is_err()
+    );
+}

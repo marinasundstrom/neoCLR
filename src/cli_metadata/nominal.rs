@@ -1027,6 +1027,16 @@ pub(super) fn collect<'a, 'image>(
         }
         if !type_names.insert((&d.name, d.generic_parameters.len()))
             || (d.name.starts_with("System.")
+                && (!matches!(Type::from_name(&d.name), Type::Named(_))
+                    || matches!(
+                        d.name.as_str(),
+                        "System.Object"
+                            | "System.ValueType"
+                            | "System.Memory"
+                            | "System.ReadOnlyMemory"
+                            | "System.Span"
+                            | "System.ReadOnlySpan"
+                    ))
                 && !root
                 && !foundation
                 && primitive.is_none()

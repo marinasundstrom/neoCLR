@@ -1,0 +1,1 @@
+PASS ordinary System namespace types, exact snapshot, CLR controls and unbound intrinsic rejection

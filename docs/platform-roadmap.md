@@ -13,6 +13,12 @@ is completed and verified, continue Raven porting/bootstrapping integration in e
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
 migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
 
+**Class-library namespace admission (2026-11-21):** Both readers now admit ordinary
+System.* types while retaining exact intrinsic-binding checks. Authored and Raven
+classes pass both engines. This closes a prerequisite reader gap discovered during the
+generic-interface audit; Sequence<T> still needs variance and constructed interface edges.
+[Evidence](validation/cli-system-namespace-20261121/README.md).
+
 **Nominal generic bounds (2026-11-21):** Standard GenericParamConstraint rows retain
 existing local class/interface bounds and runtime conformance checks. Authored and Raven
 calls pass both engines. Full-core now reaches generic interface Sequence<T> admission;

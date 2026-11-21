@@ -3368,3 +3368,29 @@ fn raven_nominal_constraints_execute_natively() {
         run_cli_nominal(image, &seed, &core, entry);
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn system_namespace_types_execute_natively() {
+    for (image, entries) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-system-namespace/SystemNamespace.dll")
+                .as_slice(),
+            vec![
+                "System.Main",
+                "System.Collections.Main",
+                "System.Runtime.Main",
+            ],
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-system-namespace/RavenSystemNamespace.dll")
+                .as_slice(),
+            vec!["System.Collections.Main"],
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for entry in entries {
+            run_cli_nominal(image, &seed, &core, entry);
+        }
+    }
+}

@@ -12474,3 +12474,11 @@ retains authored bounds; importing a loaded definition preserves `ImportedTypeRe
 Category flags remain independent. Invalid constraint owners/targets, duplicate bounds
 and conflicting value/class requirements reject. Multiple, constructed and imported
 bounds and method constraints remain outside this extended profile.
+
+## System namespaces in extended images (development, 2026-11-21)
+
+Extended read/write admission now accepts ordinary supported nominal definitions under
+`System` and its child namespaces. Loaded `Namespace`, name and identity views remain
+unchanged. Canonical primitive, foundation and memory-view names retain their explicit
+binding requirements; a namespace does not confer intrinsic storage. This fixes an
+admission gap and adds no new public method.

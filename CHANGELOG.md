@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Fix extended CLI readers rejecting ordinary types under System namespaces. Preserve
+  explicit bindings for exact intrinsic names. Authored and Raven class-field flows
+  pass both engines, with CLR controls and unbound-intrinsic rejection. Generic
+  Sequence<T> admission and full-library qualification remain open.
+
 - Persist existing local class/interface type-parameter bounds using standard CLI
   GenericParamConstraint rows. Preserve public imported bounds and runtime argument
   validation. Authored CLR controls and Raven consumers pass both engines; malformed
