@@ -169,6 +169,7 @@ pub(crate) fn streams<'a>(image: &'a pe::Image<'_>) -> Result<Streams<'a>, Fault
     })
 }
 
+#[derive(Clone, Copy)]
 struct Heaps<'a> {
     strings: &'a [u8],
     blobs: &'a [u8],
@@ -239,6 +240,28 @@ struct Method {
 }
 
 pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Module, Fault> {
+    prepare(image, streams)?.lower()
+}
+
+// The older scalar-only profile has no nominal declarations to resolve and still
+// uses its existing eager decoder. Nominal images retain a separate deferred stage.
+enum PreparedImage<'a, 'image> {
+    Nominal(nominal::Declarations<'a, 'image>),
+    Static(Module),
+}
+impl PreparedImage<'_, '_> {
+    fn lower(self) -> Result<Module, Fault> {
+        match self {
+            Self::Nominal(declarations) => declarations.lower(),
+            Self::Static(module) => Ok(module),
+        }
+    }
+}
+
+fn prepare<'a, 'image>(
+    image: &'a pe::Image<'image>,
+    streams: Streams<'image>,
+) -> Result<PreparedImage<'a, 'image>, Fault> {
     if streams.legacy_marker
         || streams.entries.keys().any(|name| {
             !matches!(
@@ -357,7 +380,7 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
         || rows[23] > 0
         || rows[35] > 0
     {
-        return nominal::decode(
+        return Ok(PreparedImage::Nominal(nominal::collect(
             image,
             &heaps,
             tables,
@@ -365,7 +388,7 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
             sizes,
             physical_name,
             extensions,
-        );
+        )?));
     }
     // TypeDef: only the standard <Module> pseudo-type is admitted in this slice.
     if tables.u32()? != 0
@@ -589,7 +612,7 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
         }
         module.entry = method.name.clone();
     }
-    Ok(module)
+    Ok(PreparedImage::Static(module))
 }
 
 fn lower(
@@ -772,5 +795,56 @@ mod user_string_tests {
         for token in [0, 0x70000000, 0x70000010, 0x71000001] {
             assert!(read(&heap(&[]), token).is_err());
         }
+    }
+}
+
+#[cfg(test)]
+mod declaration_stage_tests {
+    use super::*;
+
+    #[test]
+    fn nominal_declarations_do_not_decode_body_instructions() {
+        let mut bytes =
+            include_bytes!("../tests/fixtures/cli-nominal-extended/ValueBoxes.dll").to_vec();
+        let (offset, expected) = {
+            let image = pe::Image::parse(&bytes, pe::Profile::StaticCallsV1).unwrap();
+            let PreparedImage::Nominal(declarations) =
+                prepare(&image, streams(&image).unwrap()).unwrap()
+            else {
+                panic!("expected nominal image")
+            };
+            assert!(declarations.bodies_are_deferred());
+            let body = image.method_body(declarations.first_body_rva()).unwrap();
+            let offset = body.code.as_ptr() as usize - bytes.as_ptr() as usize;
+            let names = declarations
+                .types()
+                .iter()
+                .map(|t| t.name.clone())
+                .collect::<Vec<_>>();
+            let module = declarations.lower().unwrap();
+            assert!(module.functions.iter().any(|f| !f.body.is_empty()));
+            (offset, names)
+        };
+        bytes[offset] = 0xff; // Invalid executable opcode; metadata remains well formed.
+        let image = pe::Image::parse(&bytes, pe::Profile::StaticCallsV1).unwrap();
+        let PreparedImage::Nominal(declarations) =
+            prepare(&image, streams(&image).unwrap()).unwrap()
+        else {
+            panic!("expected nominal image")
+        };
+        assert!(declarations.bodies_are_deferred());
+        assert_eq!(
+            declarations
+                .types()
+                .iter()
+                .map(|t| t.name.clone())
+                .collect::<Vec<_>>(),
+            expected
+        );
+        assert!(
+            declarations.lower().is_err(),
+            "executable admission accepted invalid instructions"
+        );
+        assert!(crate::metadata_container::decode(&bytes).is_err());
     }
 }

@@ -1,7 +1,8 @@
 # Imported values: declaration resolution before body lowering
 
 2026-11-21 audit under the existing extended CLI migration goal. **Implementation
-plan, not implemented admission or an allocated wire extension.** Preserve Raven,
+plan with the internal nominal declaration/body split now implemented; imported-value
+admission is not implemented and no new wire extension is allocated.** Preserve Raven,
 Object/ValueType ancestry, explicit primitive ownership and exception-free failures.
 
 ## Reproduced behavior
@@ -111,3 +112,24 @@ Choice and actual source-core build only when their relevant admission path chan
 
 Current [audit evidence](../validation/cli-imported-value-audit-20261121/README.md)
 does not establish imported-value execution or complete class-library compilation.
+
+## Implemented prerequisite: deferred nominal bodies — 2026-11-21
+
+`cli_metadata::prepare` now returns an internal prepared image. The nominal branch
+calls `nominal::collect`, which validates existing metadata, declarations, signatures,
+attributes and entry-point shape without reading executable method instructions.
+A private Declarations value retains that metadata and the method RVAs, local signatures,
+field maps and external-call contracts needed by its consuming `lower` method.
+
+The stage borrows its original PE image and copies only the four heap slice descriptors;
+it does not copy image/body bytes. It cannot be lowered against a different image,
+and does not expose an executable Module before lowering. Existing public decode
+still performs both phases and rejects invalid body code. The scalar-only legacy CLI
+profile has no nominal type declarations and retains its existing eager path.
+
+A focused test corrupts a method opcode: nominal type inspection still succeeds,
+while lowering and public decode both reject it. Existing interpreter and native Raven
+fixtures retain their behavior. This establishes the phase boundary, not a dependency
+catalog, cycle handling or imported-value admission. Exact declaration resolution and
+storage binding validation remain the next implementation step. Public APIs are unchanged.
+[Evidence](../validation/cli-deferred-declarations-20261121/README.md).

@@ -1941,3 +1941,12 @@ bindings is still needed, rather than encoding a new semantic rule from a type n
 The [declaration-first loading plan](extended-cli-imported-values.md) records the
 reproduced ordinary-struct/grapheme import gap and the next implementation boundary.
 It allocates no new wire flag and does not claim imported-value execution support.
+
+## Deferred nominal bodies — 2026-11-21
+
+The internal nominal reader now separates declaration/signature collection from
+method-body lowering. Public decode performs both phases, so executable admission
+is unchanged. The prepared stage retains its original image and heap references;
+no wire extension, public API or source-language semantic change is introduced.
+See the [imported-value loading plan](extended-cli-imported-values.md) for implemented
+bounds and the still-pending dependency declaration context.

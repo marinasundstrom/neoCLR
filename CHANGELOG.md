@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Separate internal nominal CLI declaration collection from executable body lowering.
+  Preserve public decode admission and original image/heap ownership; a corrupted-body
+  test verifies the phase boundary. Imported-value dependency resolution remains open.
+
 - Audit imported value metadata with a reproducible ordinary-struct/grapheme probe.
   Document declaration resolution before CLI body lowering as the next migration
   step; no runtime admission or wire format changes are implemented in this audit.

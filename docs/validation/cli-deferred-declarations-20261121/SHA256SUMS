@@ -1,0 +1,3 @@
+b8075cd0f4beb2a87d0639a76c270f9ec3b5277e71aa5d82386b78ce5b670c12  tests/fixtures/cli-nominal-extended/Contracts.dll
+6a2e36c7d68df6f399911c298ccfceebd4d5698d16c007550a35692c9eba38c3  tests/fixtures/cli-nominal-extended/RavenNominal.dll
+82b0af07ef8caebd9612655a96f7cfdb40ca6a7df060c3dacf538f8d0ab555c9  tests/fixtures/cli-nominal-extended/ValueBoxes.dll

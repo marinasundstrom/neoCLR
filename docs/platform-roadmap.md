@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Deferred nominal bodies (2026-11-21):** Internal CLI declaration collection now
+precedes body decoding/lowering, retaining the original image and heap slices. Public
+decode still performs full admission. This is the imported-value resolver foundation;
+dependency catalogs, imported Character and full-core compilation remain unfinished.
+[Evidence](validation/cli-deferred-declarations-20261121/README.md).
+
 **Imported-value loader audit (2026-11-21):** Native facade identity works for both
 ordinary external structs and explicit grapheme imports; extended writing still
 rejects their signatures. The next implementation boundary is dependency declaration

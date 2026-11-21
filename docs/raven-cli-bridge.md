@@ -17874,3 +17874,13 @@ The [declaration-first CLI loading plan](design/extended-cli-imported-values.md)
 records a reproducible ordinary-struct/grapheme import gap. Existing native import
 identity is intact; extended signatures still reject. No compiler or Runtime Contract
 configuration changes, new wire records or imported-value qualification are claimed.
+
+## Deferred CLI nominal bodies (2026-11-21)
+
+neoCLR's loader now has an internal declaration phase before nominal executable body
+lowering. Existing public decode still runs both, and the original PE/heap references
+remain attached to the prepared stage. Raven compiler code, Runtime Contract settings,
+wire bytes and source semantics are unchanged. Existing Raven class/struct fixtures
+are replayed through both engines; no compiler rebuild is needed for this loader-only
+change. Dependency resolution and imported-value admission remain open. Evidence:
+`docs/validation/cli-deferred-declarations-20261121/README.md`.

@@ -402,15 +402,15 @@ fn owned_ranges(starts: &[usize], count: usize) -> Result<Vec<usize>, Fault> {
     Ok(owners)
 }
 
-pub(super) fn decode(
-    image: &pe::Image<'_>,
-    heaps: &Heaps<'_>,
+pub(super) fn collect<'a, 'image>(
+    image: &'a pe::Image<'image>,
+    heaps: &Heaps<'image>,
     mut c: Cursor<'_>,
     rows: &[usize; 64],
     sizes: u8,
     physical: String,
     extensions: Option<extensions::Extensions>,
-) -> Result<Module, Fault> {
+) -> Result<Declarations<'a, 'image>, Fault> {
     let s = sizes & 1 != 0;
     let b = sizes & 4 != 0;
     // Every admitted table has <=4096 rows, so all simple and these coded indexes
@@ -1766,52 +1766,6 @@ pub(super) fn decode(
         sig.end()?;
         locals.push(list);
     }
-    let mut budget = 1024 * 1024usize;
-    let mut literal_bytes = 0usize;
-    for (i, m) in methods.iter().enumerate() {
-        if module.functions[i].is_abstract {
-            continue;
-        }
-        let body = image.method_body(m.rva).map_err(invalid)?;
-        for instruction in body.decode().map_err(invalid)? {
-            let token = match instruction.operation {
-                cil::Operation::Call(t)
-                | cil::Operation::CallVirtual(t)
-                | cil::Operation::Construct(t)
-                | cil::Operation::LoadFunction(t) => t,
-                _ => continue,
-            };
-            if token >> 24 == 10
-                && attribute_members.contains(&((token & 0xffffff) as usize).wrapping_sub(1))
-            {
-                return Err(invalid("attribute constructor imports are metadata-only"));
-            }
-        }
-        budget = budget
-            .checked_sub(body.code.len())
-            .ok_or_else(|| invalid("cumulative body limit"))?;
-        module.functions[i].locals = match body.local_signature {
-            Some(t) => locals
-                .get((t & 0xffffff) as usize - 1)
-                .ok_or_else(|| invalid("invalid local signature token"))?
-                .clone(),
-            None => vec![],
-        };
-        let (code, temporaries) = lower_nominal(
-            &module,
-            i,
-            &body,
-            &types,
-            &external,
-            &field_owners,
-            &field_indices,
-            &field_types,
-            heaps,
-            &mut literal_bytes,
-        )?;
-        module.functions[i].locals.extend(temporaries);
-        module.functions[i].body = code;
-    }
     if let Some(token) = image.entry_point_token {
         let f = module
             .functions
@@ -1826,7 +1780,112 @@ pub(super) fn decode(
         }
         module.entry = f.name.clone();
     }
-    Ok(module)
+    Ok(Declarations {
+        image,
+        heaps: *heaps,
+        module,
+        methods,
+        types,
+        external,
+        attribute_members,
+        locals,
+        field_owners,
+        field_indices,
+        field_types,
+    })
+}
+
+/// Validated nominal metadata plus deferred bodies, bound to the original image.
+/// This is an internal inspection stage, not an executable Module.
+pub(super) struct Declarations<'a, 'image> {
+    image: &'a pe::Image<'image>,
+    heaps: Heaps<'image>,
+    module: Module,
+    methods: Vec<MethodRow>,
+    types: Types,
+    external: Vec<(FunctionRef, Option<Type>)>,
+    attribute_members: HashSet<usize>,
+    locals: Vec<Vec<Type>>,
+    field_owners: Vec<usize>,
+    field_indices: Vec<usize>,
+    field_types: Vec<Type>,
+}
+impl Declarations<'_, '_> {
+    #[cfg(test)]
+    pub(super) fn types(&self) -> &[TypeDef] {
+        &self.module.types
+    }
+    #[cfg(test)]
+    pub(super) fn first_body_rva(&self) -> u32 {
+        self.methods.iter().find(|m| m.rva != 0).unwrap().rva
+    }
+    #[cfg(test)]
+    pub(super) fn bodies_are_deferred(&self) -> bool {
+        self.module.functions.iter().all(|f| f.body.is_empty())
+    }
+
+    pub(super) fn lower(self) -> Result<Module, Fault> {
+        let Self {
+            image,
+            heaps,
+            mut module,
+            methods,
+            types,
+            external,
+            attribute_members,
+            locals,
+            field_owners,
+            field_indices,
+            field_types,
+        } = self;
+        let mut budget = 1024 * 1024usize;
+        let mut literal_bytes = 0usize;
+        for (i, m) in methods.iter().enumerate() {
+            if module.functions[i].is_abstract {
+                continue;
+            }
+            let body = image.method_body(m.rva).map_err(invalid)?;
+            for instruction in body.decode().map_err(invalid)? {
+                let token = match instruction.operation {
+                    cil::Operation::Call(t)
+                    | cil::Operation::CallVirtual(t)
+                    | cil::Operation::Construct(t)
+                    | cil::Operation::LoadFunction(t) => t,
+                    _ => continue,
+                };
+                if token >> 24 == 10
+                    && attribute_members.contains(&((token & 0xffffff) as usize).wrapping_sub(1))
+                {
+                    return Err(invalid("attribute constructor imports are metadata-only"));
+                }
+            }
+            budget = budget
+                .checked_sub(body.code.len())
+                .ok_or_else(|| invalid("cumulative body limit"))?;
+            module.functions[i].locals = match body.local_signature {
+                Some(t) => locals
+                    .get((t & 0xffffff) as usize - 1)
+                    .ok_or_else(|| invalid("invalid local signature token"))?
+                    .clone(),
+                None => vec![],
+            };
+            let (code, temporaries) = lower_nominal(
+                &module,
+                i,
+                &body,
+                &types,
+                &external,
+                &field_owners,
+                &field_indices,
+                &field_types,
+                &heaps,
+                &mut literal_bytes,
+            )?;
+            module.functions[i].locals.extend(temporaries);
+            module.functions[i].body = code;
+        }
+        Ok(module)
+    }
 }
 
 fn target(f: &Function) -> FunctionRef {
