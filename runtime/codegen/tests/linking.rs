@@ -981,6 +981,8 @@ fn extended_cli_nominal_classes_and_structs_execute_natively() {
             "VirtualMain",
             "DerivedMain",
             "AbstractMain",
+            "InterfaceMain",
+            "CellInterfaceMain",
         ] {
             run_cli_nominal(image, &seed, &core, &format!("{namespace}.{method}"));
         }
@@ -994,7 +996,11 @@ fn extended_cli_nominal_classes_and_structs_execute_natively() {
 fn extended_cli_callvirt_null_receiver_faults_natively() {
     let image = cli_nominal_extended_fixture::IMAGE;
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
-    for method in ["Example.NullVirtualMain", "Example.NullNonvirtualMain"] {
+    for method in [
+        "Example.NullVirtualMain",
+        "Example.NullNonvirtualMain",
+        "Example.NullInterfaceMain",
+    ] {
         run_cli_nominal_outcome(image, &seed, &core, method, 1, Some("NullReference"));
     }
 }
@@ -1004,14 +1010,9 @@ fn extended_cli_callvirt_null_receiver_faults_natively() {
 fn extended_cli_invalid_class_downcast_faults_natively() {
     let image = cli_nominal_extended_fixture::IMAGE;
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
-    run_cli_nominal_outcome(
-        image,
-        &seed,
-        &core,
-        "Example.BadCastMain",
-        1,
-        Some("InvalidCast"),
-    );
+    for method in ["Example.BadCastMain", "Example.BadInterfaceCastMain"] {
+        run_cli_nominal_outcome(image, &seed, &core, method, 1, Some("InvalidCast"));
+    }
 }
 
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]

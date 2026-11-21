@@ -3475,3 +3475,7 @@ selection and signatures are unchanged.
 MethodDefinition abstract-override flags, including native snapshot preservation.
 No guest signature/selection changes. Inherited-class native reference projection
 remains an explicit existing gap.
+
+2026-11-21: Document extended AddInterfaceImplementation, interface CastReference
+and CallVirtual contracts, including the bounded final-slot native projection and
+remaining reflection parity gap. No guest signature/reference-selection changes.

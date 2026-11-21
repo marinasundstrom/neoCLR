@@ -270,3 +270,8 @@ remain migration work.
 Development (2026-11-21): abstract classes and abstract override slots now persist
 with standard CLI flags and zero-body metadata. Raven dispatch through an abstract
 intermediate class runs in both engines, preserving existing runtime validation.
+
+Development (2026-11-21): local interface implementations, class-reference casts and
+interface calls now persist using standard CLI metadata and instructions. Raven
+nonvirtual and inherited virtual implementations execute in both engines. Value-type
+boxing/constrained calls and explicit/default/generic interface contracts remain work.

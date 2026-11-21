@@ -13,6 +13,13 @@ contracts where semantics match; retain target-specific mappings only for intent
 platform differences. Audit obsolete workarounds as their persistence gaps close.
 [Author clarification](development-timeline.md#2026-11-21--reduce-target-specific-code-generation).
 
+**Interface implementation persistence (2026-11-21):** Local InterfaceImpl rows,
+interface casts and calls now preserve nonvirtual implementations and inherited
+virtual dispatch in both engines using existing Raven emission. Boxing/constrained
+value calls and explicit/default/generic contracts remain gaps; final-method native
+representation/reflection parity is still bounded.
+[Evidence](validation/cli-interface-20261121/README.md).
+
 **Abstract class persistence (2026-11-21):** Abstract classes, bodyless slots and
 abstract overrides now preserve standard CLI flags. Raven's virtual-slot adapter
 uses one flag-based declaration path, correcting lost abstractness on overrides.

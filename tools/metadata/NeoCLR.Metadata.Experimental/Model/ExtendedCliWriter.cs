@@ -15,7 +15,7 @@ public sealed partial class AssemblyBuilder
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
     /// Local classes/structs support Int32 fields, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
-    /// Interface declarations and inherited bases must be local and nongeneric; bodyless methods may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
+    /// Nominal interface implementations and class-reference interface calls are supported. Interface declarations and inherited bases must be local and nongeneric; bodyless methods may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
     /// <exception cref="InvalidDataException">Graph uses unsupported metadata, instructions or identities.</exception>
     public byte[] WriteExtendedCliAssembly()
@@ -59,7 +59,7 @@ public sealed partial class AssemblyBuilder
                 d.DeclaringType is not null || d.NestedTypes.Count != 0 || d.IsClosedHierarchy ||
                 (type.IsInterface ? d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
                     d.Fields.Count != 0 || type.Methods.Any(m => !m.IsAbstract)
-                : (type.HasExplicitClassBase && (type.LocalBase is null || type.LocalBase.IsValueType || type.LocalBase.IsInterface || !types.Contains(type.LocalBase))) || d.Interfaces.Count != 0 ||
+                : (type.HasExplicitClassBase && (type.LocalBase is null || type.LocalBase.IsValueType || type.LocalBase.IsInterface || !types.Contains(type.LocalBase))) ||
                     (d.Attributes & ~0x100189u) != 0 || type.Methods.Any(m => (m.IsAbstract && !type.IsAbstract) || (m.IsVirtual && (type.IsValueType || (m.Definition.Attributes & ~0x80) is not (0x146 or 0x46 or 0x546 or 0x446))))))
                 throw new InvalidDataException("extended CLI requires local nongeneric interfaces or classes/structs with supported local ancestry and methods");
             EntityHandle baseType = type.IsInterface ? default : type.LocalBase is { } parentClass
@@ -345,8 +345,8 @@ public sealed partial class AssemblyBuilder
                         code.WriteByte(op.Op == "field.load" ? (byte)0x7b : (byte)0x7d);
                         code.WriteInt32(MetadataTokens.GetToken(fieldHandle)); break;
                     case "reference.cast":
-                        if (op.Type?.ClassType is not { IsValueType: false, IsInterface: false } castType || !types.Contains(castType))
-                            throw new InvalidDataException("extended castclass requires a local class");
+                        if (op.Type?.ClassType is not { IsValueType: false } castType || !types.Contains(castType))
+                            throw new InvalidDataException("extended castclass requires a local class/interface");
                         code.WriteByte(0x74); code.WriteInt32(0x02000002 + types.IndexOf(castType)); break;
                     case "call.virtual": code.WriteByte(0x6f); code.WriteInt32(Target(op.Target!)); break;
                     case "call": code.WriteByte(0x28); code.WriteInt32(Target(op.Target!)); break;

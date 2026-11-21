@@ -27,7 +27,7 @@ Raven target emission is part of this alignment.
 | Namespace/global functions and logical modules | Implemented bounded imports/manifests, including empty modules | [Encoding](extended-cli-v1.md); existing cross-assembly Raven fixtures |
 | Function shapes and values | Shapes, static global binding and Invoke supported; instance/captured/generic binding and parameter modes remain gaps | [Function contract](../function-types.md), `tests/function_types.rs`, callback evidence |
 | Self | Nongeneric interface-method Self/Self[] declarations now persist; local inherited contracts now persist; extended call bodies and generic contracts remain gaps | [Self contract](../self-types.md), its linked tests and Raven consumers; preserve owner-relative substitution and reject unresolved storage/erased invocation exactly as today |
-| Nominal declarations/members and interfaces | Local class/struct Int32 fields, constructors, instance/static methods and virtual/override slots now persist alongside local interface inheritance, bodyless interface methods and globals | Port implementation and generic contracts; keep Object/ValueType ancestry |
+| Nominal declarations/members and interfaces | Local class/struct Int32 fields, constructors, instance/static methods and virtual/override slots now persist alongside local interface inheritance, bodyless interface methods and globals | Port explicit/default/interface-value and generic contracts; keep Object/ValueType ancestry |
 | Generic signatures and constraints | Extended writer remains nongeneric | Audit existing [generic metadata](../generic-metadata.md) and [constraints](../generic-constraints.md) and [generic function methods](generic-function-methods.md), then port declaration/substitution/constraint metadata |
 | Tuple, union, intersection and array types | Bounded signature/TypeSpec profiles exist; this does not qualify all component types, operations or storage positions | [Extended CLI coverage](extended-cli-v1.md) and [metadata format](../metadata-format.md); retain existing structural and nominal distinctions |
 | Remaining metadata and executable operations | Not comprehensively audited yet | Inventory existing model and feature docs; turn each unsupported existing capability into an explicit tested slice |
@@ -79,3 +79,10 @@ authoring is consolidated around standard CLI flags, fixing lost abstractness fo
 overrides. [Evidence](../validation/cli-abstract-20261121/README.md). The older native
 reference-assembly projection still rejects class inheritance explicitly; audit
 its replacement alongside the remaining reference API migration.
+
+2026-11-21: Local nominal InterfaceImpl relationships, class-reference interface
+casts/calls and inherited virtual dispatch now persist using existing Raven emission.
+[Evidence](../validation/cli-interface-20261121/README.md). Implicit final/newslot
+implementations project to native nonvirtual methods; general Final support and
+runtime-reflection flag parity remain gaps, not a new semantic contract. Boxing,
+constrained value calls, explicit MethodImpl/default bodies and generic calls remain.

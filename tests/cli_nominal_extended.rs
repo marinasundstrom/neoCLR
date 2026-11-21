@@ -18,6 +18,12 @@ fn extended_cli_nominal_types_execute_with_selected_core_ancestry() {
                 .iter()
                 .any(|t| t.name.ends_with(".Pair") && !t.is_reference_type)
         );
+        let cell_read = app
+            .functions
+            .iter()
+            .find(|f| f.name.ends_with(".Cell.ReadInstance"))
+            .unwrap();
+        assert!(!cell_read.is_virtual && !cell_read.is_override);
         let derived = app
             .types
             .iter()
@@ -69,6 +75,8 @@ fn extended_cli_nominal_types_execute_with_selected_core_ancestry() {
             "VirtualMain",
             "DerivedMain",
             "AbstractMain",
+            "InterfaceMain",
+            "CellInterfaceMain",
         ] {
             let method = program
                 .resolve_function(
@@ -90,6 +98,9 @@ fn nominal_metadata_rejects_inconsistent_storage_and_signature_flags() {
         serde_json::from_str(include_str!("fixtures/cli-nominal-extended/report.json")).unwrap();
     let offset = |s: &str| report[s].as_u64().unwrap() as usize;
     for (position, value) in [
+        (offset("InterfaceRows"), 1),
+        (offset("InterfaceRows") + 2, 8),
+        (offset("ImplementationFlags"), 0xa6),
         (offset("AbstractType"), 1),
         (offset("AbstractMethod"), 1),
         (offset("AbstractMethod") + 6, 6),
@@ -132,14 +143,14 @@ fn persisted_callvirt_checks_null_before_entering_constant_body() {
     let (app, seed, core, root) = fixture::context(fixture::IMAGE);
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
     program.verify().unwrap();
-    for name in ["NullVirtualMain", "NullNonvirtualMain"] {
+    for name in ["NullVirtualMain", "NullNonvirtualMain", "NullInterfaceMain"] {
         let method = program
             .resolve_function(
                 &neoclr::assembler::parse_function_ref(&format!("Example.{name}()")).unwrap(),
             )
             .unwrap();
         let fault = method.invoke(vec![], Limits::default()).unwrap_err();
-        assert!(fault.message.contains("null class receiver"), "{fault:?}");
+        assert_eq!(fault.code, neoclr::FaultCode::NullReference, "{fault:?}");
     }
 }
 
@@ -148,13 +159,17 @@ fn persisted_class_downcast_preserves_invalid_cast_failure() {
     let (app, seed, core, root) = fixture::context(fixture::IMAGE);
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
     program.verify().unwrap();
-    let method = program
-        .resolve_function(&neoclr::assembler::parse_function_ref("Example.BadCastMain()").unwrap())
-        .unwrap();
-    assert_eq!(
-        method.invoke(vec![], Limits::default()).unwrap_err().code,
-        neoclr::FaultCode::InvalidCast
-    );
+    for name in ["BadCastMain", "BadInterfaceCastMain"] {
+        let method = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!("Example.{name}()")).unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap_err().code,
+            neoclr::FaultCode::InvalidCast
+        );
+    }
 }
 
 #[test]

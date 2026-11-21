@@ -114,6 +114,35 @@ internal static class ExtendedNominalChecks
         var reference = AssemblyDefinition.ReadNativeAssembly(NeoCLR.Metadata.Experimental.RuntimeAssemblyContainer.WriteLibraryBinary(graph));
         if ((reference.MainModule.Types.Single(t => t.Name == "IntermediateSource").Methods.Single(m => m.Name == "Read").Attributes & 0x540) != 0x440)
             throw new Exception("native snapshot lost abstract override flags");
+        var reader = graph.AddInterface("Example", "IValueReader");
+        var readContract = reader.AddInterfaceMethod("Read", new(PrimitiveType.Int32, []));
+        source.AddInterfaceImplementation(reader);
+        var cellReader = graph.AddInterface("Example", "ICellReader");
+        var cellReadContract = cellReader.AddInterfaceMethod("ReadInstance", new(PrimitiveType.Int32, []));
+        cell.AddInterfaceImplementation(cellReader);
+        foreach (var (entryName, ownerCtor, contract, owner) in new[] {
+            ("InterfaceMain", concreteCtor, readContract, reader),
+            ("CellInterfaceMain", cell.Methods.Single(m => m.IsConstructor), cellReadContract, cellReader) })
+        {
+            var entry = graph.AddFunction("Example", entryName, new(PrimitiveType.Int32, []));
+            var local = entry.DeclareLocal(owner);
+            entry.LoadConstant(42); entry.NewObject(ownerCtor); entry.GetILGenerator().CastReference(owner); entry.StoreLocal(local);
+            entry.LoadLocal(local); entry.GetILGenerator().CallVirtual(contract); entry.Return();
+        }
+        var ordinaryInterfaces = Assembly.Load(graph.Write());
+        foreach (int token in new[] { 0x0600000b, 0x0600000c })
+            if (!Equals(ordinaryInterfaces.ManifestModule.ResolveMethod(token)!.Invoke(null, null), 42))
+                throw new Exception("ordinary interface dispatch failed");
+        var badInterfaceCast = graph.AddFunction("Example", "BadInterfaceCastMain", new(PrimitiveType.Int32, []));
+        badInterfaceCast.LoadConstant(42); badInterfaceCast.NewObject(concreteCtor); badInterfaceCast.GetILGenerator().CastReference(cellReader);
+        badInterfaceCast.GetILGenerator().CallVirtual(cellReadContract); badInterfaceCast.Return();
+        var nullInterface = graph.AddFunction("Example", "NullInterfaceMain", new(PrimitiveType.Int32, []));
+        nullInterface.LoadDefault(reader); nullInterface.GetILGenerator().CallVirtual(readContract); nullInterface.Return();
+        var ordinaryFailures = Assembly.Load(graph.Write());
+        try { ordinaryFailures.ManifestModule.ResolveMethod(0x0600000d)!.Invoke(null, null); throw new Exception("invalid interface cast succeeded"); }
+        catch (TargetInvocationException ex) when (ex.InnerException is InvalidCastException) { }
+        try { ordinaryFailures.ManifestModule.ResolveMethod(0x0600000e)!.Invoke(null, null); throw new Exception("null interface call succeeded"); }
+        catch (TargetInvocationException ex) when (ex.InnerException is NullReferenceException) { }
         var tuple = graph.CreateExperimentalTuple([cell, pair], ["Cell", "Pair"]);
         var echo = graph.AddFunction("Example", "Echo", new(tuple, [tuple]));
         echo.LoadArgument(0); echo.Return();
@@ -121,9 +150,11 @@ internal static class ExtendedNominalChecks
         var snapshot = AssemblyDefinition.ReadExtendedCliAssembly(image);
         if (!image.SequenceEqual(snapshot.WriteExtendedCliAssembly())) throw new Exception("nominal snapshot changed");
         var types = snapshot.MainModule.Types.ToArray();
-        if (types.Length != 6 || types[0].IsValueType || !types[1].IsValueType ||
+        if (types.Length != 8 || types[0].IsValueType || !types[1].IsValueType ||
             types[2].BaseType?.Name != "Cell" || types[0].BaseType?.Name != "Object" || types[1].BaseType?.Name != "ValueType" ||
             types.Take(3).Any(t => t.Fields.Count != 1 || t.Methods.Count != (t.Name == "Cell" ? 6 : t.Name == "Pair" ? 4 : 2))) throw new Exception("nominal declarations lost");
+        if ((types.Single(t => t.Name == "Cell").Methods.Single(m => m.Name == "ReadInstance").Attributes & 0x160) != 0x160)
+            throw new Exception("implicit implementation requires CLI Virtual/Final/NewSlot");
         using var pe = new PEReader(new MemoryStream(image));
         var md = pe.GetMetadataReader();
         int metadata = pe.PEHeaders.MetadataStartOffset;
@@ -132,6 +163,9 @@ internal static class ExtendedNominalChecks
         int abstractType = typeRows + 4 * md.GetTableRowSize(TableIndex.TypeDef);
         int derivedBase = typeRows + 3 * md.GetTableRowSize(TableIndex.TypeDef) + 8;
         int methodRows = metadata + md.GetTableMetadataOffset(TableIndex.MethodDef);
+        int interfaceRows = metadata + md.GetTableMetadataOffset(TableIndex.InterfaceImpl);
+        var implementationHandle = md.MethodDefinitions.Single(h => md.GetString(md.GetMethodDefinition(h).Name) == "ReadInstance" && MetadataTokens.GetRowNumber(md.GetMethodDefinition(h).GetDeclaringType()) == 2);
+        int implementationFlags = methodRows + (MetadataTokens.GetRowNumber(implementationHandle) - 1) * md.GetTableRowSize(TableIndex.MethodDef) + 6;
         var virtualHandle = md.MethodDefinitions.Single(h => md.GetString(md.GetMethodDefinition(h).Name) == "Answer" && MetadataTokens.GetRowNumber(md.GetMethodDefinition(h).GetDeclaringType()) == 2);
         int virtualFlags = methodRows + (MetadataTokens.GetRowNumber(virtualHandle) - 1) * md.GetTableRowSize(TableIndex.MethodDef) + 6;
         var abstractHandle = md.MethodDefinitions.Single(h => md.GetString(md.GetMethodDefinition(h).Name) == "Read" && MetadataTokens.GetRowNumber(md.GetMethodDefinition(h).GetDeclaringType()) == 5);
@@ -147,7 +181,7 @@ internal static class ExtendedNominalChecks
         int readCode = readBody + ((image[readBody] & 3) == 2 ? 1 : (image[readBody + 1] >> 4) * 4);
         if (!image.AsSpan(readCode, 4).SequenceEqual(new byte[] { 0xfe, 0x0a, 0, 0 })) throw new Exception("value field receiver requires ldarga");
         int readSignature = blob + MetadataTokens.GetHeapOffset(md.GetMethodDefinition(readHandle).Signature);
-        foreach (var (position, value) in new[] { (abstractType, (byte)1), (abstractMethod, (byte)1), (abstractMethod + 6, (byte)6), (derivedBase, (byte)16), (derivedBase, (byte)12), (derivedBase, (byte)4), (virtualFlags, (byte)0x56), (methodRows + 6, (byte)0x86), (readSignature + 4, (byte)0x12), (fieldRows, (byte)0x16), (typeRows + 2 * md.GetTableRowSize(TableIndex.TypeDef) + 1, (byte)0) })
+        foreach (var (position, value) in new[] { (interfaceRows, (byte)1), (interfaceRows + 2, (byte)8), (implementationFlags, (byte)0xa6), (abstractType, (byte)1), (abstractMethod, (byte)1), (abstractMethod + 6, (byte)6), (derivedBase, (byte)16), (derivedBase, (byte)12), (derivedBase, (byte)4), (virtualFlags, (byte)0x56), (methodRows + 6, (byte)0x86), (readSignature + 4, (byte)0x12), (fieldRows, (byte)0x16), (typeRows + 2 * md.GetTableRowSize(TableIndex.TypeDef) + 1, (byte)0) })
         {
             var bad = (byte[])image.Clone(); bad[position] = value;
             try { AssemblyDefinition.ReadExtendedCliAssembly(bad); throw new Exception("invalid nominal image accepted"); }
@@ -156,7 +190,7 @@ internal static class ExtendedNominalChecks
         File.WriteAllBytes(Path.Combine(output, "Contracts.dll"), image);
         File.WriteAllText(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new {
             CoreName = core.Name, CoreVersion = core.Version.ToString(), CoreIdentity = $"{core.Name}, Version={core.Version}, Culture=neutral, PublicKeyToken={core.PublicKeyToken}",
-            AbstractType = abstractType, AbstractMethod = abstractMethod, DerivedBase = derivedBase, VirtualFlags = virtualFlags, MethodRows = methodRows, TypeRows = typeRows, TypeRowSize = md.GetTableRowSize(TableIndex.TypeDef), FieldRows = fieldRows, ReadSignature = readSignature, ReadCode = readCode
+            InterfaceRows = interfaceRows, ImplementationFlags = implementationFlags, AbstractType = abstractType, AbstractMethod = abstractMethod, DerivedBase = derivedBase, VirtualFlags = virtualFlags, MethodRows = methodRows, TypeRows = typeRows, TypeRowSize = md.GetTableRowSize(TableIndex.TypeDef), FieldRows = fieldRows, ReadSignature = readSignature, ReadCode = readCode
         }) + "\n");
         Console.WriteLine("PASS class/struct ancestry, constructors, fields, instance/static/virtual methods, null checks, structural nominal components and ordinary CLI comparison");
     }

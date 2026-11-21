@@ -532,7 +532,6 @@ pub(super) fn decode(
             || target & 3 != 0
             || parent < 2
             || parent > types.definitions.len()
-            || types.definitions[owner - 1].flags & 0x20 == 0
             || types.definitions[parent - 1].flags & 0x20 == 0
             || bases[owner - 1].len() >= 256
             || bases[owner - 1].contains(&(parent - 1))
@@ -738,11 +737,13 @@ pub(super) fn decode(
         let contract = owner != 0 && types.definitions[owner].flags & 0x20 != 0;
         let instance = m.flags & 0x10 == 0;
         let abstract_method = m.flags & 0x400 != 0;
+        let implicit_implementation = m.flags & !0x80 == 0x166;
         if m.name.is_empty()
             || if contract {
                 types.features & 64 == 0 || m.flags & !0x90 != 0x546 || m.rva != 0 || ctor
             } else {
-                m.flags & !0x1dd7 != 0
+                m.flags & !0x1df7 != 0
+                    || (m.flags & 0x20 != 0 && !implicit_implementation)
                     || (abstract_method
                         && (owner == 0
                             || types.definitions[owner].flags & 0x80 == 0
@@ -750,9 +751,13 @@ pub(super) fn decode(
                             || !matches!(m.flags & !0x80, 0x546 | 0x446)))
                     || (m.flags & 0x140 != 0
                         && (owner == 0
-                            || types.values[owner]
                             || ctor
-                            || !matches!(m.flags & !0x80, 0x146 | 0x46 | 0x546 | 0x446)))
+                            || if implicit_implementation {
+                                bases[owner].is_empty()
+                            } else {
+                                types.values[owner]
+                                    || !matches!(m.flags & !0x80, 0x146 | 0x46 | 0x546 | 0x446)
+                            }))
                     || (ctor && (owner == 0 || m.flags & 0x1810 != 0x1800))
                     || (!ctor && (m.flags & 0x1800 != 0 || (owner == 0 && instance)))
             }
@@ -859,7 +864,7 @@ pub(super) fn decode(
             readonly_parameters: vec![],
             receiver_byref: instance && types.values[owner],
             receiver_readonly: false,
-            is_virtual: m.flags & 0x40 != 0 && instance,
+            is_virtual: m.flags & 0x60 == 0x40 && instance,
             is_override: !contract && m.flags & 0x140 == 0x40,
             interface_implementations: vec![],
             generic_constraints: vec![],
@@ -1100,23 +1105,26 @@ fn null_storage() -> Type {
     Type::ArrayRef(Box::new(Type::Int32))
 }
 // Persistence validation runs before the selected external core is linked. Walk
-// only already-validated local class edges, without requiring the core's body.
-fn local_class_upcast(module: &Module, source: &Type, target: &Type) -> bool {
-    if !module.is_reference_type(source) || !module.is_reference_type(target) {
+// only already-validated local class/interface edges, without requiring the core's body.
+fn local_reference_upcast(module: &Module, source: &Type, target: &Type) -> bool {
+    if !module.is_object_reference_type(source) || !module.is_object_reference_type(target) {
         return false;
     }
-    let mut current = source.clone();
-    for _ in 0..64 {
+    let mut pending = vec![source.clone()];
+    let mut seen = HashSet::new();
+    while let Some(current) = pending.pop() {
         if &current == target {
             return true;
         }
-        let Some(parent) = module
-            .type_definition(&current)
-            .and_then(|d| d.base.clone())
-        else {
-            return false;
-        };
-        current = parent;
+        if !seen.insert(current.clone()) {
+            continue;
+        }
+        if let Some(definition) = module.type_definition(&current) {
+            if let Some(parent) = &definition.base {
+                pending.push(parent.clone());
+            }
+            pending.extend(definition.implements.iter().cloned());
+        }
     }
     false
 }
@@ -1150,7 +1158,7 @@ impl NullLowering {
         }
         for (a, r) in actual.iter().zip(required) {
             if a != r
-                && !local_class_upcast(module, a, r)
+                && !local_reference_upcast(module, a, r)
                 && !(*a == Type::Void && *r != Type::Void && object_operand(module, r))
             {
                 return Err(invalid("CLI evaluation stack type mismatch"));
@@ -1336,10 +1344,11 @@ fn lower_nominal(
         match ins.operation {
             cil::Operation::CastClass(token) => {
                 if token >> 24 != 2
-                    || !module
-                        .is_reference_type(&types.resolve(((token & 0xffffff) << 2) as usize)?)
+                    || !module.is_object_reference_type(
+                        &types.resolve(((token & 0xffffff) << 2) as usize)?,
+                    )
                 {
-                    return Err(invalid("castclass requires local class"));
+                    return Err(invalid("castclass requires local class/interface"));
                 }
             }
             cil::Operation::LoadString(_) => {
@@ -1405,18 +1414,18 @@ fn lower_nominal(
         match ins.operation.clone() {
             cil::Operation::CastClass(token) => {
                 if token >> 24 != 2 {
-                    return Err(invalid("castclass requires local class"));
+                    return Err(invalid("castclass requires local class/interface"));
                 }
                 let ty = types.resolve(((token & 0xffffff) << 2) as usize)?;
-                if !module.is_reference_type(&ty) {
-                    return Err(invalid("castclass requires class target"));
+                if !module.is_object_reference_type(&ty) {
+                    return Err(invalid("castclass requires class/interface target"));
                 }
                 let source = pop(&mut stack)?;
                 if source == Type::Void {
                     code.extend(lowering.adapt(module, &[source], &[ty.clone()])?);
                 } else {
-                    if !module.is_reference_type(&source) {
-                        return Err(invalid("castclass requires class receiver"));
+                    if !module.is_object_reference_type(&source) {
+                        return Err(invalid("castclass requires class/interface receiver"));
                     }
                     code.push(Instruction::CastClass(ty.clone()));
                 }
@@ -1603,9 +1612,14 @@ fn lower_nominal(
                     && (t >> 24 != 6
                         || !target.instance
                         || target.name.ends_with("..ctor")
-                        || !target.owner.as_ref().is_some_and(|owner| module.is_reference_type(owner)))
+                        || !target
+                            .owner
+                            .as_ref()
+                            .is_some_and(|owner| module.is_object_reference_type(owner)))
                 {
-                    return Err(invalid("callvirt requires a local class instance or structural Invoke"));
+                    return Err(invalid(
+                        "callvirt requires a local class/interface instance or structural Invoke",
+                    ));
                 }
                 let mut required = vec![target.owner.clone().unwrap()];
                 required.extend(target.parameters.clone());
@@ -1740,7 +1754,7 @@ fn lower_nominal(
                 let byref = receiver == Type::ByRef(Box::new(field_ty.clone()));
                 if receiver != field_ty
                     && !byref
-                    && !local_class_upcast(module, &receiver, &field_ty)
+                    && !local_reference_upcast(module, &receiver, &field_ty)
                 {
                     return Err(invalid("Field token owner differs from receiver"));
                 }

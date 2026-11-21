@@ -1,6 +1,6 @@
 module Example.NominalContracts
 
-public open class Cell {
+public open class Cell : ICellReader {
     virtual func Answer() -> int {
         return 42
     }
@@ -95,7 +95,7 @@ public func DerivedMain() -> int {
     return view.Answer()
 }
 
-public abstract class ValueSource {
+public abstract class ValueSource : IValueReader {
     field Value: int
 
     init(value: int) {
@@ -128,4 +128,22 @@ public class ConcreteSource : IntermediateSource {
 public func AbstractMain() -> int {
     let source: ValueSource = ConcreteSource(42)
     return source.Calculate()
+}
+
+public interface IValueReader {
+    func Read() -> int
+}
+
+public interface ICellReader {
+    func ReadInstance() -> int
+}
+
+public func InterfaceMain() -> int {
+    let reader: IValueReader = ConcreteSource(42)
+    return reader.Read()
+}
+
+public func CellInterfaceMain() -> int {
+    let reader: ICellReader = Cell(42)
+    return reader.ReadInstance()
 }

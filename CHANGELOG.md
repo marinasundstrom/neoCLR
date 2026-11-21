@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist local nominal interface implementations, interface casts and calls through
+  standard InterfaceImpl/castclass/callvirt. Preserve inherited virtual dispatch and
+  nonvirtual implementations in both engines using existing Raven emission. Track the
+  bounded final/newslot projection separately from full Final/reflection parity.
+
 - Persist abstract classes and abstract overrides with standard CLI flags and zero
   method RVA. Correct detached abstract-override authoring and native snapshot flags;
   consolidate Raven virtual-slot emission so abstract overrides retain abstractness.

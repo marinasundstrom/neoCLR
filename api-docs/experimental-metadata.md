@@ -11560,3 +11560,33 @@ See [qualification](../docs/validation/cli-abstract-20261121/README.md) and the
 [Raven sample](../samples/metadata-forwarding/NominalContracts.rvn). The older
 NativeAssemblyDefinition.CreateReferenceAssembly API still explicitly rejects class
 inheritance; no inherited-class reference projection is claimed by this slice.
+
+### Nominal interface implementations and calls — 2026-11-21
+
+Existing `AddInterfaceImplementation` relationships now persist through standard
+InterfaceImpl rows on local nominal types, alongside interface inheritance. Direct
+relationships remain declared on their actual owner; inherited conformance is not
+flattened onto descendants. Readers validate local interface targets, owner ranges,
+duplicates and the existing bounded relationship graph.
+
+Extended `CastReference`/castclass now admits local interface targets. Local reference
+upcasts follow class and interface ancestry before the external core is linked.
+`CallVirtual`/callvirt admits local interface instance contracts and retains the
+runtime's existing interface dispatch. Qualified consumers cover a nonvirtual class
+implementation and an interface on an abstract base dispatched to a concrete override.
+Invalid interface casts and null calls retain InvalidCast/NullReference terminal
+failures, corresponding to .NET's InvalidCastException/NullReferenceException.
+
+For implicit nonvirtual implementations, CLI inspection preserves the emitted
+Virtual|Final|NewSlot flags. The native execution model projects these to its existing
+nonvirtual implementation contract; ordinary overridable virtual methods keep their
+virtual classification. This preserves call behavior but does not establish general
+Final-method or runtime-reflection flag parity: that remains a tracked migration gap.
+Only the bounded final/newslot implementation shape is admitted, not arbitrary final
+methods or final overrides.
+
+This slice qualifies class-reference interface calls. Boxing/constrained value-type
+calls, explicit MethodImpl mappings, default interface bodies, generic/external members
+and Self dispatch bodies remain unfinished. Declaration support alone does not qualify
+those execution paths. [Evidence](../docs/validation/cli-interface-20261121/README.md)
+and the [Raven sample](../samples/metadata-forwarding/NominalContracts.rvn).
