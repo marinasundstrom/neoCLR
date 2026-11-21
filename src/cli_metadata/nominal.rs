@@ -277,6 +277,7 @@ impl Types {
                 if count > 16 {
                     return Err(invalid("function arity exceeds 16"));
                 }
+                let no_result = c.data.get(c.offset) == Some(&1);
                 let returns = self.signature_depth(c, true, depth + 1)?;
                 let mut parameters = Vec::with_capacity(count);
                 for _ in 0..count {
@@ -309,7 +310,7 @@ impl Types {
                     return Err(invalid("function component nesting exceeds limit"));
                 }
                 Ok(Type::Function(Box::new(crate::metadata::FunctionType {
-                    no_result: returns == Type::Void,
+                    no_result,
                     returns,
                     parameters,
                     out_parameters: vec![],
@@ -1171,7 +1172,7 @@ pub(super) fn collect<'a, 'image>(
         functions: vec![],
     };
     let mut field_indices = vec![0; fields.len()];
-    let mut field_types = vec![Type::Void; fields.len()];
+    let mut field_types = vec![absent_field(); fields.len()];
     let field_is_static: Vec<bool> = fields.iter().map(|f| f.flags & 0x10 != 0).collect();
     for (i, d) in types.definitions.iter().enumerate().skip(1) {
         let interface = d.flags & 0x20 != 0;
@@ -1292,6 +1293,7 @@ pub(super) fn collect<'a, 'image>(
                     | Type::IntPtr
                     | Type::UIntPtr
                     | Type::Value
+                    | Type::Void
                     | Type::Single
                     | Type::Double
                     | Type::String
@@ -1590,6 +1592,7 @@ pub(super) fn collect<'a, 'image>(
         if init_setters[i] && (!instance || ctor) {
             return Err(invalid("init modifier requires instance setter"));
         }
+        let no_result = sig.data.get(sig.offset) == Some(&1);
         let returns = if contract {
             types.signature_depth(&mut sig, true, 0)?
         } else {
@@ -1599,7 +1602,7 @@ pub(super) fn collect<'a, 'image>(
                 types.definitions[owner].generic_parameters.len(),
             )?
         };
-        if (ctor || initializer) && returns != Type::Void {
+        if (ctor || initializer) && !no_result {
             return Err(invalid("constructor must return void"));
         }
         if initializer && count != 0 {
@@ -1717,7 +1720,7 @@ pub(super) fn collect<'a, 'image>(
             generic_parameters: vec![],
             generic_arguments: vec![],
             is_abstract: abstract_method,
-            no_result: returns == Type::Void,
+            no_result,
             returns,
             locals: vec![],
             local_names: vec![],
@@ -1774,9 +1777,6 @@ pub(super) fn collect<'a, 'image>(
         }
         let arity = types.definitions[owner].generic_parameters.len();
         let ty = types.signature_scoped(&mut blob, false, arity)?;
-        if ty == Type::Void {
-            return Err(invalid("void property"));
-        }
         let mut parameters = vec![];
         for _ in 0..count {
             parameters.push(types.signature_scoped(&mut blob, false, arity)?);
@@ -1812,6 +1812,7 @@ pub(super) fn collect<'a, 'image>(
                 || function.instance != (header == 0x28)
                 || methods[accessor].name == ".ctor"
                 || function.parameters != expected
+                || function.no_result != is_setter
                 || function.returns != if is_setter { Type::Void } else { ty.clone() }
             {
                 return Err(invalid("property accessor contract mismatch"));
@@ -1877,6 +1878,7 @@ pub(super) fn collect<'a, 'image>(
             if count > 256 {
                 return Err(invalid("too many import parameters"));
             }
+            let no_result = sig.data.get(sig.offset) == Some(&1);
             let returns = types.signature(&mut sig, true)?;
             let mut parameters = vec![];
             for _ in 0..count {
@@ -1898,7 +1900,7 @@ pub(super) fn collect<'a, 'image>(
                     generic_arguments: vec![],
                     parameters,
                 },
-                (returns != Type::Void).then_some(returns),
+                (!no_result).then_some(returns),
             )));
             continue;
         }
@@ -1952,7 +1954,7 @@ pub(super) fn collect<'a, 'image>(
                     field_owners[*row] == owner_row
                         && field.name == member.name
                         && field_types[*row] == field_type
-                        && field_type != Type::Void
+                        && field_type != absent_field()
                 })
                 .map(|(row, _)| row)
                 .collect::<Vec<_>>();
@@ -1982,6 +1984,7 @@ pub(super) fn collect<'a, 'image>(
                     return Err(invalid("too many constructed method parameters"));
                 }
                 let init = types.init_modifier(&mut signature)?;
+                let no_result = signature.data.get(signature.offset) == Some(&1);
                 let returns = types.signature_scoped(&mut signature, true, arguments.len())?;
                 let mut parameters = vec![];
                 for _ in 0..count {
@@ -1994,7 +1997,7 @@ pub(super) fn collect<'a, 'image>(
                 signature.end()?;
                 let name = format!("{definition}.{}", member.name);
                 let matches = module.functions.iter().enumerate().filter(|(_, f)|
-                    f.name == name && f.instance == instance && f.parameters == parameters && f.returns == returns &&
+                    f.name == name && f.instance == instance && f.parameters == parameters && f.returns == returns && f.no_result == no_result &&
                     matches!(&f.owner, Some(Type::Constructed { definition: d, arguments: a }) if d == definition && a.len() == arguments.len()))
                     .map(|(i, _)| i).collect::<Vec<_>>();
                 if matches.len() != 1 {
@@ -2019,7 +2022,7 @@ pub(super) fn collect<'a, 'image>(
                     .collect::<Result<_, _>>()?;
                 let result = returns.substitute_type_parameters(arguments)?;
                 reference.owner = Some(owner);
-                external.push(Some((reference, (result != Type::Void).then_some(result))));
+                external.push(Some((reference, (!no_result).then_some(result))));
                 continue;
             }
         }
@@ -2104,6 +2107,7 @@ pub(super) fn collect<'a, 'image>(
             if count > 256 {
                 return Err(invalid("too many member parameters"));
             }
+            let no_result = sig.data.get(sig.offset) == Some(&1);
             let returns = types.signature(&mut sig, true)?;
             let mut parameters = vec![];
             for _ in 0..count {
@@ -2129,7 +2133,7 @@ pub(super) fn collect<'a, 'image>(
                     generic_arguments: vec![],
                     parameters,
                 },
-                (returns != Type::Void).then_some(returns),
+                (!no_result).then_some(returns),
             )));
             continue;
         }
@@ -2260,7 +2264,7 @@ pub(super) fn collect<'a, 'image>(
         if f.instance
             || f.is_abstract
             || !f.parameters.is_empty()
-            || !matches!(f.returns, Type::Int32 | Type::Void)
+            || !(f.returns == Type::Int32 || f.no_result)
         {
             return Err(invalid("invalid entry signature"));
         }
@@ -2569,11 +2573,18 @@ fn cli_object_reference(module: &Module, ty: &Type) -> bool {
     module.is_object_reference_type(ty)
         || matches!(ty, Type::Scoped { name, arguments, .. } if name == "System.Object" && arguments.is_empty())
 }
-// Void is not a legal CLI stack value, so it denotes the verifier's null type.
+// Private analysis markers cannot collide with admitted metadata names.
+fn absent_field() -> Type {
+    Type::Named("\0cli-absent-field".into())
+}
+fn literal_null() -> Type {
+    Type::Named("\0cli-literal-null".into())
+}
+// Unit is an inhabited stack value; literal null needs a distinct marker.
 // Runtime nulls have a storage type; materialize into a private reference slot and
 // adapt to the consumer's reference type without allocating an object.
 fn object_operand(module: &Module, ty: &Type) -> bool {
-    *ty == Type::Void || (!matches!(ty, Type::Union(_)) && cli_object_reference(module, ty))
+    *ty == literal_null() || (!matches!(ty, Type::Union(_)) && cli_object_reference(module, ty))
 }
 fn null_storage() -> Type {
     Type::ArrayRef(Box::new(Type::Int32))
@@ -2633,7 +2644,7 @@ impl StackLowering {
         for (a, r) in actual.iter().zip(required) {
             if *a != stack_type(module, r)
                 && !local_reference_upcast(module, a, r)
-                && !(*a == Type::Void && *r != Type::Void && object_operand(module, r))
+                && !(*a == literal_null() && *r != literal_null() && object_operand(module, r))
             {
                 return Err(invalid("CLI evaluation stack type mismatch"));
             }
@@ -2641,7 +2652,7 @@ impl StackLowering {
         // Ordinary upcasts are implicit in native storage/call contracts. Avoid
         // obscuring constructor initialization with unnecessary temporary stores.
         let Some(first_conversion) = actual.iter().zip(required).position(|(a, r)| {
-            *a == Type::Void && a != r
+            *a == literal_null() && a != r
                 || is_enum(module, r)
                 || matches!(r, Type::Single | Type::UIntPtr)
         }) else {
@@ -2657,7 +2668,7 @@ impl StackLowering {
             .skip(first_conversion)
             .rev()
         {
-            if *a == Type::Void && a != r {
+            if *a == literal_null() && a != r {
                 // The verifier knows this value is literal null. Re-materialize
                 // its destination storage type without a runtime object cast.
                 code.push(Instruction::Pop);
@@ -2672,7 +2683,7 @@ impl StackLowering {
             }
             let slot = self.slot(
                 position,
-                if *r == Type::Void {
+                if *r == literal_null() {
                     null_storage()
                 } else {
                     r.clone()
@@ -2792,7 +2803,7 @@ fn lower_nominal(
         } else {
             return Err(invalid("field access requires FieldDef or field MemberRef"));
         };
-        if field_types[row] == Type::Void {
+        if field_types[row] == absent_field() {
             return Err(invalid("literal field unsupported"));
         }
         let field_type = match &owner {
@@ -3168,7 +3179,7 @@ fn lower_nominal(
                 if !object_operand(module, &source) {
                     return Err(invalid("unbox.any requires object reference"));
                 }
-                if source == Type::Void {
+                if source == literal_null() {
                     code.extend(lowering.adapt(module, &[source], &[types.object_type()?])?);
                 }
                 code.push(Instruction::UnboxAny(ty.clone()));
@@ -3188,7 +3199,7 @@ fn lower_nominal(
                     return Err(invalid("castclass requires class/interface target"));
                 }
                 let source = pop(&mut stack)?;
-                if source == Type::Void {
+                if source == literal_null() {
                     code.extend(lowering.adapt(module, &[source], &[result.clone()])?);
                 } else {
                     if !cli_object_reference(module, &source) {
@@ -3344,7 +3355,7 @@ fn lower_nominal(
                     }
                     match operation {
                         cil::Operation::Equal => reference_equality(&mut code),
-                        cil::Operation::GreaterUnsigned if ty == Type::Void => {
+                        cil::Operation::GreaterUnsigned if ty == literal_null() => {
                             reference_equality(&mut code);
                             code.extend([Instruction::Int(0), Instruction::Equal]);
                         }
@@ -3372,7 +3383,7 @@ fn lower_nominal(
                 stack.push(Type::Int32);
             }
             cil::Operation::LoadNull => {
-                stack.push(Type::Void);
+                stack.push(literal_null());
                 code.push(Instruction::Load(null_slot.unwrap()));
             }
             cil::Operation::Nop => {
@@ -3636,7 +3647,8 @@ fn lower_nominal(
                     .checked_sub(width)
                     .ok_or_else(|| invalid("field evaluation stack underflow"))?;
                 let mut required = stack[start..].to_vec();
-                if required[0] == Type::Void || types.enums[owner] && required[0] == Type::Int32 {
+                if required[0] == literal_null() || types.enums[owner] && required[0] == Type::Int32
+                {
                     required[0] = field_ty.clone();
                 }
                 if store {
@@ -3813,10 +3825,10 @@ fn lower_nominal(
                         if previous == current {
                             continue;
                         }
-                        if *previous == Type::Void && object_operand(module, current) {
+                        if *previous == literal_null() && object_operand(module, current) {
                             *previous = current.clone();
                             changed = true;
-                        } else if *current != Type::Void || !object_operand(module, previous) {
+                        } else if *current != literal_null() || !object_operand(module, previous) {
                             return Err(invalid("incompatible evaluation stacks at branch join"));
                         }
                     }

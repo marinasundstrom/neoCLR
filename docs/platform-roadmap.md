@@ -5,6 +5,12 @@ is completed and verified, continue Raven porting/bootstrapping integration in e
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
 migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
 
+**Unit storage persistence (2026-11-21):** System.Void binding and nominal unit
+signatures now retain value/no-result/null distinctions. Authored unit callbacks and
+Raven consumed unit calls execute in both engines. Full-core next reports Ptr<T>
+generic special constraints; broader gates remain open.
+[Evidence](validation/cli-unit-binding-20261121/README.md).
+
 **Static storage persistence (2026-11-21):** FieldDef Static/InitOnly flags,
 ldsfld/stsfld and ordinary .cctor bodies now preserve existing initialization rules.
 Raven ordinary/closed-generic storage passes both engines; authored .NET controls also

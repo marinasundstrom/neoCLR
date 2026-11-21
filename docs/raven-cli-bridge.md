@@ -18554,3 +18554,15 @@ already admitted field kinds and broader generic/core bodies remain unqualified.
 full 263-source core attempt now reports System.Void declaration admission first;
 first-error order does not establish that all other declarations pass. The extended
 format remains opt-in. Evidence: neoCLR docs/validation/cli-static-storage-20261121.
+
+### Extended unit storage (2026-11-21)
+
+Explicit Runtime Contract unit ownership retains System.Void as an inhabited value.
+Extended CLI uses nominal VALUETYPE signatures plus required #Nex binding kind 0x82;
+raw VOID remains no-result. The shared Raven portable lowerer materializes a selected
+unit default after an ordinary no-result call only when its expression is consumed.
+Statement/discard calls retain their ABI. This fixes a producer gap, not source semantics.
+The C# facade owns persistence and the Rust reader owns storage/stack resolution;
+neither execution engine required a semantic change. Native CBOR semantics are unchanged.
+[Authored and Raven evidence](validation/cli-unit-binding-20261121/README.md).
+Full-core, constraints and remaining extended-body/import gaps stay unqualified.

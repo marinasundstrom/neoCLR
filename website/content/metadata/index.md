@@ -592,3 +592,10 @@ Extended CLI preserves static/readonly fields, standard field access and type
 initializers. Tested Raven examples retain once-only initialization and separate
 closed-generic storage in both engines. Static field addresses/imports and full-library
 qualification remain open. See the [metadata API reference](../../docs/experimental-metadata/).
+
+### Development: unit storage (2026-11-21)
+
+Extended CLI preserves inhabited unit values separately from no-result signatures
+and literal null. Tested authored unit callbacks and Raven consumed unit calls execute
+in both engines. Full-library qualification remains open. See the
+[metadata API reference](../../docs/experimental-metadata/).

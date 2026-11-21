@@ -3220,3 +3220,21 @@ fn cli_static_storage_executes_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn unit_binding_executes_natively() {
+    let image = include_bytes!("../../../tests/fixtures/cli-unit-binding/UnitBinding.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    for entry in ["Main", "Control"] {
+        run_cli_nominal(image, &seed, &core, entry);
+    }
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn raven_unit_binding_executes_natively() {
+    let image = include_bytes!("../../../tests/fixtures/cli-unit-binding/RavenUnitBinding.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    run_cli_nominal(image, &seed, &core, "Example.Main");
+}

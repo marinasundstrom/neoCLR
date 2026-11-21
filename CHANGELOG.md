@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist inhabited System.Void unit storage in extended CLI without conflating it
+  with CLI no-result or literal null. Preserve unit fields, parameters, returns and
+  structural callable components. Authored and Raven flows pass both engines; Raven's
+  accompanying portable-lowering fix materializes consumed unit-call values while
+  retaining ordinary no-result method signatures. Full-core constraints remain open.
+
 - Persist static/readonly FieldDefs, standard ldsfld/stsfld and type initializers in
   extended CLI. Preserve per-closed-type storage and existing initialization semantics;
   exclude static/literal base fields from derived instance offsets. Raven ordinary and

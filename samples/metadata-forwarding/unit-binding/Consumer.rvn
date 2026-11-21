@@ -1,0 +1,9 @@
+module Example
+
+public func Echo(value: unit) -> unit => value
+
+public func Main() -> int {
+    let value = Echo(Echo(()))
+    Echo(value)
+    return 42
+}

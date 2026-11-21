@@ -3143,3 +3143,63 @@ fn raven_static_storage_keeps_closed_owners_independent() {
         }
     }
 }
+
+#[test]
+fn unit_binding_keeps_values_distinct_from_no_result_and_null() {
+    let (app, seed, core, root) =
+        fixture::context(include_bytes!("fixtures/cli-unit-binding/UnitBinding.dll"));
+    let unit = app.functions.iter().find(|f| f.name == "Unit").unwrap();
+    assert_eq!(unit.returns, neoclr::metadata::Type::Void);
+    assert!(!unit.no_result);
+    assert!(
+        app.functions
+            .iter()
+            .find(|f| f.name == "NoResult")
+            .unwrap()
+            .no_result
+    );
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for entry in ["Main()", "Control()"] {
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(entry).unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+    let echo = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Echo(Void)").unwrap())
+        .unwrap();
+    assert_eq!(
+        echo.invoke(vec![Value::Void], Limits::default())
+            .unwrap()
+            .value,
+        Value::Void
+    );
+    assert!(
+        metadata_container::decode(include_bytes!("fixtures/cli-unit-binding/BadNull.dll"))
+            .is_err()
+    );
+    assert!(
+        metadata_container::decode(include_bytes!("fixtures/cli-unit-binding/BadEntry.dll"))
+            .is_err()
+    );
+}
+
+#[test]
+fn raven_consumed_unit_call_materializes_value() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-unit-binding/RavenUnitBinding.dll"
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    let method = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Example.Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        method.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+}

@@ -37,6 +37,7 @@ internal static class ExtendedNominalChecks
         ExtendedStringConstructionChecks.Run(output);
         ExtendedNativeIntegerChecks.Run(Path.Combine(output, "native-integers"));
         ExtendedValueBindingChecks.Run(output);
+        ExtendedUnitBindingChecks.Run(Path.Combine(output, "unit-binding"));
         ExtendedStaticStorageChecks.Run(Path.Combine(output, "static-storage"));
         ExtendedStringBindingChecks.Run(output);
         ExtendedNominalImportChecks.Run(output);

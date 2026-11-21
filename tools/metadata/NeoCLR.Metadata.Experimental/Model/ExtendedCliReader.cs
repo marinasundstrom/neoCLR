@@ -13,7 +13,7 @@ public sealed partial class AssemblyDefinition
         {
             [2] = PrimitiveType.Boolean, [4] = PrimitiveType.SByte, [5] = PrimitiveType.Byte,
             [6] = PrimitiveType.Int16, [7] = PrimitiveType.UInt16, [8] = PrimitiveType.Int32,
-            [9] = PrimitiveType.UInt32, [10] = PrimitiveType.Int64, [11] = PrimitiveType.UInt64, [12] = PrimitiveType.Single, [13] = PrimitiveType.Double, [14] = PrimitiveType.String, [0x81] = PrimitiveType.Value, [0x18] = PrimitiveType.IntPtr, [0x19] = PrimitiveType.UIntPtr
+            [9] = PrimitiveType.UInt32, [10] = PrimitiveType.Int64, [11] = PrimitiveType.UInt64, [12] = PrimitiveType.Single, [13] = PrimitiveType.Double, [14] = PrimitiveType.String, [0x81] = PrimitiveType.Value, [0x82] = PrimitiveType.Void, [0x18] = PrimitiveType.IntPtr, [0x19] = PrimitiveType.UIntPtr
         };
 
     /// <summary>Writes the authored graph as extended CLI, or copies an already extended immutable snapshot.</summary>

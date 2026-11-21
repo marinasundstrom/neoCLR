@@ -151,3 +151,19 @@ System.ObsoleteAttribute nominal declaration guard. This does not qualify the fu
 SByte implementation with its generic interfaces, parsing Result and native services.
 Unsupported kinds and broader bodies remain, as does the complete class-library
 completion gate. [Evidence](../validation/cli-binding-20261121/README.md).
+
+## Unit binding implemented (2026-11-21)
+
+Kind `0x82` in the existing required primitive-storage section binds canonical
+`System.Void` to neoCLR's inhabited unit value. Ordinary VALUETYPE signatures retain
+nominal identity; raw CLI VOID still means no result and remains invalid in value
+positions. MethodDef, MemberRef and structural callable decoding retain that raw
+signature distinction before resolving runtime storage. Unit fields are admitted;
+private null/absent-field analysis markers no longer reuse runtime Type::Void.
+
+This ports an existing divergence: CLR VOID is not a value, whereas neoCLR unit is.
+No new instruction or Raven ABI is introduced. Raven consumed no-result unit calls
+materialize the selected Runtime Contract unit default after the call. Statement and
+discard calls retain their no-result ABI. Ordinary CLR nominal empty-struct flows
+provide a control; structural callable extensions are tested only on neoCLR.
+[Evidence](../validation/cli-unit-binding-20261121/README.md).

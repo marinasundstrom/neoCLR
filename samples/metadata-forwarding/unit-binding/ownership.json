@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "libraries": [
+    {
+      "assemblyName": "RavenUnitBinding",
+      "sources": [
+        "samples/metadata-forwarding/unit-binding/Void.rvn"
+      ],
+      "types": [
+        "System.Void"
+      ]
+    }
+  ],
+  "unit": {
+    "assemblyName": "RavenUnitBinding",
+    "typeName": "System.Void"
+  }
+}

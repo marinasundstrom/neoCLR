@@ -12389,3 +12389,17 @@ imported static fields are not admitted by this slice. Immutable snapshots round
 exactly. Runtime initialization lifetime/failure policy remains documented separately
 from .NET's load-context/exception behavior. See
 [contract and tested sample](../docs/validation/cli-static-storage-20261121/README.md).
+
+## Extended unit storage (development, 2026-11-21)
+
+`TypeDefinition.SetNativePrimitive(PrimitiveType.Void)` and the corresponding
+`TypeBuilder` method now persist the existing inhabited `System.Void` unit storage.
+Use the attached type as a `SignatureType` for unit fields, parameters, locals,
+returns and structural callable components. `PrimitiveType.Void` in a method result
+continues to mean CLI no-result; it is not an implicit unit signature conversion.
+The canonical fieldless value declaration and owner/reference validation are unchanged.
+
+The required #Nex primitive binding uses kind `0x82`; signatures use ordinary
+`VALUETYPE` tokens. Loading preserves the binding and immutable snapshot bytes.
+Literal null is not a unit value and cannot satisfy a unit return or storage slot.
+See [the authored and Raven validation](../docs/validation/cli-unit-binding-20261121/README.md).
