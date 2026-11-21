@@ -12510,3 +12510,18 @@ also rejects open Self in executable TypeSpec operands. CLR does not understand 
 
 See [the sample](../samples/metadata-forwarding/self-interfaces/Consumer.rvn) and
 [qualification and compiler gap](../docs/validation/cli-self-interfaces-20261121/README.md).
+
+## Extended CLI internal-call declarations (2026-11-21)
+
+`MethodDefinition.SetInternalCall()` and `MethodBuilder.SetInternalCall()` now persist
+through `WriteExtendedCliAssembly` using standard InternalCall implementation flag
+0x1000 and zero RVA. `ReadExtendedCliAssembly` preserves `ImplementationAttributes`
+and exact immutable snapshots. The existing authoring contract still requires an empty
+assembly function, with no locals or IL body; loaded or type-owned declarations cannot
+be marked this way. Invalid persisted owners, bodies or implementation flags raise
+`InvalidDataException`. The runtime validates exact service names and signatures;
+a readable declaration does not establish a valid runtime binding.
+
+See [the Raven sample](../samples/metadata-forwarding/internal-calls/Consumer.rvn) and
+[validation](../docs/validation/cli-internal-calls-20261121/README.md). Other implementation
+flags and broader service signatures remain subject to existing profile limits.

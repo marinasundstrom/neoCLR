@@ -1129,6 +1129,9 @@ fn run_cli_nominal_with_dependencies(
     if let Some(library) = native_text {
         linker.arg(library);
     }
+    if bindings.contains(&"--bind-console-write-line") {
+        linker.arg(base.join("aot-scalar/console.c"));
+    }
     let result = linker.arg("-o").arg(dir.0.join("app")).output().unwrap();
     assert!(
         result.status.success(),
@@ -3438,5 +3441,35 @@ fn cli_self_interface_edges_execute_natively() {
     ] {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
         run_cli_nominal(image, &seed, &core, name);
+    }
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_internal_calls_execute_natively() {
+    for (image, name) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-internal-calls/InternalCalls.dll")
+                .as_slice(),
+            "NativeMain",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-internal-calls/RavenInternalCalls.dll")
+                .as_slice(),
+            "neoCLR.Runtime.NativeMain",
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal_with_dependencies(
+            image,
+            &seed,
+            &core,
+            name,
+            42,
+            None,
+            &[],
+            &["--bind-console-write-line"],
+            None,
+        );
     }
 }

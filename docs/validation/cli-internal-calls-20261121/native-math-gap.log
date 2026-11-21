@@ -1,0 +1,74 @@
+    Blocking waiting for file lock on artifact directory
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+warning: fields `assembly` and `token` are never read
+    --> src/cli_metadata/nominal.rs:2513:16
+     |
+2512 | pub(super) struct ResolvedDeclaration<'a> {
+     |                   ------------------- fields in this struct
+2513 |     pub(super) assembly: &'a str,
+     |                ^^^^^^^^
+2514 |     pub(super) definition: &'a TypeDef,
+2515 |     pub(super) token: u32,
+     |                ^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `resolve_reference` is never used
+    --> src/cli_metadata/nominal.rs:2593:19
+     |
+2592 | impl Declarations<'_, '_> {
+     | ------------------------- method in this implementation
+2593 |     pub(super) fn resolve_reference<'catalog>(
+     |                   ^^^^^^^^^^^^^^^^^
+
+   Compiling neoclr-codegen v0.0.0 (/Users/robert/Projects/neoclr/runtime/codegen)
+warning: `neoclr` (lib) generated 2 warnings
+warning: constant `LIBRARY` is never used
+ --> runtime/codegen/tests/../../../tests/support/cli_extended.rs:5:11
+  |
+5 | pub const LIBRARY: &[u8] = include_bytes!("../fixtures/cli-authoritative/tuple-library.dll");
+  |           ^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `CONSUMER` is never used
+ --> runtime/codegen/tests/../../../tests/support/cli_extended.rs:6:11
+  |
+6 | pub const CONSUMER: &[u8] = include_bytes!("../fixtures/cli-authoritative/tuple-consumer.dll");
+  |           ^^^^^^^^
+
+warning: constant `LIBRARY` is never used
+ --> runtime/codegen/tests/../../../tests/support/cli_union.rs:5:11
+  |
+5 | pub const LIBRARY: &[u8] = include_bytes!("../fixtures/cli-authoritative/union-library.dll");
+  |           ^^^^^^^
+
+warning: constant `CONSUMER` is never used
+ --> runtime/codegen/tests/../../../tests/support/cli_union.rs:6:11
+  |
+6 | pub const CONSUMER: &[u8] = include_bytes!("../fixtures/cli-authoritative/union-consumer.dll");
+  |           ^^^^^^^^
+
+warning: `neoclr-codegen` (test "linking") generated 5 warnings (1 duplicate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 19.20s
+     Running tests/linking.rs (target/debug/deps/linking-d16f1c9d30579468)
+
+running 1 test
+test cli_internal_calls_execute_natively ... FAILED
+
+failures:
+
+---- cli_internal_calls_execute_natively stdout ----
+
+thread 'cli_internal_calls_execute_natively' (226341048) panicked at runtime/codegen/tests/linking.rs:1100:5:
+Main: neoclr-codegen: $aot_linked_0: unsupported value member contract (owner None, virtual false, abstract false, override false, impl 4096, generics 0/0, readonly []/false, instructions 0, locals 0, origin Some(MetadataOrigin { full_name: Some("neoCLR.Runtime.MathAbs"), assembly: "InternalCalls, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null", module: "InternalCalls.dll", name: "MathAbs", token: 100663297, publicly_visible: None, member_access: Some(Public), declaring_type_token: None, field_tokens: [], field_access: [], field_readonly: [], property_tokens: [], parameter_tokens: [0], return_token: None, generic_parameter_tokens: [], nullable_annotations: [] }))
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cli_internal_calls_execute_natively
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 120 filtered out; finished in 1.45s
+
+error: test failed, to rerun pass `-p neoclr-codegen --test linking`

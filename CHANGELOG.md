@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist existing bodyless global runtime services using the standard CLI InternalCall
+  implementation flag. Retain exact runtime binding and reject malformed declarations.
+  Authored and Raven WriteLine calls pass both engines; MathAbs passes in the interpreter.
+  Full-core reaches generic-call emission. Native math binding and floating-to-integer
+  conversion lowering remain identified gaps.
+
 - Preserve Self in constructed interface bases in extended CLI, reusing its existing
   signature tag. Resolve inherited authoring contracts against their implementation;
   reject concrete/executable open-Self contexts. Authored dispatch and Raven concrete

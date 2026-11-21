@@ -1,0 +1,21 @@
+import System.Runtime.CompilerServices.*
+
+module neoCLR.Runtime
+
+[MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func MathAbs(value: double) -> double;
+
+public func Main() -> int {
+    if MathAbs(-42.0) == 42.0 {
+        return 42
+    }
+    return 0
+}
+
+[MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func WriteLine(value: string) -> System.Void;
+
+public func NativeMain() -> int {
+    WriteLine("internal-call")
+    return 42
+}

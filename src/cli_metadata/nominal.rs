@@ -28,6 +28,7 @@ struct FieldRow {
     signature: usize,
 }
 struct MethodRow {
+    impl_flags: u16,
     parameters: usize,
     flags: u16,
     name: String,
@@ -636,10 +637,12 @@ pub(super) fn collect<'a, 'image>(
     let mut methods = vec![];
     for _ in 0..rows[6] {
         let rva = c.u32()?;
-        if c.u16()? != 0 {
+        let impl_flags = c.u16()?;
+        if !matches!(impl_flags, 0 | 0x1000) {
             return Err(invalid("unsupported method implementation flags"));
         }
         let m = MethodRow {
+            impl_flags,
             flags: c.u16()?,
             name: heaps.string(c.index(s)?)?,
             signature: c.index(b)?,
@@ -1745,6 +1748,9 @@ pub(super) fn collect<'a, 'image>(
         let instance = flags & 0x10 == 0;
         let abstract_method = flags & 0x400 != 0;
         let implicit_implementation = flags & !0x80 == 0x166;
+        if m.impl_flags == 0x1000 && (owner != 0 || instance || abstract_method || m.rva != 0) {
+            return Err(invalid("internal call requires a bodyless global function"));
+        }
         if m.name.is_empty()
             || if contract {
                 types.features & 64 == 0
@@ -1929,7 +1935,7 @@ pub(super) fn collect<'a, 'image>(
             locals: vec![],
             local_names: vec![],
             body: vec![],
-            impl_flags: 0,
+            impl_flags: m.impl_flags,
             pinvoke: None,
         });
     }
@@ -2641,7 +2647,7 @@ impl Declarations<'_, '_> {
         let mut budget = 1024 * 1024usize;
         let mut literal_bytes = 0usize;
         for (i, m) in methods.iter().enumerate() {
-            if module.functions[i].is_abstract {
+            if module.functions[i].is_abstract || module.functions[i].is_internal_call() {
                 continue;
             }
             let body = image.method_body(m.rva).map_err(invalid)?;

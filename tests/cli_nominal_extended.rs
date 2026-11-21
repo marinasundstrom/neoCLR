@@ -3718,3 +3718,57 @@ fn self_interface_edge_requires_interface_owner() {
 fn self_interface_spec_cannot_own_executable_member() {
     assert!(metadata_container::decode(include_bytes!("fixtures/cli-self-interfaces/InvalidMemberOwner.dll")).is_err());
 }
+
+#[test]
+fn internal_call_declarations_bind_existing_runtime_services() {
+    for (image, name) in [
+        (
+            include_bytes!("fixtures/cli-internal-calls/InternalCalls.dll").as_slice(),
+            "Main()",
+        ),
+        (
+            include_bytes!("fixtures/cli-internal-calls/RavenInternalCalls.dll").as_slice(),
+            "neoCLR.Runtime.Main()",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        assert!(app.functions.iter().any(|f| f.is_internal_call()));
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let entry = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(name).unwrap())
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+        let native_name = name.replace("Main()", "NativeMain()");
+        let native = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&native_name).unwrap())
+            .unwrap();
+        assert_eq!(
+            native.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+    for image in [
+        include_bytes!("fixtures/cli-internal-calls/Body.dll").as_slice(),
+        include_bytes!("fixtures/cli-internal-calls/Instance.dll").as_slice(),
+        include_bytes!("fixtures/cli-internal-calls/UnsupportedFlag.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+}
+
+#[test]
+fn internal_call_binding_still_rejects_unknown_services() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-internal-calls/UnknownService.dll"
+    ));
+    let accepted = match LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root) {
+        Ok(program) => program.verify().is_ok(),
+        Err(_) => false,
+    };
+    assert!(!accepted, "unknown internal call was admitted");
+}

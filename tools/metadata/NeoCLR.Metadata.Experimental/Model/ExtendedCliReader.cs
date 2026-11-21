@@ -706,7 +706,7 @@ public sealed partial class AssemblyDefinition
             bool instance = ((int)m.Attributes & 0x10) == 0;
             bool abstractMethod = ((int)m.Attributes & 0x400) != 0;
             bool implicitImplementation = (methodFlags & ~0x80) == 0x166;
-            Require(name.Length != 0 && (!name.Contains('.') || constructor || initializer) && m.ImplAttributes == 0 &&
+            Require(name.Length != 0 && (!name.Contains('.') || constructor || initializer) && ((ushort)m.ImplAttributes is 0 or 0x1000) &&
                 (contract ? !initializer && (features & 64) != 0 && (methodFlags & ~0x90) == 0x546 && m.RelativeVirtualAddress == 0 && !namespaces.ContainsKey(token)
                           : (methodFlags & ~0x1df7) == 0 &&
                             ((methodFlags & 0x20) == 0 || implicitImplementation) &&
@@ -715,8 +715,10 @@ public sealed partial class AssemblyDefinition
                             (initializer ? owner != 0 && methodFlags is 0x1811 or 0x1891 : constructor ? owner != 0 && (methodFlags & 0x1810) == 0x1800 : (methodFlags & 0x1800) == 0 && (owner != 0 || !instance)) &&
                             (owner == 0 || !namespaces.ContainsKey(token))),
                 $"unsupported function/interface declaration: {name} owner={owner:x} flags={methodFlags:x} RVA={m.RelativeVirtualAddress}");
+            bool internalCall = (ushort)m.ImplAttributes == 0x1000;
+            Require(!internalCall || owner == 0 && !instance && !abstractMethod && m.RelativeVirtualAddress == 0, "internal call requires a bodyless global function");
             IReadOnlyList<CliExceptionRegion> exceptionRegions = [];
-            if (!abstractMethod)
+            if (!abstractMethod && !internalCall)
             {
                 var body = pe.GetMethodBody(m.RelativeVirtualAddress);
                 exceptionRegions = CliExceptionRegion.Read(body);
@@ -744,7 +746,7 @@ public sealed partial class AssemblyDefinition
                 string parameterName = Text(parameter.Name);
                 if (parameterName.Length != 0) parameterNames.Add(parameter.SequenceNumber - 1, parameterName);
             }
-            return new MethodRow(token, owner, name, (ushort)m.Attributes, 0, 0, [], false, [], signature, namespaces.GetValueOrDefault(token, ""), ParameterNames: parameterNames, ExceptionRegions: exceptionRegions);
+            return new MethodRow(token, owner, name, (ushort)m.Attributes, (ushort)m.ImplAttributes, 0, [], false, [], signature, namespaces.GetValueOrDefault(token, ""), ParameterNames: parameterNames, ExceptionRegions: exceptionRegions);
         }).ToArray();
         Require(parameterOwners.Count == reader.GetTableRowCount(TableIndex.Param), "orphan Param rows");
         var properties = new List<PropertyRow>();

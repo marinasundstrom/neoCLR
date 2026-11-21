@@ -1,0 +1,12 @@
+{
+  "raven_source": "8b49fc998",
+  "neoclr_base": "29e2a0f52a35713e91ee8fd6211fbd827d841620",
+  "fixture_sha256": {
+    "Body.dll": "f416294657e45bd52a5c4bc677a953709121b8d93ab16949ed57a9bca9c2d3be",
+    "RavenInternalCalls.dll": "3ef406d2d28cd23b96fe5380a56d8217dfeb24d5ce414231db7b9f4717636769",
+    "UnsupportedFlag.dll": "5a36144f78c653862068528a9b24e45386d31f4f1203112d735de2ee4c202733",
+    "Instance.dll": "6ad5170cc32d2dc5c61532b74339f897dc735d549c7d487b19d225210bda7cda",
+    "InternalCalls.dll": "9f598c988a6d4a68db433a87413a60ef5357fde34d9ddfaef8dc4191e6c7ff5e",
+    "UnknownService.dll": "622cc41ed54af11718d56e007a66d8267f46ec2304cd91ba64d1118fa96788b5"
+  }
+}

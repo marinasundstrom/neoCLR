@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Internal-call persistence (2026-11-21):** Standard MethodDef implementation flags
+now retain bodyless runtime services. Authored and Raven WriteLine calls pass both engines;
+MathAbs passes in the interpreter, with native math binding still missing.
+Full-core reaches generic-call emission; floating-to-integer conversion lowering is
+also an identified existing gap. [Evidence](validation/cli-internal-calls-20261121/README.md).
+
 **Self interface arguments (2026-11-21):** Existing `Root<Self>` interface bases now
 persist and execute in both engines. Full-core reaches method metadata admission.
 Raven implicit conversion to the substituted generic interface remains an existing

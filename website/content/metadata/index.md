@@ -22,6 +22,9 @@ the same name without becoming the same owner.
 
 ## CLI-authoritative migration in development
 
+Bodyless runtime services now retain the standard CLI InternalCall flag. The runtime
+continues to validate the service name and signature against its existing bindings.
+
 Existing Self arguments in constructed interface bases now retain their implementing
 type meaning in the extended format. This is a neoCLR extension; ordinary CLR readers
 do not interpret it. Broader compiler and full-library qualification remain in progress.

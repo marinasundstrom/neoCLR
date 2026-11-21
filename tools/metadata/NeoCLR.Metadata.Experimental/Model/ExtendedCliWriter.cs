@@ -27,6 +27,7 @@ public sealed partial class AssemblyBuilder
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character support ldobj/stobj through typed managed references; other imported primitive/enum storage remains unsupported.
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
     /// Top-level invariant generic classes/structs retain GenericParam rows and standard reference/value/default-constructor flags and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Local generic interfaces retain CLI variance flags and constructed InterfaceImpl edges. Imported generic owners, method generics and function constraints remain outside this slice. One local nongeneric class/interface bound per declaring-type parameter uses GenericParamConstraint. Default initialization uses standard initobj with local nominal TypeDef, supported nominal TypeRef or scoped TypeSpec operands; bare generic definitions and unsupported imported value storage reject.
+    /// Bodyless global runtime services retain standard InternalCall implementation flags and zero RVA; runtime service binding remains exact.
     /// Canonical System.RuntimeTypeHandle uses binding kind 0x83 and local nominal VALUETYPE signatures; token identity and non-address semantics are unchanged.
     /// Canonical System.Void unit storage uses required binding kind 0x82 and attached nominal VALUETYPE signatures; raw CLI VOID remains no-result. Unit parameters, fields, locals, results and callable components retain inhabited values distinct from literal null.
     /// Canonical fieldless generic memory views retain an explicit required #Nex 0x200 binding; properties retain owner-scoped VAR signatures. Runtime storage/lifetime rules are unchanged.
@@ -514,18 +515,25 @@ public sealed partial class AssemblyBuilder
             }
             var handle = md.AddMethodDefinition(method.DeclaringType is null ? MethodAttributes.Static | MethodAttributes.HideBySig |
                 (method.Visibility == MethodVisibility.Public ? MethodAttributes.Public : MethodAttributes.Assembly) : (MethodAttributes)method.Definition.Attributes,
-                0, md.GetOrAddString(method.Name), signature, rva, firstParameter);
+                (MethodImplAttributes)method.Definition.ImplementationAttributes, md.GetOrAddString(method.Name), signature, rva, firstParameter);
             if (method.DeclaringType is null) Namespace(MetadataTokens.GetToken(handle), method.Namespace);
         }
         foreach (var method in methods)
         {
-            if (method.Locals.Count > 256 || method.Definition.ImplementationAttributes != 0 ||
+            if (method.Locals.Count > 256 || method.Definition.ImplementationAttributes is not (0 or 0x1000) ||
                 method.Definition.CustomAttributes.Count != 0 ||
                 method.Definition.ParameterDefaults.Count != 0 || method.Definition.NullableAnnotations.Count != 0 ||
                 method.Definition.SpecialConstraints.Count != 0 || method.Definition.TypeConstraints.Count != 0 || method.Definition.ParameterArrayIndex is not null ||
                 method.Definition.ReturnCustomAttributes.Count != 0 || method.Definition.ParameterAttributes.Any(p => p.Value.Count != 0))
                 throw new InvalidDataException($"extended CLI method metadata outside profile: {method.DeclaringType?.Namespace ?? method.Namespace}.{method.DeclaringType?.Name}.{method.Name}");
             var signature = Signature(method);
+            if (method.Definition.ImplementationAttributes == 0x1000)
+            {
+                if (method.DeclaringType is not null || !method.IsStatic || method.IsAbstract || method.Definition.Body.Instructions.Count != 0 || method.Locals.Count != 0)
+                    throw new InvalidDataException("internal call requires a bodyless global function");
+                DeclareMethod(method, signature, -1);
+                continue;
+            }
             if (method.IsAbstract) { DeclareMethod(method, signature, -1); continue; }
             var code = new BlobBuilder();
             if (method.IsConstructor && !method.DeclaringType!.IsValueType && !method.DeclaringType.HasExplicitClassBase && !method.DeclaringType.IsNativeObjectRoot)
