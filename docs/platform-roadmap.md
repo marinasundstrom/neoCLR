@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**PE-set loading (2026-11-21):** Both loaders now collect explicit nominal CLI
+providers before imported signature/body lowering. An ordinary struct-forwarding
+consumer executes in interpreter and native ARM64. Raven writer support, unresolved
+value-declaration cycles and imported primitive/value operands remain open.
+[Evidence](validation/cli-pe-set-20261121/README.md).
+
 **Resolved import signatures (2026-11-21):** Internal signature collection now checks
 ordinary imported nominal categories against selected provider declarations. A CLI
 struct-forwarding fixture executes in the interpreter. Public dependency orchestration,

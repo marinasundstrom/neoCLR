@@ -2,7 +2,7 @@
 
 2026-11-21 audit under the existing extended CLI migration goal. **Implementation
 plan with the internal nominal declaration/body split and dependency catalog implemented; imported-value
-public dependency-aware admission is not implemented and no new wire extension is allocated.** Preserve Raven,
+bounded PE-set admission is implemented; no new wire extension is allocated.** Preserve Raven,
 Object/ValueType ancestry, explicit primitive ownership and exception-free failures.
 
 ## Reproduced behavior
@@ -177,3 +177,26 @@ no catalog; dependency-set orchestration (including cycles), imported primitive 
 value opcode operands, C# writer/Raven emission and native-engine qualification remain
 next steps. No source semantic or Runtime Contract configuration change.
 [Validation](../validation/cli-imported-signatures-20261121/README.md).
+
+## Implemented prerequisite: PE-set admission — 2026-11-21
+
+`metadata_container::decode_modules` now owns the public batch boundary. It collects
+nominal declarations in bounded passes, retries pending consumers after providers
+become available, and rechecks every nominal image against the complete exact-identity
+catalog before body lowering. Returned modules preserve input order. Both the mixed
+assembler loader and native code generator call this path. Bodies are not recursively
+lowered to answer declaration queries. Known String binding is preserved; other
+imported primitive storage still fails explicitly.
+
+A consumer/provider pair now executes through the real loaders in the interpreter
+and native ARM64. A synthetic neoIL caller constructs Payload(42), calls the standard
+CLI forwarding method and reads its field. Interpreter tests reverse input order and
+reject missing providers, duplicate nominal identities and contradictory CLASS tags.
+This does not qualify Raven imported-value emission; the extended writer still needs
+that change. Mutually dependent unresolved declaration signatures remain unsupported
+(the finite pass loop stops with the pending admission error). No filesystem probing,
+new type category hint, nullable encoding or source semantics change.
+
+[Evidence](../validation/cli-pe-set-20261121/README.md). The next slice should connect
+C# imported nominal signature emission and compile a Raven consumer through this path,
+then handle imported value operands and explicit primitive storage.

@@ -1747,3 +1747,50 @@ fn local_value_boxes_roundtrip_without_aliasing() {
         );
     }
 }
+
+#[test]
+fn imported_value_pe_set_resolves_before_execution() {
+    use neoclr::assembler::{ModuleInput, read_modules_with_object_root};
+    let consumer = include_bytes!("fixtures/cli-imported-values/ValueForward.dll").as_slice();
+    let provider = include_bytes!("fixtures/cli-nominal-extended/ValueBoxes.dll").as_slice();
+    let (_, seed, core, root) = fixture::context(provider);
+    let host = serde_json::to_string(&fixture::imported_value_caller()).unwrap();
+    let core_json = serde_json::to_string(&core).unwrap();
+    for images in [[consumer, provider], [provider, consumer]] {
+        let modules = read_modules_with_object_root(
+            &[
+                ModuleInput::Json(&host),
+                ModuleInput::MetadataPe(images[0]),
+                ModuleInput::MetadataPe(images[1]),
+                ModuleInput::Json(&core_json),
+            ],
+            &seed,
+            &root,
+        )
+        .unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&modules[0], &seed, &modules[1..], &root)
+                .unwrap();
+        program.verify().unwrap();
+        assert_eq!(
+            program
+                .resolve_function(&neoclr::assembler::parse_function_ref("ImportMain()").unwrap())
+                .unwrap()
+                .invoke(vec![], Limits::default())
+                .unwrap()
+                .value,
+            Value::Int32(42)
+        );
+    }
+    assert!(metadata_container::decode_modules(&[]).unwrap().is_empty());
+    assert!(metadata_container::decode_modules(&[provider; 257]).is_err());
+    assert!(metadata_container::decode_modules(&[consumer]).is_err());
+    assert!(metadata_container::decode_modules(&[provider, provider]).is_err());
+    assert!(
+        metadata_container::decode_modules(&[
+            include_bytes!("fixtures/cli-imported-values/WrongClassForward.dll"),
+            provider
+        ])
+        .is_err()
+    );
+}

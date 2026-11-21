@@ -243,6 +243,79 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
     prepare(image, streams)?.lower()
 }
 
+// Resolve a bounded PE dependency set without lowering provider bodies to answer
+// type queries. Declaration collection currently supports acyclic dependencies;
+// a stalled pass returns its original admission error instead of guessing a type.
+pub(crate) fn decode_set(bytes: &[&[u8]]) -> Result<Vec<Module>, Fault> {
+    if bytes.len() > 256 {
+        return Err(invalid("dependency image limit exceeded"));
+    }
+    let images = bytes
+        .iter()
+        .map(|bytes| pe::Image::parse(bytes, pe::Profile::StaticCallsV1).map_err(invalid))
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut prepared: Vec<Option<PreparedImage<'_, '_>>> =
+        (0..images.len()).map(|_| None).collect();
+    let mut errors: Vec<Option<Fault>> = (0..images.len()).map(|_| None).collect();
+    loop {
+        let declarations = prepared
+            .iter()
+            .filter_map(|p| match p {
+                Some(PreparedImage::Nominal(d)) => Some(d),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        let catalog = nominal::DeclarationCatalog::new(&declarations)?;
+        let mut completed = Vec::new();
+        for (index, image) in images.iter().enumerate() {
+            if prepared[index].is_some() {
+                continue;
+            }
+            let metadata = streams(image)?;
+            let result = if metadata.legacy_marker || metadata.entries.contains_key("#Neo") {
+                crate::metadata_container::decode(bytes[index]).map(PreparedImage::Static)
+            } else {
+                prepare_with_catalog(image, metadata, Some(&catalog))
+            };
+            match result {
+                Ok(value) => completed.push((index, value)),
+                Err(error) => errors[index] = Some(error),
+            }
+        }
+        if completed.is_empty() {
+            if let Some(error) = errors.into_iter().flatten().next() {
+                return Err(error);
+            }
+            break;
+        }
+        for (index, value) in completed {
+            prepared[index] = Some(value);
+            errors[index] = None;
+        }
+    }
+    // Recheck every image against the complete catalog: an earlier successful
+    // CLASS signature must not bypass a later provider's value declaration.
+    let declarations = prepared
+        .iter()
+        .filter_map(|p| match p {
+            Some(PreparedImage::Nominal(d)) => Some(d),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    let catalog = nominal::DeclarationCatalog::new(&declarations)?;
+    let mut output = Vec::with_capacity(images.len());
+    for (index, image) in images.iter().enumerate() {
+        match &prepared[index] {
+            Some(PreparedImage::Nominal(_)) => {
+                output.push(prepare_with_catalog(image, streams(image)?, Some(&catalog))?.lower()?)
+            }
+            Some(PreparedImage::Static(module)) => output.push(module.clone()),
+            None => return Err(invalid("unresolved dependency declarations")),
+        }
+    }
+    Ok(output)
+}
+
 // The older scalar-only profile has no nominal declarations to resolve and still
 // uses its existing eager decoder. Nominal images retain a separate deferred stage.
 enum PreparedImage<'a, 'image> {

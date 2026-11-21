@@ -709,7 +709,10 @@ pub(super) fn collect<'a, 'image>(
                 .ok_or_else(|| invalid("invalid dependency scope"))?;
             if catalog.providers.contains_key(assembly.full.as_str()) {
                 let resolved = catalog.resolve(&assembly.full, &r.name)?;
-                if resolved.storage.is_some() {
+                if resolved
+                    .storage
+                    .is_some_and(|storage| *storage != Type::String)
+                {
                     return Err(invalid(
                         "imported primitive storage requires binding admission",
                     ));

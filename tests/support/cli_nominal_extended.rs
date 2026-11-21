@@ -239,3 +239,36 @@ pub fn grapheme_consumer(app: &Module, namespace: &str) -> Module {
     }
     host
 }
+
+pub fn imported_value_caller() -> Module {
+    let mut host = neoclr::assemble(
+        r#"
+.module ImportedValueHost
+.type Example.Payload
+.field Number Int32
+.method instance byref .ctor(Int32 value) -> void
+ret
+.end
+.end
+.function Forward(Example.Payload value) -> Example.Payload
+ldarg value
+ret
+.end
+.function ImportMain() -> Int32
+ldc.i4 42
+newobj instance Example.Payload::.ctor(Int32)
+call Forward(Example.Payload)
+ldfld 0
+ret
+.end
+"#,
+    )
+    .unwrap();
+    // Name-resolution stubs only; both actual definitions come from CLI images.
+    host.types.clear();
+    host.functions.retain(|f| f.name == "ImportMain");
+    for function in &mut host.functions {
+        function.definition = None;
+    }
+    host
+}

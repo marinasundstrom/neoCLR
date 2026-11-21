@@ -65,12 +65,20 @@ fn read_modules_core(
     if inputs.is_empty() {
         return Err(Fault::new("expected at least one module input"));
     }
+    let pe_images = inputs
+        .iter()
+        .filter_map(|input| match input {
+            ModuleInput::MetadataPe(image) => Some(*image),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    let mut pe_modules = crate::metadata_container::decode_modules(&pe_images)?.into_iter();
     let parsed = inputs
         .iter()
         .map(|input| match input {
             ModuleInput::Source(source) => parse_parts(source),
-            ModuleInput::MetadataPe(image) => {
-                crate::metadata_container::decode(image).map(|module| (module, vec![]))
+            ModuleInput::MetadataPe(_) => {
+                Ok((pe_modules.next().expect("one result per PE input"), vec![]))
             }
             ModuleInput::NativeEnvelope(image) => {
                 crate::metadata_container::decode_envelope(image).map(|module| (module, vec![]))

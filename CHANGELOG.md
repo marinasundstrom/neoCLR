@@ -14,8 +14,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   preserving nominal category and explicit primitive storage independently; imported-value
   signature collection can now use this catalog for ordinary external nominal types.
   A standard CLI struct-forwarding fixture passes interpreter linking/execution and
-  rejects a contradictory CLASS tag. Public dependency-aware decode, imported primitive
-  binding and compiler emission remain open.
+  rejects a contradictory CLASS tag. Add bounded `metadata_container::decode_modules`
+  and use it in mixed-input interpreter and native loading; the struct-forwarding
+  consumer now executes in both engines. Unresolved declaration cycles, imported
+  primitive binding/value operands and compiler emission remain open.
 
 - Audit imported value metadata with a reproducible ordinary-struct/grapheme probe.
   Document declaration resolution before CLI body lowering as the next migration

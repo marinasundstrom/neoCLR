@@ -277,6 +277,18 @@ pub fn decode(image: &[u8]) -> Result<Module, Fault> {
     }
 }
 
+/// Decode up to 256 explicitly supplied PE images in input order.
+/// Ordinary CLI nominal imports resolve against exact assembly identities in the
+/// set before body lowering. Currently requires an acyclic declaration dependency
+/// graph; unresolved imports, duplicate nominal CLI provider identities and category
+/// mismatches fail.
+/// Legacy #Neo images are decoded but do not supply CLI declaration catalogs.
+/// Imported primitive storage other than existing String support is not admitted.
+/// Does not search files, select a core library, link or verify executable programs.
+pub fn decode_modules(images: &[&[u8]]) -> Result<Vec<Module>, Fault> {
+    crate::cli_metadata::decode_set(images)
+}
+
 /// Encode a format-5 module as an owned standalone schema-3/4 NEOX assembly.
 /// Uses direct binary serialization, preserves definition/reference identities and
 /// selects schema 4 above 8 MiB and enforces the library profile's budgets. Does not link or verify method bodies.

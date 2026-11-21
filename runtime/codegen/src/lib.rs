@@ -140,12 +140,12 @@ fn run_internal(
             return Err("repetitions must be 1..1000".into());
         }
         let started = std::time::Instant::now();
-        let input = read_module(Path::new(&args[1]))?;
-        let dependencies = paths
-            .modules
-            .iter()
-            .map(|path| read_module(Path::new(path)))
-            .collect::<Result<Vec<_>, _>>()?;
+        let inputs = std::iter::once(Path::new(&args[1]))
+            .chain(paths.modules.iter().map(|path| Path::new(path)))
+            .collect::<Vec<_>>();
+        let mut modules = read_modules(&inputs)?.into_iter();
+        let input = modules.next().expect("root input");
+        let dependencies = modules.collect::<Vec<_>>();
         let object_root = load_context::object_root(&paths.modules, paths.object, &dependencies)?;
         let system = paths
             .system
@@ -803,11 +803,12 @@ fn run_internal(
         return Err("load-context inputs require closed-world emission, inspection or scalar --native-imports".into());
     }
     let load_started = std::time::Instant::now();
-    let input = read_module(Path::new(input_path))?;
-    let dependencies = module_paths
-        .iter()
-        .map(|path| read_module(Path::new(path)))
-        .collect::<Result<Vec<_>, _>>()?;
+    let inputs = std::iter::once(Path::new(input_path))
+        .chain(module_paths.iter().map(|path| Path::new(path)))
+        .collect::<Vec<_>>();
+    let mut modules = read_modules(&inputs)?.into_iter();
+    let input = modules.next().expect("root input");
+    let dependencies = modules.collect::<Vec<_>>();
     let object_root = load_context::object_root(&module_paths, object_path, &dependencies)?;
     let context = system_path
         .map(|path| {
@@ -1030,9 +1031,40 @@ fn run_internal(
     Ok(0)
 }
 
+fn read_modules(paths: &[&Path]) -> Result<Vec<neoclr::Module>, Box<dyn std::error::Error>> {
+    let bytes = paths
+        .iter()
+        .map(|path| read_module_bytes(path))
+        .collect::<Result<Vec<_>, _>>()?;
+    let images = bytes
+        .iter()
+        .filter(|bytes| bytes.starts_with(b"MZ"))
+        .map(Vec::as_slice)
+        .collect::<Vec<_>>();
+    let mut decoded = neoclr::metadata_container::decode_modules(&images)
+        .map_err(|error| error.to_string())?
+        .into_iter();
+    paths
+        .iter()
+        .zip(&bytes)
+        .map(|(path, bytes)| {
+            if bytes.starts_with(b"MZ") {
+                Ok(decoded.next().expect("one module per PE"))
+            } else {
+                decode_module_bytes(path, bytes)
+            }
+        })
+        .collect()
+}
+
 fn read_module(input_path: &Path) -> Result<neoclr::Module, Box<dyn std::error::Error>> {
     // Reuse the runtime's native CIL decoder; never translate binary metadata back
     // through text or interpret CLI projection bodies as neoCLR instructions.
+    let bytes = read_module_bytes(input_path)?;
+    decode_module_bytes(input_path, &bytes)
+}
+
+fn read_module_bytes(input_path: &Path) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     let mut bytes = Vec::new();
     fs::File::open(input_path)?
         .take(16 * 1024 * 1024 + 1)
@@ -1040,6 +1072,13 @@ fn read_module(input_path: &Path) -> Result<neoclr::Module, Box<dyn std::error::
     if bytes.len() > 16 * 1024 * 1024 {
         return Err("input exceeds 16 MiB AOT profile limit".into());
     }
+    Ok(bytes)
+}
+
+fn decode_module_bytes(
+    input_path: &Path,
+    bytes: &[u8],
+) -> Result<neoclr::Module, Box<dyn std::error::Error>> {
     let input = if bytes.starts_with(b"NEOX") {
         neoclr::metadata_container::decode_envelope(&bytes).map_err(|error| error.to_string())?
     } else if bytes.starts_with(b"MZ") {

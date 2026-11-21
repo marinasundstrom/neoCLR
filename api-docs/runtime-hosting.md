@@ -10,6 +10,7 @@ host-only; they are not guest System members or a stable native hosting ABI.
 
 ```rust
 pub fn metadata_container::decode(image: &[u8]) -> Result<Module, Fault>;
+pub fn metadata_container::decode_modules(images: &[&[u8]]) -> Result<Vec<Module>, Fault>;
 pub fn metadata_container::load(image: &[u8]) -> Result<Module, Fault>;
 ```
 
@@ -32,6 +33,34 @@ Int32 fields, constructors and exact nominal signatures. Nominal consumers requi
 an explicitly supplied Object/ValueType foundation. This is not general .NET
 assembly loading; see the [full limits and executable
 example](../docs/cli-metadata-profile.md). No managed type/member signatures change.
+
+## Explicit PE dependency sets (development, 2026-11-21)
+
+`decode_modules(images)` decodes a supplied set of complete PE images and returns
+owned Modules in the same order. Empty input returns an empty vector. At most 256
+images and 65,536 collected nominal definitions are admitted, in addition to existing
+per-image limits. Inputs remain borrowed during decoding; no filesystem discovery or
+implicit core selection occurs. All output is returned together, or a Fault.
+
+Ordinary CLI declarations are collected in bounded passes before dependent body
+lowering. Imported CLASS/VALUETYPE signatures use the exact AssemblyRef-selected
+provider's declaration category. Every nominal image is rechecked against the complete
+catalog before lowering, including images collected in earlier passes. Missing or
+mismatched dependencies, duplicate nominal CLI provider identities, inaccessible types,
+contradictory categories and invalid bodies fail. Linking and full runtime verification
+remain required after decoding; this method does not execute guest code.
+
+Current limits: mutually dependent unresolved value declarations cannot yet be
+collected. Imported primitive storage beyond existing String support and imported value
+opcode operands remain unsupported. Legacy #Neo images decode normally but do not
+supply declarations to this CLI catalog; NEOX/JSON/source inputs are not accepted by
+this PE-only method. Single-image `decode` retains its prior unresolved-import behavior.
+
+Use `assembler::read_modules` or `read_modules_with_object_root` for mixed inputs:
+they batch their PE inputs through this method and then perform their existing linking
+checks. The native code generator uses the same PE-set path for its root and explicit
+`--module` inputs. A separately supplied System artifact still follows its existing
+load path and is not automatically a CLI declaration provider.
 
 ## CLI assembly identity and native scope projection (2026-11-14)
 

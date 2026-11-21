@@ -2386,3 +2386,25 @@ fn extended_cli_local_value_boxes_execute_natively() {
         run_cli_nominal_with_dependencies(image, &seed, &core, entry, 42, None, &[], &[], None);
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_value_cli_set_executes_natively() {
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-imported-values/ValueForward.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-nominal-extended/ValueBoxes.dll").as_slice();
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+    let host = cli_nominal_extended_fixture::imported_value_caller();
+    run_cli_nominal_with_dependencies(
+        &encode(&host),
+        &seed,
+        &core,
+        "ImportMain",
+        42,
+        None,
+        &[consumer, provider],
+        &[],
+        None,
+    );
+}

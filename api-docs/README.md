@@ -3533,3 +3533,12 @@ Extended nominal static imports (2026-11-21) update MemberReference.ResolveMetho
 writer XML remarks, plus the host-only manual metadata reference. The manual entry also
 records FunctionImport's extended static-owner contract; serialized fields are unchanged.
 No new RavenDoc exclusion. [Contract](experimental-metadata.md#extended-nominal-static-imports-development-2026-11-21).
+
+### PE dependency-set hosting (2026-11-21)
+
+Rust `metadata_container::decode_modules(images: &[&[u8]]) -> Result<Vec<Module>, Fault>`
+is documented in the linked [runtime hosting reference](runtime-hosting.md#explicit-pe-dependency-sets-development-2026-11-21),
+including input order, limits, failures and unresolved cycle/primitive gaps. Mixed-input
+assembler and native loading use it. This is a Rust host API, excluded from RavenDoc's
+guest type extraction; no guest reference signatures or snapshot change. Existing
+reference fingerprints pass `scripts/build-api-docs.py --check`.

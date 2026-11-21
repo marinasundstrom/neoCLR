@@ -355,3 +355,17 @@ field access/copy mutation. The separate literal/reference lowering still select
 native ref.eq for CLI reference identity comparisons; it does not reinterpret native
 value equality. See [profile and limits](design/extended-cli-v1.md#root-nominal-declarations--2026-11-21)
 and [tests](validation/cli-nominal-extended-20261121/README.md).
+
+## Explicit PE sets (2026-11-21)
+
+The host `metadata_container::decode_modules` entry point now collects bounded
+nominal dependencies before lowering imported ordinary value signatures. Interpreter
+mixed-input loading and native root/module loading share it. Standard CLI struct
+forwarding executes in both engines with exact provider scope and either input order
+(interpreter qualification). This adds no wire encoding and does not change Raven
+semantics. [Host contract and limits](../api-docs/runtime-hosting.md#explicit-pe-dependency-sets-development-2026-11-21).
+
+Mutually dependent unresolved value declarations, imported primitive binding, imported
+value operands and C# writer/Raven emission remain migration gaps. Legacy #Neo, NEOX,
+JSON and source modules do not provide CLI catalog declarations. Existing supported
+String storage imports remain usable. [Evidence](validation/cli-pe-set-20261121/README.md).
