@@ -18,6 +18,7 @@ public sealed partial class AssemblyBuilder
     /// Reference isinst supports local classes/interfaces, core Object and intrinsic String; local and imported ordinary struct/explicit Character targets retain boxed Object results; other imported enum/primitive and structural targets remain unsupported.
     /// Local value types support standard box/unbox.any, retaining value-copy semantics and explicit Object scope.
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
+    /// Standard starg persists typed argument-slot replacement. Explicit runtime String owners admit existing intrinsic constructors and receiver-slot initialization.
     /// Array bodies persist standard newarr, typed ldelem/stelem and scalar element TypeSpecs, with I4 lengths/indices. Other array opcodes remain outside this bounded profile.
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
     /// Local classes/structs retain CLI initonly instance fields and support scalar, callable and local nominal fields, including constructed generic and vector-array fields with owner-scoped arguments, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
@@ -155,7 +156,7 @@ public sealed partial class AssemblyBuilder
                  type.NativeGrapheme || d.DeclaringType is not null || type.SpecialConstraints.Count != 0 || type.GenericConstraints.Count != 0);
             if (type.NativePrimitive is { } primitive && !AssemblyDefinition.PrimitiveStorageKinds.Values.Contains(primitive) ||
                 unsupportedGeneric || d.Properties.Any(p => p.CustomAttributes.Count != 0) ||
-                d.IsClosedHierarchy || type.NativePrimitive == PrimitiveType.String && (d.IsNativePrimitiveReference || type.Methods.Any(m => m.IsConstructor) || type.HasExplicitClassBase && type.LocalBase is not { IsNativeObjectRoot: true } && type.ExternalBase is not { Namespace: "System", Name: "Object" }) ||
+                d.IsClosedHierarchy || type.NativePrimitive == PrimitiveType.String && (d.IsNativePrimitiveReference || type.HasExplicitClassBase && type.LocalBase is not { IsNativeObjectRoot: true } && type.ExternalBase is not { Namespace: "System", Name: "Object" }) ||
                 (type.IsInterface ? d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
                     d.Fields.Count != 0 || type.Methods.Any(m => !m.IsAbstract)
                 : (type.HasExplicitClassBase && !supportedCoreBase && (type.LocalBase is null || type.LocalBase.IsValueType || type.LocalBase.IsInterface || !types.Contains(type.LocalBase))) ||
@@ -598,6 +599,7 @@ public sealed partial class AssemblyBuilder
                         break;
                     case "local.load": code.WriteByte(0xfe); code.WriteByte(0x0c); code.WriteUInt16(checked((ushort)op.Value)); break;
                     case "local.store": code.WriteByte(0xfe); code.WriteByte(0x0e); code.WriteUInt16(checked((ushort)op.Value)); break;
+                    case "argument.store": code.WriteByte(0xfe); code.WriteByte(0x0b); code.WriteUInt16(checked((ushort)op.Value)); break;
                     case "argument.address": code.WriteByte(0xfe); code.WriteByte(0x0a); code.WriteUInt16(checked((ushort)op.Value)); break;
                     case "local.address": code.WriteByte(0xfe); code.WriteByte(0x0d); code.WriteUInt16(checked((ushort)op.Value)); break;
                     case "argument": code.WriteByte(0xfe); code.WriteByte(9); code.WriteUInt16(checked((ushort)op.Value)); break;

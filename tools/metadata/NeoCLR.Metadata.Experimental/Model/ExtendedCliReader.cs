@@ -243,7 +243,7 @@ public sealed partial class AssemblyDefinition
                 reader.GetTypeDefinition((TypeDefinitionHandle)d.BaseType) is var stringParent &&
                 Text(stringParent.Namespace) == "System" && Text(stringParent.Name) == "Object";
             Require(!primitive || Text(d.Namespace) == "System" && Text(d.Name) == (binding.Grapheme ? "Character" : binding.Kind.ToString()) && (binding.Kind == PrimitiveType.String ? stringBase && !value && ((uint)d.Attributes & 0xa0) == 0 : value && ((uint)d.Attributes & 0x1b8) == 0x108) && d.GetFields().All(f => !binding.Reference && binding.Kind is PrimitiveType.Single or PrimitiveType.Double && (reader.GetFieldDefinition(f).Attributes & System.Reflection.FieldAttributes.Literal) != 0) &&
-                !d.GetMethods().Any(m => Text(reader.GetMethodDefinition(m).Name) is ".ctor" or ".cctor") &&
+                !d.GetMethods().Any(m => Text(reader.GetMethodDefinition(m).Name) == ".cctor" || Text(reader.GetMethodDefinition(m).Name) == ".ctor" && binding.Kind != PrimitiveType.String) &&
                 (!binding.Reference || d.GetMethods().Count == 0 && d.GetProperties().Count == 0 && d.GetInterfaceImplementations().Count == 0), "invalid primitive declaration");
             Require(contract ? (features & 8) != 0 && (uint)d.Attributes is 0xa0 or 0xa1 && d.BaseType.IsNil &&
                 d.GetFields().Count == 0 && (d.GetMethods().Count == 0 || (features & 64) != 0)

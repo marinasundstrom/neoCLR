@@ -5,6 +5,13 @@ is completed and verified, continue Raven porting/bootstrapping integration in e
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
 migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
 
+**String construction and argument stores (2026-11-21):** Standard starg and the
+existing intrinsic String constructor contract now persist through extended CLI.
+Raven bootstrap String construction and ordinary long/short argument-store controls
+pass both engines. The full-core attempt reports System.Runtime.Value declaration
+admission; independent audited gaps remain open.
+[Evidence](validation/cli-string-construction-20261121/README.md).
+
 **Array fields and operations (2026-11-21):** SZARRAY fields and standard newarr/
 typed ldelem/stelem now persist. Raven generic element loads, jagged arrays, replacement
 and shared contents pass both engines; exact authored PE controls agree with .NET.

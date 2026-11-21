@@ -12330,3 +12330,14 @@ shared mutable array contents. Execution admission currently requires I4 indices
 lengths. Bounds/null faults and default initialization use existing runtime contracts.
 Other array opcodes, native-sized counts and open VAR-bearing array TypeSpecs remain
 outside this bounded profile. Full-core qualification remains incomplete.
+
+### Development: argument stores and String construction (2026-11-21)
+
+WriteExtendedCliAssembly now persists StoreArgument/Emit(Starg) as standard CLI starg;
+execution admission also accepts its short form, with checked argument indices and
+existing typed storage rules. Explicit runtime String owners can persist constructors
+that initialize their intrinsic receiver slot. Both readers retain constructor metadata
+and Object ancestry. This reuses neoCLR's existing String factory/receiver semantics;
+it does not turn an arbitrary CLR class into intrinsic text. Other primitive constructors
+and type initializers remain outside the profile. Raven bootstrap ownership and ordinary
+argument-store controls pass both engines; full-library qualification remains open.

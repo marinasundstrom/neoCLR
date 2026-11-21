@@ -3109,3 +3109,26 @@ fn array_instructions_execute_natively() {
         Some("NullReference"),
     );
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn string_construction_executes_natively() {
+    let image = include_bytes!(
+        "../../../tests/fixtures/cli-string-construction/RavenStringConstruction.dll"
+    );
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    run_cli_nominal(image, &seed, &core, "System.StringMain");
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn argument_stores_execute_natively() {
+    for image in [
+        include_bytes!("../../../tests/fixtures/cli-string-construction/ArgumentStores.dll")
+            .as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-string-construction/ShortStore.dll").as_slice(),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal(image, &seed, &core, "Main");
+    }
+}

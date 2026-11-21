@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist standard CLI starg and admit existing intrinsic String constructors, including
+  their direct Object base call and receiver-slot initialization. Raven construction
+  and ordinary argument-store controls pass both engines; the latter agree with .NET.
+  String storage/semantics and compiler ownership contracts are unchanged. Full-core
+  declaration/constraint gaps and chained native String constructors remain open.
+
 - Persist vector-array instance fields and standard CLI newarr/typed ldelem/stelem,
   including ordinary scalar element TypeSpecs. Raven generic/jagged storage, replacement
   and aliasing pass both engines; authored .NET controls cover defaults, bounds and null.

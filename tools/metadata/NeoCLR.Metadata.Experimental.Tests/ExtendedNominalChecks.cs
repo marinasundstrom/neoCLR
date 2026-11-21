@@ -34,6 +34,7 @@ internal static class ExtendedNominalChecks
         ExtendedReadonlyFieldChecks.Run(output);
         ExtendedInitSetterChecks.Run(output);
         ExtendedArrayFieldChecks.Run(output);
+        ExtendedStringConstructionChecks.Run(output);
         ExtendedStringBindingChecks.Run(output);
         ExtendedNominalImportChecks.Run(output);
         ExtendedObjectChecks.Run(output);

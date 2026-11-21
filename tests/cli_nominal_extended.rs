@@ -2881,3 +2881,64 @@ fn array_instructions_preserve_defaults_and_bounds() {
         .is_err()
     );
 }
+
+#[test]
+fn raven_string_constructor_retains_intrinsic_receiver_storage() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-string-construction/RavenStringConstruction.dll"
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for (name, expected) in [
+        ("StringMain", Value::Int32(42)),
+        ("Roundtrip", Value::String("e\u{301} 🦀".into())),
+    ] {
+        let main = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!("System.{name}()")).unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            main.invoke(vec![], Limits::default()).unwrap().value,
+            expected
+        );
+    }
+}
+
+#[test]
+fn argument_stores_preserve_long_and_short_cli_forms() {
+    for image in [
+        include_bytes!("fixtures/cli-string-construction/ArgumentStores.dll").as_slice(),
+        include_bytes!("fixtures/cli-string-construction/ShortStore.dll").as_slice(),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let main = program
+            .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+            .unwrap();
+        assert_eq!(
+            main.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-string-construction/BadIndex.dll"
+        ))
+        .is_err()
+    );
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-string-construction/StringConstruction.dll"
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Roundtrip()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::String("e\u{301} 🦀".into())
+    );
+}

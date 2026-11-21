@@ -1329,12 +1329,14 @@ pub(super) fn collect<'a, 'image>(
             .as_ref()
             .and_then(|e| e.memory_views.get(&(0x02000001 + i as u32)))
             .copied();
-        if primitive.is_some_and(|(_, reference)| {
+        if primitive.is_some_and(|(kind, reference)| {
             !actual_fields.is_empty()
                 || *reference && !literal_fields.is_empty()
                 || methods.iter().enumerate().any(|(m, row)| {
                     method_owners[m] == i
-                        && (*reference || row.name == ".ctor" || row.name == ".cctor")
+                        && (*reference
+                            || row.name == ".ctor" && *kind != Type::String
+                            || row.name == ".cctor")
                 })
                 || *reference && !bases[i].is_empty()
         }) {
@@ -3007,7 +3009,9 @@ fn lower_nominal(
             | cil::Operation::StoreField(t) => {
                 field_operand(t)?;
             }
-            cil::Operation::LoadArgument(i) | cil::Operation::LoadArgumentAddress(i)
+            cil::Operation::LoadArgument(i)
+            | cil::Operation::LoadArgumentAddress(i)
+            | cil::Operation::StoreArgument(i)
                 if i as usize >= args.len() =>
             {
                 return Err(invalid("invalid argument index"));
@@ -3354,6 +3358,13 @@ fn lower_nominal(
                 stack.push(Type::ByRef(Box::new(f.locals[i as usize].clone())));
                 code.push(Instruction::LocalAddress(i as usize));
             }
+            cil::Operation::StoreArgument(i) => {
+                let ty = args
+                    .get(i as usize)
+                    .ok_or_else(|| invalid("invalid argument index"))?;
+                lowering.consume(module, &mut stack, &[ty.clone()], &mut code)?;
+                code.push(Instruction::StoreArg(i as usize));
+            }
             cil::Operation::LoadArgument(i) => {
                 stack.push(stack_type(
                     module,
@@ -3493,7 +3504,10 @@ fn lower_nominal(
                                 })?;
                             if !f.instance
                                 || !f.name.ends_with("..ctor")
-                                || !current.is_reference_type
+                                || !(current.is_reference_type
+                                    || f.owner == Some(Type::String)
+                                        && current.representation
+                                            == crate::metadata::Representation::Runtime)
                                 || current.base.as_ref() != Some(owner)
                                 || f.owner.as_ref() != Some(&receiver)
                             {

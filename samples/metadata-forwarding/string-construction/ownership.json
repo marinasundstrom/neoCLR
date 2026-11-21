@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "libraries": [
+    {
+      "assemblyName": "RavenStringConstruction",
+      "sources": ["samples/metadata-forwarding/string-construction/String.rvn"],
+      "types": ["System.String"]
+    }
+  ],
+  "nativePrimitives": {
+    "System.String": "RavenStringConstruction"
+  }
+}

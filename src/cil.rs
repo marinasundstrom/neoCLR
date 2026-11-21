@@ -20,6 +20,8 @@ pub enum Operation {
     /// CLI ldnull; null is assignable to admitted reference types.
     LoadNull,
     LoadArgument(u16),
+    /// CLI starg/starg.s, including the instance receiver slot.
+    StoreArgument(u16),
     /// CLI ldarga/ldarga.s with a zero-based argument index, including an instance receiver.
     LoadArgumentAddress(u16),
     /// CLI ldloca/ldloca.s with a zero-based local index.
@@ -206,6 +208,7 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             0x06..=0x09 => Operation::LoadLocal(u16::from(opcode - 0x06)),
             0x0a..=0x0d => Operation::StoreLocal(u16::from(opcode - 0x0a)),
             0x0e => Operation::LoadArgument(u16::from(read(1)?[0])),
+            0x10 => Operation::StoreArgument(u16::from(read(1)?[0])),
             0x0f => Operation::LoadArgumentAddress(u16::from(read(1)?[0])),
             0x12 => Operation::LoadLocalAddress(u16::from(read(1)?[0])),
             0x11 => Operation::LoadLocal(u16::from(read(1)?[0])),
@@ -385,11 +388,12 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                 0x02 => Operation::Greater,
                 0x03 => Operation::GreaterUnsigned,
                 0x05 => Operation::LessUnsigned,
-                op @ (0x09 | 0x0a | 0x0c | 0x0d | 0x0e) => {
+                op @ (0x09 | 0x0a | 0x0b | 0x0c | 0x0d | 0x0e) => {
                     let index = u16::from_le_bytes(read(2)?.try_into().unwrap());
                     match op {
                         0x09 => Operation::LoadArgument(index),
                         0x0a => Operation::LoadArgumentAddress(index),
+                        0x0b => Operation::StoreArgument(index),
                         0x0d => Operation::LoadLocalAddress(index),
                         0x0c => Operation::LoadLocal(index),
                         _ => Operation::StoreLocal(index),
@@ -490,6 +494,25 @@ mod array_token_tests {
             for length in 1..5 {
                 assert!(decode(&bytes[..length]).is_err());
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod argument_store_tests {
+    use super::*;
+    #[test]
+    fn starg_decodes_both_index_widths_and_rejects_truncation() {
+        assert_eq!(
+            decode(&[0x10, 7]).unwrap()[0].operation,
+            Operation::StoreArgument(7)
+        );
+        assert_eq!(
+            decode(&[0xfe, 0x0b, 0, 1]).unwrap()[0].operation,
+            Operation::StoreArgument(256)
+        );
+        for bytes in [&[0x10][..], &[0xfe, 0x0b], &[0xfe, 0x0b, 1]] {
+            assert!(decode(bytes).is_err());
         }
     }
 }
