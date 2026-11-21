@@ -230,3 +230,13 @@ module annotation, plus explicit construction returning 42 through its field. Em
 with `--extended-cli --library --native-core-reference <source-built-core>`; runtime
 tests use an explicit synthetic core while full-core persistence remains incomplete.
 See `docs/validation/cli-local-attributes-20261121/README.md` for provenance and limits.
+
+## String persistence
+
+`Strings.rvn` uses standard String method/local signatures and Unicode literals,
+including `\u0000`. Emit with `--extended-cli --library --native-core-reference` and
+a source-built core reference. Interpreter tests check exact text; native tests consume
+the exported result across an assembly boundary and use the existing UTF-8 byte-count
+binding to check the 12-byte UTF-8 length, including NUL. The runtime core remains an
+explicit fixture while source-owned root migration is pending. See
+`docs/validation/cli-strings-20261121/README.md` for exact coverage and commands.

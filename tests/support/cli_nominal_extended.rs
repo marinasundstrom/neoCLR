@@ -144,3 +144,37 @@ fault "attribute constructor must not execute"
     provider.assemblies.push(serde_json::from_value(serde_json::json!({"name":name,"full_name":assembly,"modules":["AttributeDefinitions.dll"],"references":[]})).unwrap());
     provider
 }
+
+pub fn string_consumer(app: &Module) -> Module {
+    let mut host = neoclr::assemble(
+        ".module StringConsumer\n.entry Main\n.function Main() -> Int32\nldc.i4 0\nret\n.end",
+    )
+    .unwrap();
+    host.references = Some(vec![ModuleReference::Name(app.name.clone())]);
+    host.functions[0].body = vec![
+        neoclr::metadata::Instruction::Call(neoclr::metadata::FunctionRef {
+            name: "Text".into(),
+            owner: None,
+            instance: false,
+            definition: None,
+            generic_arguments: vec![],
+            parameters: vec![],
+            import: Some(neoclr::metadata::FunctionImport {
+                module: app.name.clone(),
+                revision: app.revision.clone().unwrap(),
+                namespace: "".into(),
+                returns: neoclr::metadata::Type::String,
+            }),
+        }),
+        neoclr::metadata::Instruction::Call(
+            neoclr::assembler::parse_function_ref("neoCLR.Runtime.StringByteCount(String)")
+                .unwrap(),
+        ),
+        neoclr::metadata::Instruction::Return,
+    ];
+    host
+}
+
+pub fn string_seed() -> Module {
+    neoclr::assemble(".module System\n.references ()\n.function neoCLR.Runtime.StringByteCount(String) -> Int32\n.methodimpl InternalCall\n.end").unwrap()
+}

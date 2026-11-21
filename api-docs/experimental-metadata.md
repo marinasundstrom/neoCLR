@@ -11646,3 +11646,21 @@ System.Attribute bases and their parameterless constructor calls are admitted by
 `WriteExtendedCliAssembly`. Explicit constructor invocation executes ordinary IL;
 metadata inspection does not. See the tested
 [local attribute sample](../samples/metadata-forwarding/LocalAttributes.rvn).
+
+## Extended CLI String persistence (development, 2026-11-21)
+
+`AssemblyBuilder.WriteExtendedCliAssembly()` and
+`AssemblyDefinition.ReadExtendedCliAssembly()` now admit existing
+`PrimitiveType.String` in method parameters/results and local signatures. Existing
+`IILGenerator.Emit(OpCode.Ldstr, string)` writes the standard user-string heap and
+instruction; no new API or signature wrapper is needed. Authoring retains its 64 KiB
+UTF-8 literal bound and rejects invalid Unicode. Execution additionally validates
+user-string tokens/entries and an aggregate 4 MiB decoded literal budget. Empty text,
+NUL and supplementary characters are preserved. This does not add String fields,
+nullable String/reference semantics or general String method imports.
+
+Explicit fieldless selected-core System.Object bases and their parameterless constructor
+calls now work alongside the preceding Attribute-base support. The existing
+CreateTypeReference/DeclareFieldlessClassBase/AddClass contracts and root selection
+remain unchanged. See the tested [Strings sample](../samples/metadata-forwarding/Strings.rvn)
+and [encoding discussion](../docs/design/extended-cli-v1.md#string-signatures-and-literals-2026-11-21).

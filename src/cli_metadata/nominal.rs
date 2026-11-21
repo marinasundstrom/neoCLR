@@ -250,6 +250,7 @@ impl Types {
             9 if self.features != 0 => Ok(Type::UInt32),
             12 if self.features != 0 => Ok(Type::Single),
             13 if self.features != 0 => Ok(Type::Double),
+            14 if self.features != 0 => Ok(Type::String),
             tag @ (0x11 | 0x12) => {
                 let token = c.compressed()?;
                 let ty = self.resolve(token)?;
@@ -1206,6 +1207,7 @@ pub(super) fn decode(
         locals.push(list);
     }
     let mut budget = 1024 * 1024usize;
+    let mut literal_bytes = 0usize;
     for (i, m) in methods.iter().enumerate() {
         if module.functions[i].is_abstract {
             continue;
@@ -1244,6 +1246,8 @@ pub(super) fn decode(
             &field_owners,
             &field_indices,
             &field_types,
+            heaps,
+            &mut literal_bytes,
         )?;
         module.functions[i].locals.extend(temporaries);
         module.functions[i].body = code;
@@ -1433,6 +1437,8 @@ fn lower_nominal(
     field_owners: &[usize],
     field_indices: &[usize],
     field_types: &[Type],
+    heaps: &Heaps<'_>,
+    literal_bytes: &mut usize,
 ) -> Result<(Vec<Instruction>, Vec<Type>), Fault> {
     let f = &module.functions[index];
     let args = f.argument_types();
@@ -1560,8 +1566,14 @@ fn lower_nominal(
                     return Err(invalid("castclass requires local class/interface"));
                 }
             }
-            cil::Operation::LoadString(_) => {
-                return Err(invalid("instruction outside nominal profile"));
+            cil::Operation::LoadString(token) => {
+                let value = heaps.user_string(token)?;
+                *literal_bytes = literal_bytes
+                    .checked_add(value.len())
+                    .ok_or_else(|| invalid("literal budget overflow"))?;
+                if *literal_bytes > 4 * 1024 * 1024 {
+                    return Err(invalid("decoded string literals exceed limit"));
+                }
             }
             cil::Operation::LoadTypeToken(t)
                 if t >> 24 != 0x1b || (t & 0xffffff) as usize > types.specifications.len() =>
@@ -1747,6 +1759,10 @@ fn lower_nominal(
                         target: target.clone(),
                     });
                 }
+            }
+            cil::Operation::LoadString(token) => {
+                stack.push(Type::String);
+                code.push(Instruction::String(heaps.user_string(token)?));
             }
             cil::Operation::Int32(v) => {
                 stack.push(Type::Int32);

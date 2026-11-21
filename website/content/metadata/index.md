@@ -303,3 +303,12 @@ not execute constructors; explicit construction still uses ordinary IL.
 Legacy native output rejects module annotations; richer attribute forms and full-core
 migration remain pending. See the [host API reference](/docs/experimental-metadata/)
 and repository sample `samples/metadata-forwarding/AssemblyAttributes.rvn`.
+
+### String literals (development)
+
+Extended CLI now uses standard STRING signatures and #US/ldstr literals for valid
+Unicode text, including empty strings, NUL and supplementary characters. Both engines
+retain neoCLR's UTF-8 String behavior; invalid surrogate sequences reject. The tested
+`samples/metadata-forwarding/Strings.rvn` demonstrates String arguments, locals and
+results. This is a prerequisite for the source-owned Object root, whose full migration
+is still pending. See the [host API reference](/docs/experimental-metadata/).

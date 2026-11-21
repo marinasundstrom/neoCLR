@@ -11,7 +11,7 @@ public sealed partial class AssemblyBuilder
     /// <summary>Writes version-1 extended CLI tables, structural signatures and namespace functions.</summary>
     /// <returns>Owned PE bytes with authoritative CLI bodies and required #Nex relationships.</returns>
     /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
-    /// Supports nongeneric Int32/UInt32/Single/Double/Boolean/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, calls and returns.
+    /// Supports nongeneric Int32/UInt32/Single/Double/Boolean/String/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, standard #US/ldstr literals, calls and returns.
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
     /// Local classes/structs support Int32 and local class/interface reference fields, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
@@ -97,18 +97,18 @@ public sealed partial class AssemblyBuilder
         foreach (var type in types)
         {
             var d = type.Definition;
-            bool supportedAttributeBase = type.ExternalBase is { Namespace: "System", Name: "Attribute" } attributeBase &&
-                attributeBase.AssemblyIdentity.Equals(CoreLibrary) && ExternalClassFieldCount(attributeBase) == 0;
+            bool supportedCoreBase = type.ExternalBase is { Namespace: "System", Name: "Object" or "Attribute" } coreBase &&
+                coreBase.AssemblyIdentity.Equals(CoreLibrary) && ExternalClassFieldCount(coreBase) == 0;
             if (type.IsEnum || type.NativePrimitive is not null || type.NativeGrapheme || d.IsNativeObjectRoot || d.MemoryView is not null ||
                 type.GenericParameterNames.Count != 0 || d.Properties.Count != 0 || d.CustomAttributes.Count != 0 ||
                 d.DeclaringType is not null || d.NestedTypes.Count != 0 || d.IsClosedHierarchy ||
                 (type.IsInterface ? d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
                     d.Fields.Count != 0 || type.Methods.Any(m => !m.IsAbstract)
-                : (type.HasExplicitClassBase && !supportedAttributeBase && (type.LocalBase is null || type.LocalBase.IsValueType || type.LocalBase.IsInterface || !types.Contains(type.LocalBase))) ||
+                : (type.HasExplicitClassBase && !supportedCoreBase && (type.LocalBase is null || type.LocalBase.IsValueType || type.LocalBase.IsInterface || !types.Contains(type.LocalBase))) ||
                     (d.Attributes & ~0x100189u) != 0 || type.Methods.Any(m => (m.IsAbstract && !type.IsAbstract) || (m.IsVirtual && (type.IsValueType || (m.Definition.Attributes & ~0x80) is not (0x146 or 0x46 or 0x546 or 0x446))))))
                 throw new InvalidDataException($"extended CLI type {type.Namespace}.{type.Name} is outside the supported nominal profile");
             EntityHandle baseType = type.IsInterface ? default : type.LocalBase is { } parentClass
-                ? MetadataTokens.TypeDefinitionHandle(types.IndexOf(parentClass) + 2) : CoreType(type.IsValueType ? "ValueType" : type.ExternalBase is not null ? "Attribute" : "Object",
+                ? MetadataTokens.TypeDefinitionHandle(types.IndexOf(parentClass) + 2) : CoreType(type.IsValueType ? "ValueType" : type.ExternalBase?.Name ?? "Object",
                 d.BaseType?.ExplicitScope ?? throw new InvalidDataException("extended CLI requires assembly-scoped core ancestry"));
             md.AddTypeDefinition((TypeAttributes)d.Attributes, md.GetOrAddString(type.Namespace), md.GetOrAddString(type.Name),
                 baseType, MetadataTokens.FieldDefinitionHandle(firstTypeField), MetadataTokens.MethodDefinitionHandle(firstTypeMethod));
@@ -183,6 +183,7 @@ public sealed partial class AssemblyBuilder
             {
                 blob.WriteByte(0x1d); Type(blob, element, false, depth + 1, allowSelf); return;
             }
+            if (type.Primitive == PrimitiveType.String) { blob.WriteByte(14); return; }
             if (type.Primitive == PrimitiveType.Boolean) { blob.WriteByte(2); return; }
             if (type.Composition is { Kind: ReferenceCompositionKind.Union } union)
             {
@@ -240,9 +241,9 @@ public sealed partial class AssemblyBuilder
         {
             int local = Array.IndexOf(methods, target);
             if (local >= 0) return 0x06000001 + local;
-            if (target.IsConstructor && target.DeclaringType is { Namespace: "System", Name: "Attribute" } &&
+            if (target.IsConstructor && target.DeclaringType is { Namespace: "System", Name: "Object" or "Attribute" } &&
                 target.Assembly.Identity.Equals(CoreLibrary) && target.ParameterCount == 0)
-                return MetadataTokens.GetToken(md.AddMemberReference(CoreType("Attribute"), md.GetOrAddString(".ctor"), md.GetOrAddBlob(new byte[] { 0x20, 0, 1 })));
+                return MetadataTokens.GetToken(md.AddMemberReference(CoreType(target.DeclaringType.Name), md.GetOrAddString(".ctor"), md.GetOrAddBlob(new byte[] { 0x20, 0, 1 })));
             if (target.DeclaringType is not null) throw new InvalidDataException("extended CLI imports require global functions");
             if (imports.TryGetValue(target, out var existing)) return MetadataTokens.GetToken(existing);
             var identity = target.Assembly.Identity;
@@ -355,6 +356,7 @@ public sealed partial class AssemblyBuilder
                 }
                 switch (op.Op)
                 {
+                    case "string": code.WriteByte(0x72); code.WriteInt32(MetadataTokens.GetToken(md.GetOrAddUserString(op.Text!))); break;
                     case "constantSingle": code.WriteByte(0x22); code.WriteInt32(op.Value); break;
                     case "constantDouble": code.WriteByte(0x23); code.WriteInt64(op.LongValue); break;
                     case "label": labels.Add(op.Value, code.Count); break;

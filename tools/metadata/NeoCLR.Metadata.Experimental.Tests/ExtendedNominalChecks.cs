@@ -80,6 +80,36 @@ internal static class ExtendedNominalChecks
             File.WriteAllText(Path.Combine(output, "LocalAttributes.report.json"), JsonSerializer.Serialize(new { AttributeRows = localRow }) + "\n");
         }
         File.WriteAllBytes(Path.Combine(output, "LocalAttributes.dll"), localExtended);
+        const string textValue = "Neo ☃😀\0";
+        var strings = new AssemblyBuilder(new("ExtendedStrings", new(1, 0, 0, 0)), core);
+        strings.AddClass("Example", "TextSource");
+        var textEntry = strings.AddFunction("Text", new(PrimitiveType.String, []));
+        textEntry.Emit(OpCode.Ldstr, textValue); textEntry.Return();
+        var echoEntry = strings.AddFunction("Echo", new(PrimitiveType.String, [PrimitiveType.String]));
+        var textLocal = echoEntry.DeclareLocal(PrimitiveType.String);
+        echoEntry.LoadArgument(0); echoEntry.StoreLocal(textLocal); echoEntry.LoadLocal(textLocal); echoEntry.Return();
+        var emptyEntry = strings.AddFunction("Empty", new(PrimitiveType.String, []));
+        emptyEntry.Emit(OpCode.Ldstr, ""); emptyEntry.Return();
+        foreach (var stringImage in new[] { strings.Write(), strings.WriteExtendedCliAssembly() })
+        {
+            var stringAssembly = Assembly.Load(stringImage);
+            if (!Equals(stringAssembly.ManifestModule.ResolveMethod(0x06000001)!.Invoke(null, null), textValue) ||
+                !Equals(stringAssembly.ManifestModule.ResolveMethod(0x06000002)!.Invoke(null, [textValue]), textValue) ||
+                !Equals(stringAssembly.ManifestModule.ResolveMethod(0x06000003)!.Invoke(null, null), ""))
+                throw new Exception("CLI string comparison failed");
+        }
+        var stringExtended = strings.WriteExtendedCliAssembly();
+        if (!AssemblyDefinition.ReadExtendedCliAssembly(stringExtended).MainModule.Functions.First().TryGetSignature(out var stringSignature) ||
+            stringSignature!.ReturnType.Primitive != PrimitiveType.String) throw new Exception("String signature lost");
+        File.WriteAllBytes(Path.Combine(output, "Strings.dll"), stringExtended);
+        using (var stringsPe = new PEReader(new MemoryStream(stringExtended)))
+        {
+            var stringsMd = stringsPe.GetMetadataReader();
+            int userStrings = stringsPe.PEHeaders.MetadataStartOffset + stringsMd.GetHeapMetadataOffset(HeapIndex.UserString);
+            var textBody = stringsPe.GetMethodBody(stringsMd.GetMethodDefinition(MetadataTokens.MethodDefinitionHandle(1)).RelativeVirtualAddress).GetILBytes()!;
+            int literal = userStrings + (System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(textBody.AsSpan(1, 4)) & 0xffffff);
+            File.WriteAllText(Path.Combine(output, "Strings.report.json"), JsonSerializer.Serialize(new { UserStrings = userStrings, Literal = literal }) + "\n");
+        }
         var graph = new AssemblyBuilder(new("ExtendedNominal", new(1, 0, 0, 0)), core);
         var cell = graph.AddClass("Example", "Cell");
         var pair = graph.AddValueType("Example", "Pair");

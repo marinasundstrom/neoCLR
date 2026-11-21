@@ -13,6 +13,12 @@ contracts where semantics match; retain target-specific mappings only for intent
 platform differences. Audit obsolete workarounds as their persistence gaps close.
 [Author clarification](development-timeline.md#2026-11-21--reduce-target-specific-code-generation).
 
+**String prerequisite for source roots (2026-11-21):** Ordinary STRING signatures
+and #US/ldstr literals now pass C#/.NET comparison and Raven in both engines. Explicit
+selected-core Object bases also work. Source-owned Object admission remains pending;
+this closes a prerequisite for its ToString slot, not the full-core gate.
+[Evidence](validation/cli-strings-20261121/README.md).
+
 **Local attribute constructors (2026-11-21):** Standard MethodDef-backed attributes
 and selected-core Attribute constructor chaining pass C#/.NET comparison and Raven
 execution in both engines with an explicit test core. Full System.Runtime now reaches

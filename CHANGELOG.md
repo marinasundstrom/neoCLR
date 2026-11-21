@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Add extended CLI String parameter/result/local signatures and standard #US/ldstr
+  literals, preserving Unicode text through both engines under existing UTF-8 limits.
+  Reject malformed user strings and bound decoded literal data. Admit explicit
+  selected-core fieldless Object bases alongside implicit ancestry. Qualify Raven
+  without new codegen cases; source-owned Object/full-core migration remains pending.
+
 - Extend CLI attributes to local MethodDef constructors and selected-core fieldless
   System.Attribute ancestry/constructor calls. Preserve explicit ValueType ancestry;
   reject invalid local constructor tokens. Qualify C#/.NET comparison and Raven in

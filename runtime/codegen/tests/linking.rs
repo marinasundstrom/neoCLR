@@ -1045,7 +1045,16 @@ fn run_cli_nominal_outcome(
     expected: i32,
     expected_fault: Option<&str>,
 ) {
-    run_cli_nominal_with_dependencies(image, seed, core, method, expected, expected_fault, &[]);
+    run_cli_nominal_with_dependencies(
+        image,
+        seed,
+        core,
+        method,
+        expected,
+        expected_fault,
+        &[],
+        &[],
+    );
 }
 
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
@@ -1057,6 +1066,7 @@ fn run_cli_nominal_with_dependencies(
     expected: i32,
     expected_fault: Option<&str>,
     dependencies: &[&[u8]],
+    bindings: &[&str],
 ) {
     let dir = Temp::new();
     fs::write(dir.0.join("app.dll"), image).unwrap();
@@ -1080,7 +1090,7 @@ fn run_cli_nominal_with_dependencies(
         fs::write(&path, dependency).unwrap();
         command.arg("--module").arg(path);
     }
-    let result = command.output().unwrap();
+    let result = command.args(bindings).output().unwrap();
     assert!(
         result.status.success(),
         "{method}: {}",
@@ -1829,7 +1839,16 @@ fn extended_cli_physical_module_attributes_execute_natively() {
         include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenModuleAttributes.dll");
     let (app, seed, core, _) = cli_nominal_extended_fixture::context(image);
     let provider = encode(&cli_nominal_extended_fixture::attribute_provider(&app));
-    run_cli_nominal_with_dependencies(image, &seed, &core, "AttributeMain", 42, None, &[&provider]);
+    run_cli_nominal_with_dependencies(
+        image,
+        &seed,
+        &core,
+        "AttributeMain",
+        42,
+        None,
+        &[&provider],
+        &[],
+    );
 }
 
 #[test]
@@ -1843,5 +1862,28 @@ fn extended_cli_local_attribute_construction_executes_natively() {
     ] {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
         run_cli_nominal_outcome(image, &seed, &core, "LocalAttributeMain", 42, None);
+    }
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_strings_execute_natively() {
+    for image in [
+        include_bytes!("../../../tests/fixtures/cli-nominal-extended/Strings.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenStrings.dll").as_slice(),
+    ] {
+        let (app, _, core, _) = cli_nominal_extended_fixture::context(image);
+        let seed = cli_nominal_extended_fixture::string_seed();
+        let host = encode(&cli_nominal_extended_fixture::string_consumer(&app));
+        run_cli_nominal_with_dependencies(
+            &host,
+            &seed,
+            &core,
+            "Main",
+            12,
+            None,
+            &[image],
+            &["--bind-utf8-text"],
+        );
     }
 }

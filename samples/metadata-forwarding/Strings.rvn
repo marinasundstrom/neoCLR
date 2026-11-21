@@ -1,0 +1,15 @@
+public class TextSource {
+    init() {
+    }
+
+    static func Text() -> string => "Neo ☃😀\u0000"
+}
+
+public func Echo(value: string) -> string => value
+
+public func Text() -> string {
+    let value = TextSource.Text()
+    return Echo(value)
+}
+
+public func Empty() -> string => ""

@@ -173,6 +173,7 @@ struct Heaps<'a> {
     strings: &'a [u8],
     blobs: &'a [u8],
     guids: &'a [u8],
+    user_strings: &'a [u8],
 }
 impl Heaps<'_> {
     fn string(&self, index: usize) -> Result<String, Fault> {
@@ -190,6 +191,34 @@ impl Heaps<'_> {
         Ok(std::str::from_utf8(&tail[..count])
             .map_err(invalid)?
             .to_owned())
+    }
+    fn user_string(&self, token: u32) -> Result<String, Fault> {
+        if token >> 24 != 0x70 || token & 0xffffff == 0 || self.user_strings.first() != Some(&0) {
+            return Err(invalid("invalid user-string token or heap"));
+        }
+        let mut c = Cursor::new(
+            self.user_strings
+                .get((token & 0xffffff) as usize..)
+                .ok_or_else(|| invalid("user-string index outside heap"))?,
+        );
+        let length = c.compressed()?;
+        if length == 0 || length % 2 != 1 || length > 131073 {
+            return Err(invalid("invalid user-string length"));
+        }
+        let bytes = c.take(length)?;
+        if bytes[length - 1] > 1 {
+            return Err(invalid("invalid user-string terminal flag"));
+        }
+        let units = bytes[..length - 1]
+            .chunks_exact(2)
+            .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+            .collect::<Vec<_>>();
+        let value = String::from_utf16(&units)
+            .map_err(|_| invalid("user-string is not valid Unicode for neoCLR UTF-8 String"))?;
+        if value.len() > 65536 {
+            return Err(invalid("user-string exceeds UTF-8 literal limit"));
+        }
+        Ok(value)
     }
     fn blob(&self, index: usize) -> Result<&[u8], Fault> {
         let mut c = Cursor::new(
@@ -234,6 +263,7 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
         strings: get("#Strings")?,
         blobs: get("#Blob")?,
         guids: get("#GUID")?,
+        user_strings: streams.entries.get("#US").copied().unwrap_or(&[0]),
     };
     if heaps.strings.first() != Some(&0)
         || heaps.blobs.first() != Some(&0)
@@ -664,4 +694,69 @@ fn lower(
         return Err(invalid(format!("{}: missing return", method.name)));
     }
     Ok(code)
+}
+
+#[cfg(test)]
+mod user_string_tests {
+    use super::*;
+
+    fn heap(units: &[u16]) -> Vec<u8> {
+        let length = units.len() * 2 + 1;
+        let mut bytes = vec![0];
+        if length < 128 {
+            bytes.push(length as u8);
+        } else if length < 16384 {
+            bytes.extend([(length >> 8) as u8 | 0x80, length as u8]);
+        } else {
+            bytes.extend([
+                (length >> 24) as u8 | 0xc0,
+                (length >> 16) as u8,
+                (length >> 8) as u8,
+                length as u8,
+            ]);
+        }
+        bytes.extend(units.iter().flat_map(|u| u.to_le_bytes()));
+        bytes.push(1);
+        bytes
+    }
+    fn read(bytes: &[u8], token: u32) -> Result<String, Fault> {
+        Heaps {
+            strings: &[0],
+            blobs: &[0],
+            guids: &[],
+            user_strings: bytes,
+        }
+        .user_string(token)
+    }
+    #[test]
+    fn user_strings_preserve_unicode_and_enforce_utf8_literal_bounds() {
+        for text in [String::new(), "Neo ☃😀\0".into(), "a".repeat(65536)] {
+            assert_eq!(
+                read(&heap(&text.encode_utf16().collect::<Vec<_>>()), 0x70000001).unwrap(),
+                text
+            );
+        }
+        assert!(
+            read(
+                &heap(&"é".repeat(32769).encode_utf16().collect::<Vec<_>>()),
+                0x70000001
+            )
+            .is_err()
+        );
+        for units in [vec![0xd800], vec![0xdc00], vec![0xd800, 65]] {
+            assert!(read(&heap(&units), 0x70000001).is_err());
+        }
+        for bytes in [
+            vec![0, 0],
+            vec![0, 2, 0, 0],
+            vec![0, 3, 65],
+            vec![0, 1, 2],
+            vec![1, 1, 0],
+        ] {
+            assert!(read(&bytes, 0x70000001).is_err());
+        }
+        for token in [0, 0x70000000, 0x70000010, 0x71000001] {
+            assert!(read(&heap(&[]), token).is_err());
+        }
+    }
 }

@@ -1369,3 +1369,40 @@ signatures/bodies, and String storage, properties, type annotations and enum/typ
 arguments remain gaps. Native defaults and Runtime Contracts are unchanged.
 
 [Evidence](../validation/cli-local-attributes-20261121/README.md).
+
+## String signatures and literals (2026-11-21)
+
+The source Object root requires a String-returning ToString slot. This prerequisite
+slice adds ordinary signature code 0x0E (STRING), including parameters, results and
+locals, plus `ldstr` (0x72) with a 0x70 user-string token. The writer uses .NET's
+[GetOrAddUserString](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.metadata.ecma335.metadatabuilder.getoradduserstring)
+and ordinary `#US` storage; no extension bit, UTF-8 signature replacement or new
+opcode is introduced. [The CLI instruction](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.ldstr)
+loads literal text; runtime conversion maps it to neoCLR's existing String value.
+
+`#US` entries use compressed byte lengths, UTF-16LE code units and the trailing
+0/1 flag. Empty text, embedded NUL, BMP and supplementary characters survive.
+The execution reader validates framing, tokens, length, truncation, Unicode and
+terminal flags. It preserves the existing authoring limit of 65,536 UTF-8 bytes per
+literal and bounds all expanded literal occurrences to 4 MiB per module.
+
+**Existing platform difference:** neoCLR String stores valid UTF-8; arbitrary unpaired
+UTF-16 surrogates cannot be represented. They reject instead of being replaced.
+This preserves the existing native text and IL authoring contracts, with the benefit
+of one Unicode representation across execution engines and the interoperability cost
+of rejecting that wider .NET String repertoire. No new Object/null/string-interning
+or boxing semantics are inferred from the opcode; this slice does not qualify those
+as CLR-equivalent. String storage members and general String methods remain separate
+migration work. Type/signature APIs use the existing PrimitiveType.String.
+
+The source-built Raven core exposed an adjacent gap: explicit selected-core Object
+bases were rejected where implicit Object ancestry already worked. The writer now
+admits the same fieldless selected-core Object/Attribute base contract, with its real
+parameterless constructor call. No constructor is erased and no root is auto-selected.
+
+C# and Raven samples execute through both engines. Interpreter tests assert exact
+text and typed argument/local/result flows; a cross-assembly native consumer checks
+the 12-byte UTF-8 payload via the existing explicitly opted-in StringByteCount binding.
+The core used at runtime is still an explicit test fixture. Source-owned System.Object
+admission remains pending; this is its String prerequisite, not full-core qualification.
+[Evidence](../validation/cli-strings-20261121/README.md).

@@ -480,3 +480,66 @@ fn malformed_local_attribute_constructor_tokens_are_rejected() {
         assert!(metadata_container::decode(&bad).is_err());
     }
 }
+
+#[test]
+fn cli_strings_preserve_unicode_empty_values_and_typed_flows() {
+    for image in [
+        include_bytes!("fixtures/cli-nominal-extended/Strings.dll").as_slice(),
+        include_bytes!("fixtures/cli-nominal-extended/RavenStrings.dll").as_slice(),
+    ] {
+        let (app, _, core, root) = fixture::context(image);
+        let seed = fixture::string_seed();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core.clone()], &root)
+                .unwrap();
+        program.verify().unwrap();
+        for (name, arguments, expected) in [
+            ("Text()", vec![], "Neo ☃😀\0"),
+            ("Empty()", vec![], ""),
+            (
+                "Echo(String)",
+                vec![Value::String("round trip 🦅".into())],
+                "round trip 🦅",
+            ),
+        ] {
+            let method = program
+                .resolve_function(&neoclr::assembler::parse_function_ref(name).unwrap())
+                .unwrap();
+            assert_eq!(
+                method.invoke(arguments, Limits::default()).unwrap().value,
+                Value::String(expected.into())
+            );
+        }
+        let host = fixture::string_consumer(&app);
+        let consumer =
+            LoadedProgram::with_modules_and_object_root(&host, &seed, &[core, app], &root).unwrap();
+        consumer.verify().unwrap();
+        assert_eq!(
+            consumer.run(Limits::default()).unwrap().value,
+            Value::Int32(12)
+        );
+    }
+}
+
+#[test]
+fn malformed_cli_user_strings_reject_before_execution() {
+    let report: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/cli-nominal-extended/Strings.report.json"
+    ))
+    .unwrap();
+    let literal = report["Literal"].as_u64().unwrap() as usize;
+    let image = include_bytes!("fixtures/cli-nominal-extended/Strings.dll");
+    let length = image[literal] as usize;
+    assert!(length < 128);
+    for (offset, value) in [
+        (literal, 0),
+        (literal, 2),
+        (literal, 255),
+        (literal + length, 2),
+        (literal + 2, 0xd8),
+    ] {
+        let mut bad = image.to_vec();
+        bad[offset] = value;
+        assert!(metadata_container::decode(&bad).is_err());
+    }
+}

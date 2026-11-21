@@ -153,3 +153,14 @@ The earlier local-constructor blocker is superseded for supported declarations;
 String storage/properties/type attributes, general external inheritance and mixed
 legacy/extended dependency identities still need migration.
 [Evidence](../validation/cli-local-attributes-20261121/README.md).
+
+## String prerequisite for the source Object root (2026-11-21)
+
+Standard STRING signatures and #US/ldstr literals now preserve valid Unicode through
+both engines, with exact UTF-8 behavior and malformed/bounded-input checks. The writer
+also accepts explicit selected-core fieldless Object ancestry from Raven's native
+core reference. No compiler special case or Runtime Contract change was added.
+Source-owned Object still needs admission and its actual members/body dependencies;
+reuse the preceding full-core rejection until that guard is changed. This prerequisite
+does not claim full-core readiness or change the eventual default-format gate.
+[Evidence](../validation/cli-strings-20261121/README.md).

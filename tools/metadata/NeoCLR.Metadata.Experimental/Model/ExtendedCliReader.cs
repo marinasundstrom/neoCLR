@@ -264,6 +264,7 @@ public sealed partial class AssemblyDefinition
                 Require(parts.All(Valid), "unsupported union alternative");
                 return new(null, 0, CompositionKind: ReferenceCompositionKind.Union, Constituents: parts);
             }
+            if (tag == 14) return new(PrimitiveType.String, 0);
             if (tag == 8) return new(PrimitiveType.Int32, 0);
             if (tag == 12) return new(PrimitiveType.Single, 0);
             if (tag == 13) return new(PrimitiveType.Double, 0);
