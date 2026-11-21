@@ -119,3 +119,10 @@ endpoint. Other numeric stepping domains are not covered by this guarantee.
 Explicit Interval progressions remain design work.
 
 [Array API reference →](../../docs/api/System/Array%601/index.html)
+
+## Initialized allocation (development)
+
+Use `System.Array<int>.Create(length)` for a managed array whose elements start at
+their default values. This replaces CheckedStorage.Reserve and uses standard CLI
+`newarr`. See the [factory reference](/docs/arrays.html#initialized-allocation-development-2026-11-21)
+for errors, migration and the tested sample. The extended CLI migration remains in progress.

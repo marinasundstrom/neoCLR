@@ -35,7 +35,7 @@ public struct Guid : EquatableTo<Guid>, ComparableTo<Guid>, Formattable {
     /// Creates an RFC 9562 version-4 UUID using the operating-system random provider.
     /// Provider failure is terminal; this identifier is not a cryptographic secret.
     static func NewGuid() -> Guid {
-        let bytes = Runtime.CompilerServices.CheckedStorage.Reserve<byte>(16)
+        let bytes = System.Array<byte>.Create(16)
         if RandomNumberGenerator.Fill(bytes) is Failure(_) {
             Panic("GUID random provider failed")
         }
@@ -111,7 +111,7 @@ public struct Guid : EquatableTo<Guid>, ComparableTo<Guid>, Formattable {
 
     /// Returns a fresh array; bigEndian selects RFC network byte order.
     func ToByteArray(bigEndian: bool) -> byte[] {
-        let bytes = Runtime.CompilerServices.CheckedStorage.Reserve<byte>(16)
+        let bytes = System.Array<byte>.Create(16)
         var index = 0
         while index < 16 {
             let word = if index < 8 { high } else { low }

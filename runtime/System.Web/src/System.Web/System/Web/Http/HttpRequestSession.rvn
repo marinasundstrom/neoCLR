@@ -82,7 +82,7 @@ internal class HttpRequestSession {
         }
         while !decoder.HeadersComplete {
             if start == count {
-                if buffer.Length == 0 { buffer = CheckedStorage.Reserve<byte>(256) }
+                if buffer.Length == 0 { buffer = System.Array<byte>.Create(256) }
                 start = 0
                 count = (await connection.ReceiveUntil(buffer, 0, buffer.Length, deadline, token))?
             }

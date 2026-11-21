@@ -1651,11 +1651,12 @@
     <member name="T:System.OptionalNestedOperators"><summary>Operations for reducing nested optional values.</summary></member>
     <member name="M:System.OptionalNestedOperators.Flatten``1(System.Optional{System.Optional{``0}})"><summary>Removes one Optional layer; an absent outer or inner option becomes None.</summary><param name="self">The source outcome or iterable on which the extension operates.</param></member>
 
-    <member name="T:System.Array`1"><summary>A fixed-length mutable sequence of elements, with iteration and element-wise callbacks.</summary><remarks>Array length is fixed. Indexed reads require initialized elements; out-of-range access faults. Element replacement does not resize the array. Empty returns an empty managed array.</remarks></member>
+    <member name="T:System.Array`1"><summary>A fixed-length mutable sequence of elements, with iteration and element-wise callbacks.</summary><remarks>Array length is fixed. Create initializes every element; out-of-range access faults. Element replacement does not resize the array. Empty returns an empty managed array.</remarks></member>
     <member name="M:System.Array`1.ForEach(System.Func{`0,System.Void})"><summary>Invokes the callback once for each element in order.</summary><param name="action">The callback invoked for each applicable value.</param></member>
 
     <member name="M:System.Array`1.GetIterator"><summary>Creates an iterator over the current sequence.</summary></member>
 
+    <member name="M:System.Array`1.Create(System.Int32)"><summary>Creates a managed array initialized to the default element value.</summary><param name="length">The nonnegative number of elements.</param><returns>A mutable array with the requested length.</returns><remarks>Development API. Negative lengths and allocation limits fail terminally. No pinning or uninitialized storage option.</remarks></member>
     <member name="P:System.Array`1.Empty"><summary>Gets an empty managed array.</summary></member>
     <member name="P:System.Array`1.Count"><summary>Gets the number of elements or entries.</summary></member>
     <member name="P:System.Array`1.Item(System.Int32)"><summary>Gets or replaces the element at the zero-based index; an index outside the sequence bounds faults.</summary></member>

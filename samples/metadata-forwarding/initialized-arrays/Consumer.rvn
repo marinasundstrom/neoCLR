@@ -1,0 +1,35 @@
+import System.Runtime.*
+
+module Example
+
+public func Main() -> int {
+    let values = System.Array<int>.Create(2)
+    let alias = values
+    alias[0] = 42
+    return values[0] + values[1]
+}
+
+public func Bytes() -> int {
+    let values = System.Array<byte>.Create(2)
+    values[0] = (byte)42
+    return values[0] + values[1]
+}
+
+public func References() -> int {
+    let values = System.Array<string?>.Create(1)
+    if values[0] is null {
+        return 42
+    }
+    return 0
+}
+
+public func Empty() -> int {
+    let values = System.Array<int>.Create(0)
+    if values is null { return 0 }
+    return 42
+}
+
+public func NegativeLength() -> int {
+    let values = System.Array<int>.Create(-1)
+    return values[0]
+}

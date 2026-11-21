@@ -477,7 +477,7 @@ public abstract class HttpContent : Disposable {
             if count == 0 {
                 return Ok(())
             }
-            let sequenceBuffer = CheckedStorage.Reserve<byte>(if count < 1024 { count } else { 1024 })
+            let sequenceBuffer = System.Array<byte>.Create(if count < 1024 { count } else { 1024 })
             var offset = 0
             while offset < count {
                 if cancellationToken.IsCancellationRequested {
@@ -509,7 +509,7 @@ public abstract class HttpContent : Disposable {
         if remaining == 0 {
             return Ok(())
         }
-        let buffer = CheckedStorage.Reserve<byte>(if remaining > 0 && remaining < 1024 { remaining } else { 1024 })
+        let buffer = System.Array<byte>.Create(if remaining > 0 && remaining < 1024 { remaining } else { 1024 })
         while remaining != 0 {
             if cancellationToken.IsCancellationRequested {
                 return await CancelledCopy()
@@ -1221,7 +1221,7 @@ internal class HttpExchange {
         transfer = None()
         outgoing = ArrayList<byte>()
         sent = 0
-        buffer = CheckedStorage.Reserve<byte>(256)
+        buffer = System.Array<byte>.Create(256)
         decoder = HttpResponseDecoder(String.CompareOrdinalIgnoreCase(request.Method.Method, "HEAD") == 0)
     }
 

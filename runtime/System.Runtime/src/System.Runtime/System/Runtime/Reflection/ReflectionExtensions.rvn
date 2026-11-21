@@ -264,7 +264,7 @@ public extension FieldReflectionExtensions for FieldInfo {
 
 public extension ConstructorReflectionExtensions for ConstructorInfo {
     func Invoke(arguments: System.Collections.Sequence<Object?>) -> Result<Object, ReflectionError> {
-        let snapshot = CheckedStorage.Reserve<Object?>(arguments.Count)
+        let snapshot = System.Array<Object?>.Create(arguments.Count)
         for index in 0..arguments.Count {
             snapshot[index] = arguments[index]
         }

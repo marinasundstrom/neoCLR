@@ -387,7 +387,7 @@ func `JSON byte input rejects invalid UTF-8 before syntax at any document size`(
     _ = Assert.True(JsonSerializer.DeserializeNode(syntaxThenUtf8) is Failure(JsonError.Read(TextReadError.InvalidUtf8)), "Validate the entire input first")?
     let empty: byte[] = []
     _ = Assert.True(JsonSerializer.DeserializeNode(empty) is Failure(JsonError.Syntax("Missing value")), "Empty window is valid UTF-8 but not JSON")?
-    let oversized = System.Runtime.CompilerServices.CheckedStorage.Reserve<byte>(1025)
+    let oversized = System.Array<byte>.Create(1025)
     var index = 0
     while index < oversized.Length {
         oversized[index] = (byte)255

@@ -12,6 +12,7 @@ shape with a nominal API representation.
 
 | Member | Contract |
 | --- | --- |
+| `Create(length: int): T[]` | Static factory; allocates an initialized managed array. Negative lengths or allocation limits fail terminally. |
 | `Length: int` | Number of element slots; does not change after creation. |
 | `Count: int` | The same number of slots through the sequence contract. |
 | `self[index: int]: T` | Reads or replaces an element. An index outside the array bounds fails. |
@@ -46,3 +47,26 @@ range operation still returns owned copies without that interface; growing
 collections need a separate invalidation/ownership design before exposing borrowed
 storage.
 The new view path is currently interpreter-only; JIT/AOT lowering is pending.
+
+## Initialized allocation (development, 2026-11-21)
+
+`Array<T>.Create(length)` returns a `T[]` with every slot initialized to the element
+value's runtime default (zero for numeric values, null for references). A zero length
+creates an empty array. Allocation does not invoke element constructors. Aliases refer
+to the same mutable array. No pinning or uninitialized allocation is exposed.
+
+```raven
+let values = System.Array<int>.Create(2)
+values[0] = 42
+// values[1] is zero.
+```
+
+This replaces `System.Runtime.CompilerServices.CheckedStorage.Reserve<T>(length)`;
+rebuild callers against the matching core/compiler bundle. The factory and ordinary
+array expressions use standard CLI `newarr`; no allocation extension is added.
+The [tested Raven sample](../samples/metadata-forwarding/initialized-arrays/Consumer.rvn)
+checks default values and aliasing in both engines. Legacy internal reservation
+opcodes remain scheduled for removal; they are not admitted by extended CLI.
+
+The old native rendered snapshot predates this factory; this page is its explicit
+member reference until that snapshot can be rebuilt with the migrated core.

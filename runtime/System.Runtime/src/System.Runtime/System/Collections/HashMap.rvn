@@ -165,7 +165,7 @@ public class HashMap<K, V> : MutableMap<K, V> {
             Panic("HashMap capacity overflow")
         }
         size = size * 2
-        let expanded = System.Runtime.CompilerServices.CheckedStorage.Reserve<int>(size)
+        let expanded = System.Array<int>.Create(size)
         var slot = 0
         while slot < size {
             expanded[slot] = 0

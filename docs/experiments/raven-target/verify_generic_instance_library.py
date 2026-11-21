@@ -84,7 +84,7 @@ public class Cell<T> : Iterable<T> {
             'internal class Storage<T> {',
             '    private field items: T[]',
             '    public init(value: T) {',
-            '        items = System.Runtime.CompilerServices.CheckedStorage.Reserve<T>(1)',
+            '        items = System.Array<T>.Create(1)',
             '        items[0] = value',
             '    }',
             '    public func Set(value: T) { items[0] = value }',
@@ -94,7 +94,7 @@ public class Cell<T> : Iterable<T> {
     elif args.checked_storage:
         source = source.replace('private field stored: T', 'private field stored: T[]')
         source = source.replace('stored = value', 'stored[0] = value')
-        source = source.replace('public init(value: T) {', 'public init(value: T) {\n        stored = System.Runtime.CompilerServices.CheckedStorage.Reserve<T>(1)')
+        source = source.replace('public init(value: T) {', 'public init(value: T) {\n        stored = System.Array<T>.Create(1)')
         source = source.replace('let value: T = stored', 'let value: T = stored[0]')
         source = source.replace('Cell<T>(stored)', 'Cell<T>(stored[0])').replace('values.Add(stored)', 'values.Add(stored[0])')
 

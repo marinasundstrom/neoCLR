@@ -55,7 +55,7 @@ public class HttpServer {
                 return available
             }
         }
-        return CheckedStorage.Reserve<byte>(size)
+        return System.Array<byte>.Create(size)
     }
 
     internal func ReturnReceiveBuffer(buffer: byte[]) {
@@ -368,7 +368,7 @@ public class HttpServer {
         // Snapshot once into exact storage. Appending the body to the growable
         // header list repeatedly reallocates and copies the full response.
         let bodyCount = if response.Content.IsBuffered && headOnly == 0 { count } else { 0 }
-        let bytes = CheckedStorage.Reserve<byte>(result.Count + bodyCount)
+        let bytes = System.Array<byte>.Create(result.Count + bodyCount)
         index = 0
         while index < result.Count {
             bytes[index] = result[index]
@@ -619,7 +619,7 @@ public class HttpContext : Disposable {
             // Socket providers currently admit arrays up to 64 KiB. Large
             // snapshots and stream producers use one reusable bounded block.
             if ownsContent || bytes.Length > 65536 {
-                buffer = CheckedStorage.Reserve<byte>(4096)
+                buffer = System.Array<byte>.Create(4096)
             }
             deadline = NetworkDeadline.AfterMilliseconds(owner.Settings.WriteMilliseconds)
             if ownsContent {

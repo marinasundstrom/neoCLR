@@ -4104,3 +4104,35 @@ fn raven_value_operations_preserve_scalar_and_structural_payloads() {
         );
     }
 }
+
+#[test]
+fn raven_array_factory_initializes_slots_and_preserves_identity() {
+    let image = include_bytes!("fixtures/cli-initialized-arrays/RavenArrayFactory.dll");
+    let (library, seed, core, root) = fixture::context(image);
+    let program =
+        LoadedProgram::with_modules_and_object_root(&library, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for name in ["Main", "Bytes", "References", "Empty"] {
+        let entry = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!("Example.{name}()")).unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+    let entry = program
+        .resolve_function(
+            &neoclr::assembler::parse_function_ref("Example.NegativeLength()").unwrap(),
+        )
+        .unwrap();
+    assert!(
+        entry
+            .invoke(vec![], Limits::default())
+            .unwrap_err()
+            .message
+            .contains("non-negative")
+    );
+}

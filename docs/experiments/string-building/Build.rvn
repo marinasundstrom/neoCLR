@@ -33,7 +33,7 @@ func Main() -> int {
     if snapshot != "e//́" {
         Panic("Join snapshot changed")
     }
-    let noValues = System.Runtime.CompilerServices.CheckedStorage.Reserve<string>(0)
+    let noValues = System.Array<string>.Create(0)
     if String.Join("unused", noValues) != "" || String.Join("unused", ["only"]) != "only" {
         Panic("Empty or singleton join mismatch")
     }

@@ -176,7 +176,7 @@ public class Utf8JsonWriter {
     func FinishBytes() -> Result<byte[], JsonError> {
         let complete = Finish()?
         let bytes = complete.Utf8Bytes
-        let result = System.Runtime.CompilerServices.CheckedStorage.Reserve<byte>(bytes.Length)
+        let result = System.Array<byte>.Create(bytes.Length)
         for index in 0..bytes.Length { result[index] = bytes[index] }
         return Ok(result)
     }

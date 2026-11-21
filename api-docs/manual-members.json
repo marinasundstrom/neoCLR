@@ -138,5 +138,9 @@
   "P:System.Introspection.MethodInfo.FunctionType": {
     "output": "docs/functions.html#typed-invocation-and-method-signatures-development",
     "reason": "The pinned native API archive predates the property; the matching CLI reference and manual entry document the development contract."
+  },
+  "M:System.Array`1.Create(System.Int32)": {
+    "output": "docs/arrays.html#initialized-allocation-development-2026-11-21",
+    "reason": "Native rendered snapshot predates the factory; complete migrated-core rendering remains gated. Explicit member contract and matching bounded CLI reference are supplied."
   }
 }

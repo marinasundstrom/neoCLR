@@ -945,17 +945,17 @@ static class UnionImport
                                 code.AppendLine("pop"); break;
                             }
                             var runtimeService = libraryOwner is null ? null : CalendarBindings.BindInternal(reference, targetMethod, libraryOwner) ?? RuntimeFailureBindings.Bind(reference, targetMethod, t => ProfileType(t)) ?? NativeAllocationBindings.Bind(reference, targetMethod, t => ProfileType(t)) ?? ParameterSnapshotBindings.Bind(reference, targetMethod, t => ProfileType(t)) ?? RuntimeServiceBindings.Bind(reference, targetMethod) ?? ValueStorageBindings.Bind(reference, targetMethod, t => ProfileType(t));
-                            var checkedStorage = libraryOwner is null ? null : CheckedStorageBindings.Bind(reference, targetMethod, t => ProfileType(t));
+                            var initializedArray = InitializedArrayBindings.Bind(reference, targetMethod, t => ProfileType(t));
                             var pathCall = GlobalizationBindings.Bind(reference, targetMethod) ?? ComparerBindings.Bind(reference, targetMethod) ?? HashCodeBindings.Bind(reference, targetMethod) ?? IPAddressBindings.Bind(reference, targetMethod) ?? UriBindings.Bind(reference, targetMethod) ?? PathBindings.Bind(reference, targetMethod);
                             var interfaceCall = collectionProfile ? InterfaceBindings.Bind(reference, targetMethod) : null;
-                            var nativeCall = collectionProfile ? GCBindings.Bind(reference, targetMethod) ?? NativeMemoryBindings.Bind(reference, targetMethod) : null;
+                            var nativeCall = collectionProfile && initializedArray is null ? GCBindings.Bind(reference, targetMethod) ?? NativeMemoryBindings.Bind(reference, targetMethod) : null;
                             var reflectionCall = collectionProfile ? EnumHelpersBindings.Bind(reference, targetMethod) ?? ReflectionBindings.Bind(reference, targetMethod, instruction.OpCode.Code == Code.Callvirt) : null;
                             var queryCall = collectionProfile ? QueryBindings.Bind(reference, targetMethod, instruction.OpCode.Code == Code.Callvirt)
                                 ?? OutcomeOperatorBindings.Bind(reference, targetMethod, instruction.OpCode.Code == Code.Callvirt) : null;
-                            var arrayCallback = collectionProfile ? ArrayCallbackBindings.Bind(reference, targetMethod, libraryOwner is null ? null : t => ProfileType(t)) : null;
+                            var arrayCallback = collectionProfile && initializedArray is null ? ArrayCallbackBindings.Bind(reference, targetMethod, libraryOwner is null ? null : t => ProfileType(t)) : null;
                             var delegateCall = FunctionBindings.Bind(reference, targetMethod, instruction.OpCode.Code == Code.Callvirt);
                             if (runtimeService is not null) call = new(runtimeService.Name, runtimeService.Arguments, runtimeService.Result, Instruction: runtimeService.Instruction);
-                            else if (checkedStorage is not null) call = new(checkedStorage.Name, checkedStorage.Arguments, checkedStorage.Result, Instruction: checkedStorage.Instruction);
+                            else if (initializedArray is not null) call = new(initializedArray.Name, initializedArray.Arguments, initializedArray.Result, Instruction: initializedArray.Instruction);
                             else if (pathCall is not null) call = new(pathCall.Name, pathCall.Arguments, pathCall.Result, Instruction: pathCall.Instruction);
                             else if (interfaceCall is not null) call = new(interfaceCall.Name, interfaceCall.Arguments, interfaceCall.Result, Instruction: interfaceCall.Instruction);
                             else if (nativeCall is not null) call = new(nativeCall.Name, nativeCall.Arguments, nativeCall.Result);

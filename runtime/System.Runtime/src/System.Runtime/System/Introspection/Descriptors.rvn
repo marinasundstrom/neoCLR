@@ -95,7 +95,7 @@ internal sealed class RuntimeMemberInfo {
         if let Some(owner) = StoredModule {
             return neoCLR.Runtime.ModuleMemberCustomAttributes(owner.Assembly.FullName, owner.Name, StoredMetadataToken)
         }
-        return CheckedStorage.Reserve<CustomAttributeData>(0)
+        return System.Array<CustomAttributeData>.Create(0)
     }
 
     val MetadataToken: Optional<int> => if StoredMetadataToken == 0 { None } else { Some(StoredMetadataToken) }
@@ -262,7 +262,7 @@ internal class RuntimeMethodInfo : RuntimeMemberInfo, MethodInfo {
             Panic("Method signature requires a materialized function type")
         }
         let count = StoredParameters.Length
-        let result = CheckedStorage.Reserve<ParameterInfo>(count)
+        let result = System.Array<ParameterInfo>.Create(count)
         var index = 0
         while index < count {
             result[index] = StoredParameters.Get(index)
@@ -332,7 +332,7 @@ internal class RuntimeConstructorInfo : RuntimeMemberInfo, ConstructorInfo {
 
     func GetParameters() -> Sequence<ParameterInfo> {
         let count = StoredParameters.Length
-        let result = CheckedStorage.Reserve<ParameterInfo>(count)
+        let result = System.Array<ParameterInfo>.Create(count)
         var index = 0
         while index < count {
             result[index] = StoredParameters.Get(index)
@@ -402,7 +402,7 @@ internal class RuntimePropertyInfo : RuntimeMemberInfo, PropertyInfo {
 
     func GetIndexParameters() -> Sequence<ParameterInfo> {
         let count = StoredIndexParameters.Length
-        let result = CheckedStorage.Reserve<ParameterInfo>(count)
+        let result = System.Array<ParameterInfo>.Create(count)
         var index = 0
         while index < count {
             result[index] = StoredIndexParameters.Get(index)
@@ -554,7 +554,7 @@ internal open class RuntimeTypeInfo : TypeInfo {
 
     internal static func GenericArgumentsFromHandle(handle: RuntimeTypeHandle) -> Sequence<TypeInfo> {
         let count = neoCLR.Runtime.TypeArgumentCount(handle)
-        let result = CheckedStorage.Reserve<TypeInfo>(count)
+        let result = System.Array<TypeInfo>.Create(count)
         var index = 0
         while index < count {
             result[index] = FromHandle(neoCLR.Runtime.TypeArgument(handle, index))
@@ -996,7 +996,7 @@ public class CustomAttributeData {
     val Constructor: ConstructorInfo => storedConstructor
 
     func GetConstructorArguments() -> Sequence<CustomAttributeTypedArgument> {
-        let result = CheckedStorage.Reserve<CustomAttributeTypedArgument>(storedArguments.Length)
+        let result = System.Array<CustomAttributeTypedArgument>.Create(storedArguments.Length)
         var index = 0
         while index < storedArguments.Length {
             result[index] = storedArguments[index]
@@ -1006,7 +1006,7 @@ public class CustomAttributeData {
     }
 
     func GetNamedArguments() -> Sequence<CustomAttributeNamedArgument> {
-        let result = CheckedStorage.Reserve<CustomAttributeNamedArgument>(storedNamedArguments.Length)
+        let result = System.Array<CustomAttributeNamedArgument>.Create(storedNamedArguments.Length)
         var index = 0
         while index < storedNamedArguments.Length {
             result[index] = storedNamedArguments[index]

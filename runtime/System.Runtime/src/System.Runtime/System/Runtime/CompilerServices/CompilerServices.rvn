@@ -18,10 +18,3 @@ public enum MethodImplOptions {
 public class MethodImplAttribute : System.Attribute {
     init(options: MethodImplOptions) {}
 }
-
-/// Compiler storage operations with checked initialization.
-public static class CheckedStorage {
-    /// Reserves an array whose slots must be written before they can be read.
-    /// Negative lengths, allocation limits and uninitialized reads fault.
-    static func Reserve<T>(count: int) -> T[] => neoCLR.Runtime.ReserveArray<T>(count)
-}

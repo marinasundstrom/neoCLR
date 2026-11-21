@@ -128,7 +128,7 @@ internal class HandlerPlan {
     }
 
     private async func Bind(context: HttpContext) -> Task<Result<Object?[], WebError>> {
-        let arguments = CheckedStorage.Reserve<Object?>(parameters.Count)
+        let arguments = System.Array<Object?>.Create(parameters.Count)
         var query: QueryValues? = null
         var index = 0
         while index < parameters.Count {

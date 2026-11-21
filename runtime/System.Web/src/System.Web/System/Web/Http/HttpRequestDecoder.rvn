@@ -20,7 +20,7 @@ internal class HttpRequestHeaderBuffer : Sequence<byte> {
     private var count = 0
 
     internal init(capacity: int) {
-        bytes = CheckedStorage.Reserve<byte>(capacity)
+        bytes = System.Array<byte>.Create(capacity)
     }
 
     val Count: int => count
@@ -38,7 +38,7 @@ internal class HttpRequestHeaderBuffer : Sequence<byte> {
     internal func Add(value: byte) {
         if count == bytes.Length {
             let capacity = if count == 0 { 4 } else { count * 2 }
-            let grown = CheckedStorage.Reserve<byte>(capacity)
+            let grown = System.Array<byte>.Create(capacity)
             var index = 0
             while index < count {
                 grown[index] = bytes[index]

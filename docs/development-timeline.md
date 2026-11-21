@@ -1,5 +1,22 @@
 # Development conversation record
 
+## 2026-11-21 — Retire checked storage and expose an array factory
+
+- **Author:** Chose “Retire checked storage; use initialized arrays.”
+- **Assistant:** Proposed GC.AllocateArray as a familiar allocation helper, then
+  began migrating class-library callers onto standard newarr.
+- **Author correction:** Preferred a helper on Array<T>, first CreateArray(length),
+  then explicitly `Array<T>.Create(length)`. The implementation follows the latter.
+- **Action/outcome:** Source API and compiler mapping updated; default values,
+  aliasing and failures verified in both engines. Full-core emission reaches parameter
+  defaults. Legacy internal reservation removal and native API rendering remain open.
+- **Dynamic creation:** Author asked about TypeInfo-based allocation. Assistant
+  identified existing ArrayReflection.Create(arrayType, values) and MakeArrayType,
+  proposed a length overload, and initially deferred it. Author then directed:
+  “Add the overload already.” That is authorized as the subsequent slice; completion
+  must be recorded after validation rather than inferred here.
+
+
 ## 2026-11-21 — Retain standard array instructions and semantics
 
 - **Author:** Directed that arrays use the same opcodes and semantics as .NET during

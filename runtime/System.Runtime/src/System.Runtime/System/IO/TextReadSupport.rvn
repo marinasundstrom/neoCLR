@@ -9,7 +9,7 @@ import System.Runtime.CompilerServices.*
 
 internal class TextReadSupport {
     static func DecodeLine(bytes: Sequence<byte>, length: int) -> Result<Optional<string>, TextReadError> {
-        let line = CheckedStorage.Reserve<byte>(length)
+        let line = System.Array<byte>.Create(length)
         var index = 0
         while index < length {
             line[index] = bytes[index]

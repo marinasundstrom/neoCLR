@@ -43,7 +43,7 @@ public class SyncStreamReader : SyncTextReader {
     private val operation: TextIOOperation = TextIOOperation(false)
     private var pendingOffset: int = 0
     private var peeked: Optional<Character> = None
-    private val readBuffer: byte[] = CheckedStorage.Reserve<byte>(256)
+    private val readBuffer: byte[] = System.Array<byte>.Create(256)
 
     private func DrainPending() -> string {
         let result = if pendingOffset == 0 {

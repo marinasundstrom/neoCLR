@@ -294,7 +294,7 @@ internal class ObjectMapper {
             let element = type.GetGenericArgument(collection - 1)
             if collection == 1 {
                 if value is JsonArray sequence {
-                    let items = CheckedStorage.Reserve<Object>(sequence.Count)
+                    let items = System.Array<Object>.Create(sequence.Count)
                     for index in 0..sequence.Count {
                         let child = sequence.Item(index)?
                         let mapped = ReadValue(child, element, depth + 1, options)?
@@ -305,8 +305,8 @@ internal class ObjectMapper {
                 return Failure(JsonError.TypeMismatch("array"))
             }
             if value is JsonObject map {
-                let items = CheckedStorage.Reserve<Object>(map.Count)
-                let keys = CheckedStorage.Reserve<string>(map.Count)
+                let items = System.Array<Object>.Create(map.Count)
+                let keys = System.Array<string>.Create(map.Count)
                 for index in 0..map.Count {
                     let key = map.Name(index)?
                     let child = map.Item(index)?
@@ -323,7 +323,7 @@ internal class ObjectMapper {
                 return Failure(JsonError.UnsupportedMapping("Missing array element type"))
             }
             if value is JsonArray array {
-                let items = CheckedStorage.Reserve<Object>(array.Count)
+                let items = System.Array<Object>.Create(array.Count)
                 for index in 0..array.Count {
                     let child = array.Item(index)?
                     let mapped = ReadValue(child, element, depth + 1, options)?

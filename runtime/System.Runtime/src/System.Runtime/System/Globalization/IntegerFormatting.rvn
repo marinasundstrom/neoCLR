@@ -68,7 +68,7 @@ internal static class IntegerFormatting {
         let groups = if code == 78 { (digits - 1) / 3 } else { 0 }
         let fractionalBytes = if fixedPoint && precision > 0 { separator.Length + precision } else { 0 }
         let length = digits + groups * group.Length + fractionalBytes + (if negative { 1 } else { 0 })
-        let buffer = System.Runtime.CompilerServices.CheckedStorage.Reserve<byte>(length)
+        let buffer = System.Array<byte>.Create(length)
         var cursor = length - fractionalBytes
         remaining = value
         var written = 0

@@ -20,7 +20,7 @@ internal class PostgresConnection : SqlConnection {
     private var generation: int = 0
     private var kind: int = 0
     private var received: int = 0
-    private val receiveBuffer: byte[] = CheckedStorage.Reserve<byte>(4096)
+    private val receiveBuffer: byte[] = System.Array<byte>.Create(4096)
     private var receiveOffset: int = 0
     private var receiveCount: int = 0
     private var pending: Packet = Packet()
@@ -206,7 +206,7 @@ internal class PostgresConnection : SqlConnection {
         if bytes.Count > 65536 {
             return Failure(SqlError.LimitExceeded("Request exceeds 65536 bytes"))
         }
-        let output = CheckedStorage.Reserve<byte>(bytes.Count)
+        let output = System.Array<byte>.Create(bytes.Count)
         for index in 0..bytes.Count { output[index] = bytes[index] }
         return Ok(output)
     }

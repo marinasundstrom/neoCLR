@@ -47,7 +47,7 @@ internal class GZipEncoder {
 
     func Encode(source: ReadOnlySlice<byte>) -> byte[] {
         let count = source.Length
-        let last = CheckedStorage.Reserve<int>(4096)
+        let last = System.Array<int>.Create(4096)
         var index = 0
         while index < last.Length {
             last[index] = -1
@@ -108,7 +108,7 @@ internal class GZipEncoder {
         }
         Put(0, 16)
         Put(65535, 16)
-        let result = CheckedStorage.Reserve<byte>(bytes.Count)
+        let result = System.Array<byte>.Create(bytes.Count)
         index = 0
         while index < bytes.Count {
             result[index] = bytes[index]

@@ -313,7 +313,7 @@ internal class DefaultServiceProvider : ServiceProvider {
         let Some(plan) = entry.Plan else {
             return Failure(ServiceError.Activation(registration.Service, ActivationError.MissingConstructor))
         }
-        let arguments = CheckedStorage.Reserve<Object?>(plan.ParameterCount)
+        let arguments = System.Array<Object?>.Create(plan.ParameterCount)
         for index in 0..plan.ParameterCount {
             arguments[index] = GetRequiredService(plan.ParameterType(index))?
         }

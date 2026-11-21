@@ -70,7 +70,7 @@ func `Localizer supports catalogues beyond provisional DOM limits`() -> Result<u
         return Assert.True(false, "100 resource strings")
     }
     _ = Assert.Equal("translation", strings["key99"])?
-    let tooLarge = System.Runtime.CompilerServices.CheckedStorage.Reserve<byte>(65537)
+    let tooLarge = System.Array<byte>.Create(65537)
     return Assert.True(JsonLocalizerProvider.Create(tooLarge[..]) is Failure(LocalizationError.Json(JsonError.LimitExceeded(_))), "Byte quota before parsing")
 }
 

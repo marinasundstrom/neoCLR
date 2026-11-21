@@ -82,7 +82,7 @@ internal class Packet {
     }
     func Frame(kind: int) -> byte[] {
         let prefix = if kind == 0 { 4 } else { 5 }
-        let result: byte[] = CheckedStorage.Reserve<byte>(Bytes.Count + prefix)
+        let result: byte[] = System.Array<byte>.Create(Bytes.Count + prefix)
         let header = Packet()
         if kind != 0 { header.Put(kind) }
         header.PutInteger(Bytes.Count + 4)

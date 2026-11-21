@@ -6465,9 +6465,9 @@ method signature; rebuild binary consumers with the matching metadata library.
 
 The separate `NeoCLR.DotNetServices` test assembly under the bootstrap tooling exposes:
 
-- `System.Runtime.CompilerServices.CheckedStorage.Reserve<T>(int length) -> T[]`: allocates
+- `System.Array<T>.Create(int length) -> T[]`: allocates
   a real CLR array. Negative lengths and allocation failures propagate CLR exceptions.
-  Slots have CLR default initialization; native tracked-uninitialized storage is not emulated.
+  Slots have CLR default initialization, matching the migrated native factory.
 - `System.Runtime.CompilerServices.RuntimeFailure.Terminate(string message) -> void`:
   writes the message to stderr and exits the process with status 1. Marked DoesNotReturn.
 

@@ -88,7 +88,7 @@ public record struct ConsoleKeyInfo(val Key: ConsoleKey, val Shift: bool, val Al
 /// A legacy Escape prefix uses a 30 ms inter-byte timeout; incomplete UTF-8 waits for completion or EOF.</remarks>
 public class ConsoleKeyReader : Disposable {
     private val handle: int
-    private val buffer: byte[] = CheckedStorage.Reserve<byte>(32)
+    private val buffer: byte[] = System.Array<byte>.Create(32)
     private var count: int = 0
     private var ended: bool = false
     private var closed: bool = false

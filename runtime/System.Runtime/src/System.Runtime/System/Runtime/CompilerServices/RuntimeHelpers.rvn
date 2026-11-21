@@ -27,7 +27,7 @@ public static class RuntimeHelpers {
     }
 
     internal static func CopyRange<T>(array: T[], offset: int, count: int) -> T[] {
-        let result = CheckedStorage.Reserve<T>(count)
+        let result = System.Array<T>.Create(count)
         var index = 0
         while index < count {
             result[index] = array[offset + index]

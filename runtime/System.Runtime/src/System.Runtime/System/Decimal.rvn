@@ -557,7 +557,7 @@ public struct Decimal : Number, EquatableTo<Decimal>, Formattable {
         let fractionBytes = if fraction > 0 { separator.Length + fraction } else { 0 }
         let bodyLength = integerDigits + groups * group.Length + fractionBytes
         let length = prefixLength + bodyLength + suffixLength
-        let buffer = System.Runtime.CompilerServices.CheckedStorage.Reserve<byte>(length)
+        let buffer = System.Array<byte>.Create(length)
         var prefixCursor = CopyText(buffer[..], 0, direction)
         prefixCursor = CopyText(buffer[..], prefixCursor, sign)
         prefixCursor = CopyText(buffer[..], prefixCursor, prefixSymbol)

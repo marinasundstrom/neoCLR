@@ -195,7 +195,7 @@ internal class DocumentReader {
 
 internal class DocumentWriter {
     private var nodes: int
-    private var output: byte[] = System.Runtime.CompilerServices.CheckedStorage.Reserve<byte>(0)
+    private var output: byte[] = System.Array<byte>.Create(0)
     private var size: int = 0
     private val indented: bool
 
@@ -218,7 +218,7 @@ internal class DocumentWriter {
         if capacity > 1024 {
             capacity = 1024
         }
-        let grown = System.Runtime.CompilerServices.CheckedStorage.Reserve<byte>(capacity)
+        let grown = System.Array<byte>.Create(capacity)
         var index = 0
         while index < size {
             grown[index] = output[index]

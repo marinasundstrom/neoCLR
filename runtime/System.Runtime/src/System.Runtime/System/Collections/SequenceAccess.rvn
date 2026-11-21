@@ -41,7 +41,7 @@ public extension SequenceAccess<T> for Sequence<T> {
             if self is List<T> list {
                 return Ok(list[range])
             }
-            let result = System.Runtime.CompilerServices.CheckedStorage.Reserve<T>(bounds.Item2)
+            let result = System.Array<T>.Create(bounds.Item2)
             if bounds.Item2 == 0 {
                 return Ok(result)
             }

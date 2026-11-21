@@ -1,0 +1,10 @@
+{
+  "ravenBaseRevision": "9b33499995fcbf3c7fed05c6f54cf21f999926a0",
+  "compilerSourceChanges": "Int32Emitter and NeoClrStorageDeclaration in this slice",
+  "sha256": {
+    "samples/metadata-forwarding/initialized-arrays/Consumer.rvn": "218e95d408f8c34addcb664ed09aacd229f5bcc556d13a6a9aa1c93f72e5b5c5",
+    "tests/fixtures/cli-initialized-arrays/RavenArrayFactory.dll": "4cccada96299fbf34be3654cc90e1531be1c252998aafd207970f0946ebf35c8",
+    "runtime/System.Runtime/src/System.Runtime/neoCLR/Runtime/Storage.rvn": "2187772dbfe45fadc4614fc282c9921258364137bb4c8568c15b3404ba698bc0",
+    "runtime/System.Runtime/src/System.Runtime/System/Array.rvn": "8a520431d30c881f51a01926772f80575189ddc608310605c4f8707b41199f01"
+  }
+}

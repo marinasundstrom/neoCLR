@@ -201,7 +201,7 @@ public class Promise<T> {
     init() {
         queue = TaskQueue.Current
         cancelled = false
-        slot = System.Runtime.CompilerServices.CheckedStorage.Reserve<T>(1)
+        slot = System.Array<T>.Create(1)
         hasResult = false
         callbacks = null
         task = Task<T>(self)
@@ -210,7 +210,7 @@ public class Promise<T> {
     init(queue: TaskQueue) {
         self.queue = queue
         cancelled = false
-        slot = System.Runtime.CompilerServices.CheckedStorage.Reserve<T>(1)
+        slot = System.Array<T>.Create(1)
         hasResult = false
         callbacks = null
         task = Task<T>(self)

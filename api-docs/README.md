@@ -3581,3 +3581,18 @@ reference fingerprints pass. No website build is needed for the host metadata sl
 Updated writer XML remarks and the host metadata manual for existing scalar literal
 field APIs in extended persistence. Guest signatures and snapshots are unchanged;
 reference/source fingerprints pass. No website build was needed for this host-only change.
+
+### Initialized array factory (2026-11-21)
+
+`Array<T>.Create(int length) -> T[]` replaces CheckedStorage.Reserve. The source
+and matched bounded CLI reference expose the factory, with XML and an explicit
+[manual member entry](arrays.md#initialized-allocation-development-2026-11-21).
+The native rendered snapshot still predates this change: its CheckedStorage page
+is historical and its Array page lacks Create. Regeneration is tracked, not claimed.
+
+Full legacy reference regeneration currently rejects existing union case identities
+in StandardUnionReference. The small `--initialized-array-reference <input> <output>`
+projection updates only this contract on the established input, validates the closed
+Int32 binding, and removes CheckedStorage if present. Other reference contracts are
+preserved, not requalified. Full-core extended emission reaches optional parameter
+defaults; complete reference/rendering migration remains an active goal.

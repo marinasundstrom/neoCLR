@@ -1,5 +1,10 @@
 # Managed capacity without a default element
 
+**Retirement direction, 2026-11-21:** The author chose initialized arrays and
+`Array<T>.Create(length)`. Class-library callers now use that factory and newarr.
+The description below records the older contract; legacy internal opcode removal
+remains pending. Extended CLI does not encode array.reserve.
+
 The Raven library profile uses `array.reserve T` for ArrayList backing capacity.
 It consumes a length and returns an ordinary managed `arrayref<T>`. Every slot starts
 as a checked unreadable reservation; stores publish typed values, and a read through

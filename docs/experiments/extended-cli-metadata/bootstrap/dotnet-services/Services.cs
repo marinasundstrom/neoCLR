@@ -1,12 +1,5 @@
 namespace System.Runtime.CompilerServices;
 
-// Executable target adapters; no source-library declarations are duplicated here.
-public static class CheckedStorage
-{
-    // CLR arrays are zero initialized. Source collections track their initialized extent.
-    public static T[] Reserve<T>(int length) => new T[length];
-}
-
 public static class RuntimeFailure
 {
     [System.Diagnostics.CodeAnalysis.DoesNotReturn]

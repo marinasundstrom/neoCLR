@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Replace source CheckedStorage.Reserve with Array<T>.Create(length), backed by
+  initialized standard newarr, and migrate library callers. Match Raven's bootstrap
+  factory contract and qualify defaults/aliasing in both engines. Rebuild compiler/core
+  consumers together. Full-core advances to parameter defaults; legacy reservation
+  cleanup and native rendered API refresh remain pending.
+
 - Persist existing Value pack/test/unpack operations with required feature 0x800 and
   typed extension opcodes, retaining exact payload semantics and separate Object boxing.
   Add authored/Raven generic and structural execution checks. Full-core advances to

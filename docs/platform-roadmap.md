@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Initialized array factory (2026-11-21):** Author-directed retirement of checked
+storage starts with Array<T>.Create(length), standard newarr and migrated class-library
+callers. Raven defaults/aliasing/failure checks pass both engines. Full-core reaches
+optional parameter defaults. Legacy reservation cleanup, ldlen persistence and native
+reference publication remain open. [Evidence](validation/cli-initialized-arrays-20261121/README.md).
+
 **Value-operation persistence (2026-11-21):** Existing Value pack/test/unpack instructions
 now persist through gated typed encodings, preserving exact-type and structural payload
 semantics. Full-core advances to array.reserve. Arrays must retain standard .NET opcodes

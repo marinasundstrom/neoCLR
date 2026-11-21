@@ -88,7 +88,7 @@ public class HashSet<T> : MutableSet<T> {
         if buckets.Length > 1073741823 {
             Panic("HashSet capacity overflow")
         }
-        let expanded = System.Runtime.CompilerServices.CheckedStorage.Reserve<int>(buckets.Length * 2)
+        let expanded = System.Array<int>.Create(buckets.Length * 2)
         var index = 0
         while index < expanded.Length {
             expanded[index] = 0

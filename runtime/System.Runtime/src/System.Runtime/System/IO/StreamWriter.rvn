@@ -38,7 +38,7 @@ public class StreamWriter : TextWriter {
     private var failed: bool = false
     private var finishing: bool = false
     private val operation: TextIOOperation = TextIOOperation(true)
-    private val buffer: byte[] = CheckedStorage.Reserve<byte>(256)
+    private val buffer: byte[] = System.Array<byte>.Create(256)
 
     /// <summary>Encodes and writes text; returns the number of encoded bytes.</summary>
     func Write(text: string) -> Task<Result<int, StreamError>> => Run(text, false, false)

@@ -30,7 +30,7 @@ public ref struct Slice<T> {
     val self[range: Range]: Slice<T> => self.Slice(range)
     /// Copies this view into a newly owned array.
     func ToArray() -> T[] {
-        let result = Runtime.CompilerServices.CheckedStorage.Reserve<T>(Length)
+        let result = System.Array<T>.Create(Length)
         var index = 0
         while index < Length {
             result[index] = self[index]

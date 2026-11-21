@@ -46,7 +46,7 @@ public class SyncStreamWriter : SyncTextWriter {
     private var failed: bool = false
     private var finishing: bool = false
     private val operation: TextIOOperation = TextIOOperation(true)
-    private val buffer: byte[] = CheckedStorage.Reserve<byte>(256)
+    private val buffer: byte[] = System.Array<byte>.Create(256)
 
     private func Begin() -> Result<unit, StreamError> {
         if closed {

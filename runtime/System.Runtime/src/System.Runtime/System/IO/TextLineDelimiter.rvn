@@ -13,7 +13,7 @@ internal class TextLineDelimiter {
     init(text: string) {
         Text = text
         Length = text.Utf8Bytes.Length
-        fallback = CheckedStorage.Reserve<int>(Length)
+        fallback = System.Array<int>.Create(Length)
         fallback[0] = 0
         var matched = 0
         var index = 1

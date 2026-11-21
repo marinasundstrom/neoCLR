@@ -3666,3 +3666,14 @@ fn cli_value_operations_execute_natively() {
         );
     }
 }
+
+#[test]
+fn cli_initialized_array_factory_executes_natively() {
+    let image =
+        include_bytes!("../../../tests/fixtures/cli-initialized-arrays/RavenArrayFactory.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    for name in ["Main", "Bytes", "References", "Empty"] {
+        run_cli_nominal(image, &seed, &core, &format!("Example.{name}"));
+    }
+    run_cli_nominal_outcome(image, &seed, &core, "Example.NegativeLength", 1, None);
+}

@@ -3,7 +3,7 @@ static class CollectionDeclarations
 {
     public const string Source = """
         // Interface metadata for CLI vectors; allocation still uses newarr.
-        public sealed class Array<T> : Collections.MutableSequence<T> {
+        public sealed partial class Array<T> : Collections.MutableSequence<T> {
             public T[] this[Range range] => default;
             public Optional<T> Get(int index) => default;
             public Optional<T> Get(Index index) => default;

@@ -44,7 +44,7 @@ public class StreamReader : TextReader {
     private val operation: TextIOOperation = TextIOOperation(false)
     private var pendingOffset: int = 0
     private var peeked: Optional<Character> = None
-    private val readBuffer: byte[] = CheckedStorage.Reserve<byte>(256)
+    private val readBuffer: byte[] = System.Array<byte>.Create(256)
 
     /// <summary>Peeks at the next Unicode grapheme without advancing the text cursor.</summary>
     /// <returns>Some Character, None at EOF, or a decoding, I/O, Busy or limit error.</returns>

@@ -10,8 +10,12 @@ public class Array<T> : Collections.MutableSequence<T> {
     private init() {
     }
 
+    /// Creates a managed array with every element initialized to its default value.
+    /// Negative lengths and allocation limits cause terminal failure.
+    static func Create(length: int) -> T[] => neoCLR.Runtime.NewArray<T>(length)
+
     static val Empty: T[] {
-        get => Runtime.CompilerServices.CheckedStorage.Reserve<T>(0)
+        get => Create(0)
     }
 
     val Length: int => m_value.Length

@@ -76,7 +76,7 @@ public class GZipStream : InputStream, OutputStream {
         if !self.finished {
             self.failed = true
             let bytes: List<byte> = ArrayList<byte>()
-            let chunk = CheckedStorage.Reserve<byte>(4096)
+            let chunk = System.Array<byte>.Create(4096)
             var eof = false
             while !eof {
                 let read = match await source.Read(chunk, 0, chunk.Length, cancellationToken) {
@@ -99,7 +99,7 @@ public class GZipStream : InputStream, OutputStream {
                 }
                 eof = read == 0
             }
-            let compressed = CheckedStorage.Reserve<byte>(bytes.Count)
+            let compressed = System.Array<byte>.Create(bytes.Count)
             var copyIndex = 0
             while copyIndex < bytes.Count {
                 compressed[copyIndex] = bytes[copyIndex]
@@ -209,7 +209,7 @@ public class GZipStream : InputStream, OutputStream {
         }
         self.failed = true
         _ = (await self.Header(sink, cancellationToken))?
-        let trailer = CheckedStorage.Reserve<byte>(13)
+        let trailer = System.Array<byte>.Create(13)
         trailer[0] = (byte)1
         trailer[1] = (byte)0
         trailer[2] = (byte)0

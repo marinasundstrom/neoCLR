@@ -20,7 +20,7 @@ internal static class Utf8 {
 
     static func Decode(bytes: Sequence<byte>) -> Result<string, InvalidUtf8Error> {
         let count = bytes.Count
-        let snapshot = CheckedStorage.Reserve<byte>(count)
+        let snapshot = System.Array<byte>.Create(count)
         var index = 0
         while index < count {
             snapshot[index] = bytes[index]

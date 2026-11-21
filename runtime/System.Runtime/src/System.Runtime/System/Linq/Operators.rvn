@@ -231,7 +231,7 @@ internal class WhereIterator<T> : Iterator<T> {
     init(input: Iterator<T>, action: (T) -> bool) {
         source = input
         callback = action
-        cached = System.Runtime.CompilerServices.CheckedStorage.Reserve<T>(1)
+        cached = System.Array<T>.Create(1)
         active = false
         finished = false
     }
@@ -268,7 +268,7 @@ internal class WhereIterator<T> : Iterator<T> {
         }
         finished = true
         active = false
-        cached = System.Runtime.CompilerServices.CheckedStorage.Reserve<T>(0)
+        cached = System.Array<T>.Create(0)
         source.Dispose()
     }
 }
@@ -294,7 +294,7 @@ internal class OfTypeIterator<T, U> : Iterator<U> {
 
     init(input: Iterator<T>) {
         source = input
-        cached = System.Runtime.CompilerServices.CheckedStorage.Reserve<U>(1)
+        cached = System.Array<U>.Create(1)
         active = false
         finished = false
     }
@@ -331,7 +331,7 @@ internal class OfTypeIterator<T, U> : Iterator<U> {
         }
         finished = true
         active = false
-        cached = System.Runtime.CompilerServices.CheckedStorage.Reserve<U>(0)
+        cached = System.Array<U>.Create(0)
         source.Dispose()
     }
 }
@@ -360,7 +360,7 @@ internal class SelectIterator<T, U> : Iterator<U> {
     init(input: Iterator<T>, action: (T) -> U) {
         source = input
         callback = action
-        cached = System.Runtime.CompilerServices.CheckedStorage.Reserve<U>(1)
+        cached = System.Array<U>.Create(1)
         active = false
         finished = false
     }
@@ -394,7 +394,7 @@ internal class SelectIterator<T, U> : Iterator<U> {
         }
         finished = true
         active = false
-        cached = System.Runtime.CompilerServices.CheckedStorage.Reserve<U>(0)
+        cached = System.Array<U>.Create(0)
         source.Dispose()
     }
 }
@@ -423,9 +423,9 @@ internal class TakeIterator<T> : Iterator<T> {
 
     init(source: Iterable<T>, count: int) {
         input = source
-        cursor = System.Runtime.CompilerServices.CheckedStorage.Reserve<Iterator<T>>(0)
+        cursor = System.Array<Iterator<T>>.Create(0)
         remaining = count
-        cached = System.Runtime.CompilerServices.CheckedStorage.Reserve<T>(1)
+        cached = System.Array<T>.Create(1)
         active = false
         finished = false
     }
@@ -467,10 +467,10 @@ internal class TakeIterator<T> : Iterator<T> {
         }
         finished = true
         active = false
-        cached = System.Runtime.CompilerServices.CheckedStorage.Reserve<T>(0)
+        cached = System.Array<T>.Create(0)
         if cursor.Length != 0 {
             cursor[0].Dispose()
-            cursor = System.Runtime.CompilerServices.CheckedStorage.Reserve<Iterator<T>>(0)
+            cursor = System.Array<Iterator<T>>.Create(0)
         }
     }
 }
@@ -499,9 +499,9 @@ internal class SkipIterator<T> : Iterator<T> {
 
     init(source: Iterable<T>, count: int) {
         input = source
-        cursor = System.Runtime.CompilerServices.CheckedStorage.Reserve<Iterator<T>>(0)
+        cursor = System.Array<Iterator<T>>.Create(0)
         remaining = count
-        cached = System.Runtime.CompilerServices.CheckedStorage.Reserve<T>(1)
+        cached = System.Array<T>.Create(1)
         active = false
         finished = false
     }
@@ -545,10 +545,10 @@ internal class SkipIterator<T> : Iterator<T> {
         }
         finished = true
         active = false
-        cached = System.Runtime.CompilerServices.CheckedStorage.Reserve<T>(0)
+        cached = System.Array<T>.Create(0)
         if cursor.Length != 0 {
             cursor[0].Dispose()
-            cursor = System.Runtime.CompilerServices.CheckedStorage.Reserve<Iterator<T>>(0)
+            cursor = System.Array<Iterator<T>>.Create(0)
         }
     }
 }
@@ -577,9 +577,9 @@ internal class ConcatIterator<T> : Iterator<T> {
 
     init(first: Iterable<T>, second: Iterable<T>) {
         sources = [first, second]
-        cursor = System.Runtime.CompilerServices.CheckedStorage.Reserve<Iterator<T>>(0)
+        cursor = System.Array<Iterator<T>>.Create(0)
         index = 0
-        cached = System.Runtime.CompilerServices.CheckedStorage.Reserve<T>(1)
+        cached = System.Array<T>.Create(1)
         active = false
         finished = false
     }
@@ -599,7 +599,7 @@ internal class ConcatIterator<T> : Iterator<T> {
                 return true
             }
             cursor[0].Dispose()
-            cursor = System.Runtime.CompilerServices.CheckedStorage.Reserve<Iterator<T>>(0)
+            cursor = System.Array<Iterator<T>>.Create(0)
             index = index + 1
         }
         Dispose()
@@ -621,12 +621,12 @@ internal class ConcatIterator<T> : Iterator<T> {
         }
         finished = true
         active = false
-        cached = System.Runtime.CompilerServices.CheckedStorage.Reserve<T>(0)
+        cached = System.Array<T>.Create(0)
         if cursor.Length != 0 {
             cursor[0].Dispose()
-            cursor = System.Runtime.CompilerServices.CheckedStorage.Reserve<Iterator<T>>(0)
+            cursor = System.Array<Iterator<T>>.Create(0)
         }
-        sources = System.Runtime.CompilerServices.CheckedStorage.Reserve<Iterable<T>>(0)
+        sources = System.Array<Iterable<T>>.Create(0)
     }
 }
 
@@ -656,9 +656,9 @@ internal class FlatMapIterator<T, U> : Iterator<U> {
     init(source: Iterable<T>, selector: (T) -> Iterable<U>) {
         input = source
         callback = selector
-        outer = System.Runtime.CompilerServices.CheckedStorage.Reserve<Iterator<T>>(0)
-        inner = System.Runtime.CompilerServices.CheckedStorage.Reserve<Iterator<U>>(0)
-        cached = System.Runtime.CompilerServices.CheckedStorage.Reserve<U>(1)
+        outer = System.Array<Iterator<T>>.Create(0)
+        inner = System.Array<Iterator<U>>.Create(0)
+        cached = System.Array<U>.Create(1)
         active = false
         finished = false
     }
@@ -679,7 +679,7 @@ internal class FlatMapIterator<T, U> : Iterator<U> {
                     return true
                 }
                 inner[0].Dispose()
-                inner = System.Runtime.CompilerServices.CheckedStorage.Reserve<Iterator<U>>(0)
+                inner = System.Array<Iterator<U>>.Create(0)
             }
             if !outer[0].MoveNext() {
                 Dispose()
@@ -707,14 +707,14 @@ internal class FlatMapIterator<T, U> : Iterator<U> {
         }
         finished = true
         active = false
-        cached = System.Runtime.CompilerServices.CheckedStorage.Reserve<U>(0)
+        cached = System.Array<U>.Create(0)
         if inner.Length != 0 {
             inner[0].Dispose()
-            inner = System.Runtime.CompilerServices.CheckedStorage.Reserve<Iterator<U>>(0)
+            inner = System.Array<Iterator<U>>.Create(0)
         }
         if outer.Length != 0 {
             outer[0].Dispose()
-            outer = System.Runtime.CompilerServices.CheckedStorage.Reserve<Iterator<T>>(0)
+            outer = System.Array<Iterator<T>>.Create(0)
         }
     }
 }

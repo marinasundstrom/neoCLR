@@ -103,7 +103,7 @@ public class String : EquatableTo<string>, ComparableTo<string>, Collections.Seq
 
     internal static func CreateFromCharacters(characters: Collections.Sequence<Character>) -> string {
         let count = characters.Count
-        let snapshot = Runtime.CompilerServices.CheckedStorage.Reserve<Character>(count)
+        let snapshot = System.Array<Character>.Create(count)
         let iterator = characters.GetIterator()
         var index = 0
         while iterator.MoveNext() {

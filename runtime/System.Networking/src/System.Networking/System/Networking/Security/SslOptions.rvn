@@ -74,7 +74,7 @@ public class SslServerAuthenticationOptions : Disposable {
 
 internal static class SslBuffers {
     internal static func Allocate(count: int) -> byte[] {
-        let bytes = CheckedStorage.Reserve<byte>(count)
+        let bytes = System.Array<byte>.Create(count)
         var index = 0
         while index < count {
             bytes[index] = (byte)0

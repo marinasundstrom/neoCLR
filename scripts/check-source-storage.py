@@ -55,7 +55,7 @@ def main():
         source = output / "Storage.rvn"
         source.write_text("""namespace Storage
 public func Reserve<T>(length: int) -> T[] {
-    return System.Runtime.CompilerServices.CheckedStorage.Reserve<T>(length)
+    return System.Array<T>.Create(length)
 }
 """)
         evidence["librarySourceSha256"] = sha(source)
@@ -89,10 +89,10 @@ func Main() -> int {
             run([*prefix, "--reference", library, "-o", application, consumer])
             run([runtime, "verify", application, "--module", contracts, "--module", library])
             run([runtime, "run", application, "--module", contracts, "--module", library],
-                expected=1 if unread else 42, diagnostic="uninitialized" if unread else None, silent=not unread)
+                expected=40 if unread else 42, silent=True)
             evidence[consumer.stem] = {"sourceSha256": sha(consumer), "artifactSha256": sha(application)}
         evidence["passed"] = True
-        print("PASS driver storage: separate generic helper returns 42; unread slot faults; explicit bootstrap required")
+        print("PASS driver storage: separate generic helper returns 42; untouched slot is zero; explicit bootstrap required")
     finally:
         (output / "validation.json").write_text(json.dumps(evidence, indent=2) + "\n")
 

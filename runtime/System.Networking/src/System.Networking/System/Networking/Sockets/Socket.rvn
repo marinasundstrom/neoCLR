@@ -300,7 +300,7 @@ internal class SocketConnectCompletion {
             _ = source.Complete(Failure(SocketError.LimitExceeded()))
             return
         }
-        let snapshot = CheckedStorage.Reserve<string>(count)
+        let snapshot = System.Array<string>.Create(count)
         var index = 0
         while index < count {
             snapshot[index] = addresses[index]
