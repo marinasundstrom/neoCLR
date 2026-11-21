@@ -1,7 +1,7 @@
 # Imported values: declaration resolution before body lowering
 
 2026-11-21 audit under the existing extended CLI migration goal. **Implementation
-plan with the internal nominal declaration/body split now implemented; imported-value
+plan with the internal nominal declaration/body split and dependency catalog implemented; imported-value
 admission is not implemented and no new wire extension is allocated.** Preserve Raven,
 Object/ValueType ancestry, explicit primitive ownership and exception-free failures.
 
@@ -133,3 +133,25 @@ fixtures retain their behavior. This establishes the phase boundary, not a depen
 catalog, cycle handling or imported-value admission. Exact declaration resolution and
 storage binding validation remain the next implementation step. Public APIs are unchanged.
 [Evidence](../validation/cli-deferred-declarations-20261121/README.md).
+
+## Implemented prerequisite: dependency catalog — 2026-11-21
+
+The internal borrowed `DeclarationCatalog` indexes already collected nominal images
+by exact full assembly identity. It resolves a consumer TypeRef using its AssemblyRef
+scope, returns the provider TypeDef/token and nominal value category, and separately
+reports any explicit primitive storage binding. String storage does not imply value
+classification. Ordinary TypeRef rows remain the persistence contract; no new tables,
+feature bits or consumer-side classification assertions are introduced.
+
+Lookup rejects missing/mismatched identities, duplicate providers, missing/ambiguous
+names and inaccessible declarations (including nonpublic enclosing types). Its initial
+internal resource bounds are 256 providers and 65,536 total nominal definitions.
+It borrows declaration snapshots without copying bodies or performing executable linking.
+Normal linking and verification remain mandatory; a declaration or primitive reference
+alone is not proof of a usable executable provider.
+
+This catalog is not yet connected to public decode, imported signature admission or
+body lowering. Cycle orchestration, storage validation across imports and external
+value operand lowering remain open. No public API, Runtime Contract configuration,
+Raven semantic/emission behavior or format selector changes.
+[Focused validation](../validation/cli-declaration-catalog-20261121/README.md).

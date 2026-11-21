@@ -847,4 +847,98 @@ mod declaration_stage_tests {
         );
         assert!(crate::metadata_container::decode(&bytes).is_err());
     }
+
+    #[test]
+    fn dependency_declarations_keep_exact_scope_and_storage() {
+        let provider_bytes =
+            include_bytes!("../tests/fixtures/cli-nominal-extended/StringBinding.dll");
+        let other_bytes =
+            include_bytes!("../tests/fixtures/cli-nominal-extended/RavenStringStorage.dll");
+        let consumer_bytes =
+            include_bytes!("../tests/fixtures/cli-nominal-extended/StringInstanceConsumer.dll");
+        let grapheme_bytes =
+            include_bytes!("../tests/fixtures/cli-nominal-extended/GraphemeStorage.dll");
+        let value_bytes = include_bytes!("../tests/fixtures/cli-nominal-extended/ValueBoxes.dll");
+        let images = [
+            provider_bytes.as_slice(),
+            other_bytes.as_slice(),
+            consumer_bytes.as_slice(),
+            grapheme_bytes.as_slice(),
+            value_bytes.as_slice(),
+        ]
+        .iter()
+        .map(|bytes| pe::Image::parse(bytes, pe::Profile::StaticCallsV1).unwrap())
+        .collect::<Vec<_>>();
+        let prepared = images
+            .iter()
+            .map(|image| prepare(image, streams(image).unwrap()).unwrap())
+            .collect::<Vec<_>>();
+        let declarations = prepared
+            .iter()
+            .map(|p| match p {
+                PreparedImage::Nominal(d) => d,
+                _ => panic!("expected nominal image"),
+            })
+            .collect::<Vec<_>>();
+        let catalog = nominal::DeclarationCatalog::new(&declarations).unwrap();
+        let left = catalog
+            .resolve(declarations[0].assembly_identity(), "System.String")
+            .unwrap();
+        let right = catalog
+            .resolve(declarations[1].assembly_identity(), "System.String")
+            .unwrap();
+        assert_ne!(left.assembly, right.assembly);
+        assert!(!left.is_value_type && !right.is_value_type);
+        assert_eq!(left.storage, Some(&Type::String));
+        assert_eq!(left.definition.name, "System.String");
+        assert_eq!(left.token >> 24, 2);
+        let imported = declarations[2]
+            .resolve_reference(0x01000001, &catalog)
+            .unwrap();
+        assert_eq!(imported.assembly, left.assembly);
+        let grapheme = catalog
+            .resolve(declarations[3].assembly_identity(), "System.Character")
+            .unwrap();
+        assert!(grapheme.is_value_type);
+        assert_eq!(grapheme.storage, Some(&Type::Char));
+        let value = catalog
+            .resolve(declarations[4].assembly_identity(), "Example.Payload")
+            .unwrap();
+        assert!(value.is_value_type);
+        assert_eq!(value.storage, None);
+        assert!(
+            catalog
+                .resolve(
+                    "Missing, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+                    "System.String"
+                )
+                .is_err()
+        );
+        let wrong_revision = declarations[0]
+            .assembly_identity()
+            .replace("Version=1.0.0.0", "Version=2.0.0.0");
+        assert_ne!(wrong_revision, declarations[0].assembly_identity());
+        assert!(catalog.resolve(&wrong_revision, "System.String").is_err());
+        assert!(
+            catalog
+                .resolve(declarations[0].assembly_identity(), "Missing")
+                .is_err()
+        );
+        assert!(
+            declarations[2]
+                .resolve_reference(0x02000001, &catalog)
+                .is_err()
+        );
+        assert!(
+            declarations[2]
+                .resolve_reference(0x01000000, &catalog)
+                .is_err()
+        );
+        assert!(nominal::DeclarationCatalog::new(&[declarations[0], declarations[0]]).is_err());
+        assert!(nominal::DeclarationCatalog::new(&vec![declarations[0]; 257]).is_err());
+        assert!(declarations.iter().all(|d| d.bodies_are_deferred()));
+        for item in prepared {
+            item.lower().unwrap();
+        }
+    }
 }

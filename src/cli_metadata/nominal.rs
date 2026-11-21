@@ -1810,7 +1810,118 @@ pub(super) struct Declarations<'a, 'image> {
     field_indices: Vec<usize>,
     field_types: Vec<Type>,
 }
+// Internal declaration-only dependency view. Kept separate from executable linking;
+// consumers must still run normal linking and verification after body lowering.
+pub(super) struct DeclarationCatalog<'catalog, 'pe, 'image> {
+    providers: BTreeMap<&'catalog str, &'catalog Declarations<'pe, 'image>>,
+}
+
+pub(super) struct ResolvedDeclaration<'a> {
+    pub(super) assembly: &'a str,
+    pub(super) definition: &'a TypeDef,
+    pub(super) token: u32,
+    pub(super) is_value_type: bool,
+    pub(super) storage: Option<&'a Type>,
+}
+
+impl<'catalog, 'pe, 'image> DeclarationCatalog<'catalog, 'pe, 'image> {
+    pub(super) fn new(providers: &[&'catalog Declarations<'pe, 'image>]) -> Result<Self, Fault> {
+        if providers.len() > 256 {
+            return Err(invalid("dependency declaration limit exceeded"));
+        }
+        let mut identities = BTreeMap::new();
+        let mut count = 0usize;
+        for provider in providers {
+            count = count
+                .checked_add(provider.module.types.len())
+                .ok_or_else(|| invalid("declaration count overflow"))?;
+            if count > 65536 {
+                return Err(invalid("dependency type limit exceeded"));
+            }
+            let identity = provider.module.assemblies[0].full_name.as_str();
+            if identities.insert(identity, *provider).is_some() {
+                return Err(invalid("duplicate dependency assembly identity"));
+            }
+        }
+        Ok(Self {
+            providers: identities,
+        })
+    }
+
+    pub(super) fn resolve(
+        &self,
+        assembly: &str,
+        name: &str,
+    ) -> Result<ResolvedDeclaration<'catalog>, Fault> {
+        let provider = self
+            .providers
+            .get(assembly)
+            .ok_or_else(|| invalid("missing exact dependency assembly"))?;
+        let mut matches = provider
+            .types
+            .definitions
+            .iter()
+            .enumerate()
+            .skip(1)
+            .filter(|(_, declaration)| declaration.full_name == name);
+        let (index, declaration) = matches
+            .next()
+            .ok_or_else(|| invalid("missing dependency type"))?;
+        if matches.next().is_some() {
+            return Err(invalid("ambiguous dependency type"));
+        }
+        let mut current = declaration;
+        loop {
+            let visibility = if current.declaring.is_some() { 2 } else { 1 };
+            if current.flags & 7 != visibility {
+                return Err(invalid("inaccessible dependency type"));
+            }
+            match current.declaring {
+                Some(parent) => current = &provider.types.definitions[parent],
+                None => break,
+            }
+        }
+        let token = 0x02000001 + index as u32;
+        Ok(ResolvedDeclaration {
+            assembly: provider.module.assemblies[0].full_name.as_str(),
+            definition: &provider.module.types[index - 1],
+            token,
+            is_value_type: provider.types.values[index],
+            storage: provider
+                .types
+                .primitives
+                .get(&token)
+                .map(|binding| &binding.0),
+        })
+    }
+}
+
 impl Declarations<'_, '_> {
+    pub(super) fn resolve_reference<'catalog>(
+        &self,
+        token: u32,
+        catalog: &DeclarationCatalog<'catalog, '_, '_>,
+    ) -> Result<ResolvedDeclaration<'catalog>, Fault> {
+        if token >> 24 != 1 {
+            return Err(invalid("dependency lookup requires TypeRef"));
+        }
+        let reference = self
+            .types
+            .references
+            .get((token as usize & 0xffffff).wrapping_sub(1))
+            .ok_or_else(|| invalid("invalid dependency TypeRef"))?;
+        let assembly = self
+            .types
+            .assemblies
+            .get(reference.scope)
+            .ok_or_else(|| invalid("invalid dependency scope"))?;
+        catalog.resolve(&assembly.full, &reference.name)
+    }
+    #[cfg(test)]
+    pub(super) fn assembly_identity(&self) -> &str {
+        &self.module.assemblies[0].full_name
+    }
+
     #[cfg(test)]
     pub(super) fn types(&self) -> &[TypeDef] {
         &self.module.types

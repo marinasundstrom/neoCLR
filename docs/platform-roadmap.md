@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Declaration catalog (2026-11-21):** Internal dependency lookup now selects exact
+assembly identities and provider declarations before lowering. Imported value
+signature/body admission remains open; no compiler or runtime behavior changes.
+[Evidence](validation/cli-declaration-catalog-20261121/README.md).
+
 **Deferred nominal bodies (2026-11-21):** Internal CLI declaration collection now
 precedes body decoding/lowering, retaining the original image and heap slices. Public
 decode still performs full admission. This is the imported-value resolver foundation;
