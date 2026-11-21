@@ -1,0 +1,89 @@
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `normalize_nominal_scopes` is never used
+   --> src/scope.rs:181:15
+    |
+181 | pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib) generated 2 warnings
+warning: constant `IMAGE` is never used
+ --> tests/support/cli_nominal.rs:2:11
+  |
+2 | pub const IMAGE: &[u8] = include_bytes!("../fixtures/cli-authoritative/nominal.dll");
+  |           ^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `neoclr` (test "cli_nominal_extended") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.85s
+     Running tests/cli_metadata.rs (target/debug/deps/cli_metadata-cc3943f2dc83ed30)
+
+running 13 tests
+test all_truncations_and_overlapping_streams_fail ... ok
+test local_initialization_is_cli_semantics_not_an_implicit_runtime_default ... ok
+test cli_body_bytes_are_authoritative ... ok
+test signatures_and_declared_stack_are_enforced_before_execution ... ok
+test tokens_and_heap_bounds_are_checked ... ok
+test unsupported_semantics_are_rejected_instead_of_silently_ignored ... ok
+test cli_void_is_no_result_rather_than_an_inhabited_unit_return ... ok
+test command_line_accepts_the_same_ordinary_cli_image ... ok
+test ordinary_cli_tables_and_bodies_execute_without_a_native_payload ... ok
+test ordinary_cli_signed_division_preserves_results_and_faults ... ok
+test ordinary_cli_shifts_preserve_sign_and_mask_counts ... ok
+test ordinary_cli_bitwise_uses_the_same_lowering ... ok
+test ordinary_cli_arithmetic_uses_the_same_wrapping_lowering ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.50s
+
+     Running tests/cli_nominal_extended.rs (target/debug/deps/cli_nominal_extended-16b9317e53881212)
+
+running 39 tests
+test cli_property_signature_must_match_accessors ... ok
+test constant_only_extended_library_preserves_values_without_runtime_storage ... ok
+test enum_storage_preserves_nominal_values_and_cli_stack_categories ... ok
+test invalid_attribute_owner_constructor_and_blob_are_rejected ... ok
+test invalid_enum_declarations_reject_before_execution ... ok
+test invalid_grapheme_storage_bindings_reject_before_execution ... ok
+test invalid_nested_ownership_rejects_before_execution ... ok
+test invalid_type_attribute_owners_reject_before_execution ... ok
+test cli_properties_preserve_accessors_and_execute ... ok
+test enum_attribute_arguments_preserve_nominal_identity_and_underlying_payload ... ok
+test malformed_cli_property_relationships_reject ... ok
+test malformed_cli_user_strings_reject_before_execution ... ok
+test malformed_local_attribute_constructor_tokens_are_rejected ... ok
+test malformed_source_owned_root_flags_reject_during_decode ... ok
+test malformed_primitive_bindings_reject ... ok
+test narrow_conversion_rejects_noninteger_stack_inputs ... ok
+test extended_cli_nominal_types_execute_with_selected_core_ancestry ... ok
+test nominal_metadata_rejects_inconsistent_storage_and_signature_flags ... ok
+test abstract_contracts_reject_construction_and_direct_calls ... ok
+test non_enum_attribute_parameter_tokens_are_rejected ... ok
+test persisted_callvirt_checks_null_before_entering_constant_body ... ok
+test persisted_class_downcast_preserves_invalid_cast_failure ... ok
+test primitive_binding_preserves_local_value_type_foundation ... ok
+test local_attribute_methoddef_preserves_data_and_executes_explicit_construction ... ok
+test primitive_kind_bindings_are_explicit_and_unique ... ok
+test primitive_reference_requires_exactly_one_owner ... ok
+test grapheme_storage_retains_utf8_values_and_managed_address_flows ... ok
+test nested_types_preserve_lexical_identity_and_execute ... ok
+test narrow_integer_signatures_and_conversions_use_cli_stack_semantics ... ok
+test cli_strings_preserve_unicode_empty_values_and_typed_flows ... ok
+test raven_imports_extended_module_constants_and_inlines_without_runtime_storage ... ok
+test typed_struct_storage_rejects_invalid_type_tokens ... ok
+test primitive_storage_binding_executes_existing_scalar_methods ... ok
+test raven_physical_module_attributes_preserve_arguments_without_execution ... ok
+test source_owned_object_root_preserves_explicit_host_selection ... ok
+test typed_struct_storage_copies_without_aliasing ... ok
+test type_attributes_preserve_ownership_and_data_without_constructor_execution ... ok
+test nominal_tuple_forwarding_preserves_reference_identity_and_struct_contents ... ok
+test assembly_attributes_preserve_friend_access_without_promoting_module_annotations ... ok
+
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.96s

@@ -1268,3 +1268,77 @@ fn invalid_grapheme_storage_bindings_reject_before_execution() {
         assert!(metadata_container::decode(&image).is_err());
     }
 }
+
+#[test]
+fn nested_types_preserve_lexical_identity_and_execute() {
+    for (image, entry) in [
+        (
+            include_bytes!("fixtures/cli-nominal-extended/NestedTypes.dll").as_slice(),
+            "NestedMain()",
+        ),
+        (
+            include_bytes!("fixtures/cli-nominal-extended/RavenNestedTypes.dll").as_slice(),
+            "Example.NestedMain()",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        for parent in ["First", "Second"] {
+            let nested = app
+                .types
+                .iter()
+                .find(|t| t.name == format!("Example.{parent}.Cell"))
+                .unwrap();
+            let owner = nested.declaring_type.as_ref().unwrap();
+            assert_eq!(
+                app.types[owner.index as usize].name,
+                format!("Example.{parent}")
+            );
+            assert_eq!(owner.module, app.name);
+            assert_eq!(
+                nested.origin.as_ref().unwrap().full_name.as_deref(),
+                Some(format!("Example.{parent}+Cell").as_str())
+            );
+            assert_eq!(
+                nested.origin.as_ref().unwrap().declaring_type_token,
+                Some(0x02000002 + owner.index)
+            );
+        }
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        assert_eq!(
+            program
+                .resolve_function(&neoclr::assembler::parse_function_ref(entry).unwrap())
+                .unwrap()
+                .invoke(vec![], Limits::default())
+                .unwrap()
+                .value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn invalid_nested_ownership_rejects_before_execution() {
+    let report: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/cli-nominal-extended/NestedTypes.report.json"
+    ))
+    .unwrap();
+    let rows = report["Rows"].as_u64().unwrap() as usize;
+    let source = include_bytes!("fixtures/cli-nominal-extended/NestedTypes.dll");
+    for (offset, value) in [
+        (rows, 0u16),
+        (rows, 1),
+        (rows + 2, 3),
+        (rows + 2, 99),
+        (rows + 4, 3),
+    ] {
+        let mut image = source.to_vec();
+        image[offset..offset + 2].copy_from_slice(&value.to_le_bytes());
+        assert!(metadata_container::decode(&image).is_err());
+    }
+    let mut cycle = source.to_vec();
+    cycle[rows + 2..rows + 4].copy_from_slice(&5u16.to_le_bytes());
+    cycle[rows + 6..rows + 8].copy_from_slice(&3u16.to_le_bytes());
+    assert!(metadata_container::decode(&cycle).is_err());
+}

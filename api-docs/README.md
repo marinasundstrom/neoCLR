@@ -3506,3 +3506,8 @@ records supported local enum arguments and remaining import/named-value gaps.
 Extended grapheme storage (2026-11-21) updates the existing host-only manual metadata
 reference for SetNativeGrapheme/NativeGrapheme. The RavenDoc exclusion remains explicit;
 no new public type is introduced. [Contract](experimental-metadata.md#extended-grapheme-storage-development-2026-11-21).
+
+Extended nested declarations (2026-11-21) update XML remarks and the existing host-only
+manual metadata reference for NestedTypes/DeclaringType and nested builders. The
+RavenDoc exclusion remains explicit; no new public type or signature is introduced.
+[Contract](experimental-metadata.md#extended-nested-declarations-development-2026-11-21).

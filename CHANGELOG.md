@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist nongeneric nested classes/structs in extended CLI using standard NestedClass
+  rows, retaining facade ownership, CLI origin names and Raven logical modules.
+  Validate malformed ownership and execute a Raven sample in both engines. Generic
+  and imported nesting and complete nominal union carriers remain gaps.
+
 - Persist canonical System.Character runtime grapheme storage in extended CLI using
   #Nex binding kind 0x80 and nominal VALUETYPE signatures. Preserve ValueType ancestry,
   immutable UTF-8 values and existing managed-address flows in both engines, including

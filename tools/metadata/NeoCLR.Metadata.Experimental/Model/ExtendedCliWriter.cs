@@ -115,17 +115,20 @@ public sealed partial class AssemblyBuilder
                 coreBase.AssemblyIdentity.Equals(CoreLibrary) && ExternalClassFieldCount(coreBase) == 0;
             if (type.NativePrimitive is { } primitive && !AssemblyDefinition.PrimitiveStorageKinds.Values.Contains(primitive) || d.MemoryView is not null ||
                 type.GenericParameterNames.Count != 0 || d.Properties.Any(p => p.IsInitOnly || p.CustomAttributes.Count != 0) ||
-                d.DeclaringType is not null || d.NestedTypes.Count != 0 || d.IsClosedHierarchy ||
+                d.IsClosedHierarchy ||
                 (type.IsInterface ? d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
                     d.Fields.Count != 0 || type.Methods.Any(m => !m.IsAbstract)
                 : (type.HasExplicitClassBase && !supportedCoreBase && (type.LocalBase is null || type.LocalBase.IsValueType || type.LocalBase.IsInterface || !types.Contains(type.LocalBase))) ||
-                    (d.Attributes & ~0x100189u) != 0 || type.Methods.Any(m => (m.IsAbstract && !type.IsAbstract) || (m.IsVirtual && (type.IsValueType || (m.Definition.Attributes & ~(type.Properties.Any(p => p.GetMethod == m || p.SetMethod == m) ? 0x880u : 0x80u)) is not (0x146 or 0x46 or 0x546 or 0x446))))))
+                    (d.Attributes & ~0x10018fu) != 0 || type.Methods.Any(m => (m.IsAbstract && !type.IsAbstract) || (m.IsVirtual && (type.IsValueType || (m.Definition.Attributes & ~(type.Properties.Any(p => p.GetMethod == m || p.SetMethod == m) ? 0x880u : 0x80u)) is not (0x146 or 0x46 or 0x546 or 0x446))))))
                 throw new InvalidDataException($"extended CLI type {type.Namespace}.{type.Name} is outside the supported nominal profile");
             EntityHandle baseType = type.IsInterface || type.IsNativeObjectRoot ? default : type.LocalBase is { } parentClass
                 ? MetadataTokens.TypeDefinitionHandle(types.IndexOf(parentClass) + 2) : CoreType(type.IsEnum ? "Enum" : type.IsValueType ? "ValueType" : type.ExternalBase?.Name ?? "Object",
                 d.BaseType?.ExplicitScope ?? throw new InvalidDataException("extended CLI requires assembly-scoped core ancestry"));
             md.AddTypeDefinition((TypeAttributes)d.Attributes, md.GetOrAddString(type.Namespace), md.GetOrAddString(type.Name),
                 baseType, MetadataTokens.FieldDefinitionHandle(firstTypeField), MetadataTokens.MethodDefinitionHandle(firstTypeMethod));
+            if (d.DeclaringType is { } declaring)
+                md.AddNestedType(MetadataTokens.TypeDefinitionHandle(types.IndexOf(type) + 2),
+                    MetadataTokens.TypeDefinitionHandle(types.IndexOf(declaring.Producer!) + 2));
             foreach (var field in type.MetadataFields)
             {
                 if (type.IsEnum)

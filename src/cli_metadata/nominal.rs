@@ -5,6 +5,9 @@ use crate::metadata::{Field, ModuleReference, TypeDef};
 use crate::metadata_origin::{AssemblyMetadata, MetadataOrigin, SourceAccess};
 
 struct Definition {
+    declaring: Option<usize>,
+    namespace_empty: bool,
+    full_name: String,
     flags: u32,
     name: String,
     base: usize,
@@ -378,6 +381,9 @@ pub(super) fn decode(
         let name = heaps.string(c.index(s)?)?;
         let ns = heaps.string(c.index(s)?)?;
         definitions.push(Definition {
+            declaring: None,
+            namespace_empty: ns.is_empty(),
+            full_name: String::new(),
             flags,
             name: qualified(ns, name)?,
             base: c.u16()? as usize,
@@ -557,6 +563,52 @@ pub(super) fn decode(
         }
         assemblies.push(reference);
     }
+    if rows[41] != 0 && extensions.is_none() {
+        return Err(invalid("nested declarations require extended CLI"));
+    }
+    for _ in 0..rows[41] {
+        let child = c.u16()? as usize;
+        let parent = c.u16()? as usize;
+        if child < 2
+            || child > definitions.len()
+            || parent < 2
+            || parent > definitions.len()
+            || child == parent
+            || definitions[child - 1]
+                .declaring
+                .replace(parent - 1)
+                .is_some()
+        {
+            return Err(invalid("invalid/duplicate nested ownership"));
+        }
+    }
+    let mut nested_names = vec![];
+    for (index, definition) in definitions.iter().enumerate() {
+        let visibility = definition.flags & 7;
+        if definition.declaring.is_some() {
+            if !definition.namespace_empty || !matches!(visibility, 2 | 5) {
+                return Err(invalid("invalid nested visibility/namespace"));
+            }
+        } else if visibility > 1 {
+            return Err(invalid("nested visibility requires owner"));
+        }
+        let mut seen = HashSet::new();
+        let mut names = vec![definition.name.clone()];
+        let mut current = index;
+        while let Some(parent) = definitions[current].declaring {
+            if !seen.insert(current) || seen.len() >= 16 {
+                return Err(invalid("cyclic/deep nested ownership"));
+            }
+            names.push(definitions[parent].name.clone());
+            current = parent;
+        }
+        names.reverse();
+        nested_names.push((names.join("."), names.join("+")));
+    }
+    for (definition, (name, full_name)) in definitions.iter_mut().zip(nested_names) {
+        definition.name = name;
+        definition.full_name = full_name;
+    }
     let trailing = &c.data[c.offset..];
     if trailing.len() > 4 || trailing.iter().any(|v| *v != 0) {
         return Err(invalid("unexpected table data"));
@@ -608,8 +660,7 @@ pub(super) fn decode(
         }
         if !type_names.insert(&d.name)
             || (d.name.starts_with("System.") && !root && !foundation && primitive.is_none())
-            || d.flags & !0x001001b9 != 0
-            || d.flags & 7 > 1
+            || d.flags & !0x001001bf != 0
             || d.flags & 0x18 == 0x10
         {
             return Err(invalid("unsupported nominal TypeDef flags/name/layout"));
@@ -727,7 +778,12 @@ pub(super) fn decode(
         .as_ref()
         .and_then(|e| e.declaration_modules.as_ref())
     {
-        for definition in types.definitions.iter().skip(1) {
+        for definition in types
+            .definitions
+            .iter()
+            .skip(1)
+            .filter(|d| d.declaring.is_none())
+        {
             let namespace = definition.name.rsplit_once('.').map_or("", |(ns, _)| ns);
             if !manifest.names.iter().any(|name| name == namespace) {
                 return Err(invalid("missing declaration module owner"));
@@ -816,7 +872,9 @@ pub(super) fn decode(
             ));
         }
         let mut o = origin(&a, &physical, d.name.clone(), 0x02000001 + i as u32);
-        o.publicly_visible = Some(d.flags & 1 != 0);
+        o.publicly_visible = Some(matches!(d.flags & 7, 1 | 2));
+        o.full_name = Some(d.full_name.clone());
+        o.declaring_type_token = d.declaring.map(|p| 0x02000001 + p as u32);
         let mut names = HashSet::new();
         for (f, row) in fields
             .iter()
@@ -932,13 +990,17 @@ pub(super) fn decode(
                 flags: false,
                 members: enum_members,
             }),
-            visibility: if d.flags & 1 != 0 {
+            visibility: if matches!(d.flags & 7, 1 | 2) {
                 Visibility::Public
             } else {
                 Visibility::Internal
             },
             definition: None,
-            declaring_type: None,
+            declaring_type: d.declaring.map(|p| crate::metadata::TypeDefId {
+                module: a.name.clone(),
+                revision: Some(a.version.clone()),
+                index: (p - 1) as u32,
+            }),
             custom_attributes: vec![],
             name: d.name.clone(),
             fields: actual_fields,

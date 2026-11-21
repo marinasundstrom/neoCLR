@@ -1703,3 +1703,21 @@ Raven source-provider emission, interpreter Unicode values and native UTF-8 stor
 Malformed kinds, flags and reserved bytes reject. Full-source-core declaration
 admission next stops at System.Text.EncodingError; imported providers, broader value
 methods/interfaces and full core execution remain migration gaps.
+
+## Nested declarations — 2026-11-21
+
+Extended CLI authoring/readback now admits nongeneric nested classes and structs
+using standard NestedClass table 0x29 and TypeDef ownership, with no new #Nex bit.
+This follows [ECMA-335 II.22.32](https://ecma-international.org/wp-content/uploads/ECMA-335_6th_edition_june_2012.pdf).
+Ordinary CLASS/VALUETYPE signatures and field/constructor instructions remain unchanged.
+
+The bounded profile supports NestedPublic/NestedAssembly, empty child namespaces and
+at most 16 declaration levels. Readers reject invalid, duplicate, cyclic or excessive
+ownership. The facade keeps the physical Module.Types list plus NestedTypes/DeclaringType
+views. Runtime names retain existing dotted owner qualification; metadata origins retain
+CLI Outer+Inner names and enclosing TypeDef tokens. Nested declarations inherit the
+outer logical module rather than creating a namespace module for their owner name.
+Runtime dotted-name collisions reject rather than alias distinct CLI identities; lifting
+that restriction requires a later runtime identity change. Nested interfaces/enums,
+generic nesting and imported nested references remain gaps. This is a prerequisite for
+nominal union carriers, not complete union support. [Evidence](../validation/cli-nested-20261121/README.md).

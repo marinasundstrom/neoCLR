@@ -332,3 +332,10 @@ bootstrap with the current Character identity and the checked-in ownership manif
 The original documentation bootstrap still uses Char and is not changed by the probe.
 [Reproduction/evidence](../../docs/validation/cli-grapheme-20261121/README.md) includes
 exact Unicode interpreter results and native preservation of decomposed UTF-8 length.
+
+## Nested declarations (2026-11-21)
+
+`NestedTypes.rvn` declares a struct and class named Cell inside distinct owners.
+NestedMain constructs both and returns 42. Extended CLI retains lexical ownership,
+ordinary field/constructor IL and the outer logical module. Both engines pass.
+[Reproduction and bounds](../../docs/validation/cli-nested-20261121/README.md).

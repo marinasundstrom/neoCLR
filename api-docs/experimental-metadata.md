@@ -11835,3 +11835,16 @@ methods use existing typed managed storage operations. No public signature chang
 This represents UTF-8 grapheme storage, not CLI UTF-16 Char. Imported grapheme bindings
 remain unsupported. Malformed binding records/declarations throw InvalidDataException;
 loaded definitions remain immutable. [Validation and sample](../docs/validation/cli-grapheme-20261121/README.md).
+
+## Extended nested declarations (development, 2026-11-21)
+
+`TypeBuilder.AddNestedClass`, `AddNestedValueType` and `TypeDefinition.NestedTypes`
+now persist supported nongeneric classes/structs through `WriteExtendedCliAssembly()`.
+`ReadExtendedCliAssembly()` retains `DeclaringType`, immediate `NestedTypes` and the
+complete physical `Module.Types` list. Public signatures are unchanged.
+
+The extended profile uses the ordinary CLI NestedClass table, accepts empty child
+namespaces and NestedPublic/NestedAssembly, and limits nesting to 16 levels. Invalid
+ownership and colliding dotted runtime names throw InvalidDataException on read.
+Loaded snapshots remain read-only. Nested interfaces/enums, generics and imported
+nested references remain unsupported. [Tested Raven sample and evidence](../docs/validation/cli-nested-20261121/README.md).

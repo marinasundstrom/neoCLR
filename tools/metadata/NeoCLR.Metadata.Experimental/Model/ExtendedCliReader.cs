@@ -73,7 +73,7 @@ public sealed partial class AssemblyDefinition
         var reader = pe.GetMetadataReader();
         for (int i = 0; i < 64; i++)
         {
-            if (i is 0 or 1 or 2 or 4 or 6 or 8 or 9 or 10 or 11 or 12 or 17 or 21 or 23 or 24 or 27 or 32 or 35) continue;
+            if (i is 0 or 1 or 2 or 4 or 6 or 8 or 9 or 10 or 11 or 12 or 17 or 21 or 23 or 24 or 27 or 32 or 35 or 41) continue;
             Require(reader.GetTableRowCount((TableIndex)i) == 0, "table outside extended function profile");
         }
         Require(reader.GetTableRowCount(TableIndex.Module) == 1 && reader.GetTableRowCount(TableIndex.TypeDef) is >= 1 and <= 1024 &&
@@ -180,6 +180,11 @@ public sealed partial class AssemblyDefinition
             TypeReferenceRow? parent = d.BaseType.Kind == HandleKind.TypeReference
                 ? typeReferences.SingleOrDefault(r => r.Token == (uint)MetadataTokens.GetToken(d.BaseType)) : null;
             uint token = (uint)MetadataTokens.GetToken(h);
+            var declaring = d.GetDeclaringType();
+            Require(declaring.IsNil ? ((uint)d.Attributes & 7) is 0 or 1 :
+                ((uint)d.Attributes & 7) is 2 or 5 && d.Namespace.IsNil &&
+                MetadataTokens.GetRowNumber(declaring) >= 2 && MetadataTokens.GetRowNumber(declaring) <= reader.TypeDefinitions.Count,
+                "invalid nested visibility/owner/namespace");
             bool primitive = primitiveBindings.TryGetValue(token, out var binding);
             bool foundation = Text(d.Namespace) == "System" && Text(d.Name) == "ValueType" &&
                 ((uint)d.Attributes & ~0x100000u) == 0x81 && d.GetFields().Count == 0 &&
@@ -199,11 +204,11 @@ public sealed partial class AssemblyDefinition
                 (!binding.Reference || d.GetMethods().Count == 0 && d.GetProperties().Count == 0 && d.GetInterfaceImplementations().Count == 0), "invalid primitive declaration");
             Require(contract ? (features & 8) != 0 && (uint)d.Attributes is 0xa0 or 0xa1 && d.BaseType.IsNil &&
                 d.GetFields().Count == 0 && (d.GetMethods().Count == 0 || (features & 64) != 0)
-                : (root || parent is { Namespace: "System", Name: "Object" or "ValueType" or "Enum" or "Attribute" } || d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil) && ((uint)d.Attributes & ~0x100189u) == 0 && ((uint)d.Attributes & 0x180) != 0x180 && (!value || ((uint)d.Attributes & 0x100) != 0), "requires bounded interface or class/struct");
+                : (root || parent is { Namespace: "System", Name: "Object" or "ValueType" or "Enum" or "Attribute" } || d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil) && ((uint)d.Attributes & ~0x10018fu) == 0 && ((uint)d.Attributes & 0x180) != 0x180 && (!value || ((uint)d.Attributes & 0x100) != 0), "requires bounded interface or class/struct");
             Require(Text(d.Name).Length != 0 && !Text(d.Name).Contains('.') && !Text(d.Name).Contains('`') &&
                 !Text(d.Name).Contains('+') && !Text(d.Namespace).Any(char.IsControl) &&
                 (root || foundation || primitive || Text(d.Namespace) != "System" && !Text(d.Namespace).StartsWith("System.", StringComparison.Ordinal)), "invalid interface name");
-            return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), 0, 0, (uint)d.Attributes, true, value, null, BaseTypeToken: d.BaseType.IsNil ? 0 : (uint)MetadataTokens.GetToken(d.BaseType), NativePrimitive: primitive ? binding.Kind : null, NativeGrapheme: primitive && binding.Grapheme, PrimitiveReference: primitive && binding.Reference, IsEnum: enumType);
+            return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), 0, declaring.IsNil ? 0u : (uint)MetadataTokens.GetToken(declaring), (uint)d.Attributes, true, value, null, BaseTypeToken: d.BaseType.IsNil ? 0 : (uint)MetadataTokens.GetToken(d.BaseType), NativePrimitive: primitive ? binding.Kind : null, NativeGrapheme: primitive && binding.Grapheme, PrimitiveReference: primitive && binding.Reference, IsEnum: enumType);
         }).ToArray();
         for (int i = 0; i < types.Length; i++)
         {
@@ -218,7 +223,23 @@ public sealed partial class AssemblyDefinition
                 Require(!current.IsValueType && (current.Attributes & 0x120) == 0, "class base must be an unsealed class");
             }
         }
-        Require(types.Select(t => (t.Namespace, t.Name)).Distinct().Count() == types.Length, "duplicate interface name");
+        Require(reader.GetTableRowCount(TableIndex.NestedClass) == types.Count(t => t.DeclaringToken != 0), "invalid nested relationship count");
+        var runtimeNames = new HashSet<string>();
+        foreach (var type in types)
+        {
+            var seen = new HashSet<uint>();
+            var current = type;
+            var names = new List<string> { type.Name };
+            while (current.DeclaringToken != 0)
+            {
+                Require(seen.Add(current.Token) && seen.Count < 16, "cyclic/deep nested ownership");
+                current = types[(int)(current.DeclaringToken & 0xffffff) - 2];
+                names.Add(current.Name);
+            }
+            names.Reverse();
+            Require(runtimeNames.Add((current.Namespace.Length == 0 ? "" : current.Namespace + ".") + string.Join(".", names)), "colliding runtime qualified names");
+        }
+        Require(types.Select(t => (t.DeclaringToken, t.Namespace, t.Name)).Distinct().Count() == types.Length, "duplicate nominal name");
         Require(reader.GetTableRowCount(TableIndex.InterfaceImpl) <= 4096 && pseudo.GetInterfaceImplementations().Count == 0,
             "invalid interface relationship count/owner");
         var bases = new List<int>[types.Length];

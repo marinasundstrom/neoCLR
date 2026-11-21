@@ -297,7 +297,8 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
         | (1 << 24)
         | (1 << 27)
         | (1 << 32)
-        | (1 << 35);
+        | (1 << 35)
+        | (1 << 41);
     if valid & !allowed != 0 {
         return Err(invalid("unsupported table in CLI admission profile"));
     }

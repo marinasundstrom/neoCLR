@@ -377,3 +377,11 @@ Extended CLI retains System.Character as a value type with explicit runtime grap
 storage binding. Its signatures reference the nominal type; CLI UTF-16 Char is not
 reused for UTF-8 graphemes. The Raven provider fixture passes both engines. Imported
 grapheme bindings and complete source-core execution remain migration gaps.
+
+### Nested declarations (development)
+
+Extended CLI uses the standard NestedClass table for supported nongeneric nested
+classes and structs. Raven's tested example constructs equally named types in two
+separate owners and runs in both engines. Generic nesting, imported nested references
+and complete nominal union carriers remain migration gaps.
+See the [metadata API reference](../../docs/experimental-metadata/).

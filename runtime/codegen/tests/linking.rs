@@ -2154,3 +2154,23 @@ fn extended_cli_grapheme_storage_executes_natively() {
         );
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_nested_types_execute_natively() {
+    for (image, entry) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/NestedTypes.dll")
+                .as_slice(),
+            "NestedMain",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenNestedTypes.dll")
+                .as_slice(),
+            "Example.NestedMain",
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal(image, &seed, &core, entry);
+    }
+}

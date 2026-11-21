@@ -1,0 +1,23 @@
+module Example
+
+public class First {
+    struct Cell {
+        field Number: int
+
+        init(value: int) {
+            Number = value
+        }
+    }
+}
+
+public class Second {
+    class Cell {
+        field Number: int
+
+        init(value: int) {
+            Number = value
+        }
+    }
+}
+
+public func NestedMain() -> int => First.Cell(20).Number + Second.Cell(22).Number

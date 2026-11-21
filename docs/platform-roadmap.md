@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Nested ownership (2026-11-21):** Standard NestedClass persistence now preserves
+nongeneric class/struct ownership through the facade and both engines, including Raven.
+The full-core retry still fails nominal declaration admission (System.UriError); union
+carriers and imported/generic nesting remain open.
+[Evidence](validation/cli-nested-20261121/README.md).
+
 **Grapheme storage (2026-11-21):** Extended CLI binding kind 0x80 now preserves the
 existing System.Character/Char runtime representation and ValueType ancestry. Raven
 source-provider qualification includes standalone ownership and explicitly scoped CLI
