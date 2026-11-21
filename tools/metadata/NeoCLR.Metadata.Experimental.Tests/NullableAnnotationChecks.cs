@@ -106,21 +106,43 @@ internal static class NullableAnnotationChecks
             try { AssemblyDefinition.ReadAssembly(malformed, expectedExtended: false); throw new Exception("malformed nullable attribute accepted"); }
             catch (InvalidDataException) { }
         }
-        // Migration boundary: identical executable signature is admitted without the
-        // annotation and explicitly rejects it rather than silently dropping flags.
-        // Replace this rejection expectation with extended round-trip coverage when
-        // Param/return NullableAttribute persistence is implemented.
-        var boundary = new AssemblyBuilder(new("ExtendedNullableBoundary", new(1, 0, 0, 0)), core);
-        var echo = boundary.AddFunction("Echo", new(PrimitiveType.String, [PrimitiveType.String]));
-        echo.LoadArgument(0); echo.Return();
-        _ = boundary.WriteExtendedCliAssembly();
-        echo.SetNullableAnnotation(0, new([2], isUniform: true));
-        try
+        var returnOnly = owner.AddMethod("ReturnOnly", new(array, [array]));
+        returnOnly.SetNullableAnnotation(-1, new([1, 2]));
+        returnOnly.LoadArgument(0); returnOnly.Return();
+        var extended = graph.WriteExtendedCliAssembly();
+        var extendedSnapshot = AssemblyDefinition.ReadExtendedCliAssembly(extended);
+        Check(extendedSnapshot.WriteExtendedCliAssembly().SequenceEqual(extended), "extended snapshot changed");
+        foreach (var method in extendedSnapshot.MainModule.Types.Single(t => t.Name == "Operations").Methods.Where(m => m.Name is "Nested" or "Uniform"))
         {
-            boundary.WriteExtendedCliAssembly();
-            throw new Exception("extended writer silently discarded nullable flags");
+            Check(method.NullableAnnotations[0].IsUniform == (method.Name == "Uniform"), "extended constructor form lost");
+            Check(method.NullableAnnotations[0].Flags.SequenceEqual(method.Name == "Uniform" ? new byte[] { 2 } : new byte[] { 1, 2 }), "extended parameter flags lost");
+            Check(method.NullableAnnotations[-1].Flags.SequenceEqual(method.NullableAnnotations[0].Flags), "extended return flags lost");
         }
-        catch (InvalidDataException error) when (error.Message.Contains("Echo (nullable annotations)", StringComparison.Ordinal)) { }
+        var extendedView = new NeoCLR.Metadata.Experimental.Introspection.MetadataLoadContext([extendedSnapshot]).Resolve(extendedSnapshot.Identity)
+            .GetTypes().Single(t => t.Name == "Operations").GetMethods().Single(m => m.Name == "ReturnOnly");
+        Check(extendedView.ReturnNullableAnnotation!.Flags.SequenceEqual(new byte[] { 1, 2 }), "extended return-only facade lost");
+        Check(extendedView.GetParameters()[0].NullableAnnotation is null, "missing parameter annotation became non-null");
+        var extendedOutput = Environment.GetEnvironmentVariable("NEOCLR_NULLABLE_EXTENDED_ARTIFACT");
+        if (!string.IsNullOrEmpty(extendedOutput)) File.WriteAllBytes(extendedOutput, extended);
+        using var extendedPe = new PEReader(new MemoryStream(extended));
+        var extendedMetadata = extendedPe.GetMetadataReader();
+        var nullableScalar = extendedMetadata.CustomAttributes.Select(extendedMetadata.GetCustomAttribute)
+            .First(a => extendedMetadata.GetBlobBytes(a.Value).SequenceEqual(new byte[] { 1, 0, 2, 0, 0 }));
+        var scalarOffset = extendedPe.PEHeaders.MetadataStartOffset + extendedMetadata.GetHeapMetadataOffset(HeapIndex.Blob) + MetadataTokens.GetHeapOffset(nullableScalar.Value);
+        var nullableVector = extendedMetadata.CustomAttributes.Select(extendedMetadata.GetCustomAttribute)
+            .First(a => extendedMetadata.GetBlobBytes(a.Value).Length == 10);
+        var vectorOffset = extendedPe.PEHeaders.MetadataStartOffset + extendedMetadata.GetHeapMetadataOffset(HeapIndex.Blob) + MetadataTokens.GetHeapOffset(nullableVector.Value);
+        foreach (var (label, mutationOffset, replacement) in new[] {
+            ("InvalidFlags", scalarOffset + 3, (byte)3),
+            ("InvalidVectorLength", vectorOffset + 3, (byte)255),
+            ("InvalidProlog", scalarOffset + 1, (byte)0)
+        })
+        {
+            var invalid = (byte[])extended.Clone(); invalid[mutationOffset] = replacement;
+            try { AssemblyDefinition.ReadExtendedCliAssembly(invalid); throw new Exception("invalid extended annotation accepted: " + label); }
+            catch (InvalidDataException) { }
+            if (!string.IsNullOrEmpty(extendedOutput)) File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(extendedOutput)!, label + ".dll"), invalid);
+        }
         var first = owner.Methods.First();
         first.SetNullableAnnotation(0, null);
         Check(!first.Definition.NullableAnnotations.ContainsKey(0) && first.Definition.NullableAnnotations.ContainsKey(-1), "clearing parameter changed return");

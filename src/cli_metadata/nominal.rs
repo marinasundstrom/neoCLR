@@ -730,6 +730,8 @@ pub(super) fn collect<'a, 'image>(
         return Err(invalid("too many custom attributes"));
     }
     let mut attributes = vec![];
+    let mut nullable_parameters = BTreeMap::new();
+    let mut nullable_members = HashSet::new();
     let mut attribute_members = HashSet::new();
     let mut attribute_types = HashSet::new();
     for _ in 0..rows[12] {
@@ -741,7 +743,8 @@ pub(super) fn collect<'a, 'image>(
         let constructor = c.u16()? as usize;
         let blob = c.index(b)?;
         let type_owner = parent & 31 == 3 && parent >> 5 >= 2 && parent >> 5 <= rows[2];
-        if !(matches!(parent, 39 | 46) || type_owner) || constructor >> 3 == 0 {
+        let parameter_owner = parent & 31 == 4 && parent >> 5 > 0 && parent >> 5 <= rows[8];
+        if !(matches!(parent, 39 | 46) || type_owner || parameter_owner) || constructor >> 3 == 0 {
             return Err(invalid(
                 "invalid assembly/module/type attribute owner or constructor",
             ));
@@ -773,7 +776,30 @@ pub(super) fn collect<'a, 'image>(
             }
             _ => return Err(invalid("invalid attribute constructor tag")),
         };
-        attributes.push((parent, constructor, blob, signature));
+        if parameter_owner {
+            if constructor & 7 != 3 {
+                return Err(invalid("nullable marker requires external constructor"));
+            }
+            let member_index = (constructor >> 3) - 1;
+            let member = &members[member_index];
+            if references[(member.parent >> 3) - 1].name
+                != "System.Runtime.CompilerServices.NullableAttribute"
+            {
+                return Err(invalid("unsupported parameter attribute"));
+            }
+            let row = (parent >> 5) - 1;
+            let annotation = super::attributes::nullable(
+                heaps.blob(signature)?,
+                heaps.blob(blob)?,
+                parameter_rows[row].0 as i32 - 1,
+            )?;
+            if nullable_parameters.insert(row, annotation).is_some() {
+                return Err(invalid("duplicate nullable annotation"));
+            }
+            nullable_members.insert(member_index);
+        } else {
+            attributes.push((parent, constructor, blob, signature));
+        }
     }
     let mut local_blobs = vec![];
     for _ in 0..rows[17] {
@@ -1973,18 +1999,29 @@ pub(super) fn collect<'a, 'image>(
         } else {
             vec![]
         };
-        let mut previous_sequence = 0;
+        let mut previous_sequence = None;
         for (row, (sequence, name)) in parameter_rows
             .iter()
             .enumerate()
             .filter(|(row, _)| parameter_owners[*row] == i)
         {
-            if *sequence <= previous_sequence || *sequence > count {
+            if previous_sequence.is_some_and(|previous| *sequence <= previous) || *sequence > count
+            {
                 return Err(invalid("invalid Param sequence"));
             }
-            previous_sequence = *sequence;
-            o.parameter_tokens[sequence - 1] = 0x08000001 + row as u32;
-            parameter_names[sequence - 1] = (!name.is_empty()).then(|| name.clone());
+            previous_sequence = Some(*sequence);
+            if *sequence == 0 {
+                if !name.is_empty() {
+                    return Err(invalid("return parameter cannot have a name"));
+                }
+                o.return_token = Some(0x08000001 + row as u32);
+            } else {
+                o.parameter_tokens[sequence - 1] = 0x08000001 + row as u32;
+                parameter_names[sequence - 1] = (!name.is_empty()).then(|| name.clone());
+            }
+            if let Some(annotation) = nullable_parameters.remove(&row) {
+                o.nullable_annotations.push(annotation);
+            }
         }
         o.generic_parameter_tokens = m.generic_tokens.clone();
         module.functions.push(Function {
@@ -2208,6 +2245,10 @@ pub(super) fn collect<'a, 'image>(
         }
         if !namespace.is_empty() {
             return Err(invalid("namespace relationship requires global import"));
+        }
+        if nullable_members.contains(&i) {
+            external.push(None);
+            continue;
         }
         if attribute_members.contains(&i) {
             let owner = types.resolve(((member.parent >> 3) << 2) | 1)?;

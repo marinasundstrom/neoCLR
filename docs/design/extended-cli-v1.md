@@ -2323,3 +2323,13 @@ catch or rethrow is implied. Existing finally restrictions remain. Arbitrary com
 throw operands are outside this bounded persistence profile. Standard IL tools can decode
 the instruction stream, but an unmodified CLR cannot execute this string-throw contract.
 See [comparison, sample and evidence](../validation/cli-terminal-failure-20261121/README.md).
+
+## Explicit nullable reference annotations — 2026-11-21
+
+Standard Param rows (sequence zero for the result) and CustomAttribute rows now preserve
+explicit NullableAttribute byte/byte[] flags. Attribute constructors are core-scoped
+TypeRef/MemberRef metadata, with normal prolog, fixed argument and zero named-argument
+count. No #Nex feature or signature code. Both readers restore the existing callable
+annotation view without executing constructors. Flags remain 0/1/2 and vectors are bounded
+to 4096; malformed payloads/duplicates reject. Missing annotation is not a non-null claim.
+See [contract and evidence](../validation/cli-nullable-20261121/README.md).

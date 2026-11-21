@@ -172,14 +172,17 @@ public sealed partial class AssemblyDefinition
         Require(reader.TypeReferences.Count <= 4096 && reader.FieldDefinitions.Count <= 4096, "nominal table limit");
         var attributeConstructors = new HashSet<MemberReferenceHandle>();
         Require(reader.CustomAttributes.Count <= 512, "too many custom attributes");
+        var nullableParameters = new Dictionary<ParameterHandle, NullableAnnotation>();
         foreach (var handle in reader.CustomAttributes)
         {
             var attribute = reader.GetCustomAttribute(handle);
             Require((attribute.Parent.Kind is HandleKind.AssemblyDefinition or HandleKind.ModuleDefinition && MetadataTokens.GetRowNumber(attribute.Parent) == 1 ||
-                attribute.Parent.Kind == HandleKind.TypeDefinition && MetadataTokens.GetRowNumber(attribute.Parent) > 1 && MetadataTokens.GetRowNumber(attribute.Parent) <= reader.TypeDefinitions.Count) &&
+                attribute.Parent.Kind == HandleKind.TypeDefinition && MetadataTokens.GetRowNumber(attribute.Parent) > 1 && MetadataTokens.GetRowNumber(attribute.Parent) <= reader.TypeDefinitions.Count ||
+                attribute.Parent.Kind == HandleKind.Parameter && MetadataTokens.GetRowNumber(attribute.Parent) > 0 && MetadataTokens.GetRowNumber(attribute.Parent) <= reader.GetTableRowCount(TableIndex.Param)) &&
                 attribute.Constructor.Kind is HandleKind.MemberReference or HandleKind.MethodDefinition, "requires assembly/module/type attribute constructor");
             if (attribute.Constructor.Kind == HandleKind.MethodDefinition)
             {
+                Require(attribute.Parent.Kind != HandleKind.Parameter, "nullable marker requires external constructor");
                 var local = reader.GetMethodDefinition((MethodDefinitionHandle)attribute.Constructor);
                 Require(Text(local.Name) == ".ctor" && !local.GetDeclaringType().IsNil && MetadataTokens.GetRowNumber(local.GetDeclaringType()) > 1 &&
                     ((uint)local.Attributes & 0x17) == 6, "requires public instance attribute constructor");
@@ -188,6 +191,22 @@ public sealed partial class AssemblyDefinition
             var constructor = reader.GetMemberReference((MemberReferenceHandle)attribute.Constructor);
             Require(constructor.Parent.Kind == HandleKind.TypeReference && Text(constructor.Name) == ".ctor", "requires external attribute constructor");
             attributeConstructors.Add((MemberReferenceHandle)attribute.Constructor);
+            if (attribute.Parent.Kind == HandleKind.Parameter)
+            {
+                var marker = reader.GetTypeReference((TypeReferenceHandle)constructor.Parent);
+                Require(Text(marker.Namespace) == "System.Runtime.CompilerServices" && Text(marker.Name) == "NullableAttribute", "unsupported parameter attribute");
+                var signature = reader.GetBlobBytes(constructor.Signature);
+                bool uniform = signature.AsSpan().SequenceEqual(new byte[] { 0x20, 1, 1, 5 });
+                Require(uniform || signature.AsSpan().SequenceEqual(new byte[] { 0x20, 1, 1, 0x1d, 5 }), "invalid nullable constructor");
+                var payload = reader.GetBlobReader(attribute.Value);
+                Require(payload.RemainingBytes >= (uniform ? 5 : 8) && payload.ReadUInt16() == 1, "invalid nullable payload");
+                int flagCount = uniform ? 1 : payload.ReadInt32();
+                Require(flagCount is >= 1 and <= 4096 && flagCount <= payload.RemainingBytes - 2, "invalid nullable flag count");
+                var flags = payload.ReadBytes(flagCount);
+                Require(flags.All(f => f <= 2) && payload.ReadUInt16() == 0 && payload.RemainingBytes == 0, "invalid nullable flags/trailer");
+                Require(nullableParameters.TryAdd((ParameterHandle)attribute.Parent, new NullableAnnotation(flags, uniform)), "duplicate nullable annotation");
+            }
+
         }
         var typeReferences = reader.TypeReferences.Select(h =>
         {
@@ -759,7 +778,8 @@ public sealed partial class AssemblyDefinition
             Require(!(constructor || initializer) || (signature.Result.Primitive == PrimitiveType.Void && (signature.GenericNames?.Length ?? 0) == 0), "constructor requires no result");
             Require(!initializer || signature.Parameters.Length == 0, "initializer requires no parameters");
             var parameterNames = new Dictionary<int, string>();
-            int previousSequence = 0;
+            int previousSequence = -1;
+            var annotations = new Dictionary<int, NullableAnnotation>();
             foreach (var p in m.GetParameters())
             {
                 var parameter = reader.GetParameter(p);
@@ -767,9 +787,11 @@ public sealed partial class AssemblyDefinition
                     parameter.SequenceNumber <= signature.Parameters.Length, "invalid Param ownership, flags or sequence");
                 previousSequence = parameter.SequenceNumber;
                 string parameterName = Text(parameter.Name);
+                Require(parameter.SequenceNumber != 0 || parameterName.Length == 0, "return parameter cannot have a name");
                 if (parameterName.Length != 0) parameterNames.Add(parameter.SequenceNumber - 1, parameterName);
+                if (nullableParameters.TryGetValue(p, out var annotation)) annotations.Add(parameter.SequenceNumber - 1, annotation);
             }
-            return new MethodRow(token, owner, name, (ushort)m.Attributes, (ushort)m.ImplAttributes, signature.GenericNames?.Length ?? 0, [], false, [], signature, namespaces.GetValueOrDefault(token, ""), ParameterNames: parameterNames, ExceptionRegions: exceptionRegions);
+            return new MethodRow(token, owner, name, (ushort)m.Attributes, (ushort)m.ImplAttributes, signature.GenericNames?.Length ?? 0, [], false, [], signature, namespaces.GetValueOrDefault(token, ""), ParameterNames: parameterNames, NullableAnnotations: annotations, ExceptionRegions: exceptionRegions);
         }).ToArray();
         Require(reader.GetTableRowCount(TableIndex.MethodSpec) <= 4096, "MethodSpec limit");
         var seenMethodSpecs = new HashSet<(EntityHandle, string)>();
@@ -941,7 +963,7 @@ public sealed partial class AssemblyDefinition
             }
         }
         int attributeBytes = 0;
-        var attributes = reader.CustomAttributes.Select(h =>
+        var attributes = reader.CustomAttributes.Where(h => reader.GetCustomAttribute(h).Parent.Kind != HandleKind.Parameter).Select(h =>
         {
             var attribute = reader.GetCustomAttribute(h);
             var constructorSignature = attribute.Constructor.Kind == HandleKind.MethodDefinition

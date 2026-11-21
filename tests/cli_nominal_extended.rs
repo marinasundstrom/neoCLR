@@ -3932,3 +3932,87 @@ fn terminal_failure_rejects_nonstring_and_nonempty_stack_encodings() {
         assert!(metadata_container::decode(image).is_err());
     }
 }
+
+#[test]
+fn nullable_annotations_retain_scalar_vector_and_return_metadata() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-nullable/NullableContracts.dll"
+    ));
+    for name in ["Nested", "Uniform"] {
+        let function = app
+            .functions
+            .iter()
+            .find(|f| f.name.ends_with(name))
+            .unwrap();
+        let origin = function.origin.as_ref().unwrap();
+        assert!(origin.return_token.is_some());
+        assert_eq!(origin.nullable_annotations.len(), 2);
+        for annotation in &origin.nullable_annotations {
+            assert!([-1, 0].contains(&annotation.position));
+            assert_eq!(annotation.uniform, name == "Uniform");
+            assert_eq!(
+                annotation.flags,
+                if name == "Uniform" {
+                    vec![2]
+                } else {
+                    vec![1, 2]
+                }
+            );
+        }
+    }
+    let return_only = app
+        .functions
+        .iter()
+        .find(|f| f.name.ends_with("ReturnOnly"))
+        .unwrap()
+        .origin
+        .as_ref()
+        .unwrap();
+    assert_eq!(return_only.nullable_annotations.len(), 1);
+    assert_eq!(return_only.nullable_annotations[0].position, -1);
+    assert_eq!(return_only.parameter_tokens, vec![0]);
+    LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root)
+        .unwrap()
+        .verify()
+        .unwrap();
+}
+
+#[test]
+fn nullable_annotations_preserve_raven_import_and_null_execution() {
+    let consumer = metadata_container::decode(include_bytes!(
+        "fixtures/cli-nullable/RavenNullableConsumer.dll"
+    ))
+    .unwrap();
+    let (library, seed, core, root) =
+        fixture::context(include_bytes!("fixtures/cli-nullable/RavenNullable.dll"));
+    let echo = library
+        .functions
+        .iter()
+        .find(|f| f.name.ends_with(".Echo"))
+        .unwrap();
+    assert_eq!(echo.origin.as_ref().unwrap().nullable_annotations.len(), 2);
+    let program =
+        LoadedProgram::with_modules_and_object_root(&consumer, &seed, &[core, library], &root)
+            .unwrap();
+    program.verify().unwrap();
+    let entry = program
+        .resolve_function(
+            &neoclr::assembler::parse_function_ref("Example.NullableConsumer.Main()").unwrap(),
+        )
+        .unwrap();
+    assert_eq!(
+        entry.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+}
+
+#[test]
+fn nullable_annotations_reject_malformed_payloads() {
+    for image in [
+        include_bytes!("fixtures/cli-nullable/InvalidFlags.dll").as_slice(),
+        include_bytes!("fixtures/cli-nullable/InvalidVectorLength.dll").as_slice(),
+        include_bytes!("fixtures/cli-nullable/InvalidProlog.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+}

@@ -109,3 +109,16 @@ GCKeepAlive declaration and an isolated signature/annotation boundary test. This
 migration gap, not a revised nullability rule. Preserve standard NullableAttribute
 parameter/return rows and restore the same normalized views in both readers; do not
 move annotations into TypeSpec. See the [implementation boundary and evidence](../validation/cli-nullable-audit-20261121/README.md).
+
+## Extended CLI transport implemented (2026-11-21)
+
+The audit gap above is closed for explicit callable annotations. The writer emits standard
+NullableAttribute constructor references and CustomAttribute rows, with Param sequence zero
+for returns and rows for unnamed annotated parameters. Both readers preserve the existing
+normalized annotation model and validate bounded payloads. The runtime treats these markers
+as nonexecuting compiler metadata. No new signature code, identity or null check.
+
+Scalar/vector flags, nested array positions, return-only metadata, malformed input and Raven
+artifact-only null calls are qualified. Context compression, local marker constructors and
+field/property annotations remain outside this bounded transport profile. Full-core now
+reaches value.pack. [Evidence](../validation/cli-nullable-20261121/README.md).

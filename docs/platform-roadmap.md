@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Nullable annotation persistence (2026-11-21):** Explicit NullableAttribute parameter
+and return metadata now round-trips through extended CLI and both reader APIs. Raven
+artifact-only nullable calls execute in both engines. Full-core advances to value.pack;
+no nullability redesign or new runtime null checks.
+[Evidence](validation/cli-nullable-20261121/README.md).
+
 **Nullable persistence audit (2026-11-21):** Full-core GCKeepAlive rejection is confirmed
 as explicit nullable annotations. Detailed writer diagnostics and a focused boundary test
 now identify the gap; extended attribute transport is not implemented yet. Preserve the

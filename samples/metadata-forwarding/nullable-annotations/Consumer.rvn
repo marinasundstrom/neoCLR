@@ -1,0 +1,11 @@
+import Example.Nullable.*
+
+module Example.NullableConsumer
+
+public func Main() -> int {
+    let value = Echo(null)
+    if value is null {
+        return 42
+    }
+    return 0
+}

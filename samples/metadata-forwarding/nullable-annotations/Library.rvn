@@ -1,0 +1,4 @@
+module Example.Nullable
+
+public func Echo(value: string?) -> string? => value
+public func Nested(value: string?[]) -> string?[] => value

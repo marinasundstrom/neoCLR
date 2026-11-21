@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Preserve explicit nullable parameter/return annotations in extended CLI using standard
+  NullableAttribute payloads and Param rows. Both readers restore the existing views;
+  Raven artifact-only nullable calls pass both engines. No signature/null-check changes.
+  Full-core advances from GCKeepAlive annotations to unsupported value.pack.
+
 - Identify rejected extended-CLI method metadata categories in writer diagnostics,
   confirming nullable annotations as the full-core GCKeepAlive blocker. Add a focused
   admission-boundary regression and record the coordinated NullableAttribute migration

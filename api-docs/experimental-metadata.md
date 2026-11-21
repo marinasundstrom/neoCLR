@@ -12569,3 +12569,18 @@ neoCLR interprets this as UserFault with the supplied diagnostic, not a catchabl
 exception. The bounded loader requires an adjacent literal pair and rejects branching
 into its middle, other throw operands and nonempty-stack failure. Existing finally
 restrictions remain. [Sample and validation](../docs/validation/cli-terminal-failure-20261121/README.md).
+
+## Extended CLI nullable annotations (development, 2026-11-21)
+
+`MethodBuilder.SetNullableAnnotation` and `MethodDefinition.SetNullableAnnotation` now
+persist through `WriteExtendedCliAssembly()`. Position -1 denotes the return; other
+positions exclude the instance receiver. The existing `NullableAnnotation.Flags` and
+`IsUniform` contract is unchanged: byte versus byte-array NullableAttribute payloads,
+with flags 0/1/2 and at most 4096 entries. Type signatures and execution are unchanged.
+
+`ReadExtendedCliAssembly()` restores `MethodDefinition.NullableAnnotations`, parameter
+introspection `NullableAnnotation` and method `ReturnNullableAnnotation`. Return-only and
+unnamed parameter annotations are retained; unchanged snapshots preserve bytes. Malformed
+payloads, duplicate annotation owners and invalid row positions reject. Shape interpretation
+belongs to the consuming compiler. Context compression and field/property annotations are
+not added. [Sample and validation](../docs/validation/cli-nullable-20261121/README.md).

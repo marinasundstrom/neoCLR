@@ -26,6 +26,7 @@ public sealed partial class AssemblyBuilder
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters retain required IsExternalInit return modifiers; property attributes remain unsupported.
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character support ldobj/stobj through typed managed references; other imported primitive/enum storage remains unsupported.
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
+    /// Explicit parameter/return nullable annotations retain standard NullableAttribute scalar/vector payloads without changing signatures.
     /// Terminal Fail diagnostics persist as ldstr/throw with neoCLR terminal semantics; no catchable exceptions are introduced.
     /// Top-level invariant generic classes/structs retain GenericParam rows and standard reference/value/default-constructor flags and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Local generic interfaces retain CLI variance flags and constructed InterfaceImpl edges. Local unconstrained generic functions and direct instance calls use method GenericParam, MVAR and MethodSpec. Imported generic methods, constructed generic method owners, generic virtual dispatch and method constraints remain outside this slice. One local nongeneric class/interface bound per declaring-type parameter uses GenericParamConstraint. Default initialization uses standard initobj with local nominal TypeDef, supported nominal TypeRef or scoped TypeSpec operands; bare generic definitions and unsupported imported value storage reject.
     /// Unchecked integer conversion opcodes accept floating operands; runtime truncation, saturation and NaN-to-zero behavior is preserved.
@@ -543,13 +544,32 @@ public sealed partial class AssemblyBuilder
         var encoder = new MethodBodyStreamEncoder(bodies);
         int bodyBytes = 0;
         int parameterCount = 0;
+        TypeReferenceHandle nullableMarker = default;
+        var nullableConstructors = new Dictionary<bool, MemberReferenceHandle>();
         void DeclareMethod(MethodBuilder method, BlobHandle signature, int rva)
         {
             var firstParameter = MetadataTokens.ParameterHandle(parameterCount + 1);
-            foreach (var pair in method.Definition.ParameterNames.OrderBy(p => p.Key))
+            foreach (int position in method.Definition.ParameterNames.Keys.Concat(method.Definition.NullableAnnotations.Keys).Distinct().Order())
             {
                 if (++parameterCount > 4096) throw new InvalidDataException("Param table limit exceeded");
-                md.AddParameter(0, md.GetOrAddString(pair.Value), pair.Key + 1);
+                var parameter = md.AddParameter(0, md.GetOrAddString(method.Definition.ParameterNames.GetValueOrDefault(position, "")), position + 1);
+                if (method.Definition.NullableAnnotations.TryGetValue(position, out var annotation))
+                {
+
+                    var signatureBytes = annotation.IsUniform ? new byte[] { 0x20, 1, 1, 5 } : new byte[] { 0x20, 1, 1, 0x1d, 5 };
+                    if (!nullableConstructors.TryGetValue(annotation.IsUniform, out var constructor))
+                    {
+                        CoreType("Object");
+                        if (nullableMarker.IsNil) nullableMarker = md.AddTypeReference(assemblies[CoreLibrary], md.GetOrAddString("System.Runtime.CompilerServices"), md.GetOrAddString("NullableAttribute"));
+                        constructor = md.AddMemberReference(nullableMarker, md.GetOrAddString(".ctor"), md.GetOrAddBlob(signatureBytes));
+                        nullableConstructors.Add(annotation.IsUniform, constructor);
+                    }
+                    var payload = new BlobBuilder(); payload.WriteUInt16(1);
+                    if (!annotation.IsUniform) payload.WriteInt32(annotation.Flags.Count);
+                    foreach (byte flag in annotation.Flags) payload.WriteByte(flag);
+                    payload.WriteUInt16(0);
+                    md.AddCustomAttribute(parameter, constructor, md.GetOrAddBlob(payload));
+                }
             }
             var handle = md.AddMethodDefinition(method.DeclaringType is null ? MethodAttributes.Static | MethodAttributes.HideBySig |
                 (method.Visibility == MethodVisibility.Public ? MethodAttributes.Public : MethodAttributes.Assembly) : (MethodAttributes)method.Definition.Attributes,
@@ -560,7 +580,7 @@ public sealed partial class AssemblyBuilder
         {
             if (method.Locals.Count > 256 || method.Definition.ImplementationAttributes is not (0 or 0x1000) ||
                 method.Definition.CustomAttributes.Count != 0 ||
-                method.Definition.ParameterDefaults.Count != 0 || method.Definition.NullableAnnotations.Count != 0 ||
+                method.Definition.ParameterDefaults.Count != 0 ||
                 method.Definition.SpecialConstraints.Count != 0 || method.Definition.TypeConstraints.Count != 0 || method.Definition.ParameterArrayIndex is not null ||
                 method.Definition.ReturnCustomAttributes.Count != 0 || method.Definition.ParameterAttributes.Any(p => p.Value.Count != 0))
             {
@@ -569,7 +589,6 @@ public sealed partial class AssemblyBuilder
                 if (method.Definition.ImplementationAttributes is not (0 or 0x1000)) unsupported.Add("implementation flags");
                 if (method.Definition.CustomAttributes.Count != 0) unsupported.Add("method attributes");
                 if (method.Definition.ParameterDefaults.Count != 0) unsupported.Add("parameter defaults");
-                if (method.Definition.NullableAnnotations.Count != 0) unsupported.Add("nullable annotations");
                 if (method.Definition.SpecialConstraints.Count != 0) unsupported.Add("generic category constraints");
                 if (method.Definition.TypeConstraints.Count != 0) unsupported.Add("generic type constraints");
                 if (method.Definition.ParameterArrayIndex is not null) unsupported.Add("parameter array marker");

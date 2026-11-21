@@ -674,3 +674,8 @@ migration work; this does not change Raven semantics or the default output forma
 The development CLI profile also preserves terminal `fail` diagnostics using ldstr/throw.
 neoCLR retains its exception-free terminal behavior; this does not introduce catchable
 exceptions or broaden cleanup guarantees.
+
+Explicit nullable parameter and return annotations now survive the development extended
+CLI format using standard .NET NullableAttribute metadata. Raven consumers can recover
+those annotations from compiled libraries; reference layout and runtime null behavior
+remain unchanged.
