@@ -33,6 +33,7 @@ public sealed partial class TypeBuilder
     /// <param name="parameterIndex">Declared parameter ordinal.</param>
     /// <param name="constraints">ReferenceType, ValueType, DefaultConstructor or compatible combinations; native FunctionType alone. None clears flags.</param>
     /// <exception cref="ArgumentException">Invalid index/bits or conflicting reference/value/base requirements.</exception>
+    /// <remarks>Extended CLI preserves ReferenceType, ValueType and DefaultConstructor using standard GenericParam flags. FunctionType has no extended encoding and is rejected, not persisted as AllowByRefLike.</remarks>
     public void SetSpecialConstraints(int parameterIndex, TypeParameterConstraints constraints)
     {
         if (parameterIndex < 0 || parameterIndex >= GenericParameterNames.Count || !ValidSpecialConstraintFlags(constraints) ||

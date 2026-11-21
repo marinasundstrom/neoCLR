@@ -7,6 +7,7 @@ use crate::metadata_origin::{AssemblyMetadata, MetadataOrigin, SourceAccess};
 struct Definition {
     generic_parameters: Vec<String>,
     generic_tokens: Vec<u32>,
+    generic_constraints: Vec<crate::metadata::GenericConstraint>,
     declaring: Option<usize>,
     namespace_empty: bool,
     full_name: String,
@@ -537,6 +538,7 @@ pub(super) fn collect<'a, 'image>(
         let ns = heaps.string(c.index(s)?)?;
         definitions.push(Definition {
             generic_parameters: vec![],
+            generic_constraints: vec![],
             generic_tokens: vec![],
             declaring: None,
             namespace_empty: ns.is_empty(),
@@ -755,7 +757,8 @@ pub(super) fn collect<'a, 'image>(
         let name = heaps.string(c.index(s)?)?;
         let index = owner >> 1;
         if extensions.is_none()
-            || flags != 0
+            || flags & !28 != 0
+            || flags & 12 == 12
             || owner & 1 != 0
             || index < 2
             || index > definitions.len()
@@ -772,6 +775,19 @@ pub(super) fn collect<'a, 'image>(
             || d.generic_parameters.contains(&name)
         {
             return Err(invalid("invalid generic parameter number/name"));
+        }
+        for (bit, kind) in [
+            (4, crate::metadata::ConstraintKind::ReferenceType),
+            (8, crate::metadata::ConstraintKind::ValueType),
+            (16, crate::metadata::ConstraintKind::DefaultConstructor),
+        ] {
+            if flags & bit != 0 {
+                d.generic_constraints
+                    .push(crate::metadata::GenericConstraint {
+                        parameter: number as u16,
+                        kind,
+                    });
+            }
         }
         d.generic_parameters.push(name);
         d.generic_tokens.push(0x2a000001 + row as u32);
@@ -1438,7 +1454,7 @@ pub(super) fn collect<'a, 'image>(
             },
             generic_parameters: d.generic_parameters.iter().cloned().map(Some).collect(),
             generic_variance: vec![],
-            generic_constraints: vec![],
+            generic_constraints: d.generic_constraints.clone(),
             packing: None,
             minimum_size: None,
         });

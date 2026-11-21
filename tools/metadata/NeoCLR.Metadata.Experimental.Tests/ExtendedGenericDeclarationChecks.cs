@@ -11,7 +11,7 @@ internal static class ExtendedGenericDeclarationChecks
     internal static void Run(string output)
     {
         var rejected = new AssemblyBuilder(new("Diagnostic", new(1, 0, 0, 0)), new("System.Runtime", new(10, 0, 0, 0)));
-        rejected.AddGenericClass("Example", "Rejected", ["T"]).SetSpecialConstraints(0, TypeParameterConstraints.ReferenceType);
+        rejected.AddGenericClass("Example", "Rejected", ["T"]).SetSpecialConstraints(0, TypeParameterConstraints.FunctionType);
         try { rejected.WriteExtendedCliAssembly(); throw new Exception("unsupported declaration accepted"); }
         catch (InvalidDataException error) when (error.Message.Contains("Example.Rejected`1") && error.Message.Contains("generic special constraints")) { }
         Directory.CreateDirectory(output);

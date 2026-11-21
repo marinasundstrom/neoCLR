@@ -3238,3 +3238,36 @@ fn raven_unit_binding_executes_natively() {
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
     run_cli_nominal(image, &seed, &core, "Example.Main");
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_category_constraints_execute_natively() {
+    let image =
+        include_bytes!("../../../tests/fixtures/cli-category-constraints/CategoryConstraints.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    for name in [
+        "ValueOnly",
+        "ReferenceOnly",
+        "Constructible",
+        "ReferenceConstructor",
+    ] {
+        run_cli_nominal(image, &seed, &core, &format!("Example.{name}Main"));
+    }
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn raven_category_constraints_execute_natively() {
+    let image = include_bytes!(
+        "../../../tests/fixtures/cli-category-constraints/RavenCategoryConstraints.dll"
+    );
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    for name in [
+        "ValueOnly",
+        "ReferenceOnly",
+        "Constructible",
+        "ReferenceConstructor",
+    ] {
+        run_cli_nominal(image, &seed, &core, &format!("Example.{name}Main"));
+    }
+}

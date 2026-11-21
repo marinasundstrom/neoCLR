@@ -5,6 +5,12 @@ is completed and verified, continue Raven porting/bootstrapping integration in e
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
 migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
 
+**Generic category constraints (2026-11-21):** Standard GenericParam flags now
+preserve existing reference/value/default-constructor constraints and valid combinations.
+Authored and Raven flows execute in both engines; malformed flags and violated closed
+uses reject. Full-core next reports RuntimeMemberInfo closed-hierarchy admission.
+[Evidence](validation/cli-category-constraints-20261121/README.md).
+
 **Unit storage persistence (2026-11-21):** System.Void binding and nominal unit
 signatures now retain value/no-result/null distinctions. Authored unit callbacks and
 Raven consumed unit calls execute in both engines. Full-core next reports Ptr<T>

@@ -1,0 +1,26 @@
+module Example
+
+public class Bound {
+    init() { }
+}
+
+public class ValueOnly<T> where T: struct {
+    static func Read() -> int => 42
+}
+
+public class ReferenceOnly<T> where T: class {
+    static func Read() -> int => 42
+}
+
+public class Constructible<T> where T: new() {
+    static func Read() -> int => 42
+}
+
+public class ReferenceConstructor<T> where T: class, new() {
+    static func Read() -> int => 42
+}
+
+public func ValueOnlyMain() -> int => ValueOnly<int>.Read()
+public func ReferenceOnlyMain() -> int => ReferenceOnly<string>.Read()
+public func ConstructibleMain() -> int => Constructible<Bound>.Read()
+public func ReferenceConstructorMain() -> int => ReferenceConstructor<Bound>.Read()

@@ -18566,3 +18566,19 @@ The C# facade owns persistence and the Rust reader owns storage/stack resolution
 neither execution engine required a semantic change. Native CBOR semantics are unchanged.
 [Authored and Raven evidence](validation/cli-unit-binding-20261121/README.md).
 Full-core, constraints and remaining extended-body/import gaps stay unqualified.
+
+### Extended generic category constraints (2026-11-21)
+
+Existing Raven class/struct/new() requirements persist as standard GenericParam flags
+4/8/16 on supported invariant nominal type declarations. The C# writer/reader preserve
+SpecialConstraints; the Rust reader maps to existing runtime constraint validation.
+Compiler source (unified main 8b49fc998), Runtime Contracts and source semantics are
+unchanged. The tested bundle refreshes the metadata DLL. Authored .NET controls and
+four Raven entrypoints pass both neoCLR engines; invalid closed uses reject.
+[Evidence](validation/cli-category-constraints-20261121/README.md).
+
+No temporary carrier is added. FunctionType requires a future explicit encoding:
+its host enum value 32 collides with .NET AllowByRefLike and is rejected here. Generic
+interfaces, nominal bounds, method constraints and imported generic owners remain gaps.
+Full-core now reaches RuntimeMemberInfo closed-hierarchy admission; this is not full
+library qualification or authorization to change those semantics.

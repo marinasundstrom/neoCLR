@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist existing reference/value/default-constructor requirements on supported
+  generic classes and structs using standard CLI GenericParam flags. Preserve loaded
+  constraint views and runtime argument validation; reject contradictory or unsupported
+  bits. Raven and authored constrained calls pass both engines, with .NET controls.
+  Full-core now reports closed-hierarchy admission; method/nominal constraints remain open.
+
 - Persist inhabited System.Void unit storage in extended CLI without conflating it
   with CLI no-result or literal null. Preserve unit fields, parameters, returns and
   structural callable components. Authored and Raven flows pass both engines; Raven's

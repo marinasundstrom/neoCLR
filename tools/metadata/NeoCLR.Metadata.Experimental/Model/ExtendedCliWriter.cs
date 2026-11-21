@@ -26,7 +26,7 @@ public sealed partial class AssemblyBuilder
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters retain required IsExternalInit return modifiers; property attributes remain unsupported.
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character support ldobj/stobj through typed managed references; other imported primitive/enum storage remains unsupported.
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
-    /// Top-level unconstrained invariant generic classes/structs retain GenericParam rows and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Imported generic owners, generic interfaces, method generics and constraints remain outside this slice. Default initialization uses standard initobj with local nominal TypeDef, supported nominal TypeRef or scoped TypeSpec operands; bare generic definitions and unsupported imported value storage reject.
+    /// Top-level invariant generic classes/structs retain GenericParam rows and standard reference/value/default-constructor flags and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Imported generic owners, generic interfaces, method generics and nominal/function constraints remain outside this slice. Default initialization uses standard initobj with local nominal TypeDef, supported nominal TypeRef or scoped TypeSpec operands; bare generic definitions and unsupported imported value storage reject.
     /// Canonical System.Void unit storage uses required binding kind 0x82 and attached nominal VALUETYPE signatures; raw CLI VOID remains no-result. Unit parameters, fields, locals, results and callable components retain inhabited values distinct from literal null.
     /// Canonical fieldless generic memory views retain an explicit required #Nex 0x200 binding; properties retain owner-scoped VAR signatures. Runtime storage/lifetime rules are unchanged.
     /// Nominal Int32/Single/Double literals retain static literal Field/Constant rows and exact floating bits without storage.
@@ -154,7 +154,7 @@ public sealed partial class AssemblyBuilder
                 coreBase.AssemblyIdentity.Equals(CoreLibrary) && ExternalClassFieldCount(coreBase) == 0;
             bool unsupportedGeneric = type.GenericParameterNames.Count != 0 &&
                 (type.IsInterface || type.IsEnum || type.NativePrimitive is not null ||
-                 type.NativeGrapheme || d.DeclaringType is not null || type.SpecialConstraints.Count != 0 || type.GenericConstraints.Count != 0);
+                 type.NativeGrapheme || d.DeclaringType is not null || type.SpecialConstraints.Values.Any(flags => ((int)flags & ~28) != 0) || type.GenericConstraints.Count != 0);
             if (type.NativePrimitive is { } primitive && !AssemblyDefinition.PrimitiveStorageKinds.Values.Contains(primitive) ||
                 unsupportedGeneric || d.Properties.Any(p => p.CustomAttributes.Count != 0) ||
                 d.IsClosedHierarchy || type.NativePrimitive == PrimitiveType.String && (d.IsNativePrimitiveReference || type.HasExplicitClassBase && type.LocalBase is not { IsNativeObjectRoot: true } && type.ExternalBase is not { Namespace: "System", Name: "Object" }) ||
@@ -186,7 +186,7 @@ public sealed partial class AssemblyBuilder
                 baseType, MetadataTokens.FieldDefinitionHandle(firstTypeField), MetadataTokens.MethodDefinitionHandle(firstTypeMethod));
             for (int parameter = 0; parameter < type.GenericParameterNames.Count; parameter++)
                 md.AddGenericParameter(MetadataTokens.TypeDefinitionHandle(types.IndexOf(type) + 2),
-                    GenericParameterAttributes.None, md.GetOrAddString(type.GenericParameterNames[parameter]), parameter);
+                    (GenericParameterAttributes)type.SpecialConstraints.GetValueOrDefault(parameter), md.GetOrAddString(type.GenericParameterNames[parameter]), parameter);
             if (d.DeclaringType is { } declaring)
                 md.AddNestedType(MetadataTokens.TypeDefinitionHandle(types.IndexOf(type) + 2),
                     MetadataTokens.TypeDefinitionHandle(types.IndexOf(declaring.Producer!) + 2));

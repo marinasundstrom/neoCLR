@@ -3203,3 +3203,91 @@ fn raven_consumed_unit_call_materializes_value() {
         Value::Int32(42)
     );
 }
+
+#[test]
+fn category_constraints_preserve_flags_and_reject_invalid_arguments() {
+    use neoclr::metadata::ConstraintKind;
+    let image = include_bytes!("fixtures/cli-category-constraints/CategoryConstraints.dll");
+    let (app, seed, core, root) = fixture::context(image);
+    let value = app
+        .types
+        .iter()
+        .find(|t| t.name == "Example.ValueOnly")
+        .unwrap();
+    assert_eq!(
+        value
+            .generic_constraints
+            .iter()
+            .map(|c| &c.kind)
+            .collect::<Vec<_>>(),
+        vec![
+            &ConstraintKind::ValueType,
+            &ConstraintKind::DefaultConstructor
+        ]
+    );
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for name in [
+        "ValueOnly",
+        "ReferenceOnly",
+        "Constructible",
+        "ReferenceConstructor",
+    ] {
+        let function = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!("Example.{name}Main()")).unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            function.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+    for image in [
+        include_bytes!("fixtures/cli-category-constraints/Conflicting.dll").as_slice(),
+        include_bytes!("fixtures/cli-category-constraints/Unsupported.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+    for violated in [
+        include_bytes!("fixtures/cli-category-constraints/Violated.dll").as_slice(),
+        include_bytes!("fixtures/cli-category-constraints/ViolatedValue.dll").as_slice(),
+        include_bytes!("fixtures/cli-category-constraints/ViolatedConstructor.dll").as_slice(),
+    ] {
+        match metadata_container::decode(violated) {
+            Err(error) => assert!(error.to_string().contains("constraint"), "{error}"),
+            Ok(_) => {
+                let (app, seed, core, root) = fixture::context(violated);
+                match LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root) {
+                    Err(error) => assert!(error.to_string().contains("constraint"), "{error}"),
+                    Ok(program) => assert!(program.verify().is_err()),
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn raven_category_constraints_execute() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-category-constraints/RavenCategoryConstraints.dll"
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for name in [
+        "ValueOnly",
+        "ReferenceOnly",
+        "Constructible",
+        "ReferenceConstructor",
+    ] {
+        let function = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!("Example.{name}Main()")).unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            function.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}

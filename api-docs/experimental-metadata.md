@@ -12403,3 +12403,19 @@ The required #Nex primitive binding uses kind `0x82`; signatures use ordinary
 `VALUETYPE` tokens. Loading preserves the binding and immutable snapshot bytes.
 Literal null is not a unit value and cannot satisfy a unit return or storage slot.
 See [the authored and Raven validation](../docs/validation/cli-unit-binding-20261121/README.md).
+
+## Extended category constraints (development, 2026-11-21)
+
+`TypeBuilder.SetSpecialConstraints(int, TypeParameterConstraints)` now persists
+`ReferenceType`, `ValueType`, `DefaultConstructor` and their valid combinations on
+supported invariant generic classes/structs in extended CLI. `TypeDefinition.SpecialConstraints`
+exposes the same ordinal-to-flags mapping on the immutable loaded snapshot. Standard
+GenericParam flags 4, 8 and 16 are used; no new extension record is required.
+Existing authoring and runtime constraint validation remains authoritative, including
+public parameterless-constructor requirements for concrete reference arguments.
+
+Contradictory reference/value flags and unsupported bits reject. `FunctionType` has
+no extended mapping in this slice: its host enum value 32 must not be persisted as
+.NET's `AllowByRefLike`. Nominal bounds, generic interfaces, method constraints and
+imported generic owners remain separate gaps. No change to structural-type eligibility
+or Raven source semantics is implied.

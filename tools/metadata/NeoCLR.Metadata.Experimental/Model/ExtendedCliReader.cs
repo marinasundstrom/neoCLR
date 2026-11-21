@@ -185,13 +185,15 @@ public sealed partial class AssemblyDefinition
             return new TypeReferenceRow((uint)MetadataTokens.GetToken(h), Text(r.Namespace), Text(r.Name), (uint)MetadataTokens.GetToken(r.ResolutionScope));
         }).ToArray();
         var genericNames = new Dictionary<TypeDefinitionHandle, List<string>>();
+        var genericCategories = new Dictionary<TypeDefinitionHandle, Dictionary<int, TypeParameterConstraints>>();
         Require(reader.GetTableRowCount(TableIndex.GenericParam) <= 4096, "generic parameter table limit");
         int previousGenericOwner = 0;
         for (int row = 1; row <= reader.GetTableRowCount(TableIndex.GenericParam); row++)
         {
             var parameter = reader.GetGenericParameter(MetadataTokens.GenericParameterHandle(row));
-            Require(parameter.Parent.Kind == HandleKind.TypeDefinition && parameter.Attributes == 0 && parameter.GetConstraints().Count == 0,
-                "requires unconstrained invariant type parameter");
+            Require(parameter.Parent.Kind == HandleKind.TypeDefinition && ((int)parameter.Attributes & ~28) == 0 &&
+                ((int)parameter.Attributes & 12) != 12 && parameter.GetConstraints().Count == 0,
+                "requires invariant type parameter with supported category constraints");
             var owner = (TypeDefinitionHandle)parameter.Parent;
             int ownerRow = MetadataTokens.GetRowNumber(owner);
             Require(ownerRow >= 2 && ownerRow <= reader.TypeDefinitions.Count && ownerRow >= previousGenericOwner, "invalid generic owner/order");
@@ -200,6 +202,11 @@ public sealed partial class AssemblyDefinition
             string name = Text(parameter.Name);
             Require(names.Count < 32 && parameter.Index == names.Count && name.Length != 0 && !name.Any(char.IsControl) && !names.Contains(name), "invalid generic parameter name/number");
             names.Add(name);
+            if (parameter.Attributes != 0)
+            {
+                if (!genericCategories.TryGetValue(owner, out var categories)) genericCategories.Add(owner, categories = []);
+                categories.Add(parameter.Index, (TypeParameterConstraints)parameter.Attributes);
+            }
         }
         var types = reader.TypeDefinitions.Skip(1).Select(h =>
         {
@@ -252,7 +259,7 @@ public sealed partial class AssemblyDefinition
                 !Text(d.Name).Contains('+') && !Text(d.Namespace).Any(char.IsControl) &&
                 (root || foundation || primitive || memoryView || Text(d.Namespace) != "System" && !Text(d.Namespace).StartsWith("System.", StringComparison.Ordinal)), "invalid interface name");
             Require(parameters.Count == 0 || !contract && !enumType && !primitive && !root && !foundation && declaring.IsNil, "unsupported generic declaration category");
-            return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), parameters.Count, declaring.IsNil ? 0u : (uint)MetadataTokens.GetToken(declaring), (uint)d.Attributes, true, value, null, BaseTypeToken: d.BaseType.IsNil ? 0 : (uint)MetadataTokens.GetToken(d.BaseType), NativePrimitive: primitive ? binding.Kind : null, NativeGrapheme: primitive && binding.Grapheme, PrimitiveReference: primitive && binding.Reference, IsEnum: enumType, NativeGenericNames: parameters.ToArray(), MemoryView: memoryView ? view : null);
+            return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), parameters.Count, declaring.IsNil ? 0u : (uint)MetadataTokens.GetToken(declaring), (uint)d.Attributes, true, value, null, BaseTypeToken: d.BaseType.IsNil ? 0 : (uint)MetadataTokens.GetToken(d.BaseType), NativePrimitive: primitive ? binding.Kind : null, NativeGrapheme: primitive && binding.Grapheme, PrimitiveReference: primitive && binding.Reference, IsEnum: enumType, NativeGenericNames: parameters.ToArray(), NativeSpecialConstraints: genericCategories.GetValueOrDefault(h), MemoryView: memoryView ? view : null);
         }).ToArray();
         for (int i = 0; i < types.Length; i++)
         {

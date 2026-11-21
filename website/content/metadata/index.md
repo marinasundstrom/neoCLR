@@ -599,3 +599,10 @@ Extended CLI preserves inhabited unit values separately from no-result signature
 and literal null. Tested authored unit callbacks and Raven consumed unit calls execute
 in both engines. Full-library qualification remains open. See the
 [metadata API reference](../../docs/experimental-metadata/).
+
+### Development: generic category constraints (2026-11-21)
+
+Extended CLI preserves reference, value and default-constructor constraints using
+standard generic parameter flags. Tested Raven closed-type calls execute in both engines;
+invalid arguments are rejected. Broader constraints and full-library qualification remain
+open. See the [metadata API reference](../../docs/experimental-metadata/).
