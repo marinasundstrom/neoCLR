@@ -3472,3 +3472,66 @@ fn malformed_pointer_signatures_are_rejected() {
         assert!(metadata_container::decode(image).is_err());
     }
 }
+
+#[test]
+fn runtime_type_handle_binding_preserves_token_storage() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-type-handle/TypeHandleBinding.dll"
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    let function = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        function.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+    let token = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Token()").unwrap())
+        .unwrap()
+        .invoke(vec![], Limits::default())
+        .unwrap()
+        .value;
+    assert!(matches!(&token, Value::RuntimeTypeHandle(_)));
+    let roundtrip = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Roundtrip()").unwrap())
+        .unwrap();
+    assert_eq!(
+        roundtrip.invoke(vec![], Limits::default()).unwrap().value,
+        token
+    );
+    let error = match program.resolve_function(
+        &neoclr::assembler::parse_function_ref("Echo(RuntimeTypeHandle)").unwrap(),
+    ) {
+        Err(error) => error,
+        Ok(_) => panic!("host handle parameter was admitted"),
+    };
+    assert!(
+        error
+            .to_string()
+            .contains("cannot be imported from the host")
+    );
+    for image in [
+        include_bytes!("fixtures/cli-type-handle/WrongKind.dll").as_slice(),
+        include_bytes!("fixtures/cli-type-handle/WrongFlags.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+}
+
+#[test]
+fn raven_type_handle_binding_executes_typeof_contract() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-type-handle/RavenTypeHandleBinding.dll"
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    let function = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Example.Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        function.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+}

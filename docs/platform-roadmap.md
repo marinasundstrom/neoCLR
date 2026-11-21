@@ -13,6 +13,12 @@ is completed and verified, continue Raven porting/bootstrapping integration in e
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
 migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
 
+**RuntimeTypeHandle persistence (2026-11-21):** Existing intrinsic handles retain
+nominal signatures and required primitive binding 0x83. Authored token flows and Raven
+configured typeof pass both engines. Full-core now reaches ContextError<T> nominal
+constraints; defaults/imported bindings and full-library qualification remain open.
+[Evidence](validation/cli-type-handle-20261121/README.md).
+
 **Typed-pointer persistence (2026-11-21):** Standard PTR retains existing fields and
 call signatures. Authored generic storage and Raven unsafe code pass both engines;
 native pointee-tagged address lanes are not GC roots. General pointer operations remain

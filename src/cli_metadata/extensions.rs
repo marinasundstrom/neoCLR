@@ -71,7 +71,7 @@ impl Extensions {
         let mut primitives = BTreeMap::new();
         if features & 256 != 0 {
             let count = c.u32()?;
-            if count == 0 || count > 17 {
+            if count == 0 || count > 18 {
                 return Err(invalid("invalid primitive binding count"));
             }
             let mut kinds = std::collections::HashSet::new();
@@ -93,6 +93,7 @@ impl Extensions {
                     0x80 => Type::Char,
                     0x81 => Type::Value,
                     0x82 => Type::Void,
+                    0x83 => Type::RuntimeTypeHandle,
                     0x18 => Type::IntPtr,
                     0x19 => Type::UIntPtr,
                     _ => return Err(invalid("unknown primitive storage kind")),

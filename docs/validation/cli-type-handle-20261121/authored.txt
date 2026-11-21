@@ -1,0 +1,1 @@
+PASS TypeHandle binding, nominal signatures/token flows, snapshot, CLR image loading and invalid bindings

@@ -3328,3 +3328,20 @@ fn raven_pointer_storage_executes_natively() {
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
     run_cli_nominal(image, &seed, &core, "Example.Main");
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_type_handle_binding_executes_natively() {
+    let image = include_bytes!("../../../tests/fixtures/cli-type-handle/TypeHandleBinding.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    run_cli_nominal(image, &seed, &core, "Main");
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn raven_type_handle_binding_executes_natively() {
+    let image =
+        include_bytes!("../../../tests/fixtures/cli-type-handle/RavenTypeHandleBinding.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    run_cli_nominal(image, &seed, &core, "Example.Main");
+}

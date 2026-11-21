@@ -12455,3 +12455,12 @@ Void pointees use CLI VOID; a pointer itself remains a value. Generic fields pre
 owner VAR scope. Existing target validation and nesting limits remain; String and
 managed-reference pointees reject. No lifetime or ownership is acquired. Pointer
 operations and native ABI target admission retain separate bounded contracts.
+
+## Extended RuntimeTypeHandle binding (development, 2026-11-21)
+
+`SetNativePrimitive(PrimitiveType.RuntimeTypeHandle)` now persists canonical
+`System.RuntimeTypeHandle` through extended CLI using binding kind 0x83. Loaded
+`TypeDefinition.NativePrimitive` retains the binding. Handle signatures require an
+attached local declaration and use nominal VALUETYPE encoding; `LoadTypeToken` retains
+its existing TypeSpec operand profile. Handle fields and parameters/results preserve
+runtime identity. Default handles and imported bindings are not newly supported.

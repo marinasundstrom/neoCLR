@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "libraries": [{
+    "assemblyName": "RavenTypeHandleBinding",
+    "sources": ["samples/metadata-forwarding/type-handle-binding/Handle.rvn"],
+    "types": ["System.RuntimeTypeHandle", "System.Int32"]
+  }],
+  "nativePrimitives": {"System.RuntimeTypeHandle": "RavenTypeHandleBinding", "System.Int32": "RavenTypeHandleBinding"},
+  "typeOf": {
+    "assemblyName": "RavenTypeHandleBinding",
+    "typeInfoTypeName": "Example.Info",
+    "contextTypeName": "Example.Context"
+  }
+}

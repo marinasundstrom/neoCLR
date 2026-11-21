@@ -627,3 +627,10 @@ Standard CLI pointer signatures retain existing fields and call signatures. Auth
 generic storage and an unsafe Raven sample execute in both engines. Addresses remain
 non-owning and untraced; general pointer operations and full-library qualification stay
 open. See the [metadata API reference](../../docs/experimental-metadata/).
+
+### Development: runtime type handles (2026-11-21)
+
+Extended CLI preserves existing intrinsic type-handle storage through nominal signatures
+and an explicit binding. A tested Raven typeof consumer passes its handle through a
+configured introspection contract in both engines. Full-library qualification remains
+open. See the [metadata API reference](../../docs/experimental-metadata/).

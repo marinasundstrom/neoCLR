@@ -1362,6 +1362,7 @@ pub(super) fn collect<'a, 'image>(
                     | Type::IntPtr
                     | Type::UIntPtr
                     | Type::Value
+                    | Type::RuntimeTypeHandle
                     | Type::Void
                     | Type::Single
                     | Type::Double

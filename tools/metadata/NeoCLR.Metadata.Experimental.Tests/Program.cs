@@ -4,6 +4,7 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--extended-type-handle", var typeHandleOutput]) { ExtendedTypeHandleBindingChecks.Run(typeHandleOutput); return 0; }
 if (args is ["--extended-unit-binding", var unitBindingOutput]) { ExtendedUnitBindingChecks.Run(unitBindingOutput); return 0; }
 if (args is ["--extended-pointers", var extendedPointerOutput]) { ExtendedPointerChecks.Run(extendedPointerOutput); return 0; }
 if (args is ["--extended-nested-generics", var nestedGenericOutput]) { ExtendedNestedGenericChecks.Run(nestedGenericOutput); return 0; }

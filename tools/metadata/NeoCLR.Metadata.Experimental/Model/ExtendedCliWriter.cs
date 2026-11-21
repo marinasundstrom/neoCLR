@@ -27,6 +27,7 @@ public sealed partial class AssemblyBuilder
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character support ldobj/stobj through typed managed references; other imported primitive/enum storage remains unsupported.
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
     /// Top-level invariant generic classes/structs retain GenericParam rows and standard reference/value/default-constructor flags and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Imported generic owners, generic interfaces, method generics and nominal/function constraints remain outside this slice. Default initialization uses standard initobj with local nominal TypeDef, supported nominal TypeRef or scoped TypeSpec operands; bare generic definitions and unsupported imported value storage reject.
+    /// Canonical System.RuntimeTypeHandle uses binding kind 0x83 and local nominal VALUETYPE signatures; token identity and non-address semantics are unchanged.
     /// Canonical System.Void unit storage uses required binding kind 0x82 and attached nominal VALUETYPE signatures; raw CLI VOID remains no-result. Unit parameters, fields, locals, results and callable components retain inhabited values distinct from literal null.
     /// Canonical fieldless generic memory views retain an explicit required #Nex 0x200 binding; properties retain owner-scoped VAR signatures. Runtime storage/lifetime rules are unchanged.
     /// Nominal Int32/Single/Double literals retain static literal Field/Constant rows and exact floating bits without storage.
@@ -205,7 +206,7 @@ public sealed partial class AssemblyBuilder
                     firstTypeField++;
                     continue;
                 }
-                if ((field.FieldType.Primitive is not (PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String) &&
+                if ((field.FieldType.Primitive is not (PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or PrimitiveType.RuntimeTypeHandle or PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String) &&
                     (field.FieldType.ClassType is not { } referenceType || !types.Contains(referenceType)) && field.FieldType.TypeParameterIndex is null && field.FieldType.FunctionSignature is null && field.FieldType.GenericInstance is null && field.FieldType.ArrayElement is null && field.FieldType.PointerElement is null) || (field.Definition.Attributes & ~0x37) != 0 ||
                     field.Definition.CustomAttributes.Count != 0 || field.Definition.Constant is not null)
                     throw new InvalidDataException($"extended CLI field {type.Namespace}.{type.Name}.{field.Name} requires supported scalar, callable or local nominal storage (flags 0x{field.Definition.Attributes:x})");
@@ -243,6 +244,12 @@ public sealed partial class AssemblyBuilder
                 if (pointer.Primitive == PrimitiveType.Void) blob.WriteByte(1);
                 else Type(blob, pointer, false, depth + 1, allowSelf);
                 return;
+            }
+            if (type.Primitive == PrimitiveType.RuntimeTypeHandle)
+            {
+                var owner = types.SingleOrDefault(t => t.NativePrimitive == PrimitiveType.RuntimeTypeHandle)
+                    ?? throw new InvalidDataException("RuntimeTypeHandle requires an attached primitive declaration");
+                blob.WriteByte(0x11); blob.WriteCompressedInteger((types.IndexOf(owner) + 2) << 2); return;
             }
             if (type.TypeParameterIndex is { } ordinal)
             {

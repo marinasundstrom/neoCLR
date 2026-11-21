@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist existing RuntimeTypeHandle storage with nominal CLI signatures and required
+  primitive-binding kind 0x83. Authored token/field/call flows and Raven configured
+  typeof pass both engines; invalid bindings reject. Default/imported handles remain
+  unexpanded. Full-core now reaches ContextError<T> generic nominal constraints.
+
 - Persist typed-pointer fields and call signatures using standard CLI PTR. Retain
   generic pointee scopes and native non-owning, untraced address lanes. Authored and
   Raven storage flows pass both engines; malformed targets/scopes reject. General
