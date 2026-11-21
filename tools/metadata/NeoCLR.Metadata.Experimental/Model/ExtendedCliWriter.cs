@@ -11,7 +11,7 @@ public sealed partial class AssemblyBuilder
     /// <summary>Writes version-1 extended CLI tables, structural signatures and namespace functions.</summary>
     /// <returns>Owned PE bytes with authoritative CLI bodies and required #Nex relationships.</returns>
     /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
-    /// Supports nongeneric SByte/Byte/Int16/UInt16/Int32/UInt32/Int64/UInt64/IntPtr/UIntPtr/Single/Double/Boolean/String/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, standard #US/ldstr literals, calls and returns.
+    /// Supports nongeneric SByte/Byte/Int16/UInt16/Int32/UInt32/Int64/UInt64/IntPtr/UIntPtr/Single/Double/Boolean/String/tuple/scalar-union/interface-intersection/vector-array/structural-callable/unmanaged-pointer signatures, argument loads, typed local loads/stores, constants, standard #US/ldstr literals, calls and returns.
     /// Narrow integer storage signatures retain CLI I4 stack behavior; conv.i1/u1/i2/u2/i4 use standard opcodes. Integer conversion admission accepts I4/I8/native integer inputs. Int64/UInt64 storage uses I8 stack values, ldc.i8 and standard signed/unsigned operations; conv.i/conv.u retain native width and share the CLI native stack category; floating conversions remain unsupported.
     /// Nongeneric nominal static imports retain ordinary TypeRef-owned MemberRefs and exact dependency/signature checks; direct reference-instance imports retain HASTHIS. Imported constructors/value receivers, generic owners and nested owners remain unsupported.
     /// Core or explicitly selected external Object signatures use CLI OBJECT and one explicit System.Object TypeRef; casts and boxing retain that root scope. Other nongeneric top-level nominal signatures retain scoped CLASS/VALUETYPE tokens; execution requires explicit dependency-set admission.
@@ -206,7 +206,7 @@ public sealed partial class AssemblyBuilder
                     continue;
                 }
                 if ((field.FieldType.Primitive is not (PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String) &&
-                    (field.FieldType.ClassType is not { } referenceType || !types.Contains(referenceType)) && field.FieldType.TypeParameterIndex is null && field.FieldType.FunctionSignature is null && field.FieldType.GenericInstance is null && field.FieldType.ArrayElement is null) || (field.Definition.Attributes & ~0x37) != 0 ||
+                    (field.FieldType.ClassType is not { } referenceType || !types.Contains(referenceType)) && field.FieldType.TypeParameterIndex is null && field.FieldType.FunctionSignature is null && field.FieldType.GenericInstance is null && field.FieldType.ArrayElement is null && field.FieldType.PointerElement is null) || (field.Definition.Attributes & ~0x37) != 0 ||
                     field.Definition.CustomAttributes.Count != 0 || field.Definition.Constant is not null)
                     throw new InvalidDataException($"extended CLI field {type.Namespace}.{type.Name}.{field.Name} requires supported scalar, callable or local nominal storage (flags 0x{field.Definition.Attributes:x})");
                 var fieldSignature = new BlobBuilder();
@@ -237,6 +237,13 @@ public sealed partial class AssemblyBuilder
         void Type(BlobBuilder blob, SignatureType type, bool allowVoid, int depth = 0, bool allowSelf = false)
         {
             if (depth > 32) throw new InvalidDataException("signature depth exceeds 32");
+            if (type.PointerElement is { } pointer)
+            {
+                blob.WriteByte(0x0f);
+                if (pointer.Primitive == PrimitiveType.Void) blob.WriteByte(1);
+                else Type(blob, pointer, false, depth + 1, allowSelf);
+                return;
+            }
             if (type.TypeParameterIndex is { } ordinal)
             {
                 blob.WriteByte(0x13); blob.WriteCompressedInteger(ordinal); return;
@@ -346,7 +353,7 @@ public sealed partial class AssemblyBuilder
         var specifications = new Dictionary<BlobHandle, TypeSpecificationHandle>();
         int TypeToken(SignatureType type)
         {
-            if (type.Primitive is null && type.GenericInstance is null && type.TypeParameterIndex is null && type.Tuple is null && type.Composition is null && type.ArrayElement is null && type.FunctionSignature is null)
+            if (type.Primitive is null && type.GenericInstance is null && type.TypeParameterIndex is null && type.Tuple is null && type.Composition is null && type.ArrayElement is null && type.FunctionSignature is null && type.PointerElement is null)
                 throw new InvalidDataException("extended type token requires a supported scalar, structural type, type parameter or local construction");
             var blob = new BlobBuilder(); Type(blob, type, false);
             var signature = md.GetOrAddBlob(blob);

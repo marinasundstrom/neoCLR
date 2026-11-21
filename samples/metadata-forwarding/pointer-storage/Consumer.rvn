@@ -1,0 +1,12 @@
+module Example
+
+public struct Cell {
+    val Pointer: *int
+}
+
+public unsafe func Observe(pointer: *int) -> int => 42
+
+public unsafe func Main() -> int {
+    let cell = default(Cell)
+    return Observe(cell.Pointer)
+}

@@ -5,6 +5,7 @@ using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
 if (args is ["--extended-unit-binding", var unitBindingOutput]) { ExtendedUnitBindingChecks.Run(unitBindingOutput); return 0; }
+if (args is ["--extended-pointers", var extendedPointerOutput]) { ExtendedPointerChecks.Run(extendedPointerOutput); return 0; }
 if (args is ["--extended-nested-generics", var nestedGenericOutput]) { ExtendedNestedGenericChecks.Run(nestedGenericOutput); return 0; }
 if (args is ["--extended-closed-hierarchies", var closedHierarchyOutput]) { ExtendedClosedHierarchyChecks.Run(closedHierarchyOutput); return 0; }
 if (args is ["--extended-category-constraints", var categoryConstraintsOutput]) { ExtendedCategoryConstraintChecks.Run(categoryConstraintsOutput); return 0; }

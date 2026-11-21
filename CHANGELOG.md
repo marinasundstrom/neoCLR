@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist typed-pointer fields and call signatures using standard CLI PTR. Retain
+  generic pointee scopes and native non-owning, untraced address lanes. Authored and
+  Raven storage flows pass both engines; malformed targets/scopes reject. General
+  pointer operations remain unqualified. Full-core now reaches RuntimeTypeHandle
+  admission; no pointer API redesign or new metadata extension.
+
 - Persist explicit nested generic class/struct scopes using standard CLI tables and
   signatures. Preserve enclosing arities in runtime validation and native specialization.
   Authored and Raven nested generic consumers pass both engines; ordinary source class

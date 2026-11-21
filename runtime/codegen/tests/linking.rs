@@ -3312,3 +3312,19 @@ fn raven_nested_generics_execute_natively() {
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
     run_cli_nominal(image, &seed, &core, "Example.StructMain");
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_pointer_storage_executes_natively() {
+    let image = include_bytes!("../../../tests/fixtures/cli-pointers/Pointers.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    run_cli_nominal(image, &seed, &core, "Main");
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn raven_pointer_storage_executes_natively() {
+    let image = include_bytes!("../../../tests/fixtures/cli-pointers/RavenPointers.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    run_cli_nominal(image, &seed, &core, "Example.Main");
+}

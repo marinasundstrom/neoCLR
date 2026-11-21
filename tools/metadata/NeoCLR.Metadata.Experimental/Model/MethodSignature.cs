@@ -10,6 +10,7 @@ public sealed partial record SignatureType
     /// <remarks>Reference types and structural targets remain unsupported. Native value layout is validated separately at the execution boundary. Generic parameters must be in scope and their substituted targets must be supported. No ownership or allocation is implied.</remarks>
     /// <exception cref="ArgumentException">Target is unsupported or exceeds the nesting bound.</exception>
     /// <exception cref="ArgumentNullException">Target is null.</exception>
+    /// <remarks>Extended CLI persists admitted pointer signatures with standard PTR encoding. Pointer operations and native execution targets retain separate admission limits.</remarks>
     public static SignatureType PointerTo(SignatureType elementType)
     {
         ArgumentNullException.ThrowIfNull(elementType);

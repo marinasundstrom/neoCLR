@@ -1081,6 +1081,7 @@ fn retained_types(
                 pending_types.push(shape.returns);
             }
             Type::ByRef(t) => pending_types.push(*t),
+            Type::Ptr(t) if super::scalar_abi::pointer_target(&t) => pending_types.push(*t),
             Type::Array(t) if matches!(*t, Type::Byte | Type::Char) => (),
             Type::ArrayRef(t)
                 if matches!(*t, Type::String | Type::Char) || scalar_array_element(&t) => {}

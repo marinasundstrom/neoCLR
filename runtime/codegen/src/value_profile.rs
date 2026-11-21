@@ -33,7 +33,8 @@ pub(super) enum Ty {
     CharacterValues, // Immutable grapheme snapshot; distinct from mutable character arrays.
     ByteValues,      // Immutable native-produced value-array snapshot; no element addresses.
     Size,
-    TypeToken, // Image-local opaque type identity, never a native address.
+    RawPointer(Type), // Non-owning native address; pointee identity is retained.
+    TypeToken,        // Image-local opaque type identity, never a native address.
     Wide,
     Double,
     Single,
@@ -273,6 +274,7 @@ impl<'a> Profile<'a> {
                 || t.fields.iter().any(|f| {
                     f.deferred
                         || !(matches!(f.ty, Type::Single | Type::Double | Type::Int32 | Type::Byte | Type::SByte | Type::Int16 | Type::UInt16 | Type::UInt32 | Type::Int64 | Type::UInt64 | Type::IntPtr | Type::UIntPtr | Type::RuntimeTypeHandle | Type::Boolean | Type::Void | Type::Value | Type::String | Type::Char | Type::Named(_) | Type::Tuple(_))
+                            || matches!(&f.ty, Type::Ptr(t) if crate::scalar_abi::pointer_target(t))
                             || (references && matches!(&f.ty, Type::Function(_) | Type::Union(_) | Type::Intersection(_)))
                             || (references && matches!(&f.ty, Type::ArrayRef(t) if matches!(**t, Type::Byte | Type::String | Type::Char | Type::Function(_) | Type::Named(_) | Type::Tuple(_) | Type::Union(_) | Type::Intersection(_) | Type::ArrayRef(_)) || crate::selection::scalar_array_element(t))))
                 })
@@ -866,6 +868,7 @@ impl<'a> Profile<'a> {
             Type::String => Ty::Literal,
             Type::Char => Ty::Character,
             Type::IntPtr | Type::UIntPtr => Ty::Size,
+            Type::Ptr(t) if crate::scalar_abi::pointer_target(t) => Ty::RawPointer((**t).clone()),
             Type::RuntimeTypeHandle => Ty::TypeToken,
             Type::Int64 | Type::UInt64 => Ty::Wide,
             Type::Double => Ty::Double,
@@ -971,6 +974,7 @@ impl<'a> Profile<'a> {
             | Ty::CharacterValues
             | Ty::ByteValues
             | Ty::Size
+            | Ty::RawPointer(_)
             | Ty::Wide
             | Ty::TypeToken => vec![true],
             Ty::Tuple(parts) => parts.iter().flat_map(|t| self.pointer_lanes(t)).collect(),

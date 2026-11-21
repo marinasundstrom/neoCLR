@@ -377,6 +377,16 @@ public sealed partial class AssemblyDefinition
                 Require(roots.Length == 1, "OBJECT requires one explicit core Object reference");
                 return new(null, roots[0].Token);
             }
+            if (tag == 0x0f)
+            {
+                var target = Type(ref blob, true, depth + 1, false, typeArity);
+                bool valueTarget = target.TypeToken >> 24 == 2
+                    ? types[(int)(target.TypeToken & 0xffffff) - 2].IsValueType
+                    : target.TypeToken >> 24 == 1 && typeReferences[(int)(target.TypeToken & 0xffffff) - 1].ExpectedValueType == true;
+                Require(Nesting(target) < 16 && (target.IsPointer || target.TypeParameter is not null || valueTarget ||
+                    target.Primitive is { } primitive && primitive is not (PrimitiveType.String or PrimitiveType.RuntimeTypeHandle)), "unsupported unmanaged pointer target");
+                return new(null, 0, Element: target, IsPointer: true);
+            }
             if (tag == 0x1d) return new(null, 0, Element: Type(ref blob, false, depth + 1, allowSelf, typeArity));
             if (tag is 0x11 or 0x12)
             {
@@ -503,10 +513,10 @@ public sealed partial class AssemblyDefinition
         {
             var handle = reader.GetTypeSpecification(MetadataTokens.TypeSpecificationHandle(i)).Signature;
             var bytes = reader.GetBlobBytes(handle);
-            Require(bytes.Length > 0 && (bytes[0] is 2 or >= 4 and <= 14 or 0x13 or 0x15 or 0x18 or 0x19 or 0x1d or >= 0x50 and <= 0x53) && specificationBlobs.Add(Convert.ToHexString(bytes)),
+            Require(bytes.Length > 0 && (bytes[0] is 2 or >= 4 and <= 14 or 0x0f or 0x13 or 0x15 or 0x18 or 0x19 or 0x1d or >= 0x50 and <= 0x53) && specificationBlobs.Add(Convert.ToHexString(bytes)),
                 "TypeSpec requires a unique supported scalar, structural, VAR or GENERICINST signature");
             var blob = reader.GetBlobReader(handle);
-            specifications.Add(Type(ref blob, false, typeArity: bytes[0] is 0x13 or 0x15 or 0x53 ? 32 : 0));
+            specifications.Add(Type(ref blob, false, typeArity: bytes[0] is 0x0f or 0x13 or 0x15 or 0x53 ? 32 : 0));
             Require(blob.RemainingBytes == 0, "trailing TypeSpec bytes");
         }
         AssemblyIdentity Identity(string name, Version version, string culture, byte[] key, uint flags)

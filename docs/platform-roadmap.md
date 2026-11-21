@@ -13,6 +13,12 @@ is completed and verified, continue Raven porting/bootstrapping integration in e
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
 migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
 
+**Typed-pointer persistence (2026-11-21):** Standard PTR retains existing fields and
+call signatures. Authored generic storage and Raven unsafe code pass both engines;
+native pointee-tagged address lanes are not GC roots. General pointer operations remain
+separate gaps. Full-core now reaches RuntimeTypeHandle nominal admission. No API redesign.
+[Evidence](validation/cli-pointers-20261121/README.md).
+
 **Nested generic persistence (2026-11-21):** Existing explicit class/struct parameter
 scopes now use standard NestedClass/GenericParam and constructed signatures. Both engines
 retain enclosing arities and ownership. Raven's supported nested generic struct passes;

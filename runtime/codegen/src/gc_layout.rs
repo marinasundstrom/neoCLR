@@ -116,6 +116,7 @@ fn slots(p: &Profile<'_>, ty: &Ty) -> Vec<Slot> {
         | Ty::Bool
         | Ty::Unit
         | Ty::Size
+        | Ty::RawPointer(_)
         | Ty::Wide
         | Ty::Single
         | Ty::Double
@@ -264,7 +265,15 @@ mod tests {
     fn wide_integers_are_not_roots_but_scalar_borrows_keep_owners() {
         let module = module();
         let p = profile(&module);
-        for ty in [Ty::Int, Ty::Size, Ty::Wide, Ty::Double, Ty::Unit, Ty::Bool] {
+        for ty in [
+            Ty::Int,
+            Ty::Size,
+            Ty::Wide,
+            Ty::Double,
+            Ty::Unit,
+            Ty::Bool,
+            Ty::RawPointer(neoclr::metadata::Type::Int32),
+        ] {
             assert!(slots(&p, &ty).is_empty());
             assert_eq!(
                 slots(&p, &ty.address()),
@@ -634,7 +643,13 @@ mod tests {
         assert_eq!(seed_lanes(&p, &Ty::Erased), vec![0, 1]);
         assert_eq!(seed_lanes(&p, &Ty::ByteValues), vec![0]);
         assert_eq!(seed_lanes(&p, &Ty::Int.address()), vec![0]);
-        for ty in [Ty::Wide, Ty::Size, Ty::Int, Ty::Unit] {
+        for ty in [
+            Ty::Wide,
+            Ty::Size,
+            Ty::Int,
+            Ty::Unit,
+            Ty::RawPointer(neoclr::metadata::Type::Int32),
+        ] {
             assert!(seed_lanes(&p, &ty).is_empty());
         }
     }

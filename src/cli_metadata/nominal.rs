@@ -262,6 +262,51 @@ impl Types {
                 }
                 Ok(Type::TypeParameter(ordinal as u16))
             }
+            0x0f if self.features != 0 => {
+                let target = self.signature_depth(c, true, depth + 1)?;
+                let supported = match &target {
+                    Type::Named(name)
+                    | Type::Constructed {
+                        definition: name, ..
+                    } => self
+                        .definitions
+                        .iter()
+                        .position(|d| &d.name == name)
+                        .is_some_and(|i| self.values[i]),
+                    Type::Scoped { .. } => self
+                        .imported_value_storage
+                        .iter()
+                        .any(|i| self.resolve(((i + 1) << 2) | 1).is_ok_and(|t| t == target)),
+                    Type::Ptr(_)
+                    | Type::TypeParameter(_)
+                    | Type::Void
+                    | Type::Boolean
+                    | Type::SByte
+                    | Type::Byte
+                    | Type::Int16
+                    | Type::UInt16
+                    | Type::Int32
+                    | Type::UInt32
+                    | Type::Int64
+                    | Type::UInt64
+                    | Type::IntPtr
+                    | Type::UIntPtr
+                    | Type::Single
+                    | Type::Double
+                    | Type::Value => true,
+                    _ => false,
+                };
+                let mut layers = 1;
+                let mut inner = &target;
+                while let Type::Ptr(next) = inner {
+                    layers += 1;
+                    inner = next;
+                }
+                if !supported || layers > 16 {
+                    return Err(invalid("unsupported unmanaged pointer target"));
+                }
+                Ok(Type::Ptr(Box::new(target)))
+            }
             0x1d if self.features != 0 => Ok(Type::ArrayRef(Box::new(self.signature_depth(
                 c,
                 false,
@@ -1121,7 +1166,7 @@ pub(super) fn collect<'a, 'image>(
         let bytes = heaps.blob(blob)?;
         if !matches!(
             bytes.first(),
-            Some(2 | 4..=14 | 0x13 | 0x15 | 0x18 | 0x19 | 0x1d | 0x50..=0x53)
+            Some(2 | 4..=14 | 0x0f | 0x13 | 0x15 | 0x18 | 0x19 | 0x1d | 0x50..=0x53)
         ) || !seen_specs.insert(bytes)
         {
             return Err(invalid(
@@ -1132,7 +1177,7 @@ pub(super) fn collect<'a, 'image>(
         let ty = types.signature_scoped(
             &mut signature,
             false,
-            if matches!(bytes[0], 0x13 | 0x15 | 0x53) {
+            if matches!(bytes[0], 0x0f | 0x13 | 0x15 | 0x53) {
                 32
             } else {
                 0
@@ -1325,6 +1370,7 @@ pub(super) fn collect<'a, 'image>(
                     | Type::TypeParameter(_)
                     | Type::Function(_)
                     | Type::ArrayRef(_)
+                    | Type::Ptr(_)
                     | Type::Constructed { .. }
             ) {
                 return Err(invalid(

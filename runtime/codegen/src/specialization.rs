@@ -242,6 +242,7 @@ impl Specializer<'_> {
                 return Ok(Type::Function(Box::new(shape)));
             }
             Type::ByRef(t) => return Ok(Type::ByRef(Box::new(self.lower(t)?))),
+            Type::Ptr(t) => return Ok(Type::Ptr(Box::new(self.lower(t)?))),
             Type::Array(t) if matches!(**t, Type::Byte | Type::Char) => return Ok(ty.clone()),
             Type::ArrayRef(t)
                 if matches!(**t, Type::String | Type::Char)

@@ -12446,3 +12446,12 @@ on loaded snapshots. Pass the complete nested parameter list: enclosing paramete
 are not implicitly captured. Standard NestedClass/GenericParam and VAR/GENERICINST
 encode these contracts; no new extension section is needed. Nested interfaces/enums,
 imported generic owners and unsupported constraints remain outside this profile.
+
+## Extended pointer signatures (development, 2026-11-21)
+
+`SignatureType.PointerTo(elementType)` and `PointerElement` now round-trip supported
+field, parameter and return signatures through extended CLI using standard PTR.
+Void pointees use CLI VOID; a pointer itself remains a value. Generic fields preserve
+owner VAR scope. Existing target validation and nesting limits remain; String and
+managed-reference pointees reject. No lifetime or ownership is acquired. Pointer
+operations and native ABI target admission retain separate bounded contracts.

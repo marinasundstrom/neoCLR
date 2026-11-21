@@ -3432,3 +3432,43 @@ fn raven_nested_generic_value_type_executes() {
         Value::Int32(42)
     );
 }
+
+#[test]
+fn generic_pointer_storage_and_signature_flow_executes() {
+    let (app, seed, core, root) =
+        fixture::context(include_bytes!("fixtures/cli-pointers/Pointers.dll"));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    let function = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        function.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+}
+
+#[test]
+fn raven_pointer_storage_and_signature_flow_executes() {
+    let (app, seed, core, root) =
+        fixture::context(include_bytes!("fixtures/cli-pointers/RavenPointers.dll"));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    let function = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Example.Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        function.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+}
+
+#[test]
+fn malformed_pointer_signatures_are_rejected() {
+    for image in [
+        include_bytes!("fixtures/cli-pointers/InvalidTarget.dll").as_slice(),
+        include_bytes!("fixtures/cli-pointers/OutOfScope.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+}

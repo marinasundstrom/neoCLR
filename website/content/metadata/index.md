@@ -620,3 +620,10 @@ Extended CLI retains explicit nested class/struct parameter scopes and ownership
 standard CLI tables. A Raven nested generic struct and authored nested classes execute
 in both engines. Broader source capture and full-library qualification remain open.
 See the [metadata API reference](../../docs/experimental-metadata/).
+
+### Development: pointer storage (2026-11-21)
+
+Standard CLI pointer signatures retain existing fields and call signatures. Authored
+generic storage and an unsafe Raven sample execute in both engines. Addresses remain
+non-owning and untraced; general pointer operations and full-library qualification stay
+open. See the [metadata API reference](../../docs/experimental-metadata/).
