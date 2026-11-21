@@ -92,7 +92,7 @@ public sealed partial class AssemblyDefinition
         var ext = streams["#Nex"];
         int position = ext.Start;
         Require(ext.Length >= 16 && metadata.AsSpan(position, 4).SequenceEqual("NXMD"u8) && U16(position + 4) == 1 &&
-            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~2047u) == 0, "unsupported extension version/features");
+            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~4095u) == 0, "unsupported extension version/features");
         uint features = U32(position + 8);
         int count = checked((int)U32(position + 12)); position += 16;
         Require(count <= 8192 && ext.Length >= 16 + count * 8, "invalid extension length");

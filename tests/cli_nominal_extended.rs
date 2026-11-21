@@ -4019,3 +4019,88 @@ fn nullable_annotations_reject_malformed_payloads() {
         assert!(metadata_container::decode(image).is_err());
     }
 }
+
+#[test]
+fn value_operations_preserve_generic_exact_type_storage() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-value-operations/ValueOperations.dll"
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for name in ["Main()", "Match()", "Different()"] {
+        let entry = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(name).unwrap())
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+    let mismatch = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Mismatch()").unwrap())
+        .unwrap();
+    assert!(mismatch.invoke(vec![], Limits::default()).is_err());
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-value-operations/MissingFeature.dll"
+        ))
+        .is_err()
+    );
+}
+
+#[test]
+fn raven_value_operations_preserve_scalar_and_structural_payloads() {
+    for (image, prefix) in [
+        (
+            include_bytes!("fixtures/cli-value-operations/ValueOperations.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("fixtures/cli-value-operations/RavenValueOperations.dll").as_slice(),
+            "Example.",
+        ),
+    ] {
+        let (library, seed, core, root) = fixture::context(image);
+        let host = generic_method_fixture::tuple_caller(&library, prefix);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&host, &seed, &[core, library], &root)
+                .unwrap();
+        program.verify().unwrap();
+        for name in [
+            "TupleHostMain()".to_owned(),
+            format!("{prefix}Main()"),
+            format!("{prefix}Match()"),
+        ] {
+            let entry = program
+                .resolve_function(&neoclr::assembler::parse_function_ref(&name).unwrap())
+                .unwrap();
+            assert_eq!(
+                entry.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
+        }
+        if !prefix.is_empty() {
+            let entry = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref("Example.NullMain()").unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                entry.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
+        }
+        let mismatch = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!("{prefix}Mismatch()")).unwrap(),
+            )
+            .unwrap();
+        assert!(
+            mismatch
+                .invoke(vec![], Limits::default())
+                .unwrap_err()
+                .message
+                .contains("erased value contains")
+        );
+    }
+}

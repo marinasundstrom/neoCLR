@@ -12593,3 +12593,17 @@ generic arity; an out-of-scope ordinal rejects. Generic specialization retains t
 closed represented type, including structural instantiations. No new API or feature bit.
 Composed TypeSpecs containing nested MVAR are not qualified by this slice.
 [Tests and sample](../docs/validation/cli-method-typespec-20261121/README.md).
+
+## Extended CLI Value operations (development, 2026-11-21)
+
+Existing `OpCode.ValuePack`, `ValueIs` and `ValueUnpack` with a SignatureType operand
+now persist through `WriteExtendedCliAssembly()`. Local nominal, admitted imported and
+structural operands use the existing type-token machinery; generic method parameters use
+MVAR TypeSpecs. `ValuePack` consumes the typed value and produces Value; `ValueIs` tests
+exact represented type; `ValueUnpack` extracts the typed copy or terminates on mismatch.
+Runtime verification retains the existing admissible-payload rules.
+
+The writer sets required #Nex bit 0x800 and writes F0/F1/F2 plus a type token. Older readers
+reject the unknown required feature. `ReadExtendedCliAssembly()` preserves these snapshots;
+runtime admission owns instruction verification. This does not change Object boxing or
+add new public APIs. [Sample and validation](../docs/validation/cli-value-operations-20261121/README.md).

@@ -1,0 +1,5 @@
+module neoCLR.Runtime
+
+internal extern func PackValue<T>(value: T) -> System.Runtime.Value;
+internal extern func IsValue<T>(value: System.Runtime.Value) -> bool;
+internal extern func UnpackValue<T>(value: System.Runtime.Value) -> T;

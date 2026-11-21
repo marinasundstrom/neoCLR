@@ -2791,7 +2791,9 @@ impl Declarations<'_, '_> {
                 continue;
             }
             let body = image.method_body(m.rva).map_err(invalid)?;
-            for instruction in body.decode().map_err(invalid)? {
+            for instruction in
+                cil::decode_extended(body.code, types.features & 2048 != 0).map_err(invalid)?
+            {
                 let token = match instruction.operation {
                     cil::Operation::Call(t)
                     | cil::Operation::CallVirtual(t)
@@ -3236,7 +3238,9 @@ fn lower_nominal(
     let args = f.argument_types();
     let mut instructions = super::finally::expand(
         body,
-        terminal_failures(body.decode().map_err(invalid)?)?,
+        terminal_failures(
+            cil::decode_extended(body.code, types.features & 2048 != 0).map_err(invalid)?,
+        )?,
         args.iter().chain(&f.locals).chain([&f.returns]).cloned(),
     )?;
     // CLI delegate construction is admitted as a checked, indivisible sequence.
@@ -3437,7 +3441,10 @@ fn lower_nominal(
             | cil::Operation::StoreArrayElement(token) => {
                 initialization_type(token)?;
             }
-            cil::Operation::InitializeObject(token) => {
+            cil::Operation::PackValue(token)
+            | cil::Operation::IsValue(token)
+            | cil::Operation::UnpackValue(token)
+            | cil::Operation::InitializeObject(token) => {
                 initialization_type(token)?;
             }
             cil::Operation::LoadTypeToken(token) => {
@@ -4126,6 +4133,24 @@ fn lower_nominal(
                     return Err(invalid("terminal failure requires an empty stack"));
                 }
                 code.push(Instruction::Fault(heaps.user_string(token)?));
+            }
+            cil::Operation::PackValue(token) => {
+                let ty = initialization_type(token)?;
+                lowering.consume(module, &mut stack, &[ty.clone()], &mut code)?;
+                code.push(Instruction::PackValue(ty));
+                stack.push(Type::Value);
+            }
+            cil::Operation::IsValue(token) | cil::Operation::UnpackValue(token) => {
+                let ty = initialization_type(token)?;
+                expect(module, &mut stack, &Type::Value)?;
+                if matches!(ins.operation, cil::Operation::IsValue(_)) {
+                    code.push(Instruction::IsValue(ty));
+                    stack.push(Type::Int32);
+                } else {
+                    code.push(Instruction::UnpackValue(ty.clone()));
+                    stack.push(stack_type(module, &ty));
+                    load_stack_value(module, &ty, &mut code);
+                }
             }
             cil::Operation::Return => {
                 if !f.no_result {

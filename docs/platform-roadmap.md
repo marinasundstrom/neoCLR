@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Value-operation persistence (2026-11-21):** Existing Value pack/test/unpack instructions
+now persist through gated typed encodings, preserving exact-type and structural payload
+semantics. Full-core advances to array.reserve. Arrays must retain standard .NET opcodes
+and semantics; Array<T> remains the nominal API difference.
+[Evidence](validation/cli-value-operations-20261121/README.md).
+
 **Method TypeSpec prerequisite (2026-11-21):** Bare MVAR type operands now persist
 and validate in method scope. Authored generic tokens and Raven typeof(T) execute in
 both engines. This prepares existing Value helpers; value.pack emission remains open.

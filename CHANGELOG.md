@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist existing Value pack/test/unpack operations with required feature 0x800 and
+  typed extension opcodes, retaining exact payload semantics and separate Object boxing.
+  Add authored/Raven generic and structural execution checks. Full-core advances to
+  array.reserve; no array semantics change is made.
+
 - Admit standard MVAR TypeSpec operands and validate their executable method scope.
   Authored generic type tokens and Raven typeof(T) retain specialization in both engines.
   This prepares Value helper persistence; value.pack encoding remains pending.

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "libraries": [{
+    "assemblyName": "RavenValueOperations",
+    "sources": ["samples/metadata-forwarding/value-operations/Value.rvn", "samples/metadata-forwarding/value-operations/Payload.rvn"],
+    "types": ["System.Runtime.Value"]
+  }],
+  "nativePrimitives": {"System.Runtime.Value": "RavenValueOperations"}
+}

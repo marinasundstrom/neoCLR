@@ -1,5 +1,16 @@
 # Development conversation record
 
+## 2026-11-21 — Retain standard array instructions and semantics
+
+- **Author:** Directed that arrays use the same opcodes and semantics as .NET during
+  this port, with Array<T> as the nominal class instead of non-generic Array.
+- **Assistant response:** Preserve that boundary. Treat the next array.reserve writer
+  rejection as an internal-operation mapping problem, not authority for a new array
+  opcode or changed array model.
+- **Current action:** Finishing existing Value-operation persistence first. No array
+  implementation change in this slice; array.reserve remains the next full-core gap.
+
+
 ## 2026-11-21 — Keep reference nullability aligned with .NET
 
 - **Author:** Clarified “When it comes to nullability for reference types our goal is

@@ -1,0 +1,6 @@
+module System.Runtime
+
+public struct Value {
+    static func From<T>(value: T) -> Value => neoCLR.Runtime.PackValue<T>(value)
+    func Is<T>() -> bool => neoCLR.Runtime.IsValue<T>(self)
+}

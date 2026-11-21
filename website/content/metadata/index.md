@@ -682,3 +682,7 @@ remain unchanged.
 
 The development type-token profile includes method type parameters through standard
 MVAR TypeSpec metadata. Generic typeof retains its method scope and runtime type identity.
+
+The development extended format also carries neoCLR's existing Value pack/test/unpack
+operations with an explicit required feature. These preserve exact nominal/structural
+payload types and remain separate from ordinary Object boxing.

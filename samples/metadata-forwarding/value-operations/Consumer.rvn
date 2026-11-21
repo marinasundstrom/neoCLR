@@ -1,0 +1,24 @@
+import System.Runtime.*
+
+module Example
+
+public func Main() -> int => neoCLR.Runtime.UnpackValue<int>(Value.From<int>(42))
+
+public func Match() -> int {
+    let value = Value.From<int>(42)
+    if value.Is<int>() {
+        return 42
+    }
+    return 0
+}
+
+public func Mismatch() -> int => (int)neoCLR.Runtime.UnpackValue<double>(Value.From<int>(42))
+public func TupleForward(value: (int, int)) -> (int, int) => neoCLR.Runtime.UnpackValue<(int, int)>(Value.From<(int, int)>(value))
+
+public func NullMain() -> int {
+    let value = Value.From<string?>(null)
+    if neoCLR.Runtime.UnpackValue<string?>(value) is null {
+        return 42
+    }
+    return 0
+}

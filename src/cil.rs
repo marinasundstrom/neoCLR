@@ -17,6 +17,9 @@ pub struct Instruction {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Operation {
     Nop,
+    PackValue(u32),
+    IsValue(u32),
+    UnpackValue(u32),
     /// Standard throw opcode; execution semantics belong to the selected runtime profile.
     Throw,
     /// Normalized neoCLR literal diagnostic; not a distinct persisted opcode.
@@ -177,6 +180,13 @@ impl std::error::Error for DecodeError {}
 /// existence, MemberRef method/field signatures, static-call eligibility, local and
 /// argument bounds, maxstack, and valid returns still require metadata and verification.
 pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
+    decode_extended(code, false)
+}
+
+pub(crate) fn decode_extended(
+    code: &[u8],
+    value_operations: bool,
+) -> Result<Vec<Instruction>, DecodeError> {
     if code.len() > MAX_CODE_BYTES {
         return Err(DecodeError {
             offset: 0,
@@ -383,6 +393,17 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                 }
                 Operation::LoadString(token)
             }
+            0xf0..=0xf2 if value_operations => {
+                let token = u32::from_le_bytes(read(4)?.try_into().unwrap());
+                if !matches!(token >> 24, 1 | 2 | 0x1b) || token & 0xffffff == 0 {
+                    return Err(error("Value operation requires a non-nil type token"));
+                }
+                match opcode {
+                    0xf0 => Operation::PackValue(token),
+                    0xf1 => Operation::IsValue(token),
+                    _ => Operation::UnpackValue(token),
+                }
+            }
             0x7a => Operation::Throw,
             0xfe => match read(1)?[0] {
                 0x15 => {
@@ -545,5 +566,25 @@ mod generic_call_tests {
         }
         assert!(decode(&[0x73, 1, 0, 0, 0x2b]).is_err());
         assert!(decode(&[0xfe, 0x06, 1, 0, 0, 0x2b]).is_err());
+    }
+}
+
+#[cfg(test)]
+mod value_operation_tests {
+    use super::*;
+    #[test]
+    fn value_opcodes_require_explicit_profile_and_complete_type_tokens() {
+        for opcode in [0xf0, 0xf1, 0xf2] {
+            let code = [opcode, 1, 0, 0, 0x1b];
+            assert!(decode(&code).is_err());
+            assert!(decode_extended(&code, true).is_ok());
+            for bad in [
+                vec![opcode, 1],
+                vec![opcode, 0, 0, 0, 0x1b],
+                vec![opcode, 1, 0, 0, 6],
+            ] {
+                assert!(decode_extended(&bad, true).is_err());
+            }
+        }
     }
 }

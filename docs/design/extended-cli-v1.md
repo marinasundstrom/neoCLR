@@ -2342,3 +2342,17 @@ executable operand use validates the referencing method/owner scope before lower
 ldtoken uses that scoped expression. Generic typeof and structural instantiations retain
 the existing runtime type identity contract. Nested MVAR compositions and Value-operation
 encodings remain separate gaps. [Evidence](../validation/cli-method-typespec-20261121/README.md).
+
+## Existing erased Value operations — 2026-11-21
+
+Required #Nex bit `0x800` enables `value.pack` (`F0`), `value.is` (`F1`) and `value.unpack`
+(`F2`). Each carries a non-nil four-byte TypeDef/TypeRef/TypeSpec token. These are neoCLR
+assignments in ECMA-335's experimental opcode range, not standard CIL instructions.
+Generic operands use the existing MVAR TypeSpec support and are validated in method scope.
+The loader restores existing Value instructions; exact-type semantics, scalar storage
+conversion, copying and mismatch faults remain unchanged. Standard box/unbox.any retain
+their separate Object semantics. No array encoding or semantics change is involved.
+
+Ordinary decoder use and missing required feature bits reject these bytes. C# metadata
+inspection preserves bodies; runtime admission verifies executable operands/stack flow.
+[Comparison and qualification](../validation/cli-value-operations-20261121/README.md).

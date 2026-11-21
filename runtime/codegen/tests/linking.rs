@@ -3614,3 +3614,55 @@ fn cli_nullable_annotations_preserve_native_null_execution() {
         None,
     );
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_value_operations_execute_natively() {
+    for (image, prefix) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-value-operations/ValueOperations.dll")
+                .as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-value-operations/RavenValueOperations.dll")
+                .as_slice(),
+            "Example.",
+        ),
+    ] {
+        let (library, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for name in ["Main", "Match"] {
+            run_cli_nominal(image, &seed, &core, &format!("{prefix}{name}"));
+        }
+        run_cli_nominal(
+            image,
+            &seed,
+            &core,
+            if prefix.is_empty() {
+                "Different"
+            } else {
+                "Example.NullMain"
+            },
+        );
+        run_cli_nominal_outcome(
+            image,
+            &seed,
+            &core,
+            &format!("{prefix}Mismatch"),
+            1,
+            Some("RuntimeError"),
+        );
+        let host = generic_method_fixture::tuple_caller(&library, prefix);
+        run_cli_nominal_with_dependencies(
+            &encode(&host),
+            &seed,
+            &core,
+            "TupleHostMain",
+            42,
+            None,
+            &[image],
+            &[],
+            None,
+        );
+    }
+}
