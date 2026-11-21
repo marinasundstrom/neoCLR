@@ -339,3 +339,10 @@ exact Unicode interpreter results and native preservation of decomposed UTF-8 le
 NestedMain constructs both and returns 42. Extended CLI retains lexical ownership,
 ordinary field/constructor IL and the outer logical module. Both engines pass.
 [Reproduction and bounds](../../docs/validation/cli-nested-20261121/README.md).
+
+## Value overrides (2026-11-21)
+
+`ValueOverrides.rvn` defines ToString and GetHashCode on a struct, then calls both
+through its managed receiver. OverrideMain returns 42 in both engines. Ordinary private
+storage keeps this fixture focused on override persistence; readonly field flags remain
+an independently recorded migration gap. [Evidence](../../docs/validation/cli-value-override-20261121/README.md).

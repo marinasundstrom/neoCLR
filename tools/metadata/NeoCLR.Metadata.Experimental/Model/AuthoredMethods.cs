@@ -174,7 +174,7 @@ public sealed partial class TypeBuilder
     /// <exception cref="ArgumentNullException">Signature is null.</exception>
     /// <exception cref="ArgumentException">Unsupported override contract, duplicate signature or method limit.</exception>
     /// <exception cref="InvalidOperationException">Owner is static, an interface, or the Equals argument has the wrong core identity.</exception>
-    /// <remarks>CLI emission reuses the corresponding inherited virtual slot. Ordinary class overrides require an exact inherited base contract after substituting owner arguments and are validated on write. For implicit Object overrides, native encoding uses a complete explicitly authored Object root, or requires one explicit BindNativeLibrary System binding with a matching Object slot. Equals must use the selected ObjectType identity. Generic value owners are supported; generic override methods are not.</remarks>
+    /// <remarks>CLI emission reuses the corresponding inherited virtual slot. Ordinary class overrides require an exact inherited base contract after substituting owner arguments and are validated on write. For implicit Object overrides, native encoding uses a complete explicitly authored Object root, or requires one explicit BindNativeLibrary System binding with a matching Object slot. Equals must use the selected ObjectType identity. Generic value owners are supported; generic override methods are not. Extended CLI currently admits nongeneric value overrides with reused public virtual slots and direct managed-receiver calls; it does not yet admit boxed or constrained call bodies.</remarks>
     public MethodBuilder AddOverride(string name, MethodSignature signature)
     {
         ArgumentNullException.ThrowIfNull(signature);

@@ -1342,3 +1342,51 @@ fn invalid_nested_ownership_rejects_before_execution() {
     cycle[rows + 6..rows + 8].copy_from_slice(&3u16.to_le_bytes());
     assert!(metadata_container::decode(&cycle).is_err());
 }
+
+#[test]
+fn value_overrides_preserve_slots_and_managed_receivers() {
+    for (image, entry) in [
+        (
+            include_bytes!("fixtures/cli-nominal-extended/ValueOverrides.dll").as_slice(),
+            "OverrideMain()",
+        ),
+        (
+            include_bytes!("fixtures/cli-nominal-extended/RavenValueOverrides.dll").as_slice(),
+            "Example.OverrideMain()",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let method = app
+            .functions
+            .iter()
+            .find(|f| f.name.ends_with("GetHashCode"))
+            .unwrap();
+        assert!(method.is_override && method.is_virtual && method.receiver_byref);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        assert_eq!(
+            program
+                .resolve_function(&neoclr::assembler::parse_function_ref(entry).unwrap())
+                .unwrap()
+                .invoke(vec![], Limits::default())
+                .unwrap()
+                .value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn new_and_abstract_value_slots_reject_before_execution() {
+    let report: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/cli-nominal-extended/ValueOverrides.report.json"
+    ))
+    .unwrap();
+    let offset = report["Flags"].as_u64().unwrap() as usize;
+    for flags in [0x146u16, 0x546, 0x446] {
+        let mut image = include_bytes!("fixtures/cli-nominal-extended/ValueOverrides.dll").to_vec();
+        image[offset..offset + 2].copy_from_slice(&flags.to_le_bytes());
+        assert!(metadata_container::decode(&image).is_err());
+    }
+}

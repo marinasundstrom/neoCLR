@@ -11848,3 +11848,13 @@ namespaces and NestedPublic/NestedAssembly, and limits nesting to 16 levels. Inv
 ownership and colliding dotted runtime names throw InvalidDataException on read.
 Loaded snapshots remain read-only. Nested interfaces/enums, generics and imported
 nested references remain unsupported. [Tested Raven sample and evidence](../docs/validation/cli-nested-20261121/README.md).
+
+## Extended value overrides (development, 2026-11-21)
+
+`TypeBuilder.AddOverride` and equivalent `MethodDefinition` authoring now persist
+nongeneric value Object overrides through `WriteExtendedCliAssembly()`.
+`ReadExtendedCliAssembly()` retains public Virtual reused-slot flags and value ancestry.
+Existing managed receivers and direct calls are preserved; no public signatures change.
+New/abstract virtual value slots reject with InvalidDataException during extended reading.
+Generic owners, boxed/constrained call bodies and readonly field flags remain outside
+this profile. [Sample and validation](../docs/validation/cli-value-override-20261121/README.md).

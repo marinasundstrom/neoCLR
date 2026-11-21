@@ -507,7 +507,7 @@ public sealed partial class AssemblyDefinition
                           : (methodFlags & ~0x1df7) == 0 &&
                             ((methodFlags & 0x20) == 0 || implicitImplementation) &&
                             (!abstractMethod || (owner != 0 && (types[(int)(owner & 0xffffff) - 2].Attributes & 0x80) != 0 && m.RelativeVirtualAddress == 0 && (methodFlags & ~0x80) is 0x546 or 0x446)) &&
-                            ((methodFlags & 0x140) == 0 || (owner != 0 && !constructor && (implicitImplementation && types[(int)(owner & 0xffffff) - 2].NativeInterfaces!.Length != 0 || !types[(int)(owner & 0xffffff) - 2].IsValueType && (methodFlags & ~0x80) is 0x146 or 0x46 or 0x546 or 0x446))) && ((methodFlags & 7) is 1 or 3 or 6 || constructor && (methodFlags & 7) == 4) &&
+                            ((methodFlags & 0x140) == 0 || (owner != 0 && !constructor && (implicitImplementation && types[(int)(owner & 0xffffff) - 2].NativeInterfaces!.Length != 0 || (types[(int)(owner & 0xffffff) - 2].IsValueType ? (methodFlags & ~0x80) == 0x46 : (methodFlags & ~0x80) is 0x146 or 0x46 or 0x546 or 0x446)))) && ((methodFlags & 7) is 1 or 3 or 6 || constructor && (methodFlags & 7) == 4) &&
                             (constructor ? owner != 0 && (methodFlags & 0x1810) == 0x1800 : (methodFlags & 0x1800) == 0 && (owner != 0 || !instance)) &&
                             (owner == 0 || !namespaces.ContainsKey(token))),
                 $"unsupported function/interface declaration: {name} owner={owner:x} flags={methodFlags:x} RVA={m.RelativeVirtualAddress}");

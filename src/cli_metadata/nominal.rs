@@ -1108,8 +1108,11 @@ pub(super) fn decode(
                             || if implicit_implementation {
                                 bases[owner].is_empty()
                             } else {
-                                types.values[owner]
-                                    || !matches!(flags & !0x80, 0x146 | 0x46 | 0x546 | 0x446)
+                                if types.values[owner] {
+                                    flags & !0x80 != 0x46
+                                } else {
+                                    !matches!(flags & !0x80, 0x146 | 0x46 | 0x546 | 0x446)
+                                }
                             }))
                     || (ctor && (owner == 0 || flags & 0x1810 != 0x1800))
                     || (!ctor && (flags & 0x1800 != 0 || (owner == 0 && instance)))

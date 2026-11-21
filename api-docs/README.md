@@ -3511,3 +3511,7 @@ Extended nested declarations (2026-11-21) update XML remarks and the existing ho
 manual metadata reference for NestedTypes/DeclaringType and nested builders. The
 RavenDoc exclusion remains explicit; no new public type or signature is introduced.
 [Contract](experimental-metadata.md#extended-nested-declarations-development-2026-11-21).
+
+Extended value overrides (2026-11-21) update AddOverride XML remarks and the host-only
+manual metadata reference. No new public API or RavenDoc exclusion is introduced.
+[Contract](experimental-metadata.md#extended-value-overrides-development-2026-11-21).

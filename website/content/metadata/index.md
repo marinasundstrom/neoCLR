@@ -385,3 +385,10 @@ classes and structs. Raven's tested example constructs equally named types in tw
 separate owners and runs in both engines. Generic nesting, imported nested references
 and complete nominal union carriers remain migration gaps.
 See the [metadata API reference](../../docs/experimental-metadata/).
+
+### Value overrides (development)
+
+Extended CLI retains ordinary reused virtual slots for nongeneric struct overrides.
+The Raven sample calls ToString and GetHashCode through managed receivers in both
+engines. Boxed/constrained calls and complete nominal union carriers remain migration
+gaps. The [metadata API reference](../../docs/experimental-metadata/) describes the bounds.

@@ -1,0 +1,19 @@
+module Example
+
+public struct Value {
+    private var number: int
+
+    init(value: int) {
+        number = value
+    }
+
+    override func ToString() -> string => "value override"
+
+    override func GetHashCode() -> int => number
+}
+
+public func OverrideMain() -> int {
+    let value = Value(42)
+    value.ToString()
+    return value.GetHashCode()
+}

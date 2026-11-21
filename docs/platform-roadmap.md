@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Value overrides (2026-11-21):** Nongeneric struct overrides now retain standard
+CLI reused slots and direct managed-receiver execution, including Raven in both engines.
+Full-core and reduced union emission advance to the nominal field-storage guard;
+readonly fields and discriminator/payload storage remain gaps.
+[Evidence](validation/cli-value-override-20261121/README.md).
+
 **Nested ownership (2026-11-21):** Standard NestedClass persistence now preserves
 nongeneric class/struct ownership through the facade and both engines, including Raven.
 The full-core retry still fails nominal declaration admission (System.UriError); union

@@ -1721,3 +1721,20 @@ Runtime dotted-name collisions reject rather than alias distinct CLI identities;
 that restriction requires a later runtime identity change. Nested interfaces/enums,
 generic nesting and imported nested references remain gaps. This is a prerequisite for
 nominal union carriers, not complete union support. [Evidence](../validation/cli-nested-20261121/README.md).
+
+## Value-type overrides — 2026-11-21
+
+Extended CLI retains existing nongeneric value-type Object overrides as ordinary
+MethodDef Virtual methods without NewSlot (public flags 0x46, optional HideBySig).
+The C# writer/reader and Rust loader now admit that shape; new or abstract virtual
+slots on structs remain rejected. No #Nex bit, instruction or native semantic change.
+This follows the existing [Object override contract](../validation/cli-value-override-20261121/README.md)
+and CLI reused-slot semantics; ordinary and extended images are compared on .NET,
+including GetBaseDefinition identity. ValueType ancestry is unchanged.
+
+Calls use ldloca and call with the existing managed receiver. Raven ToString and
+GetHashCode overrides execute in both engines. Boxed/constrained call instructions
+remain separate extended-body gaps; this slice does not qualify those flows merely
+because the existing native runtime already supports value overrides. Readonly field
+flags and union discriminator/payload storage also remain migration gaps. Actual
+full-core and reduced-union emission now reach the nominal field-storage guard.

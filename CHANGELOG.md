@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Preserve nongeneric struct Object overrides in extended CLI with ordinary reused
+  virtual slots and managed receivers. Raven ToString/GetHashCode calls pass both
+  engines; new/abstract value slots reject. Full-core and reduced union emission
+  advance to the nominal field-storage guard. Boxed/constrained bodies remain gaps.
+
 - Persist nongeneric nested classes/structs in extended CLI using standard NestedClass
   rows, retaining facade ownership, CLI origin names and Raven logical modules.
   Validate malformed ownership and execute a Raven sample in both engines. Generic
