@@ -100,3 +100,12 @@ All 17 focused .NET nullability checks and seven native consumer executions pass
 native sweep needed an independently committed test correction (`d1efc68f6`) to expect
 sealed-by-default ordinary classes. Nullable context, fields, nullable value storage and
 new runtime enforcement remain out of scope. See the updated GC evidence record.
+
+## Extended CLI migration boundary (2026-11-21)
+
+The existing ordinary CLI and native transport above remain the semantic contract.
+Extended CLI currently rejects callable annotations, confirmed by the full-core
+GCKeepAlive declaration and an isolated signature/annotation boundary test. This is a
+migration gap, not a revised nullability rule. Preserve standard NullableAttribute
+parameter/return rows and restore the same normalized views in both readers; do not
+move annotations into TypeSpec. See the [implementation boundary and evidence](../validation/cli-nullable-audit-20261121/README.md).

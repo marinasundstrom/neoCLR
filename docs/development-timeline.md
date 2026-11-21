@@ -1,5 +1,17 @@
 # Development conversation record
 
+## 2026-11-21 — Keep reference nullability aligned with .NET
+
+- **Author:** Clarified “When it comes to nullability for reference types our goal is
+  to align with .NET for now. We might choose to encode them differently later.”
+- **Assistant response:** Keep standard NullableAttribute metadata and unchanged
+  physical signatures during porting. Treat alternative encodings as future design,
+  not part of the current migration.
+- **Current evidence:** The full-core GCKeepAlive rejection is specifically nullable
+  annotations. Existing ordinary CLI/native annotation tests pass; extended transport
+  remains pending. [Audit](validation/cli-nullable-audit-20261121/README.md).
+
+
 ## 2026-11-21 — Reuse throw encoding, retain the fail contract
 
 - **Assistant proposal:** Encode existing terminal failure in CLI's experimental opcode

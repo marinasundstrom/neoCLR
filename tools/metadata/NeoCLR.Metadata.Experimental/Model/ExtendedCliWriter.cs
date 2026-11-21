@@ -563,7 +563,24 @@ public sealed partial class AssemblyBuilder
                 method.Definition.ParameterDefaults.Count != 0 || method.Definition.NullableAnnotations.Count != 0 ||
                 method.Definition.SpecialConstraints.Count != 0 || method.Definition.TypeConstraints.Count != 0 || method.Definition.ParameterArrayIndex is not null ||
                 method.Definition.ReturnCustomAttributes.Count != 0 || method.Definition.ParameterAttributes.Any(p => p.Value.Count != 0))
-                throw new InvalidDataException($"extended CLI method metadata outside profile: {method.DeclaringType?.Namespace ?? method.Namespace}.{method.DeclaringType?.Name}.{method.Name}");
+            {
+                var unsupported = new List<string>();
+                if (method.Locals.Count > 256) unsupported.Add("local count exceeds 256");
+                if (method.Definition.ImplementationAttributes is not (0 or 0x1000)) unsupported.Add("implementation flags");
+                if (method.Definition.CustomAttributes.Count != 0) unsupported.Add("method attributes");
+                if (method.Definition.ParameterDefaults.Count != 0) unsupported.Add("parameter defaults");
+                if (method.Definition.NullableAnnotations.Count != 0) unsupported.Add("nullable annotations");
+                if (method.Definition.SpecialConstraints.Count != 0) unsupported.Add("generic category constraints");
+                if (method.Definition.TypeConstraints.Count != 0) unsupported.Add("generic type constraints");
+                if (method.Definition.ParameterArrayIndex is not null) unsupported.Add("parameter array marker");
+                if (method.Definition.ReturnCustomAttributes.Count != 0) unsupported.Add("return attributes");
+                if (method.Definition.ParameterAttributes.Any(p => p.Value.Count != 0)) unsupported.Add("parameter attributes");
+                string owner = method.DeclaringType is { } declaring
+                    ? string.Join(".", new[] { declaring.Namespace, declaring.Name }.Where(part => part.Length != 0))
+                    : method.Namespace;
+                string name = owner.Length == 0 ? method.Name : owner + "." + method.Name;
+                throw new InvalidDataException($"extended CLI method metadata outside profile: {name} ({string.Join(", ", unsupported)})");
+            }
             var signature = Signature(method);
             if (method.Definition.ImplementationAttributes == 0x1000)
             {

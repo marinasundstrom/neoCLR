@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Nullable persistence audit (2026-11-21):** Full-core GCKeepAlive rejection is confirmed
+as explicit nullable annotations. Detailed writer diagnostics and a focused boundary test
+now identify the gap; extended attribute transport is not implemented yet. Preserve the
+existing NullableAttribute contract, with no TypeSpec redesign.
+[Evidence and next boundary](validation/cli-nullable-audit-20261121/README.md).
+
 **Terminal failure persistence (2026-11-21):** Existing `fail` now uses CLI ldstr/throw
 with neoCLR terminal semantics. Authored and Raven normal/failing paths pass both engines.
 Full-core advances to GCKeepAlive method metadata; no catch/unwinding or optional metadata

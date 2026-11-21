@@ -106,6 +106,21 @@ internal static class NullableAnnotationChecks
             try { AssemblyDefinition.ReadAssembly(malformed, expectedExtended: false); throw new Exception("malformed nullable attribute accepted"); }
             catch (InvalidDataException) { }
         }
+        // Migration boundary: identical executable signature is admitted without the
+        // annotation and explicitly rejects it rather than silently dropping flags.
+        // Replace this rejection expectation with extended round-trip coverage when
+        // Param/return NullableAttribute persistence is implemented.
+        var boundary = new AssemblyBuilder(new("ExtendedNullableBoundary", new(1, 0, 0, 0)), core);
+        var echo = boundary.AddFunction("Echo", new(PrimitiveType.String, [PrimitiveType.String]));
+        echo.LoadArgument(0); echo.Return();
+        _ = boundary.WriteExtendedCliAssembly();
+        echo.SetNullableAnnotation(0, new([2], isUniform: true));
+        try
+        {
+            boundary.WriteExtendedCliAssembly();
+            throw new Exception("extended writer silently discarded nullable flags");
+        }
+        catch (InvalidDataException error) when (error.Message.Contains("Echo (nullable annotations)", StringComparison.Ordinal)) { }
         var first = owner.Methods.First();
         first.SetNullableAnnotation(0, null);
         Check(!first.Definition.NullableAnnotations.ContainsKey(0) && first.Definition.NullableAnnotations.ContainsKey(-1), "clearing parameter changed return");
