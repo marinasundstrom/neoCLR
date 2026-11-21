@@ -25263,3 +25263,14 @@ engines; [evidence](validation/cli-derived-20261121/README.md). No compiler work
 removal is claimed in this slice. Follow-up migration work should audit which existing
 bridges become removable as native persistence support arrives; the full migration
 and this simplification audit remain open.
+
+## 2026-11-21 — Full class-library compilation is a prerequisite
+
+The author clarified that Raven code targeting neoCLR must compile and run, and that
+the neoCLR class library must compile fully as a prerequisite for other consumers.
+The assistant agreed that bounded fixtures do not establish end-to-end readiness,
+and proposed using full class-library compilation failures to prioritize remaining
+migration gaps after the in-progress reference-field slice. This completion gate is
+now explicit in the [porting checklist](design/extended-cli-porting-checklist.md).
+Full-library extended-CLI compilation and consumer qualification remain unverified;
+this entry records the requirement, not a completed outcome.

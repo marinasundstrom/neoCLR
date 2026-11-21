@@ -983,6 +983,8 @@ fn extended_cli_nominal_classes_and_structs_execute_natively() {
             "AbstractMain",
             "InterfaceMain",
             "CellInterfaceMain",
+            "ReferenceFieldMain",
+            "StructReferenceFieldMain",
         ] {
             run_cli_nominal(image, &seed, &core, &format!("{namespace}.{method}"));
         }

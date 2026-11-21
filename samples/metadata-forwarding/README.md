@@ -198,3 +198,7 @@ The result is 42 in both engines.
 `InterfaceMain` invokes the concrete override through an interface inherited from
 ValueSource. `CellInterfaceMain` calls a nonvirtual implementation through ICellReader.
 Both return 42 in both engines using standard InterfaceImpl/castclass/callvirt emission.
+
+`ReferenceFieldMain` and `StructReferenceFieldMain` exercise class/interface fields,
+shared object identity and independent struct field replacement. Both return 42 in
+the interpreter and native engine.

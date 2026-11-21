@@ -3479,3 +3479,7 @@ remains an explicit existing gap.
 2026-11-21: Document extended AddInterfaceImplementation, interface CastReference
 and CallVirtual contracts, including the bounded final-slot native projection and
 remaining reflection parity gap. No guest signature/reference-selection changes.
+
+2026-11-21: The experimental metadata reference now documents local class/interface
+reference fields and null-store lowering; signatures are unchanged. See the
+[qualification](../docs/validation/cli-reference-fields-20261121/README.md).

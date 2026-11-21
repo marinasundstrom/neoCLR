@@ -11590,3 +11590,18 @@ calls, explicit MethodImpl mappings, default interface bodies, generic/external 
 and Self dispatch bodies remain unfinished. Declaration support alone does not qualify
 those execution paths. [Evidence](../docs/validation/cli-interface-20261121/README.md)
 and the [Raven sample](../samples/metadata-forwarding/NominalContracts.rvn).
+
+## Reference field persistence — 2026-11-21
+
+Extended CLI now preserves instance fields typed as local classes or interfaces in
+classes and structs, alongside Int32 storage. FIELD signatures use ordinary CLASS
+TypeDef references; ldfld/stfld preserve reference identity, interface views and null
+stores. The loader checks field signatures and adapts literal null without spilling
+an unchanged managed receiver. Raven uses existing field emission; no new compiler
+special case, Runtime Contract option or extension tag is needed.
+
+The NominalContracts sample qualifies class sharing and struct copies containing
+references in both engines. C# authoring also checks null stores and compares ordinary
+.NET execution. Other field types, static/readonly fields, external/generic fields and
+full class-library migration remain separate gaps. Evidence:
+[validation](../docs/validation/cli-reference-fields-20261121/README.md).

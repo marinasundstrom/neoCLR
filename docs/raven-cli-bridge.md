@@ -17337,3 +17337,18 @@ relationships can be declared on nominal types; class-reference execution is wha
 qualified here. Boxing/constrained value calls, explicit MethodImpl mappings, default
 bodies, external/generic interface contracts and Self dispatch still need migration.
 Evidence: neoCLR docs/validation/cli-interface-20261121/README.md.
+
+## Reference field persistence — 2026-11-21
+
+Extended CLI now preserves instance fields typed as local classes or interfaces in
+classes and structs, alongside Int32 storage. FIELD signatures use ordinary CLASS
+TypeDef references; ldfld/stfld preserve reference identity, interface views and null
+stores. The loader checks field signatures and adapts literal null without spilling
+an unchanged managed receiver. Raven uses existing field emission; no new compiler
+special case, Runtime Contract option or extension tag is needed.
+
+The NominalContracts sample qualifies class sharing and struct copies containing
+references in both engines. C# authoring also checks null stores and compares ordinary
+.NET execution. Other field types, static/readonly fields, external/generic fields and
+full class-library migration remain separate gaps. Evidence:
+[validation](validation/cli-reference-fields-20261121/README.md).

@@ -77,6 +77,8 @@ fn extended_cli_nominal_types_execute_with_selected_core_ancestry() {
             "AbstractMain",
             "InterfaceMain",
             "CellInterfaceMain",
+            "ReferenceFieldMain",
+            "StructReferenceFieldMain",
         ] {
             let method = program
                 .resolve_function(
@@ -98,6 +100,9 @@ fn nominal_metadata_rejects_inconsistent_storage_and_signature_flags() {
         serde_json::from_str(include_str!("fixtures/cli-nominal-extended/report.json")).unwrap();
     let offset = |s: &str| report[s].as_u64().unwrap() as usize;
     for (position, value) in [
+        (offset("ReferenceFieldSignature") + 1, 0),
+        (offset("ReferenceFieldSignature") + 2, 0x11),
+        (offset("ReferenceFieldSignature") + 3, 12),
         (offset("InterfaceRows"), 1),
         (offset("InterfaceRows") + 2, 8),
         (offset("ImplementationFlags"), 0xa6),

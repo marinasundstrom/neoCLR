@@ -641,6 +641,7 @@ pub(super) fn decode(
         functions: vec![],
     };
     let mut field_indices = vec![0; fields.len()];
+    let mut field_types = vec![Type::Void; fields.len()];
     for (i, d) in types.definitions.iter().enumerate().skip(1) {
         let interface = d.flags & 0x20 != 0;
         if interface
@@ -662,16 +663,25 @@ pub(super) fn decode(
             }
             let visibility = access(row.flags)?;
             let mut sig = Cursor::new(heaps.blob(row.signature)?);
-            if sig.u8()? != 6 || types.signature(&mut sig, false)? != Type::Int32 {
-                return Err(invalid("profile fields must be Int32"));
+            if sig.u8()? != 6 {
+                return Err(invalid("requires FIELD signature"));
             }
+            let field_type = types.signature(&mut sig, false)?;
+            if field_type != Type::Int32
+                && (!matches!(field_type, Type::Named(_)) || types.value(&field_type))
+            {
+                return Err(invalid(
+                    "profile fields require Int32 or local class/interface",
+                ));
+            }
+            field_types[f] = field_type.clone();
             sig.end()?;
             field_indices[f] = inherited_fields[i] + actual_fields.len();
             actual_fields.push(Field {
                 deferred: false,
                 visibility,
                 name: row.name.clone(),
-                ty: Type::Int32,
+                ty: field_type,
             });
             o.field_tokens.push(0x04000001 + f as u32);
             o.field_access.push(source_access(visibility));
@@ -1043,6 +1053,7 @@ pub(super) fn decode(
             &external,
             &field_owners,
             &field_indices,
+            &field_types,
         )?;
         module.functions[i].locals.extend(temporaries);
         module.functions[i].body = code;
@@ -1166,16 +1177,23 @@ impl NullLowering {
         }
         // Ordinary upcasts are implicit in native storage/call contracts. Avoid
         // obscuring constructor initialization with unnecessary temporary stores.
-        if !actual
+        let Some(first_null) = actual
             .iter()
             .zip(required)
-            .any(|(a, r)| *a == Type::Void && a != r)
-        {
+            .position(|(a, r)| *a == Type::Void && a != r)
+        else {
             return Ok(vec![]);
-        }
+        };
         let mut code = vec![];
         let mut slots = vec![];
-        for (position, (a, r)) in actual.iter().zip(required).enumerate().rev() {
+        // Leave the unchanged lower stack intact, including managed receivers.
+        for (position, (a, r)) in actual
+            .iter()
+            .zip(required)
+            .enumerate()
+            .skip(first_null)
+            .rev()
+        {
             if *a == Type::Void && a != r {
                 // The verifier knows this value is literal null. Re-materialize
                 // its destination storage type without a runtime object cast.
@@ -1224,6 +1242,7 @@ fn lower_nominal(
     external: &[(FunctionRef, Option<Type>)],
     field_owners: &[usize],
     field_indices: &[usize],
+    field_types: &[Type],
 ) -> Result<(Vec<Instruction>, Vec<Type>), Fault> {
     let f = &module.functions[index];
     let args = f.argument_types();
@@ -1740,15 +1759,21 @@ fn lower_nominal(
                 let field_ty = Type::Named(types.definitions[owner].name.clone());
                 let store = matches!(ins.operation, cil::Operation::StoreField(_));
                 let width = if store { 2 } else { 1 };
-                if stack.len() >= width && stack[stack.len() - width] == Type::Void {
-                    let start = stack.len() - width;
-                    let mut required = stack[start..].to_vec();
+                let start = stack
+                    .len()
+                    .checked_sub(width)
+                    .ok_or_else(|| invalid("field evaluation stack underflow"))?;
+                let mut required = stack[start..].to_vec();
+                if required[0] == Type::Void {
                     required[0] = field_ty.clone();
-                    code.extend(lowering.adapt(module, &stack[start..], &required)?);
-                    stack[start] = field_ty.clone();
                 }
                 if store {
-                    expect(&mut stack, &Type::Int32)?;
+                    required[1] = stack_type(&field_types[row]);
+                }
+                code.extend(lowering.adapt(module, &stack[start..], &required)?);
+                stack[start..].clone_from_slice(&required);
+                if store {
+                    pop(&mut stack)?;
                 }
                 let receiver = pop(&mut stack)?;
                 let byref = receiver == Type::ByRef(Box::new(field_ty.clone()));
@@ -1770,7 +1795,7 @@ fn lower_nominal(
                     code.push(Instruction::Pop);
                 } // native stfld-byref returns inhabited unit; CLI does not.
                 if !store {
-                    stack.push(Type::Int32);
+                    stack.push(stack_type(&field_types[row]));
                 }
             }
             cil::Operation::Return => {

@@ -328,10 +328,15 @@ public sealed partial class AssemblyDefinition
                 var field = reader.GetFieldDefinition(fieldHandle);
                 string name = Text(field.Name);
                 Require(fieldOwners.Add(fieldHandle) && name.Length != 0 && names.Add(name) &&
-                    ((ushort)field.Attributes & ~7) == 0 && ((ushort)field.Attributes & 7) is 1 or 3 or 6 &&
-                    reader.GetBlobBytes(field.Signature).SequenceEqual(new byte[] { 6, 8 }), "requires ordinary Int32 instance field");
+                    ((ushort)field.Attributes & ~7) == 0 && ((ushort)field.Attributes & 7) is 1 or 3 or 6, "requires ordinary instance field");
+                var fieldBlob = reader.GetBlobReader(field.Signature);
+                Require(fieldBlob.ReadByte() == 6, "requires FIELD signature");
+                var fieldType = Type(ref fieldBlob, false);
+                Require(fieldBlob.RemainingBytes == 0 && (fieldType.Primitive == PrimitiveType.Int32 ||
+                    fieldType.TypeToken != 0 && !types[(int)(fieldType.TypeToken & 0xffffff) - 2].IsValueType),
+                    "requires Int32 or local class/interface field");
                 fields.Add(new((uint)MetadataTokens.GetToken(fieldHandle), (uint)MetadataTokens.GetToken(handle), name,
-                    (ushort)field.Attributes, [], new(PrimitiveType.Int32, 0)));
+                    (ushort)field.Attributes, [], fieldType));
             }
         }
         Require(fieldOwners.Count == reader.FieldDefinitions.Count, "orphan field rows");

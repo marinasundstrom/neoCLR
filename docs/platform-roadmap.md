@@ -13,6 +13,13 @@ contracts where semantics match; retain target-specific mappings only for intent
 platform differences. Audit obsolete workarounds as their persistence gaps close.
 [Author clarification](development-timeline.md#2026-11-21--reduce-target-specific-code-generation).
 
+**End-to-end gate (author clarification, 2026-11-21):** The full neoCLR class library
+must compile through the aligned target, then Raven consumers must compile and run
+against it. Prioritize actual library-build gaps; bounded fixtures do not establish
+readiness. Local reference-field persistence now passes both engines; project-level
+extended format selection and source-core declarations remain prerequisites.
+[Evidence](validation/cli-reference-fields-20261121/README.md).
+
 **Interface implementation persistence (2026-11-21):** Local InterfaceImpl rows,
 interface casts and calls now preserve nonvirtual implementations and inherited
 virtual dispatch in both engines using existing Raven emission. Boxing/constrained

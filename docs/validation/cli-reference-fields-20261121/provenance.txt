@@ -1,0 +1,10 @@
+neoCLR parent: 86b2dd6312b09248949c61b5c823bc7b3aa3c0e7
+Raven compiler source: 209e8c7e9 (subsequent Raven commit 53a50a762 changes documentation only)
+SHA256:
+20318409c4eb93f4ebf3565869bd47033c0898f013a880bcf4b207430fb1fa9f  samples/metadata-forwarding/NominalContracts.rvn
+626897165b34fe8b4195ecfffa16e54d61504051b24e341d83eb9a7c31c50107  tests/fixtures/cli-nominal-extended/Contracts.dll
+8f82091012f3b018067648ce11373d885e9c6c553a18514a056f4dbef419ca0f  tests/fixtures/cli-nominal-extended/RavenNominal.dll
+57b7c2a840dec930b9fd43d290a916f8ba86c2c5ed3a3a843d08b5c6a189fcf3  tests/fixtures/cli-nominal-extended/report.json
+8ed3b599bcf1cac232a6a218e3aeac09f63a8bb864438b1a90166c9d16285361  target/cli-abstract-20261121/compiler/rvnc.dll
+72791ddbd6b5c58da64f7ea3573aac90b1a99398f2dac0df3c0b659346661318  target/cli-abstract-20261121/compiler/NeoCLR.Metadata.Experimental.dll
+fda8cd409dc681f9b87afe49222762f82fc302b58d4f72c0c4134044c89204ab  api-docs/reference/NeoCLR.CoreProbe.dll

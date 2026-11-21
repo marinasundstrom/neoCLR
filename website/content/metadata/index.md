@@ -275,3 +275,8 @@ Development (2026-11-21): local interface implementations, class-reference casts
 interface calls now persist using standard CLI metadata and instructions. Raven
 nonvirtual and inherited virtual implementations execute in both engines. Value-type
 boxing/constrained calls and explicit/default/generic interface contracts remain work.
+
+Development update (2026-11-21): local class/interface reference fields now persist
+with standard CLI FIELD signatures and ldfld/stfld. Raven class sharing and struct
+copy behavior pass both engines. Full class-library compilation and consumers remain
+the end-to-end migration gate; small fixtures do not establish that readiness.

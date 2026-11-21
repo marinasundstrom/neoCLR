@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist local class/interface reference fields in classes and structs using standard
+  CLI field signatures and instructions. Preserve shared identity and struct copy
+  behavior; avoid spilling unchanged managed receivers during literal-null stores.
+  Record full class-library compilation and Raven consumer execution as migration gates.
+
 - Persist local nominal interface implementations, interface casts and calls through
   standard InterfaceImpl/castclass/callvirt. Preserve inherited virtual dispatch and
   nonvirtual implementations in both engines using existing Raven emission. Track the

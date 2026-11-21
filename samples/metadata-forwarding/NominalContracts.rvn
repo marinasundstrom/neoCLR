@@ -147,3 +147,46 @@ public func CellInterfaceMain() -> int {
     let reader: ICellReader = Cell(42)
     return reader.ReadInstance()
 }
+
+public class ReferenceBox {
+    field Item: Cell
+    field Reader: ICellReader
+
+    init(value: Cell) {
+        self.Item = value
+        self.Reader = value
+    }
+}
+
+public struct ReferencePair {
+    field Item: Cell
+    field Reader: ICellReader
+
+    init(value: Cell) {
+        self.Item = value
+        self.Reader = value
+    }
+}
+
+public func ReferenceFieldMain() -> int {
+    let original = Cell(17)
+    let box = ReferenceBox(original)
+    let copy = box
+    original.Number = 42
+    return copy.Reader.ReadInstance()
+}
+
+public func StructReferenceFieldMain() -> int {
+    let original = Cell(17)
+    let pair = ReferencePair(original)
+    var copy = pair
+    copy.Item = Cell(9)
+    original.Number = 42
+    if pair.Item.ReadInstance() != 42 {
+        return 0
+    }
+    if copy.Item.ReadInstance() != 9 {
+        return 0
+    }
+    return copy.Reader.ReadInstance()
+}

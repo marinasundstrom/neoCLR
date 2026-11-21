@@ -20,6 +20,15 @@ Raven target emission is part of this alignment.
 4. Update API/feature and Raven bridge documentation, record artifact revisions and
    limits, and commit the slice separately with a changelog entry.
 
+## End-to-end completion gate
+
+Author clarification, 2026-11-21: the complete neoCLR class library must compile
+through the aligned Raven target. Raven consumers must then compile and run against
+that library in both engines. Small fixtures and a minimal selected test core qualify
+individual mappings only; they do not establish platform readiness. Use actual full
+class-library compilation failures to prioritize the remaining persistence, API and
+compiler integration gaps. Preserve target ownership and existing semantics.
+
 ## Reviewed coverage and remaining work
 
 | Existing contract | Extended CLI status | Semantic source / next validation |
@@ -86,3 +95,16 @@ casts/calls and inherited virtual dispatch now persist using existing Raven emis
 implementations project to native nonvirtual methods; general Final support and
 runtime-reflection flag parity remain gaps, not a new semantic contract. Boxing,
 constrained value calls, explicit MethodImpl/default bodies and generic calls remain.
+
+2026-11-21: Local class/interface reference fields now persist in class and struct
+owners using standard FIELD signatures and ldfld/stfld. Both engines qualify Raven
+sharing/copy behavior; [evidence](../validation/cli-reference-fields-20261121/README.md).
+A null-store lowering gap that spilled unchanged managed receivers is corrected.
+
+Full-library workflow audit: Raven's NeoClrCommand.RunProject and
+NeoClrProjectMetadataProvider currently select the native backend format; the
+--extended-cli selector belongs to direct-source compilation. Project-level format
+selection is an integration prerequisite for qualifying the unchanged library build
+graph. The writer also still excludes source-owned Object roots, native primitive
+declarations, generics, custom attributes and richer members needed by System.Runtime.
+These are migration gaps, not reasons to substitute a minimal test core for the library.

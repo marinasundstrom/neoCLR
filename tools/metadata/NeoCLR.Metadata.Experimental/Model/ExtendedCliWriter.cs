@@ -14,7 +14,7 @@ public sealed partial class AssemblyBuilder
     /// Supports nongeneric Int32/UInt32/Single/Double/Boolean/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, calls and returns.
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
-    /// Local classes/structs support Int32 fields, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
+    /// Local classes/structs support Int32 and local class/interface reference fields, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
     /// Nominal interface implementations and class-reference interface calls are supported. Interface declarations and inherited bases must be local and nongeneric; bodyless methods may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
     /// <exception cref="InvalidDataException">Graph uses unsupported metadata, instructions or identities.</exception>
@@ -69,11 +69,14 @@ public sealed partial class AssemblyBuilder
                 baseType, MetadataTokens.FieldDefinitionHandle(firstTypeField), MetadataTokens.MethodDefinitionHandle(firstTypeMethod));
             foreach (var field in type.MetadataFields)
             {
-                if (field.FieldType.Primitive != PrimitiveType.Int32 || (field.Definition.Attributes & ~7) != 0 ||
+                if ((field.FieldType.Primitive != PrimitiveType.Int32 &&
+                    (field.FieldType.ClassType is not { IsValueType: false } referenceType || !types.Contains(referenceType))) || (field.Definition.Attributes & ~7) != 0 ||
                     field.Definition.CustomAttributes.Count != 0 || field.Definition.Constant is not null)
-                    throw new InvalidDataException("extended CLI nominal fields require ordinary instance Int32 storage");
+                    throw new InvalidDataException("extended CLI nominal fields require instance Int32 or local class/interface storage");
+                var fieldSignature = new BlobBuilder();
+                fieldSignature.WriteByte(6); Type(fieldSignature, field.FieldType, false);
                 fieldHandles.Add(field, md.AddFieldDefinition((FieldAttributes)field.Definition.Attributes,
-                    md.GetOrAddString(field.Name), md.GetOrAddBlob(new byte[] { 6, 8 })));
+                    md.GetOrAddString(field.Name), md.GetOrAddBlob(fieldSignature)));
                 firstTypeField++;
             }
             firstTypeMethod += type.Methods.Count;
