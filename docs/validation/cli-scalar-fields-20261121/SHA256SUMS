@@ -1,0 +1,6 @@
+3a573077f5075e235e4b340d942df6ebc30fa610652b3b9eaa0105f7e4169f05  tests/fixtures/cli-nominal-extended/ScalarFields.dll
+db1f2eb4aeccf5ba4ca95012c8a8f8eed967270848277f3e6527448882001f67  tests/fixtures/cli-nominal-extended/ScalarFields.report.json
+9515fd19c996f8ea7bd29cb14c75d9933b210b733e5afb29ab6aa2e0fd82e79e  tests/fixtures/cli-nominal-extended/RavenScalarFields.dll
+500a111eb16e98919206f0f860aaab6a3d8e2a6a741349dcfc4cb48efaa3b14c  target/cli-scalar-fields-20261121/compiler/rvnc.dll
+c474682ddd1c38ce634fe295bcbff0e3e3fbdf574fe7c97b1395af20c3d2dcd5  target/cli-scalar-fields-20261121/compiler/Raven.CodeAnalysis.dll
+92203e0a99c135087765d320e822640906afa1286250f6149c73adf2c74ce8ea  target/cli-scalar-fields-20261121/compiler/NeoCLR.Metadata.Experimental.dll

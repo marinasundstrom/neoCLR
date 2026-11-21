@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Scalar fields (2026-11-21):** Existing scalar signature kinds now persist in mutable
+instance fields, with CLI storage conversions and explicit floating-stack adaptation.
+Raven uint casts use conv.u4 on I4 inputs. The actual full-core retry advances to
+System.String declaration admission; full core and format-default readiness remain open.
+[Evidence](validation/cli-scalar-fields-20261121/README.md).
+
 **Carrier storage (2026-11-21):** Byte tags, local struct payload fields and standard
 ldflda now preserve truncation, managed addresses and copy isolation in both engines,
 including Raven. Reduced union emission advances to imported instance methods.

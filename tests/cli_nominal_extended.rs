@@ -1434,3 +1434,53 @@ fn recursive_inline_carrier_storage_rejects_before_execution() {
     image[report["TokenOffset"].as_u64().unwrap() as usize] = 8;
     assert!(metadata_container::decode(&image).is_err());
 }
+
+#[test]
+fn scalar_fields_preserve_cli_storage_conversions() {
+    for (image, entry, text, expected) in [
+        (
+            include_bytes!("fixtures/cli-nominal-extended/ScalarFields.dll").as_slice(),
+            "ScalarMain()",
+            "TextReference()",
+            "field text",
+        ),
+        (
+            include_bytes!("fixtures/cli-nominal-extended/RavenScalarFields.dll").as_slice(),
+            "Example.ScalarMain()",
+            "Example.TextReference()",
+            "configured",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for (name, result) in [
+            (entry, Value::Int32(42)),
+            (text, Value::String(expected.into())),
+        ] {
+            assert_eq!(
+                program
+                    .resolve_function(&neoclr::assembler::parse_function_ref(name).unwrap())
+                    .unwrap()
+                    .invoke(vec![], Limits::default())
+                    .unwrap()
+                    .value,
+                result
+            );
+        }
+    }
+}
+
+#[test]
+fn unsupported_scalar_field_signatures_reject() {
+    let report: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/cli-nominal-extended/ScalarFields.report.json"
+    ))
+    .unwrap();
+    for kind in [1, 11] {
+        let mut image = include_bytes!("fixtures/cli-nominal-extended/ScalarFields.dll").to_vec();
+        image[report["KindOffset"].as_u64().unwrap() as usize] = kind;
+        assert!(metadata_container::decode(&image).is_err());
+    }
+}

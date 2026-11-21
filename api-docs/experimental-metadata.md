@@ -11871,3 +11871,15 @@ does not modify previously copied values. No public signature changes.
 Readers throw InvalidDataException for recursive/deep inline layouts. Existing writer
 layout validation also applies. Readonly/imported field addresses, generic payloads and
 other unsupported field kinds remain gaps. [Tested sample](../docs/validation/cli-carrier-20261121/README.md).
+
+## Extended scalar fields (development, 2026-11-21)
+
+`TypeBuilder.AddField` now persists all currently admitted scalar signature kinds in
+mutable instance fields: Boolean, SByte, Byte, Int16, UInt16, Int32, UInt32, Single,
+Double and String. `FieldDefinition.TryGetSignature` retains their exact kinds after
+extended readback. Existing LoadField/StoreField APIs use ordinary ldfld/stfld with
+CLI truncation/rounding; Conv_U4 is admitted for I4 inputs. No public signatures change.
+
+Void and unsupported kinds reject with InvalidDataException during extended reading.
+Readonly/static fields, wider/native integers, generic payloads and nullable String
+flows remain gaps. [Comparison, Raven sample and validation](../docs/validation/cli-scalar-fields-20261121/README.md).

@@ -474,8 +474,8 @@ public sealed partial class AssemblyDefinition
                 var fieldBlob = reader.GetBlobReader(field.Signature);
                 Require(fieldBlob.ReadByte() == 6, "requires FIELD signature");
                 var fieldType = Type(ref fieldBlob, false);
-                Require(fieldBlob.RemainingBytes == 0 && (fieldType.Primitive is PrimitiveType.Int32 or PrimitiveType.Byte || fieldType.TypeToken != 0),
-                    "requires Int32/Byte or local nominal field");
+                Require(fieldBlob.RemainingBytes == 0 && (fieldType.Primitive is PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String || fieldType.TypeToken != 0),
+                    "requires supported scalar or local nominal field");
                 fields.Add(new((uint)MetadataTokens.GetToken(fieldHandle), (uint)MetadataTokens.GetToken(handle), name,
                     (ushort)field.Attributes, [], fieldType));
             }

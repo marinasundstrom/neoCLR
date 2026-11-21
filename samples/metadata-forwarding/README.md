@@ -353,3 +353,10 @@ an independently recorded migration gap. [Evidence](../../docs/validation/cli-va
 carrier, mutates the original payload through its field address, and returns 42 from
 the unchanged copy. The sample runs in both engines; C# authoring also checks implicit
 CLI byte truncation with a direct stfld. [Evidence](../../docs/validation/cli-carrier-20261121/README.md).
+
+## Scalar fields (2026-11-21)
+
+`ScalarFields.rvn` stores Boolean, narrow/unsigned integer, floating and String fields
+on Settings. ScalarMain validates values and mutation; TextReference returns stored
+text. Constructor parameters avoid Raven's checked overflowing constant expressions.
+[Both-engine comparison and bounds](../../docs/validation/cli-scalar-fields-20261121/README.md).

@@ -917,9 +917,22 @@ pub(super) fn decode(
                 return Err(invalid("requires FIELD signature"));
             }
             let field_type = types.signature(&mut sig, false)?;
-            if !matches!(field_type, Type::Int32 | Type::Byte | Type::Named(_)) {
+            if !matches!(
+                field_type,
+                Type::Boolean
+                    | Type::SByte
+                    | Type::Byte
+                    | Type::Int16
+                    | Type::UInt16
+                    | Type::Int32
+                    | Type::UInt32
+                    | Type::Single
+                    | Type::Double
+                    | Type::String
+                    | Type::Named(_)
+            ) {
                 return Err(invalid(
-                    "profile fields require Int32/Byte or local nominal storage",
+                    "profile fields require supported scalar or local nominal storage",
                 ));
             }
             field_types[f] = field_type.clone();
@@ -1698,9 +1711,13 @@ fn is_enum(module: &Module, ty: &Type) -> bool {
         .type_definition(ty)
         .is_some_and(|d| d.enum_info.is_some())
 }
-fn load_enum(module: &Module, ty: &Type, code: &mut Vec<Instruction>) {
+// CLI floating values share one evaluation category. Native Single remains a
+// storage type: promote loads here and round Single consumers in StackLowering.
+fn load_stack_value(module: &Module, ty: &Type, code: &mut Vec<Instruction>) {
     if is_enum(module, ty) {
         code.push(Instruction::ConvertInt32);
+    } else if *ty == Type::Single {
+        code.push(Instruction::ConvertFloat64);
     }
 }
 fn stack_type(module: &Module, ty: &Type) -> Type {
@@ -1799,11 +1816,9 @@ impl StackLowering {
         }
         // Ordinary upcasts are implicit in native storage/call contracts. Avoid
         // obscuring constructor initialization with unnecessary temporary stores.
-        let Some(first_conversion) = actual
-            .iter()
-            .zip(required)
-            .position(|(a, r)| *a == Type::Void && a != r || is_enum(module, r))
-        else {
+        let Some(first_conversion) = actual.iter().zip(required).position(|(a, r)| {
+            *a == Type::Void && a != r || is_enum(module, r) || *r == Type::Single
+        }) else {
             return Ok(vec![]);
         };
         let mut code = vec![];
@@ -1824,6 +1839,8 @@ impl StackLowering {
             }
             if is_enum(module, r) {
                 code.push(Instruction::New(r.clone()));
+            } else if *r == Type::Single {
+                code.push(Instruction::ConvertFloat32);
             }
             let slot = self.slot(
                 position,
@@ -2104,7 +2121,7 @@ fn lower_nominal(
                 } else {
                     stack.push(stack_type(module, &ty));
                     code.push(Instruction::LoadObject(ty.clone()));
-                    load_enum(module, &ty, &mut code);
+                    load_stack_value(module, &ty, &mut code);
                 }
             }
             cil::Operation::CastClass(token) => {
@@ -2138,6 +2155,7 @@ fn lower_nominal(
                 code.push(Instruction::LoadTypeToken(ty.clone()));
             }
             operation @ (cil::Operation::ConvertInt32
+            | cil::Operation::ConvertUInt32
             | cil::Operation::ConvertInt8
             | cil::Operation::ConvertUInt8
             | cil::Operation::ConvertInt16
@@ -2146,6 +2164,7 @@ fn lower_nominal(
                 stack.push(Type::Int32);
                 code.push(match operation {
                     cil::Operation::ConvertInt32 => Instruction::ConvertInt32,
+                    cil::Operation::ConvertUInt32 => Instruction::ConvertUInt32,
                     cil::Operation::ConvertInt8 => Instruction::ConvertInt8,
                     cil::Operation::ConvertUInt8 => Instruction::ConvertUInt8,
                     cil::Operation::ConvertInt16 => Instruction::ConvertInt16,
@@ -2260,6 +2279,7 @@ fn lower_nominal(
             cil::Operation::Float32(bits) => {
                 stack.push(Type::Double);
                 code.push(Instruction::Float32 { bits });
+                code.push(Instruction::ConvertFloat64);
             }
             cil::Operation::Float64(bits) => {
                 stack.push(Type::Double);
@@ -2289,7 +2309,7 @@ fn lower_nominal(
                         .ok_or_else(|| invalid("invalid argument index"))?,
                 ));
                 code.push(Instruction::Arg(i as usize));
-                load_enum(module, &args[i as usize], &mut code);
+                load_stack_value(module, &args[i as usize], &mut code);
             }
             cil::Operation::LoadLocal(i) => {
                 if initialized.get(i as usize) != Some(&true) {
@@ -2297,7 +2317,7 @@ fn lower_nominal(
                 }
                 stack.push(stack_type(module, &f.locals[i as usize]));
                 code.push(Instruction::Load(i as usize));
-                load_enum(module, &f.locals[i as usize], &mut code);
+                load_stack_value(module, &f.locals[i as usize], &mut code);
             }
             cil::Operation::StoreLocal(i) => {
                 let ty = f
@@ -2348,7 +2368,7 @@ fn lower_nominal(
                 });
                 if let Some(ty) = result {
                     stack.push(stack_type(module, &ty));
-                    load_enum(module, &ty, &mut code);
+                    load_stack_value(module, &ty, &mut code);
                 }
             }
             cil::Operation::Call(t) | cil::Operation::Construct(t) => {
@@ -2444,7 +2464,7 @@ fn lower_nominal(
                     code.push(Instruction::Call(target));
                     if let Some(ty) = result {
                         stack.push(stack_type(module, &ty));
-                        load_enum(module, &ty, &mut code);
+                        load_stack_value(module, &ty, &mut code);
                     }
                 }
             }
@@ -2508,7 +2528,7 @@ fn lower_nominal(
                     stack.push(Type::ByRef(Box::new(field_types[row].clone())));
                 } else if !store {
                     stack.push(stack_type(module, &field_types[row]));
-                    load_enum(module, &field_types[row], &mut code);
+                    load_stack_value(module, &field_types[row], &mut code);
                 }
             }
             cil::Operation::Return => {

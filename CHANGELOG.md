@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist supported scalar signatures in extended CLI instance fields, preserving
+  Boolean byte bits, integer truncation, floating rounding and non-null String storage.
+  Admit conv.u4 on I4 inputs and fix Single/Double stack adaptation for native execution.
+  Raven passes both engines; full-core emission advances to System.String admission.
+
 - Persist Byte tags and local struct payload fields in extended CLI; support standard
   ldflda for local mutable fields. Preserve byte truncation and nested value-copy
   isolation in both engines, including Raven. Reject recursive inline layouts and

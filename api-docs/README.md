@@ -3520,3 +3520,7 @@ Extended carrier storage (2026-11-21) updates LoadFieldAddress XML remarks and t
 host-only manual metadata reference for AddField, TryGetSignature and field-address
 emission. No new public type or RavenDoc exclusion.
 [Contract](experimental-metadata.md#extended-carrier-storage-development-2026-11-21).
+
+Extended scalar fields (2026-11-21) update AddField XML remarks and its host-only
+manual reference, including exact scalar kinds and current gaps. No new API type or
+RavenDoc exclusion. [Contract](experimental-metadata.md#extended-scalar-fields-development-2026-11-21).

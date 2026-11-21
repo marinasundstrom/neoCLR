@@ -33,6 +33,7 @@ pub enum Operation {
     Int32(i32),
     /// CLI conv.i4 (0x69), leaving an I4 stack value.
     ConvertInt32,
+    ConvertUInt32,
     /// CLI conv.i1 (0x67), truncating and sign-extending to I4.
     ConvertInt8,
     /// CLI conv.u1 (0xD2), truncating and zero-extending to I4.
@@ -193,6 +194,7 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             0x1f => Operation::Int32(i32::from(read(1)?[0] as i8)),
             0x20 => Operation::Int32(i32::from_le_bytes(read(4)?.try_into().unwrap())),
             0x69 => Operation::ConvertInt32,
+            0x6d => Operation::ConvertUInt32,
             0x67 => Operation::ConvertInt8,
             0xd2 => Operation::ConvertUInt8,
             0x68 => Operation::ConvertInt16,

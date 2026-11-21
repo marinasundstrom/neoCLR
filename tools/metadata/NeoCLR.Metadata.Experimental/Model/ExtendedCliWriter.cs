@@ -142,10 +142,10 @@ public sealed partial class AssemblyBuilder
                     firstTypeField++;
                     continue;
                 }
-                if ((field.FieldType.Primitive is not (PrimitiveType.Int32 or PrimitiveType.Byte) &&
+                if ((field.FieldType.Primitive is not (PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String) &&
                     (field.FieldType.ClassType is not { } referenceType || !types.Contains(referenceType))) || (field.Definition.Attributes & ~7) != 0 ||
                     field.Definition.CustomAttributes.Count != 0 || field.Definition.Constant is not null)
-                    throw new InvalidDataException($"extended CLI field {type.Namespace}.{type.Name}.{field.Name} requires instance Int32/Byte or local nominal storage (flags 0x{field.Definition.Attributes:x})");
+                    throw new InvalidDataException($"extended CLI field {type.Namespace}.{type.Name}.{field.Name} requires supported scalar or local nominal instance storage (flags 0x{field.Definition.Attributes:x})");
                 var fieldSignature = new BlobBuilder();
                 fieldSignature.WriteByte(6); Type(fieldSignature, field.FieldType, false);
                 fieldHandles.Add(field, md.AddFieldDefinition((FieldAttributes)field.Definition.Attributes,
@@ -410,6 +410,7 @@ public sealed partial class AssemblyBuilder
                         code.WriteInt32(0x02000002 + types.IndexOf(storage));
                         break;
                     case "convert32": code.WriteByte(0x69); break;
+                    case "convertUInt32": code.WriteByte(0x6d); break;
                     case "convertSByte": code.WriteByte(0x67); break;
                     case "convertByte": code.WriteByte(0xd2); break;
                     case "convertInt16": code.WriteByte(0x68); break;

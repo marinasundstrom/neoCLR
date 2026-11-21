@@ -1759,3 +1759,28 @@ Readonly fields, imported fields, generic storage and other primitive field kind
 outside this bounded profile. Reduced Choice union emission now reaches the imported
 instance-method guard. Full-core readiness is not implied.
 [Executable comparison and evidence](../validation/cli-carrier-20261121/README.md).
+
+## Scalar fields and floating stack adaptation — 2026-11-21
+
+The existing scalar signature set now persists in mutable instance fields: Boolean,
+SByte, Byte, Int16, UInt16, Int32, UInt32, Single, Double and String. Standard FIELD
+signatures and stfld/ldfld are authoritative; no new #Nex bit or runtime type semantics.
+C# and Rust readers retain exact field kinds and reject unsupported/void signatures.
+Readonly/static storage and wider/native integer fields remain separate gaps.
+
+Existing storage conversions preserve low-byte Boolean bits, signed/unsigned truncation
+and Single rounding. CLI conv.u4 (0x6d) now persists for the admitted I4 input path,
+including Raven uint casts. Wider/floating conv.u4 inputs remain unqualified.
+
+Native validation exposed a Single/Double lowering mismatch. The adapter now promotes
+Single loads/literals/results to Double and explicitly rounds Single consumers before
+storage/calls/returns, using existing runtime conversions. This represents the CLI F
+stack category consistently across engines without changing native Single contracts.
+Both signed zero and infinity are included in the field comparison matrix. Other
+floating opcodes and precision policies are not newly qualified by this slice.
+
+String fields preserve existing non-null text storage. An attempted reference branch
+on String was rejected by the existing authoring contract; nullable String/reference
+flows remain a gap, not a newly defined divergence. Ordinary .NET compares scalar
+storage and returned text. Full-core emission now reaches System.String declaration
+admission. [Evidence](../validation/cli-scalar-fields-20261121/README.md).

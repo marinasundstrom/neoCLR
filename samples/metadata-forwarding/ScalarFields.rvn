@@ -1,0 +1,44 @@
+module Example
+
+public class Settings {
+    field Enabled: bool
+    field Signed: sbyte
+    field Small: short
+    field Unsigned: uint
+    field Wide: ushort
+    field Fraction: float
+    field Precise: double
+    field Text: string
+
+    init(signed: int, small: int, unsigned: int) {
+        Enabled = true
+        Signed = (sbyte)signed
+        Small = (short)small
+        Unsigned = (uint)unsigned
+        Wide = (ushort)unsigned
+        Fraction = 1.25f
+        Precise = 2.5
+        Text = "configured"
+    }
+}
+
+public func ScalarMain() -> int {
+    let unsigned = -1
+    let settings = Settings(-129, 32768, unsigned)
+    if !settings.Enabled || settings.Signed != 127 || settings.Small != -32768 {
+        return 1
+    }
+    if settings.Unsigned != (uint)unsigned || settings.Wide != 65535 {
+        return 2
+    }
+    if settings.Fraction != 1.25f || settings.Precise != 2.5 {
+        return 3
+    }
+    settings.Enabled = false
+    if settings.Enabled {
+        return 4
+    }
+    return 42
+}
+
+public func TextReference() -> string => Settings(-129, 32768, -1).Text

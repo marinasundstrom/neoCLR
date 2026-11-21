@@ -399,3 +399,10 @@ Extended CLI preserves byte fields and nested struct payloads with ordinary fiel
 signatures and ldflda addresses. The tested Raven sample preserves value-copy isolation
 when a nested payload is changed. Complete nominal unions, readonly fields and imported
 instance members remain migration work; see the [metadata API reference](../../docs/experimental-metadata/).
+
+### Scalar field storage (development)
+
+Extended CLI supports Boolean, 8/16/32-bit integer, floating and String instance fields
+with existing truncation and rounding behavior. The Raven settings sample runs in both
+engines. Readonly/static fields, wider integers and nullable String flows remain migration
+gaps. See the [metadata API reference](../../docs/experimental-metadata/).
