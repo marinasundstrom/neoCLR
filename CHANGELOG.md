@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Record the author's migration scope boundary: preserve existing attribute conventions
+  and defer optional metadata extensions until after porting; add only what existing
+  neoCLR contracts require. No runtime or compiler behavior changes.
+
 - Persist existing closed class/interface families in extended CLI through required
   #Nex TypeDef markers, preserving standard inheritance flags and direct-child views.
   Keep assembly-local closure enforcement and extensible open branches. Authored and

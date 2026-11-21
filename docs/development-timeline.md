@@ -1,5 +1,22 @@
 # Development conversation record
 
+## 2026-11-21 — Defer optional metadata extensions until after porting
+
+- **Author:** Pointed to compiler-supported custom-attribute conventions, mentioning
+  nullability annotations and closed hierarchies, and directed: “Any further extensions
+  to metadata should be dealt with after the porting. Unless necessarily part ot this process.”
+- **Assistant response:** Preserve existing semantics and attribute-based conventions
+  during the migration. Add an extension only when necessary to carry an existing
+  neoCLR contract; defer redesign and richer metadata features until after porting.
+- **Context:** The completed closed-family slice ports the existing runtime closure
+  flag into required #Nex metadata, retaining ordinary inheritance tables and current
+  assembly-local checks. It adds no new permits list or family rule. See
+  [the validation record](validation/cli-closed-hierarchies-20261121/README.md).
+- **Action:** Recorded this boundary in the authoritative roadmap. Next work remains
+  nested generic persistence using existing tables and contracts; nullability redesign
+  and additional optional metadata extensions are deferred. No new implementation or
+  completed migration is claimed by this clarification.
+
 ## 2026-11-21 — Considering typed pointers during metadata alignment
 
 - **Author:** While native-integer persistence was being implemented, said, “We are thinking about using Ptr<T> instead of IntPtr etc”.

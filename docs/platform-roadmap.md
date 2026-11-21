@@ -1,5 +1,13 @@
 # neoCLR platform roadmap
 
+**Migration scope clarification (2026-11-21):** Port existing behavior first. Preserve
+attribute-based conventions, including current nullability annotations, rather than
+promoting them into new metadata features in this round. Further extensions/design
+improvements are deferred until after porting unless required to preserve an existing
+neoCLR contract. Existing closed-family persistence carries the runtime's established
+closure flag; it does not authorize richer permits rules or additional family semantics.
+[Author direction](development-timeline.md#2026-11-21--defer-optional-metadata-extensions-until-after-porting).
+
 **Author-directed follow-on (2026-11-21):** After the active extended-CLI migration goal
 is completed and verified, continue Raven porting/bootstrapping integration in existing
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
