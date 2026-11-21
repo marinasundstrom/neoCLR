@@ -634,3 +634,10 @@ Extended CLI preserves existing intrinsic type-handle storage through nominal si
 and an explicit binding. A tested Raven typeof consumer passes its handle through a
 configured introspection contract in both engines. Full-library qualification remains
 open. See the [metadata API reference](../../docs/experimental-metadata/).
+
+### Development: nominal generic bounds (2026-11-21)
+
+Extended CLI preserves existing local class/interface constraints using standard CLI
+rows. Authored and Raven constrained calls execute in both engines; invalid arguments
+reject. Broader generic constraints and full-library qualification remain open. See the
+[metadata API reference](../../docs/experimental-metadata/).

@@ -73,7 +73,7 @@ public sealed partial class AssemblyDefinition
         var reader = pe.GetMetadataReader();
         for (int i = 0; i < 64; i++)
         {
-            if (i is 0 or 1 or 2 or 4 or 6 or 8 or 9 or 10 or 11 or 12 or 17 or 21 or 23 or 24 or 27 or 32 or 35 or 41 or 42) continue;
+            if (i is 0 or 1 or 2 or 4 or 6 or 8 or 9 or 10 or 11 or 12 or 17 or 21 or 23 or 24 or 27 or 32 or 35 or 41 or 42 or 44) continue;
             Require(reader.GetTableRowCount((TableIndex)i) == 0, "table outside extended function profile");
         }
         Require(reader.GetTableRowCount(TableIndex.Module) == 1 && reader.GetTableRowCount(TableIndex.TypeDef) is >= 1 and <= 1024 &&
@@ -205,7 +205,7 @@ public sealed partial class AssemblyDefinition
         {
             var parameter = reader.GetGenericParameter(MetadataTokens.GenericParameterHandle(row));
             Require(parameter.Parent.Kind == HandleKind.TypeDefinition && ((int)parameter.Attributes & ~28) == 0 &&
-                ((int)parameter.Attributes & 12) != 12 && parameter.GetConstraints().Count == 0,
+                ((int)parameter.Attributes & 12) != 12,
                 "requires invariant type parameter with supported category constraints");
             var owner = (TypeDefinitionHandle)parameter.Parent;
             int ownerRow = MetadataTokens.GetRowNumber(owner);
@@ -306,6 +306,24 @@ public sealed partial class AssemblyDefinition
             Require(runtimeNames.Add(((current.Namespace.Length == 0 ? "" : current.Namespace + ".") + string.Join(".", names), type.Arity)), "colliding runtime qualified names");
         }
         Require(types.Select(t => (t.DeclaringToken, t.Namespace, t.Name)).Distinct().Count() == types.Length, "duplicate nominal name");
+        Require(reader.GetTableRowCount(TableIndex.GenericParamConstraint) <= 4096, "generic constraint table limit");
+        int previousConstraintOwner = 0;
+        var constrainedParameters = new HashSet<int>();
+        for (int row = 1; row <= reader.GetTableRowCount(TableIndex.GenericParamConstraint); row++)
+        {
+            var bound = reader.GetGenericParameterConstraint(MetadataTokens.GenericParameterConstraintHandle(row));
+            int parameterRow = MetadataTokens.GetRowNumber(bound.Parameter);
+            Require(parameterRow > 0 && parameterRow <= reader.GetTableRowCount(TableIndex.GenericParam) &&
+                parameterRow >= previousConstraintOwner && constrainedParameters.Add(parameterRow), "invalid/duplicate constraint owner");
+            previousConstraintOwner = parameterRow;
+            var parameter = reader.GetGenericParameter(bound.Parameter);
+            int owner = MetadataTokens.GetRowNumber(parameter.Parent) - 2;
+            int target = MetadataTokens.GetRowNumber(bound.Type) - 2;
+            Require(bound.Type.Kind == HandleKind.TypeDefinition && target >= 0 && target < types.Length &&
+                !types[target].IsValueType && types[target].Arity == 0 && (types[target].Attributes & 0x180) != 0x180 &&
+                (((int)parameter.Attributes & 8) == 0 || (types[target].Attributes & 0x20) != 0), "requires local nongeneric class/interface bound");
+            types[owner] = types[owner] with { NativeTypeConstraints = [.. types[owner].NativeTypeConstraints ?? [], new MethodConstraintRow(parameter.Index, types[target].Token)] };
+        }
         Require(reader.GetTableRowCount(TableIndex.InterfaceImpl) <= 4096 && pseudo.GetInterfaceImplementations().Count == 0,
             "invalid interface relationship count/owner");
         var bases = new List<int>[types.Length];

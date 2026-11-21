@@ -837,6 +837,26 @@ pub(super) fn collect<'a, 'image>(
         d.generic_parameters.push(name);
         d.generic_tokens.push(0x2a000001 + row as u32);
     }
+    let mut nominal_bounds = Vec::new();
+    let mut previous_constraint_owner = 0;
+    for _ in 0..rows[44] {
+        let owner = c.u16()? as usize;
+        let bound = c.u16()? as usize;
+        if extensions.is_none()
+            || owner == 0
+            || owner > rows[42]
+            || owner <= previous_constraint_owner
+            || bound & 3 != 0
+            || bound >> 2 < 2
+            || bound >> 2 > definitions.len()
+        {
+            return Err(invalid(
+                "invalid/duplicate generic constraint owner or target",
+            ));
+        }
+        previous_constraint_owner = owner;
+        nominal_bounds.push((0x2a000000 + owner as u32, (bound >> 2) - 1));
+    }
     for d in &definitions {
         let count = d.generic_parameters.len();
         if count == 0 && d.name.contains('`')
@@ -1160,6 +1180,41 @@ pub(super) fn collect<'a, 'image>(
                 return Err(invalid("missing declaration module owner"));
             }
         }
+    }
+    for (parameter_token, target) in nominal_bounds {
+        let bound = &types.definitions[target];
+        if types.values[target]
+            || !bound.generic_parameters.is_empty()
+            || bound.flags & 0x180 == 0x180
+        {
+            return Err(invalid("requires local nongeneric class/interface bound"));
+        }
+        let name = bound.name.clone();
+        let interface = bound.flags & 0x20 != 0;
+        let owner = types
+            .definitions
+            .iter_mut()
+            .find(|d| d.generic_tokens.contains(&parameter_token))
+            .ok_or_else(|| invalid("missing constraint parameter"))?;
+        let parameter = owner
+            .generic_tokens
+            .iter()
+            .position(|t| *t == parameter_token)
+            .unwrap() as u16;
+        if !interface
+            && owner.generic_constraints.iter().any(|c| {
+                c.parameter == parameter
+                    && matches!(c.kind, crate::metadata::ConstraintKind::ValueType)
+            })
+        {
+            return Err(invalid("value constraint conflicts with class bound"));
+        }
+        owner
+            .generic_constraints
+            .push(crate::metadata::GenericConstraint {
+                parameter,
+                kind: crate::metadata::ConstraintKind::TypeBound(Type::Named(name)),
+            });
     }
     let mut seen_specs = HashSet::new();
     for blob in spec_blobs {

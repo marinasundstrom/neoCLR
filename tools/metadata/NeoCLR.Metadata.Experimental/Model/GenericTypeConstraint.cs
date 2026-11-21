@@ -50,7 +50,7 @@ public sealed partial class TypeBuilder
     /// <param name="baseType">Owned nongeneric nonstatic class or interface.</param>
     /// <exception cref="ArgumentNullException">Null bound.</exception>
     /// <exception cref="ArgumentException">Invalid index, duplicate parameter, static/generic or foreign bound.</exception>
-    /// <remarks>CLI uses GenericParamConstraint, native uses TypeBound. No class/struct/new flags are implied. Existing uses are revalidated when writing.</remarks>
+    /// <remarks>CLI and extended CLI use GenericParamConstraint; native uses TypeBound. Extended admission preserves the existing one local nongeneric class/interface bound per parameter. No class/struct/new flags are implied. Existing uses are revalidated when writing.</remarks>
     public void AddBaseTypeConstraint(int parameterIndex, TypeBuilder baseType)
     {
         ArgumentNullException.ThrowIfNull(baseType);

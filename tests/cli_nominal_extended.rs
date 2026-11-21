@@ -3535,3 +3535,56 @@ fn raven_type_handle_binding_executes_typeof_contract() {
         Value::Int32(42)
     );
 }
+
+#[test]
+fn nominal_type_constraints_preserve_class_and_interface_bounds() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-nominal-constraints/NominalConstraints.dll"
+    ));
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &[core.clone()], &root).unwrap();
+    program.verify().unwrap();
+    for entry in ["ClassBoundMain()", "InterfaceBoundMain()"] {
+        let function = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(entry).unwrap())
+            .unwrap();
+        assert_eq!(
+            function.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+    for image in [
+        include_bytes!("fixtures/cli-nominal-constraints/DuplicateOwner.dll").as_slice(),
+        include_bytes!("fixtures/cli-nominal-constraints/WrongOwner.dll").as_slice(),
+        include_bytes!("fixtures/cli-nominal-constraints/WrongTarget.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+    let bad = metadata_container::decode(include_bytes!(
+        "fixtures/cli-nominal-constraints/Violated.dll"
+    ))
+    .unwrap();
+    let accepted = match LoadedProgram::with_modules_and_object_root(&bad, &seed, &[core], &root) {
+        Ok(program) => program.verify().is_ok(),
+        Err(_) => false,
+    };
+    assert!(!accepted, "unsatisfied class bound was admitted");
+}
+
+#[test]
+fn raven_nominal_type_constraints_execute() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-nominal-constraints/RavenNominalConstraints.dll"
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for entry in ["Example.ClassMain()", "Example.InterfaceMain()"] {
+        let function = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(entry).unwrap())
+            .unwrap();
+        assert_eq!(
+            function.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}

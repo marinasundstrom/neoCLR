@@ -13,6 +13,12 @@ is completed and verified, continue Raven porting/bootstrapping integration in e
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
 migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
 
+**Nominal generic bounds (2026-11-21):** Standard GenericParamConstraint rows retain
+existing local class/interface bounds and runtime conformance checks. Authored and Raven
+calls pass both engines. Full-core now reaches generic interface Sequence<T> admission;
+multiple/constructed/imported bounds and default-format switching remain open.
+[Evidence](validation/cli-nominal-constraints-20261121/README.md).
+
 **RuntimeTypeHandle persistence (2026-11-21):** Existing intrinsic handles retain
 nominal signatures and required primitive binding 0x83. Authored token flows and Raven
 configured typeof pass both engines. Full-core now reaches ContextError<T> nominal

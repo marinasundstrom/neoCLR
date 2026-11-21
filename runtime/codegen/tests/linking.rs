@@ -3345,3 +3345,26 @@ fn raven_type_handle_binding_executes_natively() {
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
     run_cli_nominal(image, &seed, &core, "Example.Main");
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_nominal_constraints_execute_natively() {
+    let image =
+        include_bytes!("../../../tests/fixtures/cli-nominal-constraints/NominalConstraints.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    for entry in ["ClassBoundMain", "InterfaceBoundMain"] {
+        run_cli_nominal(image, &seed, &core, entry);
+    }
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn raven_nominal_constraints_execute_natively() {
+    let image = include_bytes!(
+        "../../../tests/fixtures/cli-nominal-constraints/RavenNominalConstraints.dll"
+    );
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    for entry in ["Example.ClassMain", "Example.InterfaceMain"] {
+        run_cli_nominal(image, &seed, &core, entry);
+    }
+}

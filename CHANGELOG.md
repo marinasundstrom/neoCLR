@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist existing local class/interface type-parameter bounds using standard CLI
+  GenericParamConstraint rows. Preserve public imported bounds and runtime argument
+  validation. Authored CLR controls and Raven consumers pass both engines; malformed
+  rows and unsatisfied bounds reject. Full-core now reaches generic Sequence<T> admission.
+
 - Persist existing RuntimeTypeHandle storage with nominal CLI signatures and required
   primitive-binding kind 0x83. Authored token/field/call flows and Raven configured
   typeof pass both engines; invalid bindings reject. Default/imported handles remain

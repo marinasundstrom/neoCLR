@@ -1,0 +1,16 @@
+module Example
+
+public open class Root { }
+public interface Contract { }
+public class Leaf : Root, Contract { }
+
+public class ClassBound<T: Root> {
+    static func Read() -> int => 42
+}
+
+public class InterfaceBound<T: Contract> {
+    static func Read() -> int => 42
+}
+
+public func ClassMain() -> int => ClassBound<Leaf>.Read()
+public func InterfaceMain() -> int => InterfaceBound<Leaf>.Read()

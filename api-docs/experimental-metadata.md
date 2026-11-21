@@ -12464,3 +12464,13 @@ operations and native ABI target admission retain separate bounded contracts.
 attached local declaration and use nominal VALUETYPE encoding; `LoadTypeToken` retains
 its existing TypeSpec operand profile. Handle fields and parameters/results preserve
 runtime identity. Default handles and imported bindings are not newly supported.
+
+## Extended nominal bounds (development, 2026-11-21)
+
+`TypeBuilder.AddBaseTypeConstraint(parameterIndex, baseType)` now persists through
+`WriteExtendedCliAssembly` using GenericParamConstraint. Its existing contract permits
+one owned nongeneric nonstatic class/interface bound per parameter. `GenericConstraints`
+retains authored bounds; importing a loaded definition preserves `ImportedTypeReference.TypeConstraints`.
+Category flags remain independent. Invalid constraint owners/targets, duplicate bounds
+and conflicting value/class requirements reject. Multiple, constructed and imported
+bounds and method constraints remain outside this extended profile.
