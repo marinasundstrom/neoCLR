@@ -3697,3 +3697,26 @@ fn cli_static_class_selected_root_executes_natively() {
         Some(root_image),
     );
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_raven_optional_arguments_execute_natively_after_import() {
+    let image =
+        include_bytes!("../../../tests/fixtures/cli-parameter-defaults/RavenDefaultsConsumer.dll");
+    let library =
+        include_bytes!("../../../tests/fixtures/cli-parameter-defaults/RavenDefaults.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(library);
+    for name in ["Main", "Explicit", "Nominal"] {
+        run_cli_nominal_with_dependencies(
+            image,
+            &seed,
+            &core,
+            &format!("App.{name}"),
+            42,
+            None,
+            &[library],
+            &[],
+            None,
+        );
+    }
+}

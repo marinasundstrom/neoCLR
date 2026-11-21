@@ -100,6 +100,8 @@ if (args is ["--constructor-delegation"]) { ConstructorDelegationChecks.Run(); r
 
 if (args is ["--static-interface-helpers"]) { StaticInterfaceHelperChecks.Run(); StaticInterfaceChecks.Run(); ConstrainedInterfaceChecks.Run(); ImportedInterfaceChecks.Run(); return 0; }
 
+if (args is ["--extended-parameter-defaults", var defaultsOutput]) { ExtendedParameterDefaultChecks.Run(defaultsOutput); return 0; }
+
 if (args is ["--parameter-defaults"]) { ParameterDefaultChecks.Run(); return 0; }
 
 if (args is ["--generic-interfaces"]) { GenericInterfaceChecks.Run(); return 0; }

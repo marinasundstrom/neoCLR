@@ -4170,3 +4170,102 @@ fn static_class_admission_does_not_admit_abstract_value_types() {
             .contains("value types cannot be abstract")
     );
 }
+
+#[test]
+fn cli_parameter_defaults_preserve_scalar_bits_text_and_explicit_null() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-parameter-defaults/Defaults.dll"
+    ));
+    let method = app
+        .functions
+        .iter()
+        .find(|f| f.name.ends_with(".Read"))
+        .unwrap();
+    let values = method
+        .parameter_defaults
+        .iter()
+        .map(|d| {
+            let d = d.as_ref().unwrap();
+            (d.kind.as_str(), d.value.as_str())
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        values,
+        vec![
+            ("Int32", "42"),
+            ("Boolean", "true"),
+            ("SByte", "-7"),
+            ("Byte", "255"),
+            ("Int16", "-32768"),
+            ("UInt16", "65535"),
+            ("UInt32", "4294967295"),
+            ("Int64", "-9223372036854775808"),
+            ("UInt64", "18446744073709551615"),
+            ("Single", "80000000"),
+            ("Double", "8000000000000000"),
+            ("String", "héllo 🌍"),
+            ("Null", "")
+        ]
+    );
+    LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root)
+        .unwrap()
+        .verify()
+        .unwrap();
+}
+
+#[test]
+fn cli_parameter_defaults_reject_malformed_rows_and_values() {
+    for image in [
+        include_bytes!("fixtures/cli-parameter-defaults/MissingOptional.dll").as_slice(),
+        include_bytes!("fixtures/cli-parameter-defaults/ReturnDefault.dll").as_slice(),
+        include_bytes!("fixtures/cli-parameter-defaults/MismatchedKind.dll").as_slice(),
+        include_bytes!("fixtures/cli-parameter-defaults/DuplicateConstant.dll").as_slice(),
+        include_bytes!("fixtures/cli-parameter-defaults/InvalidBoolean.dll").as_slice(),
+        include_bytes!("fixtures/cli-parameter-defaults/InvalidNull.dll").as_slice(),
+        include_bytes!("fixtures/cli-parameter-defaults/InvalidUtf16.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+}
+
+#[test]
+fn raven_parameter_defaults_survive_artifact_only_import() {
+    let consumer = metadata_container::decode_modules(&[
+        include_bytes!("fixtures/cli-parameter-defaults/RavenDefaultsConsumer.dll"),
+        include_bytes!("fixtures/cli-parameter-defaults/RavenDefaults.dll"),
+    ]).unwrap().remove(0);
+    let (library, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-parameter-defaults/RavenDefaults.dll"
+    ));
+    assert_eq!(
+        library
+            .functions
+            .iter()
+            .find(|f| f.name == "Example.Read")
+            .unwrap()
+            .parameter_defaults[0]
+            .as_ref()
+            .unwrap()
+            .value,
+        "42"
+    );
+    let program =
+        LoadedProgram::with_modules_and_object_root(&consumer, &seed, &[core, library], &root)
+            .unwrap();
+    program.verify().unwrap();
+    let direct = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Example.Read(Int32)").unwrap())
+        .unwrap();
+    assert!(direct.invoke(vec![], Limits::default()).is_err());
+    for name in ["Main", "Explicit", "Nominal"] {
+        let entry = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!("App.{name}()")).unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}

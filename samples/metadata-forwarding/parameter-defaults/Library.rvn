@@ -1,0 +1,11 @@
+module Example
+
+public func Read(value: int = 42) -> int => value
+public func Enabled(value: bool = true) -> bool => value
+public func Greeting(value: string = "héllo") -> string => value
+
+public struct Token {
+    public field Value: int
+}
+
+public func Zero(value: Token = default) -> int => value.Value + 42

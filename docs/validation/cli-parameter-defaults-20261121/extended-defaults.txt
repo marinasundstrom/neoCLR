@@ -1,0 +1,1 @@
+PASS extended parameter defaults: scalar/UTF-16/null/float bits, CLR optional invocation, snapshot and malformed rows

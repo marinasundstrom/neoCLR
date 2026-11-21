@@ -12619,3 +12619,15 @@ Explicit fieldless selected Object bases are admitted. NullableAttribute and
 IsExternalInit retain their core assembly scopes without manufacturing an Object
 reference in that assembly. The runtime reader follows the same static-class rule.
 No new public signatures or metadata extension features are added.
+
+### Parameter defaults in extended CLI (development 2026-11-21)
+
+Existing `MethodBuilder.SetParameterDefault`, `MethodDefinition.ParameterDefaults`
+and `ParameterDefaultValue` contracts now round-trip through
+`WriteExtendedCliAssembly`/`ReadExtendedCliAssembly`. Defaults are standard
+Optional|HasDefault Param rows and Constant rows. Supported scalar kinds, exact
+Single/Double bits, Unicode strings and explicit nulls are preserved. Null can
+represent the existing nominal value-type default; absence means a required parameter.
+Runtime call arity is unchanged. Return defaults, mismatched kinds, duplicate/orphan
+constants, inconsistent flags and malformed payloads are rejected. This does not add
+optional-without-constant or new constant kinds. No public API signature changes.

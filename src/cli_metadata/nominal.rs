@@ -683,10 +683,11 @@ pub(super) fn collect<'a, 'image>(
     )?;
     let mut parameter_rows = vec![];
     for _ in 0..rows[8] {
-        if c.u16()? != 0 {
+        let flags = c.u16()?;
+        if !matches!(flags, 0 | 0x1010) {
             return Err(invalid("Param flags outside profile"));
         }
-        parameter_rows.push((c.u16()? as usize, heaps.string(c.index(s)?)?));
+        parameter_rows.push((c.u16()? as usize, heaps.string(c.index(s)?)?, flags));
     }
     let mut interface_edges = vec![];
     for _ in 0..rows[9] {
@@ -701,10 +702,24 @@ pub(super) fn collect<'a, 'image>(
         });
     }
     let mut constant_rows = std::collections::HashMap::new();
+    let mut parameter_constants = std::collections::HashMap::new();
     for _ in 0..rows[11] {
         let kind = c.u16()?;
         let parent = c.u16()? as usize;
         let value = heaps.blob(c.index(b)?)?;
+        if parent & 3 == 1 {
+            let row = (parent >> 2)
+                .checked_sub(1)
+                .ok_or_else(|| invalid("invalid parameter constant owner"))?;
+            if row >= parameter_rows.len()
+                || parameter_constants
+                    .insert(row, parameter_constant(kind, value)?)
+                    .is_some()
+            {
+                return Err(invalid("invalid or duplicate parameter constant"));
+            }
+            continue;
+        }
         if !matches!((kind, value.len()), (13, 8) | (8, 4) | (12, 4))
             || parent & 3 != 0
             || parent >> 2 == 0
@@ -2006,7 +2021,8 @@ pub(super) fn collect<'a, 'image>(
             vec![]
         };
         let mut previous_sequence = None;
-        for (row, (sequence, name)) in parameter_rows
+        let mut parameter_defaults = vec![None; count];
+        for (row, (sequence, name, flags)) in parameter_rows
             .iter()
             .enumerate()
             .filter(|(row, _)| parameter_owners[*row] == i)
@@ -2014,6 +2030,30 @@ pub(super) fn collect<'a, 'image>(
             if previous_sequence.is_some_and(|previous| *sequence <= previous) || *sequence > count
             {
                 return Err(invalid("invalid Param sequence"));
+            }
+            let default = parameter_constants.remove(&row);
+            if (*flags == 0x1010) != default.is_some() || *sequence == 0 && default.is_some() {
+                return Err(invalid("invalid parameter default flags"));
+            }
+            if let Some(default) = default {
+                let ty = &parameters[sequence - 1];
+                let valid = if default.kind == "Null" {
+                    matches!(
+                        ty,
+                        Type::String
+                            | Type::ArrayRef(_)
+                            | Type::Function(_)
+                            | Type::Named(_)
+                            | Type::Scoped { .. }
+                            | Type::Constructed { .. }
+                    )
+                } else {
+                    Type::from_name(&default.kind) == *ty
+                };
+                if !valid {
+                    return Err(invalid("parameter default type mismatch"));
+                }
+                parameter_defaults[sequence - 1] = Some(default);
             }
             previous_sequence = Some(*sequence);
             if *sequence == 0 {
@@ -2052,7 +2092,11 @@ pub(super) fn collect<'a, 'image>(
             instance,
             parameters,
             parameter_names,
-            parameter_defaults: vec![],
+            parameter_defaults: if parameter_defaults.iter().any(Option::is_some) {
+                parameter_defaults
+            } else {
+                vec![]
+            },
             out_parameters: vec![],
             out_when_true: vec![],
             readonly_parameters: vec![],
@@ -4466,4 +4510,66 @@ mod terminal_failure_tests {
             assert!(terminal_failures(code).is_err());
         }
     }
+}
+
+// CLI constants preserve the existing optional-argument metadata contract; callers
+// still supply every argument. Floating defaults retain their exact bit patterns.
+fn parameter_constant(
+    kind: u16,
+    bytes: &[u8],
+) -> Result<crate::metadata::ParameterDefault, crate::Fault> {
+    let (kind, value) = match (kind, bytes.len()) {
+        (2, 1) if bytes[0] <= 1 => ("Boolean", (bytes[0] != 0).to_string()),
+        (4, 1) => ("SByte", (bytes[0] as i8).to_string()),
+        (5, 1) => ("Byte", bytes[0].to_string()),
+        (6, 2) => (
+            "Int16",
+            i16::from_le_bytes(bytes.try_into().unwrap()).to_string(),
+        ),
+        (7, 2) => (
+            "UInt16",
+            u16::from_le_bytes(bytes.try_into().unwrap()).to_string(),
+        ),
+        (8, 4) => (
+            "Int32",
+            i32::from_le_bytes(bytes.try_into().unwrap()).to_string(),
+        ),
+        (9, 4) => (
+            "UInt32",
+            u32::from_le_bytes(bytes.try_into().unwrap()).to_string(),
+        ),
+        (10, 8) => (
+            "Int64",
+            i64::from_le_bytes(bytes.try_into().unwrap()).to_string(),
+        ),
+        (11, 8) => (
+            "UInt64",
+            u64::from_le_bytes(bytes.try_into().unwrap()).to_string(),
+        ),
+        (12, 4) => (
+            "Single",
+            format!("{:08x}", u32::from_le_bytes(bytes.try_into().unwrap())),
+        ),
+        (13, 8) => (
+            "Double",
+            format!("{:016x}", u64::from_le_bytes(bytes.try_into().unwrap())),
+        ),
+        (14, n) if n % 2 == 0 => {
+            let utf16 = bytes
+                .chunks_exact(2)
+                .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+                .collect::<Vec<_>>();
+            (
+                "String",
+                String::from_utf16(&utf16)
+                    .map_err(|_| invalid("invalid parameter string constant"))?,
+            )
+        }
+        (18, 4) if bytes == [0, 0, 0, 0] => ("Null", String::new()),
+        _ => return Err(invalid("invalid parameter constant kind or bytes")),
+    };
+    Ok(crate::metadata::ParameterDefault {
+        kind: kind.into(),
+        value,
+    })
 }

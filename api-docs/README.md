@@ -3611,3 +3611,9 @@ No new public type is introduced.
 Updated the host metadata manual for existing AddType, selected Object-root and
 extended read/write contracts. This adds no guest members or reference binary changes.
 The matched API fingerprint check is required; no website build is needed.
+
+### Extended parameter defaults (2026-11-21)
+
+Updated the host metadata manual and read/write XML remarks for existing parameter
+metadata APIs. No guest/reference signatures change; source/reference fingerprints
+remain the validation gate. No website build is needed for this persistence slice.

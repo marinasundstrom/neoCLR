@@ -18922,3 +18922,15 @@ CLI flags, signatures, MemberRefs and custom attributes carry these contracts;
 this adds no temporary bridge encoding. The native metadata API owns persistence,
 while runtime readers/linking retain admission and root identity validation.
 [Validation and remaining gates](validation/cli-static-roots-20261121/README.md).
+
+### Extended CLI parameter defaults (2026-11-21)
+
+The native metadata API now writes/reads existing defaults with ordinary CLI
+Optional|HasDefault Param flags and Constant rows. The runtime reader retains the
+same parameter_defaults model; caller IL still supplies every argument. Raven's
+existing artifact importer and call lowering require no source modification or
+Runtime Contract change. There is no extra temporary bridge encoding to replace:
+this is the native extended-format representation of the existing contract.
+Matched compiler metadata and runtime readers are required. Unsupported default
+kinds remain existing profile gaps, not new semantics. The source-core build now
+reaches an out-signature gap in Result.TryGetOutput. [Evidence](validation/cli-parameter-defaults-20261121/README.md).

@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Parameter-default persistence (2026-11-21):** Existing defaults now use standard
+Param/Constant rows. Artifact-only Raven optional calls, including nominal defaults,
+execute in both engines. Full-core emission advances to Result.TryGetOutput's out
+signature; full-library/default-format gates remain open.
+[Evidence](validation/cli-parameter-defaults-20261121/README.md).
+
 **Static-class and root-scope persistence (2026-11-21):** Standard Abstract|Sealed
 classes and selected Object ancestry/constructor/marker scopes now round-trip.
 Raven static and nullable calls plus ordinary construction pass both engines.

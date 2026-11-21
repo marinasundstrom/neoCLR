@@ -32,6 +32,7 @@ public sealed partial class AssemblyDefinition
     /// <remarks>No dependency loading or executable body verification. Signature and relationship metadata are checked.
     /// Property owners, getter/setter associations and supported indexed signatures are validated and exposed through existing property views.
     /// TypeDef custom attributes retain supported fixed/named arguments in immutable existing type views.
+    /// Existing parameter defaults retain scalar kinds, floating bits and explicit nulls from standard Param/Constant rows.
     /// Imports remain assembly-scoped. Raven can import the returned definitions through its existing explicit import API.</remarks>
     /// <exception cref="InvalidDataException">Unsupported version, feature, table, signature or malformed relationship.</exception>
     public static AssemblyDefinition ReadExtendedCliAssembly(ReadOnlySpan<byte> image)
@@ -727,7 +728,7 @@ public sealed partial class AssemblyDefinition
             completeLayouts.Add(token);
         }
         foreach (var type in types) VisitLayout(type.Token, 0);
-        Require(reader.GetTableRowCount(TableIndex.Constant) == constants.Count + nominalConstants, "orphan or unsupported constant row");
+        int parameterConstantCount = 0;
         Require(fieldOwners.Count == reader.FieldDefinitions.Count, "orphan field rows");
         var parameterOwners = new HashSet<ParameterHandle>();
         var propertyAccessorTokens = reader.PropertyDefinitions.SelectMany(h =>
@@ -778,21 +779,51 @@ public sealed partial class AssemblyDefinition
             Require(!(constructor || initializer) || (signature.Result.Primitive == PrimitiveType.Void && (signature.GenericNames?.Length ?? 0) == 0), "constructor requires no result");
             Require(!initializer || signature.Parameters.Length == 0, "initializer requires no parameters");
             var parameterNames = new Dictionary<int, string>();
+            var parameterDefaults = new Dictionary<int, ParameterDefaultValue>();
             int previousSequence = -1;
             var annotations = new Dictionary<int, NullableAnnotation>();
             foreach (var p in m.GetParameters())
             {
                 var parameter = reader.GetParameter(p);
-                Require(parameterOwners.Add(p) && parameter.Attributes == 0 && parameter.SequenceNumber > previousSequence &&
+                Require(parameterOwners.Add(p) && (ushort)parameter.Attributes is 0 or 0x1010 && parameter.SequenceNumber > previousSequence &&
                     parameter.SequenceNumber <= signature.Parameters.Length, "invalid Param ownership, flags or sequence");
+                bool hasDefault = (ushort)parameter.Attributes == 0x1010;
+                Require(hasDefault == !parameter.GetDefaultValue().IsNil && (!hasDefault || parameter.SequenceNumber != 0), "invalid parameter default flags");
+                if (hasDefault)
+                {
+                    var constant = reader.GetConstant(parameter.GetDefaultValue());
+                    Require(constant.Parent == p, "invalid parameter constant owner");
+                    var raw = reader.GetBlobBytes(constant.Value);
+                    int expectedLength = constant.TypeCode switch {
+                        ConstantTypeCode.Boolean or ConstantTypeCode.SByte or ConstantTypeCode.Byte => 1,
+                        ConstantTypeCode.Int16 or ConstantTypeCode.UInt16 => 2,
+                        ConstantTypeCode.Int32 or ConstantTypeCode.UInt32 or ConstantTypeCode.Single or ConstantTypeCode.NullReference => 4,
+                        ConstantTypeCode.Int64 or ConstantTypeCode.UInt64 or ConstantTypeCode.Double => 8,
+                        ConstantTypeCode.String when raw.Length % 2 == 0 => raw.Length,
+                        _ => -1
+                    };
+                    Require(raw.Length == expectedLength && (constant.TypeCode != ConstantTypeCode.Boolean || raw[0] <= 1) &&
+                        (constant.TypeCode != ConstantTypeCode.NullReference || raw.All(b => b == 0)), "invalid parameter constant bytes");
+                    if (constant.TypeCode == ConstantTypeCode.String) _ = new UnicodeEncoding(false, false, true).GetString(raw);
+                    var blob = reader.GetBlobReader(constant.Value);
+                    var value = new ParameterDefaultValue(blob.ReadConstant(constant.TypeCode));
+                    Require(blob.RemainingBytes == 0, "trailing parameter constant bytes");
+                    var type = signature.Parameters[parameter.SequenceNumber - 1];
+                    Require(!type.IsByReference && !type.IsPointer && (value.Value is null
+                        ? type.Primitive == PrimitiveType.String || type.TypeToken != 0 || type.Element is not null || type.Function is not null || type.FunctionReturn is not null
+                        : type.Primitive?.ToString() == value.Kind), "parameter default type mismatch");
+                    parameterDefaults.Add(parameter.SequenceNumber - 1, value);
+                    parameterConstantCount++;
+                }
                 previousSequence = parameter.SequenceNumber;
                 string parameterName = Text(parameter.Name);
                 Require(parameter.SequenceNumber != 0 || parameterName.Length == 0, "return parameter cannot have a name");
                 if (parameterName.Length != 0) parameterNames.Add(parameter.SequenceNumber - 1, parameterName);
                 if (nullableParameters.TryGetValue(p, out var annotation)) annotations.Add(parameter.SequenceNumber - 1, annotation);
             }
-            return new MethodRow(token, owner, name, (ushort)m.Attributes, (ushort)m.ImplAttributes, signature.GenericNames?.Length ?? 0, [], false, [], signature, namespaces.GetValueOrDefault(token, ""), ParameterNames: parameterNames, NullableAnnotations: annotations, ExceptionRegions: exceptionRegions);
+            return new MethodRow(token, owner, name, (ushort)m.Attributes, (ushort)m.ImplAttributes, signature.GenericNames?.Length ?? 0, [], false, [], signature, namespaces.GetValueOrDefault(token, ""), ParameterNames: parameterNames, ParameterDefaults: parameterDefaults, NullableAnnotations: annotations, ExceptionRegions: exceptionRegions);
         }).ToArray();
+        Require(reader.GetTableRowCount(TableIndex.Constant) == constants.Count + nominalConstants + parameterConstantCount, "orphan or unsupported constant row");
         Require(reader.GetTableRowCount(TableIndex.MethodSpec) <= 4096, "MethodSpec limit");
         var seenMethodSpecs = new HashSet<(EntityHandle, string)>();
         for (int i = 1; i <= reader.GetTableRowCount(TableIndex.MethodSpec); i++)

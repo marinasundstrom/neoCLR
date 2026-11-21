@@ -22,6 +22,7 @@ internal static class ParameterDefaultChecks
         method.SetParameterDefault(5, new(null));
         foreach (var snapshot in new[] {
             AssemblyDefinition.ReadAssembly(graph.Write(), false),
+            AssemblyDefinition.ReadExtendedCliAssembly(graph.WriteExtendedCliAssembly()),
             AssemblyDefinition.ReadNativeAssembly(RuntimeAssemblyContainer.WriteLibraryBinary(graph)),
             AssemblyDefinition.ReadAssembly(NativeAssemblyDefinition.ReadAssembly(graph.WriteNativeAssembly()).CreateReferenceAssembly(graph.CoreLibrary), false) })
         {

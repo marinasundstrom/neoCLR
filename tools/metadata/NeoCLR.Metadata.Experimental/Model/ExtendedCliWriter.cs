@@ -32,6 +32,7 @@ public sealed partial class AssemblyBuilder
     /// Top-level invariant generic classes/structs retain GenericParam rows and standard reference/value/default-constructor flags and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Local generic interfaces retain CLI variance flags and constructed InterfaceImpl edges. Local unconstrained generic functions and direct instance calls use method GenericParam, MVAR and MethodSpec. Imported generic methods, constructed generic method owners, generic virtual dispatch and method constraints remain outside this slice. One local nongeneric class/interface bound per declaring-type parameter uses GenericParamConstraint. Default initialization uses standard initobj with local nominal TypeDef, supported nominal TypeRef or scoped TypeSpec operands; bare generic definitions and unsupported imported value storage reject.
     /// Unchecked integer conversion opcodes accept floating operands; runtime truncation, saturation and NaN-to-zero behavior is preserved.
     /// Bodyless global runtime services retain standard InternalCall implementation flags and zero RVA; runtime service binding remains exact.
+    /// Existing parameter defaults retain Optional|HasDefault Param flags and Constant rows; caller argument emission and runtime arity are unchanged.
     /// Canonical System.RuntimeTypeHandle uses binding kind 0x83 and local nominal VALUETYPE signatures; token identity and non-address semantics are unchanged.
     /// Canonical System.Void unit storage uses required binding kind 0x82 and attached nominal VALUETYPE signatures; raw CLI VOID remains no-result. Unit parameters, fields, locals, results and callable components retain inhabited values distinct from literal null.
     /// Canonical fieldless generic memory views retain an explicit required #Nex 0x200 binding; properties retain owner-scoped VAR signatures. Runtime storage/lifetime rules are unchanged.
@@ -444,7 +445,7 @@ public sealed partial class AssemblyBuilder
             bool contract = method.DeclaringType is { IsInterface: true } && method.IsAbstract;
             if ((!contract && method.DeclaringType is null && !method.IsStatic) || method.Signature.GenericParameterNames.Count > 32 ||
                 method.Signature.IsDependent || method.Signature.OutParameters.Count != 0 || method.ParameterCount > 256 ||
-                (method.Name.Contains('.') && !method.IsConstructor && !method.IsTypeInitializer) || (method.Signature.ReturnType.Primitive == PrimitiveType.Void && !method.Signature.NoResult)) throw new InvalidDataException("extended CLI requires supported globals, nominal methods or bodyless interface contracts");
+                (method.Name.Contains('.') && !method.IsConstructor && !method.IsTypeInitializer) || (method.Signature.ReturnType.Primitive == PrimitiveType.Void && !method.Signature.NoResult)) throw new InvalidDataException($"extended CLI requires supported globals, nominal methods or bodyless interface contracts: {method.DeclaringType?.Namespace}.{method.DeclaringType?.Name}.{method.Name} (dependent={method.Signature.IsDependent}, out={method.Signature.OutParameters.Count}, parameters={method.ParameterCount}, noResult={method.Signature.NoResult})");
             var blob = new BlobBuilder();
             int arity = method.Signature.GenericParameterNames.Count;
             blob.WriteByte((byte)((method.IsStatic ? 0 : 0x20) | (arity == 0 ? 0 : 0x10)));
@@ -556,10 +557,12 @@ public sealed partial class AssemblyBuilder
         void DeclareMethod(MethodBuilder method, BlobHandle signature, int rva)
         {
             var firstParameter = MetadataTokens.ParameterHandle(parameterCount + 1);
-            foreach (int position in method.Definition.ParameterNames.Keys.Concat(method.Definition.NullableAnnotations.Keys).Distinct().Order())
+            foreach (int position in method.Definition.ParameterNames.Keys.Concat(method.Definition.NullableAnnotations.Keys).Concat(method.Definition.ParameterDefaults.Keys).Distinct().Order())
             {
                 if (++parameterCount > 4096) throw new InvalidDataException("Param table limit exceeded");
-                var parameter = md.AddParameter(0, md.GetOrAddString(method.Definition.ParameterNames.GetValueOrDefault(position, "")), position + 1);
+                bool hasDefault = method.Definition.ParameterDefaults.TryGetValue(position, out var defaultValue);
+                var parameter = md.AddParameter(hasDefault ? ParameterAttributes.Optional | ParameterAttributes.HasDefault : 0, md.GetOrAddString(method.Definition.ParameterNames.GetValueOrDefault(position, "")), position + 1);
+                if (hasDefault) md.AddConstant(parameter, defaultValue!.Value);
                 if (method.Definition.NullableAnnotations.TryGetValue(position, out var annotation))
                 {
 
@@ -586,7 +589,6 @@ public sealed partial class AssemblyBuilder
         {
             if (method.Locals.Count > 256 || method.Definition.ImplementationAttributes is not (0 or 0x1000) ||
                 method.Definition.CustomAttributes.Count != 0 ||
-                method.Definition.ParameterDefaults.Count != 0 ||
                 method.Definition.SpecialConstraints.Count != 0 || method.Definition.TypeConstraints.Count != 0 || method.Definition.ParameterArrayIndex is not null ||
                 method.Definition.ReturnCustomAttributes.Count != 0 || method.Definition.ParameterAttributes.Any(p => p.Value.Count != 0))
             {
@@ -594,7 +596,6 @@ public sealed partial class AssemblyBuilder
                 if (method.Locals.Count > 256) unsupported.Add("local count exceeds 256");
                 if (method.Definition.ImplementationAttributes is not (0 or 0x1000)) unsupported.Add("implementation flags");
                 if (method.Definition.CustomAttributes.Count != 0) unsupported.Add("method attributes");
-                if (method.Definition.ParameterDefaults.Count != 0) unsupported.Add("parameter defaults");
                 if (method.Definition.SpecialConstraints.Count != 0) unsupported.Add("generic category constraints");
                 if (method.Definition.TypeConstraints.Count != 0) unsupported.Add("generic type constraints");
                 if (method.Definition.ParameterArrayIndex is not null) unsupported.Add("parameter array marker");

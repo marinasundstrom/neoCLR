@@ -1,0 +1,14 @@
+import Example.*
+
+module App
+
+public func Main() -> int {
+    if Enabled() {
+        return Read()
+    }
+    return 0
+}
+
+public func Explicit() -> int => Read(17) + 25
+
+public func Nominal() -> int => Zero()
