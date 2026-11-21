@@ -1935,3 +1935,44 @@ fn imported_grapheme_preserves_provider_and_utf8_storage() {
         assert!(metadata_container::decode(consumer).is_err());
     }
 }
+
+#[test]
+fn imported_grapheme_boxing_uses_selected_external_object_root() {
+    for (consumer, name) in [
+        (
+            include_bytes!("fixtures/cli-imported-values/RavenImportedGraphemeBoxes.dll")
+                .as_slice(),
+            "Consumer.ImportedCopy(Char,Char)",
+        ),
+        (
+            include_bytes!("fixtures/cli-imported-values/AuthoredCharacterBoxes.dll").as_slice(),
+            "ImportedCopy(Char,Char)",
+        ),
+    ] {
+        let (modules, seed, root) = fixture::imported_grapheme_boxing_context(consumer);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&modules[0], &seed, &modules[1..], &root)
+                .unwrap();
+        program.verify().unwrap();
+        let copy = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(name).unwrap())
+            .unwrap();
+        for value in ["A", "é", "👩‍💻", "🇸🇪"] {
+            assert_eq!(
+                copy.invoke(
+                    vec![Value::Char("x".into()), Value::Char(value.into())],
+                    Limits::default()
+                )
+                .unwrap()
+                .value,
+                Value::Char(value.into())
+            );
+        }
+        let mut wrong = root.clone();
+        wrong.index += 1;
+        assert!(
+            LoadedProgram::with_modules_and_object_root(&modules[0], &seed, &modules[1..], &wrong)
+                .is_err()
+        );
+    }
+}

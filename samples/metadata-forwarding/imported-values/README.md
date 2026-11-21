@@ -35,3 +35,15 @@ multi-codepoint character. The authored counterpart also covers managed copy and
 boxing. A richer bootstrap-source boxing example still needs Object dependency
 mapping; no full-core qualification is claimed.
 [Evidence](../../../docs/validation/cli-imported-grapheme-20261121/README.md).
+
+
+`CharacterBoxes.rvn` extends Character forwarding to boxing, a type test and unboxing.
+Its fallback deliberately attempts a wrong-type unbox, so success requires the type test.
+Generate BoxingCore.dll with the metadata test executable's `--extended-boxing-core`
+option. This bounded host-authored fixture co-owns Object, ValueType and Character;
+`boxing-ownership.json` identifies its authoring source for consumer configuration.
+Raven's `--grapheme-boxing-driver <driver> <neoclr-root> <fresh-output>` regression
+uses that fixture with `--object-library BoxingCore`, checks missing-owner rejection,
+and emits the source consumer. Both engines execute it with the same explicit root.
+It is not a full-core bootstrap. See the
+[validation record](../../../docs/validation/cli-selected-object-boxing-20261121/README.md).

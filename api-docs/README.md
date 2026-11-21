@@ -3567,3 +3567,10 @@ fingerprints pass without guest snapshot regeneration.
 Updated host writer XML summaries and the manual metadata reference for provider-scoped
 Character signatures/value operands. No guest API signatures changed; the existing
 snapshot fingerprint check passes. No website build is required for this host-only slice.
+
+
+### Selected external Object persistence (2026-11-21)
+
+Updated extended writer XML summaries and the manual reference for existing external
+Object selection in signatures, casts and boxing. No guest API signatures change;
+reference fingerprints pass. No website build is needed for the host metadata slice.

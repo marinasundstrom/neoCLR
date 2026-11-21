@@ -251,3 +251,13 @@ references use the explicitly selected provider during emission. Authored storag
 and Raven forwarding pass both engines. Other primitive/enum mappings and the generic
 source-core gate remain open. Bootstrap-source Object boxing is an additional observed gap.
 [Evidence](../validation/cli-imported-grapheme-20261121/README.md).
+
+
+## Implemented: selected Object boxing — 2026-11-21
+
+The earlier bootstrap Object error is a deliberate missing-owner rejection. Supplying
+an explicit Object provider exposed real writer scope/cast gaps and a Raven special-type
+assumption for its co-owned ValueType foundation. Those are fixed without changing runtime
+ancestry checks. Authored and Raven Character boxing now pass both engines with the same
+Object/ValueType/Character provider. Full core qualification remains open.
+[Evidence](../validation/cli-selected-object-boxing-20261121/README.md).

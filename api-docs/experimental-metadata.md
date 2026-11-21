@@ -12050,3 +12050,16 @@ is added. Missing, ambiguous, unbound or wrongly scoped runtime owners fail admi
 or linking. Other imported scalar primitives and enums remain unsupported.
 [Sample](../samples/metadata-forwarding/imported-values/Character.rvn) and
 [evidence](../docs/validation/cli-imported-grapheme-20261121/README.md).
+
+
+## Selected external Object persistence (development, 2026-11-21)
+
+`AssemblyBuilder.SetNativeObjectRoot(ImportedTypeReference)` now carries its existing
+selection through `WriteExtendedCliAssembly`: Object storage signatures, casts and value
+boxing reference the selected provider once, rather than introducing bootstrap Object.
+The standard OBJECT signature has that explicit TypeRef scope; castclass/isinst and
+box/unbox.any use ordinary CLI encodings. The host must still select and validate the
+actual Object root. `CoreObjectType` retains its bootstrap identity. No public signature
+or wire extension changes. Arbitrary imported reference casts remain outside this slice.
+[Sample](../samples/metadata-forwarding/imported-values/CharacterBoxes.rvn) and
+[evidence](../docs/validation/cli-selected-object-boxing-20261121/README.md).

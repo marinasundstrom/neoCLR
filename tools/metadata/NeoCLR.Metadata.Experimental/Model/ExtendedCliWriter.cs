@@ -14,7 +14,7 @@ public sealed partial class AssemblyBuilder
     /// Supports nongeneric SByte/Byte/Int16/UInt16/Int32/UInt32/Single/Double/Boolean/String/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, standard #US/ldstr literals, calls and returns.
     /// Narrow integer storage signatures retain CLI I4 stack behavior; conv.i1/u1/i2/u2/i4 use standard opcodes. Execution admission currently requires I4 inputs.
     /// Nongeneric nominal static imports retain ordinary TypeRef-owned MemberRefs and exact dependency/signature checks; direct reference-instance imports retain HASTHIS. Imported constructors/value receivers, generic owners and nested owners remain unsupported.
-    /// External core Object signatures use CLI OBJECT and one explicit System.Object TypeRef; castclass to that core reference is supported. Other nongeneric top-level nominal signatures retain scoped CLASS/VALUETYPE tokens; execution requires explicit dependency-set admission.
+    /// Core or explicitly selected external Object signatures use CLI OBJECT and one explicit System.Object TypeRef; casts and boxing retain that root scope. Other nongeneric top-level nominal signatures retain scoped CLASS/VALUETYPE tokens; execution requires explicit dependency-set admission.
     /// Reference isinst supports local classes/interfaces, core Object and intrinsic String; local and imported ordinary struct/explicit Character targets retain boxed Object results; other imported enum/primitive and structural targets remain unsupported.
     /// Local value types support standard box/unbox.any, retaining value-copy semantics and explicit Object scope.
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
@@ -53,6 +53,7 @@ public sealed partial class AssemblyBuilder
             if (identity.Name == Identity.Name || identity.Culture.Length != 0 || identity.Flags != 0 ||
                 type.GenericArity != 0 || type.TypeArguments.Count != 0 || type.DeclaringType is not null)
                 throw new InvalidDataException("unsupported extended nominal signature import");
+            if (Equals(type, ExternalObjectRoot)) return CoreType("Object", identity);
             var key = (identity, type.Namespace, type.Name);
             if (nominalTypes.TryGetValue(key, out var existing))
             {
@@ -221,9 +222,9 @@ public sealed partial class AssemblyBuilder
                 foreach (var parameter in function.ParameterTypes) Type(blob, parameter, false, depth + 1, allowSelf);
                 return;
             }
-            if (type.ImportedType is { Namespace: "System", Name: "Object", GenericArity: 0, IsValueType: false, DeclaringType: null } root && root.AssemblyIdentity.Equals(CoreLibrary))
+            if (type.ImportedType is { Namespace: "System", Name: "Object", GenericArity: 0, IsValueType: false, DeclaringType: null } root && (root.AssemblyIdentity.Equals(CoreLibrary) || Equals(root, ExternalObjectRoot)))
             {
-                CoreType("Object"); // Retain explicit core scope for the short-form signature.
+                CoreType("Object", root.AssemblyIdentity); // Retain the selected root scope for the short-form signature.
                 blob.WriteByte(0x1c); return;
             }
             if (type.ImportedType is { } imported)
@@ -513,25 +514,25 @@ public sealed partial class AssemblyBuilder
                     case "object.unbox":
                         if (op.Type?.ImportedType is { IsValueType: true } importedValue && !enumReferences.Contains(importedValue))
                         {
-                            CoreType("Object");
+                            CoreType("Object", ExternalObjectRoot?.AssemblyIdentity);
                             code.WriteByte(op.Op == "object.box" ? (byte)0x8c : (byte)0xa5);
                             code.WriteInt32(MetadataTokens.GetToken(ImportedType(importedValue))); break;
                         }
                         if (op.Type?.ClassType is not { IsValueType: true } valueType || !types.Contains(valueType))
                             throw new InvalidDataException("extended boxing/unboxing requires a local value type");
-                        CoreType("Object");
+                        CoreType("Object", ExternalObjectRoot?.AssemblyIdentity);
                         code.WriteByte(op.Op == "object.box" ? (byte)0x8c : (byte)0xa5);
                         code.WriteInt32(0x02000002 + types.IndexOf(valueType)); break;
                     case "reference.cast":
                     case "reference.test":
                         if (op.Op == "reference.test" && op.Type?.ImportedType is { IsValueType: true } importedTest && !enumReferences.Contains(importedTest))
                         {
-                            CoreType("Object");
+                            CoreType("Object", ExternalObjectRoot?.AssemblyIdentity);
                             code.WriteByte(0x75); code.WriteInt32(MetadataTokens.GetToken(ImportedType(importedTest))); break;
                         }
                         if (op.Op == "reference.test" && op.Type?.ClassType is { IsValueType: true } testedValue && types.Contains(testedValue))
                         {
-                            CoreType("Object");
+                            CoreType("Object", ExternalObjectRoot?.AssemblyIdentity);
                             code.WriteByte(0x75); code.WriteInt32(0x02000002 + types.IndexOf(testedValue)); break;
                         }
                         if (op.Type?.Primitive == PrimitiveType.String)
@@ -539,9 +540,9 @@ public sealed partial class AssemblyBuilder
                             code.WriteByte(op.Op == "reference.test" ? (byte)0x75 : (byte)0x74);
                             code.WriteInt32(MetadataTokens.GetToken(CoreType("String"))); break;
                         }
-                        if (op.Type?.ImportedType is { Namespace: "System", Name: "Object", GenericArity: 0, IsValueType: false, DeclaringType: null } objectTarget && objectTarget.AssemblyIdentity.Equals(CoreLibrary))
+                        if (op.Type?.ImportedType is { Namespace: "System", Name: "Object", GenericArity: 0, IsValueType: false, DeclaringType: null } objectTarget && (objectTarget.AssemblyIdentity.Equals(CoreLibrary) || Equals(objectTarget, ExternalObjectRoot)))
                         {
-                            code.WriteByte(op.Op == "reference.test" ? (byte)0x75 : (byte)0x74); code.WriteInt32(MetadataTokens.GetToken(CoreType("Object"))); break;
+                            code.WriteByte(op.Op == "reference.test" ? (byte)0x75 : (byte)0x74); code.WriteInt32(MetadataTokens.GetToken(CoreType("Object", objectTarget.AssemblyIdentity))); break;
                         }
                         if (op.Type?.ClassType is not { IsValueType: false } castType || !types.Contains(castType))
                             throw new InvalidDataException($"extended {op.Op} requires a local class/interface or core Object: {op.Type?.ClassType?.Name ?? op.Type?.ImportedType?.ToString() ?? op.Type?.Primitive?.ToString() ?? op.Type?.ToString() ?? "unknown"}");

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "libraries": [
+    {
+      "assemblyName": "BoxingCore",
+      "sources": [
+        "tools/metadata/NeoCLR.Metadata.Experimental.Tests/ExtendedBoxingCoreChecks.cs"
+      ],
+      "types": [
+        "System.Character"
+      ]
+    }
+  ],
+  "nativePrimitives": {
+    "System.Character": "BoxingCore"
+  }
+}

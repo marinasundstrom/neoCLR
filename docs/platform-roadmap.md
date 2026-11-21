@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Selected Object boxing (2026-11-21):** Extended Object signatures/casts and boxing
+now retain the explicitly selected external root. Raven admits its co-owned ValueType
+foundation without requiring bootstrap special-type classification. Authored and Raven
+Character boxing pass both engines; no runtime hierarchy checks were weakened.
+[Evidence](validation/cli-selected-object-boxing-20261121/README.md).
+
 **Imported Character storage (2026-11-21):** Provider-scoped Character signatures and
 value operands now preserve UTF-8 grapheme storage through linking. Authored storage/boxing
 and Raven forwarding pass both engines. Scalar/enum mappings, bootstrap Object

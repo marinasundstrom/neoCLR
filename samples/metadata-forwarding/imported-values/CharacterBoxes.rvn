@@ -1,0 +1,10 @@
+module Consumer
+
+public func ImportedCopy(original: System.Character, replacement: System.Character) -> System.Character {
+    let boxed: object = replacement
+    if boxed is System.Character {
+        return (System.Character)boxed
+    }
+    let wrong: object = "wrong"
+    return (System.Character)wrong
+}

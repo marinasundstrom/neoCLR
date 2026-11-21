@@ -26,7 +26,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   primitive/enum/generic storage remains open. Add provider-resolved imported Character
   signatures and value operands with UTF-8 grapheme storage, preserving scope until
   linking. Raven forwarding and authored storage/boxing run in both engines; other
-  primitive/enum stack mappings remain open.
+  primitive/enum stack mappings remain open. Preserve explicitly selected external
+  Object scope in extended signatures, casts and boxing. Authored and Raven Character
+  boxing now execute with a co-owned Object/ValueType/Character provider in both
+  engines; missing or wrong root selection still fails.
 
 - Audit imported value metadata with a reproducible ordinary-struct/grapheme probe.
   Document declaration resolution before CLI body lowering as the next migration

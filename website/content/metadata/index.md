@@ -31,7 +31,8 @@ and both neoCLR execution engines. This starts a broader migration toward CLI
 metadata with explicit neoCLR extensions; general CLI assembly support remains
 incomplete. Bounded extended-CLI loading also resolves imported ordinary structs and
 explicit Character providers. Character retains neoCLR UTF-8 grapheme storage, with
-standard scoped nominal signatures and value instructions. The existing Object/ValueType
+standard scoped nominal signatures and value instructions. Boxing and Object casts
+retain an explicitly selected external root, including its co-owned ValueType foundation. The existing Object/ValueType
 hierarchy is preserved. [Reader contract and example](https://github.com/marinasundstrom/neoCLR/blob/main/docs/cli-metadata-profile.md).
 
 ## The existing native artifact layers

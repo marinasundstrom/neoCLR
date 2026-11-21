@@ -2550,3 +2550,41 @@ fn imported_grapheme_executes_natively() {
         );
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_grapheme_boxing_with_external_root_executes_natively() {
+    for (consumer, namespace) in [
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-imported-values/RavenImportedGraphemeBoxes.dll"
+            )
+            .as_slice(),
+            "Consumer",
+        ),
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-imported-values/AuthoredCharacterBoxes.dll"
+            )
+            .as_slice(),
+            "",
+        ),
+    ] {
+        let (modules, seed, _) =
+            cli_nominal_extended_fixture::imported_grapheme_boxing_context(consumer);
+        let host = cli_nominal_extended_fixture::imported_grapheme_consumer(&modules[0], namespace);
+        run_cli_nominal_with_dependencies(
+            &encode(&host),
+            &seed,
+            &modules[1],
+            "Main",
+            42,
+            None,
+            &[consumer],
+            &["--bind-character-text", "--bind-utf8-text"],
+            Some(include_bytes!(
+                "../../../tests/fixtures/cli-imported-values/BoxingCore.dll"
+            )),
+        );
+    }
+}

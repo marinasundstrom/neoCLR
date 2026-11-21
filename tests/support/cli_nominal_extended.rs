@@ -357,3 +357,10 @@ pub fn imported_grapheme_consumer(app: &Module, namespace: &str) -> Module {
     }
     host
 }
+
+pub fn imported_grapheme_boxing_context(consumer: &[u8]) -> (Vec<Module>, Module, TypeDefId) {
+    let root_image = include_bytes!("../fixtures/cli-imported-values/BoxingCore.dll").as_slice();
+    let modules = metadata_container::decode_modules(&[consumer, root_image]).unwrap();
+    let (_, _, root) = owned_root_context(root_image);
+    (modules, grapheme_seed(), root)
+}
