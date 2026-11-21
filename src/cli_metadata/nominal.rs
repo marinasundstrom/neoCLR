@@ -92,6 +92,7 @@ struct Types {
     references: Vec<Reference>,
     assemblies: Vec<Assembly>,
     values: Vec<bool>,
+    enums: Vec<bool>,
 }
 impl Types {
     fn resolve(&self, coded: usize) -> Result<Type, Fault> {
@@ -435,15 +436,21 @@ pub(super) fn decode(
         let kind = c.u16()?;
         let parent = c.u16()? as usize;
         let value = heaps.blob(c.index(b)?)?;
-        if kind != 13
+        if !matches!((kind, value.len()), (13, 8) | (8, 4))
             || parent & 3 != 0
             || parent >> 2 == 0
             || parent >> 2 > fields.len()
-            || value.len() != 8
             || constant_rows
                 .insert(
                     (parent >> 2) - 1,
-                    u64::from_le_bytes(value.try_into().unwrap()),
+                    (
+                        kind,
+                        if kind == 8 {
+                            u32::from_le_bytes(value.try_into().unwrap()) as u64
+                        } else {
+                            u64::from_le_bytes(value.try_into().unwrap())
+                        },
+                    ),
                 )
                 .is_some()
         {
@@ -563,6 +570,7 @@ pub(super) fn decode(
         references,
         assemblies,
         values: vec![false; rows[2]],
+        enums: vec![false; rows[2]],
         specifications: vec![],
     };
     let root = &types.definitions[0];
@@ -576,10 +584,10 @@ pub(super) fn decode(
         if r.scope >= types.assemblies.len()
             || !matches!(
                 r.name.as_str(),
-                "System.Object" | "System.ValueType" | "System.Attribute"
+                "System.Object" | "System.ValueType" | "System.Enum" | "System.Attribute"
             ) && !attribute_types.contains(&index)
         {
-            return Err(invalid("only Object/ValueType external types admitted"));
+            return Err(invalid("unsupported external type in nominal profile"));
         }
     }
     let mut type_names = HashSet::new();
@@ -628,11 +636,17 @@ pub(super) fn decode(
         if primitive.is_some() && name != "System.ValueType" {
             return Err(invalid("primitive requires ValueType ancestry"));
         }
-        if name == "System.ValueType" {
+        if name == "System.ValueType" || name == "System.Enum" {
             if d.flags & 0x100 == 0 {
                 return Err(invalid("CLI value types must be sealed"));
             }
             types.values[i] = true;
+            if name == "System.Enum" {
+                if !matches!(d.flags & !0x100000, 0x100 | 0x101) {
+                    return Err(invalid("invalid enum flags"));
+                }
+                types.enums[i] = true;
+            }
         } else if name != "System.Object" && name != "System.Attribute" {
             return Err(invalid("invalid nominal base"));
         }
@@ -795,6 +809,12 @@ pub(super) fn decode(
             return Err(invalid("extended interface must be empty"));
         }
         let mut actual_fields = vec![];
+        let mut enum_members = vec![];
+        if types.enums[i] && (method_owners.contains(&i) || !bases[i].is_empty()) {
+            return Err(invalid(
+                "enum methods/interfaces outside existing enum contract",
+            ));
+        }
         let mut o = origin(&a, &physical, d.name.clone(), 0x02000001 + i as u32);
         o.publicly_visible = Some(d.flags & 1 != 0);
         let mut names = HashSet::new();
@@ -803,20 +823,53 @@ pub(super) fn decode(
             .enumerate()
             .filter(|(f, _)| field_owners[*f] == i)
         {
-            if row.flags & !7 != 0 || row.name.is_empty() || !names.insert(&row.name) {
+            if types.enums[i] && row.flags == 0x8056 {
+                let mut sig = Cursor::new(heaps.blob(row.signature)?);
+                if row.name.is_empty()
+                    || row.name == "value__"
+                    || !names.insert(&row.name)
+                    || sig.u8()? != 6
+                    || types.signature(&mut sig, false)? != types.resolve((i + 1) << 2)?
+                {
+                    return Err(invalid("invalid enum literal field"));
+                }
+                sig.end()?;
+                let (kind, bits) = constant_rows
+                    .remove(&f)
+                    .ok_or_else(|| invalid("missing enum constant"))?;
+                if kind != 8 {
+                    return Err(invalid("enum literal requires Int32 constant"));
+                }
+                enum_members.push(crate::metadata::EnumMember {
+                    name: row.name.clone(),
+                    value: bits as u32 as i32,
+                });
+                continue;
+            }
+            let enum_storage = types.enums[i] && row.flags == 0x606 && row.name == "value__";
+            if (!enum_storage && row.flags & !7 != 0)
+                || row.name.is_empty()
+                || !names.insert(&row.name)
+            {
                 return Err(invalid("unsupported/duplicate field"));
             }
-            let visibility = access(row.flags)?;
+            let visibility = access(row.flags & 7)?;
             let mut sig = Cursor::new(heaps.blob(row.signature)?);
             if sig.u8()? != 6 {
                 return Err(invalid("requires FIELD signature"));
             }
             let field_type = types.signature(&mut sig, false)?;
             if field_type != Type::Int32
-                && (!matches!(field_type, Type::Named(_)) || types.value(&field_type))
+                && (!matches!(field_type, Type::Named(_))
+                    || types.value(&field_type)
+                        && !types
+                            .definitions
+                            .iter()
+                            .zip(&types.enums)
+                            .any(|(d, e)| *e && field_type == Type::Named(d.name.clone())))
             {
                 return Err(invalid(
-                    "profile fields require Int32 or local class/interface",
+                    "profile fields require Int32 or local class/interface/enum",
                 ));
             }
             field_types[f] = field_type.clone();
@@ -824,13 +877,27 @@ pub(super) fn decode(
             field_indices[f] = inherited_fields[i] + actual_fields.len();
             actual_fields.push(Field {
                 deferred: false,
-                visibility,
+                visibility: if types.enums[i] {
+                    Visibility::Private
+                } else {
+                    visibility
+                },
                 name: row.name.clone(),
                 ty: field_type,
             });
             o.field_tokens.push(0x04000001 + f as u32);
             o.field_access.push(source_access(visibility));
             o.field_readonly.push(false);
+        }
+        if types.enums[i]
+            && (actual_fields.len() != 1
+                || actual_fields[0].name != "value__"
+                || actual_fields[0].ty != Type::Int32
+                || fields.iter().enumerate().any(|(f, row)| {
+                    field_owners[f] == i && row.flags != 0x8056 && row.flags != 0x606
+                }))
+        {
+            return Err(invalid("enum requires one Int32 value__ field"));
         }
         let primitive = types.primitives.get(&(0x02000001 + i as u32));
         if primitive.is_some_and(|(_, reference)| {
@@ -860,7 +927,11 @@ pub(super) fn decode(
             primitive_reference: primitive.is_some_and(|p| p.1),
             origin: Some(o),
             is_reference_type: !interface && !types.values[i],
-            enum_info: None,
+            enum_info: types.enums[i].then_some(crate::metadata::EnumInfo {
+                underlying: Type::Int32,
+                flags: false,
+                members: enum_members,
+            }),
             visibility: if d.flags & 1 != 0 {
                 Visibility::Public
             } else {
@@ -912,10 +983,11 @@ pub(super) fn decode(
             }
             continue;
         }
-        let bits = constant_rows
+        let (kind, bits) = constant_rows
             .remove(&index)
             .ok_or_else(|| invalid("missing module constant value"))?;
-        if types.features & 128 == 0
+        if kind != 13
+            || types.features & 128 == 0
             || !matches!(field.flags, 0x8053 | 0x8056)
             || heaps.blob(field.signature)? != [6, 13]
             || !f64::from_bits(bits).is_finite()
@@ -1129,6 +1201,9 @@ pub(super) fn decode(
     }
     for (index, (name, signature)) in property_rows.into_iter().enumerate() {
         let owner = property_maps[property_owner_indices[index]].0 - 1;
+        if types.enums[owner] {
+            return Err(invalid("enum properties outside existing enum contract"));
+        }
         let mut blob = Cursor::new(heaps.blob(signature)?);
         let header = blob.u8()?;
         if !matches!(header, 0x08 | 0x28)
@@ -1386,6 +1461,33 @@ pub(super) fn decode(
         }
         target.push(attribute);
     }
+    for definition in &mut module.types {
+        if let Some(info) = &mut definition.enum_info {
+            let expected = match &definition.base {
+                Some(Type::Scoped { module, .. }) => Some(Type::Scoped {
+                    module: module.clone(),
+                    name: "System.FlagsAttribute".into(),
+                    arguments: vec![],
+                }),
+                _ => None,
+            };
+            let flags = definition
+                .custom_attributes
+                .iter()
+                .filter(|a| a.constructor.owner == expected)
+                .collect::<Vec<_>>();
+            if flags.len() > 1
+                || flags.iter().any(|a| {
+                    !a.arguments.is_empty()
+                        || !a.named_arguments.is_empty()
+                        || !a.constructor.parameters.is_empty()
+                })
+            {
+                return Err(invalid("invalid core FlagsAttribute contract"));
+            }
+            info.flags = !flags.is_empty();
+        }
+    }
     let mut locals = vec![];
     for blob in local_blobs {
         let mut sig = Cursor::new(heaps.blob(blob)?);
@@ -1477,11 +1579,23 @@ fn target(f: &Function) -> FunctionRef {
         parameters: f.parameters.clone(),
     }
 }
-fn stack_type(ty: &Type) -> Type {
-    if matches!(
-        ty,
-        Type::Boolean | Type::SByte | Type::Byte | Type::Int16 | Type::UInt16 | Type::UInt32
-    ) {
+fn is_enum(module: &Module, ty: &Type) -> bool {
+    module
+        .type_definition(ty)
+        .is_some_and(|d| d.enum_info.is_some())
+}
+fn load_enum(module: &Module, ty: &Type, code: &mut Vec<Instruction>) {
+    if is_enum(module, ty) {
+        code.push(Instruction::ConvertInt32);
+    }
+}
+fn stack_type(module: &Module, ty: &Type) -> Type {
+    if is_enum(module, ty)
+        || matches!(
+            ty,
+            Type::Boolean | Type::SByte | Type::Byte | Type::Int16 | Type::UInt16 | Type::UInt32
+        )
+    {
         Type::Int32
     } else if *ty == Type::Single {
         Type::Double
@@ -1494,8 +1608,8 @@ fn pop(stack: &mut Vec<Type>) -> Result<Type, Fault> {
         .pop()
         .ok_or_else(|| invalid("evaluation stack underflow"))
 }
-fn expect(stack: &mut Vec<Type>, ty: &Type) -> Result<(), Fault> {
-    if pop(stack)? != stack_type(ty) {
+fn expect(module: &Module, stack: &mut Vec<Type>, ty: &Type) -> Result<(), Fault> {
+    if pop(stack)? != stack_type(module, ty) {
         return Err(invalid("CLI evaluation stack type mismatch"));
     }
     Ok(())
@@ -1534,18 +1648,18 @@ fn local_reference_upcast(module: &Module, source: &Type, target: &Type) -> bool
     false
 }
 
-struct NullLowering {
+struct StackLowering {
     base: usize,
     locals: Vec<Type>,
     slots: std::collections::HashMap<(usize, Type), usize>,
 }
-impl NullLowering {
+impl StackLowering {
     fn slot(&mut self, position: usize, ty: Type) -> Result<usize, Fault> {
         if let Some(index) = self.slots.get(&(position, ty.clone())) {
             return Ok(*index);
         }
         if self.locals.len() >= 4096 {
-            return Err(invalid("null lowering temporary budget exceeded"));
+            return Err(invalid("CLI boundary temporary budget exceeded"));
         }
         let index = self.base + self.locals.len();
         self.locals.push(ty.clone());
@@ -1562,7 +1676,7 @@ impl NullLowering {
             return Err(invalid("stack height mismatch"));
         }
         for (a, r) in actual.iter().zip(required) {
-            if a != r
+            if *a != stack_type(module, r)
                 && !local_reference_upcast(module, a, r)
                 && !(*a == Type::Void && *r != Type::Void && object_operand(module, r))
             {
@@ -1571,10 +1685,10 @@ impl NullLowering {
         }
         // Ordinary upcasts are implicit in native storage/call contracts. Avoid
         // obscuring constructor initialization with unnecessary temporary stores.
-        let Some(first_null) = actual
+        let Some(first_conversion) = actual
             .iter()
             .zip(required)
-            .position(|(a, r)| *a == Type::Void && a != r)
+            .position(|(a, r)| *a == Type::Void && a != r || is_enum(module, r))
         else {
             return Ok(vec![]);
         };
@@ -1585,7 +1699,7 @@ impl NullLowering {
             .iter()
             .zip(required)
             .enumerate()
-            .skip(first_null)
+            .skip(first_conversion)
             .rev()
         {
             if *a == Type::Void && a != r {
@@ -1593,6 +1707,9 @@ impl NullLowering {
                 // its destination storage type without a runtime object cast.
                 code.push(Instruction::Pop);
                 code.push(Instruction::Load(self.slot(usize::MAX, r.clone())?));
+            }
+            if is_enum(module, r) {
+                code.push(Instruction::New(r.clone()));
             }
             let slot = self.slot(
                 position,
@@ -1619,8 +1736,7 @@ impl NullLowering {
             .len()
             .checked_sub(required.len())
             .ok_or_else(|| invalid("evaluation stack underflow"))?;
-        let required = required.iter().map(stack_type).collect::<Vec<_>>();
-        code.extend(self.adapt(module, &stack[start..], &required)?);
+        code.extend(self.adapt(module, &stack[start..], required)?);
         stack.truncate(start);
         Ok(())
     }
@@ -1747,7 +1863,7 @@ fn lower_nominal(
         .enumerate()
         .map(|(i, instruction)| (instruction.offset, i))
         .collect();
-    let mut lowering = NullLowering {
+    let mut lowering = StackLowering {
         base: f.locals.len(),
         locals: vec![],
         slots: Default::default(),
@@ -1861,14 +1977,18 @@ fn lower_nominal(
                 };
                 let ty = storage_type(token)?;
                 if store {
-                    expect(&mut stack, &ty)?;
+                    expect(module, &mut stack, &ty)?;
                 }
-                expect(&mut stack, &Type::ByRef(Box::new(ty.clone())))?;
+                expect(module, &mut stack, &Type::ByRef(Box::new(ty.clone())))?;
                 if store {
+                    if is_enum(module, &ty) {
+                        code.push(Instruction::New(ty.clone()));
+                    }
                     code.push(Instruction::StoreObject(ty));
                 } else {
-                    stack.push(stack_type(&ty));
-                    code.push(Instruction::LoadObject(ty));
+                    stack.push(stack_type(module, &ty));
+                    code.push(Instruction::LoadObject(ty.clone()));
+                    load_enum(module, &ty, &mut code);
                 }
             }
             cil::Operation::CastClass(token) => {
@@ -1906,7 +2026,7 @@ fn lower_nominal(
             | cil::Operation::ConvertUInt8
             | cil::Operation::ConvertInt16
             | cil::Operation::ConvertUInt16) => {
-                expect(&mut stack, &Type::Int32)?;
+                expect(module, &mut stack, &Type::Int32)?;
                 stack.push(Type::Int32);
                 code.push(match operation {
                     cil::Operation::ConvertInt32 => Instruction::ConvertInt32,
@@ -1925,9 +2045,9 @@ fn lower_nominal(
             | cil::Operation::ShiftRight
             | cil::Operation::Divide
             | cil::Operation::Remainder) => {
-                expect(&mut stack, &Type::Int32)?;
+                expect(module, &mut stack, &Type::Int32)?;
                 if !matches!(operation, cil::Operation::Negate | cil::Operation::BitNot) {
-                    expect(&mut stack, &Type::Int32)?;
+                    expect(module, &mut stack, &Type::Int32)?;
                 }
                 stack.push(Type::Int32);
                 code.push(match operation {
@@ -1951,8 +2071,8 @@ fn lower_nominal(
                 if ty != Type::Int32 {
                     return Err(invalid("bitwise operands require Int32 stack values"));
                 }
-                expect(&mut stack, &ty)?;
-                stack.push(stack_type(&ty));
+                expect(module, &mut stack, &ty)?;
+                stack.push(stack_type(module, &ty));
                 code.push(match operation {
                     cil::Operation::BitAnd => Instruction::BitAnd,
                     cil::Operation::BitOr => Instruction::BitOr,
@@ -1986,7 +2106,7 @@ fn lower_nominal(
                     if !matches!(ty, Type::Int32 | Type::Double) {
                         return Err(invalid("comparison requires matching I4 or F operands"));
                     }
-                    expect(&mut stack, &ty)?;
+                    expect(module, &mut stack, &ty)?;
                     code.push(match operation {
                         cil::Operation::Equal => Instruction::Equal,
                         cil::Operation::Less => Instruction::Less,
@@ -2048,17 +2168,20 @@ fn lower_nominal(
             }
             cil::Operation::LoadArgument(i) => {
                 stack.push(stack_type(
+                    module,
                     args.get(i as usize)
                         .ok_or_else(|| invalid("invalid argument index"))?,
                 ));
                 code.push(Instruction::Arg(i as usize));
+                load_enum(module, &args[i as usize], &mut code);
             }
             cil::Operation::LoadLocal(i) => {
                 if initialized.get(i as usize) != Some(&true) {
                     return Err(invalid("uninitialized local"));
                 }
-                stack.push(stack_type(&f.locals[i as usize]));
+                stack.push(stack_type(module, &f.locals[i as usize]));
                 code.push(Instruction::Load(i as usize));
+                load_enum(module, &f.locals[i as usize], &mut code);
             }
             cil::Operation::StoreLocal(i) => {
                 let ty = f
@@ -2108,7 +2231,8 @@ fn lower_nominal(
                     Instruction::CallVirtual(target)
                 });
                 if let Some(ty) = result {
-                    stack.push(stack_type(&ty));
+                    stack.push(stack_type(module, &ty));
+                    load_enum(module, &ty, &mut code);
                 }
             }
             cil::Operation::Call(t) | cil::Operation::Construct(t) => {
@@ -2154,13 +2278,16 @@ fn lower_nominal(
                     .len()
                     .checked_sub(required.len())
                     .ok_or_else(|| invalid("call stack underflow"))?;
-                let required_stack = required.iter().map(stack_type).collect::<Vec<_>>();
-                code.extend(lowering.adapt(module, &stack[start..], &required_stack)?);
+                let required_stack = required
+                    .iter()
+                    .map(|ty| stack_type(module, ty))
+                    .collect::<Vec<_>>();
+                code.extend(lowering.adapt(module, &stack[start..], &required)?);
                 for (slot, ty) in stack[start..].iter_mut().zip(required_stack) {
                     *slot = ty;
                 }
                 for ty in target.parameters.iter().rev() {
-                    expect(&mut stack, ty)?;
+                    expect(module, &mut stack, ty)?;
                 }
                 if construct {
                     stack.push(target.owner.clone().unwrap());
@@ -2200,7 +2327,8 @@ fn lower_nominal(
                     }
                     code.push(Instruction::Call(target));
                     if let Some(ty) = result {
-                        stack.push(stack_type(&ty));
+                        stack.push(stack_type(module, &ty));
+                        load_enum(module, &ty, &mut code);
                     }
                 }
             }
@@ -2212,8 +2340,8 @@ fn lower_nominal(
                 let owner = *field_owners
                     .get(row)
                     .ok_or_else(|| invalid("invalid Field token"))?;
-                if owner == 0 {
-                    return Err(invalid("global field unsupported"));
+                if owner == 0 || field_types[row] == Type::Void {
+                    return Err(invalid("global/literal field unsupported"));
                 }
                 let field_ty = Type::Named(types.definitions[owner].name.clone());
                 let store = matches!(ins.operation, cil::Operation::StoreField(_));
@@ -2223,11 +2351,11 @@ fn lower_nominal(
                     .checked_sub(width)
                     .ok_or_else(|| invalid("field evaluation stack underflow"))?;
                 let mut required = stack[start..].to_vec();
-                if required[0] == Type::Void {
+                if required[0] == Type::Void || types.enums[owner] && required[0] == Type::Int32 {
                     required[0] = field_ty.clone();
                 }
                 if store {
-                    required[1] = stack_type(&field_types[row]);
+                    required[1] = field_types[row].clone();
                 }
                 code.extend(lowering.adapt(module, &stack[start..], &required)?);
                 stack[start..].clone_from_slice(&required);
@@ -2254,7 +2382,8 @@ fn lower_nominal(
                     code.push(Instruction::Pop);
                 } // native stfld-byref returns inhabited unit; CLI does not.
                 if !store {
-                    stack.push(stack_type(&field_types[row]));
+                    stack.push(stack_type(module, &field_types[row]));
+                    load_enum(module, &field_types[row], &mut code);
                 }
             }
             cil::Operation::Return => {
@@ -2287,7 +2416,7 @@ fn lower_nominal(
                             "comparison branch requires matching I4 or F operands",
                         ));
                     }
-                    expect(&mut stack, &ty)?;
+                    expect(module, &mut stack, &ty)?;
                     use cil::Comparison::*;
                     code.push(match comparison {
                         GreaterOrEqual if ty == Type::Double => Instruction::LessUnsigned,
@@ -2323,7 +2452,7 @@ fn lower_nominal(
                 code.push(Instruction::Branch(offsets[&target]));
             }
             cil::Operation::Switch(targets) => {
-                expect(&mut stack, &Type::Int32)?;
+                expect(module, &mut stack, &Type::Int32)?;
                 code.push(Instruction::Switch(
                     targets.iter().map(|t| offsets[t]).collect(),
                 ));

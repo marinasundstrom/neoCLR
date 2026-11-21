@@ -60,7 +60,7 @@ public sealed partial class TypeDefinition
     private readonly bool nativeEnumFlags;
     /// <summary>Gets whether this enum declares combinable flag values.</summary>
     /// <remarks>Reads the native enum classification or the exact core CLI FlagsAttribute, without loading the core.</remarks>
-    public bool IsFlagsEnum => IsEnum && (Module?.Assembly.IsNative == true && Producer is null ? nativeEnumFlags : CustomAttributes.Any(IsFlagsAttribute));
+    public bool IsFlagsEnum => IsEnum && (Module?.Assembly is { IsNative: true, IsExtendedCli: false } && Producer is null ? nativeEnumFlags : CustomAttributes.Any(IsFlagsAttribute));
 
     /// <summary>Marks an attached authored enum as a flags enum through the ordinary core FlagsAttribute.</summary>
     /// <exception cref="InvalidOperationException">The definition is detached, read-only, or not an enum.</exception>

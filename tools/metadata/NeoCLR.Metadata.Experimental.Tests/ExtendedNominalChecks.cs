@@ -23,6 +23,7 @@ internal static class ExtendedNominalChecks
         ExtendedStorageChecks.Run(output);
         ExtendedPrimitiveChecks.Run(output);
         ExtendedTypeAttributeChecks.Run(output);
+        ExtendedEnumChecks.Run(output);
         var name = typeof(object).Assembly.GetName();
         var core = new AssemblyIdentity(name.Name!, name.Version!, "", Convert.ToHexString(name.GetPublicKeyToken()!));
         var moduleProbe = new AssemblyBuilder(new("PhysicalModuleProbe", new(1, 0, 0, 0)), core);

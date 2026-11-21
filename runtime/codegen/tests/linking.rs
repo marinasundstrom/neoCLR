@@ -2071,3 +2071,23 @@ fn extended_cli_type_attributes_preserve_native_execution() {
         );
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_enums_execute_natively() {
+    for (image, name) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/EnumStorage.dll")
+                .as_slice(),
+            "EnumMain",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenEnumStorage.dll")
+                .as_slice(),
+            "Example.Enums.EnumMain",
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal(image, &seed, &core, name);
+    }
+}

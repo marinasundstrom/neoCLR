@@ -36,6 +36,15 @@ ret
 .type class abstract System.ValueType
 .extends System.Object
 .end
+.type class abstract System.Enum
+.extends System.ValueType
+.end
+.type class System.FlagsAttribute
+.extends System.Object
+.method instance .ctor() -> void
+fault "attribute constructor must not execute"
+.end
+.end
 .type class System.Attribute
 .extends System.Object
 .method instance .ctor() -> void

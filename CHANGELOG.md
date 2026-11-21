@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist local Int32 enums using standard CLI System.Enum ancestry, value__ fields
+  and literal constants. Adapt CLI I4 stack values at nominal storage/call boundaries
+  without changing native enum semantics. Flags, aliases, signed/unnamed values,
+  fields and managed-address storage pass .NET comparisons and both engines,
+  including Raven. Imported/wider enums and enum attribute payloads remain gaps.
+
 - Preserve type-level custom attributes in standard extended CLI CustomAttribute
   rows, with existing primitive fixed/named arguments and immutable facade views.
   C#/.NET comparisons and Raven class/struct/interface annotations pass both engines;

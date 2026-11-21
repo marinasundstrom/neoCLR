@@ -1,0 +1,30 @@
+module Example.Enums
+
+[System.Flags]
+public enum Choice {
+    None = 0
+    Answer = 42
+    Alias = 42
+    Negative = -1
+}
+
+public class Box {
+    field Value: Choice
+
+    init(value: Choice) {
+        Value = value
+    }
+}
+
+public func Echo(value: Choice) -> Choice => value
+
+public func EnumMain() -> int {
+    var value = Choice.Answer
+    value = Echo(value)
+    if RoundTrip(-1) != -1 || RoundTrip(99) != 99 || RoundTrip(-2147483648) != -2147483648 || RoundTrip(2147483647) != 2147483647 {
+        return 1
+    }
+    return (int)Box(value).Value
+}
+
+public func RoundTrip(value: int) -> int => (int)Echo((Choice)value)

@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Enum prerequisite (2026-11-21):** Local Int32 enum declarations, constants and
+FlagsAttribute now persist in ordinary CLI tables; I4 stack flows adapt to existing
+nominal runtime values. Raven calls/locals/fields pass both engines; authoring also
+covers ldobj/stobj. Imported/wider enums, source-owned System.Enum and enum-valued
+attribute arguments remain migration gaps. [Evidence](validation/cli-enum-20261121/README.md).
+
 **Type annotations (2026-11-21):** Extended CLI TypeDef custom attributes now preserve
 primitive fixed/named data through authoring, inspection and both execution engines,
 including Raven class/struct/interface annotations. The full-core attempt still fails

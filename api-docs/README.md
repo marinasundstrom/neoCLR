@@ -3493,3 +3493,7 @@ The 2026-11-21 C# metadata module-attribute API is documented in
 ModuleDefinition.CustomAttributes and AssemblyInfo.GetPhysicalModuleCustomAttributes.
 These host-only APIs are outside the Raven class-library reference assembly; no
 RavenDoc type selection or guest snapshot change is required.
+
+Extended CLI local Int32 enum admission (2026-11-21) is covered by the existing
+[manual host reference](experimental-metadata.md#extended-int32-enum-persistence-development-2026-11-21).
+The host-only RavenDoc exclusion remains unchanged; no new public type is introduced.

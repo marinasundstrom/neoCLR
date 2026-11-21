@@ -1614,3 +1614,32 @@ See [evidence](../validation/cli-type-attributes-20261121/README.md). The real f
 attempt now fails at non-primitive attribute arguments (AttributeUsage needs enum
 payloads); richer annotations, readonly String/Boolean fields and full core namespace
 admission remain separate prerequisites, not a completed ObsoleteAttribute port.
+
+## Local Int32 enums — 2026-11-21
+
+The extended writer uses ordinary TypeDef extending the selected core System.Enum,
+sealed auto-layout flags (with optional BeforeFieldInit), one Int32 value__ FieldDef
+with flags 0x606 and self-typed literal fields with flags 0x8056. Int32 Constant rows
+preserve aliases, negative values and declaration order. FlagsAttribute remains a
+normal custom attribute scoped to the enum's core library. No #Nex bit is added.
+
+This follows [ECMA-335 II.14.3](https://ecma-international.org/wp-content/uploads/ECMA-335_6th_edition_june_2012.pdf):
+enums are nominal declarations with underlying integer storage, and named constants
+do not restrict their value domain. The existing Int32-only neoCLR contract remains
+bounded: wider underlying kinds, imported enums and source-owned System.Enum are
+not qualified here. Enum-valued attribute arguments remain a separate missing feature.
+The Object/ValueType/Enum ancestry is preserved.
+
+CLI signatures retain VALUETYPE identity while loads and operations use I4 stack
+values. Rust decoding unwraps enum loads/call results and materializes the existing
+nominal carrier at stores/call arguments/returns; enum.from/enum.to authoring needs
+no extra CLI instruction. Typed managed references preserve ldobj/stobj behavior.
+This boundary adaptation avoids changing either execution engine or Raven semantics;
+it can introduce temporary locals/carriers and is not a performance improvement claim.
+A runtime-wide enum representation redesign is outside this persistence migration.
+
+Both readers reject malformed enum flags, storage, literal signatures/constants and
+unsupported methods/interfaces/properties. C# facade IsEnum/IsValueType/IsFlagsEnum
+and literal constants survive reading. Native-format flag behavior is unchanged.
+[Validation](../validation/cli-enum-20261121/README.md) includes .NET comparisons,
+Raven compilation and execution in both engines with an explicit synthetic core.

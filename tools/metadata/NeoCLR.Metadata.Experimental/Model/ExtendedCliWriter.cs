@@ -18,6 +18,7 @@ public sealed partial class AssemblyBuilder
     /// Local classes/structs support Int32 and local class/interface reference fields, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters and property attributes remain unsupported.
     /// Local value types, including explicitly bound scalar primitives, support ldobj/stobj through typed managed references; other storage token categories remain unsupported.
+    /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Imported/wider enums and enum-valued attribute arguments remain unsupported.
     /// Supported TypeDef custom attributes retain primitive fixed/named data in standard CustomAttribute rows; inspection does not execute constructors.
     /// Source-owned baseless Object roots and protected instance constructors retain explicit host root selection.
     /// Nominal interface implementations and class-reference interface calls are supported. Interface declarations and inherited bases must be local and nongeneric; bodyless methods may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
@@ -105,7 +106,7 @@ public sealed partial class AssemblyBuilder
             var d = type.Definition;
             bool supportedCoreBase = type.ExternalBase is { Namespace: "System", Name: "Object" or "Attribute" } coreBase &&
                 coreBase.AssemblyIdentity.Equals(CoreLibrary) && ExternalClassFieldCount(coreBase) == 0;
-            if (type.IsEnum || type.NativePrimitive is { } primitive && !AssemblyDefinition.PrimitiveStorageKinds.Values.Contains(primitive) || type.NativeGrapheme || d.MemoryView is not null ||
+            if (type.NativePrimitive is { } primitive && !AssemblyDefinition.PrimitiveStorageKinds.Values.Contains(primitive) || type.NativeGrapheme || d.MemoryView is not null ||
                 type.GenericParameterNames.Count != 0 || d.Properties.Any(p => p.IsInitOnly || p.CustomAttributes.Count != 0) ||
                 d.DeclaringType is not null || d.NestedTypes.Count != 0 || d.IsClosedHierarchy ||
                 (type.IsInterface ? d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
@@ -114,16 +115,27 @@ public sealed partial class AssemblyBuilder
                     (d.Attributes & ~0x100189u) != 0 || type.Methods.Any(m => (m.IsAbstract && !type.IsAbstract) || (m.IsVirtual && (type.IsValueType || (m.Definition.Attributes & ~(type.Properties.Any(p => p.GetMethod == m || p.SetMethod == m) ? 0x880u : 0x80u)) is not (0x146 or 0x46 or 0x546 or 0x446))))))
                 throw new InvalidDataException($"extended CLI type {type.Namespace}.{type.Name} is outside the supported nominal profile");
             EntityHandle baseType = type.IsInterface || type.IsNativeObjectRoot ? default : type.LocalBase is { } parentClass
-                ? MetadataTokens.TypeDefinitionHandle(types.IndexOf(parentClass) + 2) : CoreType(type.IsValueType ? "ValueType" : type.ExternalBase?.Name ?? "Object",
+                ? MetadataTokens.TypeDefinitionHandle(types.IndexOf(parentClass) + 2) : CoreType(type.IsEnum ? "Enum" : type.IsValueType ? "ValueType" : type.ExternalBase?.Name ?? "Object",
                 d.BaseType?.ExplicitScope ?? throw new InvalidDataException("extended CLI requires assembly-scoped core ancestry"));
             md.AddTypeDefinition((TypeAttributes)d.Attributes, md.GetOrAddString(type.Namespace), md.GetOrAddString(type.Name),
                 baseType, MetadataTokens.FieldDefinitionHandle(firstTypeField), MetadataTokens.MethodDefinitionHandle(firstTypeMethod));
             foreach (var field in type.MetadataFields)
             {
+                if (type.IsEnum)
+                {
+                    var enumSignature = new BlobBuilder();
+                    enumSignature.WriteByte(6); Type(enumSignature, field.FieldType, false);
+                    var enumField = md.AddFieldDefinition((FieldAttributes)field.Definition.Attributes,
+                        md.GetOrAddString(field.Name), md.GetOrAddBlob(enumSignature));
+                    fieldHandles.Add(field, enumField);
+                    if (field.Definition.IsLiteral) md.AddConstant(enumField, field.Definition.Constant);
+                    firstTypeField++;
+                    continue;
+                }
                 if ((field.FieldType.Primitive != PrimitiveType.Int32 &&
-                    (field.FieldType.ClassType is not { IsValueType: false } referenceType || !types.Contains(referenceType))) || (field.Definition.Attributes & ~7) != 0 ||
+                    (field.FieldType.ClassType is not { } referenceType || referenceType.IsValueType && !referenceType.IsEnum || !types.Contains(referenceType))) || (field.Definition.Attributes & ~7) != 0 ||
                     field.Definition.CustomAttributes.Count != 0 || field.Definition.Constant is not null)
-                    throw new InvalidDataException("extended CLI nominal fields require instance Int32 or local class/interface storage");
+                    throw new InvalidDataException("extended CLI nominal fields require instance Int32 or local class/interface/enum storage");
                 var fieldSignature = new BlobBuilder();
                 fieldSignature.WriteByte(6); Type(fieldSignature, field.FieldType, false);
                 fieldHandles.Add(field, md.AddFieldDefinition((FieldAttributes)field.Definition.Attributes,
@@ -373,6 +385,12 @@ public sealed partial class AssemblyBuilder
                 }
                 switch (op.Op)
                 {
+                    case "enum.from":
+                    case "enum.to":
+                        // CLI enum values already have their underlying I4 stack category.
+                        if (op.Type!.ClassType is not { IsEnum: true } enumType || !types.Contains(enumType))
+                            throw new InvalidDataException("extended enum conversions require a local enum");
+                        break;
                     case "object.load":
                     case "object.store":
                         var storage = op.Type!.ClassType ?? types.SingleOrDefault(t => t.NativePrimitive is not null && t.NativePrimitive == op.Type.Primitive);

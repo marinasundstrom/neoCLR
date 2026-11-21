@@ -1055,3 +1055,83 @@ fn invalid_type_attribute_owners_reject_before_execution() {
         );
     }
 }
+
+#[test]
+fn enum_storage_preserves_nominal_values_and_cli_stack_categories() {
+    for (image, namespace) in [
+        (
+            include_bytes!("fixtures/cli-nominal-extended/EnumStorage.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("fixtures/cli-nominal-extended/RavenEnumStorage.dll").as_slice(),
+            "Example.Enums.",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let info = app
+            .types
+            .iter()
+            .find(|t| t.enum_info.is_some())
+            .unwrap()
+            .enum_info
+            .as_ref()
+            .unwrap();
+        assert!(info.flags);
+        assert_eq!(info.members.len(), 4);
+        assert_eq!(info.members[3].value, -1);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let main = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!("{namespace}EnumMain()")).unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            main.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+        let roundtrip = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!("{namespace}RoundTrip(Int32)"))
+                    .unwrap(),
+            )
+            .unwrap();
+        for value in [-1, 0, 42, 99, i32::MIN, i32::MAX] {
+            assert_eq!(
+                roundtrip
+                    .invoke(vec![Value::Int32(value)], Limits::default())
+                    .unwrap()
+                    .value,
+                Value::Int32(value)
+            );
+        }
+    }
+}
+
+#[test]
+fn invalid_enum_declarations_reject_before_execution() {
+    let report: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/cli-nominal-extended/EnumStorage.report.json"
+    ))
+    .unwrap();
+    let fields = report["Fields"].as_u64().unwrap() as usize;
+    let constants = report["Constants"].as_u64().unwrap() as usize;
+    let type_row = report["TypeRow"].as_u64().unwrap() as usize;
+    let field_size = report["FieldSize"].as_u64().unwrap() as usize;
+    for (offset, value) in [
+        (fields, 6u16),
+        (fields + field_size, 0x56),
+        (constants, 13),
+        (type_row, 0x181),
+        (type_row + 8, 0),
+    ] {
+        let mut image = include_bytes!("fixtures/cli-nominal-extended/EnumStorage.dll").to_vec();
+        image[offset..offset + 2].copy_from_slice(&value.to_le_bytes());
+        assert!(
+            metadata_container::decode(&image).is_err(),
+            "offset {offset}, value {value:x}"
+        );
+    }
+}

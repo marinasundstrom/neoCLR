@@ -352,3 +352,12 @@ Extended CLI preserves custom attribute data on supported class, struct and inte
 declarations using standard metadata rows. Primitive fixed and named values can be
 inspected without running constructors. The TypeAttributes Raven sample runs in both
 engines; enum payloads and broader annotation support remain migration work.
+
+
+### Local enums (development)
+
+Extended CLI persists local Int32 enums with ordinary System.Enum ancestry,
+value__ storage, literal constants and FlagsAttribute. Signed and unnamed values,
+calls, fields and managed-address storage preserve the existing runtime contract.
+The Raven EnumStorage sample passes both execution engines. Imported/wider enums
+and enum-valued attribute arguments remain migration gaps.

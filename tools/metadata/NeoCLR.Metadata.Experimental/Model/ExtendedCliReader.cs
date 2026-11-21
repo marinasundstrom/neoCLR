@@ -165,7 +165,7 @@ public sealed partial class AssemblyDefinition
         {
             var r = reader.GetTypeReference(h);
             Require(Text(r.Name).Length != 0 && !Text(r.Name).Any(c => c is '.' or '+' or '`') && !Text(r.Namespace).Any(char.IsControl), "invalid attribute TypeRef name");
-            Require((Text(r.Namespace) == "System" && Text(r.Name) is "Object" or "ValueType" or "Attribute" || attributeTypes.Contains(h)) &&
+            Require((Text(r.Namespace) == "System" && Text(r.Name) is "Object" or "ValueType" or "Enum" or "Attribute" || attributeTypes.Contains(h)) &&
                 r.ResolutionScope.Kind == HandleKind.AssemblyReference && MetadataTokens.GetRowNumber(r.ResolutionScope) > 0 &&
                 MetadataTokens.GetRowNumber(r.ResolutionScope) <= reader.AssemblyReferences.Count, "requires core ancestry TypeRef");
             return new TypeReferenceRow((uint)MetadataTokens.GetToken(h), Text(r.Namespace), Text(r.Name), (uint)MetadataTokens.GetToken(r.ResolutionScope));
@@ -188,18 +188,21 @@ public sealed partial class AssemblyDefinition
             bool localValue = d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil &&
                 reader.GetTypeDefinition((TypeDefinitionHandle)d.BaseType) is var localParent &&
                 Text(localParent.Namespace) == "System" && Text(localParent.Name) == "ValueType";
-            bool value = parent?.Name == "ValueType" || localValue;
+            bool enumType = parent is { Namespace: "System", Name: "Enum" };
+            bool value = parent?.Name == "ValueType" || localValue || enumType;
+            Require(!enumType || ((uint)d.Attributes & ~0x100000u) is 0x100 or 0x101 && d.GetMethods().Count == 0 && d.GetInterfaceImplementations().Count == 0 && d.GetProperties().Count == 0,
+                "invalid enum declaration");
             Require(!primitive || Text(d.Namespace) == "System" && Text(d.Name) == binding.Kind.ToString() && value &&
                 ((uint)d.Attributes & 0x1b8) == 0x108 && d.GetFields().Count == 0 &&
                 !d.GetMethods().Any(m => Text(reader.GetMethodDefinition(m).Name) is ".ctor" or ".cctor") &&
                 (!binding.Reference || d.GetMethods().Count == 0 && d.GetProperties().Count == 0 && d.GetInterfaceImplementations().Count == 0), "invalid primitive declaration");
             Require(contract ? (features & 8) != 0 && (uint)d.Attributes is 0xa0 or 0xa1 && d.BaseType.IsNil &&
                 d.GetFields().Count == 0 && (d.GetMethods().Count == 0 || (features & 64) != 0)
-                : (root || parent is { Namespace: "System", Name: "Object" or "ValueType" or "Attribute" } || d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil) && ((uint)d.Attributes & ~0x100189u) == 0 && ((uint)d.Attributes & 0x180) != 0x180 && (!value || ((uint)d.Attributes & 0x100) != 0), "requires bounded interface or class/struct");
+                : (root || parent is { Namespace: "System", Name: "Object" or "ValueType" or "Enum" or "Attribute" } || d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil) && ((uint)d.Attributes & ~0x100189u) == 0 && ((uint)d.Attributes & 0x180) != 0x180 && (!value || ((uint)d.Attributes & 0x100) != 0), "requires bounded interface or class/struct");
             Require(Text(d.Name).Length != 0 && !Text(d.Name).Contains('.') && !Text(d.Name).Contains('`') &&
                 !Text(d.Name).Contains('+') && !Text(d.Namespace).Any(char.IsControl) &&
                 (root || foundation || primitive || Text(d.Namespace) != "System" && !Text(d.Namespace).StartsWith("System.", StringComparison.Ordinal)), "invalid interface name");
-            return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), 0, 0, (uint)d.Attributes, true, value, null, BaseTypeToken: d.BaseType.IsNil ? 0 : (uint)MetadataTokens.GetToken(d.BaseType), NativePrimitive: primitive ? binding.Kind : null, PrimitiveReference: primitive && binding.Reference);
+            return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), 0, 0, (uint)d.Attributes, true, value, null, BaseTypeToken: d.BaseType.IsNil ? 0 : (uint)MetadataTokens.GetToken(d.BaseType), NativePrimitive: primitive ? binding.Kind : null, PrimitiveReference: primitive && binding.Reference, IsEnum: enumType);
         }).ToArray();
         for (int i = 0; i < types.Length; i++)
         {
@@ -411,14 +414,38 @@ public sealed partial class AssemblyDefinition
             constants.Add(new(ns, name, blob.ReadDouble(), (ushort)field.Attributes == 0x8056 ? MethodVisibility.Public : MethodVisibility.Internal));
             fieldOwners.Add(handle);
         }
-        Require(reader.GetTableRowCount(TableIndex.Constant) == constants.Count, "orphan or unsupported constant row");
+        int enumConstants = 0;
         foreach (var handle in reader.TypeDefinitions.Skip(1))
         {
             var names = new HashSet<string>();
+            var ownerType = types[MetadataTokens.GetRowNumber(handle) - 2];
+            int enumStorage = 0;
             foreach (var fieldHandle in reader.GetTypeDefinition(handle).GetFields())
             {
                 var field = reader.GetFieldDefinition(fieldHandle);
                 string name = Text(field.Name);
+                if (ownerType.IsEnum)
+                {
+                    Require(fieldOwners.Add(fieldHandle) && name.Length != 0 && names.Add(name) && !namespaces.ContainsKey((uint)MetadataTokens.GetToken(fieldHandle)), "invalid enum field owner/name");
+                    var enumBlob = reader.GetBlobReader(field.Signature);
+                    Require(enumBlob.ReadByte() == 6, "requires enum FIELD signature");
+                    var enumType = Type(ref enumBlob, false);
+                    Require(enumBlob.RemainingBytes == 0, "trailing enum field signature");
+                    object? value = null;
+                    if ((ushort)field.Attributes == 0x606 && name == "value__" && enumType.Primitive == PrimitiveType.Int32 && field.GetDefaultValue().IsNil)
+                        enumStorage++;
+                    else
+                    {
+                        Require((ushort)field.Attributes == 0x8056 && name != "value__" && enumType.TypeToken == ownerType.Token && !field.GetDefaultValue().IsNil, "invalid enum literal");
+                        var literal = reader.GetConstant(field.GetDefaultValue());
+                        var bytes = reader.GetBlobReader(literal.Value);
+                        Require(literal.Parent == fieldHandle && literal.TypeCode == ConstantTypeCode.Int32 && bytes.Length == 4, "invalid enum constant");
+                        value = bytes.ReadInt32();
+                        enumConstants++;
+                    }
+                    fields.Add(new((uint)MetadataTokens.GetToken(fieldHandle), ownerType.Token, name, (ushort)field.Attributes, [], enumType, value));
+                    continue;
+                }
                 Require(fieldOwners.Add(fieldHandle) && name.Length != 0 && names.Add(name) &&
                     ((ushort)field.Attributes & ~7) == 0 && ((ushort)field.Attributes & 7) is 1 or 3 or 6 &&
                     !namespaces.ContainsKey((uint)MetadataTokens.GetToken(fieldHandle)), "requires ordinary instance field");
@@ -426,12 +453,14 @@ public sealed partial class AssemblyDefinition
                 Require(fieldBlob.ReadByte() == 6, "requires FIELD signature");
                 var fieldType = Type(ref fieldBlob, false);
                 Require(fieldBlob.RemainingBytes == 0 && (fieldType.Primitive == PrimitiveType.Int32 ||
-                    fieldType.TypeToken != 0 && !types[(int)(fieldType.TypeToken & 0xffffff) - 2].IsValueType),
-                    "requires Int32 or local class/interface field");
+                    fieldType.TypeToken != 0 && (!types[(int)(fieldType.TypeToken & 0xffffff) - 2].IsValueType || types[(int)(fieldType.TypeToken & 0xffffff) - 2].IsEnum)),
+                    "requires Int32 or local class/interface/enum field");
                 fields.Add(new((uint)MetadataTokens.GetToken(fieldHandle), (uint)MetadataTokens.GetToken(handle), name,
                     (ushort)field.Attributes, [], fieldType));
             }
+            Require(!ownerType.IsEnum || enumStorage == 1, "enum requires exactly one value__ field");
         }
+        Require(reader.GetTableRowCount(TableIndex.Constant) == constants.Count + enumConstants, "orphan or unsupported constant row");
         Require(fieldOwners.Count == reader.FieldDefinitions.Count, "orphan field rows");
         var parameterOwners = new HashSet<ParameterHandle>();
         var propertyAccessorTokens = reader.PropertyDefinitions.SelectMany(h =>
@@ -624,6 +653,8 @@ public sealed partial class AssemblyDefinition
             result.DeclaredModuleNames = declarationModules;
             Require(result.GetMembers().All(m => declarationModules.Contains(m.Namespace, StringComparer.Ordinal)), "missing declaration module owner");
         }
+        foreach (var enumType in result.MainModule.Types.Where(t => t.IsEnum))
+            Require(enumType.CustomAttributes.Count(enumType.IsFlagsAttribute) <= 1, "duplicate core FlagsAttribute");
         result.MainModule.SetTypeSpecifications(specifications);
         return result;
     }

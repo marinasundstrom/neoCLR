@@ -305,3 +305,12 @@ dotnet compiler/rvnc.dll neoclr --extended-cli --library --native-core-reference
 ```
 
 [Validation and core-selection limits](../../docs/validation/cli-type-attributes-20261121/README.md).
+
+## Local enum storage (2026-11-21)
+
+`EnumStorage.rvn` retains a Flags enum with aliases and a negative member. Calls,
+mutable local storage, a class field and explicit Int32 conversions preserve signed,
+unnamed and extreme values. Compile with the same `--extended-cli --library` and
+explicit native core reference used above. `Example.Enums.EnumMain()` returns 42 in
+both engines. [Evidence](../../docs/validation/cli-enum-20261121/README.md) also covers
+metadata-authored managed-address storage; imported/wider enums remain unsupported.

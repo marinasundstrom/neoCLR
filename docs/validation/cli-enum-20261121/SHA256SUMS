@@ -1,0 +1,5 @@
+fe8dc70b9df65d0e1ace1aefaee3781a8cb8f67ff6b9e28a5dace18c2d3f2c1d  tests/fixtures/cli-nominal-extended/EnumStorage.dll
+bef9b17b1c055af01236150a209ab3eccd3a55bbb81c157d5d9c1daa3da9b02b  tests/fixtures/cli-nominal-extended/RavenEnumStorage.dll
+143c9bf74bc4fc38a23ce91cda000fc843b54e671082e48625384781c47a41aa  samples/metadata-forwarding/EnumStorage.rvn
+6f1b07985bdd4e8617f9738bc2447872d303b8a16603e35ef3434593ca87a01d  target/cli-enum-20261121/compiler/rvnc.dll
+8c727aeae741b698ae4c05570e2b33543d737dca887ec49b6cb28b79c94448d5  target/cli-enum-20261121/compiler/NeoCLR.Metadata.Experimental.dll

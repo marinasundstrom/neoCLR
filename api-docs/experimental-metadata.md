@@ -11795,3 +11795,18 @@ return annotations and enum/type/array payloads remain outside the extended prof
 classes, structs and interfaces with fixed and named data. Standard CustomAttribute
 rows provide the persistence; no extension flag is needed.
 [Validation](../docs/validation/cli-type-attributes-20261121/README.md).
+
+## Extended Int32 enum persistence (development, 2026-11-21)
+
+`AssemblyBuilder.AddEnum`, `TypeBuilder.AddEnumMember` and `SetEnumFlags` now work
+with `WriteExtendedCliAssembly()`. Existing `ConvertToEnum`/`ConvertFromEnum`
+authoring emits the ordinary CLI I4 representation. Local enum parameter/result,
+local, field and typed managed-address flows preserve nominal runtime storage.
+`ReadExtendedCliAssembly()` exposes `TypeDefinition.IsEnum`, `IsValueType`,
+`IsFlagsEnum`, and the literal `FieldDefinition.Constant` values. Aliases, negative
+and unnamed Int32 values are supported; named constants do not constrain values.
+
+Invalid enum declarations throw `InvalidDataException` when reading. Imported enums,
+wider underlying kinds, source-owned System.Enum and enum-valued attribute arguments
+remain outside this bounded profile. No public signature or native-format change.
+[Executable example and evidence](../docs/validation/cli-enum-20261121/README.md).
