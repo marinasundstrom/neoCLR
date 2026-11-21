@@ -20,7 +20,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   primitive binding/value operands remain open. Extend the C# reader/writer for ordinary
   imported nominal signatures, validate resolved categories, and avoid querying generic
   constraints on nongeneric imports. Newly compiled Raven forwarding executes in both
-  engines; authored forwarding also matches .NET.
+  engines; authored forwarding also matches .NET. Add imported ordinary struct
+  box/isinst/unbox.any and ldobj/stobj operands using provider-resolved storage;
+  authored/Raven round-trips and guest null/mismatch tests pass both engines. Imported
+  primitive/enum/generic storage remains open.
 
 - Audit imported value metadata with a reproducible ordinary-struct/grapheme probe.
   Document declaration resolution before CLI body lowering as the next migration

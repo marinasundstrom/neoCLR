@@ -2446,3 +2446,70 @@ fn authored_and_raven_imported_values_execute_natively() {
         );
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_struct_boxes_execute_natively() {
+    for (consumer, provider, name) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-imported-values/ImportedBoxes.dll")
+                .as_slice(),
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/ValueBoxes.dll")
+                .as_slice(),
+            "Forward",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-imported-values/RavenImportedBoxes.dll")
+                .as_slice(),
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenValueBoxes.dll")
+                .as_slice(),
+            "Consumer.Forward",
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+        let mut host = cli_nominal_extended_fixture::imported_value_caller_for(
+            name,
+            name == "Consumer.Forward",
+        );
+        let object = neoclr::metadata::Type::Scoped {
+            module: core.name.clone(),
+            name: "System.Object".into(),
+            arguments: vec![],
+        };
+        let boolean = name == "Consumer.Forward";
+        host.functions.extend(
+            cli_nominal_extended_fixture::imported_box_probes(
+                if boolean {
+                    "Consumer.Matches"
+                } else {
+                    "ImportedProbe"
+                },
+                object,
+                boolean,
+            )
+            .functions,
+        );
+        run_cli_nominal_with_dependencies(
+            &encode(&host),
+            &seed,
+            &core,
+            "ProbeMain",
+            42,
+            None,
+            &[consumer, provider],
+            &[],
+            None,
+        );
+        run_cli_nominal_with_dependencies(
+            &encode(&host),
+            &seed,
+            &core,
+            "ImportMain",
+            42,
+            None,
+            &[consumer, provider],
+            &[],
+            None,
+        );
+    }
+}

@@ -12012,3 +12012,28 @@ value opcode operands, generic/nested imports, mutually dependent unresolved val
 signatures and primitive binding beyond existing String support remain limits.
 [Sample](../samples/metadata-forwarding/imported-values/README.md) and
 [validation](../docs/validation/cli-imported-emission-20261121/README.md).
+
+## Imported ordinary struct operands (development, 2026-11-21)
+
+`WriteExtendedCliAssembly` now writes TypeRef operands for `MethodBuilder.Emit`
+Box, Isinst, UnboxAny, Ldobj and Stobj when the output-owned import describes a
+supported nongeneric top-level ordinary struct. Existing opcodes and managed-address
+contracts are used; no #Nex extension is added. Imported enum, grapheme, generic and
+nested operand authoring remains unsupported. The reader retains the ordinary tokens;
+execution requires `metadata_container::decode_modules` with the actual provider.
+
+The loader resolves category, visibility and ordinary record storage from that exact
+provider. It retains scope through lowering and uses existing runtime boxing, copying
+and reference-test instructions. Value-target isinst returns the original box or null;
+unbox.any copies its payload. Local TypeDef behavior is unchanged. Missing providers
+or unsupported operand storage fail admission, including unreachable instructions.
+Castclass to a value type is not enabled.
+
+The C# fixture copies an imported argument through initialized managed storage, then
+boxes/tests/unboxes it. A new Raven consumer boxes, type-tests and unboxes its imported
+Payload. Both execute in interpreter/native ARM64; guest null/wrong-type tests exercise
+isinst and the C# comparison verifies .NET box identity. No host invocation Object
+parameter support is added. Taking an uninitialized local's address remains a known
+CLI admission gap; this validation uses initialized storage.
+[Sample](../samples/metadata-forwarding/imported-values/Boxes.rvn) and
+[evidence](../docs/validation/cli-imported-boxes-20261121/README.md).

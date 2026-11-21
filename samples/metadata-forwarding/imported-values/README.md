@@ -15,5 +15,12 @@ Supply both consumer and provider PE images to the explicit dependency-set loade
 with the matching core selection. Runtime tests construct Payload(42), forward it and
 call its public Number getter in interpreter and native ARM64. The getter is used
 because Raven's property backing field is private. This is not a full class-library
-build. Imported value opcode operands, native Character binding and generic/nested
-nominal imports remain unsupported. See the [validation record](../../../docs/validation/cli-imported-emission-20261121/README.md).
+build. Native Character binding and generic/nested nominal imports remain unsupported. See the [validation record](../../../docs/validation/cli-imported-emission-20261121/README.md).
+
+
+`Boxes.rvn` extends the same provider scenario with boxing, a type test and unboxing.
+Compile it using the command above with the new source/output names. The positive
+branch must match Payload; its fallback would attempt an invalid string unbox and fail.
+Guest harnesses additionally test `Matches` with null and an unrelated String. Both
+engines preserve existing boxed-value/reference semantics. The authored fixture also
+qualifies imported ldobj/stobj through initialized managed storage.

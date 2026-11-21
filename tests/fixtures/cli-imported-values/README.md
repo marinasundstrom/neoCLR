@@ -24,3 +24,9 @@ also executes its standard imported struct signature on .NET and verifies incons
 CLASS/VALUETYPE rejection plus exact provider category checks. MVIDs from the facade
 builder are intentionally generated per authoring run; fixture hashes identify the
 specific validated artifacts.
+
+
+`ImportedBoxes.dll` is produced by `--extended-imported-boxes`; it uses TypeRef
+box/isinst/unbox.any and ldobj/stobj operands. `RavenImportedBoxes.dll` comes from
+`Boxes.rvn` with the same Raven provider. Both have interpreter/native round-trip and
+guest null/mismatch checks. The C# authoring check also executes on .NET.

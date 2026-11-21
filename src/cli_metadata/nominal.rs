@@ -97,6 +97,7 @@ struct Types {
     values: Vec<bool>,
     enums: Vec<bool>,
     imported_values: BTreeMap<usize, bool>,
+    imported_value_storage: HashSet<usize>,
 }
 impl Types {
     fn resolve(&self, coded: usize) -> Result<Type, Fault> {
@@ -143,10 +144,13 @@ impl Types {
         };
         let ty = self.resolve((((token & 0xffffff) << 2) | tag) as usize)?;
         if tag == 1
+            && !self
+                .imported_value_storage
+                .contains(&((token as usize & 0xffffff).wrapping_sub(1)))
             && !matches!(&ty, Type::Scoped { name, .. } if matches!(name.as_str(), "System.Object" | "System.String"))
         {
             return Err(invalid(
-                "external reference test/cast requires core Object/String",
+                "external reference test/cast requires core Object/String or resolved struct",
             ));
         }
         Ok(
@@ -339,6 +343,13 @@ impl Types {
     }
     fn value(&self, ty: &Type) -> bool {
         *ty == Type::Int32
+            || self.imported_values.iter().any(|(index, value)| {
+                *value
+                    && self
+                        .resolve(((index + 1) << 2) | 1)
+                        .as_ref()
+                        .is_ok_and(|resolved| resolved == ty)
+            })
             || self
                 .primitives
                 .values()
@@ -683,6 +694,7 @@ pub(super) fn collect<'a, 'image>(
         enums: vec![false; rows[2]],
         specifications: vec![],
         imported_values: BTreeMap::new(),
+        imported_value_storage: HashSet::new(),
     };
     let root = &types.definitions[0];
     if root.name != "<Module>" || root.flags != 0 || root.base != 0 {
@@ -718,6 +730,13 @@ pub(super) fn collect<'a, 'image>(
                     ));
                 }
                 types.imported_values.insert(index, resolved.is_value_type);
+                if resolved.is_value_type
+                    && resolved.storage.is_none()
+                    && resolved.definition.enum_info.is_none()
+                    && resolved.definition.representation == crate::metadata::Representation::Record
+                {
+                    types.imported_value_storage.insert(index);
+                }
             }
         }
         if r.scope >= types.assemblies.len()
@@ -2224,8 +2243,17 @@ fn lower_nominal(
 ) -> Result<(Vec<Instruction>, Vec<Type>), Fault> {
     let f = &module.functions[index];
     let storage_type = |token: u32| -> Result<Type, Fault> {
+        if token >> 24 == 1 {
+            let row = (token as usize & 0xffffff).wrapping_sub(1);
+            if !types.imported_value_storage.contains(&row) {
+                return Err(invalid(
+                    "value operand requires resolved ordinary struct storage",
+                ));
+            }
+            return types.resolve((((token & 0xffffff) << 2) | 1) as usize);
+        }
         if token >> 24 != 2 {
-            return Err(invalid("ldobj/stobj requires local value TypeDef"));
+            return Err(invalid("value operand requires TypeDef/TypeRef"));
         }
         let ty = types.resolve(((token & 0xffffff) << 2) as usize)?;
         if !module.type_definition(&ty).is_some_and(|d| {
@@ -2361,13 +2389,11 @@ fn lower_nominal(
             }
             cil::Operation::BoxValue(token) | cil::Operation::UnboxAny(token) => {
                 if !types.value(&storage_type(token)?) {
-                    return Err(invalid("boxing/unboxing requires local value type"));
+                    return Err(invalid("boxing/unboxing requires value type"));
                 }
                 types.object_type()?;
             }
-            cil::Operation::IsInstance(token)
-                if token >> 24 == 2 && types.value(&types.cast_target(token)?) =>
-            {
+            cil::Operation::IsInstance(token) if types.value(&types.cast_target(token)?) => {
                 storage_type(token)?;
                 types.object_type()?;
             }

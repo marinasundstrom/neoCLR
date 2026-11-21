@@ -15,13 +15,13 @@ public sealed partial class AssemblyBuilder
     /// Narrow integer storage signatures retain CLI I4 stack behavior; conv.i1/u1/i2/u2/i4 use standard opcodes. Execution admission currently requires I4 inputs.
     /// Nongeneric nominal static imports retain ordinary TypeRef-owned MemberRefs and exact dependency/signature checks; direct reference-instance imports retain HASTHIS. Imported constructors/value receivers, generic owners and nested owners remain unsupported.
     /// External core Object signatures use CLI OBJECT and one explicit System.Object TypeRef; castclass to that core reference is supported. Other nongeneric top-level nominal signatures retain scoped CLASS/VALUETYPE tokens; execution requires explicit dependency-set admission.
-    /// Reference isinst supports local classes/interfaces, core Object and intrinsic String; local value targets retain boxed Object results; imported value and structural targets remain unsupported.
+    /// Reference isinst supports local classes/interfaces, core Object and intrinsic String; local and imported ordinary struct targets retain boxed Object results; imported enum/primitive and structural targets remain unsupported.
     /// Local value types support standard box/unbox.any, retaining value-copy semantics and explicit Object scope.
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
     /// Local classes/structs support Int32 and local class/interface reference fields, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters and property attributes remain unsupported.
-    /// Local value types, including explicitly bound scalar primitives, support ldobj/stobj through typed managed references; other storage token categories remain unsupported.
+    /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs support ldobj/stobj through typed managed references; imported primitive/enum storage remains unsupported.
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme storage remains unsupported.
     /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Imported/wider enums remain unsupported.
     /// Supported assembly/module/TypeDef custom attributes retain primitive fixed/named data and local Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
@@ -451,6 +451,11 @@ public sealed partial class AssemblyBuilder
                         break;
                     case "object.load":
                     case "object.store":
+                        if (op.Type?.ImportedType is { IsValueType: true } importedStorage && !enumReferences.Contains(importedStorage))
+                        {
+                            code.WriteByte(op.Op == "object.load" ? (byte)0x71 : (byte)0x81);
+                            code.WriteInt32(MetadataTokens.GetToken(ImportedType(importedStorage))); break;
+                        }
                         var storage = op.Type!.ClassType ?? types.SingleOrDefault(t => t.NativePrimitive is not null && t.NativePrimitive == op.Type.Primitive);
                         if (storage is not { IsValueType: true } || !types.Contains(storage))
                             throw new InvalidDataException("extended ldobj/stobj requires a local value type");
@@ -506,6 +511,12 @@ public sealed partial class AssemblyBuilder
                         code.WriteInt32(MetadataTokens.GetToken(fieldHandle)); break;
                     case "object.box":
                     case "object.unbox":
+                        if (op.Type?.ImportedType is { IsValueType: true } importedValue && !enumReferences.Contains(importedValue))
+                        {
+                            CoreType("Object");
+                            code.WriteByte(op.Op == "object.box" ? (byte)0x8c : (byte)0xa5);
+                            code.WriteInt32(MetadataTokens.GetToken(ImportedType(importedValue))); break;
+                        }
                         if (op.Type?.ClassType is not { IsValueType: true } valueType || !types.Contains(valueType))
                             throw new InvalidDataException("extended boxing/unboxing requires a local value type");
                         CoreType("Object");
@@ -513,6 +524,11 @@ public sealed partial class AssemblyBuilder
                         code.WriteInt32(0x02000002 + types.IndexOf(valueType)); break;
                     case "reference.cast":
                     case "reference.test":
+                        if (op.Op == "reference.test" && op.Type?.ImportedType is { IsValueType: true } importedTest && !enumReferences.Contains(importedTest))
+                        {
+                            CoreType("Object");
+                            code.WriteByte(0x75); code.WriteInt32(MetadataTokens.GetToken(ImportedType(importedTest))); break;
+                        }
                         if (op.Op == "reference.test" && op.Type?.ClassType is { IsValueType: true } testedValue && types.Contains(testedValue))
                         {
                             CoreType("Object");

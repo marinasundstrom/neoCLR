@@ -51,8 +51,9 @@ contradictory categories and invalid bodies fail. Linking and full runtime verif
 remain required after decoding; this method does not execute guest code.
 
 Current limits: mutually dependent unresolved value declarations cannot yet be
-collected. Imported primitive storage beyond existing String support and imported value
-opcode operands remain unsupported. Legacy #Neo images decode normally but do not
+collected. Ordinary imported structs now support box/isinst/unbox.any and ldobj/stobj
+with provider-resolved storage. Imported primitive storage beyond existing String
+support and imported enum/generic/structural value operands remain unsupported. Legacy #Neo images decode normally but do not
 supply declarations to this CLI catalog; NEOX/JSON/source inputs are not accepted by
 this PE-only method. Single-image `decode` retains its prior unresolved-import behavior.
 

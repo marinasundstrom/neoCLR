@@ -219,3 +219,23 @@ against the actual provider, never inferred from an unqualified type name.
 value opcode operands and explicit primitive storage admission, then mutually dependent
 value declaration collection and broader class-library qualification. No generic,
 nested, inheritance or source-language redesign is introduced here.
+
+## Implemented: imported ordinary value operands — 2026-11-21
+
+The loader now records whether each selected imported declaration is an ordinary
+non-enum, non-primitive value record. Box/isinst/unbox.any and ldobj/stobj TypeRef
+operands use this validated storage admission; value classification is still provider
+ancestry, not an operand guess. The writer emits the same standard CLI instructions
+with imported TypeRef operands. Missing and unsupported storage fails before execution.
+
+The C# and newly compiled Raven consumer round-trips and guest null/mismatch probes
+pass in both engines. The authored fixture also tests managed storage copying and .NET
+box identity/null/mismatch. [Evidence](../validation/cli-imported-boxes-20261121/README.md).
+Imported Character/primitive bindings, imported enum stack mapping, generic/nested
+operands and unresolved declaration cycles remain open. The next main dependency is
+explicit imported primitive storage. The source-core TaskRunWork<T> gate is unchanged.
+
+Additional observed CLI gap: current definite-assignment admission rejects ldloca on
+an uninitialized local even when followed by stobj. The storage fixture initializes its
+local first. Track address-taking for initialization as separate verifier alignment;
+this is not a new language or permanent runtime semantic rule.

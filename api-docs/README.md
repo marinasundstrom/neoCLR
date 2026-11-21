@@ -3551,3 +3551,12 @@ nominal signatures and provider category checks. The [manual metadata reference]
 covers supported shapes, failures and a tested Raven sample. These C# host APIs are
 excluded from RavenDoc guest extraction; no guest type selection or reference signature
 changed. The existing API fingerprint check passes without snapshot regeneration.
+
+### Imported struct instruction operands (2026-11-21)
+
+The existing C# host writer's Box/Isinst/UnboxAny/Ldobj/Stobj behavior and Rust
+explicit-PE decoder now cover resolved ordinary imported struct operands. Updated XML
+summaries and the [manual metadata reference](experimental-metadata.md#imported-ordinary-struct-operands-development-2026-11-21)
+state supported storage, failures and tested Raven usage. No new host signature or
+guest type changes; host-only APIs remain outside RavenDoc extraction. Reference
+fingerprints pass without guest snapshot regeneration.

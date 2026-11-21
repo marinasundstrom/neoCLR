@@ -301,3 +301,47 @@ pub fn imported_value_caller_for(name: &str, property: bool) -> Module {
     }
     host
 }
+
+pub fn imported_box_probes(probe: &str, object: neoclr::metadata::Type, boolean: bool) -> Module {
+    use neoclr::metadata::Instruction as I;
+    let mut host = imported_value_caller();
+    let function = &mut host.functions[0];
+    function.name = "ProbeMain".into();
+    function.locals = vec![object.clone()];
+    let mut call =
+        neoclr::assembler::parse_function_ref(&format!("{probe}(System.Object)")).unwrap();
+    call.parameters = vec![object.clone()];
+    let mut body = vec![
+        I::LocalAddress(0),
+        I::InitializeObject(object.clone()),
+        I::Load(0),
+        I::Call(call.clone()),
+    ];
+    if !boolean {
+        body.push(I::ReferenceIsNull);
+    }
+    let first = body.len();
+    body.push(I::Branch(0));
+    body.extend([
+        I::String("wrong".into()),
+        I::CastClass(object),
+        I::Call(call),
+    ]);
+    if !boolean {
+        body.push(I::ReferenceIsNull);
+    }
+    let second = body.len();
+    body.push(I::Branch(0));
+    body.extend([I::Int(42), I::Return]);
+    let failed = body.len();
+    body.extend([I::Int(0), I::Return]);
+    for index in [first, second] {
+        body[index] = if boolean {
+            I::BranchTrue(failed)
+        } else {
+            I::BranchFalse(failed)
+        };
+    }
+    function.body = body;
+    host
+}

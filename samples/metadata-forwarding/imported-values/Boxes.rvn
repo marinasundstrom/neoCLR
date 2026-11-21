@@ -1,0 +1,12 @@
+module Consumer
+
+public func Forward(value: Example.Payload) -> Example.Payload {
+    let boxed: object = value
+    if boxed is Example.Payload {
+        return (Example.Payload)boxed
+    }
+    let wrong: object = "wrong"
+    return (Example.Payload)wrong
+}
+
+public func Matches(value: object) -> bool => value is Example.Payload

@@ -1828,3 +1828,57 @@ fn authored_and_raven_imported_values_execute() {
         );
     }
 }
+
+#[test]
+fn imported_struct_boxes_execute_with_provider_storage() {
+    for (consumer, provider, name, probe) in [
+        (
+            include_bytes!("fixtures/cli-imported-values/ImportedBoxes.dll").as_slice(),
+            include_bytes!("fixtures/cli-nominal-extended/ValueBoxes.dll").as_slice(),
+            "Forward",
+            "ImportedProbe",
+        ),
+        (
+            include_bytes!("fixtures/cli-imported-values/RavenImportedBoxes.dll").as_slice(),
+            include_bytes!("fixtures/cli-nominal-extended/RavenValueBoxes.dll").as_slice(),
+            "Consumer.Forward",
+            "Consumer.Matches",
+        ),
+    ] {
+        let (_, seed, core, root) = fixture::context(provider);
+        let object = neoclr::metadata::Type::Scoped {
+            module: core.name.clone(),
+            name: "System.Object".into(),
+            arguments: vec![],
+        };
+        let mut dependencies = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+        dependencies.push(core);
+        let mut host = fixture::imported_value_caller_for(name, name == "Consumer.Forward");
+        host.functions.extend(
+            fixture::imported_box_probes(probe, object, probe != "ImportedProbe").functions,
+        );
+        let program =
+            LoadedProgram::with_modules_and_object_root(&host, &seed, &dependencies, &root)
+                .unwrap();
+        program.verify().unwrap();
+        assert_eq!(
+            program
+                .resolve_function(&neoclr::assembler::parse_function_ref("ImportMain()").unwrap())
+                .unwrap()
+                .invoke(vec![], Limits::default())
+                .unwrap()
+                .value,
+            Value::Int32(42)
+        );
+        assert_eq!(
+            program
+                .resolve_function(&neoclr::assembler::parse_function_ref("ProbeMain()").unwrap())
+                .unwrap()
+                .invoke(vec![], Limits::default())
+                .unwrap()
+                .value,
+            Value::Int32(42)
+        );
+        assert!(metadata_container::decode(consumer).is_err());
+    }
+}

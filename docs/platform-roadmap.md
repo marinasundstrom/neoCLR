@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Imported struct operands (2026-11-21):** Standard box/isinst/unbox.any and
+ldobj/stobj now use exact provider-resolved ordinary struct storage. Authored and
+new Raven consumers pass both engines. Imported primitive/enum storage and generic
+operands remain gaps; uninitialized local address-taking needs separate verifier
+alignment. [Evidence](validation/cli-imported-boxes-20261121/README.md).
+
 **Imported nominal emission (2026-11-21):** C# metadata reader/writer now preserve
 standard scoped nominal signatures and validate resolved category expectations.
 A newly compiled Raven struct-forwarding consumer executes in both engines; authored
