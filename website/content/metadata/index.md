@@ -312,3 +312,9 @@ retain neoCLR's UTF-8 String behavior; invalid surrogate sequences reject. The t
 `samples/metadata-forwarding/Strings.rvn` demonstrates String arguments, locals and
 results. This is a prerequisite for the source-owned Object root, whose full migration
 is still pending. See the [host API reference](/docs/experimental-metadata/).
+
+Development (2026-11-21): source-owned baseless Object declarations now persist too,
+including protected constructor calls and derived virtual dispatch. C# and Raven
+samples pass both engines using explicit host root selection. Deserialization does
+not grant root ownership. Full class-library migration remains open; the next
+observed full-core guard is HebrewCalendar's unsupported declaration profile.

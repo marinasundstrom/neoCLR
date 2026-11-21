@@ -543,3 +543,68 @@ fn malformed_cli_user_strings_reject_before_execution() {
         assert!(metadata_container::decode(&bad).is_err());
     }
 }
+
+#[test]
+fn source_owned_object_root_preserves_explicit_host_selection() {
+    for (image, namespace) in [
+        (
+            include_bytes!("fixtures/cli-nominal-extended/ObjectRoot.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("fixtures/cli-nominal-extended/RavenObjectRoot.dll").as_slice(),
+            "Example",
+        ),
+    ] {
+        let (app, seed, root) = fixture::owned_root_context(image);
+        let object = app
+            .types
+            .iter()
+            .find(|t| t.name == "System.Object")
+            .unwrap();
+        assert!(object.base.is_none() && object.is_abstract && object.fields.is_empty());
+        let host = fixture::owned_root_consumer(&app, namespace);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&host, &seed, &[app.clone()], &root)
+                .unwrap();
+        program.verify().unwrap();
+        let main = program
+            .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+            .unwrap();
+        assert_eq!(
+            main.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+        let mut wrong = root.clone();
+        wrong.index += 1;
+        assert!(
+            LoadedProgram::with_modules_and_object_root(&host, &seed, &[app.clone()], &wrong)
+                .is_err()
+        );
+        let mut incomplete = app.clone();
+        incomplete
+            .functions
+            .iter_mut()
+            .find(|f| f.name == "System.Object.ToString")
+            .unwrap()
+            .is_virtual = false;
+        assert!(
+            LoadedProgram::with_modules_and_object_root(&host, &seed, &[incomplete], &root)
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn malformed_source_owned_root_flags_reject_during_decode() {
+    let report: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/cli-nominal-extended/ObjectRoot.report.json"
+    ))
+    .unwrap();
+    let offset = report["RootRow"].as_u64().unwrap() as usize;
+    for flags in [1u32, 0x181, 0x80] {
+        let mut image = include_bytes!("fixtures/cli-nominal-extended/ObjectRoot.dll").to_vec();
+        image[offset..offset + 4].copy_from_slice(&flags.to_le_bytes());
+        assert!(metadata_container::decode(&image).is_err());
+    }
+}

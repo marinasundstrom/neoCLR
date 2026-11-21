@@ -1,0 +1,6 @@
+1a0c5e74ae9d476fcb0abf27031a8b374b381e8e1d22305d07aa4622c0fc86f5  tests/fixtures/cli-nominal-extended/ObjectRoot.dll
+53dc3a95f2ff2d8d11dee2a97a0ba9f746ac0debc848234891fefb53bbdde7a6  tests/fixtures/cli-nominal-extended/ObjectRoot.report.json
+6119606fe9c54723aecc0373a3204bf489b70de81d392b89bd1bd31a1a61921a  tests/fixtures/cli-nominal-extended/RavenObjectRoot.dll
+6f1b07985bdd4e8617f9738bc2447872d303b8a16603e35ef3434593ca87a01d  target/cli-object-root-20261121/compiler/rvnc.dll
+211398642c46c13c15caf8a6cd3f74099f6fd0c4dae6f5bba00e1f42c346b806  target/cli-object-root-20261121/compiler/NeoCLR.Metadata.Experimental.dll
+fda8cd409dc681f9b87afe49222762f82fc302b58d4f72c0c4134044c89204ab  api-docs/reference/NeoCLR.CoreProbe.dll

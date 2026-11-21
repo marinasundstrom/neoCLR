@@ -10,7 +10,8 @@ public sealed partial class TypeDefinition
     /// <remarks>Call before attachment for manual definitions, or through an attached class builder.
     /// The declaration must have no storage or closed-family designation. Its ordinary bootstrap Object
     /// base is removed. The host must separately select and validate this root when loading assemblies.
-    /// CLI output is a reference-only projection; executable .NET output is rejected.</remarks>
+    /// Extended CLI persists the root declaration for an explicitly selected neoCLR library.
+    /// Ordinary CLI output is reference-only; executable .NET output is rejected.</remarks>
     /// <exception cref="InvalidOperationException">The declaration is a loaded snapshot.</exception>
     /// <exception cref="ArgumentException">The declaration has an incompatible shape or base.</exception>
     public void SetNativeObjectRoot()

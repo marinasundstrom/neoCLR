@@ -116,15 +116,17 @@ public sealed partial class AssemblyDefinition
         {
             var d = reader.GetTypeDefinition(h);
             bool contract = ((uint)d.Attributes & 0x20) != 0;
+            bool root = Text(d.Namespace) == "System" && Text(d.Name) == "Object" && d.BaseType.IsNil &&
+                ((uint)d.Attributes & ~0x100000u) == 0x81 && d.GetFields().Count == 0;
             TypeReferenceRow? parent = d.BaseType.Kind == HandleKind.TypeReference
                 ? typeReferences.SingleOrDefault(r => r.Token == (uint)MetadataTokens.GetToken(d.BaseType)) : null;
             bool value = parent?.Name == "ValueType";
             Require(contract ? (features & 8) != 0 && (uint)d.Attributes is 0xa0 or 0xa1 && d.BaseType.IsNil &&
                 d.GetFields().Count == 0 && (d.GetMethods().Count == 0 || (features & 64) != 0)
-                : (parent is { Namespace: "System", Name: "Object" or "ValueType" or "Attribute" } || d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil) && ((uint)d.Attributes & ~0x100189u) == 0 && ((uint)d.Attributes & 0x180) != 0x180 && (!value || ((uint)d.Attributes & 0x100) != 0), "requires bounded interface or class/struct");
+                : (root || parent is { Namespace: "System", Name: "Object" or "ValueType" or "Attribute" } || d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil) && ((uint)d.Attributes & ~0x100189u) == 0 && ((uint)d.Attributes & 0x180) != 0x180 && (!value || ((uint)d.Attributes & 0x100) != 0), "requires bounded interface or class/struct");
             Require(Text(d.Name).Length != 0 && !Text(d.Name).Contains('.') && !Text(d.Name).Contains('`') &&
                 !Text(d.Name).Contains('+') && !Text(d.Namespace).Any(char.IsControl) &&
-                Text(d.Namespace) != "System" && !Text(d.Namespace).StartsWith("System.", StringComparison.Ordinal), "invalid interface name");
+                (root || Text(d.Namespace) != "System" && !Text(d.Namespace).StartsWith("System.", StringComparison.Ordinal)), "invalid interface name");
             return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), 0, 0, (uint)d.Attributes, true, value, null, BaseTypeToken: d.BaseType.IsNil ? 0 : (uint)MetadataTokens.GetToken(d.BaseType));
         }).ToArray();
         for (int i = 0; i < types.Length; i++)
@@ -398,7 +400,7 @@ public sealed partial class AssemblyDefinition
                           : ((ushort)m.Attributes & ~0x1df7) == 0 &&
                             (((ushort)m.Attributes & 0x20) == 0 || implicitImplementation) &&
                             (!abstractMethod || (owner != 0 && (types[(int)(owner & 0xffffff) - 2].Attributes & 0x80) != 0 && m.RelativeVirtualAddress == 0 && ((ushort)m.Attributes & ~0x80) is 0x546 or 0x446)) &&
-                            (((ushort)m.Attributes & 0x140) == 0 || (owner != 0 && !constructor && (implicitImplementation && types[(int)(owner & 0xffffff) - 2].NativeInterfaces!.Length != 0 || !types[(int)(owner & 0xffffff) - 2].IsValueType && ((ushort)m.Attributes & ~0x80) is 0x146 or 0x46 or 0x546 or 0x446))) && ((ushort)m.Attributes & 7) is 1 or 3 or 6 &&
+                            (((ushort)m.Attributes & 0x140) == 0 || (owner != 0 && !constructor && (implicitImplementation && types[(int)(owner & 0xffffff) - 2].NativeInterfaces!.Length != 0 || !types[(int)(owner & 0xffffff) - 2].IsValueType && ((ushort)m.Attributes & ~0x80) is 0x146 or 0x46 or 0x546 or 0x446))) && (((ushort)m.Attributes & 7) is 1 or 3 or 6 || constructor && ((ushort)m.Attributes & 7) == 4) &&
                             (constructor ? owner != 0 && ((ushort)m.Attributes & 0x1810) == 0x1800 : ((ushort)m.Attributes & 0x1800) == 0 && (owner != 0 || !instance)) &&
                             (owner == 0 || !namespaces.ContainsKey(token))),
                 $"unsupported function/interface declaration: {name} owner={owner:x} flags={(ushort)m.Attributes:x} RVA={m.RelativeVirtualAddress}");

@@ -15,6 +15,7 @@ public sealed partial class AssemblyBuilder
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
     /// Local classes/structs support Int32 and local class/interface reference fields, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
+    /// Source-owned baseless Object roots and protected instance constructors retain explicit host root selection.
     /// Nominal interface implementations and class-reference interface calls are supported. Interface declarations and inherited bases must be local and nongeneric; bodyless methods may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
     /// <exception cref="InvalidDataException">Graph uses unsupported metadata, instructions or identities.</exception>
@@ -99,7 +100,7 @@ public sealed partial class AssemblyBuilder
             var d = type.Definition;
             bool supportedCoreBase = type.ExternalBase is { Namespace: "System", Name: "Object" or "Attribute" } coreBase &&
                 coreBase.AssemblyIdentity.Equals(CoreLibrary) && ExternalClassFieldCount(coreBase) == 0;
-            if (type.IsEnum || type.NativePrimitive is not null || type.NativeGrapheme || d.IsNativeObjectRoot || d.MemoryView is not null ||
+            if (type.IsEnum || type.NativePrimitive is not null || type.NativeGrapheme || d.MemoryView is not null ||
                 type.GenericParameterNames.Count != 0 || d.Properties.Count != 0 || d.CustomAttributes.Count != 0 ||
                 d.DeclaringType is not null || d.NestedTypes.Count != 0 || d.IsClosedHierarchy ||
                 (type.IsInterface ? d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
@@ -107,7 +108,7 @@ public sealed partial class AssemblyBuilder
                 : (type.HasExplicitClassBase && !supportedCoreBase && (type.LocalBase is null || type.LocalBase.IsValueType || type.LocalBase.IsInterface || !types.Contains(type.LocalBase))) ||
                     (d.Attributes & ~0x100189u) != 0 || type.Methods.Any(m => (m.IsAbstract && !type.IsAbstract) || (m.IsVirtual && (type.IsValueType || (m.Definition.Attributes & ~0x80) is not (0x146 or 0x46 or 0x546 or 0x446))))))
                 throw new InvalidDataException($"extended CLI type {type.Namespace}.{type.Name} is outside the supported nominal profile");
-            EntityHandle baseType = type.IsInterface ? default : type.LocalBase is { } parentClass
+            EntityHandle baseType = type.IsInterface || type.IsNativeObjectRoot ? default : type.LocalBase is { } parentClass
                 ? MetadataTokens.TypeDefinitionHandle(types.IndexOf(parentClass) + 2) : CoreType(type.IsValueType ? "ValueType" : type.ExternalBase?.Name ?? "Object",
                 d.BaseType?.ExplicitScope ?? throw new InvalidDataException("extended CLI requires assembly-scoped core ancestry"));
             md.AddTypeDefinition((TypeAttributes)d.Attributes, md.GetOrAddString(type.Namespace), md.GetOrAddString(type.Name),
@@ -310,7 +311,7 @@ public sealed partial class AssemblyBuilder
             var signature = Signature(method);
             if (method.IsAbstract) { DeclareMethod(method, signature, -1); continue; }
             var code = new BlobBuilder();
-            if (method.IsConstructor && !method.DeclaringType!.IsValueType && !method.DeclaringType.HasExplicitClassBase)
+            if (method.IsConstructor && !method.DeclaringType!.IsValueType && !method.DeclaringType.HasExplicitClassBase && !method.DeclaringType.IsNativeObjectRoot)
             {
                 var constructor = md.AddMemberReference(CoreType("Object"), md.GetOrAddString(".ctor"), md.GetOrAddBlob(new byte[] { 0x20, 0, 1 }));
                 code.WriteByte(0x02);

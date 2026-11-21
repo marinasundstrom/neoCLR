@@ -11664,3 +11664,24 @@ calls now work alongside the preceding Attribute-base support. The existing
 CreateTypeReference/DeclareFieldlessClassBase/AddClass contracts and root selection
 remain unchanged. See the tested [Strings sample](../samples/metadata-forwarding/Strings.rvn)
 and [encoding discussion](../docs/design/extended-cli-v1.md#string-signatures-and-literals-2026-11-21).
+
+## Extended CLI source-owned Object (development, 2026-11-21)
+
+`AssemblyBuilder.AddNativeObjectRoot()`, `TypeBuilder.AddNativeObjectSlot()` and
+`TypeDefinition.SetNativeObjectRoot()` now also work with
+`AssemblyBuilder.WriteExtendedCliAssembly()`. The existing abstract, public,
+fieldless root becomes a standard TypeDef with nil Extends. Its constructor has no
+injected bootstrap base call. Protected instance constructors retain Family access;
+other protected members remain outside this extended profile. No new API is added.
+
+`AssemblyDefinition.ReadExtendedCliAssembly()` preserves the shape, constructor
+access and slots but does not infer `IsNativeObjectRoot`; loaded snapshots still
+return false. The execution host must explicitly select this library's exact root
+identity and validate the complete ToString/Equals/GetHashCode contract. Ordinary
+`Write()` still rejects executable .NET output for this designation. Local root
+signatures use the existing extended CLASS/TypeDef encoding; this is distinct from
+the legacy reference projection's ELEMENT_TYPE_OBJECT mapping. Full core-library
+support and broader intrinsic-signature admission remain migration work.
+
+See the [Raven sample](../samples/metadata-forwarding/object-root/README.md) and
+[validation](../docs/validation/cli-object-root-20261121/README.md).

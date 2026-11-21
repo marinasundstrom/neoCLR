@@ -1,0 +1,13 @@
+namespace Example
+
+public class Item {
+    init() {
+    }
+
+    override func GetHashCode() -> int => 42
+}
+
+public func RootValue() -> int {
+    let item: object = Item()
+    return item.GetHashCode()
+}

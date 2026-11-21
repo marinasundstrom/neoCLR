@@ -1,0 +1,10 @@
+namespace System
+
+public abstract class Object {
+    protected init() {
+    }
+
+    virtual func ToString() -> string => "root"
+    virtual func Equals(other: Object) -> bool => false
+    virtual func GetHashCode() -> int => 7
+}

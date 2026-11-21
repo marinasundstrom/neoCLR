@@ -13,6 +13,12 @@ contracts where semantics match; retain target-specific mappings only for intent
 platform differences. Audit obsolete workarounds as their persistence gaps close.
 [Author clarification](development-timeline.md#2026-11-21--reduce-target-specific-code-generation).
 
+**Source-owned Object persistence (2026-11-21):** Baseless root declarations and
+protected constructors now pass C# and Raven in both engines with explicit host
+selection. The full System.Runtime build progresses to the HebrewCalendar nominal
+profile guard; this does not complete source-core support or the default-format gate.
+[Evidence](validation/cli-object-root-20261121/README.md).
+
 **String prerequisite for source roots (2026-11-21):** Ordinary STRING signatures
 and #US/ldstr literals now pass C#/.NET comparison and Raven in both engines. Explicit
 selected-core Object bases also work. Source-owned Object admission remains pending;

@@ -164,3 +164,10 @@ Source-owned Object still needs admission and its actual members/body dependenci
 reuse the preceding full-core rejection until that guard is changed. This prerequisite
 does not claim full-core readiness or change the eventual default-format gate.
 [Evidence](../validation/cli-strings-20261121/README.md).
+
+2026-11-21: Source-owned baseless Object declarations and protected constructor
+access now persist. Explicit root selection, complete slot validation and derived
+virtual dispatch pass C# and Raven in both engines. No root marker is inferred from
+input. Full System.Runtime progresses to the HebrewCalendar nominal-profile guard;
+properties and broader source-core metadata/body support remain unported.
+[Evidence](../validation/cli-object-root-20261121/README.md).

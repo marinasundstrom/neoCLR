@@ -1054,6 +1054,7 @@ fn run_cli_nominal_outcome(
         expected_fault,
         &[],
         &[],
+        None,
     );
 }
 
@@ -1067,11 +1068,16 @@ fn run_cli_nominal_with_dependencies(
     expected_fault: Option<&str>,
     dependencies: &[&[u8]],
     bindings: &[&str],
+    core_image: Option<&[u8]>,
 ) {
     let dir = Temp::new();
     fs::write(dir.0.join("app.dll"), image).unwrap();
     fs::write(dir.0.join("seed.neox"), encode(seed)).unwrap();
-    fs::write(dir.0.join("core.neox"), encode(core)).unwrap();
+    fs::write(
+        dir.0.join("core.neox"),
+        core_image.map(Vec::from).unwrap_or_else(|| encode(core)),
+    )
+    .unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_neoclr-codegen"));
     command
         .arg("--closed-world")
@@ -1848,6 +1854,7 @@ fn extended_cli_physical_module_attributes_execute_natively() {
         None,
         &[&provider],
         &[],
+        None,
     );
 }
 
@@ -1884,6 +1891,40 @@ fn extended_cli_strings_execute_natively() {
             None,
             &[image],
             &["--bind-utf8-text"],
+            None,
+        );
+    }
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_source_owned_object_executes_natively() {
+    for (image, namespace) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/ObjectRoot.dll")
+                .as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenObjectRoot.dll")
+                .as_slice(),
+            "Example",
+        ),
+    ] {
+        let (root, seed, _) = cli_nominal_extended_fixture::owned_root_context(image);
+        let host = encode(&cli_nominal_extended_fixture::owned_root_consumer(
+            &root, namespace,
+        ));
+        run_cli_nominal_with_dependencies(
+            &host,
+            &seed,
+            &root,
+            "Main",
+            42,
+            None,
+            &[],
+            &[],
+            Some(image),
         );
     }
 }

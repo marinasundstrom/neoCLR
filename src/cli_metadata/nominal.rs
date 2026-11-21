@@ -312,6 +312,7 @@ fn source_access(v: Visibility) -> SourceAccess {
     match v {
         Visibility::Private => SourceAccess::Private,
         Visibility::Internal => SourceAccess::Assembly,
+        Visibility::Protected => SourceAccess::Family,
         _ => SourceAccess::Public,
     }
 }
@@ -537,8 +538,9 @@ pub(super) fn decode(
     }
     let mut type_names = HashSet::new();
     for (i, d) in types.definitions.iter().enumerate().skip(1) {
+        let root = d.name == "System.Object" && d.base == 0 && d.flags & !0x100000 == 0x81;
         if !type_names.insert(&d.name)
-            || d.name.starts_with("System.")
+            || (d.name.starts_with("System.") && !root)
             || d.flags & !0x001001b9 != 0
             || d.flags & 7 > 1
             || d.flags & 0x18 == 0x10
@@ -553,6 +555,9 @@ pub(super) fn decode(
         }
         if d.flags & 0x180 == 0x180 {
             return Err(invalid("class cannot be abstract and sealed"));
+        }
+        if root {
+            continue;
         }
         let base = types.resolve(d.base)?;
         if matches!(base, Type::Named(_)) {
@@ -765,6 +770,9 @@ pub(super) fn decode(
             o.field_access.push(source_access(visibility));
             o.field_readonly.push(false);
         }
+        if d.name == "System.Object" && !actual_fields.is_empty() {
+            return Err(invalid("Object root must be fieldless"));
+        }
         module.types.push(TypeDef {
             memory_view: None,
             before_field_init: d.flags & 0x100000 != 0,
@@ -794,7 +802,7 @@ pub(super) fn decode(
                 .iter()
                 .map(|parent| types.resolve((parent + 1) << 2))
                 .collect::<Result<_, _>>()?,
-            base: if interface {
+            base: if interface || d.base == 0 {
                 None
             } else {
                 Some(types.resolve(d.base)?)
@@ -893,7 +901,11 @@ pub(super) fn decode(
         {
             return Err(invalid("unsupported MethodDef flags/constructor"));
         }
-        let visibility = access(m.flags)?;
+        let visibility = if ctor && m.flags & 7 == 4 {
+            Visibility::Protected
+        } else {
+            access(m.flags)?
+        };
         let mut sig = Cursor::new(heaps.blob(m.signature)?);
         if sig.u8()? != if instance { 0x20 } else { 0 } {
             return Err(invalid("method signature/flags disagree"));

@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist source-owned System.Object declarations in extended CLI with nil Extends,
+  no bootstrap constructor call, and existing protected-constructor access. Preserve
+  explicit host root selection and loaded-snapshot semantics. C# and Raven fixtures
+  pass both engines; the full core build now reaches the HebrewCalendar declaration
+  guard. Full-core support and default-format migration remain incomplete.
+
 - Add extended CLI String parameter/result/local signatures and standard #US/ldstr
   literals, preserving Unicode text through both engines under existing UTF-8 limits.
   Reject malformed user strings and bound decoded literal data. Admit explicit

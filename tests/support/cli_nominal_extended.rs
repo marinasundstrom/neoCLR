@@ -178,3 +178,34 @@ pub fn string_consumer(app: &Module) -> Module {
 pub fn string_seed() -> Module {
     neoclr::assemble(".module System\n.references ()\n.function neoCLR.Runtime.StringByteCount(String) -> Int32\n.methodimpl InternalCall\n.end").unwrap()
 }
+
+pub fn owned_root_context(image: &[u8]) -> (Module, Module, TypeDefId) {
+    let app = metadata_container::decode(image).unwrap();
+    let seed = neoclr::assembler::assemble(".module System\n.references ()\n").unwrap();
+    let root = TypeDefId {
+        module: app.name.clone(),
+        revision: app.revision.clone(),
+        index: app
+            .types
+            .iter()
+            .position(|t| t.name == "System.Object")
+            .unwrap() as u32,
+    };
+    (app, seed, root)
+}
+
+pub fn owned_root_consumer(app: &Module, namespace: &str) -> Module {
+    let mut host = string_consumer(app);
+    if let neoclr::metadata::Instruction::Call(call) = &mut host.functions[0].body[0] {
+        call.name = if namespace.is_empty() {
+            "RootValue".into()
+        } else {
+            format!("{namespace}.RootValue")
+        };
+        let import = call.import.as_mut().unwrap();
+        import.namespace = namespace.into();
+        import.returns = neoclr::metadata::Type::Int32;
+    }
+    host.functions[0].body.remove(1);
+    host
+}

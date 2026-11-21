@@ -1406,3 +1406,35 @@ the 12-byte UTF-8 payload via the existing explicitly opted-in StringByteCount b
 The core used at runtime is still an explicit test fixture. Source-owned System.Object
 admission remains pending; this is its String prerequisite, not full-core qualification.
 [Evidence](../validation/cli-strings-20261121/README.md).
+
+## Source-owned Object declarations (2026-11-21)
+
+The existing authored native Object root now persists as a TypeDef with nil Extends,
+using the ordinary CLI row layout. Its public abstract flags and fieldless shape
+remain unchanged. A root constructor has no synthetic bootstrap base call; derived
+constructors use normal call/MethodDef tokens. Family access (0x0004) is admitted for
+instance constructors, mapped to the existing Protected runtime contract and Family
+source metadata. Other protected members remain a migration gap.
+
+This reuses ECMA-335 II.22.37 (TypeDef), II.23.1.10 (method flags) and the existing
+constructor/call model; it introduces no new extension flag or instruction. The
+alternative of a new root marker was rejected here: host-selected identity already
+exists and should not be granted by deserialization. C# loaded snapshots do not infer
+IsNativeObjectRoot; the runtime validates the explicitly selected library identity
+and its complete ToString/Equals/GetHashCode slots. The application cannot own that
+selected root under the existing load contract.
+
+neoCLR's abstract root is an existing difference from .NET Object, retained during
+this migration. Extended signatures currently use CLASS plus a local TypeDef token
+for this explicitly authored type, preserving exact identity through the bounded
+nominal signature API. The older reference-only projection uses ELEMENT_TYPE_OBJECT;
+that intrinsic-signature mapping is not newly generalized here. Ordinary .NET
+executable output still rejects the native-root designation. This adds a persistent
+source-root path without changing ancestry or claiming CLR binary execution.
+
+The full System.Runtime build now passes the previous Object guard and rejects
+System.Time.HebrewCalendar at the nominal profile guard (its properties are among
+the still unsupported declaration features). This is not complete source-core support:
+primitive declarations, broader System types, properties, generics and richer bodies
+remain, as does native/extended identity linking. Both engines qualify the bounded
+C# and Raven root samples; see [evidence](../validation/cli-object-root-20261121/README.md).
