@@ -1834,3 +1834,26 @@ called this an instance-import blocker too broadly. With static ownership admitt
 Choice now rejects the external System.Object signature. The last full-core run remains
 blocked at TaskRunWork<T> (see preceding String evidence); it was not repeated here.
 [Comparison, Raven consumers and validation](../validation/cli-static-import-20261121/README.md).
+
+## Core Object signatures (development, 2026-11-21)
+
+`AssemblyBuilder.CoreObjectType` now persists through `WriteExtendedCliAssembly`
+as standard CLI `OBJECT` (0x1c). The writer retains one explicitly scoped
+System.Object TypeRef; the C# and Rust readers reconstruct that nominal identity,
+rejecting missing or ambiguous Object references. This does not infer the host core.
+`MethodBuilder.CastReference` also accepts that external core Object as a castclass
+target. Linking still validates the dependency and selected Object root.
+
+The tested Raven sample passes a Cell through Object parameters and an Object return,
+then returns 42 in both engines. C# authoring verifies the exact signature bytes and
+object/null identity on .NET. External non-core nominal signatures, Object instance
+imports, boxing and isinst are not newly enabled by this slice. Source-owned Object
+short-form signatures require further work; existing local nominal encoding remains.
+
+ECMA-335 II.23.2.16 requires the short OBJECT form rather than CLASS plus a
+System.Object token. [Primary specification](https://www.ecma-international.org/wp-content/uploads/ECMA-335_6th_edition_june_2012.pdf).
+The explicit TypeRef is the bounded profile's scope anchor; #Nex does not gain a new
+record or feature bit. Runtime representation and Raven semantics are unchanged.
+The reduced Choice union now reaches unsupported reference.test (isinst), advancing
+past its Object signature. The last full-core generic TaskRunWork<T> blocker is
+unchanged and was not rerun. [Evidence](../validation/cli-object-20261121/README.md).

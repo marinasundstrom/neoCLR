@@ -422,3 +422,9 @@ external nongeneric classes and structs. Separate Raven provider/consumer exampl
 in both engines; dependency identity, visibility and result signatures remain checked.
 Imported instance methods and generic owners are still migration work.
 See the [metadata API reference](../../docs/experimental-metadata/).
+
+### Core Object signatures (development)
+
+Extended CLI now retains explicit core Object identity through standard OBJECT
+signatures and castclass Object. A Raven class-to-Object round trip passes both
+engines. Broader imported nominal signatures and isinst remain migration gaps.

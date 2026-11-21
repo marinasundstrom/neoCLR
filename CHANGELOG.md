@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist external core Object signatures using CLI OBJECT, retaining explicit core
+  identity and supporting castclass Object. Raven class-to-Object round-tripping
+  passes both engines; reduced union emission next reaches unsupported isinst.
+
 - Persist nominal static imports in extended CLI using ordinary TypeRef-owned
   MemberRefs. Retain exact dependency, owner, access and return-signature checks in
   the facade and runtime; Raven separate-library fixtures pass both engines.

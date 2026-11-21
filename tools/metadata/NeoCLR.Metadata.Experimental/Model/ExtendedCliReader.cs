@@ -293,6 +293,12 @@ public sealed partial class AssemblyDefinition
         {
             Require(depth <= 32, "signature depth exceeds 32");
             int tag = blob.ReadByte();
+            if (tag == 0x1c)
+            {
+                var roots = typeReferences.Where(t => t.Namespace == "System" && t.Name == "Object").ToArray();
+                Require(roots.Length == 1, "OBJECT requires one explicit core Object reference");
+                return new(null, roots[0].Token);
+            }
             if (tag == 0x1d) return new(null, 0, Element: Type(ref blob, false, depth + 1, allowSelf));
             if (tag is 0x11 or 0x12)
             {

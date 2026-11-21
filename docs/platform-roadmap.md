@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Core Object signatures (2026-11-21):** Explicit external Object parameters and
+returns use CLI OBJECT, with castclass Object and a Raven consumer passing both
+engines. Reduced Choice now reaches isinst; generic full-core admission remains open.
+[Evidence](validation/cli-object-20261121/README.md).
+
 **Nominal static imports (2026-11-21):** Ordinary TypeRef/MemberRef ownership now
 preserves static class/struct imports with exact scope, signature and access checks.
 Raven separate-library consumers pass both engines. Reduced Choice advances past

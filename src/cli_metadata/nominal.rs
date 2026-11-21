@@ -134,6 +134,18 @@ impl Types {
             )),
         }
     }
+    fn cast_target(&self, token: u32) -> Result<Type, Fault> {
+        let tag = match token >> 24 {
+            2 => 0,
+            1 => 1,
+            _ => return Err(invalid("invalid castclass token")),
+        };
+        let ty = self.resolve((((token & 0xffffff) << 2) | tag) as usize)?;
+        if tag == 1 && !matches!(&ty, Type::Scoped { name, .. } if name == "System.Object") {
+            return Err(invalid("external castclass requires core Object"));
+        }
+        Ok(ty)
+    }
     fn signature(&self, c: &mut Cursor<'_>, allow_void: bool) -> Result<Type, Fault> {
         let ty = self.signature_depth(c, allow_void, 0)?;
         if ty.contains_self() {
@@ -263,6 +275,20 @@ impl Types {
             12 if self.features != 0 => Ok(Type::Single),
             13 if self.features != 0 => Ok(Type::Double),
             14 if self.features != 0 => Ok(Type::String),
+            0x1c if self.features != 0 => {
+                let mut roots = self
+                    .references
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, reference)| reference.name == "System.Object");
+                let (index, _) = roots
+                    .next()
+                    .ok_or_else(|| invalid("OBJECT requires an explicit core Object reference"))?;
+                if roots.next().is_some() {
+                    return Err(invalid("ambiguous core Object reference"));
+                }
+                self.resolve(((index + 1) << 2) | 1)
+            }
             tag @ (0x11 | 0x12) => {
                 let token = c.compressed()?;
                 let ty = self.resolve(token)?;
@@ -1816,11 +1842,17 @@ fn expect(module: &Module, stack: &mut Vec<Type>, ty: &Type) -> Result<(), Fault
     }
     Ok(())
 }
+// The external core is not loaded during persistence validation. Preserve scope;
+// normal linking still validates the supplied declaration and selected Object root.
+fn cli_object_reference(module: &Module, ty: &Type) -> bool {
+    module.is_object_reference_type(ty)
+        || matches!(ty, Type::Scoped { name, arguments, .. } if name == "System.Object" && arguments.is_empty())
+}
 // Void is not a legal CLI stack value, so it denotes the verifier's null type.
 // Runtime nulls have a storage type; materialize into a private reference slot and
 // adapt to the consumer's reference type without allocating an object.
 fn object_operand(module: &Module, ty: &Type) -> bool {
-    *ty == Type::Void || (!matches!(ty, Type::Union(_)) && module.is_object_reference_type(ty))
+    *ty == Type::Void || (!matches!(ty, Type::Union(_)) && cli_object_reference(module, ty))
 }
 fn null_storage() -> Type {
     Type::ArrayRef(Box::new(Type::Int32))
@@ -1828,7 +1860,7 @@ fn null_storage() -> Type {
 // Persistence validation runs before the selected external core is linked. Walk
 // only already-validated local class/interface edges, without requiring the core's body.
 fn local_reference_upcast(module: &Module, source: &Type, target: &Type) -> bool {
-    if !module.is_object_reference_type(source) || !module.is_object_reference_type(target) {
+    if !cli_object_reference(module, source) || !cli_object_reference(module, target) {
         return false;
     }
     let mut pending = vec![source.clone()];
@@ -2096,12 +2128,8 @@ fn lower_nominal(
                 storage_type(token)?;
             }
             cil::Operation::CastClass(token) => {
-                if token >> 24 != 2
-                    || !module.is_object_reference_type(
-                        &types.resolve(((token & 0xffffff) << 2) as usize)?,
-                    )
-                {
-                    return Err(invalid("castclass requires local class/interface"));
+                if !cli_object_reference(module, &types.cast_target(token)?) {
+                    return Err(invalid("castclass requires class/interface or core Object"));
                 }
             }
             cil::Operation::LoadString(token) => {
@@ -2196,18 +2224,15 @@ fn lower_nominal(
                 }
             }
             cil::Operation::CastClass(token) => {
-                if token >> 24 != 2 {
-                    return Err(invalid("castclass requires local class/interface"));
-                }
-                let ty = types.resolve(((token & 0xffffff) << 2) as usize)?;
-                if !module.is_object_reference_type(&ty) {
+                let ty = types.cast_target(token)?;
+                if !cli_object_reference(module, &ty) {
                     return Err(invalid("castclass requires class/interface target"));
                 }
                 let source = pop(&mut stack)?;
                 if source == Type::Void {
                     code.extend(lowering.adapt(module, &[source], &[ty.clone()])?);
                 } else {
-                    if !module.is_object_reference_type(&source) {
+                    if !cli_object_reference(module, &source) {
                         return Err(invalid("castclass requires class/interface receiver"));
                     }
                     code.push(Instruction::CastClass(ty.clone()));

@@ -375,3 +375,9 @@ core. [Commands and qualification](../../docs/validation/cli-string-binding-2026
 Compile it first, then compile `static-import/Consumer.rvn` with `--reference` to that
 extended artifact. ImportMain returns 42 in both engines with the provider supplied.
 [Commands, .NET comparison and limits](../../docs/validation/cli-static-import-20261121/README.md).
+
+### External core Object signatures
+
+`object-signature/Object.rvn` passes a class through Object arguments/return values
+and returns 42. It is verified in both engines with explicit core selection; see
+`docs/validation/cli-object-20261121/README.md` for reproduction and limitations.

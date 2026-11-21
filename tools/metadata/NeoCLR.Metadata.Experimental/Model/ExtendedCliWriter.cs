@@ -14,6 +14,7 @@ public sealed partial class AssemblyBuilder
     /// Supports nongeneric SByte/Byte/Int16/UInt16/Int32/UInt32/Single/Double/Boolean/String/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, standard #US/ldstr literals, calls and returns.
     /// Narrow integer storage signatures retain CLI I4 stack behavior; conv.i1/u1/i2/u2/i4 use standard opcodes. Execution admission currently requires I4 inputs.
     /// Nongeneric nominal static imports retain ordinary TypeRef-owned MemberRefs and exact dependency/signature checks; imported instances, generic owners and nested owners remain unsupported.
+    /// External core Object signatures use CLI OBJECT and one explicit System.Object TypeRef; castclass to that core reference is supported. Other external nominal signatures remain unsupported.
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
     /// Local classes/structs support Int32 and local class/interface reference fields, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
@@ -193,6 +194,11 @@ public sealed partial class AssemblyBuilder
                 Type(blob, function.ReturnType, true, depth + 1, allowSelf);
                 foreach (var parameter in function.ParameterTypes) Type(blob, parameter, false, depth + 1, allowSelf);
                 return;
+            }
+            if (type.ImportedType is { Namespace: "System", Name: "Object", GenericArity: 0, IsValueType: false, DeclaringType: null } root && root.AssemblyIdentity.Equals(CoreLibrary))
+            {
+                CoreType("Object"); // Retain explicit core scope for the short-form signature.
+                blob.WriteByte(0x1c); return;
             }
             if (type.ClassType is { } contract && types.Contains(contract))
             {
@@ -466,6 +472,10 @@ public sealed partial class AssemblyBuilder
                         code.WriteByte(op.Op == "field.load" ? (byte)0x7b : op.Op == "field.address" ? (byte)0x7c : (byte)0x7d);
                         code.WriteInt32(MetadataTokens.GetToken(fieldHandle)); break;
                     case "reference.cast":
+                        if (op.Type?.ImportedType is { Namespace: "System", Name: "Object", GenericArity: 0, IsValueType: false, DeclaringType: null } objectTarget && objectTarget.AssemblyIdentity.Equals(CoreLibrary))
+                        {
+                            code.WriteByte(0x74); code.WriteInt32(MetadataTokens.GetToken(CoreType("Object"))); break;
+                        }
                         if (op.Type?.ClassType is not { IsValueType: false } castType || !types.Contains(castType))
                             throw new InvalidDataException("extended castclass requires a local class/interface");
                         code.WriteByte(0x74); code.WriteInt32(0x02000002 + types.IndexOf(castType)); break;

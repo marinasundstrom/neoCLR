@@ -1615,3 +1615,22 @@ fn nominal_static_imports_retain_owner_and_return_contract() {
         );
     }
 }
+
+#[test]
+fn core_object_signatures_execute() {
+    let image = include_bytes!("fixtures/cli-nominal-extended/RavenObject.dll");
+    let (app, seed, core, root) = fixture::context(image);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    assert_eq!(
+        program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref("Example.ObjectMain()").unwrap()
+            )
+            .unwrap()
+            .invoke(vec![], Limits::default())
+            .unwrap()
+            .value,
+        Value::Int32(42)
+    );
+}

@@ -1,0 +1,10 @@
+module Example
+
+public class Cell {
+}
+
+public func Identity(value: object) -> object => value
+
+public func Consume(value: object) -> int => 42
+
+public func ObjectMain() -> int => Consume(Identity(Cell()))

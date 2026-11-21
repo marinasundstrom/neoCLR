@@ -1,0 +1,4 @@
+147fa7e176c8e41dd842f498b7e00fa67c57acc9f50608d12a05afc91d173ab4  tests/fixtures/cli-nominal-extended/RavenObject.dll
+500a111eb16e98919206f0f860aaab6a3d8e2a6a741349dcfc4cb48efaa3b14c  target/cli-object-20261121/compiler/rvnc.dll
+c474682ddd1c38ce634fe295bcbff0e3e3fbdf574fe7c97b1395af20c3d2dcd5  target/cli-object-20261121/compiler/Raven.CodeAnalysis.dll
+0efd5642b066e2ae4b73fa5ce014c5b0b3d0da386fe572da5e6a6bdea56288e7  target/cli-object-20261121/compiler/NeoCLR.Metadata.Experimental.dll
