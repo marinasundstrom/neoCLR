@@ -578,3 +578,10 @@ Extended CLI preserves explicit System.Runtime.Value storage bindings through or
 nominal signatures. The tested Raven bootstrap sample passes default values through
 fields in both engines. Generic packing/unpacking and full-library qualification remain
 open. See the [metadata API reference](../../docs/experimental-metadata/).
+
+### Development: native integers (2026-11-21)
+
+Extended CLI now preserves native-integer storage, standard conversions and matching
+native arithmetic. Tested Raven field/conversion examples execute in both engines;
+authored controls agree with .NET on 64-bit ARM64. Pointer signatures and full-library
+qualification remain open. See the [metadata API reference](../../docs/experimental-metadata/).

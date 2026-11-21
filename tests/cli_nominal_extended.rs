@@ -1478,7 +1478,7 @@ fn unsupported_scalar_field_signatures_reject() {
         "fixtures/cli-nominal-extended/ScalarFields.report.json"
     ))
     .unwrap();
-    for kind in [1, 11] {
+    for kind in [1, 0x0f] {
         let mut image = include_bytes!("fixtures/cli-nominal-extended/ScalarFields.dll").to_vec();
         image[report["KindOffset"].as_u64().unwrap() as usize] = kind;
         assert!(metadata_container::decode(&image).is_err());
@@ -3000,4 +3000,87 @@ fn value_binding_preserves_erased_storage() {
     ] {
         assert!(metadata_container::decode(image).is_err());
     }
+}
+
+#[test]
+fn native_integer_signatures_storage_and_conversions() {
+    for (image, entries) in [
+        (
+            include_bytes!("fixtures/cli-native-integers/NativeIntegers.dll").as_slice(),
+            &[
+                "Example.Probes.SignExtend",
+                "Example.Probes.ZeroExtend",
+                "Example.Probes.Truncate",
+                "Example.Probes.Add",
+                "Example.Probes.Subtract",
+                "Example.Probes.Multiply",
+                "Example.Probes.Divide",
+                "Example.Probes.Remainder",
+                "Example.Probes.DivideUnsigned",
+                "Example.Probes.RemainderUnsigned",
+                "Example.Probes.And",
+                "Example.Probes.Or",
+                "Example.Probes.Xor",
+                "Example.Probes.Left",
+                "Example.Probes.Right",
+                "Example.Probes.RightUnsigned",
+                "Example.Probes.Negate",
+                "Example.Probes.Complement",
+                "Example.Probes.NativeBranch",
+                "Example.Probes.NativeComparison",
+            ][..],
+        ),
+        (
+            include_bytes!("fixtures/cli-native-integers/RavenNativeIntegers.dll").as_slice(),
+            &[
+                "Example.SignedMain",
+                "Example.UnsignedMain",
+                "Example.ConversionMain",
+            ][..],
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for entry in entries {
+            let method = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{entry}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                method.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42),
+                "{entry}"
+            );
+        }
+        if entries[0] == "Example.SignedMain" {
+            let echo = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref("Example.Echo(UIntPtr)").unwrap(),
+                )
+                .unwrap();
+            for value in [0, 42, usize::MAX] {
+                assert_eq!(
+                    echo.invoke(vec![Value::UIntPtr(value)], Limits::default())
+                        .unwrap()
+                        .value,
+                    Value::UIntPtr(value)
+                );
+            }
+        }
+    }
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-native-integers/MixedWidths.dll"
+        ))
+        .is_err()
+    );
+    let bindings = metadata_container::decode(include_bytes!(
+        "fixtures/cli-native-integers/NativeBindings.dll"
+    ))
+    .unwrap();
+    assert!(bindings.types.iter().any(|t| t.name == "System.IntPtr"));
+    assert!(bindings.types.iter().any(|t| t.name == "System.UIntPtr"));
 }

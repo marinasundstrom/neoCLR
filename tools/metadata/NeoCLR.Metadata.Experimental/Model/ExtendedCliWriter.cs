@@ -11,8 +11,8 @@ public sealed partial class AssemblyBuilder
     /// <summary>Writes version-1 extended CLI tables, structural signatures and namespace functions.</summary>
     /// <returns>Owned PE bytes with authoritative CLI bodies and required #Nex relationships.</returns>
     /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
-    /// Supports nongeneric SByte/Byte/Int16/UInt16/Int32/UInt32/Int64/UInt64/Single/Double/Boolean/String/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, standard #US/ldstr literals, calls and returns.
-    /// Narrow integer storage signatures retain CLI I4 stack behavior; conv.i1/u1/i2/u2/i4 use standard opcodes. Integer conversion admission accepts I4/I8 inputs. Int64/UInt64 storage uses I8 stack values, ldc.i8 and standard signed/unsigned operations; floating/native-integer conversions remain unsupported.
+    /// Supports nongeneric SByte/Byte/Int16/UInt16/Int32/UInt32/Int64/UInt64/IntPtr/UIntPtr/Single/Double/Boolean/String/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, standard #US/ldstr literals, calls and returns.
+    /// Narrow integer storage signatures retain CLI I4 stack behavior; conv.i1/u1/i2/u2/i4 use standard opcodes. Integer conversion admission accepts I4/I8/native integer inputs. Int64/UInt64 storage uses I8 stack values, ldc.i8 and standard signed/unsigned operations; conv.i/conv.u retain native width and share the CLI native stack category; floating conversions remain unsupported.
     /// Nongeneric nominal static imports retain ordinary TypeRef-owned MemberRefs and exact dependency/signature checks; direct reference-instance imports retain HASTHIS. Imported constructors/value receivers, generic owners and nested owners remain unsupported.
     /// Core or explicitly selected external Object signatures use CLI OBJECT and one explicit System.Object TypeRef; casts and boxing retain that root scope. Other nongeneric top-level nominal signatures retain scoped CLASS/VALUETYPE tokens; execution requires explicit dependency-set admission.
     /// Reference isinst supports local classes/interfaces, core Object and intrinsic String; local and imported ordinary struct/explicit Character targets retain boxed Object results; other imported enum/primitive and structural targets remain unsupported.
@@ -204,7 +204,7 @@ public sealed partial class AssemblyBuilder
                     firstTypeField++;
                     continue;
                 }
-                if ((field.FieldType.Primitive is not (PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String) &&
+                if ((field.FieldType.Primitive is not (PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String) &&
                     (field.FieldType.ClassType is not { } referenceType || !types.Contains(referenceType)) && field.FieldType.TypeParameterIndex is null && field.FieldType.FunctionSignature is null && field.FieldType.GenericInstance is null && field.FieldType.ArrayElement is null) || (field.Definition.Attributes & ~0x27) != 0 ||
                     field.Definition.CustomAttributes.Count != 0 || field.Definition.Constant is not null)
                     throw new InvalidDataException($"extended CLI field {type.Namespace}.{type.Name}.{field.Name} requires supported scalar, callable or local nominal instance storage (flags 0x{field.Definition.Attributes:x})");
@@ -326,6 +326,8 @@ public sealed partial class AssemblyBuilder
             if (type.Primitive == PrimitiveType.Double) { blob.WriteByte(13); return; }
             if (type.Primitive == PrimitiveType.Int64) { blob.WriteByte(10); return; }
             if (type.Primitive == PrimitiveType.UInt64) { blob.WriteByte(11); return; }
+            if (type.Primitive == PrimitiveType.IntPtr) { blob.WriteByte(0x18); return; }
+            if (type.Primitive == PrimitiveType.UIntPtr) { blob.WriteByte(0x19); return; }
             if (type.Primitive == PrimitiveType.UInt32) { blob.WriteByte(9); return; }
             if (type.Primitive == PrimitiveType.Int32) { blob.WriteByte(8); return; }
             if (allowVoid && type.Primitive == PrimitiveType.Void) { blob.WriteByte(1); return; }
@@ -572,6 +574,8 @@ public sealed partial class AssemblyBuilder
                         break;
                     case "convert64": code.WriteByte(0x6a); break;
                     case "convertUInt64": code.WriteByte(0x6e); break;
+                    case "convertIntPtr": code.WriteByte(0xd3); break;
+                    case "convertUIntPtr": code.WriteByte(0xe0); break;
                     case "convert32": code.WriteByte(0x69); break;
                     case "convertUInt32": code.WriteByte(0x6d); break;
                     case "convertSByte": code.WriteByte(0x67); break;

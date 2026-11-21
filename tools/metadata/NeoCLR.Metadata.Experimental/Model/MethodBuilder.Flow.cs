@@ -266,12 +266,12 @@ public sealed partial class MethodBuilder
                     if (stack.Count == 0) throw new InvalidDataException("evaluation stack underflow");
                     stack.RemoveAt(stack.Count - 1); break;
                 case "negate":
-                    if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.Single or PrimitiveType.Double))
+                    if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or PrimitiveType.Single or PrimitiveType.Double))
                         throw new InvalidDataException("negation requires numeric operands");
                     break;
                 case "complement":
-                    if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64))
-                        throw new InvalidDataException("unary integer operation requires Int32 or Int64");
+                    if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr))
+                        throw new InvalidDataException("unary integer operation requires integer evaluation type");
                     break;
                 case "type.token": stack.Add(PrimitiveType.RuntimeTypeHandle); break;
                 case "string": stack.Add(PrimitiveType.String); break;
@@ -335,7 +335,7 @@ public sealed partial class MethodBuilder
                     stack[^1] = PrimitiveType.Double; break;
                 case "divide.unsigned":
                 case "remainder.unsigned":
-                    if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64))
+                    if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr))
                         throw new InvalidDataException("unsigned division requires integer operands");
                     var unsignedType = stack[^1]; Pop(unsignedType); Pop(unsignedType); stack.Add(unsignedType); break;
                 case "constant": stack.Add(PrimitiveType.Int32); break;
@@ -408,13 +408,13 @@ public sealed partial class MethodBuilder
                 case "shift.right":
                 case "shift.right.unsigned":
                     Pop(PrimitiveType.Int32);
-                    if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64))
-                        throw new InvalidDataException("shift requires an Int32/Int64 value and Int32 count");
+                    if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr))
+                        throw new InvalidDataException("shift requires an integer value and Int32 count");
                     break;
                 case "and":
                 case "or":
                 case "xor":
-                    if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64))
+                    if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr))
                         throw new InvalidDataException("bitwise operands require matching integer evaluation types");
                     var bitwiseType = stack[^1]; Pop(bitwiseType); Pop(bitwiseType); stack.Add(bitwiseType); break;
                 case "add.checked":
@@ -434,13 +434,13 @@ public sealed partial class MethodBuilder
                 case "remainder":
                 case "less":
                 case "greater":
-                    if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.Single or PrimitiveType.Double))
+                    if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or PrimitiveType.Single or PrimitiveType.Double))
                         throw new InvalidDataException("numeric operands required");
                     var integerType = stack[^1]; Pop(integerType); Pop(integerType);
                     stack.Add(instruction.Op is "less" or "greater" ? PrimitiveType.Int32 : integerType); break;
                 case "less.unordered":
                 case "greater.unordered":
-                    if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.Single or PrimitiveType.Double))
+                    if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or PrimitiveType.Single or PrimitiveType.Double))
                         throw new InvalidDataException("unsigned/unordered comparison requires matching numeric operands");
                     var floatingType = stack[^1]; Pop(floatingType); Pop(floatingType);
                     stack.Add(PrimitiveType.Int32); break;
@@ -453,7 +453,7 @@ public sealed partial class MethodBuilder
                         ReferenceComparisons.Add(index);
                         stack.RemoveRange(stack.Count - 2, 2); stack.Add(PrimitiveType.Int32); break;
                     }
-                    if (stack.Count == 0 || stack[^1].PointerElement is null && stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.Single or PrimitiveType.Double))
+                    if (stack.Count == 0 || stack[^1].PointerElement is null && stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or PrimitiveType.Single or PrimitiveType.Double))
                         throw new InvalidDataException("equality requires matching numeric or pointer evaluation operands");
                     var equalityType = stack[^1]; Pop(equalityType); Pop(equalityType); stack.Add(PrimitiveType.Int32); break;
                 case "value.pack":
@@ -535,7 +535,11 @@ public sealed partial class MethodBuilder
                     if (!instruction.NativeTarget!.TryGetStaticInt32Signature(out var count)) throw new InvalidDataException("invalid native call");
                     for (int i = 0; i < count; i++) Pop(PrimitiveType.Int32);
                     stack.Add(PrimitiveType.Int32); break;
-                case "switch": case "branch.true": case "branch.false": Pop(PrimitiveType.Int32); break;
+                case "switch": Pop(PrimitiveType.Int32); break;
+                case "branch.true": case "branch.false":
+                    if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr))
+                        throw new InvalidDataException("branch requires integer evaluation type");
+                    stack.RemoveAt(stack.Count - 1); break;
                 case "finally.leave": stack.Clear(); break;
                 case "finally.end":
                     if (stack.Count != 0) throw new InvalidDataException("finally must end with empty stack");

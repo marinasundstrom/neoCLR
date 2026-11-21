@@ -10,6 +10,7 @@ if (args is ["--extended-array-fields", var arrayFieldsOutput]) { ExtendedArrayF
 if (args is ["--extended-init-setters", var initSettersOutput]) { ExtendedInitSetterChecks.Run(initSettersOutput); return 0; }
 if (args is ["--extended-readonly-fields", var readonlyFieldsOutput]) { ExtendedReadonlyFieldChecks.Run(readonlyFieldsOutput); return 0; }
 if (args is ["--extended-constructed-storage", var constructedStorageOutput]) { ExtendedConstructedStorageChecks.Run(constructedStorageOutput); return 0; }
+if (args is ["--extended-native-integers", var nativeIntegersOutput]) { ExtendedNativeIntegerChecks.Run(nativeIntegersOutput); return 0; }
 if (args is ["--extended-wide-integers", var wideIntegersOutput]) { ExtendedWideIntegerChecks.Run(wideIntegersOutput); return 0; }
 if (args is ["--extended-callable-fields", var callableFieldsOutput]) { ExtendedCallableFieldChecks.Run(callableFieldsOutput); return 0; }
 if (args is ["--extended-memory-views", var extendedViewsOutput]) { ExtendedMemoryViewChecks.Run(extendedViewsOutput); return 0; }

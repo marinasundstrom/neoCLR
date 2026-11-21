@@ -1,0 +1,44 @@
+module Example
+
+public class NativeBox {
+    private var value: nint
+
+    init(value: nint) {
+        self.value = value
+    }
+
+    func Get() -> nint => value
+}
+
+public struct UnsignedCell {
+    private var value: nuint
+
+    init(value: nuint) {
+        self.value = value
+    }
+
+    func Get() -> nuint => value
+}
+
+public func SignedMain() -> int {
+    let box = NativeBox((nint)(-42))
+    if (long)box.Get() < 0L {
+        return -(int)box.Get()
+    }
+    return 1
+}
+
+public func UnsignedMain() -> int {
+    let cell = UnsignedCell((nuint)(-1L))
+    if (ulong)cell.Get() > ((ulong)42L) {
+        return 42
+    }
+    return 1
+}
+
+public func ConversionMain() -> int {
+    let value = (nint)4294967338L
+    return (int)value
+}
+
+public func Echo(value: nuint) -> nuint => UnsignedCell(value).Get()

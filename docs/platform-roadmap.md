@@ -5,6 +5,15 @@ is completed and verified, continue Raven porting/bootstrapping integration in e
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
 migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
 
+**Native integer persistence (2026-11-21):** Standard native integer signatures,
+conv.i/conv.u, fields and explicit bindings now persist. Raven field/conversion flows
+and authored arithmetic controls execute in both engines; controls agree with .NET on
+64-bit ARM64. Authoring/native admission gaps were corrected. Full core reports
+Console.inputReader storage admission (earlier Ok<T> declaration admission); mixed-width
+arithmetic and broader gates remain open.
+[Evidence](validation/cli-native-integers-20261121/README.md). Considering Ptr<T> for
+address APIs remains a separate design question, not a type replacement in this slice.
+
 **Runtime Value binding (2026-11-21):** Extended CLI now preserves explicit Value
 storage via #Nex kind 0x81 and nominal VALUETYPE signatures. Raven defaults and field
 flows execute in both engines; native projection retains System.Runtime ownership.

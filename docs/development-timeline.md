@@ -1,5 +1,12 @@
 # Development conversation record
 
+## 2026-11-21 — Considering typed pointers during metadata alignment
+
+- **Author:** While native-integer persistence was being implemented, said, “We are thinking about using Ptr<T> instead of IntPtr etc”.
+- **Assistant proposal:** Prefer typed pointers for memory addresses while keeping the distinction from native-width integers used for sizes, offsets and interop. Continue the current persistence slice without replacing existing public types or changing Raven semantics.
+- **Evidence:** The existing `System.Runtime.InteropServices.Ptr<T>` is a non-owning wrapper over `*T`, with caller-managed lifetime and a struct constraint. See [the implementation](../runtime/System.Runtime/src/System.Runtime/System/Runtime/InteropServices/Ptr.rvn).
+- **Open:** No replacement design or migration decision was made in this exchange. Native-integer persistence does not settle the future consumer-facing pointer API.
+
 ## 2026-11-14 — Default to CLR instructions and semantics
 
 - **Author:** During the floating metadata slice, directed that Raven encode IL using

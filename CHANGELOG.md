@@ -8,6 +8,13 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist standard native-integer signatures, conv.i/conv.u and IntPtr/UIntPtr storage
+  bindings. Normalize unsigned storage at CLI stack boundaries and admit existing
+  native arithmetic in host authoring and native codegen. Raven storage/conversion
+  flows and authored .NET controls pass both engines on 64-bit ARM64. Mixed-width
+  arithmetic, pointer signatures and full-core qualification remain open; Ptr<T>
+  replacement is an open API discussion, not an implemented semantic change.
+
 - Persist explicit System.Runtime.Value storage bindings with ordinary nominal CLI
   signatures, defaults and fields. Preserve System.Runtime during native method
   projection. Raven default/field flows pass both engines; nonempty host carriers

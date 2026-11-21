@@ -2366,9 +2366,12 @@ impl<'a> Profile<'a> {
                     }
                 }
                 Op::Fault(_) | Op::Branch(_) => (),
-                Op::Switch(_) | Op::BranchTrue(_) | Op::BranchFalse(_) => {
-                    if !matches!(pop(&mut stack)?, Ty::Int) {
-                        return Err(fail(pc, "branch requires Int32"));
+                Op::Switch(_) => {
+                    take(&mut stack, &Ty::Int)?;
+                }
+                Op::BranchTrue(_) | Op::BranchFalse(_) => {
+                    if !matches!(pop(&mut stack)?, Ty::Int | Ty::Wide | Ty::Size) {
+                        return Err(fail(pc, "branch requires integer evaluation type"));
                     }
                 }
                 Op::Negate => {
@@ -2382,14 +2385,20 @@ impl<'a> Profile<'a> {
                     stack.push(value);
                 }
                 Op::BitNot => {
-                    take(&mut stack, &Ty::Int)?;
-                    stack.push(Ty::Int);
+                    let value = pop(&mut stack)?;
+                    if !matches!(value, Ty::Int | Ty::Wide | Ty::Size) {
+                        return Err(fail(pc, "complement requires integer evaluation type"));
+                    }
+                    stack.push(value);
                 }
                 Op::ShiftLeft | Op::ShiftRight | Op::ShiftRightUnsigned => {
                     take(&mut stack, &Ty::Int)?;
                     let value = pop(&mut stack)?;
-                    if !matches!(value, Ty::Int | Ty::Wide) {
-                        return Err(fail(pc, "shift requires Int32 or Int64 and an Int32 count"));
+                    if !matches!(value, Ty::Int | Ty::Wide | Ty::Size) {
+                        return Err(fail(
+                            pc,
+                            "shift requires Int32, Int64 or native int and an Int32 count",
+                        ));
                     }
                     stack.push(value);
                 }
@@ -2422,10 +2431,10 @@ impl<'a> Profile<'a> {
                 }
                 Op::Add | Op::Sub | Op::Mul => {
                     let t = pop(&mut stack)?;
-                    if !matches!(t, Ty::Int | Ty::Wide | Ty::Single | Ty::Double) {
+                    if !matches!(t, Ty::Int | Ty::Wide | Ty::Size | Ty::Single | Ty::Double) {
                         return Err(fail(
                             pc,
-                            "arithmetic requires Int32, Int64, Single or Double",
+                            "arithmetic requires Int32, Int64, native int, Single or Double",
                         ));
                     }
                     take(&mut stack, &t)?;
@@ -2433,7 +2442,7 @@ impl<'a> Profile<'a> {
                 }
                 Op::Divide | Op::DivideUnsigned | Op::Remainder | Op::RemainderUnsigned => {
                     let t = pop(&mut stack)?;
-                    if !(matches!(t, Ty::Int | Ty::Wide)
+                    if !(matches!(t, Ty::Int | Ty::Wide | Ty::Size)
                         || matches!(t, Ty::Single | Ty::Double)
                             && matches!(op, Op::Divide | Op::Remainder))
                     {
@@ -2451,6 +2460,7 @@ impl<'a> Profile<'a> {
                         t,
                         Ty::Int
                             | Ty::Wide
+                            | Ty::Size
                             | Ty::Single
                             | Ty::Double
                             | Ty::Literal
@@ -2458,7 +2468,7 @@ impl<'a> Profile<'a> {
                     ) {
                         return Err(fail(
                             pc,
-                            "equality requires Int32, Int64/UInt64, Single/Double, String or RuntimeTypeHandle",
+                            "equality requires integer, floating, String or RuntimeTypeHandle operands",
                         ));
                     }
                     take(&mut stack, &t)?;
@@ -2466,7 +2476,7 @@ impl<'a> Profile<'a> {
                 }
                 Op::Greater | Op::Less | Op::GreaterUnsigned | Op::LessUnsigned => {
                     let t = pop(&mut stack)?;
-                    if !matches!(t, Ty::Int | Ty::Wide | Ty::Single | Ty::Double) {
+                    if !matches!(t, Ty::Int | Ty::Wide | Ty::Size | Ty::Single | Ty::Double) {
                         return Err(fail(
                             pc,
                             "ordering requires matching integer or floating operands",
@@ -2477,7 +2487,7 @@ impl<'a> Profile<'a> {
                 }
                 _ if flow::comparison(op).is_some() => {
                     let t = pop(&mut stack)?;
-                    if !matches!(t, Ty::Int | Ty::Wide | Ty::Single | Ty::Double) {
+                    if !matches!(t, Ty::Int | Ty::Wide | Ty::Size | Ty::Single | Ty::Double) {
                         return Err(fail(
                             pc,
                             "comparison branch requires matching integer or floating operands",

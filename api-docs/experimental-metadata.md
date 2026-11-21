@@ -12354,3 +12354,21 @@ names, constructors, reserved flags and missing explicit bindings reject with
 InvalidDataException during extended admission/emission. Existing ValueType ancestry
 is unchanged. This does not admit generic packing/unpacking APIs or imported bindings.
 See [format and validation](../docs/validation/cli-value-binding-20261121/README.md).
+
+### Development: native-integer persistence (2026-11-21)
+
+`PrimitiveType.IntPtr` and `PrimitiveType.UIntPtr` now work in extended field, method,
+local and scalar TypeSpec signatures. `SetNativePrimitive` and
+`SetNativePrimitiveReference` persist their existing canonical System declarations.
+Existing `NativePrimitive` inspection and immutable snapshot re-emission preserve them.
+`IILGenerator.Emit(OpCode.Conv_I)` / `Conv_U` emit standard native conversions. Host
+method validation now admits matching native integer operands for ordinary arithmetic,
+comparison, unary/bitwise operations and shifts with Int32 counts. Integer conditional
+branches accept I4, I8 and native integer evaluation values; switch retains I4 indices.
+
+Native integer conversions from I4/I8/native values preserve opcode signedness and
+host target width. Unsigned storage shares the CLI native stack category. Unsupported
+mixed-width arithmetic, native shift counts, floating/native conversions and unmanaged
+pointer signatures remain extended-profile gaps, not new CLI semantics. Existing
+InvalidDataException admission/emission errors apply. No Ptr<T> API is changed.
+See [tested examples and limits](../docs/validation/cli-native-integers-20261121/README.md).

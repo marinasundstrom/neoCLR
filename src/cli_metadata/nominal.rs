@@ -375,6 +375,8 @@ impl Types {
             12 if self.features != 0 => Ok(Type::Single),
             13 if self.features != 0 => Ok(Type::Double),
             14 if self.features != 0 => Ok(Type::String),
+            0x18 if self.features != 0 => Ok(Type::IntPtr),
+            0x19 if self.features != 0 => Ok(Type::UIntPtr),
             0x1c if self.features != 0 => {
                 let mut roots = self
                     .references
@@ -1093,7 +1095,7 @@ pub(super) fn collect<'a, 'image>(
         let bytes = heaps.blob(blob)?;
         if !matches!(
             bytes.first(),
-            Some(2 | 4..=14 | 0x13 | 0x15 | 0x1d | 0x50..=0x53)
+            Some(2 | 4..=14 | 0x13 | 0x15 | 0x18 | 0x19 | 0x1d | 0x50..=0x53)
         ) || !seen_specs.insert(bytes)
         {
             return Err(invalid(
@@ -1284,6 +1286,8 @@ pub(super) fn collect<'a, 'image>(
                     | Type::UInt32
                     | Type::Int64
                     | Type::UInt64
+                    | Type::IntPtr
+                    | Type::UIntPtr
                     | Type::Value
                     | Type::Single
                     | Type::Double
@@ -2490,6 +2494,8 @@ fn is_enum(module: &Module, ty: &Type) -> bool {
 fn load_stack_value(module: &Module, ty: &Type, code: &mut Vec<Instruction>) {
     if is_enum(module, ty) {
         code.push(Instruction::ConvertInt32);
+    } else if *ty == Type::UIntPtr {
+        code.push(Instruction::ConvertNativeInt);
     } else if *ty == Type::Single {
         code.push(Instruction::ConvertFloat64);
     }
@@ -2504,6 +2510,8 @@ fn stack_type(module: &Module, ty: &Type) -> Type {
         Type::Int32
     } else if *ty == Type::UInt64 {
         Type::Int64
+    } else if *ty == Type::UIntPtr {
+        Type::IntPtr
     } else if *ty == Type::Single {
         Type::Double
     } else {
@@ -2599,7 +2607,9 @@ impl StackLowering {
         // Ordinary upcasts are implicit in native storage/call contracts. Avoid
         // obscuring constructor initialization with unnecessary temporary stores.
         let Some(first_conversion) = actual.iter().zip(required).position(|(a, r)| {
-            *a == Type::Void && a != r || is_enum(module, r) || *r == Type::Single
+            *a == Type::Void && a != r
+                || is_enum(module, r)
+                || matches!(r, Type::Single | Type::UIntPtr)
         }) else {
             return Ok(vec![]);
         };
@@ -2621,6 +2631,8 @@ impl StackLowering {
             }
             if is_enum(module, r) {
                 code.push(Instruction::New(r.clone()));
+            } else if *r == Type::UIntPtr {
+                code.push(Instruction::ConvertNativeUInt);
             } else if *r == Type::Single {
                 code.push(Instruction::ConvertFloat32);
             }
@@ -3163,9 +3175,11 @@ fn lower_nominal(
             | cil::Operation::ConvertInt8
             | cil::Operation::ConvertUInt8
             | cil::Operation::ConvertInt16
-            | cil::Operation::ConvertUInt16) => {
-                if !matches!(pop(&mut stack)?, Type::Int32 | Type::Int64) {
-                    return Err(invalid("integer conversion requires I4 or I8"));
+            | cil::Operation::ConvertUInt16
+            | cil::Operation::ConvertNativeInt
+            | cil::Operation::ConvertNativeUInt) => {
+                if !matches!(pop(&mut stack)?, Type::Int32 | Type::Int64 | Type::IntPtr) {
+                    return Err(invalid("integer conversion requires I4, I8 or native int"));
                 }
                 stack.push(
                     if matches!(
@@ -3173,11 +3187,18 @@ fn lower_nominal(
                         cil::Operation::ConvertInt64 | cil::Operation::ConvertUInt64
                     ) {
                         Type::Int64
+                    } else if matches!(
+                        operation,
+                        cil::Operation::ConvertNativeInt | cil::Operation::ConvertNativeUInt
+                    ) {
+                        Type::IntPtr
                     } else {
                         Type::Int32
                     },
                 );
                 code.push(match operation {
+                    cil::Operation::ConvertNativeInt => Instruction::ConvertNativeInt,
+                    cil::Operation::ConvertNativeUInt => Instruction::ConvertNativeUInt,
                     cil::Operation::ConvertInt64 => Instruction::ConvertInt64,
                     cil::Operation::ConvertUInt64 => Instruction::ConvertUInt64,
                     cil::Operation::ConvertInt32 => Instruction::ConvertInt32,
@@ -3187,14 +3208,17 @@ fn lower_nominal(
                     cil::Operation::ConvertInt16 => Instruction::ConvertInt16,
                     _ => Instruction::ConvertUInt16,
                 });
+                if matches!(operation, cil::Operation::ConvertNativeUInt) {
+                    code.push(Instruction::ConvertNativeInt);
+                }
             }
             operation @ (cil::Operation::ShiftLeft
             | cil::Operation::ShiftRight
             | cil::Operation::ShiftRightUnsigned) => {
                 expect(module, &mut stack, &Type::Int32)?;
                 let ty = pop(&mut stack)?;
-                if !matches!(ty, Type::Int32 | Type::Int64) {
-                    return Err(invalid("shift requires I4/I8 value and I4 count"));
+                if !matches!(ty, Type::Int32 | Type::Int64 | Type::IntPtr) {
+                    return Err(invalid("shift requires I4/I8/native value and I4 count"));
                 }
                 stack.push(ty);
                 code.push(match operation {
@@ -3222,7 +3246,8 @@ fn lower_nominal(
                         | cil::Operation::RemainderUnsigned
                 );
                 // Single loads already widen to the CLI F evaluation category.
-                if !matches!(ty, Type::Int32 | Type::Int64) && (integer_only || ty != Type::Double)
+                if !matches!(ty, Type::Int32 | Type::Int64 | Type::IntPtr)
+                    && (integer_only || ty != Type::Double)
                 {
                     return Err(invalid("unsupported CLI arithmetic operand type"));
                 }
@@ -3248,8 +3273,10 @@ fn lower_nominal(
                 let ty = stack
                     .pop()
                     .ok_or_else(|| invalid("bitwise stack underflow"))?;
-                if !matches!(ty, Type::Int32 | Type::Int64) {
-                    return Err(invalid("bitwise operands require I4 or I8 stack values"));
+                if !matches!(ty, Type::Int32 | Type::Int64 | Type::IntPtr) {
+                    return Err(invalid(
+                        "bitwise operands require I4, I8 or native stack values",
+                    ));
                 }
                 expect(module, &mut stack, &ty)?;
                 stack.push(stack_type(module, &ty));
@@ -3283,8 +3310,10 @@ fn lower_nominal(
                         }
                     }
                 } else {
-                    if !matches!(ty, Type::Int32 | Type::Int64 | Type::Double) {
-                        return Err(invalid("comparison requires matching I4, I8 or F operands"));
+                    if !matches!(ty, Type::Int32 | Type::Int64 | Type::IntPtr | Type::Double) {
+                        return Err(invalid(
+                            "comparison requires matching I4, I8, native or F operands",
+                        ));
                     }
                     expect(module, &mut stack, &ty)?;
                     code.push(match operation {
@@ -3611,9 +3640,9 @@ fn lower_nominal(
                     }
                     reference_equality(&mut code);
                 } else {
-                    if !matches!(ty, Type::Int32 | Type::Int64 | Type::Double) {
+                    if !matches!(ty, Type::Int32 | Type::Int64 | Type::IntPtr | Type::Double) {
                         return Err(invalid(
-                            "comparison branch requires matching I4, I8 or F operands",
+                            "comparison branch requires matching I4, I8, native or F operands",
                         ));
                     }
                     expect(module, &mut stack, &ty)?;
@@ -3666,9 +3695,9 @@ fn lower_nominal(
                         Instruction::Int(0),
                         Instruction::Equal,
                     ]);
-                } else if !matches!(condition, Type::Int32 | Type::Int64) {
+                } else if !matches!(condition, Type::Int32 | Type::Int64 | Type::IntPtr) {
                     return Err(invalid(
-                        "conditional branch requires I4, I8 or object reference",
+                        "conditional branch requires I4, I8, native int or object reference",
                     ));
                 }
                 code.push(if matches!(ins.operation, cil::Operation::BranchTrue(_)) {

@@ -1,0 +1,3 @@
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/native-integers/Consumer.rvn(24,25): info RAV1508: Explicit cast from 'int' to 'IntPtr' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/native-integers/Consumer.rvn(25,8): info RAV1508: Explicit cast from 'IntPtr' to 'long' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/native-integers/Consumer.rvn(33,8): info RAV1508: Explicit cast from 'UIntPtr' to 'ulong' is unnecessary because an implicit conversion exists.

@@ -42,6 +42,8 @@ pub enum Operation {
     Int32(i32),
     /// CLI ldc.i8 (0x21), preserving all 64 bits.
     Int64(i64),
+    ConvertNativeInt,
+    ConvertNativeUInt,
     ConvertInt64,
     ConvertUInt64,
     /// CLI conv.i4 (0x69), leaving an I4 stack value.
@@ -217,6 +219,8 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             0x1f => Operation::Int32(i32::from(read(1)?[0] as i8)),
             0x20 => Operation::Int32(i32::from_le_bytes(read(4)?.try_into().unwrap())),
             0x21 => Operation::Int64(i64::from_le_bytes(read(8)?.try_into().unwrap())),
+            0xd3 => Operation::ConvertNativeInt,
+            0xe0 => Operation::ConvertNativeUInt,
             0x6a => Operation::ConvertInt64,
             0x6e => Operation::ConvertUInt64,
             0x5c => Operation::DivideUnsigned,

@@ -3151,3 +3151,50 @@ fn value_binding_executes_natively() {
         run_cli_nominal(image, &seed, &core, entry);
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn native_integer_cli_executes_natively() {
+    for (image, entries) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-native-integers/NativeIntegers.dll")
+                .as_slice(),
+            &[
+                "Example.Probes.SignExtend",
+                "Example.Probes.ZeroExtend",
+                "Example.Probes.Truncate",
+                "Example.Probes.Add",
+                "Example.Probes.Subtract",
+                "Example.Probes.Multiply",
+                "Example.Probes.Divide",
+                "Example.Probes.Remainder",
+                "Example.Probes.DivideUnsigned",
+                "Example.Probes.RemainderUnsigned",
+                "Example.Probes.And",
+                "Example.Probes.Or",
+                "Example.Probes.Xor",
+                "Example.Probes.Left",
+                "Example.Probes.Right",
+                "Example.Probes.RightUnsigned",
+                "Example.Probes.Negate",
+                "Example.Probes.Complement",
+                "Example.Probes.NativeBranch",
+                "Example.Probes.NativeComparison",
+            ][..],
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-native-integers/RavenNativeIntegers.dll")
+                .as_slice(),
+            &[
+                "Example.SignedMain",
+                "Example.UnsignedMain",
+                "Example.ConversionMain",
+            ][..],
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for entry in entries {
+            run_cli_nominal(image, &seed, &core, entry);
+        }
+    }
+}

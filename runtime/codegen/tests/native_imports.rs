@@ -859,7 +859,6 @@ fn native_integer_transport_rejects_unimplemented_operations() {
         "ptr.null Int32\nptr.null Int32\nclt\npop\nldc.i4 0",
         "ptr.null Int32\nldc.i4 0\nceq\npop\nldc.i4 0",
         "ptr.null Int32\nptr.null Byte\nceq\npop\nldc.i4 0",
-        "ldc.i4 1\nconv.u\nldc.i4 2\nconv.u\nadd\nconv.i4",
         "ldc.i4 -1\nconv.ovf.u\nconv.i4",
         "ldc.i4 1\nconv.u\ncall Signed(IntPtr)",
     ] {

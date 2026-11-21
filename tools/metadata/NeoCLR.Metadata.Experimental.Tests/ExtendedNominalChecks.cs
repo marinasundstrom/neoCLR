@@ -35,6 +35,7 @@ internal static class ExtendedNominalChecks
         ExtendedInitSetterChecks.Run(output);
         ExtendedArrayFieldChecks.Run(output);
         ExtendedStringConstructionChecks.Run(output);
+        ExtendedNativeIntegerChecks.Run(Path.Combine(output, "native-integers"));
         ExtendedValueBindingChecks.Run(output);
         ExtendedStringBindingChecks.Run(output);
         ExtendedNominalImportChecks.Run(output);

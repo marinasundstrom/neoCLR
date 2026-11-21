@@ -1,0 +1,4 @@
+100ee203135ddd5c94bf46846b708c8188d380227116e2a4e583d05c3d79c01f  tests/fixtures/cli-native-integers/MixedWidths.dll
+c051d732f83a4e7cb73f9171e2ccebf835b3cd23471624d119353e738ec0e798  tests/fixtures/cli-native-integers/NativeBindings.dll
+54a7de7f57061f04c71193088e25d86a63ff3095e0b3296fa7e0f758dd046c58  tests/fixtures/cli-native-integers/NativeIntegers.dll
+f69467d52227af4ee3e2e8841a0282aba51667149766e7ee4672efbe35f0ceaf  tests/fixtures/cli-native-integers/RavenNativeIntegers.dll
