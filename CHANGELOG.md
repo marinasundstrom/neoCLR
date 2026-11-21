@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Preserve type-level custom attributes in standard extended CLI CustomAttribute
+  rows, with existing primitive fixed/named arguments and immutable facade views.
+  C#/.NET comparisons and Raven class/struct/interface annotations pass both engines;
+  invalid owners reject and inspection does not invoke constructors. Full-core
+  emission still rejects non-primitive attribute arguments.
+
 - Persist supported primitive storage bindings in extended CLI using required #Nex
   feature 0x100, retaining executable-owner versus memberless-reference distinction
   and ordinary local/external ValueType ancestry. Type-only extended libraries no

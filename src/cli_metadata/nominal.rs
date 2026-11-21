@@ -451,7 +451,7 @@ pub(super) fn decode(
         }
     }
     if rows[12] > 512 {
-        return Err(invalid("too many assembly/module attributes"));
+        return Err(invalid("too many custom attributes"));
     }
     let mut attributes = vec![];
     let mut attribute_members = HashSet::new();
@@ -464,9 +464,10 @@ pub(super) fn decode(
         )?;
         let constructor = c.u16()? as usize;
         let blob = c.index(b)?;
-        if !matches!(parent, 39 | 46) || constructor >> 3 == 0 {
+        let type_owner = parent & 31 == 3 && parent >> 5 >= 2 && parent >> 5 <= rows[2];
+        if !(matches!(parent, 39 | 46) || type_owner) || constructor >> 3 == 0 {
             return Err(invalid(
-                "invalid assembly/module attribute owner or constructor",
+                "invalid assembly/module/type attribute owner or constructor",
             ));
         }
         let signature = match constructor & 7 {
@@ -1372,6 +1373,8 @@ pub(super) fn decode(
         let attribute = super::attributes::decode(constructor, data)?;
         let target = if parent == 46 {
             &mut module.assemblies[0].custom_attributes
+        } else if parent & 31 == 3 {
+            &mut module.types[(parent >> 5) - 2].custom_attributes
         } else {
             module.assemblies[0]
                 .module_custom_attributes

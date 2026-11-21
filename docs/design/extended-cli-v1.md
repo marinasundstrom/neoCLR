@@ -1584,3 +1584,33 @@ See [validation and Raven sample](../validation/cli-binding-20261121/README.md) 
 Extended assemblies with type declarations may now omit methods and module constants,
 so a memberless primitive-reference library needs no dummy function. Ordinary CLI
 admission is unchanged. The reference-only fixture is linked in both engines.
+
+## Type-level custom attributes — 2026-11-21
+
+Standard CustomAttribute rows now admit local TypeDef owners (HasCustomAttribute
+coded-index tag 3, RID 2 through the final TypeDef). The module pseudo-type is not a
+physical-module annotation target; physical module and assembly owners keep their
+existing tags and remain distinct. No #Nex feature bit, signature code or VM operation
+is added. Older bounded readers reject unsupported owners rather than losing data.
+
+Existing constructor rules apply: a public instance local MethodDef constructor or
+an AssemblyRef-scoped MemberRef constructor. The existing blob parser supports String,
+Int32 and Boolean fixed/named arguments. TypeSpec and TypeRef owners, member/parameter/
+return attributes and non-primitive argument kinds remain unsupported in extended CLI.
+Existing limits apply: 512 CustomAttribute rows total, 256 per owner, plus blob budgets.
+
+C# reading attaches immutable data to the corresponding TypeDefinition; metadata
+introspection uses those existing views. Rust loading attaches existing CustomAttribute
+values to the owning TypeDef. Assembly/module lists are unaffected, and metadata
+inspection executes neither constructors nor named assignments. The .NET comparison
+uses CustomAttributeData, not attribute instantiation. The fixture's constructor would
+fail for its stored argument 7; data inspection succeeds, while explicit construction
+with 42 executes normally in both engines.
+
+This follows the normal CLI CustomAttribute/HasCustomAttribute mapping already used
+by the ordinary writer and reader. Classes, structs and interfaces are tested with
+Raven and metadata authoring; fixed arguments and a named field assignment match .NET.
+See [evidence](../validation/cli-type-attributes-20261121/README.md). The real full-core
+attempt now fails at non-primitive attribute arguments (AttributeUsage needs enum
+payloads); richer annotations, readonly String/Boolean fields and full core namespace
+admission remain separate prerequisites, not a completed ObsoleteAttribute port.

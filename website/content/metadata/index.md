@@ -345,3 +345,10 @@ references through an explicit required metadata binding. Ordinary TypeDef ances
 retains the Object/ValueType hierarchy. The tested Raven SByte provider reads and
 replaces scalar storage in both engines, including signed boundaries. Broader core
 library support and default-format qualification remain work in progress.
+
+### Type-level attributes (development)
+
+Extended CLI preserves custom attribute data on supported class, struct and interface
+declarations using standard metadata rows. Primitive fixed and named values can be
+inspected without running constructors. The TypeAttributes Raven sample runs in both
+engines; enum payloads and broader annotation support remain migration work.

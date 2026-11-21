@@ -18,6 +18,7 @@ public sealed partial class AssemblyBuilder
     /// Local classes/structs support Int32 and local class/interface reference fields, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters and property attributes remain unsupported.
     /// Local value types, including explicitly bound scalar primitives, support ldobj/stobj through typed managed references; other storage token categories remain unsupported.
+    /// Supported TypeDef custom attributes retain primitive fixed/named data in standard CustomAttribute rows; inspection does not execute constructors.
     /// Source-owned baseless Object roots and protected instance constructors retain explicit host root selection.
     /// Nominal interface implementations and class-reference interface calls are supported. Interface declarations and inherited bases must be local and nongeneric; bodyless methods may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
@@ -55,12 +56,13 @@ public sealed partial class AssemblyBuilder
             return handle;
         }
         foreach (var (attribute, target) in Definition.CustomAttributes.Select(a => (a, 0x20000001))
-            .Concat(Definition.MainModule.CustomAttributes.Select(a => (a, 0x00000001))))
+            .Concat(Definition.MainModule.CustomAttributes.Select(a => (a, 0x00000001)))
+            .Concat(types.SelectMany((t, i) => t.Definition.CustomAttributes.Select(a => (a, 0x02000002 + i)))))
         {
             attribute.ValidateContract(Definition.MainModule);
             var type = attribute.AttributeType;
             if (attribute.GetArguments().Any(a => a.Type.Primitive is not (PrimitiveType.String or PrimitiveType.Int32 or PrimitiveType.Boolean)))
-                throw new InvalidDataException("extended assembly/module attributes require primitive arguments");
+                throw new InvalidDataException("extended attributes require primitive arguments");
             if (type.ExplicitScope is not { } scope)
             {
                 var expected = new MethodSignature(PrimitiveType.Void, attribute.GetArguments().Select(a => a.Type));
@@ -104,7 +106,7 @@ public sealed partial class AssemblyBuilder
             bool supportedCoreBase = type.ExternalBase is { Namespace: "System", Name: "Object" or "Attribute" } coreBase &&
                 coreBase.AssemblyIdentity.Equals(CoreLibrary) && ExternalClassFieldCount(coreBase) == 0;
             if (type.IsEnum || type.NativePrimitive is { } primitive && !AssemblyDefinition.PrimitiveStorageKinds.Values.Contains(primitive) || type.NativeGrapheme || d.MemoryView is not null ||
-                type.GenericParameterNames.Count != 0 || d.Properties.Any(p => p.IsInitOnly || p.CustomAttributes.Count != 0) || d.CustomAttributes.Count != 0 ||
+                type.GenericParameterNames.Count != 0 || d.Properties.Any(p => p.IsInitOnly || p.CustomAttributes.Count != 0) ||
                 d.DeclaringType is not null || d.NestedTypes.Count != 0 || d.IsClosedHierarchy ||
                 (type.IsInterface ? d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
                     d.Fields.Count != 0 || type.Methods.Any(m => !m.IsAbstract)

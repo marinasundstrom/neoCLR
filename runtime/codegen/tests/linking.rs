@@ -2049,3 +2049,25 @@ fn extended_cli_primitive_foundation_executes_natively() {
         Some(image),
     );
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_type_attributes_preserve_native_execution() {
+    for image in [
+        include_bytes!("../../../tests/fixtures/cli-nominal-extended/TypeAttributes.dll")
+            .as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenTypeAttributes.dll")
+            .as_slice(),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal(image, &seed, &core, "TypeAttributeMain");
+        run_cli_nominal_outcome(
+            image,
+            &seed,
+            &core,
+            "TypeAttributeFailure",
+            1,
+            Some("DivideByZero"),
+        );
+    }
+}

@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Type annotations (2026-11-21):** Extended CLI TypeDef custom attributes now preserve
+primitive fixed/named data through authoring, inspection and both execution engines,
+including Raven class/struct/interface annotations. The full-core attempt still fails
+at non-primitive attribute arguments; enum payloads and other declaration/storage gaps
+remain. [Evidence](validation/cli-type-attributes-20261121/README.md).
+
 **Explicit primitive bindings (2026-11-21):** Required #Nex feature 0x100 now preserves
 supported scalar storage ownership and local/external ValueType ancestry. Raven
 SByte methods pass both engines; full-core compilation still fails, reporting

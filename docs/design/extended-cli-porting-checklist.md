@@ -207,3 +207,12 @@ kinds round-trip; execution covers SByte. Full-core/default-format qualification
 still open: this 263-source build stops at System.ObsoleteAttribute, and additional
 primitive kinds, generic contracts and bodies remain unsupported.
 [Evidence](../validation/cli-binding-20261121/README.md).
+
+## Type-level annotations (2026-11-21)
+
+Completed standard CustomAttribute TypeDef ownership with existing primitive arguments,
+immutable inspection and runtime TypeDef data. Classes/structs/interfaces compare with
+.NET and Raven runs in both engines. This is one prerequisite exposed by the
+ObsoleteAttribute guard: AttributeUsage enum arguments, other attribute owners,
+readonly String/Boolean fields and general source-core declarations remain gaps.
+[Evidence](../validation/cli-type-attributes-20261121/README.md).

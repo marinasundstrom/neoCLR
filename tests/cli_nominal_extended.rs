@@ -970,3 +970,88 @@ fn primitive_kind_bindings_are_explicit_and_unique() {
         assert!(metadata_container::decode(&duplicate).is_err());
     }
 }
+
+#[test]
+fn type_attributes_preserve_ownership_and_data_without_constructor_execution() {
+    use neoclr::metadata::{AttributeArgument, Type};
+    for (image, namespace) in [
+        (
+            include_bytes!("fixtures/cli-nominal-extended/TypeAttributes.dll").as_slice(),
+            "Example.",
+        ),
+        (
+            include_bytes!("fixtures/cli-nominal-extended/RavenTypeAttributes.dll").as_slice(),
+            "",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        assert!(app.assemblies[0].custom_attributes.is_empty());
+        assert!(app.assemblies[0].module_custom_attributes.is_empty());
+        for name in ["Tagged", "TaggedValue", "TaggedContract"] {
+            let owner = app
+                .types
+                .iter()
+                .find(|t| t.name == format!("{namespace}{name}"))
+                .unwrap();
+            assert_eq!(owner.custom_attributes.len(), 1);
+            let attribute = &owner.custom_attributes[0];
+            assert_eq!(
+                attribute.constructor.owner,
+                Some(Type::Named(format!("{namespace}MarkerAttribute")))
+            );
+            assert_eq!(
+                attribute.arguments,
+                vec![
+                    AttributeArgument::String(Some("type ☃".into())),
+                    AttributeArgument::Int32(7),
+                    AttributeArgument::Boolean(true)
+                ]
+            );
+            assert_eq!(attribute.named_arguments.len(), 1);
+            assert_eq!(attribute.named_arguments[0].name, "Number");
+            assert!(attribute.named_arguments[0].is_field);
+            assert_eq!(
+                attribute.named_arguments[0].value,
+                AttributeArgument::Int32(9)
+            );
+        }
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let entry = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref("TypeAttributeMain()").unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+        let failure = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref("TypeAttributeFailure()").unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            failure.invoke(vec![], Limits::default()).unwrap_err().code,
+            neoclr::FaultCode::DivideByZero
+        );
+    }
+}
+
+#[test]
+fn invalid_type_attribute_owners_reject_before_execution() {
+    let report: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/cli-nominal-extended/TypeAttributes.report.json"
+    ))
+    .unwrap();
+    let row = report["AttributeRows"].as_u64().unwrap() as usize;
+    for owner in [3u16, 35, 0xffe3, 32, 33, 36, 71, 78] {
+        let mut image = include_bytes!("fixtures/cli-nominal-extended/TypeAttributes.dll").to_vec();
+        image[row..row + 2].copy_from_slice(&owner.to_le_bytes());
+        assert!(
+            metadata_container::decode(&image).is_err(),
+            "owner {owner:x}"
+        );
+    }
+}

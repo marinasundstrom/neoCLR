@@ -31,6 +31,7 @@ public sealed partial class AssemblyDefinition
     /// <returns>Immutable declarations using existing tuple, composition, namespace and owner-bound Self APIs; Write preserves original bytes.</returns>
     /// <remarks>No dependency loading or executable body verification. Signature and relationship metadata are checked.
     /// Property owners, getter/setter associations and supported indexed signatures are validated and exposed through existing property views.
+    /// TypeDef custom attributes retain supported fixed/named arguments in immutable existing type views.
     /// Imports remain assembly-scoped. Raven can import the returned definitions through its existing explicit import API.</remarks>
     /// <exception cref="InvalidDataException">Unsupported version, feature, table, signature or malformed relationship.</exception>
     public static AssemblyDefinition ReadExtendedCliAssembly(ReadOnlySpan<byte> image)
@@ -141,12 +142,13 @@ public sealed partial class AssemblyDefinition
         Require(reader.TypeReferences.Count <= 4096 && reader.FieldDefinitions.Count <= 4096, "nominal table limit");
         var attributeConstructors = new HashSet<MemberReferenceHandle>();
         var attributeTypes = new HashSet<TypeReferenceHandle>();
-        Require(reader.CustomAttributes.Count <= 512, "too many assembly/module attributes");
+        Require(reader.CustomAttributes.Count <= 512, "too many custom attributes");
         foreach (var handle in reader.CustomAttributes)
         {
             var attribute = reader.GetCustomAttribute(handle);
-            Require(attribute.Parent.Kind is HandleKind.AssemblyDefinition or HandleKind.ModuleDefinition && MetadataTokens.GetRowNumber(attribute.Parent) == 1 &&
-                attribute.Constructor.Kind is HandleKind.MemberReference or HandleKind.MethodDefinition, "requires assembly/module attribute constructor");
+            Require((attribute.Parent.Kind is HandleKind.AssemblyDefinition or HandleKind.ModuleDefinition && MetadataTokens.GetRowNumber(attribute.Parent) == 1 ||
+                attribute.Parent.Kind == HandleKind.TypeDefinition && MetadataTokens.GetRowNumber(attribute.Parent) > 1 && MetadataTokens.GetRowNumber(attribute.Parent) <= reader.TypeDefinitions.Count) &&
+                attribute.Constructor.Kind is HandleKind.MemberReference or HandleKind.MethodDefinition, "requires assembly/module/type attribute constructor");
             if (attribute.Constructor.Kind == HandleKind.MethodDefinition)
             {
                 var local = reader.GetMethodDefinition((MethodDefinitionHandle)attribute.Constructor);
@@ -604,11 +606,16 @@ public sealed partial class AssemblyDefinition
                 Require(!value.AttributeType.Resolve().IsValueType, "attribute constructor requires a reference class");
             Require(value.GetArguments().All(a => a.Type.Primitive is PrimitiveType.String or PrimitiveType.Int32 or PrimitiveType.Boolean), "unsupported attribute arguments");
             _ = value.GetNamedArguments();
-            return (Target: attribute.Parent.Kind, Value: value);
+            return (Target: attribute.Parent.Kind, Token: (uint)MetadataTokens.GetToken(attribute.Parent), Value: value);
         }).ToArray();
         var assemblyAttributes = attributes.Where(a => a.Target == HandleKind.AssemblyDefinition).Select(a => a.Value).ToArray();
         var moduleAttributes = attributes.Where(a => a.Target == HandleKind.ModuleDefinition).Select(a => a.Value).ToArray();
         Require(assemblyAttributes.Length <= 256 && moduleAttributes.Length <= 256, "too many attributes on owner");
+        foreach (var group in attributes.Where(a => a.Target == HandleKind.TypeDefinition).GroupBy(a => a.Token))
+        {
+            Require(group.Count() <= 256, "too many attributes on owner");
+            result.MainModule.GetTypeDefinition(group.Key)!.SetLoadedAttributes(group.Select(a => a.Value).ToArray());
+        }
         result.SetLoadedAttributes(assemblyAttributes);
         result.MainModule.SetLoadedAttributes(moduleAttributes);
         result.MainModule.SetConstants(constants);

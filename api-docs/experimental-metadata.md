@@ -11774,3 +11774,24 @@ and [validation](../docs/validation/cli-binding-20261121/README.md).
 Extended assemblies with type declarations may now omit methods and module constants,
 so a memberless primitive-reference library needs no dummy function. Ordinary CLI
 admission is unchanged. The reference-only fixture is linked in both engines.
+
+## Extended type-level attributes (development, 2026-11-21)
+
+`TypeBuilder.AddCustomAttribute(CustomAttributeDefinition)` and
+`TypeDefinition.CustomAttributes` now persist supported annotations on extended CLI
+TypeDef declarations. `AssemblyDefinition.ReadExtendedCliAssembly` exposes them through
+the loaded type's read-only collection and existing introspection
+`NominalTypeInfo.GetCustomAttributes()` views. Loaded collections reject mutation;
+reading fixed/named arguments does not instantiate the attribute or apply assignments.
+
+Constructor references and String/Int32/Boolean arguments reuse the existing assembly/
+physical-module contract. Named arguments retain their member name and field/property
+kind. Unsupported constructor/argument/owner forms throw InvalidDataException during
+extended emission or reading. The profile permits at most 512 total rows and 256 on
+a single owner. Structural TypeSpec expressions, type references, member/parameter/
+return annotations and enum/type/array payloads remain outside the extended profile.
+
+[The tested Raven sample](../samples/metadata-forwarding/TypeAttributes.rvn) annotates
+classes, structs and interfaces with fixed and named data. Standard CustomAttribute
+rows provide the persistence; no extension flag is needed.
+[Validation](../docs/validation/cli-type-attributes-20261121/README.md).

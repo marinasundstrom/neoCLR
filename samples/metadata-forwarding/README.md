@@ -292,3 +292,16 @@ dotnet compiler/rvnc.dll neoclr --extended-cli --library --core-reference api-do
 
 This is an isolated provider qualification, not a replacement core library.
 [Both-engine evidence and reproduction](../../docs/validation/cli-binding-20261121/README.md).
+
+## Type-level attributes (development, 2026-11-21)
+
+`TypeAttributes.rvn` annotates a class, struct and interface with fixed String/Int32/
+Boolean values and the named field `Number: 9`. The attribute constructor would fail
+if called with the stored value 7; metadata inspection does not call it. Explicit
+construction with 42 returns 42 from `TypeAttributeMain` in both engines.
+
+```sh
+dotnet compiler/rvnc.dll neoclr --extended-cli --library --native-core-reference target/cli-typespec-20261114/bundle/lib/System.Runtime.dll -o fresh/RavenTypeAttributes.dll samples/metadata-forwarding/TypeAttributes.rvn
+```
+
+[Validation and core-selection limits](../../docs/validation/cli-type-attributes-20261121/README.md).
