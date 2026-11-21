@@ -11858,3 +11858,16 @@ Existing managed receivers and direct calls are preserved; no public signatures 
 New/abstract virtual value slots reject with InvalidDataException during extended reading.
 Generic owners, boxed/constrained call bodies and readonly field flags remain outside
 this profile. [Sample and validation](../docs/validation/cli-value-override-20261121/README.md).
+
+## Extended carrier storage (development, 2026-11-21)
+
+`TypeBuilder.AddField` now persists Byte and local nominal struct fields through
+`WriteExtendedCliAssembly()` alongside existing storage. `FieldDefinition.TryGetSignature`
+retains their exact logical types after `ReadExtendedCliAssembly()`. Existing
+`IILGenerator.LoadFieldAddress` / Ldflda authoring uses standard CLI ldflda for supported
+local mutable fields. Value receivers require managed addresses; nested payload mutation
+does not modify previously copied values. No public signature changes.
+
+Readers throw InvalidDataException for recursive/deep inline layouts. Existing writer
+layout validation also applies. Readonly/imported field addresses, generic payloads and
+other unsupported field kinds remain gaps. [Tested sample](../docs/validation/cli-carrier-20261121/README.md).

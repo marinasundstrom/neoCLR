@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist Byte tags and local struct payload fields in extended CLI; support standard
+  ldflda for local mutable fields. Preserve byte truncation and nested value-copy
+  isolation in both engines, including Raven. Reject recursive inline layouts and
+  improve unsupported-field diagnostics. Complete nominal unions remain in progress.
+
 - Preserve nongeneric struct Object overrides in extended CLI with ordinary reused
   virtual slots and managed receivers. Raven ToString/GetHashCode calls pass both
   engines; new/abstract value slots reject. Full-core and reduced union emission

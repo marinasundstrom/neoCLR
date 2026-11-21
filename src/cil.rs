@@ -102,6 +102,7 @@ pub enum Operation {
     CallVirtual(u32),
     Construct(u32),
     LoadField(u32),
+    LoadFieldAddress(u32),
     StoreField(u32),
     Return,
     LoadString(u32),
@@ -305,7 +306,7 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                     Operation::Construct(token)
                 }
             }
-            0x7b | 0x7d => {
+            0x7b | 0x7c | 0x7d => {
                 let token = u32::from_le_bytes(read(4)?.try_into().unwrap());
                 if !matches!(token >> 24, 0x04 | 0x0a) || token & 0x00ff_ffff == 0 {
                     return Err(error(
@@ -314,6 +315,8 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                 }
                 if opcode == 0x7b {
                     Operation::LoadField(token)
+                } else if opcode == 0x7c {
+                    Operation::LoadFieldAddress(token)
                 } else {
                     Operation::StoreField(token)
                 }

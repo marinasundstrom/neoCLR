@@ -1,5 +1,12 @@
 # neoCLR platform roadmap
 
+**Carrier storage (2026-11-21):** Byte tags, local struct payload fields and standard
+ldflda now preserve truncation, managed addresses and copy isolation in both engines,
+including Raven. Reduced union emission advances to imported instance methods.
+Full-core emission next rejects AttributeUsageAttribute.AllowMultiple Boolean storage;
+complete nominal unions remain unqualified.
+[Evidence](validation/cli-carrier-20261121/README.md).
+
 **Value overrides (2026-11-21):** Nongeneric struct overrides now retain standard
 CLI reused slots and direct managed-receiver execution, including Raven in both engines.
 Full-core and reduced union emission advance to the nominal field-storage guard;

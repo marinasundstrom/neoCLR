@@ -392,3 +392,10 @@ Extended CLI retains ordinary reused virtual slots for nongeneric struct overrid
 The Raven sample calls ToString and GetHashCode through managed receivers in both
 engines. Boxed/constrained calls and complete nominal union carriers remain migration
 gaps. The [metadata API reference](../../docs/experimental-metadata/) describes the bounds.
+
+### Carrier storage (development)
+
+Extended CLI preserves byte fields and nested struct payloads with ordinary field
+signatures and ldflda addresses. The tested Raven sample preserves value-copy isolation
+when a nested payload is changed. Complete nominal unions, readonly fields and imported
+instance members remain migration work; see the [metadata API reference](../../docs/experimental-metadata/).

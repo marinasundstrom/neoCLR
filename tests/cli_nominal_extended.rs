@@ -1390,3 +1390,47 @@ fn new_and_abstract_value_slots_reject_before_execution() {
         assert!(metadata_container::decode(&image).is_err());
     }
 }
+
+#[test]
+fn carrier_fields_truncate_bytes_and_copy_nested_values() {
+    for (image, entry) in [
+        (
+            include_bytes!("fixtures/cli-nominal-extended/CarrierStorage.dll").as_slice(),
+            "StorageMain()",
+        ),
+        (
+            include_bytes!("fixtures/cli-nominal-extended/RavenCarrierStorage.dll").as_slice(),
+            "Example.StorageMain()",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        assert!(app.functions.iter().any(|f| {
+            f.body
+                .iter()
+                .any(|i| matches!(i, neoclr::metadata::Instruction::FieldAddress(_)))
+        }));
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        assert_eq!(
+            program
+                .resolve_function(&neoclr::assembler::parse_function_ref(entry).unwrap())
+                .unwrap()
+                .invoke(vec![], Limits::default())
+                .unwrap()
+                .value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn recursive_inline_carrier_storage_rejects_before_execution() {
+    let report: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/cli-nominal-extended/CarrierStorage.report.json"
+    ))
+    .unwrap();
+    let mut image = include_bytes!("fixtures/cli-nominal-extended/CarrierStorage.dll").to_vec();
+    image[report["TokenOffset"].as_u64().unwrap() as usize] = 8;
+    assert!(metadata_container::decode(&image).is_err());
+}

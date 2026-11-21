@@ -142,10 +142,10 @@ public sealed partial class AssemblyBuilder
                     firstTypeField++;
                     continue;
                 }
-                if ((field.FieldType.Primitive != PrimitiveType.Int32 &&
-                    (field.FieldType.ClassType is not { } referenceType || referenceType.IsValueType && !referenceType.IsEnum || !types.Contains(referenceType))) || (field.Definition.Attributes & ~7) != 0 ||
+                if ((field.FieldType.Primitive is not (PrimitiveType.Int32 or PrimitiveType.Byte) &&
+                    (field.FieldType.ClassType is not { } referenceType || !types.Contains(referenceType))) || (field.Definition.Attributes & ~7) != 0 ||
                     field.Definition.CustomAttributes.Count != 0 || field.Definition.Constant is not null)
-                    throw new InvalidDataException("extended CLI nominal fields require instance Int32 or local class/interface/enum storage");
+                    throw new InvalidDataException($"extended CLI field {type.Namespace}.{type.Name}.{field.Name} requires instance Int32/Byte or local nominal storage (flags 0x{field.Definition.Attributes:x})");
                 var fieldSignature = new BlobBuilder();
                 fieldSignature.WriteByte(6); Type(fieldSignature, field.FieldType, false);
                 fieldHandles.Add(field, md.AddFieldDefinition((FieldAttributes)field.Definition.Attributes,
@@ -449,10 +449,11 @@ public sealed partial class AssemblyBuilder
                     case "function.invoke": code.WriteByte(0x6f); code.WriteInt32(CallableMember(op.Type!, false)); break;
                     case "new.object": code.WriteByte(0x73); code.WriteInt32(Target(op.Target!)); break;
                     case "field.load":
+                    case "field.address":
                     case "field.store":
                         if (op.ConstructedField is not null || op.Field is null || !fieldHandles.TryGetValue(op.Field, out var fieldHandle))
                             throw new InvalidDataException("extended CLI field operation requires a local instance field");
-                        code.WriteByte(op.Op == "field.load" ? (byte)0x7b : (byte)0x7d);
+                        code.WriteByte(op.Op == "field.load" ? (byte)0x7b : op.Op == "field.address" ? (byte)0x7c : (byte)0x7d);
                         code.WriteInt32(MetadataTokens.GetToken(fieldHandle)); break;
                     case "reference.cast":
                         if (op.Type?.ClassType is not { IsValueType: false } castType || !types.Contains(castType))

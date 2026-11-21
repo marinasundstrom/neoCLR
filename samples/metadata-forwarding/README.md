@@ -346,3 +346,10 @@ ordinary field/constructor IL and the outer logical module. Both engines pass.
 through its managed receiver. OverrideMain returns 42 in both engines. Ordinary private
 storage keeps this fixture focused on override persistence; readonly field flags remain
 an independently recorded migration gap. [Evidence](../../docs/validation/cli-value-override-20261121/README.md).
+
+## Carrier storage (2026-11-21)
+
+`CarrierStorage.rvn` uses a byte tag and nested struct payload. StorageMain copies a
+carrier, mutates the original payload through its field address, and returns 42 from
+the unchanged copy. The sample runs in both engines; C# authoring also checks implicit
+CLI byte truncation with a direct stfld. [Evidence](../../docs/validation/cli-carrier-20261121/README.md).

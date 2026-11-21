@@ -3515,3 +3515,8 @@ RavenDoc exclusion remains explicit; no new public type or signature is introduc
 Extended value overrides (2026-11-21) update AddOverride XML remarks and the host-only
 manual metadata reference. No new public API or RavenDoc exclusion is introduced.
 [Contract](experimental-metadata.md#extended-value-overrides-development-2026-11-21).
+
+Extended carrier storage (2026-11-21) updates LoadFieldAddress XML remarks and the
+host-only manual metadata reference for AddField, TryGetSignature and field-address
+emission. No new public type or RavenDoc exclusion.
+[Contract](experimental-metadata.md#extended-carrier-storage-development-2026-11-21).

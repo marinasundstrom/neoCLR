@@ -474,14 +474,25 @@ public sealed partial class AssemblyDefinition
                 var fieldBlob = reader.GetBlobReader(field.Signature);
                 Require(fieldBlob.ReadByte() == 6, "requires FIELD signature");
                 var fieldType = Type(ref fieldBlob, false);
-                Require(fieldBlob.RemainingBytes == 0 && (fieldType.Primitive == PrimitiveType.Int32 ||
-                    fieldType.TypeToken != 0 && (!types[(int)(fieldType.TypeToken & 0xffffff) - 2].IsValueType || types[(int)(fieldType.TypeToken & 0xffffff) - 2].IsEnum)),
-                    "requires Int32 or local class/interface/enum field");
+                Require(fieldBlob.RemainingBytes == 0 && (fieldType.Primitive is PrimitiveType.Int32 or PrimitiveType.Byte || fieldType.TypeToken != 0),
+                    "requires Int32/Byte or local nominal field");
                 fields.Add(new((uint)MetadataTokens.GetToken(fieldHandle), (uint)MetadataTokens.GetToken(handle), name,
                     (ushort)field.Attributes, [], fieldType));
             }
             Require(!ownerType.IsEnum || enumStorage == 1, "enum requires exactly one value__ field");
         }
+        var activeLayouts = new HashSet<uint>();
+        var completeLayouts = new HashSet<uint>();
+        void VisitLayout(uint token, int depth)
+        {
+            if (!types[(int)(token & 0xffffff) - 2].IsValueType || completeLayouts.Contains(token)) return;
+            Require(depth < 64 && activeLayouts.Add(token), "recursive/deep value storage");
+            foreach (var field in fields.Where(f => f.DeclaringToken == token && (f.Attributes & 0x10) == 0))
+                if (field.NativeType!.TypeToken != 0) VisitLayout(field.NativeType.TypeToken, depth + 1);
+            activeLayouts.Remove(token);
+            completeLayouts.Add(token);
+        }
+        foreach (var type in types) VisitLayout(type.Token, 0);
         Require(reader.GetTableRowCount(TableIndex.Constant) == constants.Count + enumConstants, "orphan or unsupported constant row");
         Require(fieldOwners.Count == reader.FieldDefinitions.Count, "orphan field rows");
         var parameterOwners = new HashSet<ParameterHandle>();

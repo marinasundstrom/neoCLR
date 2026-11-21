@@ -2194,3 +2194,23 @@ fn extended_cli_value_overrides_execute_natively() {
         run_cli_nominal(image, &seed, &core, entry);
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_carrier_storage_executes_natively() {
+    for (image, entry) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/CarrierStorage.dll")
+                .as_slice(),
+            "StorageMain",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenCarrierStorage.dll")
+                .as_slice(),
+            "Example.StorageMain",
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal(image, &seed, &core, entry);
+    }
+}

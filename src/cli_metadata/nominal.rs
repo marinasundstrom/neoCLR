@@ -917,17 +917,9 @@ pub(super) fn decode(
                 return Err(invalid("requires FIELD signature"));
             }
             let field_type = types.signature(&mut sig, false)?;
-            if field_type != Type::Int32
-                && (!matches!(field_type, Type::Named(_))
-                    || types.value(&field_type)
-                        && !types
-                            .definitions
-                            .iter()
-                            .zip(&types.enums)
-                            .any(|(d, e)| *e && field_type == Type::Named(d.name.clone())))
-            {
+            if !matches!(field_type, Type::Int32 | Type::Byte | Type::Named(_)) {
                 return Err(invalid(
-                    "profile fields require Int32 or local class/interface/enum",
+                    "profile fields require Int32/Byte or local nominal storage",
                 ));
             }
             field_types[f] = field_type.clone();
@@ -1032,6 +1024,44 @@ pub(super) fn decode(
             packing: None,
             minimum_size: None,
         });
+    }
+    fn visit_layout(
+        index: usize,
+        module: &Module,
+        active: &mut HashSet<usize>,
+        complete: &mut HashSet<usize>,
+        depth: usize,
+    ) -> Result<(), Fault> {
+        let definition = &module.types[index];
+        if definition.is_reference_type
+            || definition.representation == crate::metadata::Representation::Interface
+            || complete.contains(&index)
+        {
+            return Ok(());
+        }
+        if depth >= 64 || !active.insert(index) {
+            return Err(invalid("recursive/deep value storage"));
+        }
+        for field in &definition.fields {
+            if let Type::Named(name) = &field.ty {
+                if let Some(child) = module.types.iter().position(|t| &t.name == name) {
+                    visit_layout(child, module, active, complete, depth + 1)?;
+                }
+            }
+        }
+        active.remove(&index);
+        complete.insert(index);
+        Ok(())
+    }
+    let mut complete_layouts = HashSet::new();
+    for index in 0..module.types.len() {
+        visit_layout(
+            index,
+            &module,
+            &mut HashSet::new(),
+            &mut complete_layouts,
+            0,
+        )?;
     }
     let mut constant_names = HashSet::new();
     for (index, field) in fields.iter().enumerate() {
@@ -2015,7 +2045,9 @@ fn lower_nominal(
                     return Err(invalid("newobj requires local constructor"));
                 }
             }
-            cil::Operation::LoadField(t) | cil::Operation::StoreField(t)
+            cil::Operation::LoadField(t)
+            | cil::Operation::LoadFieldAddress(t)
+            | cil::Operation::StoreField(t)
                 if t >> 24 != 4 || (t & 0xffffff) as usize > field_owners.len() =>
             {
                 return Err(invalid("invalid Field token"));
@@ -2416,7 +2448,9 @@ fn lower_nominal(
                     }
                 }
             }
-            cil::Operation::LoadField(t) | cil::Operation::StoreField(t) => {
+            cil::Operation::LoadField(t)
+            | cil::Operation::LoadFieldAddress(t)
+            | cil::Operation::StoreField(t) => {
                 if t >> 24 != 4 {
                     return Err(invalid("field access requires local Field token"));
                 }
@@ -2429,6 +2463,7 @@ fn lower_nominal(
                 }
                 let field_ty = Type::Named(types.definitions[owner].name.clone());
                 let store = matches!(ins.operation, cil::Operation::StoreField(_));
+                let address = matches!(ins.operation, cil::Operation::LoadFieldAddress(_));
                 let width = if store { 2 } else { 1 };
                 let start = stack
                     .len()
@@ -2454,18 +2489,24 @@ fn lower_nominal(
                 {
                     return Err(invalid("Field token owner differs from receiver"));
                 }
-                if store && types.values[owner] && !byref {
-                    return Err(invalid("value field store requires address"));
+                if (store || address) && types.values[owner] && !byref {
+                    return Err(invalid(
+                        "value field write/address requires addressed receiver",
+                    ));
                 }
                 code.push(if store {
                     Instruction::SetField(field_indices[row])
+                } else if address {
+                    Instruction::FieldAddress(field_indices[row])
                 } else {
                     Instruction::Field(field_indices[row])
                 });
                 if store && byref {
                     code.push(Instruction::Pop);
                 } // native stfld-byref returns inhabited unit; CLI does not.
-                if !store {
+                if address {
+                    stack.push(Type::ByRef(Box::new(field_types[row].clone())));
+                } else if !store {
                     stack.push(stack_type(module, &field_types[row]));
                     load_enum(module, &field_types[row], &mut code);
                 }

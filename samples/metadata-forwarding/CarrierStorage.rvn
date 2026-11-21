@@ -1,0 +1,26 @@
+module Example
+
+public struct Carrier {
+    struct Payload {
+        field Number: int
+
+        init(number: int) {
+            Number = number
+        }
+    }
+
+    field Tag: byte
+    field Item: Carrier.Payload
+
+    init(tag: int, item: Carrier.Payload) {
+        Tag = (byte)tag
+        Item = item
+    }
+}
+
+public func StorageMain() -> int {
+    var original = Carrier(257, Carrier.Payload(41))
+    let copy = original
+    original.Item.Number = 99
+    return copy.Item.Number + copy.Tag
+}

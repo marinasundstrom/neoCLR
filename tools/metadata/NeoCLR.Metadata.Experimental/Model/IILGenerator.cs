@@ -476,7 +476,7 @@ public interface IILGenerator
     void LoadField(FieldBuilder field);
     /// <summary>Consumes an initialized receiver and loads a managed address of an owned mutable field.</summary>
     /// <param name="field">Owned instance field, in its declaring scope for an open generic definition.</param>
-    /// <remarks>Values require an addressed receiver; no temporary copy is introduced. Readonly and imported field addresses are outside this profile.</remarks>
+    /// <remarks>Values require an addressed receiver; no temporary copy is introduced. Extended CLI persists supported local field addresses with ldflda. Readonly and imported field addresses are outside this profile.</remarks>
     /// <exception cref="ArgumentException">Foreign, readonly or out-of-scope field.</exception>
     /// <exception cref="ArgumentNullException">Field is null.</exception>
     /// <exception cref="InvalidDataException">Instruction limit exceeded; initialization and exact receiver type are checked on write.</exception>

@@ -1738,3 +1738,24 @@ remain separate extended-body gaps; this slice does not qualify those flows mere
 because the existing native runtime already supports value overrides. Readonly field
 flags and union discriminator/payload storage also remain migration gaps. Actual
 full-core and reduced-union emission now reach the nominal field-storage guard.
+
+## Carrier field storage and addresses — 2026-11-21
+
+Extended CLI now admits instance Byte fields and local nominal struct payloads alongside
+existing Int32/class/interface/enum fields. Standard FIELD signatures encode Byte as
+ELEMENT_TYPE_U1 and struct payloads as VALUETYPE TypeDef references. There is no new
+#Nex record or carrier layout. This preserves Raven's existing byte discriminator and
+nested case-value storage; complete nominal unions still require other mappings.
+
+Standard ldflda (0x7c) now maps to the existing runtime FieldAddress instruction for
+supported local mutable instance fields. Struct receivers must already be addressed;
+class receivers retain object identity. The result is a managed reference to the exact
+field type. Existing stfld truncates I4 to byte storage, and ldfld returns the I4 stack
+form, matching ordinary .NET execution. Value payload copies remain independent under
+nested address mutation. C# and Rust readers reject recursive inline layouts and bound
+inline value traversal to fewer than 64 edges; references terminate traversal.
+
+Readonly fields, imported fields, generic storage and other primitive field kinds remain
+outside this bounded profile. Reduced Choice union emission now reaches the imported
+instance-method guard. Full-core readiness is not implied.
+[Executable comparison and evidence](../validation/cli-carrier-20261121/README.md).
