@@ -1,10 +1,15 @@
 # neoCLR platform roadmap
 
+**Floating arithmetic (2026-11-21):** Standard CLI F add/sub/mul/div/rem/neg now load
+and execute with Raven in both engines. Native floating rem also closes an existing
+backend gap, including signed-zero/subnormal tests and Single storage rounding.
+[Evidence](validation/cli-floating-arithmetic-20261121/README.md).
+
 **Nominal literal fields (2026-11-21):** Int32/Single/Double constants now preserve
 Field/Constant metadata and exact floating bits. Raven import executes in both engines.
 A fresh 263-source core build advances from Single.NaN to ReadOnlySlice<T> declaration
-admission. Floating arithmetic in extended nominal bodies is also an observed gap;
-generic/memory-view declarations and complete class-library qualification remain open.
+admission. Floating arithmetic is now qualified by the follow-up below; generic/memory-view
+declarations and complete class-library qualification remain open.
 [Evidence](validation/cli-literal-fields-20261121/README.md).
 
 **Selected Object boxing (2026-11-21):** Extended Object signatures/casts and boxing

@@ -2616,11 +2616,21 @@ fn lower_nominal(
             | cil::Operation::ShiftRight
             | cil::Operation::Divide
             | cil::Operation::Remainder) => {
-                expect(module, &mut stack, &Type::Int32)?;
-                if !matches!(operation, cil::Operation::Negate | cil::Operation::BitNot) {
-                    expect(module, &mut stack, &Type::Int32)?;
+                let ty = stack
+                    .pop()
+                    .ok_or_else(|| invalid("arithmetic stack underflow"))?;
+                let integer_only = matches!(
+                    operation,
+                    cil::Operation::BitNot | cil::Operation::ShiftLeft | cil::Operation::ShiftRight
+                );
+                // Single loads already widen to the CLI F evaluation category.
+                if ty != Type::Int32 && (integer_only || ty != Type::Double) {
+                    return Err(invalid("unsupported CLI arithmetic operand type"));
                 }
-                stack.push(Type::Int32);
+                if !matches!(operation, cil::Operation::Negate | cil::Operation::BitNot) {
+                    expect(module, &mut stack, &ty)?;
+                }
+                stack.push(ty);
                 code.push(match operation {
                     cil::Operation::Add => Instruction::Add,
                     cil::Operation::Subtract => Instruction::Sub,

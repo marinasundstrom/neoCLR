@@ -2052,3 +2052,89 @@ fn raven_imports_literal_fields_with_floating_special_values() {
         Value::Int32(42)
     );
 }
+
+#[test]
+fn raven_floating_arithmetic_executes() {
+    let (_, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-literal-fields/NativeLiteralFields.dll"
+    ));
+    let modules = metadata_container::decode_modules(&[
+        include_bytes!("fixtures/cli-floating-arithmetic/RavenArithmetic.dll"),
+        include_bytes!("fixtures/cli-literal-fields/NativeLiteralFields.dll"),
+    ])
+    .unwrap();
+    let program = LoadedProgram::with_modules_and_object_root(
+        &modules[0],
+        &seed,
+        &[modules[1].clone(), core],
+        &root,
+    )
+    .unwrap();
+    program.verify().unwrap();
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Arithmetic.Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+}
+
+#[test]
+fn floating_arithmetic_preserves_cli_categories_and_boundaries() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-floating-arithmetic/ArithmeticContracts.dll"
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    let invoke = |signature: &str, arguments| {
+        program
+            .resolve_function(&neoclr::assembler::parse_function_ref(signature).unwrap())
+            .unwrap()
+            .invoke(arguments, Limits::default())
+            .unwrap()
+            .value
+    };
+    assert_eq!(
+        invoke(
+            "Example.Numbers.Mixed(Single,Double)",
+            vec![Value::Single(1.5), Value::Double(2.5)]
+        ),
+        Value::Double(4.0)
+    );
+    assert_eq!(
+        invoke(
+            "Example.Numbers.Single(Single)",
+            vec![Value::Single(16777216.0)]
+        ),
+        Value::Single(16777216.0)
+    );
+    let Value::Double(negative_zero) =
+        invoke("Example.Numbers.Negate(Double)", vec![Value::Double(0.0)])
+    else {
+        panic!("expected Double")
+    };
+    assert_eq!(negative_zero.to_bits(), (-0.0f64).to_bits());
+    for (left, right, expected) in [
+        (-10.0, 6.0, -4.0),
+        (10.0, f64::NEG_INFINITY, 10.0),
+        (-0.0, 2.0, -0.0),
+        (f64::MAX, f64::MIN_POSITIVE, 0.0),
+        (f64::from_bits(3), f64::from_bits(2), f64::from_bits(1)),
+    ] {
+        let Value::Double(actual) = invoke(
+            "Example.Numbers.Remainder(Double,Double)",
+            vec![Value::Double(left), Value::Double(right)],
+        ) else {
+            panic!("expected Double")
+        };
+        assert_eq!(actual.to_bits(), expected.to_bits());
+    }
+    for invalid in [
+        include_bytes!("fixtures/cli-floating-arithmetic/FloatShift.dll").as_slice(),
+        include_bytes!("fixtures/cli-floating-arithmetic/FloatNot.dll").as_slice(),
+        include_bytes!("fixtures/cli-floating-arithmetic/MixedInteger.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(invalid).is_err());
+    }
+}

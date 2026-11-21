@@ -874,6 +874,30 @@ fn compile_with_driver<M: Module>(
         None
     };
 
+    // CLI rem uses truncating remainder, not IEEE remainder or x-trunc(x/y)*y.
+    // libm handles huge quotients, subnormals, signed zero and nonfinite operands.
+    let mut floating_remainder = [None, None];
+    for (slot, ty, lane, symbol) in [
+        (0, Ty::Single, types::F32, "fmodf"),
+        (1, Ty::Double, types::F64, "fmod"),
+    ] {
+        if input.functions.iter().enumerate().any(|(i, f)| {
+            f.body.iter().enumerate().any(|(pc, op)| {
+                matches!(op, Op::Remainder)
+                    && flows[i]
+                        .get(pc)
+                        .and_then(Option::as_ref)
+                        .and_then(|shape| shape.last())
+                        == Some(&ty)
+            })
+        }) {
+            let mut sig = module.make_signature();
+            sig.params.extend([AbiParam::new(lane), AbiParam::new(lane)]);
+            sig.returns.push(AbiParam::new(lane));
+            floating_remainder[slot] = Some(module.declare_function(symbol, Linkage::Import, &sig)?);
+        }
+    }
+
     let mut floating_display = vec![];
     if let Some(d) = details.filter(|d| {
         !d.floating_boxes.is_empty()
@@ -6187,6 +6211,15 @@ fn compile_with_driver<M: Module>(
                                 Op::BitOr => b.ins().bor(left, right),
                                 _ => b.ins().bxor(left, right),
                             });
+                        }
+                        Op::Remainder if matches!(top(), Ty::Single | Ty::Double) => {
+                            let right = pop(&mut stack);
+                            let left = pop(&mut stack);
+                            let id = floating_remainder[usize::from(*top() == Ty::Double)]
+                                .expect("admitted floating remainder");
+                            let callee = module.declare_func_in_func(id, b.func);
+                            let call = b.ins().call(callee, &[left, right]);
+                            stack.push(b.inst_results(call)[0]);
                         }
                         Op::Add | Op::Sub | Op::Mul | Op::Divide
                             if matches!(top(), Ty::Single | Ty::Double) =>

@@ -1,0 +1,49 @@
+module Arithmetic
+
+public func Check(value: double, divisor: double) -> int {
+    if value + divisor != 16.0 {
+        return 1
+    }
+    if value - divisor != 4.0 {
+        return 2
+    }
+    if value * divisor != 60.0 {
+        return 3
+    }
+    if value / 2.0 != 5.0 {
+        return 4
+    }
+    if value % divisor != 4.0 {
+        return 5
+    }
+    if -value % divisor != -4.0 {
+        return 6
+    }
+    if value / Example.Values.NegativeZero != Example.Values.NegativeInfinity {
+        return 7
+    }
+    let nan = value % 0.0
+    if nan == nan {
+        return 8
+    }
+    let infiniteRemainder = Example.Values.PositiveInfinity % divisor
+    if infiniteRemainder == infiniteRemainder {
+        return 9
+    }
+    if value % Example.Values.NegativeInfinity != value {
+        return 10
+    }
+    if value + Example.Values.PositiveInfinity != Example.Values.PositiveInfinity {
+        return 11
+    }
+    return 42
+}
+
+public func Single(value: float) -> float => value * 2.0f
+
+public func Main() -> int {
+    if Single(20.5f) != 41.0f {
+        return 12
+    }
+    return Check(10.0, 6.0)
+}

@@ -12081,3 +12081,15 @@ custom attributes and mutable static fields remain unsupported. No guest API sig
 or #Nex record is added.
 [Sample](../samples/metadata-forwarding/literal-fields/Consumer.rvn) and
 [evidence](../docs/validation/cli-literal-fields-20261121/README.md).
+
+## Floating CLI arithmetic (development, 2026-11-21)
+
+Extended CLI nominal bodies now admit add/sub/mul/div/rem/neg on the existing CLI F
+stack category. Single and Double loads share that category, with Single rounding at
+storage/return boundaries. Mixed integer/floating arithmetic and floating bitwise/shift
+operands reject. Native floating remainder uses platform fmod/fmodf; host linking must
+resolve those symbols. Raven source and Runtime Contract configuration are unchanged.
+No new metadata record or compiler emission case is introduced. Broader generic and
+full-class-library qualification remains open.
+
+See [validation](../docs/validation/cli-floating-arithmetic-20261121/README.md).

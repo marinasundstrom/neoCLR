@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Admit floating add/sub/mul/div/rem/neg in extended CLI bodies using the existing CLI F
+  stack category. Preserve Single storage rounding and reject mixed integer/floating and
+  floating bitwise operands. Close the native floating remainder gap with platform
+  fmod/fmodf; Raven and authored edge-case consumers cover both execution engines.
+
 - Persist nominal Int32/Single/Double literals in standard extended CLI Field/Constant
   rows, preserving exact floating bits without runtime field storage. Both readers reject
   malformed flags and type/value mismatches. A Raven consumer imports the constants and

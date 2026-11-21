@@ -2608,3 +2608,49 @@ fn raven_literal_field_imports_execute_natively() {
         None,
     );
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn raven_floating_arithmetic_executes_natively() {
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-literal-fields/NativeLiteralFields.dll")
+            .as_slice();
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+    run_cli_nominal_with_dependencies(
+        include_bytes!("../../../tests/fixtures/cli-floating-arithmetic/RavenArithmetic.dll"),
+        &seed,
+        &core,
+        "Arithmetic.Main",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
+    );
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn floating_arithmetic_boundaries_execute_natively() {
+    for image in [
+        include_bytes!("../../../tests/fixtures/cli-floating-arithmetic/ArithmeticContracts.dll")
+            .as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-floating-arithmetic/ArithmeticContracts.neox")
+            .as_slice(),
+    ] {
+        let (app, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        // The authoring fixture defines Main last; legacy persistence mangles names.
+        let main = &app.functions.last().unwrap().name;
+        run_cli_nominal_with_dependencies(
+            image,
+            &seed,
+            &core,
+            main,
+            42,
+            None,
+            &[],
+            &[],
+            None,
+        );
+    }
+}

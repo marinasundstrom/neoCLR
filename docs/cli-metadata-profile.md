@@ -369,3 +369,11 @@ Mutually dependent unresolved value declarations, imported primitive binding, im
 value operands and C# writer/Raven emission remain migration gaps. Legacy #Neo, NEOX,
 JSON and source modules do not provide CLI catalog declarations. Existing supported
 String storage imports remain usable. [Evidence](validation/cli-pe-set-20261121/README.md).
+
+### Floating arithmetic (2026-11-21)
+
+The extended nominal body profile admits existing add/sub/mul/div/rem/neg instructions
+for CLI F values. Single loads widen and storage/return boundaries round as before.
+Mixed I4/F arithmetic, floating shifts and bitwise operations reject. No extension
+record is needed. Native remainder now uses platform fmod/fmodf. See
+[validation and remaining gaps](validation/cli-floating-arithmetic-20261121/README.md).

@@ -2434,11 +2434,12 @@ impl<'a> Profile<'a> {
                 Op::Divide | Op::DivideUnsigned | Op::Remainder | Op::RemainderUnsigned => {
                     let t = pop(&mut stack)?;
                     if !(matches!(t, Ty::Int | Ty::Wide)
-                        || matches!(t, Ty::Single | Ty::Double) && matches!(op, Op::Divide))
+                        || matches!(t, Ty::Single | Ty::Double)
+                            && matches!(op, Op::Divide | Op::Remainder))
                     {
                         return Err(fail(
                             pc,
-                            "division requires matching integer operands or floating div",
+                            "division requires matching integer operands or floating div/rem",
                         ));
                     }
                     take(&mut stack, &t)?;

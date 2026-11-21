@@ -451,3 +451,9 @@ Imported callvirt, value receivers and generic owners remain migration gaps.
 Extended CLI now supports standard box, value-target isinst and unbox.any for local
 value types. A Raven sample verifies copy isolation in both engines. Imported value
 classification and generic/structural boxing remain migration gaps.
+
+### Floating arithmetic (development)
+
+Extended CLI bodies support standard floating arithmetic, including remainder, with
+Single storage rounding. A compiled Raven consumer exercises these operations in the
+interpreter and native ARM64 backend. Full class-library qualification remains open.

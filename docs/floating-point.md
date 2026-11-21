@@ -88,3 +88,12 @@ The [bounded ARM64 Double slice](experiments/aot-double/README.md) now supports
 binary64 literals/storage/calls, add/sub/mul/div and comparisons/branches, including
 unordered NaN cases. This does not yet cover every interpreter instruction described
 above. See that slice for exclusions and native/interpreter/.NET validation.
+
+### Extended CLI and native remainder (2026-11-21)
+
+Extended nominal CLI bodies now admit F add/sub/mul/div/rem/neg, preserving Single
+storage rounding. Native value lowering also supports rem using platform fmod/fmodf.
+These introduce native symbol dependencies, resolved by libSystem on the tested macOS
+ARM64 host; other hosts may need libm. Signed-zero, infinity/NaN, huge quotient and
+subnormal checks are covered in the [validation](validation/cli-floating-arithmetic-20261121/README.md).
+This does not qualify all remaining floating conversions or other platforms.
