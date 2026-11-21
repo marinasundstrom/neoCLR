@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Admit CLI Abstract|Sealed static classes in both metadata readers while rejecting
+  abstract structs. Preserve selected Object scope for default ancestry/constructors
+  and avoid incidental Object TypeRefs when writing nullable/init markers. Raven
+  static/nullable/constructor calls execute in both engines with existing semantics.
+
 - Add ArrayReflection.Create(arrayType: TypeInfo, length: int), allocating initialized
   vector storage in both engines. Preserve the existing array-type argument and
   terminal-failure contract; update the bridge/reference/API docs. Standalone Raven

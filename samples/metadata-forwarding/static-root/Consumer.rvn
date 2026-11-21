@@ -1,0 +1,22 @@
+import System.*
+
+module Example
+
+public class Marker {}
+
+public static class Utilities {
+    static func Echo(value: Object?) -> Object? => value
+    static func Answer() -> int => 42
+}
+
+public func Main() -> int {
+    let value = Utilities.Echo(null)
+    if value is null {
+        let marker = Utilities.Echo(Marker())
+        if marker is null {
+            return 0
+        }
+        return Utilities.Answer()
+    }
+    return 0
+}

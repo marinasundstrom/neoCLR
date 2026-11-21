@@ -3677,3 +3677,23 @@ fn cli_initialized_array_factory_executes_natively() {
     }
     run_cli_nominal_outcome(image, &seed, &core, "Example.NegativeLength", 1, None);
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_static_class_selected_root_executes_natively() {
+    let image = include_bytes!("../../../tests/fixtures/cli-static-roots/RavenStaticRoots.dll");
+    let root_image =
+        include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenObjectRoot.dll");
+    let (_, seed, core, root_module, _) = cli_nominal_extended_fixture::static_root_context(image);
+    run_cli_nominal_with_dependencies(
+        image,
+        &seed,
+        &root_module,
+        "Example.Main",
+        42,
+        None,
+        &[&encode(&core)],
+        &[],
+        Some(root_image),
+    );
+}

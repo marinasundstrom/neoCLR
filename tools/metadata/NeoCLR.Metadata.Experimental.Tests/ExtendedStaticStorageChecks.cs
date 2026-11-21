@@ -31,14 +31,28 @@ internal static class ExtendedStaticStorageChecks
         ctor.LoadArgument(0); ctor.LoadArgument(1); ctor.StoreField(instance); ctor.Return();
         var inherited = derived.AddMethod("Main", new(PrimitiveType.Int32, []));
         inherited.LoadConstant(42); inherited.NewObject(ctor); inherited.LoadField(instance); inherited.Return();
+        var utility = graph.AddType("Example", "Utilities");
+        var factory = utility.AddMethod("Answer", new(PrimitiveType.Int32, []));
+        factory.LoadConstant(42); factory.Return();
+        graph.AddValueType("Example", "Data").AddField("Value", PrimitiveType.Int32);
         var image = graph.WriteExtendedCliAssembly();
         var view = AssemblyDefinition.ReadExtendedCliAssembly(image);
         if (!view.WriteExtendedCliAssembly().SequenceEqual(image)) throw new Exception("static snapshot changed");
         if ((int)Assembly.Load(image).GetType("Example.State")!.GetMethod("Main")!.Invoke(null, null)! != 42)
             throw new Exception("CLR static initializer control differs");
+        if ((view.MainModule.Types.Single(t => t.Name == "Utilities").Attributes & 0x180) != 0x180 ||
+            (int)Assembly.Load(image).GetType("Example.Utilities")!.GetMethod("Answer")!.Invoke(null, null)! != 42)
+            throw new Exception("static class flags or execution changed");
         File.WriteAllBytes(Path.Combine(output, "StaticStorage.dll"), image);
         using var pe = new PEReader(new MemoryStream(image));
         var md = pe.GetMetadataReader();
+        var dataHandle = md.TypeDefinitions.Single(h => md.GetString(md.GetTypeDefinition(h).Name) == "Data");
+        var abstractValue = (byte[])image.Clone();
+        abstractValue[pe.PEHeaders.MetadataStartOffset + md.GetTableMetadataOffset(TableIndex.TypeDef)
+            + (MetadataTokens.GetRowNumber(dataHandle) - 1) * md.GetTableRowSize(TableIndex.TypeDef)] |= 0x80;
+        try { AssemblyDefinition.ReadExtendedCliAssembly(abstractValue); throw new Exception("abstract value type accepted"); }
+        catch (InvalidDataException) { }
+        File.WriteAllBytes(Path.Combine(output, "AbstractValue.dll"), abstractValue);
         var method = md.MethodDefinitions.Select(md.GetMethodDefinition).Single(m => md.GetString(m.Name) == "Main" && md.GetString(md.GetTypeDefinition(m.GetDeclaringType()).Name) == "State");
         var body = pe.GetMethodBody(method.RelativeVirtualAddress).GetILBytes()!;
         var section = pe.PEHeaders.SectionHeaders.Single(s => method.RelativeVirtualAddress >= s.VirtualAddress && method.RelativeVirtualAddress < s.VirtualAddress + s.VirtualSize);

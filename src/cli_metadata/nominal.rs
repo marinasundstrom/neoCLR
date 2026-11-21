@@ -1169,9 +1169,6 @@ pub(super) fn collect<'a, 'image>(
             }
             continue;
         }
-        if d.flags & 0x180 == 0x180 {
-            return Err(invalid("class cannot be abstract and sealed"));
-        }
         if root {
             continue;
         }
@@ -1205,6 +1202,9 @@ pub(super) fn collect<'a, 'image>(
             return Err(invalid("memory view requires ValueType ancestry"));
         }
         if name == "System.ValueType" || name == "System.Enum" {
+            if d.flags & 0x80 != 0 {
+                return Err(invalid("CLI value types cannot be abstract"));
+            }
             if d.flags & 0x100 == 0 {
                 return Err(invalid("CLI value types must be sealed"));
             }

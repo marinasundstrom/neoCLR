@@ -4136,3 +4136,37 @@ fn raven_array_factory_initializes_slots_and_preserves_identity() {
             .contains("non-negative")
     );
 }
+
+#[test]
+fn raven_static_class_preserves_selected_object_root_and_nullable_calls() {
+    let image = include_bytes!("fixtures/cli-static-roots/RavenStaticRoots.dll");
+    let (app, seed, core, root_module, root) = fixture::static_root_context(image);
+    let utility = app
+        .types
+        .iter()
+        .find(|ty| ty.name == "Example.Utilities")
+        .unwrap();
+    assert!(utility.is_abstract && utility.is_sealed);
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &[core, root_module], &root)
+            .unwrap();
+    program.verify().unwrap();
+    let entry = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Example.Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        entry.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+}
+
+#[test]
+fn static_class_admission_does_not_admit_abstract_value_types() {
+    let image = include_bytes!("fixtures/cli-static-roots/AbstractValue.dll");
+    assert!(
+        neoclr::metadata_container::decode(image)
+            .unwrap_err()
+            .to_string()
+            .contains("value types cannot be abstract")
+    );
+}

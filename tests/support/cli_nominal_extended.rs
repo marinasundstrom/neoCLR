@@ -640,3 +640,29 @@ pub fn static_storage_context(image: &[u8]) -> (Module, Module, Module, TypeDefI
     }
     (app, seed, core, root)
 }
+
+pub fn static_root_context(image: &[u8]) -> (Module, Module, Module, Module, TypeDefId) {
+    let root_image = include_bytes!("../fixtures/cli-nominal-extended/RavenObjectRoot.dll");
+    let (root_module, seed, root) = owned_root_context(root_image);
+    let mut modules = metadata_container::decode_modules(&[image, root_image]).unwrap();
+    let app = modules.remove(0);
+    let reference = app.references.as_ref().unwrap().iter().find(|reference| {
+        matches!(reference, ModuleReference::Assembly { name, .. } if name == "NeoCLR.CoreProbe")
+    }).unwrap();
+    let ModuleReference::Assembly {
+        name,
+        revision,
+        assembly,
+    } = reference
+    else {
+        unreachable!()
+    };
+    let (_, mut core, _) = super::cli_nominal_fixture::context();
+    core.name = name.clone();
+    core.revision = Some(revision.clone());
+    core.types.clear();
+    core.functions.clear();
+    core.assemblies[0].name = name.clone();
+    core.assemblies[0].full_name = assembly.clone();
+    (app, seed, core, root_module, root)
+}

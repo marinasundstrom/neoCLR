@@ -12607,3 +12607,15 @@ The writer sets required #Nex bit 0x800 and writes F0/F1/F2 plus a type token. O
 reject the unknown required feature. `ReadExtendedCliAssembly()` preserves these snapshots;
 runtime admission owns instruction verification. This does not change Object boxing or
 add new public APIs. [Sample and validation](../docs/validation/cli-value-operations-20261121/README.md).
+
+### Static class persistence and selected Object scope (development 2026-11-21)
+
+`AssemblyBuilder.WriteExtendedCliAssembly()` and
+`AssemblyDefinition.ReadExtendedCliAssembly()` preserve ordinary Abstract|Sealed
+reference classes authored through existing `AddType` APIs. Abstract value types
+remain invalid. `SetNativeObjectRoot(ImportedTypeReference)` now also governs implicit
+Object ancestry and base-constructor MemberRefs for default class declarations.
+Explicit fieldless selected Object bases are admitted. NullableAttribute and
+IsExternalInit retain their core assembly scopes without manufacturing an Object
+reference in that assembly. The runtime reader follows the same static-class rule.
+No new public signatures or metadata extension features are added.

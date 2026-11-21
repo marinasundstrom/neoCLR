@@ -3605,3 +3605,9 @@ this overload on the established reference; full regeneration has the union bloc
 described above. The native rendered archive still lacks this overload: its exact
 member is mapped to the [manual contract](reflection.md#length-based-allocation-development-2026-11-21).
 No new public type is introduced.
+
+### Static-class/root-scope persistence (2026-11-21)
+
+Updated the host metadata manual for existing AddType, selected Object-root and
+extended read/write contracts. This adds no guest members or reference binary changes.
+The matched API fingerprint check is required; no website build is needed.

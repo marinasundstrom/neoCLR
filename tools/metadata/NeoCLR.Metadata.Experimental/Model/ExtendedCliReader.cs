@@ -304,7 +304,7 @@ public sealed partial class AssemblyDefinition
                 (!binding.Reference || d.GetMethods().Count == 0 && d.GetProperties().Count == 0 && d.GetInterfaceImplementations().Count == 0), "invalid primitive declaration");
             Require(contract ? (features & 8) != 0 && (uint)d.Attributes is 0xa0 or 0xa1 && d.BaseType.IsNil &&
                 d.GetFields().Count == 0 && (d.GetMethods().Count == 0 || (features & 64) != 0)
-                : (root || parent is { Namespace: "System", Name: "Object" or "ValueType" or "Enum" or "Attribute" } || d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil) && ((uint)d.Attributes & ~0x10018fu) == 0 && ((uint)d.Attributes & 0x180) != 0x180 && (!value || ((uint)d.Attributes & 0x100) != 0), "requires bounded interface or class/struct");
+                : (root || parent is { Namespace: "System", Name: "Object" or "ValueType" or "Enum" or "Attribute" } || d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil) && ((uint)d.Attributes & ~0x10018fu) == 0 && (!value || ((uint)d.Attributes & 0x180) == 0x100), "requires bounded interface or class/struct");
             string simpleName = typeName.Split('`')[0];
             bool reservedStorageName = Text(d.Namespace) == "System" &&
                 (PrimitiveStorageKinds.Values.Any(k => k.ToString() == simpleName) ||

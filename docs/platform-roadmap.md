@@ -1,5 +1,12 @@
 # neoCLR platform roadmap
 
+**Static-class and root-scope persistence (2026-11-21):** Standard Abstract|Sealed
+classes and selected Object ancestry/constructor/marker scopes now round-trip.
+Raven static and nullable calls plus ordinary construction pass both engines.
+This closes part of the dynamic-array probe prerequisites; TypeHandle/ValueType
+ownership and full-core/default-format gates remain open.
+[Evidence](validation/cli-static-roots-20261121/README.md).
+
 **Author-directed dynamic array overload (2026-11-21):** TypeInfo/length allocation
 is implemented and service-tested in both engines. The Raven bootstrap attempt exposed
 additional metadata/root-ownership prerequisites, retained as open migration work.

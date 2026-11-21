@@ -1,0 +1,2 @@
+20ebd6989d249aaf0865aa9725de8218afe7f24bfc4e69fa88d1ec570916010b  tests/fixtures/cli-static-roots/AbstractValue.dll
+fab9c9fccbd7fc92575f2fb7f28f8d65bad8cdbbd3e242bb07c8d8f0acddc116  tests/fixtures/cli-static-roots/RavenStaticRoots.dll

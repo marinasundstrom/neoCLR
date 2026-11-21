@@ -39,6 +39,7 @@ public sealed partial class AssemblyBuilder
     /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Imported/wider enums remain unsupported.
     /// Supported assembly/module/TypeDef custom attributes retain primitive fixed/named data and local Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
     /// Source-owned baseless Object roots and protected instance constructors retain explicit host root selection.
+    /// Static classes retain Abstract|Sealed. Default ancestry and implicit base constructors retain a selected external Object root; nullable/init markers add only their required core assembly scope.
     /// Nominal interface implementations and class-reference interface calls are supported. Interface declarations and inherited bases must be local; bodyless methods and constructed base-interface arguments may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
     /// Nongeneric top-level closed classes/interfaces preserve existing family semantics through required #Nex 0x400 TypeDef markers. Ordinary Abstract, Sealed, Extends and InterfaceImpl metadata is unchanged; direct children are derived from those relationships.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
@@ -87,17 +88,22 @@ public sealed partial class AssemblyBuilder
             nominalTypes.Add(key, (handle, type.IsValueType));
             return handle;
         }
-        TypeReferenceHandle CoreType(string name, AssemblyIdentity? identity = null)
+        AssemblyReferenceHandle CoreScope(AssemblyIdentity identity)
         {
-            identity ??= CoreLibrary;
             if (identity.Culture.Length != 0 || identity.Flags != 0) throw new InvalidDataException("extended CLI requires neutral core identity");
-            if (coreTypes.TryGetValue((identity, name), out var existing)) return existing;
             if (!assemblies.TryGetValue(identity, out var scope))
             {
                 scope = md.AddAssemblyReference(md.GetOrAddString(identity.Name), identity.Version,
                     default, md.GetOrAddBlob(Convert.FromHexString(identity.PublicKeyToken)), 0, default);
                 assemblies.Add(identity, scope);
             }
+            return scope;
+        }
+        TypeReferenceHandle CoreType(string name, AssemblyIdentity? identity = null)
+        {
+            identity ??= CoreLibrary;
+            if (coreTypes.TryGetValue((identity, name), out var existing)) return existing;
+            var scope = CoreScope(identity);
             var handle = md.AddTypeReference(scope, md.GetOrAddString("System"), md.GetOrAddString(name));
             coreTypes.Add((identity, name), handle);
             return handle;
@@ -158,7 +164,7 @@ public sealed partial class AssemblyBuilder
             type.ValidateMemoryView();
             var d = type.Definition;
             bool supportedCoreBase = type.ExternalBase is { Namespace: "System", Name: "Object" or "Attribute" } coreBase &&
-                coreBase.AssemblyIdentity.Equals(CoreLibrary) && ExternalClassFieldCount(coreBase) == 0;
+                (coreBase.AssemblyIdentity.Equals(CoreLibrary) || Equals(coreBase, ExternalObjectRoot)) && ExternalClassFieldCount(coreBase) == 0;
             bool unsupportedGeneric = type.GenericParameterNames.Count != 0 &&
                 (type.IsEnum || type.NativePrimitive is not null ||
                  type.NativeGrapheme || type.SpecialConstraints.Values.Any(flags => ((int)flags & ~28) != 0));
@@ -186,6 +192,7 @@ public sealed partial class AssemblyBuilder
             }
             EntityHandle baseType = type.IsInterface || type.IsNativeObjectRoot ? default : type.LocalBase is { } parentClass
                 ? MetadataTokens.TypeDefinitionHandle(types.IndexOf(parentClass) + 2) : CoreType(type.IsEnum ? "Enum" : type.IsValueType ? "ValueType" : type.ExternalBase?.Name ?? "Object",
+                !type.IsValueType && type.ExternalBase is null && ExternalObjectRoot is { } selectedRoot ? selectedRoot.AssemblyIdentity :
                 d.BaseType?.ExplicitScope ?? throw new InvalidDataException("extended CLI requires assembly-scoped core ancestry"));
             md.AddTypeDefinition((TypeAttributes)d.Attributes, md.GetOrAddString(type.Namespace), md.GetOrAddString(type.Name),
                 baseType, MetadataTokens.FieldDefinitionHandle(firstTypeField), MetadataTokens.MethodDefinitionHandle(firstTypeMethod));
@@ -447,8 +454,7 @@ public sealed partial class AssemblyBuilder
             {
                 if (initMarker.IsNil)
                 {
-                    CoreType("Object");
-                    initMarker = md.AddTypeReference(assemblies[CoreLibrary], md.GetOrAddString("System.Runtime.CompilerServices"), md.GetOrAddString("IsExternalInit"));
+                    initMarker = md.AddTypeReference(CoreScope(CoreLibrary), md.GetOrAddString("System.Runtime.CompilerServices"), md.GetOrAddString("IsExternalInit"));
                 }
                 blob.WriteByte(0x1f);
                 blob.WriteCompressedInteger((MetadataTokens.GetRowNumber(initMarker) << 2) | 1);
@@ -560,8 +566,7 @@ public sealed partial class AssemblyBuilder
                     var signatureBytes = annotation.IsUniform ? new byte[] { 0x20, 1, 1, 5 } : new byte[] { 0x20, 1, 1, 0x1d, 5 };
                     if (!nullableConstructors.TryGetValue(annotation.IsUniform, out var constructor))
                     {
-                        CoreType("Object");
-                        if (nullableMarker.IsNil) nullableMarker = md.AddTypeReference(assemblies[CoreLibrary], md.GetOrAddString("System.Runtime.CompilerServices"), md.GetOrAddString("NullableAttribute"));
+                        if (nullableMarker.IsNil) nullableMarker = md.AddTypeReference(CoreScope(CoreLibrary), md.GetOrAddString("System.Runtime.CompilerServices"), md.GetOrAddString("NullableAttribute"));
                         constructor = md.AddMemberReference(nullableMarker, md.GetOrAddString(".ctor"), md.GetOrAddBlob(signatureBytes));
                         nullableConstructors.Add(annotation.IsUniform, constructor);
                     }
@@ -613,7 +618,7 @@ public sealed partial class AssemblyBuilder
             var code = new BlobBuilder();
             if (method.IsConstructor && !method.DeclaringType!.IsValueType && !method.DeclaringType.HasExplicitClassBase && !method.DeclaringType.IsNativeObjectRoot)
             {
-                var constructor = md.AddMemberReference(CoreType("Object"), md.GetOrAddString(".ctor"), md.GetOrAddBlob(new byte[] { 0x20, 0, 1 }));
+                var constructor = md.AddMemberReference(CoreType("Object", ExternalObjectRoot?.AssemblyIdentity), md.GetOrAddString(".ctor"), md.GetOrAddBlob(new byte[] { 0x20, 0, 1 }));
                 code.WriteByte(0x02);
                 code.WriteByte(0x28); code.WriteInt32(MetadataTokens.GetToken(constructor));
             }

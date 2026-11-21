@@ -18910,3 +18910,15 @@ element support and terminal failure remain explicit; no arbitrary runtime codeg
 The neoCLR bridge owns this temporary reference/service mapping. Rebuild matched
 reference/source/runtime consumers; native metadata emission of the complete class
 library remains the replacement. [Evidence and limits](validation/dynamic-array-allocation-20261121/README.md).
+
+### Static classes and Object scopes (2026-11-21)
+
+Raven's existing static class emission now passes both extended CLI readers. Default
+class ancestry and implicit constructor calls retain the explicitly selected Object
+provider, including nullable/init metadata. Marker emission uses a core AssemblyRef
+without inventing a second Object TypeRef. Compiler source and Runtime Contract
+selection are unchanged; rebuild with the matched metadata API. Existing ordinary
+CLI flags, signatures, MemberRefs and custom attributes carry these contracts;
+this adds no temporary bridge encoding. The native metadata API owns persistence,
+while runtime readers/linking retain admission and root identity validation.
+[Validation and remaining gates](validation/cli-static-roots-20261121/README.md).
