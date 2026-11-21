@@ -1,0 +1,39 @@
+module Example
+
+public func Roundtrip<T>(value: T) -> T {
+    let boxed: object = value
+    return (T)boxed
+}
+
+public class Payload {
+    public var Number: int
+    init(number: int) {
+        Number = number
+    }
+}
+
+public func Main() -> int => Roundtrip<int>(42)
+
+public func Reference() -> int {
+    let value = Payload(7)
+    let same = Roundtrip<Payload>(value)
+    same.Number = 42
+    return value.Number
+}
+
+public func Null() -> int {
+    if Roundtrip<Payload?>(null) == null {
+        return 42
+    }
+    return 0
+}
+
+public class Owner<T> {
+    public static func Roundtrip(value: T) -> T {
+        let boxed: object = value
+        return (T)boxed
+    }
+}
+
+public func OwnerValue() -> int => Owner<int>.Roundtrip(42)
+public func OwnerReference() -> int => Owner<Payload>.Roundtrip(Payload(42)).Number

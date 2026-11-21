@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Admit unconstrained VAR/MVAR box/unbox.any operands in extended CLI, retaining
+  generic scope checks and existing value/reference specialization. Raven method
+  and owner generic roundtrips preserve reference identity and null in both engines.
+  Full-core advances to MemoryStream explicit-interface method persistence.
+
 - Persist parameter arrays with standard ParamArrayAttribute on Param rows and
   expose ParameterArrayIndex on extended reads. Validate placement and payload;
   Raven local/imported expanded calls execute in both engines. Full-core advances

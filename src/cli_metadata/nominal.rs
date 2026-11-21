@@ -3369,23 +3369,8 @@ fn lower_nominal(
             return storage_type(token);
         }
         let ty = specification(token)?;
-        let value_parameter = match &ty {
-            Type::MethodTypeParameter(parameter) => f.generic_constraints.iter().any(|c| {
-                c.parameter == *parameter && c.kind == crate::metadata::ConstraintKind::ValueType
-            }),
-            Type::TypeParameter(parameter) => f
-                .owner
-                .as_ref()
-                .and_then(|owner| module.type_definition(owner))
-                .is_some_and(|owner| {
-                    owner.generic_constraints.iter().any(|c| {
-                        c.parameter == *parameter
-                            && c.kind == crate::metadata::ConstraintKind::ValueType
-                    })
-                }),
-            _ => false,
-        };
-        if !value_parameter
+        let generic_parameter = matches!(ty, Type::TypeParameter(_) | Type::MethodTypeParameter(_));
+        if !generic_parameter
             && !types.value(&ty)
             && !matches!(
                 ty,
@@ -3405,7 +3390,7 @@ fn lower_nominal(
             )
         {
             return Err(invalid(
-                "boxing operand requires value storage or a value-constrained parameter",
+                "boxing operand requires value storage or a generic parameter",
             ));
         }
         Ok(ty)

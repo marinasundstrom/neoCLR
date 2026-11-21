@@ -778,12 +778,11 @@ public sealed partial class AssemblyBuilder
                         code.WriteInt32(FieldToken(op.Field, op.ConstructedField)); break;
                     case "object.box":
                     case "object.unbox":
-                        bool valueParameter = op.Type!.MethodParameterIndex is { } methodParameter && method.Definition.SpecialConstraints.GetValueOrDefault(methodParameter).HasFlag(TypeParameterConstraints.ValueType)
-                            || op.Type.TypeParameterIndex is { } typeParameter && method.DeclaringType?.SpecialConstraints.GetValueOrDefault(typeParameter).HasFlag(TypeParameterConstraints.ValueType) == true;
-                        if (!valueParameter && op.Type.ClassType is not { IsValueType: true } && op.Type.GenericInstance?.Definition.IsValueType != true &&
+                        bool genericParameter = op.Type!.MethodParameterIndex is not null || op.Type.TypeParameterIndex is not null;
+                        if (!genericParameter && op.Type.ClassType is not { IsValueType: true } && op.Type.GenericInstance?.Definition.IsValueType != true &&
                             !(op.Type.ImportedType is { IsValueType: true } importedBox && !enumReferences.Contains(importedBox)) &&
                             op.Type.Primitive is not (PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or PrimitiveType.Single or PrimitiveType.Double))
-                            throw new InvalidDataException($"extended boxing operand requires value storage or a value-constrained parameter: {method.DeclaringType?.Name}.{method.Name}: {op.Op} {op.Type}");
+                            throw new InvalidDataException($"extended boxing operand requires value storage or a generic parameter: {method.DeclaringType?.Name}.{method.Name}: {op.Op} {op.Type}");
                         CoreType("Object", ExternalObjectRoot?.AssemblyIdentity);
                         code.WriteByte(op.Op == "object.box" ? (byte)0x8c : (byte)0xa5);
                         code.WriteInt32(InitializationToken(op.Type!)); break;

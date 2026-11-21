@@ -1,0 +1,1 @@
+PASS unconstrained generic boxing, snapshots, CLR execution and exact-type mismatch

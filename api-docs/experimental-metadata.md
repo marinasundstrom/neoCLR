@@ -12708,3 +12708,12 @@ The loaded MethodDefinition.ParameterArrayIndex exposes that zero-based position
 The final parameter must remain a by-value vector; no varargs calling convention
 is introduced. Call-site expansion belongs to the compiler. Existing argument and
 loaded-definition mutation checks remain unchanged.
+
+### Unconstrained boxing operands (2026-11-21)
+
+Existing Emit(Box, type) and Emit(UnboxAny, type) now persist scoped generic type
+and method parameters without requiring a value-type constraint. The operand uses
+a standard VAR/MVAR TypeSpec. Instantiation determines value boxing versus reference
+identity/cast behavior; generic bounds and operand ownership checks remain unchanged.
+This does not qualify every structural instantiation or direct concrete reference
+operand in the extended writer.

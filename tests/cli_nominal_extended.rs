@@ -4654,3 +4654,47 @@ fn cli_parameter_array_return_marker_is_rejected() {
         .is_err()
     );
 }
+
+#[test]
+fn raven_unconstrained_generic_boxes_roundtrip() {
+    let image = include_bytes!("fixtures/cli-unconstrained-boxes/RavenUnconstrainedBoxes.dll");
+    let root_image = include_bytes!("fixtures/cli-nominal-extended/RavenObjectRoot.dll");
+    let (root_module, seed, root) = fixture::owned_root_context(root_image);
+    let app = metadata_container::decode_modules(&[image, root_image])
+        .unwrap()
+        .remove(0);
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &[root_module], &root).unwrap();
+    program.verify().unwrap();
+    for name in ["Main", "Reference", "Null", "OwnerValue", "OwnerReference"] {
+        let entry = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!("Example.{name}()")).unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn cli_unconstrained_generic_boxes_preserve_exact_type() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-unconstrained-boxes/UnconstrainedBoxes.dll"
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for name in ["Main", "Boolean", "Floating", "Scalar", "Enum", "Mismatch"] {
+        let entry = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        let result = entry.invoke(vec![], Limits::default());
+        if name == "Mismatch" {
+            assert!(result.is_err());
+        } else {
+            assert_eq!(result.unwrap().value, Value::Int32(42));
+        }
+    }
+}

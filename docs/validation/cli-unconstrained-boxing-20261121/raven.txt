@@ -1,0 +1,2 @@
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/unconstrained-boxing/Consumer.rvn(9,5): warning RAV0908: Modifier 'public' is redundant because type members are public by default.
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/unconstrained-boxing/Consumer.rvn(32,5): warning RAV0908: Modifier 'public' is redundant because type members are public by default.

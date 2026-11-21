@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Unconstrained generic boxing (2026-11-21):** Scoped VAR/MVAR boxing operands
+no longer require a value constraint. Both engines execute Raven value/reference
+roundtrips with preserved identity and null. Full-core reaches MemoryStream
+explicit-interface method persistence.
+[Evidence](validation/cli-unconstrained-boxing-20261121/README.md).
+
 **Parameter-array persistence (2026-11-21):** Standard ParamArrayAttribute now
 persists on the final vector parameter; Raven imports retain expanded-call behavior.
 Full-core advances to unconstrained generic boxing in TaskOutcome<T>.ToString.
