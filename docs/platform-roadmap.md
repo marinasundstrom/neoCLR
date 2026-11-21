@@ -1,5 +1,12 @@
 # neoCLR platform roadmap
 
+**Grapheme storage (2026-11-21):** Extended CLI binding kind 0x80 now preserves the
+existing System.Character/Char runtime representation and ValueType ancestry. Raven
+source-provider qualification includes standalone ownership and explicitly scoped CLI
+bridge fixes; both engines pass. The actual full-core attempt next rejects
+System.Text.EncodingError. Imported grapheme providers and complete core bodies remain
+unqualified. [Evidence](validation/cli-grapheme-20261121/README.md).
+
 **Enum attribute arguments (2026-11-21):** Local Int32 enum fixed arguments now retain
 nominal identity and payloads through extended CLI authoring, reading and Raven in
 both engines. The full-core retry advances to System.Character declaration admission.

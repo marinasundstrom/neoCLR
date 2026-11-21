@@ -1672,3 +1672,34 @@ that returns 42 in both engines. .NET CustomAttributeData confirms nominal ident
 and payload. [Evidence](../validation/cli-enum-attributes-20261121/README.md).
 The full-core attempt gets past the previous argument guard and next rejects the
 System.Character declaration; complete source-core execution is not yet qualified.
+
+## Grapheme storage binding — 2026-11-21
+
+The existing required #Nex feature 0x100 binding section now admits storage kind 0x80
+for canonical System.Character. This neoCLR-specific kind is distinct from CLI
+ELEMENT_TYPE_CHAR (0x03), which describes a UTF-16 code unit. The declaration remains
+an ordinary sealed value TypeDef extending System.ValueType; signature uses retain
+VALUETYPE plus its TypeDef token. The existing runtime Char stores an immutable UTF-8
+extended grapheme cluster. No change to its value, normalization or object semantics.
+
+The record keeps the existing token/u8-kind/u8-flags/u16-reserved layout. Flags and
+reserved bytes must be zero for this kind; imported/memberless reference bindings
+are not yet admitted for graphemes. At most ten distinct supported kinds can coexist.
+A grapheme declaration has no fields or constructors; its ordinary supported methods
+use existing ldobj/stobj and managed references. Rust projects its type token to Char
+and Runtime representation. C# exposes NativeGrapheme=true, NativePrimitive=null and
+unchanged value ancestry. No new feature bit is needed: earlier readers already reject
+unknown kinds, avoiding silent reinterpretation.
+
+The .NET comparison is at the metadata/storage boundary: ordinary TypeDef ancestry
+and value tokens remain familiar, but mapping an arbitrary grapheme to CLI Char would
+lose its UTF-8 payload and multi-scalar identity. The explicit binding costs an
+extension-aware loader, preserving the established platform contract instead of
+claiming ordinary CLR execution compatibility. Reuse the existing Character design
+and [primitive-binding analysis](extended-cli-primitives.md); no performance claim.
+
+[Evidence](../validation/cli-grapheme-20261121/README.md) covers C# authoring/readback,
+Raven source-provider emission, interpreter Unicode values and native UTF-8 storage.
+Malformed kinds, flags and reserved bytes reject. Full-source-core declaration
+admission next stops at System.Text.EncodingError; imported providers, broader value
+methods/interfaces and full core execution remain migration gaps.

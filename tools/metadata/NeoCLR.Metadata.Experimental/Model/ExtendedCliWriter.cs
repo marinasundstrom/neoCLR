@@ -18,6 +18,7 @@ public sealed partial class AssemblyBuilder
     /// Local classes/structs support Int32 and local class/interface reference fields, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters and property attributes remain unsupported.
     /// Local value types, including explicitly bound scalar primitives, support ldobj/stobj through typed managed references; other storage token categories remain unsupported.
+    /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme storage remains unsupported.
     /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Imported/wider enums remain unsupported.
     /// Supported assembly/module/TypeDef custom attributes retain primitive fixed/named data and local Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
     /// Source-owned baseless Object roots and protected instance constructors retain explicit host root selection.
@@ -112,7 +113,7 @@ public sealed partial class AssemblyBuilder
             var d = type.Definition;
             bool supportedCoreBase = type.ExternalBase is { Namespace: "System", Name: "Object" or "Attribute" } coreBase &&
                 coreBase.AssemblyIdentity.Equals(CoreLibrary) && ExternalClassFieldCount(coreBase) == 0;
-            if (type.NativePrimitive is { } primitive && !AssemblyDefinition.PrimitiveStorageKinds.Values.Contains(primitive) || type.NativeGrapheme || d.MemoryView is not null ||
+            if (type.NativePrimitive is { } primitive && !AssemblyDefinition.PrimitiveStorageKinds.Values.Contains(primitive) || d.MemoryView is not null ||
                 type.GenericParameterNames.Count != 0 || d.Properties.Any(p => p.IsInitOnly || p.CustomAttributes.Count != 0) ||
                 d.DeclaringType is not null || d.NestedTypes.Count != 0 || d.IsClosedHierarchy ||
                 (type.IsInterface ? d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
@@ -547,7 +548,7 @@ public sealed partial class AssemblyBuilder
             int size = reader.GetTableRowSize(TableIndex.MemberRef);
             foreach (var (row, parent) in parents) BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(offset + row * size), parent);
         }
-        var primitiveBindings = types.Where(t => t.NativePrimitive is not null).ToArray();
+        var primitiveBindings = types.Where(t => t.NativePrimitive is not null || t.NativeGrapheme).ToArray();
         if (primitiveBindings.Length != 0) features |= 256;
         var extension = new BlobBuilder(); extension.WriteBytes("NXMD"u8.ToArray());
         extension.WriteUInt16(1); extension.WriteUInt16(0); extension.WriteUInt32(features);
@@ -564,7 +565,7 @@ public sealed partial class AssemblyBuilder
             foreach (var type in primitiveBindings)
             {
                 extension.WriteInt32(0x02000002 + types.IndexOf(type));
-                extension.WriteByte(AssemblyDefinition.PrimitiveStorageKinds.Single(p => p.Value == type.NativePrimitive).Key);
+                extension.WriteByte(type.NativeGrapheme ? (byte)0x80 : AssemblyDefinition.PrimitiveStorageKinds.Single(p => p.Value == type.NativePrimitive).Key);
                 extension.WriteByte(type.Definition.IsNativePrimitiveReference ? (byte)1 : (byte)0);
                 extension.WriteUInt16(0);
             }

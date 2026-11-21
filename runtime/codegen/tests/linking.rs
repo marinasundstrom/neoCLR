@@ -1103,16 +1103,33 @@ fn run_cli_nominal_with_dependencies(
         String::from_utf8_lossy(&result.stderr)
     );
     let base = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/experiments");
-    let result = Command::new("clang")
+    let native_text = if bindings.contains(&"--bind-character-text") {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let build = Command::new("cargo")
+            .args(["build", "--locked", "--release", "--manifest-path"])
+            .arg(root.join("tools/aot-native-text/Cargo.toml"))
+            .output()
+            .unwrap();
+        assert!(
+            build.status.success(),
+            "{}",
+            String::from_utf8_lossy(&build.stderr)
+        );
+        Some(root.join("tools/aot-native-text/target/release/libneoclr_aot_native_text.a"))
+    } else {
+        None
+    };
+    let mut linker = Command::new("clang");
+    linker
         .args(["-arch", "arm64", "-std=c11", "-Wall", "-Wextra", "-Werror"])
         .arg(base.join("aot-console/text-host.c"))
         .arg(base.join("aot-console/text-arena.c"))
         .arg(base.join("aot-fault-details/render.c"))
-        .arg(dir.0.join("app.o"))
-        .arg("-o")
-        .arg(dir.0.join("app"))
-        .output()
-        .unwrap();
+        .arg(dir.0.join("app.o"));
+    if let Some(library) = native_text {
+        linker.arg(library);
+    }
+    let result = linker.arg("-o").arg(dir.0.join("app")).output().unwrap();
     assert!(
         result.status.success(),
         "{}",
@@ -2103,5 +2120,37 @@ fn extended_cli_enum_attributes_execute_natively() {
     ] {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
         run_cli_nominal(image, &seed, &core, "EnumAttributeMain");
+    }
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_grapheme_storage_executes_natively() {
+    for (image, namespace) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/GraphemeStorage.dll")
+                .as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenGraphemeStorage.dll")
+                .as_slice(),
+            "System",
+        ),
+    ] {
+        let (app, _, core, _) = cli_nominal_extended_fixture::context(image);
+        let seed = cli_nominal_extended_fixture::grapheme_seed();
+        let host = cli_nominal_extended_fixture::grapheme_consumer(&app, namespace);
+        run_cli_nominal_with_dependencies(
+            &encode(&host),
+            &seed,
+            &core,
+            "Main",
+            42,
+            None,
+            &[image],
+            &["--bind-character-text", "--bind-utf8-text"],
+            None,
+        );
     }
 }

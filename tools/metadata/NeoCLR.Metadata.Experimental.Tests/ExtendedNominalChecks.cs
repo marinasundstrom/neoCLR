@@ -24,6 +24,7 @@ internal static class ExtendedNominalChecks
         ExtendedPrimitiveChecks.Run(output);
         ExtendedTypeAttributeChecks.Run(output);
         ExtendedEnumChecks.Run(output);
+        ExtendedGraphemeChecks.Run(output);
         ExtendedEnumAttributeChecks.Run(output);
         var name = typeof(object).Assembly.GetName();
         var core = new AssemblyIdentity(name.Name!, name.Version!, "", Convert.ToHexString(name.GetPublicKeyToken()!));

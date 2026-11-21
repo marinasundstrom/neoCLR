@@ -1,0 +1,14 @@
+module System
+
+public struct Character {
+    #pragma warning disable-next-line RAV9032
+    private field m_value: Character
+
+    func Read() -> Character => m_value
+}
+
+public func GraphemeCopy(original: Character, replacement: Character) -> Character {
+    var value = original
+    value = replacement
+    return value.Read()
+}

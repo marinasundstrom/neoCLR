@@ -122,20 +122,21 @@ public sealed partial class AssemblyDefinition
                 declarationModules[i] = name;
             }
         }
-        var primitiveBindings = new Dictionary<uint, (PrimitiveType Kind, bool Reference)>();
+        var primitiveBindings = new Dictionary<uint, (PrimitiveType? Kind, bool Reference, bool Grapheme)>();
         if ((features & 256) != 0)
         {
             Require(position + 4 <= ext.Start + ext.Length, "missing primitive binding count");
             int bindingCount = checked((int)U32(position)); position += 4;
-            Require(bindingCount > 0 && bindingCount <= PrimitiveStorageKinds.Count && position + bindingCount * 8 == ext.Start + ext.Length, "invalid primitive binding length");
-            var kinds = new HashSet<PrimitiveType>();
+            Require(bindingCount > 0 && bindingCount <= PrimitiveStorageKinds.Count + 1 && position + bindingCount * 8 == ext.Start + ext.Length, "invalid primitive binding length");
+            var kinds = new HashSet<byte>();
             for (int i = 0; i < bindingCount; i++, position += 8)
             {
                 uint token = U32(position);
                 Require(token >> 24 == 2 && (token & 0xffffff) >= 2 && (token & 0xffffff) <= reader.TypeDefinitions.Count, "invalid primitive binding token");
-                Require(PrimitiveStorageKinds.ContainsKey(metadata[position + 4]) && metadata[position + 5] <= 1 && U16(position + 6) == 0, "unknown primitive kind/flags/reserved bytes");
-                var kind = PrimitiveStorageKinds[metadata[position + 4]];
-                Require(kinds.Add(kind) && primitiveBindings.TryAdd(token, (kind, metadata[position + 5] == 1)), "duplicate primitive binding");
+                bool grapheme = metadata[position + 4] == 0x80;
+                Require((grapheme || PrimitiveStorageKinds.ContainsKey(metadata[position + 4])) && metadata[position + 5] <= (grapheme ? 0 : 1) && U16(position + 6) == 0, "unknown primitive kind/flags/reserved bytes");
+                PrimitiveType? kind = grapheme ? null : PrimitiveStorageKinds[metadata[position + 4]];
+                Require(kinds.Add(metadata[position + 4]) && primitiveBindings.TryAdd(token, (kind, metadata[position + 5] == 1, grapheme)), "duplicate primitive binding");
             }
         }
         Require(position == ext.Start + ext.Length, "trailing extension bytes");
@@ -192,7 +193,7 @@ public sealed partial class AssemblyDefinition
             bool value = parent?.Name == "ValueType" || localValue || enumType;
             Require(!enumType || ((uint)d.Attributes & ~0x100000u) is 0x100 or 0x101 && d.GetMethods().Count == 0 && d.GetInterfaceImplementations().Count == 0 && d.GetProperties().Count == 0,
                 "invalid enum declaration");
-            Require(!primitive || Text(d.Namespace) == "System" && Text(d.Name) == binding.Kind.ToString() && value &&
+            Require(!primitive || Text(d.Namespace) == "System" && Text(d.Name) == (binding.Grapheme ? "Character" : binding.Kind.ToString()) && value &&
                 ((uint)d.Attributes & 0x1b8) == 0x108 && d.GetFields().Count == 0 &&
                 !d.GetMethods().Any(m => Text(reader.GetMethodDefinition(m).Name) is ".ctor" or ".cctor") &&
                 (!binding.Reference || d.GetMethods().Count == 0 && d.GetProperties().Count == 0 && d.GetInterfaceImplementations().Count == 0), "invalid primitive declaration");
@@ -202,7 +203,7 @@ public sealed partial class AssemblyDefinition
             Require(Text(d.Name).Length != 0 && !Text(d.Name).Contains('.') && !Text(d.Name).Contains('`') &&
                 !Text(d.Name).Contains('+') && !Text(d.Namespace).Any(char.IsControl) &&
                 (root || foundation || primitive || Text(d.Namespace) != "System" && !Text(d.Namespace).StartsWith("System.", StringComparison.Ordinal)), "invalid interface name");
-            return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), 0, 0, (uint)d.Attributes, true, value, null, BaseTypeToken: d.BaseType.IsNil ? 0 : (uint)MetadataTokens.GetToken(d.BaseType), NativePrimitive: primitive ? binding.Kind : null, PrimitiveReference: primitive && binding.Reference, IsEnum: enumType);
+            return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), 0, 0, (uint)d.Attributes, true, value, null, BaseTypeToken: d.BaseType.IsNil ? 0 : (uint)MetadataTokens.GetToken(d.BaseType), NativePrimitive: primitive ? binding.Kind : null, NativeGrapheme: primitive && binding.Grapheme, PrimitiveReference: primitive && binding.Reference, IsEnum: enumType);
         }).ToArray();
         for (int i = 0; i < types.Length; i++)
         {

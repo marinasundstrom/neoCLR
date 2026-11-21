@@ -3502,3 +3502,7 @@ Extended CLI enum fixed attribute arguments (2026-11-21) use the existing host-o
 manual metadata reference and RavenDoc exclusion. No new API type is introduced;
 [the updated contract](experimental-metadata.md#extended-enum-fixed-attribute-arguments-development-2026-11-21)
 records supported local enum arguments and remaining import/named-value gaps.
+
+Extended grapheme storage (2026-11-21) updates the existing host-only manual metadata
+reference for SetNativeGrapheme/NativeGrapheme. The RavenDoc exclusion remains explicit;
+no new public type is introduced. [Contract](experimental-metadata.md#extended-grapheme-storage-development-2026-11-21).

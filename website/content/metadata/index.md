@@ -369,3 +369,11 @@ Local Int32 enum fixed arguments now persist with their nominal constructor sign
 and signed payload. Metadata inspection does not run constructors. The Raven
 EnumAttributes sample passes both engines; imported enum arguments, named enum values
 and type/array payloads remain migration gaps.
+
+
+### Grapheme storage (development)
+
+Extended CLI retains System.Character as a value type with explicit runtime grapheme
+storage binding. Its signatures reference the nominal type; CLI UTF-16 Char is not
+reused for UTF-8 graphemes. The Raven provider fixture passes both engines. Imported
+grapheme bindings and complete source-core execution remain migration gaps.

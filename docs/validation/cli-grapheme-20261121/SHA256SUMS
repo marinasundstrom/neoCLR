@@ -1,0 +1,6 @@
+8485a8f8548d0f8127ae8a387763d3e2edbb3cba7048d3af54a9d1fa0e2038bc  tests/fixtures/cli-nominal-extended/GraphemeStorage.dll
+5b98656bf18aee84630a92a80db0ae6996ca608a067da29cf8e158b653823911  tests/fixtures/cli-nominal-extended/RavenGraphemeStorage.dll
+83e531aec2632aac3bcf0e29e49582f4fb0f28c12e87fbb42addb960a3e75fa1  samples/metadata-forwarding/grapheme-storage/Character.rvn
+e0f6a344f37e5c140c043f86e21da2ddb1c47656307ffd98a8e767ec23703ad5  target/cli-grapheme-20261121/driver-final/NeoCLR.CoreProbe.dll
+500a111eb16e98919206f0f860aaab6a3d8e2a6a741349dcfc4cb48efaa3b14c  /Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll
+4982eade52d784c1bf1abc932c1990f9a9d3971f3813a758f34aa1cee54a5c00  /Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll

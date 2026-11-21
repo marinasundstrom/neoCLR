@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist canonical System.Character runtime grapheme storage in extended CLI using
+  #Nex binding kind 0x80 and nominal VALUETYPE signatures. Preserve ValueType ancestry,
+  immutable UTF-8 values and existing managed-address flows in both engines, including
+  Raven. Older readers reject the unknown kind; CLI UTF-16 Char is not repurposed.
+  Full-core declaration emission now advances to System.Text.EncodingError.
+
 - Preserve local Int32 enum fixed arguments in extended CLI custom attributes,
   retaining nominal constructor signatures and signed payloads without executing
   constructors. .NET comparisons, Raven and both engines pass; invalid enum tokens

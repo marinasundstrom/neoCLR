@@ -11823,3 +11823,15 @@ Malformed/non-enum signature tokens reject during extended reading. Imported enu
 arguments, named enum values and type/array payloads remain unsupported; local fixed
 enum arguments supersede that limitation in the preceding development entry.
 [Sample and validation](../docs/validation/cli-enum-attributes-20261121/README.md).
+
+## Extended grapheme storage (development, 2026-11-21)
+
+`TypeBuilder.SetNativeGrapheme()` / `TypeDefinition.SetNativeGrapheme()` now persist
+through `WriteExtendedCliAssembly()` for the existing canonical System.Character
+value declaration. `ReadExtendedCliAssembly()` retains `NativeGrapheme`, value ancestry
+and nominal signatures; introspection exposes the same grapheme fact. Supported local
+methods use existing typed managed storage operations. No public signature change.
+
+This represents UTF-8 grapheme storage, not CLI UTF-16 Char. Imported grapheme bindings
+remain unsupported. Malformed binding records/declarations throw InvalidDataException;
+loaded definitions remain immutable. [Validation and sample](../docs/validation/cli-grapheme-20261121/README.md).

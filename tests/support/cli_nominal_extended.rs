@@ -213,3 +213,29 @@ pub fn owned_root_consumer(app: &Module, namespace: &str) -> Module {
     host.functions[0].body.remove(1);
     host
 }
+
+pub fn grapheme_seed() -> Module {
+    neoclr::assemble(".module System\n.references ()\n.function neoCLR.Runtime.CharFromString(String value) -> Char\n.methodimpl InternalCall\n.end\n.function neoCLR.Runtime.CharText(Char value) -> String\n.methodimpl InternalCall\n.end\n.function neoCLR.Runtime.StringByteCount(String value) -> Int32\n.methodimpl InternalCall\n.end").unwrap()
+}
+
+pub fn grapheme_consumer(app: &Module, namespace: &str) -> Module {
+    let mut host = neoclr::assemble(".module GraphemeConsumer\n.entry Main\n.function Main() -> Int32\nldstr \"A\"\ncall neoCLR.Runtime.CharFromString(String)\nldstr \"é\"\ncall neoCLR.Runtime.CharFromString(String)\ncall GraphemeCopy(Char,Char)\ncall neoCLR.Runtime.CharText(Char)\ncall neoCLR.Runtime.StringByteCount(String)\nldc.i4 3\nceq\nbrfalse failed\nldc.i4 42\nret\nfailed:\nldc.i4 1\nret\n.end\n.function GraphemeCopy(Char first, Char second) -> Char\nldarg 1\nret\n.end").unwrap();
+    host.functions.truncate(1);
+    host.references = Some(vec![ModuleReference::Name(app.name.clone())]);
+    if let neoclr::metadata::Instruction::Call(call) = &mut host.functions[0].body[4] {
+        call.name = if namespace.is_empty() {
+            "GraphemeCopy".into()
+        } else {
+            format!("{namespace}.GraphemeCopy")
+        };
+        call.import = Some(neoclr::metadata::FunctionImport {
+            module: app.name.clone(),
+            revision: app.revision.clone().unwrap(),
+            namespace: namespace.into(),
+            returns: neoclr::metadata::Type::Char,
+        });
+    } else {
+        panic!("missing grapheme call");
+    }
+    host
+}

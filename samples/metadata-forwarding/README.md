@@ -322,3 +322,13 @@ execute the constructor (which would divide by zero for that argument).
 `EnumAttributeMain()` explicitly constructs with zero and returns 42 in both engines.
 Use the same extended library invocation and explicit core reference as above.
 [Evidence](../../docs/validation/cli-enum-attributes-20261121/README.md).
+
+## Grapheme storage (2026-11-21)
+
+`grapheme-storage/Character.rvn` declares the explicitly owned runtime Character
+provider. GraphemeCopy replaces a whole local value and reads its immutable storage;
+it does not mutate grapheme payloads. The driver probe supplies an isolated CLI
+bootstrap with the current Character identity and the checked-in ownership manifest.
+The original documentation bootstrap still uses Char and is not changed by the probe.
+[Reproduction/evidence](../../docs/validation/cli-grapheme-20261121/README.md) includes
+exact Unicode interpreter results and native preservation of decomposed UTF-8 length.

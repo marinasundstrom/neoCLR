@@ -1191,3 +1191,80 @@ fn non_enum_attribute_parameter_tokens_are_rejected() {
         assert!(metadata_container::decode(&image).is_err(), "token {token}");
     }
 }
+
+#[test]
+fn grapheme_storage_retains_utf8_values_and_managed_address_flows() {
+    for (image, namespace) in [
+        (
+            include_bytes!("fixtures/cli-nominal-extended/GraphemeStorage.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("fixtures/cli-nominal-extended/RavenGraphemeStorage.dll").as_slice(),
+            "System",
+        ),
+    ] {
+        let (app, _, core, root) = fixture::context(image);
+        let character = app
+            .types
+            .iter()
+            .find(|t| t.name == "System.Character")
+            .unwrap();
+        assert_eq!(
+            character.representation,
+            neoclr::metadata::Representation::Runtime
+        );
+        assert!(!character.is_reference_type && character.fields.is_empty());
+        let seed = fixture::grapheme_seed();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core.clone()], &root)
+                .unwrap();
+        program.verify().unwrap();
+        let prefix = if namespace.is_empty() { "" } else { "System." };
+        let copy = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!("{prefix}GraphemeCopy(Char,Char)"))
+                    .unwrap(),
+            )
+            .unwrap();
+        for text in ["A", "é", "👩‍💻", "🇸🇪"] {
+            assert_eq!(
+                copy.invoke(
+                    vec![Value::Char("x".into()), Value::Char(text.into())],
+                    Limits::default()
+                )
+                .unwrap()
+                .value,
+                Value::Char(text.into())
+            );
+        }
+        let host = fixture::grapheme_consumer(&app, namespace);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&host, &seed, &[core, app], &root).unwrap();
+        program.verify().unwrap();
+        assert_eq!(
+            program
+                .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+                .unwrap()
+                .invoke(vec![], Limits::default())
+                .unwrap()
+                .value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn invalid_grapheme_storage_bindings_reject_before_execution() {
+    let report: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/cli-nominal-extended/GraphemeStorage.report.json"
+    ))
+    .unwrap();
+    let binding = report["Binding"].as_u64().unwrap() as usize;
+    for kind in [3u32, 8, 0x180, 0x10080, 0x81] {
+        let mut image =
+            include_bytes!("fixtures/cli-nominal-extended/GraphemeStorage.dll").to_vec();
+        image[binding + 4..binding + 8].copy_from_slice(&kind.to_le_bytes());
+        assert!(metadata_container::decode(&image).is_err());
+    }
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "libraries": [
+    {
+      "assemblyName": "RavenGraphemeStorage",
+      "sources": ["samples/metadata-forwarding/grapheme-storage/Character.rvn"],
+      "types": ["System.Character"]
+    }
+  ],
+  "nativePrimitives": {
+    "System.Character": "RavenGraphemeStorage"
+  }
+}
