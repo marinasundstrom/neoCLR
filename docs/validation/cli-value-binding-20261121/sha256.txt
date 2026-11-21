@@ -1,0 +1,4 @@
+ae7395d588ff4fc74553ed769a1df9e71e2ccef7d974140b8304e6d6242a1e84  tests/fixtures/cli-value-binding/RavenValueBinding.dll
+c8f2c72bbb66d16fc3709bee2028b56b7fddfb0f676f9cee2b184afd61aaa400  tests/fixtures/cli-value-binding/ValueBinding.dll
+cdf839aebeb4fba291666316b63beff4b5f2c27d8910e771fb2fb68332ab989b  tests/fixtures/cli-value-binding/WrongFlags.dll
+eb70729c26cb16394fcf27a91a199fd7f3a093c2e14f9beee29628bc43733edd  tests/fixtures/cli-value-binding/WrongKind.dll

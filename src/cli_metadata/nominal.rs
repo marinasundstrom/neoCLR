@@ -1284,6 +1284,7 @@ pub(super) fn collect<'a, 'image>(
                     | Type::UInt32
                     | Type::Int64
                     | Type::UInt64
+                    | Type::Value
                     | Type::Single
                     | Type::Double
                     | Type::String

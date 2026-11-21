@@ -12341,3 +12341,16 @@ and Object ancestry. This reuses neoCLR's existing String factory/receiver seman
 it does not turn an arbitrary CLR class into intrinsic text. Other primitive constructors
 and type initializers remain outside the profile. Raven bootstrap ownership and ordinary
 argument-store controls pass both engines; full-library qualification remains open.
+
+### Development: Runtime Value binding (2026-11-21)
+
+`TypeBuilder.SetNativePrimitive(PrimitiveType.Value)` and the TypeDefinition equivalent
+now support extended CLI persistence for fieldless `System.Runtime.Value` structs.
+Use the attached TypeBuilder/nominal SignatureType for fields, parameters, returns
+and `LoadDefault`; implicit conversion of PrimitiveType.Value to SignatureType remains
+invalid. `NativePrimitive` and immutable snapshot re-emission preserve the designation.
+`SetNativePrimitiveReference` retains its memberless reference contract. Wrong canonical
+names, constructors, reserved flags and missing explicit bindings reject with
+InvalidDataException during extended admission/emission. Existing ValueType ancestry
+is unchanged. This does not admit generic packing/unpacking APIs or imported bindings.
+See [format and validation](../docs/validation/cli-value-binding-20261121/README.md).

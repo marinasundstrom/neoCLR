@@ -2942,3 +2942,62 @@ fn argument_stores_preserve_long_and_short_cli_forms() {
         Value::String("e\u{301} 🦀".into())
     );
 }
+
+#[test]
+fn value_binding_preserves_erased_storage() {
+    for (image, prefix) in [
+        (
+            include_bytes!("fixtures/cli-value-binding/ValueBinding.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("fixtures/cli-value-binding/RavenValueBinding.dll").as_slice(),
+            "Example.",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let main = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!("{prefix}Main()")).unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            main.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+        let echo = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!(
+                    "{prefix}Echo(System.Runtime.Value)"
+                ))
+                .unwrap(),
+            )
+            .unwrap();
+        for payload in [
+            Value::Void,
+            Value::Int32(42),
+            Value::String("structural storage".into()),
+        ] {
+            let carrier = Value::Erased(Box::new(payload));
+            assert_eq!(
+                echo.invoke(vec![carrier.clone()], Limits::default())
+                    .unwrap()
+                    .value,
+                carrier
+            );
+        }
+        assert!(
+            echo.invoke(vec![Value::Int32(42)], Limits::default())
+                .is_err()
+        );
+    }
+    for image in [
+        include_bytes!("fixtures/cli-value-binding/WrongKind.dll").as_slice(),
+        include_bytes!("fixtures/cli-value-binding/WrongFlags.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+}

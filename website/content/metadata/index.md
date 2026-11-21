@@ -571,3 +571,10 @@ and Object ancestry. This reuses neoCLR's existing String factory/receiver seman
 it does not turn an arbitrary CLR class into intrinsic text. Other primitive constructors
 and type initializers remain outside the profile. Raven bootstrap ownership and ordinary
 argument-store controls pass both engines; full-library qualification remains open.
+
+### Development: runtime Value storage (2026-11-21)
+
+Extended CLI preserves explicit System.Runtime.Value storage bindings through ordinary
+nominal signatures. The tested Raven bootstrap sample passes default values through
+fields in both engines. Generic packing/unpacking and full-library qualification remain
+open. See the [metadata API reference](../../docs/experimental-metadata/).

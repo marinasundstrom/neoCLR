@@ -4,6 +4,7 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--extended-value-binding", var valueBindingOutput]) { ExtendedValueBindingChecks.Run(valueBindingOutput); return 0; }
 if (args is ["--extended-string-construction", var stringConstructionOutput]) { ExtendedStringConstructionChecks.Run(stringConstructionOutput); return 0; }
 if (args is ["--extended-array-fields", var arrayFieldsOutput]) { ExtendedArrayFieldChecks.Run(arrayFieldsOutput); return 0; }
 if (args is ["--extended-init-setters", var initSettersOutput]) { ExtendedInitSetterChecks.Run(initSettersOutput); return 0; }

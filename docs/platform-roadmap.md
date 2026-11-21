@@ -5,6 +5,12 @@ is completed and verified, continue Raven porting/bootstrapping integration in e
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
 migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
 
+**Runtime Value binding (2026-11-21):** Extended CLI now preserves explicit Value
+storage via #Nex kind 0x81 and nominal VALUETYPE signatures. Raven defaults and field
+flows execute in both engines; native projection retains System.Runtime ownership.
+Packing/unpacking and generic APIs remain gaps. Full-core now reports IntPtr admission
+first, without qualifying other declarations. [Evidence](validation/cli-value-binding-20261121/README.md).
+
 **String construction and argument stores (2026-11-21):** Standard starg and the
 existing intrinsic String constructor contract now persist through extended CLI.
 Raven bootstrap String construction and ordinary long/short argument-store controls

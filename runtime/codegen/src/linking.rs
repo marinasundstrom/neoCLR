@@ -1153,8 +1153,13 @@ pub fn prepare(
     })).collect::<Vec<_>>());
     for (i, f) in selected.functions.iter_mut().enumerate() {
         if primitive_static.contains(&i) {
+            f.namespace = if f.owner == Some(neoclr::metadata::Type::Value) {
+                "System.Runtime"
+            } else {
+                "System"
+            }
+            .into();
             f.owner = None;
-            f.namespace = "System".into();
         }
         for op in &mut f.body {
             if let Op::Call(target) = op
@@ -1217,8 +1222,13 @@ pub fn prepare(
     }
     for (i, f) in selected.functions.iter_mut().enumerate() {
         if let Some(owner) = primitive_members.get(&i) {
+            f.namespace = if *owner == neoclr::metadata::Type::Value {
+                "System.Runtime"
+            } else {
+                "System"
+            }
+            .into();
             f.owner = None;
-            f.namespace = "System".into();
             f.instance = false;
             f.receiver_byref = false;
             f.parameters

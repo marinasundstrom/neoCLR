@@ -1,0 +1,22 @@
+module Example
+
+import System.Runtime.*
+
+public class Holder {
+    private val stored: Value
+
+    init(value: Value) {
+        stored = value
+    }
+
+    func Get() -> Value => stored
+}
+
+public func Roundtrip() -> Value => Holder(Value.Empty()).Get()
+
+public func Main() -> int {
+    let value = Roundtrip()
+    return 42
+}
+
+public func Echo(value: Value) -> Value => Holder(value).Get()

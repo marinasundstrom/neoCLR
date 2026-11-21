@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist explicit System.Runtime.Value storage bindings with ordinary nominal CLI
+  signatures, defaults and fields. Preserve System.Runtime during native method
+  projection. Raven default/field flows pass both engines; nonempty host carriers
+  round-trip in the interpreter. Packing/unpacking and full-core gates remain open.
+
 - Persist standard CLI starg and admit existing intrinsic String constructors, including
   their direct Object base call and receiver-slot initialization. Raven construction
   and ordinary argument-store controls pass both engines; the latter agree with .NET.

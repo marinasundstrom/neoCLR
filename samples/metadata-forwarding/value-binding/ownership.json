@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "libraries": [{
+    "assemblyName": "RavenValueBinding",
+    "sources": ["samples/metadata-forwarding/value-binding/Value.rvn"],
+    "types": ["System.Runtime.Value"]
+  }],
+  "nativePrimitives": {"System.Runtime.Value": "RavenValueBinding"}
+}

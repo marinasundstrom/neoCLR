@@ -3132,3 +3132,22 @@ fn argument_stores_execute_natively() {
         run_cli_nominal(image, &seed, &core, "Main");
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn value_binding_executes_natively() {
+    for (image, entry) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-value-binding/ValueBinding.dll").as_slice(),
+            "Main",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-value-binding/RavenValueBinding.dll")
+                .as_slice(),
+            "Example.Main",
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal(image, &seed, &core, entry);
+    }
+}

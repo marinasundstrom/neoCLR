@@ -1,0 +1,5 @@
+module System.Runtime
+
+public struct Value {
+    static func Empty() -> Value => default(Value)
+}
