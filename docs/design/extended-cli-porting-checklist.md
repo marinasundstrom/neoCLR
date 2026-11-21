@@ -177,3 +177,9 @@ signatures and Property origin tokens now persist. C#/.NET comparison and Raven 
 engines pass. Init-only/property attributes, generic/external members and full-core
 support remain gaps. Full System.Runtime now reaches the System.SByte native declaration
 guard. [Evidence](../validation/cli-properties-20261121/README.md).
+
+2026-11-21 audit (no new admission): source-owned primitive migration has an explicit
+[dependency plan](extended-cli-primitives.md). A narrow-integer Raven probe confirms
+the extended signature gap independently of the System.SByte declaration guard;
+existing primitive-reference linking tests retain the one-owner/memberless constraints.
+The proposed required storage-binding section is not yet allocated or implemented.

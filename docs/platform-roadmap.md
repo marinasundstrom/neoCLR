@@ -13,6 +13,13 @@ contracts where semantics match; retain target-specific mappings only for intent
 platform differences. Audit obsolete workarounds as their persistence gaps close.
 [Author clarification](development-timeline.md#2026-11-21--reduce-target-specific-code-generation).
 
+**Primitive migration audit (2026-11-21, implementation pending):** The System.SByte
+failure requires explicit runtime-storage/owner-reference persistence, local ValueType
+ancestry and scalar body support. A Raven narrow-integer probe succeeds in native
+emission but fails the extended signature guard. Implement narrow integer signatures
+and CLI stack/conversion behavior first, then the binding/declaration slice; neither
+is qualified yet. [Plan and acceptance](design/extended-cli-primitives.md).
+
 **Property persistence (2026-11-21):** Ordinary property tables now preserve accessor
 associations and supported indexed/structural signatures. C#/.NET comparison and Raven
 pass both engines. The full core build advances to System.SByte native declaration

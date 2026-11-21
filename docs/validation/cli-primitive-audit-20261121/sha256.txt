@@ -1,0 +1,4 @@
+2af0371938ee58a942571f0df6d9e6ec6f98da6d68771068715a5c480a950dae  target/cli-primitive-audit-20261121/NativeProbe.dll
+6f1b07985bdd4e8617f9738bc2447872d303b8a16603e35ef3434593ca87a01d  target/cli-properties-20261121/compiler/rvnc.dll
+d63b6669b386cfe445b77d3d8cc701334ef81f643140c2675e69e7c64dbb279a  target/cli-properties-20261121/compiler/NeoCLR.Metadata.Experimental.dll
+7116198f289d4cbfc9d900317ddd175ebab8cf4ae4f3a05e082930c1a023c085  target/cli-typespec-20261114/bundle/lib/System.Runtime.dll

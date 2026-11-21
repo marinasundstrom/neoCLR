@@ -1473,3 +1473,11 @@ in interpreter and native codegen without a compiler change.
 The full System.Runtime build now passes the previous HebrewCalendar property guard
 and reaches the System.SByte native declaration guard. Full-core compilation/execution
 and default-format selection remain open. [Evidence](../validation/cli-properties-20261121/README.md).
+
+
+## Next primitive prerequisites (audit, 2026-11-21)
+
+The [source-owned primitive plan](extended-cli-primitives.md) records the existing
+storage/ownership contract and the narrow-integer signature/body prerequisites exposed
+by System.SByte. Its proposed #Nex binding section is not part of the admitted v1
+encoding yet. No feature bit or primitive kind assignment is allocated by this plan.

@@ -1,0 +1,5 @@
+module Example.Primitives
+
+public func Echo(value: sbyte) -> sbyte => value
+
+public func Narrow(value: int) -> sbyte => (sbyte)value

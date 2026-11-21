@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Audit source-owned primitive migration prerequisites. Record a Raven probe that
+  emits natively but fails extended narrow-integer signatures, preserve the existing
+  primitive-reference linking baseline, and document a proposed storage-binding
+  encoding and implementation order. No new format admission or runtime behavior.
+
 - Persist extended CLI properties in standard Property/PropertyMap/MethodSemantics
   tables, preserving accessor contracts, indexed/structural signatures and runtime
   Property origin tokens. Validate malformed owners, signatures and relationships.
