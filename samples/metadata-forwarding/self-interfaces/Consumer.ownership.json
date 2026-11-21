@@ -1,0 +1,7 @@
+{
+  "Version": 1,
+  "Libraries": [
+    { "AssemblyName": "RavenSelfInterfaces", "Sources": ["Consumer.rvn"], "Types": ["Example.Root`1", "Example.Related", "Example.Box"] }
+  ],
+  "Self": { "AssemblyName": "NeoCLR.CoreProbe", "TypeName": "System.Runtime.CompilerServices.Self" }
+}

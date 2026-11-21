@@ -113,6 +113,7 @@ public sealed partial class TypeBuilder
         var seen = new HashSet<SignatureType>();
         IEnumerable<SignatureType> Visit(SignatureType contract)
         {
+            contract = ResolveImplementationSelf(contract);
             if (!seen.Add(contract)) yield break;
             if (seen.Count > 4096) throw new InvalidDataException("interface inheritance expansion limit");
             yield return contract;

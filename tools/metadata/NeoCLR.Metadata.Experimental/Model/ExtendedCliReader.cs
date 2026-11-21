@@ -402,7 +402,7 @@ public sealed partial class AssemblyDefinition
             }
             if (tag == 0x54)
             {
-                Require(allowSelf && (features & 64) != 0, "Self requires interface method ownership and feature");
+                Require(allowSelf && (features & 64) != 0, "Self requires interface ownership and feature");
                 return new(null, 0, IsSelf: true);
             }
             if (tag == 0x53)
@@ -512,7 +512,7 @@ public sealed partial class AssemblyDefinition
             Require(bytes.Length > 0 && (bytes[0] is 2 or >= 4 and <= 14 or 0x0f or 0x13 or 0x15 or 0x18 or 0x19 or 0x1d or >= 0x50 and <= 0x53) && specificationBlobs.Add(Convert.ToHexString(bytes)),
                 "TypeSpec requires a unique supported scalar, structural, VAR or GENERICINST signature");
             var blob = reader.GetBlobReader(handle);
-            specifications.Add(Type(ref blob, false, typeArity: bytes[0] is 0x0f or 0x13 or 0x15 or 0x53 ? 32 : 0));
+            specifications.Add(Type(ref blob, false, allowSelf: bytes[0] == 0x15, typeArity: bytes[0] is 0x0f or 0x13 or 0x15 or 0x53 ? 32 : 0));
             Require(blob.RemainingBytes == 0, "trailing TypeSpec bytes");
         }
         Require(reader.GetTableRowCount(TableIndex.InterfaceImpl) <= 4096 && pseudo.GetInterfaceImplementations().Count == 0,
@@ -531,7 +531,7 @@ public sealed partial class AssemblyDefinition
                 if (target.Kind == HandleKind.TypeSpecification)
                 {
                     var blob = reader.GetBlobReader(reader.GetTypeSpecification((TypeSpecificationHandle)target).Signature);
-                    signature = Type(ref blob, false, typeArity: types[i].Arity);
+                    signature = Type(ref blob, false, allowSelf: (types[i].Attributes & 0x20) != 0, typeArity: types[i].Arity);
                     Require(blob.RemainingBytes == 0 && signature.Arguments is not null, "interface TypeSpec requires construction");
                 }
                 else
@@ -803,6 +803,8 @@ public sealed partial class AssemblyDefinition
             {
                 int row = parent >> 3;
                 Require(row > 0 && row <= specifications.Count, "invalid MemberRef TypeSpec owner");
+                var ownerBlob = reader.GetBlobReader(reader.GetTypeSpecification(MetadataTokens.TypeSpecificationHandle(row)).Signature);
+                _ = Type(ref ownerBlob, false, typeArity: 32); // Executable member owners cannot bind Self.
                 if (specifications[row - 1] is { Arguments: not null } construction)
                 {
                     var member = reader.GetMemberReference(h);

@@ -104,6 +104,19 @@ struct Types {
     imported_value_storage: HashSet<usize>,
 }
 impl Types {
+    fn value_specification(&self, row: usize) -> Result<&Type, Fault> {
+        let ty = self
+            .specifications
+            .get(row.wrapping_sub(1))
+            .ok_or_else(|| invalid("invalid TypeSpec token"))?;
+        if ty.contains_self() {
+            return Err(invalid(
+                "Self TypeSpec requires interface inheritance context",
+            ));
+        }
+        Ok(ty)
+    }
+
     fn resolve(&self, coded: usize) -> Result<Type, Fault> {
         let row = (coded >> 2)
             .checked_sub(1)
@@ -142,10 +155,7 @@ impl Types {
     }
     fn cast_target(&self, token: u32) -> Result<Type, Fault> {
         if token >> 24 == 0x1b {
-            let ty = self
-                .specifications
-                .get((token as usize & 0xffffff).wrapping_sub(1))
-                .ok_or_else(|| invalid("invalid cast TypeSpec"))?;
+            let ty = self.value_specification(token as usize & 0xffffff)?;
             if !matches!(ty, Type::Constructed { .. }) {
                 return Err(invalid("cast TypeSpec requires constructed nominal type"));
             }
@@ -1215,15 +1225,16 @@ pub(super) fn collect<'a, 'image>(
             ));
         }
         let mut signature = Cursor::new(bytes);
-        let ty = types.signature_scoped(
-            &mut signature,
-            false,
-            if matches!(bytes[0], 0x0f | 0x13 | 0x15 | 0x53) {
-                32
-            } else {
-                0
-            },
-        )?;
+        let ty = types.signature_depth(&mut signature, false, 0)?;
+        let arity = if matches!(bytes[0], 0x0f | 0x13 | 0x15 | 0x53) {
+            32
+        } else {
+            0
+        };
+        ty.substitute_type_parameters(&(0..arity).map(Type::TypeParameter).collect::<Vec<_>>())?;
+        if ty.contains_self() && bytes[0] != 0x15 {
+            return Err(invalid("Self TypeSpec requires an interface construction"));
+        }
         signature.end()?;
         types.specifications.push(ty);
     }
@@ -1262,6 +1273,9 @@ pub(super) fn collect<'a, 'image>(
             || interface_signatures[owner - 1].contains(&signature)
         {
             return Err(invalid("invalid/duplicate local base interface"));
+        }
+        if signature.contains_self() && types.definitions[owner - 1].flags & 0x20 == 0 {
+            return Err(invalid("Self interface edge requires interface owner"));
         }
         signature.substitute_type_parameters(
             &(0..types.definitions[owner - 1].generic_parameters.len())
@@ -2112,11 +2126,7 @@ pub(super) fn collect<'a, 'image>(
             continue;
         }
         if member.parent & 7 == 4 && heaps.blob(member.signature)?.first() == Some(&6) {
-            let owner = types
-                .specifications
-                .get((member.parent >> 3).wrapping_sub(1))
-                .ok_or_else(|| invalid("invalid field TypeSpec owner"))?
-                .clone();
+            let owner = types.value_specification(member.parent >> 3)?.clone();
             let Type::Constructed {
                 definition,
                 arguments,
@@ -2157,11 +2167,7 @@ pub(super) fn collect<'a, 'image>(
         }
         if member.parent & 7 == 4 && matches!(heaps.blob(member.signature)?.first(), Some(0 | 0x20))
         {
-            let owner = types
-                .specifications
-                .get((member.parent >> 3).wrapping_sub(1))
-                .ok_or_else(|| invalid("invalid method TypeSpec owner"))?
-                .clone();
+            let owner = types.value_specification(member.parent >> 3)?.clone();
             if let Type::Constructed {
                 definition,
                 arguments,
@@ -2217,11 +2223,7 @@ pub(super) fn collect<'a, 'image>(
             }
         }
         if types.features & 32 != 0 && member.parent & 7 == 4 {
-            let owner = types
-                .specifications
-                .get((member.parent >> 3).wrapping_sub(1))
-                .ok_or_else(|| invalid("invalid callable TypeSpec owner"))?
-                .clone();
+            let owner = types.value_specification(member.parent >> 3)?.clone();
             let Type::Function(shape) = &owner else {
                 return Err(invalid("callable member requires function TypeSpec"));
             };
@@ -2791,9 +2793,9 @@ fn local_reference_upcast_at(module: &Module, source: &Type, target: &Type, dept
     if !cli_object_reference(module, source) || !cli_object_reference(module, target) {
         return false;
     }
-    let mut pending = vec![source.clone()];
+    let mut pending = vec![(source.clone(), source.clone())];
     let mut seen = HashSet::new();
-    while let Some(current) = pending.pop() {
+    while let Some((current, implementing)) = pending.pop() {
         if &current == target {
             return true;
         }
@@ -2830,18 +2832,20 @@ fn local_reference_upcast_at(module: &Module, source: &Type, target: &Type, dept
                 return true;
             }
         }
-        if !seen.insert(current.clone()) {
+        if !seen.insert((current.clone(), implementing.clone())) {
             continue;
         }
         if let Some(definition) = module.type_definition(&current) {
             if let Some(parent) = &definition.base {
                 if let Ok(parent) = parent.substitute_type_parameters(current.generic_arguments()) {
-                    pending.push(parent);
+                    pending.push((parent.clone(), parent));
                 }
             }
             pending.extend(definition.implements.iter().filter_map(|t| {
                 t.substitute_type_parameters(current.generic_arguments())
+                    .and_then(|t| t.substitute_self(&implementing))
                     .ok()
+                    .map(|t| (t, implementing.clone()))
             }));
         }
     }
@@ -2973,10 +2977,7 @@ fn lower_nominal(
         if token >> 24 != 0x1b {
             return Err(invalid("extended initobj/ldtoken requires TypeSpec"));
         }
-        let ty = types
-            .specifications
-            .get((token & 0xffffff).wrapping_sub(1) as usize)
-            .ok_or_else(|| invalid("invalid TypeSpec token"))?;
+        let ty = types.value_specification((token & 0xffffff) as usize)?;
         ty.substitute_type_parameters(&type_arguments)
     };
     let initialization_type = |token: u32| -> Result<Type, Fault> {
@@ -3453,10 +3454,7 @@ fn lower_nominal(
                 if token >> 24 != 0x1b {
                     return Err(invalid("extended ldtoken requires TypeSpec"));
                 }
-                let ty = types
-                    .specifications
-                    .get((token & 0xffffff) as usize - 1)
-                    .ok_or_else(|| invalid("invalid TypeSpec token"))?;
+                let ty = types.value_specification((token & 0xffffff) as usize)?;
                 stack.push(Type::RuntimeTypeHandle);
                 code.push(Instruction::LoadTypeToken(ty.clone()));
             }

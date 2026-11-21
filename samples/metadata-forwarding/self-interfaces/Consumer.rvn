@@ -1,0 +1,17 @@
+module Example
+
+public interface Root<T> {
+    func Copy() -> T
+}
+
+public interface Related : Root<Self> { }
+
+public class Box : Related {
+    func Copy() -> Box => self
+}
+
+public func Main() -> int {
+    let source = Box()
+    let copy = source.Copy()
+    return 42
+}

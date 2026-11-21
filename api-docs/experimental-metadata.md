@@ -12497,3 +12497,16 @@ safety and implementations. Imported generic owners and method generics remain g
 
 See the tested [Raven consumer](../samples/metadata-forwarding/generic-interfaces/Consumer.rvn)
 and [validation](../docs/validation/cli-generic-interfaces-20261121/README.md).
+
+## Self arguments in extended interface inheritance (2026-11-21)
+
+`TypeBuilder.AddBaseInterface` with `Root.MakeGenericInstance(SignatureType.Self)`
+now round-trips through `WriteExtendedCliAssembly` and `ReadExtendedCliAssembly`.
+Self remains owned by the declaring interface and resolves to the implementing class
+when checking inherited contracts. The existing API and runtime semantics are retained.
+Open Self cannot be used as a concrete class's interface argument or executable member
+owner; malformed persisted contexts raise `InvalidDataException`. The native body reader
+also rejects open Self in executable TypeSpec operands. CLR does not understand tag 0x54.
+
+See [the sample](../samples/metadata-forwarding/self-interfaces/Consumer.rvn) and
+[qualification and compiler gap](../docs/validation/cli-self-interfaces-20261121/README.md).

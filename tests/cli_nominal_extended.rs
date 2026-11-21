@@ -3677,3 +3677,44 @@ fn malformed_generic_interface_metadata_is_rejected() {
         assert!(metadata_container::decode(image).is_err());
     }
 }
+
+#[test]
+fn self_in_constructed_interface_edges_preserves_implementation() {
+    for (image, name) in [
+        (
+            include_bytes!("fixtures/cli-self-interfaces/SelfInterfaces.dll").as_slice(),
+            "Main()",
+        ),
+        (
+            include_bytes!("fixtures/cli-self-interfaces/RavenSelfInterfaces.dll").as_slice(),
+            "Example.Main()",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let entry = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(name).unwrap())
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn self_interface_edge_requires_interface_owner() {
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-self-interfaces/InvalidOwner.dll"
+        ))
+        .is_err()
+    );
+}
+
+#[test]
+fn self_interface_spec_cannot_own_executable_member() {
+    assert!(metadata_container::decode(include_bytes!("fixtures/cli-self-interfaces/InvalidMemberOwner.dll")).is_err());
+}

@@ -37,6 +37,7 @@ if (args is ["--extended-imported-boxes", var boxesOutput]) { ExtendedImportedBo
 if (args is ["--extended-imported-signatures", var signatureOutput]) { ExtendedImportedSignatureChecks.Run(signatureOutput); return 0; }
 if (args is ["--extended-nominal", var nominalOutput]) { ExtendedNominalChecks.Run(nominalOutput); return 0; }
 if (args is ["--extended-inheritance", var inheritanceOutput]) { ExtendedSelfChecks.Run(inheritanceOutput, true); return 0; }
+if (args is ["--extended-self-interfaces", var selfInterfacesOutput]) { ExtendedSelfInterfaceChecks.Run(selfInterfacesOutput); return 0; }
 if (args is ["--extended-self", var selfOutput]) { ExtendedSelfChecks.Run(selfOutput); return 0; }
 
 if (args is ["--extended-callbacks", var callbackOutput]) { ExtendedCallbackChecks.Run(callbackOutput); return 0; }

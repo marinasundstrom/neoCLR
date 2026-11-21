@@ -34,7 +34,7 @@ public sealed partial class AssemblyBuilder
     /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Imported/wider enums remain unsupported.
     /// Supported assembly/module/TypeDef custom attributes retain primitive fixed/named data and local Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
     /// Source-owned baseless Object roots and protected instance constructors retain explicit host root selection.
-    /// Nominal interface implementations and class-reference interface calls are supported. Interface declarations and inherited bases must be local and nongeneric; bodyless methods may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
+    /// Nominal interface implementations and class-reference interface calls are supported. Interface declarations and inherited bases must be local; bodyless methods and constructed base-interface arguments may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
     /// Nongeneric top-level closed classes/interfaces preserve existing family semantics through required #Nex 0x400 TypeDef markers. Ordinary Abstract, Sealed, Extends and InterfaceImpl metadata is unchanged; direct children are derived from those relationships.
     /// Does not emit a legacy #Neo payload or change source-language tuple/function semantics.</remarks>
     /// <exception cref="InvalidDataException">Graph uses unsupported metadata, instructions or identities.</exception>
@@ -261,7 +261,7 @@ public sealed partial class AssemblyBuilder
             }
             if (type.IsSelf)
             {
-                if (!allowSelf) throw new InvalidDataException("Self requires an interface method owner");
+                if (!allowSelf) throw new InvalidDataException("Self requires an interface owner");
                 features |= 64; blob.WriteByte(0x54); return;
             }
             if (type.FunctionSignature is { } function)
@@ -352,11 +352,11 @@ public sealed partial class AssemblyBuilder
             }
         }
         var specifications = new Dictionary<BlobHandle, TypeSpecificationHandle>();
-        int TypeToken(SignatureType type)
+        int TypeToken(SignatureType type, bool allowSelf = false)
         {
             if (type.Primitive is null && type.GenericInstance is null && type.TypeParameterIndex is null && type.Tuple is null && type.Composition is null && type.ArrayElement is null && type.FunctionSignature is null && type.PointerElement is null)
                 throw new InvalidDataException("extended type token requires a supported scalar, structural type, type parameter or local construction");
-            var blob = new BlobBuilder(); Type(blob, type, false);
+            var blob = new BlobBuilder(); Type(blob, type, false, allowSelf: allowSelf);
             var signature = md.GetOrAddBlob(blob);
             if (!specifications.TryGetValue(signature, out var handle))
             {
@@ -375,7 +375,7 @@ public sealed partial class AssemblyBuilder
                     throw new InvalidDataException("extended CLI inheritance requires bounded local interfaces");
                 var target = parent.GenericInstance is null
                     ? (EntityHandle)MetadataTokens.TypeDefinitionHandle(types.IndexOf(contract) + 2)
-                    : MetadataTokens.EntityHandle(TypeToken(parent));
+                    : MetadataTokens.EntityHandle(TypeToken(parent, allowSelf: types[i].IsInterface));
                 md.AddInterfaceImplementation(MetadataTokens.TypeDefinitionHandle(i + 2), target);
             }
         int InitializationToken(SignatureType type)
@@ -524,7 +524,7 @@ public sealed partial class AssemblyBuilder
                 method.Definition.ParameterDefaults.Count != 0 || method.Definition.NullableAnnotations.Count != 0 ||
                 method.Definition.SpecialConstraints.Count != 0 || method.Definition.TypeConstraints.Count != 0 || method.Definition.ParameterArrayIndex is not null ||
                 method.Definition.ReturnCustomAttributes.Count != 0 || method.Definition.ParameterAttributes.Any(p => p.Value.Count != 0))
-                throw new InvalidDataException("extended CLI method metadata outside profile");
+                throw new InvalidDataException($"extended CLI method metadata outside profile: {method.DeclaringType?.Namespace ?? method.Namespace}.{method.DeclaringType?.Name}.{method.Name}");
             var signature = Signature(method);
             if (method.IsAbstract) { DeclareMethod(method, signature, -1); continue; }
             var code = new BlobBuilder();

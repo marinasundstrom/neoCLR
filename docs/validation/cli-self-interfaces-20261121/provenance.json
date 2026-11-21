@@ -1,0 +1,10 @@
+{
+  "raven_source": "8b49fc998",
+  "neoclr_base": "33f4785af5a3de2df671257a03a671d3570c46c9",
+  "fixture_sha256": {
+    "InvalidOwner.dll": "fbd782aa264cfff3bad71a6dad405892047b967d05f848835ca1f66f3ae52f52",
+    "RavenSelfInterfaces.dll": "d610746eaff6a28f40e3bfb970ac4044e043bd127c13ae50463fe974aa1691e3",
+    "SelfInterfaces.dll": "653da08304be767f6bcc5ff48bf5801c401c7c282bb60ab24e2d7362801fc044",
+    "InvalidMemberOwner.dll": "4db4bc0f60ffa3240faed8f479a92c8e49587a82995a3bb198b625d5fb834787"
+  }
+}

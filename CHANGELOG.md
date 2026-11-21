@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Preserve Self in constructed interface bases in extended CLI, reusing its existing
+  signature tag. Resolve inherited authoring contracts against their implementation;
+  reject concrete/executable open-Self contexts. Authored dispatch and Raven concrete
+  calls pass both engines. Raven implicit generic-interface conversion remains a gap.
+
 - Persist existing local generic interface variance and constructed inheritance with
   standard CLI flags and TypeSpecs. Preserve inherited calls and constructed casts;
   authored CLR controls and Raven consumers pass both engines. Invalid flags and

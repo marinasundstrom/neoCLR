@@ -38,6 +38,7 @@ internal static class ExtendedNominalChecks
         ExtendedNativeIntegerChecks.Run(Path.Combine(output, "native-integers"));
         ExtendedValueBindingChecks.Run(output);
         ExtendedClosedHierarchyChecks.Run(Path.Combine(output, "closed-hierarchies"));
+        ExtendedSelfInterfaceChecks.Run(Path.Combine(output, "self-interfaces"));
         ExtendedGenericInterfaceChecks.Run(Path.Combine(output, "generic-interfaces"));
         ExtendedSystemNamespaceChecks.Run(Path.Combine(output, "system-namespace"));
         ExtendedNominalConstraintChecks.Run(Path.Combine(output, "nominal-constraints"));

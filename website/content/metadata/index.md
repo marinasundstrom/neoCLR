@@ -22,6 +22,10 @@ the same name without becoming the same owner.
 
 ## CLI-authoritative migration in development
 
+Existing Self arguments in constructed interface bases now retain their implementing
+type meaning in the extended format. This is a neoCLR extension; ordinary CLR readers
+do not interpret it. Broader compiler and full-library qualification remain in progress.
+
 Local generic interfaces now retain variance and constructed inheritance in standard
 CLI metadata. The tested Raven consumer covers inherited calls, covariance and
 contravariance in both engines. Imported generics and full class-library qualification

@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Self interface arguments (2026-11-21):** Existing `Root<Self>` interface bases now
+persist and execute in both engines. Full-core reaches method metadata admission.
+Raven implicit conversion to the substituted generic interface remains an existing
+compiler gap in both output formats; track it before full qualification.
+[Evidence](validation/cli-self-interfaces-20261121/README.md).
+
 **Generic interface persistence (2026-11-21):** Standard variance flags and constructed
 InterfaceImpl edges retain existing dispatch in both engines, including Raven consumers.
 Full-core now reaches a Self owner-context gap; the migration and default switch remain

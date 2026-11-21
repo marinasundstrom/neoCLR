@@ -3420,3 +3420,23 @@ fn cli_raven_generic_interfaces_execute_natively() {
         run_cli_nominal(image, &seed, &core, name);
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_self_interface_edges_execute_natively() {
+    for (image, name) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-self-interfaces/SelfInterfaces.dll")
+                .as_slice(),
+            "Main",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-self-interfaces/RavenSelfInterfaces.dll")
+                .as_slice(),
+            "Example.Main",
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal(image, &seed, &core, name);
+    }
+}
