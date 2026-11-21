@@ -19,7 +19,7 @@ public sealed partial class AssemblyBuilder
     /// Local value types support standard box/unbox.any, retaining value-copy semantics and explicit Object scope.
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
     /// Instance captures, ldvirtftn and escaping method pointers remain unsupported.
-    /// Local classes/structs support scalar, callable and local nominal fields, including constructed generic fields with owner-scoped arguments, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
+    /// Local classes/structs retain CLI initonly instance fields and support scalar, callable and local nominal fields, including constructed generic fields with owner-scoped arguments, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
     /// Instance fields may store structural function values, including owner-scoped VAR components; callable TypeSpecs and Invoke MemberRefs retain caller-scope validation.
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters and property attributes remain unsupported.
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character support ldobj/stobj through typed managed references; other imported primitive/enum storage remains unsupported.
@@ -187,7 +187,7 @@ public sealed partial class AssemblyBuilder
                     continue;
                 }
                 if ((field.FieldType.Primitive is not (PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String) &&
-                    (field.FieldType.ClassType is not { } referenceType || !types.Contains(referenceType)) && field.FieldType.TypeParameterIndex is null && field.FieldType.FunctionSignature is null && field.FieldType.GenericInstance is null) || (field.Definition.Attributes & ~7) != 0 ||
+                    (field.FieldType.ClassType is not { } referenceType || !types.Contains(referenceType)) && field.FieldType.TypeParameterIndex is null && field.FieldType.FunctionSignature is null && field.FieldType.GenericInstance is null) || (field.Definition.Attributes & ~0x27) != 0 ||
                     field.Definition.CustomAttributes.Count != 0 || field.Definition.Constant is not null)
                     throw new InvalidDataException($"extended CLI field {type.Namespace}.{type.Name}.{field.Name} requires supported scalar, callable or local nominal instance storage (flags 0x{field.Definition.Attributes:x})");
                 var fieldSignature = new BlobBuilder();

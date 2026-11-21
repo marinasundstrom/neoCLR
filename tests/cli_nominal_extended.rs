@@ -2727,3 +2727,44 @@ fn constructed_generic_field_storage_executes() {
         assert!(metadata_container::decode(image).is_err());
     }
 }
+
+#[test]
+fn readonly_fields_retain_constructor_initialization_and_reject_later_stores() {
+    for (image, entries) in [
+        (
+            include_bytes!("fixtures/cli-readonly-fields/RavenReadonlyFields.dll").as_slice(),
+            vec!["ClassMain", "StructMain", "CopyMain"],
+        ),
+        (
+            include_bytes!("fixtures/cli-readonly-fields/ReadonlyFields.dll").as_slice(),
+            vec!["Main"],
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        assert!(app.types.iter().any(|t| {
+            t.origin
+                .as_ref()
+                .is_some_and(|o| o.field_readonly.contains(&true))
+        }));
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for name in entries {
+            let main = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("Example.{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                main.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42),
+                "{name}"
+            );
+        }
+    }
+    let (app, seed, core, root) =
+        fixture::context(include_bytes!("fixtures/cli-readonly-fields/BadStore.dll"));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    let error = program.verify().unwrap_err();
+    assert!(error.to_string().contains("readonly field"), "{error}");
+}

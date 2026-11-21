@@ -525,3 +525,14 @@ view; snapshots retain exact bytes. Definition, arity, category and argument sco
 remain validated. Existing generic field operations execute in both engines without
 changing Raven semantics. Imported generic definitions and readonly fields remain
 outside this bounded profile; full-library qualification remains open.
+
+### Development: readonly instance fields (2026-11-21)
+
+TypeBuilder.AddField(isReadOnly: true) now persists CLI InitOnly through
+WriteExtendedCliAssembly. ReadExtendedCliAssembly retains the flag in
+FieldDefinition.Attributes and exact snapshots. Both engines use existing readonly
+verification: declaring-constructor initialization succeeds, later direct stores
+reject, and field addresses retain readonly restrictions. Existing init-accessor
+semantics are unchanged; this slice adds no static-field or init-accessor persistence.
+Raven class, generic and struct samples pass both engines. Full-core admission remains
+incomplete at the KeyValuePair<K,V> record-struct declaration.

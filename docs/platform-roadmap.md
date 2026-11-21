@@ -5,6 +5,12 @@ is completed and verified, continue Raven porting/bootstrapping integration in e
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
 migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
 
+**Readonly instance fields (2026-11-21):** CLI InitOnly now persists into existing
+runtime readonly provenance. Raven initialization/reads pass both engines, invalid
+later stores reject, and the authored valid PE agrees with .NET. Full-core emission
+passes Range and now stops at KeyValuePair<K,V> declaration admission.
+[Evidence](validation/cli-readonly-fields-20261121/README.md).
+
 **Constructed field storage (2026-11-21):** Local GENERICINST fields now persist
 with owner-scoped and nested arguments. Raven class/struct storage and replacement
 pass both engines; authored exact-PE execution agrees with .NET. The full-core writer

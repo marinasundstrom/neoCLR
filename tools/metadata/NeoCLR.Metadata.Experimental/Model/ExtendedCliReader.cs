@@ -574,7 +574,7 @@ public sealed partial class AssemblyDefinition
                     continue;
                 }
                 Require(fieldOwners.Add(fieldHandle) && name.Length != 0 && names.Add(name) &&
-                    ((ushort)field.Attributes & ~7) == 0 && ((ushort)field.Attributes & 7) is 1 or 3 or 6 &&
+                    ((ushort)field.Attributes & ~0x27) == 0 && ((ushort)field.Attributes & 7) is 1 or 3 or 6 &&
                     !namespaces.ContainsKey((uint)MetadataTokens.GetToken(fieldHandle)), "requires ordinary instance field");
                 var fieldBlob = reader.GetBlobReader(field.Signature);
                 Require(fieldBlob.ReadByte() == 6, "requires FIELD signature");

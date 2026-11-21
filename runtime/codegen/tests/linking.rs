@@ -3025,3 +3025,25 @@ fn constructed_generic_field_storage_executes_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn readonly_fields_execute_natively() {
+    for (image, entries) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-readonly-fields/RavenReadonlyFields.dll")
+                .as_slice(),
+            vec!["ClassMain", "StructMain", "CopyMain"],
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-readonly-fields/ReadonlyFields.dll")
+                .as_slice(),
+            vec!["Main"],
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for name in entries {
+            run_cli_nominal_outcome(image, &seed, &core, &format!("Example.{name}"), 42, None);
+        }
+    }
+}

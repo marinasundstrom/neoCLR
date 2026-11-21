@@ -1240,7 +1240,7 @@ pub(super) fn collect<'a, 'image>(
                 continue;
             }
             let enum_storage = types.enums[i] && row.flags == 0x606 && row.name == "value__";
-            if (!enum_storage && row.flags & !7 != 0)
+            if (!enum_storage && row.flags & !0x27 != 0)
                 || row.name.is_empty()
                 || !names.insert(&row.name)
             {
@@ -1290,7 +1290,7 @@ pub(super) fn collect<'a, 'image>(
             });
             o.field_tokens.push(0x04000001 + f as u32);
             o.field_access.push(source_access(visibility));
-            o.field_readonly.push(false);
+            o.field_readonly.push(row.flags & 0x20 != 0);
         }
         if types.enums[i]
             && (actual_fields.len() != 1

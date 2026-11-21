@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist CLI initonly instance fields into existing readonly runtime metadata,
+  retaining constructor initialization and verification of later stores/addresses.
+  Raven class/struct consumers pass both engines; valid authored output agrees with
+  .NET. Full-core emission advances from Range to KeyValuePair<K,V> declarations;
+  static-field and complete-library qualification remain open.
+
 - Admit local constructed generic instance fields in extended CLI, preserving owner
   scope, arity and class/value category checks. Raven nested class/struct storage and
   replacement pass both engines; an authored exact-PE control agrees with .NET.

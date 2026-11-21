@@ -1,0 +1,37 @@
+module Example
+
+public class Box<T> {
+    private val value: T
+
+    init(value: T) {
+        self.value = value
+    }
+
+    func Get() -> T => value
+}
+
+public struct Cell {
+    private val value: int
+
+    init(value: int) {
+        self.value = value
+    }
+
+    func Get() -> int => value
+}
+
+public class Holder {
+    private val cell: Cell
+
+    init(value: int) {
+        cell = Cell(value)
+    }
+
+    func Get() -> int => cell.Get()
+}
+
+public func ClassMain() -> int => Box<int>(42).Get()
+
+public func StructMain() -> int => Cell(42).Get()
+
+public func CopyMain() -> int => Holder(42).Get()
