@@ -481,3 +481,11 @@ sample covers class/struct construction, field reads/writes, defaults and concre
 Identity<int> access, with integer and tuple storage running in both engines.
 Constructed method references, imported generic owners and full-core qualification
 remain migration work.
+
+### Constructed generic calls (development, 2026-11-21)
+
+Raven-emitted constructed class/struct constructors and static/virtual calls now use
+standard CLI instructions and TypeSpec-owned method references. The tested sample runs
+in both engines, including a tuple round-trip through a constructed class. Overload
+binding preserves the selected declaration before type substitution. Imported generic
+owners, method generics and full-core qualification remain migration work.

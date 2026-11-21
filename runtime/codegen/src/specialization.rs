@@ -1776,7 +1776,82 @@ fn expand_validated(
         "typeCount": context.shapes.len(), "functionCount": context.instances.len(), "functionCloneCount": context.clones,
         "methods": context.instances.iter().filter(|v| !v.methods.is_empty() || !v.types.is_empty()).map(|v| json!({"sourceIndex":v.source,"expandedIndex":v.row,"definition":input.functions[v.source].definition.clone().unwrap_or(neoclr::metadata::MemberId { module: input.name.clone(), revision: input.revision.clone(), index: v.source as u32 }),"name":input.functions[v.source].name,"sourceOrigin":input.functions[v.source].origin,"arguments":v.methods,"typeArguments":v.types})).collect::<Vec<_>>(),
         "types": context.shapes.iter().filter(|v| !v.arguments.is_empty()).map(|v| json!({"sourceIndex":v.source,"expandedIndex":v.row,"definition":input.types[v.source].definition,"name":input.types[v.source].name,"compiledName":v.name,"arguments":v.arguments})).collect::<Vec<_>>()});
+    separate_static_overloads(&mut expanded, &visited);
     Ok((expanded, report))
+}
+
+// Distinct generic declarations can close to the same static signature. Keep the
+// verifier's ordinary declaration uniqueness rule; only private native body names
+// change, and exact definition references follow that change.
+fn separate_static_overloads(
+    module: &mut neoclr::Module,
+    selected: &std::collections::HashSet<usize>,
+) {
+    let mut groups = std::collections::HashMap::new();
+    for &row in selected {
+        let f = &module.functions[row];
+        if f.instance
+            || f.is_internal_call()
+            || f.is_abstract
+            || f.is_virtual
+            || f.owner
+                .as_ref()
+                .and_then(|owner| module.type_definition(owner))
+                .is_some_and(|owner| {
+                    owner.representation == neoclr::metadata::Representation::Interface
+                })
+            || !f.interface_implementations.is_empty()
+        {
+            continue;
+        }
+        groups
+            .entry((f.owner.clone(), f.name.clone(), f.parameters.clone()))
+            .or_insert_with(Vec::new)
+            .push(row);
+    }
+    let mut names: std::collections::HashSet<_> =
+        module.functions.iter().map(|f| f.name.clone()).collect();
+    let mut renamed = std::collections::HashMap::new();
+    for rows in groups.values().filter(|rows| rows.len() > 1) {
+        for &row in rows {
+            let f = &mut module.functions[row];
+            let mut name = format!("{}$aot_overload_{row}", f.name);
+            while !names.insert(name.clone()) {
+                name.push('_');
+            }
+            renamed.insert(
+                f.definition.clone().expect("specialized function identity"),
+                name.clone(),
+            );
+            f.name = name;
+        }
+    }
+    let update = |target: &mut FunctionRef| {
+        if let Some(name) = target.definition.as_ref().and_then(|id| renamed.get(id)) {
+            target.name = name.clone();
+        }
+    };
+    for f in &mut module.functions {
+        for op in &mut f.body {
+            match op {
+                Op::Call(target)
+                | Op::CallVirtual(target)
+                | Op::Construct(target)
+                | Op::BindFunction { target, .. } => update(target),
+                _ => {}
+            }
+        }
+    }
+    for ty in &mut module.types {
+        for property in &mut ty.properties {
+            if let Some(target) = &mut property.getter {
+                update(target);
+            }
+            if let Some(target) = &mut property.setter {
+                update(target);
+            }
+        }
+    }
 }
 
 // Restore source identities in diagnostics; appended rows exist only inside codegen.

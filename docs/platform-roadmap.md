@@ -1,9 +1,21 @@
 # neoCLR platform roadmap
 
+**Author-directed follow-on (2026-11-21):** After the active extended-CLI migration goal
+is completed and verified, continue Raven porting/bootstrapping integration in existing
+Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
+migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
+
+**Constructed generic calls (2026-11-21):** Standard TypeSpec-owned method MemberRefs
+now carry local constructed newobj/call/callvirt. Raven emits and executes these call
+sites in both engines, including tuple storage and open-owner forwarding. Exact method
+binding preserves collapsing overloads; native direct-static specialization now keeps
+their private names distinct. Imported generic owners and MethodSpec remain open.
+[Evidence](validation/cli-generic-calls-20261121/README.md).
+
 **Constructed generic fields (2026-11-21):** Local GENERICINST signatures and TypeSpec-
 owned field MemberRefs now preserve Raven generic field initialization/read/write.
 Class/struct constructors, integer/tuple storage and concrete owner references pass
-both engines. Constructed method references and imported generic owners remain next
+both engines. Imported generic owners and method-generic MethodSpec remain next
 prerequisites; full-core qualification is still open.
 [Evidence](validation/cli-generic-fields-20261121/README.md).
 

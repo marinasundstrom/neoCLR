@@ -590,3 +590,32 @@ pub fn generic_clear_field_host(app: &Module, name: &str, tuple: bool) -> Module
     }
     host
 }
+
+pub fn generic_call_tuple_host(app: &Module) -> Module {
+    use neoclr::metadata::{FunctionImport, Instruction as I};
+    let mut host = neoclr::assemble(".module TupleCallHost\n.entry Main\n.function Main() -> Int32\nldc.i4 42\nldc.i4 17\nnewobj tuple<Int32,Int32>\nldfld 0\nret\n.end").unwrap();
+    host.functions[0].body.insert(
+        3,
+        I::Call(
+            neoclr::assembler::parse_function_ref("Example.TupleRoundtrip(tuple<Int32,Int32>)")
+                .unwrap(),
+        ),
+    );
+    let tuple = neoclr::assembler::parse_type("tuple<Int32,Int32>").unwrap();
+    for op in &mut host.functions[0].body {
+        if let I::Call(target) = op {
+            target.import = Some(FunctionImport {
+                module: app.name.clone(),
+                revision: app.revision.clone().unwrap(),
+                namespace: "Example".into(),
+                returns: tuple.clone(),
+            });
+        }
+    }
+    host.references = Some(vec![ModuleReference::Assembly {
+        name: app.name.clone(),
+        revision: app.revision.clone().unwrap(),
+        assembly: app.assemblies[0].full_name.clone(),
+    }]);
+    host
+}

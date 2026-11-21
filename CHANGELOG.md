@@ -8,21 +8,23 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
-- Persist unconstrained invariant generic class/struct declarations with standard
-  GenericParam rows and owner-scoped VAR field, method and local signatures. Preserve
-  names/tokens, arity-distinct identities and Object/ValueType ancestry; reject malformed
-  scopes. Raven methods execute on closed integer and structural-tuple owners in both engines. Fix imported
-  return-contract comparison to run after generic-owner substitution, and native type
-  specialization to include arity when resolving a definition. Constructed
-  signatures, constraints and memory-view persistence remain open. Follow up with standard
-  initobj/VAR TypeSpec persistence for generic default initialization, including checked
-  fresh-local assignment and exact pointer/scope validation. Raven integer, tuple and
-  reference defaults execute in both engines; direct nominal operands remain unported.
-  Persist local GENERICINST signatures and TypeSpec-owned field MemberRefs, with exact
-  owner/signature validation and Raven class/struct constructor/read/write coverage in
-  both engines. Allow initobj authoring through exact managed field references; reject
-  mismatched initialization types. Imported generic owners and constructed method-call
-  persistence remain open.
+- Record the author's completion-gated follow-on to integrate the finished metadata
+  migration into Raven porting/bootstrapping in the specified existing Codex chat.
+  This is planned follow-on work; the migration goal remains active.
+
+- Persist unconstrained invariant generic classes/structs with standard GenericParam,
+  owner-scoped VAR and local GENERICINST signatures. Preserve names/tokens, arity-distinct
+  identities and Object/ValueType ancestry. TypeSpec-owned field/method MemberRefs carry
+  generic field access and constructed newobj/call/callvirt; declarations bind before
+  substitution, preserving exact overload identity. Reject bare MethodDef calls on
+  uninstantiated generic owners. Standard initobj supports generic defaults and exact
+  managed field references, with checked assignment and pointer/scope validation.
+  Raven constructors, fields, static/virtual calls and scalar/tuple/reference defaults
+  execute in both engines. Correct imported return-contract checks to follow owner
+  substitution, include arity in native type specialization, and give collapsing direct
+  static overloads distinct private native names while retaining source identities.
+  Imported generic owners, MethodSpec, constraints, memory views and direct TypeDef/TypeRef
+  initobj operands remain migration gaps.
 
 - Admit floating add/sub/mul/div/rem/neg in extended CLI bodies using the existing CLI F
   stack category. Preserve Single storage rounding and reject mixed integer/floating and

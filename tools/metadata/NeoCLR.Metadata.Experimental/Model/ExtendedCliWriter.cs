@@ -23,7 +23,7 @@ public sealed partial class AssemblyBuilder
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters and property attributes remain unsupported.
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character support ldobj/stobj through typed managed references; other imported primitive/enum storage remains unsupported.
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
-    /// Top-level unconstrained invariant generic classes/structs retain GenericParam rows and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field MemberRefs are supported. Constructed method references, generic properties/interfaces, method generics and constraints remain outside this slice. Generic default initialization uses initobj with a VAR TypeSpec; direct nominal initobj operands remain unsupported.
+    /// Top-level unconstrained invariant generic classes/structs retain GenericParam rows and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Imported generic owners, generic properties/interfaces, method generics and constraints remain outside this slice. Generic default initialization uses initobj with a VAR TypeSpec; direct TypeDef/TypeRef initobj operands remain unsupported.
     /// Nominal Int32/Single/Double literals retain static literal Field/Constant rows and exact floating bits without storage.
     /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Imported/wider enums remain unsupported.
     /// Supported assembly/module/TypeDef custom attributes retain primitive fixed/named data and local Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
@@ -360,6 +360,21 @@ public sealed partial class AssemblyBuilder
             foreach (var type in method.Signature.ParameterTypes) Type(blob, type, false, allowSelf: contract);
             return md.GetOrAddBlob(blob);
         }
+        var constructedMethods = new Dictionary<(MethodBuilder, int), MemberReferenceHandle>();
+        int ConstructedTarget(ConstructedMethodReference reference)
+        {
+            var definition = reference.Definition;
+            if (!methods.Contains(definition) || reference.MethodArguments.Count != 0)
+                throw new InvalidDataException("extended constructed method requires a local nongeneric method");
+            int owner = TypeToken(definition.DeclaringType!.MakeGenericInstance(reference.DeclaringTypeArguments.ToArray()));
+            var key = (definition, owner);
+            if (!constructedMethods.TryGetValue(key, out var member))
+            {
+                member = md.AddMemberReference(MetadataTokens.EntityHandle(owner), md.GetOrAddString(definition.CliName), Signature(definition));
+                constructedMethods.Add(key, member);
+            }
+            return MetadataTokens.GetToken(member);
+        }
         int Target(MethodBuilder target)
         {
             int local = Array.IndexOf(methods, target);
@@ -545,6 +560,11 @@ public sealed partial class AssemblyBuilder
                         code.WriteByte(0x73); code.WriteInt32(CallableMember(op.Type!, true));
                         break;
                     case "function.invoke": code.WriteByte(0x6f); code.WriteInt32(CallableMember(op.Type!, false)); break;
+                    case "new.constructed":
+                    case "call.constructed":
+                    case "call.virtual.constructed":
+                        code.WriteByte(op.Op == "new.constructed" ? (byte)0x73 : op.Op == "call.virtual.constructed" ? (byte)0x6f : (byte)0x28);
+                        code.WriteInt32(ConstructedTarget(op.ConstructedTarget!)); break;
                     case "new.object": code.WriteByte(0x73); code.WriteInt32(Target(op.Target!)); break;
                     case "field.load":
                     case "field.address":

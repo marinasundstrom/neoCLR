@@ -2352,3 +2352,70 @@ fn generic_field_members_read_and_write_constructed_owners() {
         assert!(metadata_container::decode(invalid).is_err());
     }
 }
+
+#[test]
+fn constructed_generic_calls_execute_raven_code() {
+    for (image, authored) in [
+        (
+            include_bytes!("fixtures/cli-generic-calls/GenericCalls.dll").as_slice(),
+            true,
+        ),
+        (
+            include_bytes!("fixtures/cli-generic-calls/RavenGenericCalls.dll").as_slice(),
+            false,
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core.clone()], &root)
+                .unwrap();
+        program.verify().unwrap();
+        for name in ["ClassMain", "StructMain", "StaticMain"]
+            .into_iter()
+            .chain(authored.then_some("OverloadMain"))
+            .chain(authored.then_some("ForwardMain"))
+        {
+            let main = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("Example.{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                main.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
+        }
+        if authored {
+            let main = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref("Example.NullMain()").unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                main.invoke(vec![], Limits::default()).unwrap_err().code,
+                neoclr::FaultCode::NullReference
+            );
+        } else {
+            let host = fixture::generic_call_tuple_host(&app);
+            let program =
+                LoadedProgram::with_modules_and_object_root(&host, &seed, &[core, app], &root)
+                    .unwrap();
+            program.verify().unwrap();
+            let main = program
+                .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+                .unwrap();
+            assert_eq!(
+                main.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
+        }
+    }
+    for invalid in [
+        include_bytes!("fixtures/cli-generic-calls/WrongScope.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-calls/WrongMember.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-calls/WrongConstructor.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-calls/UninstantiatedOwner.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(invalid).is_err());
+    }
+}

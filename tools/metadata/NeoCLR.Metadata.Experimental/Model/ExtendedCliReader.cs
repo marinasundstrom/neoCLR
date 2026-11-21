@@ -689,6 +689,21 @@ public sealed partial class AssemblyDefinition
                 Require(row > 0 && row <= specifications.Count, "invalid MemberRef TypeSpec owner");
                 if (specifications[row - 1] is { Arguments: not null } construction)
                 {
+                    var member = reader.GetMemberReference(h);
+                    var memberBytes = reader.GetBlobBytes(member.Signature);
+                    Require(memberBytes.Length != 0, "empty constructed member signature");
+                    if (memberBytes[0] is 0 or 0x20)
+                    {
+                        var definition = types[(int)(construction.TypeToken & 0xffffff) - 2];
+                        var memberName = Text(member.Name);
+                        Require(!namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)), "nominal method cannot own namespace relationship");
+                        var signatureRow = Signature(member.Signature, memberBytes[0] == 0x20, typeArity: definition.Arity);
+                        var candidates = reader.GetTypeDefinition(MetadataTokens.TypeDefinitionHandle((int)(construction.TypeToken & 0xffffff))).GetMethods()
+                            .Select(reader.GetMethodDefinition).Where(m => Text(m.Name) == memberName && reader.GetBlobBytes(m.Signature).SequenceEqual(memberBytes)).ToArray();
+                        Require(candidates.Length == 1, "constructed method definition/signature mismatch");
+                        members.Add(new((uint)MetadataTokens.GetToken(h), 0x1b000000u + (uint)row, memberName, memberBytes, NativeSignature: signatureRow));
+                        continue;
+                    }
                     var field = reader.GetMemberReference(h);
                     var fieldName = Text(field.Name);
                     var signature = reader.GetBlobReader(field.Signature);

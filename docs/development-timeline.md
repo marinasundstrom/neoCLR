@@ -25299,3 +25299,20 @@ rejection in the legacy native writer and tests that module annotations cannot g
 assembly friendship. Local attribute constructors and legacy-native/extended identity
 linking remain open; this is a bounded persistence slice, not full-library completion.
 See [the validation record](validation/cli-attributes-20261121/README.md).
+
+## 2026-11-21 — Integrate into Raven bootstrapping after migration completion
+
+- **Author:** Directed that, when the current goal is completed, work should continue
+  on Raven porting/bootstrapping in Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`
+  by integrating these changes.
+- **Assistant:** Confirmed that the full metadata migration must be finished and
+  verified first, then integration should continue in that existing chat. This is a
+  completion-gated follow-on, not a replacement for the active migration objective.
+- **Action:** Recorded the follow-on here and in the platform roadmap. The current
+  constructed-call slice is validated separately; it does not establish full-goal
+  completion. No handoff or bootstrapping integration has been performed at this point.
+- **Open:** Finish documented persistence/runtime gaps, qualify the complete neoCLR
+  class library and Raven consumers in both engines, and make the extended format the
+  default only after those gates pass. Then inspect the existing bootstrapping chat's
+  current state and integrate the completed changes there, retaining the validated
+  revisions and migration evidence.

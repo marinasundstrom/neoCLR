@@ -2817,3 +2817,51 @@ fn generic_field_members_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn constructed_generic_calls_execute_natively() {
+    for (image, authored) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-generic-calls/GenericCalls.dll").as_slice(),
+            true,
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-generic-calls/RavenGenericCalls.dll")
+                .as_slice(),
+            false,
+        ),
+    ] {
+        let (app, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for name in ["ClassMain", "StructMain", "StaticMain"]
+            .into_iter()
+            .chain(authored.then_some("OverloadMain"))
+            .chain(authored.then_some("ForwardMain"))
+        {
+            run_cli_nominal_outcome(image, &seed, &core, &format!("Example.{name}"), 42, None);
+        }
+        if authored {
+            run_cli_nominal_outcome(
+                image,
+                &seed,
+                &core,
+                "Example.NullMain",
+                1,
+                Some("NullReference"),
+            );
+        } else {
+            let host = cli_nominal_extended_fixture::generic_call_tuple_host(&app);
+            run_cli_nominal_with_dependencies(
+                &encode(&host),
+                &seed,
+                &core,
+                "Main",
+                42,
+                None,
+                &[image],
+                &[],
+                None,
+            );
+        }
+    }
+}

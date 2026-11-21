@@ -1856,6 +1856,58 @@ pub(super) fn collect<'a, 'image>(
             external.push(None);
             continue;
         }
+        if member.parent & 7 == 4 && matches!(heaps.blob(member.signature)?.first(), Some(0 | 0x20))
+        {
+            let owner = types
+                .specifications
+                .get((member.parent >> 3).wrapping_sub(1))
+                .ok_or_else(|| invalid("invalid method TypeSpec owner"))?
+                .clone();
+            if let Type::Constructed {
+                definition,
+                arguments,
+            } = &owner
+            {
+                let mut signature = Cursor::new(heaps.blob(member.signature)?);
+                let instance = signature.u8()? == 0x20;
+                let count = signature.compressed()?;
+                if count > 256 {
+                    return Err(invalid("too many constructed method parameters"));
+                }
+                let returns = types.signature_scoped(&mut signature, true, arguments.len())?;
+                let mut parameters = vec![];
+                for _ in 0..count {
+                    parameters.push(types.signature_scoped(
+                        &mut signature,
+                        false,
+                        arguments.len(),
+                    )?);
+                }
+                signature.end()?;
+                let name = format!("{definition}.{}", member.name);
+                let matches = module.functions.iter().enumerate().filter(|(_, f)|
+                    f.name == name && f.instance == instance && f.parameters == parameters && f.returns == returns &&
+                    matches!(&f.owner, Some(Type::Constructed { definition: d, arguments: a }) if d == definition && a.len() == arguments.len()))
+                    .map(|(i, _)| i).collect::<Vec<_>>();
+                if matches.len() != 1 {
+                    return Err(invalid("constructed method definition/signature mismatch"));
+                }
+                let mut reference = target(&module.functions[matches[0]]);
+                reference.definition = Some(crate::metadata::MemberId {
+                    module: module.name.clone(),
+                    revision: module.revision.clone(),
+                    index: matches[0] as u32,
+                });
+                reference.parameters = parameters
+                    .iter()
+                    .map(|p| p.substitute_type_parameters(arguments))
+                    .collect::<Result<_, _>>()?;
+                let result = returns.substitute_type_parameters(arguments)?;
+                reference.owner = Some(owner);
+                external.push(Some((reference, (result != Type::Void).then_some(result))));
+                continue;
+            }
+        }
         if types.features & 32 != 0 && member.parent & 7 == 4 {
             let owner = types
                 .specifications
@@ -2620,19 +2672,46 @@ fn lower_nominal(
     // CLI delegate construction is admitted as a checked, indivisible sequence.
     // Method pointers never escape to storage or arbitrary calli in this profile.
     let resolve = |token: u32| -> Result<(FunctionRef, Option<Type>), Fault> {
-        if token >> 24 == 6 {
+        let (mut reference, result) = if token >> 24 == 6 {
             let f = module
                 .functions
                 .get((token & 0xffffff).wrapping_sub(1) as usize)
-                .ok_or_else(|| invalid("invalid callback method token"))?;
-            Ok((target(f), (!f.no_result).then(|| f.returns.clone())))
+                .ok_or_else(|| invalid("invalid method token"))?;
+            if matches!(f.owner, Some(Type::Constructed { .. })) {
+                return Err(invalid(
+                    "generic method owner requires a constructed MemberRef",
+                ));
+            }
+            let mut reference = target(f);
+            reference.definition = Some(crate::metadata::MemberId {
+                module: module.name.clone(),
+                revision: module.revision.clone(),
+                index: (token & 0xffffff) - 1,
+            });
+            (reference, (!f.no_result).then(|| f.returns.clone()))
         } else {
             external
                 .get((token & 0xffffff).wrapping_sub(1) as usize)
                 .and_then(Option::as_ref)
                 .cloned()
-                .ok_or_else(|| invalid("invalid callback member token"))
-        }
+                .ok_or_else(|| invalid("invalid method MemberRef token"))?
+        };
+        reference.owner = reference
+            .owner
+            .as_ref()
+            .map(|t| t.substitute_type_parameters(&type_arguments))
+            .transpose()?;
+        reference.parameters = reference
+            .parameters
+            .iter()
+            .map(|t| t.substitute_type_parameters(&type_arguments))
+            .collect::<Result<_, _>>()?;
+        Ok((
+            reference,
+            result
+                .map(|t| t.substitute_type_parameters(&type_arguments))
+                .transpose()?,
+        ))
     };
     let mut bindings = std::collections::HashMap::new();
     let mut interiors = std::collections::HashSet::new();
@@ -2792,7 +2871,10 @@ fn lower_nominal(
                 {
                     return Err(invalid("invalid method token"));
                 }
-                if matches!(ins.operation, cil::Operation::Construct(_)) && t >> 24 != 6 {
+                let (target, _) = resolve(t)?;
+                if matches!(ins.operation, cil::Operation::Construct(_))
+                    && (t >> 24 != 6 && !matches!(target.owner, Some(Type::Constructed { .. })))
+                {
                     return Err(invalid("newobj requires local constructor"));
                 }
             }
@@ -3128,7 +3210,7 @@ fn lower_nominal(
                 let callable = target.name == "$Function.Invoke"
                     && matches!(target.owner, Some(Type::Function(_)));
                 if !callable
-                    && (t >> 24 != 6
+                    && ((t >> 24 != 6 && !matches!(target.owner, Some(Type::Constructed { .. })))
                         || !target.instance
                         || target.name.ends_with("..ctor")
                         || !target
@@ -3155,34 +3237,27 @@ fn lower_nominal(
             }
             cil::Operation::Call(t) | cil::Operation::Construct(t) => {
                 let construct = matches!(ins.operation, cil::Operation::Construct(_));
-                let (target, result) = if t >> 24 == 6 {
-                    let callee = module
-                        .functions
-                        .get((t & 0xffffff) as usize - 1)
-                        .ok_or_else(|| invalid("invalid MethodDef token"))?;
-                    (
-                        target(callee),
-                        (!callee.no_result).then(|| callee.returns.clone()),
-                    )
-                } else {
-                    external
-                        .get((t & 0xffffff) as usize - 1)
-                        .and_then(Option::as_ref)
-                        .ok_or_else(|| invalid("invalid method MemberRef token"))?
-                        .clone()
-                };
+                let (target, result) = resolve(t)?;
                 if matches!(target.owner, Some(Type::Function(_))) {
                     return Err(invalid("invalid callable construction/call"));
                 }
                 if construct
-                    && (!target.instance || !target.name.ends_with("..ctor") || t >> 24 != 6)
+                    && (!target.instance
+                        || !target.name.ends_with("..ctor")
+                        || (t >> 24 != 6
+                            && !matches!(target.owner, Some(Type::Constructed { .. }))))
                 {
                     return Err(invalid("newobj requires local constructor"));
                 }
                 // Adapt the whole argument suffix to preserve order when null is
                 // below other arguments. Receiver adaptation is included for calls.
                 let mut required = target.parameters.clone();
-                if target.instance && !construct && (t >> 24 != 10 || target.import.is_some()) {
+                if target.instance
+                    && !construct
+                    && (t >> 24 != 10
+                        || target.import.is_some()
+                        || matches!(target.owner, Some(Type::Constructed { .. })))
+                {
                     let owner = target.owner.as_ref().unwrap();
                     required.insert(
                         0,
@@ -3217,7 +3292,10 @@ fn lower_nominal(
                         let receiver = pop(&mut stack)?;
                         // Only the declared class constructor can call its direct
                         // core Object/Attribute constructor. Preserve the actual call.
-                        if t >> 24 == 10 && target.import.is_none() {
+                        if t >> 24 == 10
+                            && target.import.is_none()
+                            && !matches!(target.owner, Some(Type::Constructed { .. }))
+                        {
                             let current = f
                                 .owner
                                 .as_ref()

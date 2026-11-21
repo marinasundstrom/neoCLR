@@ -1,0 +1,72 @@
+module Example
+
+public open class Identity<T> {
+    field Value: T
+
+    init(value: T) {
+        Value = value
+    }
+
+    virtual func Get() -> T => Value
+
+    func ReplaceAndRead(value: T) -> T {
+        Replace(value)
+        return Get()
+    }
+
+    static func Echo(value: T) -> T => value
+
+    func Clear() -> T {
+        Value = default(T)
+        return Value
+    }
+
+    func Replace(value: T) -> T {
+        Value = value
+        return Value
+    }
+}
+
+public struct Cell<T> {
+    field Value: T
+
+    init(value: T) {
+        Value = value
+    }
+
+    func Get() -> T => Value
+
+    func ReplaceAndRead(value: T) -> T {
+        Replace(value)
+        return Get()
+    }
+
+    static func Echo(value: T) -> T => value
+
+    func Clear() -> T {
+        Value = default(T)
+        return Value
+    }
+
+    func Replace(value: T) -> T {
+        Value = value
+        return Value
+    }
+}
+
+public func ClassMain() -> int {
+    let value = Identity<int>(17)
+    return value.ReplaceAndRead(42)
+}
+
+public func StructMain() -> int {
+    var value = Cell<int>(17)
+    return value.ReplaceAndRead(42)
+}
+
+public func StaticMain() -> int => Identity<int>.Echo(42)
+
+public func TupleRoundtrip(value: (int, int)) -> (int, int) {
+    let cell = Identity<(int, int)>(value)
+    return cell.ReplaceAndRead(value)
+}

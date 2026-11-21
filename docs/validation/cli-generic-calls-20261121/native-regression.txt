@@ -1,0 +1,68 @@
+    Blocking waiting for file lock on artifact directory
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+warning: fields `assembly` and `token` are never read
+    --> src/cli_metadata/nominal.rs:2193:16
+     |
+2192 | pub(super) struct ResolvedDeclaration<'a> {
+     |                   ------------------- fields in this struct
+2193 |     pub(super) assembly: &'a str,
+     |                ^^^^^^^^
+2194 |     pub(super) definition: &'a TypeDef,
+2195 |     pub(super) token: u32,
+     |                ^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `resolve_reference` is never used
+    --> src/cli_metadata/nominal.rs:2273:19
+     |
+2272 | impl Declarations<'_, '_> {
+     | ------------------------- method in this implementation
+2273 |     pub(super) fn resolve_reference<'catalog>(
+     |                   ^^^^^^^^^^^^^^^^^
+
+   Compiling neoclr-codegen v0.0.0 (/Users/robert/Projects/neoclr/runtime/codegen)
+warning: `neoclr` (lib) generated 2 warnings
+warning: constant `LIBRARY` is never used
+ --> runtime/codegen/tests/../../../tests/support/cli_extended.rs:5:11
+  |
+5 | pub const LIBRARY: &[u8] = include_bytes!("../fixtures/cli-authoritative/tuple-library.dll");
+  |           ^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `CONSUMER` is never used
+ --> runtime/codegen/tests/../../../tests/support/cli_extended.rs:6:11
+  |
+6 | pub const CONSUMER: &[u8] = include_bytes!("../fixtures/cli-authoritative/tuple-consumer.dll");
+  |           ^^^^^^^^
+
+warning: constant `LIBRARY` is never used
+ --> runtime/codegen/tests/../../../tests/support/cli_union.rs:5:11
+  |
+5 | pub const LIBRARY: &[u8] = include_bytes!("../fixtures/cli-authoritative/union-library.dll");
+  |           ^^^^^^^
+
+warning: constant `CONSUMER` is never used
+ --> runtime/codegen/tests/../../../tests/support/cli_union.rs:6:11
+  |
+6 | pub const CONSUMER: &[u8] = include_bytes!("../fixtures/cli-authoritative/union-consumer.dll");
+  |           ^^^^^^^^
+
+warning: `neoclr-codegen` (test "linking") generated 5 warnings (1 duplicate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 26.61s
+     Running tests/linking.rs (target/debug/deps/linking-d16f1c9d30579468)
+
+running 10 tests
+test generic_struct_storage_executes_natively ... ok
+test generic_library_specializes_multiple_shapes_without_weakening_access ... ok
+test primitive_generic_methods_clone_exact_shapes_and_preserve_library_identities ... ok
+test generic_library_specialization_preserves_library_identity_and_value_copies ... ok
+test unused_generic_methods_are_verified_and_selected_primitive_ones_compile ... ok
+test generic_method_specialization_rejects_bad_identity_access_and_shapes ... ok
+test constructed_generic_calls_execute_natively ... ok
+test generic_initobj_executes_natively ... ok
+test generic_declarations_execute_closed_owners_natively ... ok
+test generic_field_members_execute_natively ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 79 filtered out; finished in 15.09s
