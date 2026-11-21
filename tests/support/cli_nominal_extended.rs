@@ -364,3 +364,99 @@ pub fn imported_grapheme_boxing_context(consumer: &[u8]) -> (Vec<Module>, Module
     let (_, _, root) = owned_root_context(root_image);
     (modules, grapheme_seed(), root)
 }
+
+pub fn generic_declaration_host(app: &Module, owner: &str, tuple: bool, arity: usize) -> Module {
+    use neoclr::metadata::{FunctionImport, FunctionRef, Instruction, Type};
+    let mut host = neoclr::assemble(if tuple {
+        ".module GenericHost\n.entry Main\n.function Main() -> Int32\nldc.i4 42\nldc.i4 17\nnewobj tuple<Int32,Int32>\nret\n.end"
+    } else {
+        ".module GenericHost\n.entry Main\n.function Main() -> Int32\nldc.i4 42\nret\n.end"
+    }).unwrap();
+    host.functions[0].body.pop();
+    let ty = if tuple {
+        neoclr::assembler::parse_type("tuple<Int32,Int32>").unwrap()
+    } else {
+        Type::Int32
+    };
+    host.functions[0].body.push(Instruction::Call(FunctionRef {
+        name: format!("Example.{owner}.Echo"),
+        owner: Some(Type::Scoped {
+            module: app.name.clone(),
+            name: format!("Example.{owner}"),
+            arguments: if arity == 1 {
+                vec![ty.clone()]
+            } else {
+                vec![ty.clone(), Type::Boolean]
+            },
+        }),
+        instance: false,
+        definition: None,
+        generic_arguments: vec![],
+        parameters: vec![ty.clone()],
+        import: Some(FunctionImport {
+            module: app.name.clone(),
+            revision: app.revision.clone().unwrap(),
+            namespace: String::new(),
+            returns: ty,
+        }),
+    }));
+    if tuple {
+        host.functions[0].body.push(Instruction::Field(0));
+    }
+    host.functions[0].body.push(Instruction::Return);
+    host.references = Some(vec![ModuleReference::Assembly {
+        name: app.name.clone(),
+        revision: app.revision.clone().unwrap(),
+        assembly: app.assemblies[0].full_name.clone(),
+    }]);
+    host
+}
+
+pub fn generic_storage_host(app: &Module) -> Module {
+    use neoclr::metadata::{FunctionImport, Instruction, Type};
+    let mut host = neoclr::assemble(".module GenericStorageHost\n.entry Main\n.type Example.Cell<T>\n.field Value T\n.method instance byref Get() -> T\nldarg this\nldfld 0\nret\n.end\n.end\n.function Main() -> Int32\n.local Example.Cell<Int32> cell\nldc.i4 42\nnewobj Example.Cell<Int32>\nstloc cell\nldloca cell\ncall instance Example.Cell<Int32>::Get()\nret\n.end").unwrap();
+    host.types.clear();
+    host.functions.retain(|f| f.name == "Main");
+    host.functions[0].definition = None;
+    let owner = Type::Scoped {
+        module: app.name.clone(),
+        name: "Example.Cell".into(),
+        arguments: vec![Type::Int32],
+    };
+    host.functions[0].locals[0] = owner.clone();
+    for op in &mut host.functions[0].body {
+        match op {
+            Instruction::New(ty) => *ty = owner.clone(),
+            Instruction::Call(target) => {
+                target.definition = None;
+                target.owner = Some(owner.clone());
+                target.import = Some(FunctionImport {
+                    module: app.name.clone(),
+                    revision: app.revision.clone().unwrap(),
+                    namespace: String::new(),
+                    returns: Type::Int32,
+                });
+            }
+            _ => (),
+        }
+    }
+    host.references = Some(vec![ModuleReference::Assembly {
+        name: app.name.clone(),
+        revision: app.revision.clone().unwrap(),
+        assembly: app.assemblies[0].full_name.clone(),
+    }]);
+    host
+}
+
+pub fn generic_both_arities_host(app: &Module) -> Module {
+    let mut host = generic_declaration_host(app, "Identity", false, 1);
+    let mut second = generic_declaration_host(app, "Identity", false, 2);
+    host.functions[0].body.pop();
+    second.functions[0].body.pop();
+    host.functions[0].body.append(&mut second.functions[0].body);
+    host.functions[0].body.extend([
+        neoclr::metadata::Instruction::Add,
+        neoclr::metadata::Instruction::Return,
+    ]);
+    host
+}

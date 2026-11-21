@@ -8,6 +8,14 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist unconstrained invariant generic class/struct declarations with standard
+  GenericParam rows and owner-scoped VAR field, method and local signatures. Preserve
+  names/tokens, arity-distinct identities and Object/ValueType ancestry; reject malformed
+  scopes. Raven methods execute on closed integer and structural-tuple owners in both engines. Fix imported
+  return-contract comparison to run after generic-owner substitution, and native type
+  specialization to include arity when resolving a definition. Constructed
+  signatures, initobj, constraints and memory-view persistence remain open.
+
 - Admit floating add/sub/mul/div/rem/neg in extended CLI bodies using the existing CLI F
   stack category. Preserve Single storage rounding and reject mixed integer/floating and
   floating bitwise operands. Close the native floating remainder gap with platform

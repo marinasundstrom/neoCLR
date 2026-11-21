@@ -1,0 +1,54 @@
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+warning: fields `assembly` and `token` are never read
+    --> src/cli_metadata/nominal.rs:2038:16
+     |
+2037 | pub(super) struct ResolvedDeclaration<'a> {
+     |                   ------------------- fields in this struct
+2038 |     pub(super) assembly: &'a str,
+     |                ^^^^^^^^
+2039 |     pub(super) definition: &'a TypeDef,
+2040 |     pub(super) token: u32,
+     |                ^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `resolve_reference` is never used
+    --> src/cli_metadata/nominal.rs:2118:19
+     |
+2117 | impl Declarations<'_, '_> {
+     | ------------------------- method in this implementation
+2118 |     pub(super) fn resolve_reference<'catalog>(
+     |                   ^^^^^^^^^^^^^^^^^
+
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `normalize_nominal_scopes` is never used
+   --> src/scope.rs:203:15
+    |
+203 | pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib) generated 4 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.29s
+     Running tests/generic_classes.rs (target/debug/deps/generic_classes-cf0f1d075b7459e0)
+
+running 13 tests
+test generic_class_arguments_enforce_existing_constraints ... ok
+test closed_receiver_cannot_call_another_instantiation ... ok
+test closed_class_default_is_null_and_native_layout_remains_unavailable ... ok
+test callvirt_invokes_nonvirtual_class_methods_with_noresult_mutation ... ok
+test closed_instantiations_remain_distinct ... ok
+test closed_constructor_alias_and_inherited_interface_dispatch ... ok
+test constructor_initializes_string_field_after_typed_null_default ... ok
+test nested_generic_reference_survives_return_and_collection ... ok
+test nonvirtual_class_callvirt_checks_null_before_entering_body ... ok
+test nonvirtual_class_callvirt_rejects_wrong_closed_receiver ... ok
+test ordinary_class_callvirt_does_not_accept_a_byref_to_the_reference_slot ... ok
+test wrong_closed_field_value_is_rejected ... ok
+test void_payload_is_distinct_from_no_result_method ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.53s

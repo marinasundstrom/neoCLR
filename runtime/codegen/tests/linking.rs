@@ -2654,3 +2654,68 @@ fn floating_arithmetic_boundaries_execute_natively() {
         );
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn generic_declarations_execute_closed_owners_natively() {
+    for image in [
+        include_bytes!("../../../tests/fixtures/cli-generic-declarations/GenericDeclarations.dll")
+            .as_slice(),
+        include_bytes!(
+            "../../../tests/fixtures/cli-generic-declarations/RavenGenericDeclarations.dll"
+        )
+        .as_slice(),
+    ] {
+        let (app, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for (owner, arity) in [("Identity", 1), ("Cell", 1), ("Identity", 2)] {
+            for tuple in [false, true] {
+                let host = cli_nominal_extended_fixture::generic_declaration_host(
+                    &app, owner, tuple, arity,
+                );
+                run_cli_nominal_with_dependencies(
+                    &encode(&host),
+                    &seed,
+                    &core,
+                    "Main",
+                    42,
+                    None,
+                    &[image],
+                    &[],
+                    None,
+                );
+            }
+        }
+        let host = cli_nominal_extended_fixture::generic_both_arities_host(&app);
+        run_cli_nominal_with_dependencies(
+            &encode(&host),
+            &seed,
+            &core,
+            "Main",
+            84,
+            None,
+            &[image],
+            &[],
+            None,
+        );
+    }
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn generic_struct_storage_executes_natively() {
+    let image =
+        include_bytes!("../../../tests/fixtures/cli-generic-declarations/GenericDeclarations.dll");
+    let (app, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    let host = cli_nominal_extended_fixture::generic_storage_host(&app);
+    run_cli_nominal_with_dependencies(
+        &encode(&host),
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[image],
+        &[],
+        None,
+    );
+}

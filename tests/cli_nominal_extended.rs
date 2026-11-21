@@ -2138,3 +2138,117 @@ fn floating_arithmetic_preserves_cli_categories_and_boundaries() {
         assert!(metadata_container::decode(invalid).is_err());
     }
 }
+
+#[test]
+fn generic_declarations_preserve_formal_types_and_execute_closed_owners() {
+    for image in [
+        include_bytes!("fixtures/cli-generic-declarations/GenericDeclarations.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-declarations/RavenGenericDeclarations.dll").as_slice(),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let mut parameter_row = 1;
+        for ty in &app.types {
+            assert!((1..=2).contains(&ty.generic_parameters.len()));
+            assert!(ty.generic_parameters[0].is_some());
+            assert_eq!(ty.is_reference_type, ty.name == "Example.Identity");
+            for field in &ty.fields {
+                assert_eq!(field.ty, neoclr::metadata::Type::TypeParameter(0));
+            }
+            assert_eq!(
+                ty.origin.as_ref().unwrap().generic_parameter_tokens,
+                (0..ty.generic_parameters.len())
+                    .map(|i| 0x2a000000 + parameter_row + i as u32)
+                    .collect::<Vec<_>>()
+            );
+            assert!(
+                ty.origin
+                    .as_ref()
+                    .unwrap()
+                    .full_name
+                    .as_ref()
+                    .unwrap()
+                    .ends_with(&format!("`{}", ty.generic_parameters.len()))
+            );
+            parameter_row += ty.generic_parameters.len() as u32;
+        }
+        let mut mismatch = fixture::generic_declaration_host(&app, "Identity", false, 1);
+        if let neoclr::metadata::Instruction::Call(target) = &mut mismatch.functions[0].body[1] {
+            target.import.as_mut().unwrap().returns = neoclr::metadata::Type::Boolean;
+        } else {
+            panic!("expected imported call");
+        }
+        assert!(
+            LoadedProgram::with_modules_and_object_root(
+                &mismatch,
+                &seed,
+                &[core.clone(), app.clone()],
+                &root
+            )
+            .is_err()
+        );
+        for (owner, arity) in [("Identity", 1), ("Cell", 1), ("Identity", 2)] {
+            for tuple in [false, true] {
+                let host = fixture::generic_declaration_host(&app, owner, tuple, arity);
+                let program = LoadedProgram::with_modules_and_object_root(
+                    &host,
+                    &seed,
+                    &[core.clone(), app.clone()],
+                    &root,
+                )
+                .unwrap();
+                program.verify().unwrap();
+                let main = program
+                    .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+                    .unwrap();
+                assert_eq!(
+                    main.invoke(vec![], Limits::default()).unwrap().value,
+                    Value::Int32(42)
+                );
+            }
+        }
+        let host = fixture::generic_both_arities_host(&app);
+        let program = LoadedProgram::with_modules_and_object_root(
+            &host,
+            &seed,
+            &[core.clone(), app.clone()],
+            &root,
+        )
+        .unwrap();
+        program.verify().unwrap();
+        let main = program
+            .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+            .unwrap();
+        assert_eq!(
+            main.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(84)
+        );
+    }
+    for invalid in [
+        include_bytes!("fixtures/cli-generic-declarations/WrongFieldVariable.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-declarations/WrongLocalVariable.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-declarations/WrongOrdinal.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-declarations/WrongFlags.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-declarations/WrongOwner.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-declarations/WrongVariable.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(invalid).is_err());
+    }
+}
+
+#[test]
+fn generic_struct_field_storage_executes_instance_method() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-generic-declarations/GenericDeclarations.dll"
+    ));
+    let host = fixture::generic_storage_host(&app);
+    let program =
+        LoadedProgram::with_modules_and_object_root(&host, &seed, &[core, app], &root).unwrap();
+    program.verify().unwrap();
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+}

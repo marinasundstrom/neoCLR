@@ -163,8 +163,6 @@ fn resolve_candidates(
                 || identity.revision.as_deref() != Some(import.revision.as_str())
                 || definition.owner.is_some() != target.owner.is_some()
                 || definition.namespace != import.namespace
-                || definition.returns != import.returns
-                || definition.no_result != (import.returns == Type::Void)
             {
                 continue;
             }
@@ -217,6 +215,14 @@ fn resolve_candidates(
             })?;
         }
         crate::function_interop::lower(module, &mut candidate)?;
+        // An imported method on a closed generic owner has a substituted return
+        // contract. Compare after owner substitution, retaining exact identity checks above.
+        if target.import.as_ref().is_some_and(|import| {
+            candidate.returns != import.returns
+                || candidate.no_result != (import.returns == Type::Void)
+        }) {
+            continue;
+        }
         candidate.generic_arguments = target.generic_arguments.clone();
         candidate.definition = Some(identity);
         if candidate.parameters == target.parameters {

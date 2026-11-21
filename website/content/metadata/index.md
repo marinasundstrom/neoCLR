@@ -457,3 +457,10 @@ classification and generic/structural boxing remain migration gaps.
 Extended CLI bodies support standard floating arithmetic, including remainder, with
 Single storage rounding. A compiled Raven consumer exercises these operations in the
 interpreter and native ARM64 backend. Full class-library qualification remains open.
+
+### Generic declarations (development)
+
+Generic class and struct declarations now retain standard CLI parameter metadata and
+formal type signatures. Compiled Raven identity methods run on closed integer and tuple
+owners in both engines. Constructed references, generic initialization and memory-view
+persistence remain migration work; this is not full class-library qualification.

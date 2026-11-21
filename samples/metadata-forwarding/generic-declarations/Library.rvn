@@ -1,0 +1,13 @@
+module Example
+
+public class Identity<T> {
+    static func Echo(value: T) -> T => value
+}
+
+public struct Cell<T> {
+    static func Echo(value: T) -> T => value
+}
+
+public class Identity<T, U> {
+    static func Echo(value: T) -> T => value
+}

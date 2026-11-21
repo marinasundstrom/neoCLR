@@ -5,6 +5,8 @@ use crate::metadata::{Field, ModuleReference, TypeDef};
 use crate::metadata_origin::{AssemblyMetadata, MetadataOrigin, SourceAccess};
 
 struct Definition {
+    generic_parameters: Vec<String>,
+    generic_tokens: Vec<u32>,
     declaring: Option<usize>,
     namespace_empty: bool,
     full_name: String,
@@ -176,7 +178,20 @@ impl Types {
         self.resolve(((index + 1) << 2) | 1)
     }
     fn signature(&self, c: &mut Cursor<'_>, allow_void: bool) -> Result<Type, Fault> {
+        self.signature_scoped(c, allow_void, 0)
+    }
+    fn signature_scoped(
+        &self,
+        c: &mut Cursor<'_>,
+        allow_void: bool,
+        arity: usize,
+    ) -> Result<Type, Fault> {
         let ty = self.signature_depth(c, allow_void, 0)?;
+        ty.substitute_type_parameters(
+            &(0..arity)
+                .map(|i| Type::TypeParameter(i as u16))
+                .collect::<Vec<_>>(),
+        )?;
         if ty.contains_self() {
             return Err(invalid("Self requires an interface method owner"));
         }
@@ -192,6 +207,13 @@ impl Types {
             return Err(invalid("signature nesting exceeds 32"));
         }
         match c.u8()? {
+            0x13 if self.features != 0 => {
+                let ordinal = c.compressed()?;
+                if ordinal >= 32 {
+                    return Err(invalid("type parameter ordinal exceeds limit"));
+                }
+                Ok(Type::TypeParameter(ordinal as u16))
+            }
             0x1d if self.features != 0 => Ok(Type::ArrayRef(Box::new(self.signature_depth(
                 c,
                 false,
@@ -321,6 +343,13 @@ impl Types {
             tag @ (0x11 | 0x12) => {
                 let token = c.compressed()?;
                 let ty = self.resolve(token)?;
+                if token & 3 == 0
+                    && !self.definitions[(token >> 2) - 1]
+                        .generic_parameters
+                        .is_empty()
+                {
+                    return Err(invalid("generic signature requires GENERICINST"));
+                }
                 // The selected provider's declaration is authoritative for imports;
                 // the signature tag alone cannot establish value classification.
                 let value = if token & 3 == 0 {
@@ -354,11 +383,16 @@ impl Types {
                 .primitives
                 .values()
                 .any(|(kind, _)| kind != &Type::String && kind == ty)
-            || self
-                .definitions
-                .iter()
-                .zip(&self.values)
-                .any(|(d, v)| *v && ty == &Type::Named(d.name.clone()))
+            || self.definitions.iter().zip(&self.values).any(|(d, v)| {
+                *v && match ty {
+                    Type::Named(name) => name == &d.name && d.generic_parameters.is_empty(),
+                    Type::Constructed {
+                        definition,
+                        arguments,
+                    } => definition == &d.name && arguments.len() == d.generic_parameters.len(),
+                    _ => false,
+                }
+            })
     }
 }
 fn origin(a: &Assembly, physical: &str, name: String, token: u32) -> MetadataOrigin {
@@ -450,11 +484,21 @@ pub(super) fn collect<'a, 'image>(
         let name = heaps.string(c.index(s)?)?;
         let ns = heaps.string(c.index(s)?)?;
         definitions.push(Definition {
+            generic_parameters: vec![],
+            generic_tokens: vec![],
             declaring: None,
             namespace_empty: ns.is_empty(),
             full_name: String::new(),
             flags,
-            name: qualified(ns, name)?,
+            name: {
+                let simple = name.split_once('`').map_or(name.as_str(), |(head, _)| head);
+                qualified(ns.clone(), simple.to_owned())?;
+                if ns.is_empty() {
+                    name
+                } else {
+                    format!("{ns}.{name}")
+                }
+            },
             base: c.u16()? as usize,
             fields: c.u16()? as usize,
             methods: c.u16()? as usize,
@@ -651,6 +695,47 @@ pub(super) fn collect<'a, 'image>(
             return Err(invalid("invalid/duplicate nested ownership"));
         }
     }
+    let mut previous_generic_owner = 0;
+    for row in 0..rows[42] {
+        let number = c.u16()? as usize;
+        let flags = c.u16()?;
+        let owner = c.u16()? as usize;
+        let name = heaps.string(c.index(s)?)?;
+        let index = owner >> 1;
+        if extensions.is_none()
+            || flags != 0
+            || owner & 1 != 0
+            || index < 2
+            || index > definitions.len()
+            || index < previous_generic_owner
+        {
+            return Err(invalid("unsupported generic parameter owner/flags/order"));
+        }
+        previous_generic_owner = index;
+        let d = &mut definitions[index - 1];
+        if number != d.generic_parameters.len()
+            || number >= 32
+            || name.is_empty()
+            || name.chars().any(char::is_control)
+            || d.generic_parameters.contains(&name)
+        {
+            return Err(invalid("invalid generic parameter number/name"));
+        }
+        d.generic_parameters.push(name);
+        d.generic_tokens.push(0x2a000001 + row as u32);
+    }
+    for d in &definitions {
+        let count = d.generic_parameters.len();
+        if count == 0 && d.name.contains('`')
+            || count != 0
+                && (d.declaring.is_some()
+                    || d.flags & 0x20 != 0
+                    || d.name.matches('`').count() != 1
+                    || !d.name.ends_with(&format!("`{count}")))
+        {
+            return Err(invalid("generic declaration arity/name/category mismatch"));
+        }
+    }
     let mut nested_names = vec![];
     for (index, definition) in definitions.iter().enumerate() {
         let visibility = definition.flags & 7;
@@ -668,6 +753,9 @@ pub(super) fn collect<'a, 'image>(
             if !seen.insert(current) || seen.len() >= 16 {
                 return Err(invalid("cyclic/deep nested ownership"));
             }
+            if !definitions[parent].generic_parameters.is_empty() {
+                return Err(invalid("nested generic ownership outside current profile"));
+            }
             names.push(definitions[parent].name.clone());
             current = parent;
         }
@@ -675,7 +763,11 @@ pub(super) fn collect<'a, 'image>(
         nested_names.push((names.join("."), names.join("+")));
     }
     for (definition, (name, full_name)) in definitions.iter_mut().zip(nested_names) {
-        definition.name = name;
+        definition.name = if definition.generic_parameters.is_empty() {
+            name
+        } else {
+            name.rsplit_once('`').unwrap().0.to_owned()
+        };
         definition.full_name = full_name;
     }
     let trailing = &c.data[c.offset..];
@@ -779,7 +871,7 @@ pub(super) fn collect<'a, 'image>(
         }) {
             return Err(invalid("primitive binding disagrees with declaration"));
         }
-        if !type_names.insert(&d.name)
+        if !type_names.insert((&d.name, d.generic_parameters.len()))
             || (d.name.starts_with("System.") && !root && !foundation && primitive.is_none())
             || d.flags & !0x001001bf != 0
             || d.flags & 0x18 == 0x10
@@ -797,6 +889,16 @@ pub(super) fn collect<'a, 'image>(
         }
         if root {
             continue;
+        }
+        if d.base & 3 == 0
+            && !types
+                .definitions
+                .get((d.base >> 2).wrapping_sub(1))
+                .ok_or_else(|| invalid("invalid generic base token"))?
+                .generic_parameters
+                .is_empty()
+        {
+            return Err(invalid("generic base requires constructed signature"));
         }
         let base = types.resolve(d.base)?;
         let name = match base {
@@ -999,7 +1101,16 @@ pub(super) fn collect<'a, 'image>(
                 "enum methods/interfaces outside existing enum contract",
             ));
         }
-        let mut o = origin(&a, &physical, d.name.clone(), 0x02000001 + i as u32);
+        let mut o = origin(
+            &a,
+            &physical,
+            if d.generic_parameters.is_empty() {
+                d.name.clone()
+            } else {
+                d.full_name.clone()
+            },
+            0x02000001 + i as u32,
+        );
         o.publicly_visible = Some(matches!(d.flags & 7, 1 | 2));
         o.full_name = Some(d.full_name.clone());
         o.declaring_type_token = d.declaring.map(|p| 0x02000001 + p as u32);
@@ -1078,7 +1189,7 @@ pub(super) fn collect<'a, 'image>(
             if sig.u8()? != 6 {
                 return Err(invalid("requires FIELD signature"));
             }
-            let field_type = types.signature(&mut sig, false)?;
+            let field_type = types.signature_scoped(&mut sig, false, d.generic_parameters.len())?;
             if !matches!(
                 field_type,
                 Type::Boolean
@@ -1092,6 +1203,7 @@ pub(super) fn collect<'a, 'image>(
                     | Type::Double
                     | Type::String
                     | Type::Named(_)
+                    | Type::TypeParameter(_)
             ) {
                 return Err(invalid(
                     "profile fields require supported scalar or local nominal storage",
@@ -1141,6 +1253,14 @@ pub(super) fn collect<'a, 'image>(
         {
             return Err(invalid("Object/ValueType foundation must be fieldless"));
         }
+        if !d.generic_parameters.is_empty()
+            && (primitive.is_some()
+                || types.enums[i]
+                || matches!(d.name.as_str(), "System.Object" | "System.ValueType"))
+        {
+            return Err(invalid("generic intrinsic/enum declaration unsupported"));
+        }
+        o.generic_parameter_tokens = d.generic_tokens.clone();
         module.types.push(TypeDef {
             memory_view: None,
             before_field_init: d.flags & 0x100000 != 0,
@@ -1194,7 +1314,7 @@ pub(super) fn collect<'a, 'image>(
             } else {
                 crate::metadata::Representation::Record
             },
-            generic_parameters: vec![],
+            generic_parameters: d.generic_parameters.iter().cloned().map(Some).collect(),
             generic_variance: vec![],
             generic_constraints: vec![],
             packing: None,
@@ -1342,7 +1462,11 @@ pub(super) fn collect<'a, 'image>(
         let returns = if contract {
             types.signature_depth(&mut sig, true, 0)?
         } else {
-            types.signature(&mut sig, true)?
+            types.signature_scoped(
+                &mut sig,
+                true,
+                types.definitions[owner].generic_parameters.len(),
+            )?
         };
         if ctor && returns != Type::Void {
             return Err(invalid("constructor must return void"));
@@ -1352,10 +1476,20 @@ pub(super) fn collect<'a, 'image>(
             parameters.push(if contract {
                 types.signature_depth(&mut sig, false, 0)?
             } else {
-                types.signature(&mut sig, false)?
+                types.signature_scoped(
+                    &mut sig,
+                    false,
+                    types.definitions[owner].generic_parameters.len(),
+                )?
             });
         }
         sig.end()?;
+        let type_arguments = (0..types.definitions[owner].generic_parameters.len())
+            .map(|n| Type::TypeParameter(n as u16))
+            .collect::<Vec<_>>();
+        for ty in parameters.iter().chain(std::iter::once(&returns)) {
+            ty.substitute_type_parameters(&type_arguments)?;
+        }
         let namespace = extensions
             .as_ref()
             .map(|e| e.namespace(0x06000001 + i as u32))
@@ -1387,7 +1521,13 @@ pub(super) fn collect<'a, 'image>(
             format!("{}.{}", types.definitions[owner].name, m.name)
         };
         let mut o = origin(&a, &physical, m.name.clone(), 0x06000001 + i as u32);
-        o.full_name = Some(name.clone());
+        o.full_name = Some(
+            if owner != 0 && !types.definitions[owner].generic_parameters.is_empty() {
+                format!("{}.{}", types.definitions[owner].full_name, m.name)
+            } else {
+                name.clone()
+            },
+        );
         o.member_access = Some(source_access(visibility));
         o.parameter_tokens = vec![0; count];
         let mut parameter_names = if parameter_owners.contains(&i) {
@@ -1422,8 +1562,10 @@ pub(super) fn collect<'a, 'image>(
             name,
             owner: if owner == 0 {
                 None
-            } else {
+            } else if types.definitions[owner].generic_parameters.is_empty() {
                 Some(types.resolve((owner + 1) << 2)?)
+            } else {
+                Some(module.types[owner - 1].open_type())
             },
             instance,
             parameters,
@@ -1496,6 +1638,9 @@ pub(super) fn collect<'a, 'image>(
             parameters.push(types.signature_depth(&mut blob, false, 0)?);
         }
         blob.end()?;
+        for value in parameters.iter().chain(std::iter::once(&ty)) {
+            value.substitute_type_parameters(&[])?;
+        }
         if types.definitions[owner].flags & 0x20 == 0
             && (ty.contains_self() || parameters.iter().any(Type::contains_self))
         {
@@ -1845,7 +1990,7 @@ pub(super) fn collect<'a, 'image>(
         }
         let mut list = vec![];
         for _ in 0..count {
-            list.push(types.signature(&mut sig, false)?);
+            list.push(types.signature_scoped(&mut sig, false, 32)?);
         }
         sig.end()?;
         locals.push(list);
@@ -2064,6 +2209,19 @@ impl Declarations<'_, '_> {
                     .clone(),
                 None => vec![],
             };
+            let arity = module.functions[i]
+                .owner
+                .as_ref()
+                .map_or(0, |owner| match owner {
+                    Type::Constructed { arguments, .. } => arguments.len(),
+                    _ => 0,
+                });
+            let arguments = (0..arity)
+                .map(|n| Type::TypeParameter(n as u16))
+                .collect::<Vec<_>>();
+            for local in &module.functions[i].locals {
+                local.substitute_type_parameters(&arguments)?;
+            }
             let (code, temporaries) = lower_nominal(
                 &module,
                 i,
@@ -2927,7 +3085,11 @@ fn lower_nominal(
                 if owner == 0 || field_types[row] == Type::Void {
                     return Err(invalid("global/literal field unsupported"));
                 }
-                let field_ty = Type::Named(types.definitions[owner].name.clone());
+                let field_ty = if types.definitions[owner].generic_parameters.is_empty() {
+                    Type::Named(types.definitions[owner].name.clone())
+                } else {
+                    module.types[owner - 1].open_type()
+                };
                 let store = matches!(ins.operation, cil::Operation::StoreField(_));
                 let address = matches!(ins.operation, cil::Operation::LoadFieldAddress(_));
                 let width = if store { 2 } else { 1 };

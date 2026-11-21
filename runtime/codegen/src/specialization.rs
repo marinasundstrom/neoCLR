@@ -143,13 +143,13 @@ struct Specializer<'a> {
     clones: usize,
 }
 impl Specializer<'_> {
-    fn type_index(&self, name: &str) -> Result<usize, Error> {
+    fn type_index(&self, name: &str, arity: usize) -> Result<usize, Error> {
         let mut found = self
             .source
             .types
             .iter()
             .enumerate()
-            .filter(|(_, t)| t.name == name);
+            .filter(|(_, t)| t.name == name && t.generic_parameters.len() == arity);
         let (i, _) = found
             .next()
             .ok_or("specialization requires local type definitions")?;
@@ -298,7 +298,7 @@ impl Specializer<'_> {
                 .into());
             }
         };
-        let i = self.type_index(name)?;
+        let i = self.type_index(name, arguments.len())?;
         let definition = &self.source.types[i];
         if definition
             .generic_constraints
@@ -354,12 +354,21 @@ impl Specializer<'_> {
         } else {
             i
         };
-        let mut private_name = if row == i {
-            name.clone()
-        } else {
+        // Executable shapes have arity zero. Preserve distinct source arities
+        // when replacing an original row, as well as when cloning another shape.
+        let rename = row != i
+            || self
+                .source
+                .types
+                .iter()
+                .enumerate()
+                .any(|(other, ty)| other != i && ty.name == *name);
+        let mut private_name = if rename {
             format!("{name}$aot_shape_{row}")
+        } else {
+            name.clone()
         };
-        if row != i {
+        if rename {
             while self.source.types.iter().any(|t| t.name == private_name)
                 || self.shapes.iter().any(|t| t.name == private_name)
             {
@@ -410,7 +419,7 @@ impl Specializer<'_> {
             } else if owner.is_reference_type {
                 // Keep lexical identity only. The value profile separately validates
                 // empty static companions and rejects every executable use.
-                let owner_index = self.type_index(&owner.name)?;
+                let owner_index = self.type_index(&owner.name, 0)?;
                 if !self.shapes.iter().any(|v| v.source == owner_index)
                     && self.shapes.len() >= MAX_SPECIALIZED_TYPES
                 {
@@ -449,7 +458,7 @@ impl Specializer<'_> {
     }
     fn owner(&mut self, ty: &Type, instance: bool) -> Result<Type, Error> {
         if !instance && let Type::Named(name) = ty {
-            let i = self.type_index(name)?;
+            let i = self.type_index(name, 0)?;
             if super::selection::static_owner(&self.source.types[i]) {
                 if !self.shapes.iter().any(|v| v.source == i)
                     && self.shapes.len() >= MAX_SPECIALIZED_TYPES

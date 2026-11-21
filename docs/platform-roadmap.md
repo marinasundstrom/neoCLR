@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Generic declarations (2026-11-21):** Unconstrained top-level generic classes/structs
+now preserve GenericParam and owner-scoped VAR signatures. Compiled Raven identity
+methods run on closed Int32 and tuple owners in both engines via runtime test hosts.
+Constructed call-site encoding, initobj and memory views remain prerequisites for full core.
+[Evidence](validation/cli-generic-declarations-20261121/README.md).
+
 **Floating arithmetic (2026-11-21):** Standard CLI F add/sub/mul/div/rem/neg now load
 and execute with Raven in both engines. Native floating rem also closes an existing
 backend gap, including signed-zero/subnormal tests and Single storage rounding.

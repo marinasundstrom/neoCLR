@@ -23,6 +23,7 @@ public sealed partial class AssemblyBuilder
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters and property attributes remain unsupported.
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character support ldobj/stobj through typed managed references; other imported primitive/enum storage remains unsupported.
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
+    /// Top-level unconstrained invariant generic classes/structs retain GenericParam rows and owner-scoped VAR fields, parameters, returns and locals. Constructed generic references, generic properties/interfaces, method generics, constraints and initobj remain outside this slice.
     /// Nominal Int32/Single/Double literals retain static literal Field/Constant rows and exact floating bits without storage.
     /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Imported/wider enums remain unsupported.
     /// Supported assembly/module/TypeDef custom attributes retain primitive fixed/named data and local Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
@@ -143,8 +144,11 @@ public sealed partial class AssemblyBuilder
             var d = type.Definition;
             bool supportedCoreBase = type.ExternalBase is { Namespace: "System", Name: "Object" or "Attribute" } coreBase &&
                 coreBase.AssemblyIdentity.Equals(CoreLibrary) && ExternalClassFieldCount(coreBase) == 0;
+            bool unsupportedGeneric = type.GenericParameterNames.Count != 0 &&
+                (type.Properties.Count != 0 || type.IsInterface || type.IsEnum || type.NativePrimitive is not null ||
+                 type.NativeGrapheme || d.DeclaringType is not null || type.SpecialConstraints.Count != 0 || type.GenericConstraints.Count != 0);
             if (type.NativePrimitive is { } primitive && !AssemblyDefinition.PrimitiveStorageKinds.Values.Contains(primitive) || d.MemoryView is not null ||
-                type.GenericParameterNames.Count != 0 || d.Properties.Any(p => p.IsInitOnly || p.CustomAttributes.Count != 0) ||
+                unsupportedGeneric || d.Properties.Any(p => p.IsInitOnly || p.CustomAttributes.Count != 0) ||
                 d.IsClosedHierarchy || type.NativePrimitive == PrimitiveType.String && (d.IsNativePrimitiveReference || type.Methods.Any(m => m.IsConstructor) || type.HasExplicitClassBase && type.LocalBase is not { IsNativeObjectRoot: true } && type.ExternalBase is not { Namespace: "System", Name: "Object" }) ||
                 (type.IsInterface ? d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
                     d.Fields.Count != 0 || type.Methods.Any(m => !m.IsAbstract)
@@ -156,6 +160,9 @@ public sealed partial class AssemblyBuilder
                 d.BaseType?.ExplicitScope ?? throw new InvalidDataException("extended CLI requires assembly-scoped core ancestry"));
             md.AddTypeDefinition((TypeAttributes)d.Attributes, md.GetOrAddString(type.Namespace), md.GetOrAddString(type.Name),
                 baseType, MetadataTokens.FieldDefinitionHandle(firstTypeField), MetadataTokens.MethodDefinitionHandle(firstTypeMethod));
+            for (int parameter = 0; parameter < type.GenericParameterNames.Count; parameter++)
+                md.AddGenericParameter(MetadataTokens.TypeDefinitionHandle(types.IndexOf(type) + 2),
+                    GenericParameterAttributes.None, md.GetOrAddString(type.GenericParameterNames[parameter]), parameter);
             if (d.DeclaringType is { } declaring)
                 md.AddNestedType(MetadataTokens.TypeDefinitionHandle(types.IndexOf(type) + 2),
                     MetadataTokens.TypeDefinitionHandle(types.IndexOf(declaring.Producer!) + 2));
@@ -175,7 +182,7 @@ public sealed partial class AssemblyBuilder
                     continue;
                 }
                 if ((field.FieldType.Primitive is not (PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String) &&
-                    (field.FieldType.ClassType is not { } referenceType || !types.Contains(referenceType))) || (field.Definition.Attributes & ~7) != 0 ||
+                    (field.FieldType.ClassType is not { } referenceType || !types.Contains(referenceType)) && field.FieldType.TypeParameterIndex is null) || (field.Definition.Attributes & ~7) != 0 ||
                     field.Definition.CustomAttributes.Count != 0 || field.Definition.Constant is not null)
                     throw new InvalidDataException($"extended CLI field {type.Namespace}.{type.Name}.{field.Name} requires supported scalar or local nominal instance storage (flags 0x{field.Definition.Attributes:x})");
                 var fieldSignature = new BlobBuilder();
@@ -206,6 +213,10 @@ public sealed partial class AssemblyBuilder
         void Type(BlobBuilder blob, SignatureType type, bool allowVoid, int depth = 0, bool allowSelf = false)
         {
             if (depth > 32) throw new InvalidDataException("signature depth exceeds 32");
+            if (type.TypeParameterIndex is { } ordinal)
+            {
+                blob.WriteByte(0x13); blob.WriteCompressedInteger(ordinal); return;
+            }
             if (type.IsSelf)
             {
                 if (!allowSelf) throw new InvalidDataException("Self requires an interface method owner");

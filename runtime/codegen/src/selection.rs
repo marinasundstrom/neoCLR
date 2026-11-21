@@ -1036,7 +1036,7 @@ fn retained_types(
                     .types
                     .iter()
                     .enumerate()
-                    .filter(|(_, t)| t.name == name)
+                    .filter(|(_, t)| t.name == name && t.generic_parameters.is_empty())
                     .map(|(i, _)| i)
                     .collect();
                 let [i] = candidates.as_slice() else {

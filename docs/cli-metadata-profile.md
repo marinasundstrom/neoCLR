@@ -377,3 +377,25 @@ for CLI F values. Single loads widen and storage/return boundaries round as befo
 Mixed I4/F arithmetic, floating shifts and bitwise operations reject. No extension
 record is needed. Native remainder now uses platform fmod/fmodf. See
 [validation and remaining gaps](validation/cli-floating-arithmetic-20261121/README.md).
+
+## Formal generic declarations (development, 2026-11-21)
+
+`WriteExtendedCliAssembly` and its reader now support unconstrained invariant top-level
+classes/structs with standard GenericParam rows and VAR (0x13) field, method and local
+signatures. The existing `TypeDefinition.GenericArity`/`GenericParameterNames`, field
+`TryGetSignature` and method `TryGetSignature` expose these declarations. Snapshots
+preserve physical names and parameter tokens; runtime owner substitution retains
+existing nominal identity and Object/ValueType ancestry. Different arities of the same
+name stay distinct, including during native specialization. Malformed owner/order/flags,
+arity or parameter scopes reject. No new #Nex encoding or source semantics are added.
+
+A Raven library's generic identity methods execute on closed Int32 and structural-tuple
+owners in both engines using runtime test hosts. Imported return contracts are checked
+after owner substitution, with assembly identity and signature validation retained.
+Raven-generated constructed references still need GENERICINST/TypeSpec-owned member
+support. Default generic field initialization (initobj), method generics, constraints,
+variance, nested generic ownership, generic properties/interfaces and memory views
+remain gaps. The explicit extended selector remains temporary; full core is not qualified.
+Runtime Contract configuration and ordinary .NET emission are unchanged.
+
+See [validation](validation/cli-generic-declarations-20261121/README.md).

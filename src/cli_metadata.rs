@@ -402,7 +402,8 @@ fn prepare_with_catalog<'a, 'image>(
         | (1 << 27)
         | (1 << 32)
         | (1 << 35)
-        | (1 << 41);
+        | (1 << 41)
+        | (1 << 42);
     if valid & !allowed != 0 {
         return Err(invalid("unsupported table in CLI admission profile"));
     }
