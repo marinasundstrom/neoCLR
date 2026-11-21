@@ -108,3 +108,39 @@ ret
     app.functions.extend(host.functions);
     app
 }
+
+/// Explicit test dependency matching the Raven reference assembly's public contract.
+/// Its constructor must never run during metadata inspection or entry execution.
+pub fn attribute_provider(app: &Module) -> Module {
+    let reference = app
+        .references
+        .as_ref()
+        .unwrap()
+        .iter()
+        .find(|r| r.name() == "AttributeDefinitions")
+        .unwrap();
+    let ModuleReference::Assembly {
+        name,
+        revision,
+        assembly,
+    } = reference
+    else {
+        panic!("assembly reference required")
+    };
+    let mut provider = neoclr::assemble(&format!(
+        r#"
+.module {name}
+.revision {revision}
+.references ()
+.type class ModuleMarkerAttribute
+.method instance .ctor(String message, Int32 code, Boolean enabled) -> void
+fault "attribute constructor must not execute"
+.end
+.end
+"#
+    ))
+    .unwrap();
+    provider.assemblies.clear();
+    provider.assemblies.push(serde_json::from_value(serde_json::json!({"name":name,"full_name":assembly,"modules":["AttributeDefinitions.dll"],"references":[]})).unwrap());
+    provider
+}

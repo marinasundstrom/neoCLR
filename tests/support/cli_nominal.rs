@@ -36,6 +36,18 @@ ret
 .type class abstract System.ValueType
 .extends System.Object
 .end
+.type class System.Attribute
+.extends System.Object
+.method instance .ctor() -> void
+fault "attribute base constructor must not execute"
+.end
+.end
+.type class System.Runtime.CompilerServices.InternalsVisibleToAttribute
+.extends System.Object
+.method instance .ctor(String) -> void
+fault "attribute constructor must not execute"
+.end
+.end
 "#
     );
     let mut core = neoclr::assemble(&source).unwrap();

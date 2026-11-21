@@ -27,7 +27,7 @@ public sealed partial class AssemblyDefinition
     public static AssemblyDefinition ReadExtendedCliAssembly(ReadOnlySpan<byte> image)
     {
         try { return ReadExtendedCore(image); }
-        catch (Exception error) when (error is BadImageFormatException or ArgumentException or IndexOutOfRangeException or OverflowException)
+        catch (Exception error) when (error is BadImageFormatException or ArgumentException or IndexOutOfRangeException or OverflowException or NotSupportedException)
         { throw new InvalidDataException("invalid extended CLI metadata", error); }
     }
 
@@ -63,7 +63,7 @@ public sealed partial class AssemblyDefinition
         var reader = pe.GetMetadataReader();
         for (int i = 0; i < 64; i++)
         {
-            if (i is 0 or 1 or 2 or 4 or 6 or 8 or 9 or 10 or 11 or 17 or 27 or 32 or 35) continue;
+            if (i is 0 or 1 or 2 or 4 or 6 or 8 or 9 or 10 or 11 or 12 or 17 or 27 or 32 or 35) continue;
             Require(reader.GetTableRowCount((TableIndex)i) == 0, "table outside extended function profile");
         }
         Require(reader.GetTableRowCount(TableIndex.Module) == 1 && reader.GetTableRowCount(TableIndex.TypeDef) is >= 1 and <= 1024 &&
@@ -83,10 +83,24 @@ public sealed partial class AssemblyDefinition
             U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~255u) == 0, "unsupported extension version/features");
         uint features = U32(position + 8);
         Require(reader.TypeReferences.Count <= 4096 && reader.FieldDefinitions.Count <= 4096, "nominal table limit");
+        var attributeConstructors = new HashSet<MemberReferenceHandle>();
+        var attributeTypes = new HashSet<TypeReferenceHandle>();
+        Require(reader.CustomAttributes.Count <= 512, "too many assembly/module attributes");
+        foreach (var handle in reader.CustomAttributes)
+        {
+            var attribute = reader.GetCustomAttribute(handle);
+            Require(attribute.Parent.Kind is HandleKind.AssemblyDefinition or HandleKind.ModuleDefinition && MetadataTokens.GetRowNumber(attribute.Parent) == 1 &&
+                attribute.Constructor.Kind == HandleKind.MemberReference, "requires assembly/module attribute with MemberRef constructor");
+            var constructor = reader.GetMemberReference((MemberReferenceHandle)attribute.Constructor);
+            Require(constructor.Parent.Kind == HandleKind.TypeReference && Text(constructor.Name) == ".ctor", "requires external attribute constructor");
+            attributeConstructors.Add((MemberReferenceHandle)attribute.Constructor);
+            attributeTypes.Add((TypeReferenceHandle)constructor.Parent);
+        }
         var typeReferences = reader.TypeReferences.Select(h =>
         {
             var r = reader.GetTypeReference(h);
-            Require(Text(r.Namespace) == "System" && Text(r.Name) is "Object" or "ValueType" &&
+            Require(Text(r.Name).Length != 0 && !Text(r.Name).Any(c => c is '.' or '+' or '`') && !Text(r.Namespace).Any(char.IsControl), "invalid attribute TypeRef name");
+            Require((Text(r.Namespace) == "System" && Text(r.Name) is "Object" or "ValueType" || attributeTypes.Contains(h)) &&
                 r.ResolutionScope.Kind == HandleKind.AssemblyReference && MetadataTokens.GetRowNumber(r.ResolutionScope) > 0 &&
                 MetadataTokens.GetRowNumber(r.ResolutionScope) <= reader.AssemblyReferences.Count, "requires core ancestry TypeRef");
             return new TypeReferenceRow((uint)MetadataTokens.GetToken(h), Text(r.Namespace), Text(r.Name), (uint)MetadataTokens.GetToken(r.ResolutionScope));
@@ -100,7 +114,7 @@ public sealed partial class AssemblyDefinition
             bool value = parent?.Name == "ValueType";
             Require(contract ? (features & 8) != 0 && (uint)d.Attributes is 0xa0 or 0xa1 && d.BaseType.IsNil &&
                 d.GetFields().Count == 0 && (d.GetMethods().Count == 0 || (features & 64) != 0)
-                : (parent is not null || d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil) && ((uint)d.Attributes & ~0x100189u) == 0 && ((uint)d.Attributes & 0x180) != 0x180 && (!value || ((uint)d.Attributes & 0x100) != 0), "requires bounded interface or class/struct");
+                : (parent is { Namespace: "System", Name: "Object" or "ValueType" } || d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil) && ((uint)d.Attributes & ~0x100189u) == 0 && ((uint)d.Attributes & 0x180) != 0x180 && (!value || ((uint)d.Attributes & 0x100) != 0), "requires bounded interface or class/struct");
             Require(Text(d.Name).Length != 0 && !Text(d.Name).Contains('.') && !Text(d.Name).Contains('`') &&
                 !Text(d.Name).Contains('+') && !Text(d.Namespace).Any(char.IsControl) &&
                 Text(d.Namespace) != "System" && !Text(d.Namespace).StartsWith("System.", StringComparison.Ordinal), "invalid interface name");
@@ -429,6 +443,12 @@ public sealed partial class AssemblyDefinition
                 var reference = typeReferences.SingleOrDefault(r => r.Token == 0x01000000u + (uint)(parent >> 3));
                 var constructor = reader.GetMemberReference(h);
                 var signature = reader.GetBlobBytes(constructor.Signature);
+                if (attributeConstructors.Contains(h))
+                {
+                    Require(reference is not null && !namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)), "invalid attribute constructor owner");
+                    members.Add(new((uint)MetadataTokens.GetToken(h), reference!.Token, ".ctor", signature));
+                    continue;
+                }
                 Require(reference?.Name == "Object" && Text(constructor.Name) == ".ctor" &&
                     signature.SequenceEqual(new byte[] { 0x20, 0, 1 }) && !namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)),
                     "only core Object constructor MemberRef admitted");
@@ -446,6 +466,24 @@ public sealed partial class AssemblyDefinition
             r.NativeSignature.Result.Primitive is PrimitiveType.Int32 or PrimitiveType.Void), "invalid entry token/signature");
         var result = new AssemblyDefinition(identity, Text(reader.GetModuleDefinition().Name), reader.GetGuid(reader.GetModuleDefinition().Mvid),
             types, fields, [], rows, members, references, typeReferences, null, owned, entry) { IsNative = true, IsExtendedCli = true };
+        int attributeBytes = 0;
+        var attributes = reader.CustomAttributes.Select(h =>
+        {
+            var attribute = reader.GetCustomAttribute(h);
+            var constructor = reader.GetMemberReference((MemberReferenceHandle)attribute.Constructor);
+            attributeBytes = checked(attributeBytes + reader.GetBlobReader(attribute.Value).Length + reader.GetBlobReader(constructor.Signature).Length);
+            Require(attributeBytes <= MetadataArtifactReader.MaxImageSize, "decoded attribute data exceeds limit");
+            var value = new CustomAttributeDefinition(result.MainModule, (uint)MetadataTokens.GetToken(attribute.Constructor),
+                reader.GetBlobBytes(constructor.Signature), reader.GetBlobBytes(attribute.Value));
+            Require(value.GetArguments().All(a => a.Type.Primitive is PrimitiveType.String or PrimitiveType.Int32 or PrimitiveType.Boolean), "unsupported attribute arguments");
+            _ = value.GetNamedArguments();
+            return (Target: attribute.Parent.Kind, Value: value);
+        }).ToArray();
+        var assemblyAttributes = attributes.Where(a => a.Target == HandleKind.AssemblyDefinition).Select(a => a.Value).ToArray();
+        var moduleAttributes = attributes.Where(a => a.Target == HandleKind.ModuleDefinition).Select(a => a.Value).ToArray();
+        Require(assemblyAttributes.Length <= 256 && moduleAttributes.Length <= 256, "too many attributes on owner");
+        result.SetLoadedAttributes(assemblyAttributes);
+        result.MainModule.SetLoadedAttributes(moduleAttributes);
         result.MainModule.SetConstants(constants);
         if (declarationModules is not null)
         {

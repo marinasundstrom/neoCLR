@@ -9,6 +9,10 @@ pub struct AssemblyMetadata {
     /// Assembly-level annotations; never executed by metadata loading.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub custom_attributes: Vec<crate::metadata::CustomAttribute>,
+    /// Physical CLI module annotations, keyed by Module row name; not logical declaration modules.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub module_custom_attributes:
+        std::collections::BTreeMap<String, Vec<crate::metadata::CustomAttribute>>,
     /// Logical declaration containers; None denotes legacy namespace projection.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub declaration_modules: Option<DeclarationModules>,

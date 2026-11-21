@@ -439,6 +439,46 @@ pub(super) fn decode(
             return Err(invalid("invalid module Constant row"));
         }
     }
+    if rows[12] > 512 {
+        return Err(invalid("too many assembly/module attributes"));
+    }
+    let mut attributes = vec![];
+    let mut attribute_members = HashSet::new();
+    let mut attribute_types = HashSet::new();
+    for _ in 0..rows[12] {
+        let parent = c.index(
+            [0, 1, 2, 4, 6, 8, 9, 10, 17, 27, 32, 35]
+                .iter()
+                .any(|i| rows[*i] >= 2048),
+        )?;
+        let constructor = c.u16()? as usize;
+        let blob = c.index(b)?;
+        if !matches!(parent, 39 | 46)
+            || constructor & 7 != 3
+            || constructor >> 3 == 0
+            || constructor >> 3 > members.len()
+        {
+            return Err(invalid(
+                "requires assembly/module attribute with MemberRef constructor",
+            ));
+        }
+        let member = &members[(constructor >> 3) - 1];
+        if member.parent & 7 != 1
+            || member.parent >> 3 == 0
+            || member.parent >> 3 > references.len()
+            || member.name != ".ctor"
+        {
+            return Err(invalid("requires external attribute constructor"));
+        }
+        attribute_members.insert((constructor >> 3) - 1);
+        attribute_types.insert((member.parent >> 3) - 1);
+        attributes.push((
+            parent,
+            (constructor >> 3) - 1,
+            blob,
+            heaps.blob(member.signature)?.len(),
+        ));
+    }
     let mut local_blobs = vec![];
     for _ in 0..rows[17] {
         local_blobs.push(c.index(b)?);
@@ -476,9 +516,10 @@ pub(super) fn decode(
     // This slice imports the core references, not a CLR core library. Exact assembly
     // identity is retained and checked at linking; host-selected root checks enforce
     // the actual runtime foundation. No implicit binding to bundled System occurs.
-    for r in &types.references {
+    for (index, r) in types.references.iter().enumerate() {
         if r.scope >= types.assemblies.len()
             || !matches!(r.name.as_str(), "System.Object" | "System.ValueType")
+                && !attribute_types.contains(&index)
         {
             return Err(invalid("only Object/ValueType external types admitted"));
         }
@@ -633,8 +674,11 @@ pub(super) fn decode(
         friend_access: Default::default(),
         object_root: None,
         assemblies: vec![AssemblyMetadata {
+            module_custom_attributes: Default::default(),
             custom_attributes: vec![],
-            declaration_modules: extensions.as_ref().and_then(|e| e.declaration_modules.clone()),
+            declaration_modules: extensions
+                .as_ref()
+                .and_then(|e| e.declaration_modules.clone()),
             name: a.name.clone(),
             full_name: a.full.clone(),
             modules: vec![physical.clone()],
@@ -1002,6 +1046,15 @@ pub(super) fn decode(
         if !namespace.is_empty() {
             return Err(invalid("namespace relationship requires global import"));
         }
+        if attribute_members.contains(&i) {
+            let owner = types.resolve(((member.parent >> 3) << 2) | 1)?;
+            let name = &types.references[(member.parent >> 3) - 1].name;
+            external.push((
+                super::attributes::constructor(owner, name, heaps.blob(member.signature)?)?,
+                None,
+            ));
+            continue;
+        }
         if types.features & 32 != 0 && member.parent & 7 == 4 {
             let owner = types
                 .specifications
@@ -1076,6 +1129,29 @@ pub(super) fn decode(
             None,
         ));
     }
+    let mut attribute_bytes = 0usize;
+    for (parent, member, blob, signature_length) in attributes {
+        let data = heaps.blob(blob)?;
+        attribute_bytes = attribute_bytes
+            .checked_add(data.len() + signature_length)
+            .ok_or_else(|| invalid("attribute budget overflow"))?;
+        if attribute_bytes > 4 * 1024 * 1024 {
+            return Err(invalid("attribute data exceeds limit"));
+        }
+        let attribute = super::attributes::decode(external[member].0.clone(), data)?;
+        let target = if parent == 46 {
+            &mut module.assemblies[0].custom_attributes
+        } else {
+            module.assemblies[0]
+                .module_custom_attributes
+                .entry(physical.clone())
+                .or_default()
+        };
+        if target.len() >= 256 {
+            return Err(invalid("too many attributes on owner"));
+        }
+        target.push(attribute);
+    }
     let mut locals = vec![];
     for blob in local_blobs {
         let mut sig = Cursor::new(heaps.blob(blob)?);
@@ -1099,6 +1175,20 @@ pub(super) fn decode(
             continue;
         }
         let body = image.method_body(m.rva).map_err(invalid)?;
+        for instruction in body.decode().map_err(invalid)? {
+            let token = match instruction.operation {
+                cil::Operation::Call(t)
+                | cil::Operation::CallVirtual(t)
+                | cil::Operation::Construct(t)
+                | cil::Operation::LoadFunction(t) => t,
+                _ => continue,
+            };
+            if token >> 24 == 10
+                && attribute_members.contains(&((token & 0xffffff) as usize).wrapping_sub(1))
+            {
+                return Err(invalid("attribute constructor imports are metadata-only"));
+            }
+        }
         budget = budget
             .checked_sub(body.code.len())
             .ok_or_else(|| invalid("cumulative body limit"))?;

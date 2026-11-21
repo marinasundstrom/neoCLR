@@ -317,3 +317,110 @@ fn raven_imports_extended_module_constants_and_inlines_without_runtime_storage()
         Value::Int32(42)
     );
 }
+
+#[test]
+fn assembly_attributes_preserve_friend_access_without_promoting_module_annotations() {
+    for (image, namespace) in [
+        (fixture::IMAGE, "Example"),
+        (
+            include_bytes!("fixtures/cli-nominal-extended/RavenAttributes.dll").as_slice(),
+            "",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        assert_eq!(app.assemblies[0].custom_attributes.len(), 1);
+        for caller in ["Friend", "ModuleOnly", "Stranger"] {
+            let member = if namespace.is_empty() {
+                "FriendValue".to_owned()
+            } else {
+                format!("{namespace}.FriendValue")
+            };
+            let mut host = neoclr::assemble(&format!(
+                ".module {caller}\n.entry Main\n.function Main() -> Int32\nldc.i4 0\nret\n.end"
+            ))
+            .unwrap();
+            host.functions[0].body = vec![
+                neoclr::metadata::Instruction::Call(neoclr::metadata::FunctionRef {
+                    name: member,
+                    owner: None,
+                    instance: false,
+                    definition: None,
+                    generic_arguments: vec![],
+                    parameters: vec![],
+                    import: Some(neoclr::metadata::FunctionImport {
+                        module: app.name.clone(),
+                        revision: app.revision.clone().unwrap(),
+                        namespace: namespace.into(),
+                        returns: neoclr::metadata::Type::Int32,
+                    }),
+                }),
+                neoclr::metadata::Instruction::Return,
+            ];
+            host.references = Some(vec![neoclr::metadata::ModuleReference::Name(
+                app.name.clone(),
+            )]);
+            let result = LoadedProgram::with_modules_and_object_root(
+                &host,
+                &seed,
+                &[core.clone(), app.clone()],
+                &root,
+            );
+            let outcome = result.and_then(|p| {
+                p.verify()?;
+                p.run(Limits::default())
+            });
+            if caller == "Friend" {
+                assert_eq!(outcome.unwrap().value, Value::Int32(42));
+            } else {
+                assert!(outcome.is_err(), "non-assembly grant admitted {caller}");
+            }
+        }
+    }
+    let app = metadata_container::decode(fixture::IMAGE).unwrap();
+    let attributes = &app.assemblies[0].module_custom_attributes;
+    assert_eq!(attributes.len(), 1);
+    assert_eq!(attributes.values().next().unwrap().len(), 1);
+}
+
+#[test]
+fn raven_physical_module_attributes_preserve_arguments_without_execution() {
+    let image = include_bytes!("fixtures/cli-nominal-extended/RavenModuleAttributes.dll");
+    let (app, seed, core, root) = fixture::context(image);
+    let provider = fixture::attribute_provider(&app);
+    let attributes = &app.assemblies[0].module_custom_attributes;
+    assert_eq!(attributes.len(), 1);
+    let marker = &attributes.values().next().unwrap()[0];
+    assert_eq!(
+        marker.arguments,
+        vec![
+            neoclr::metadata::AttributeArgument::String(Some("physical ☃".into())),
+            neoclr::metadata::AttributeArgument::Int32(7),
+            neoclr::metadata::AttributeArgument::Boolean(true)
+        ]
+    );
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &[core, provider], &root).unwrap();
+    program.verify().unwrap();
+    let method = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("AttributeMain()").unwrap())
+        .unwrap();
+    assert_eq!(
+        method.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+}
+
+#[test]
+fn invalid_attribute_owner_constructor_and_blob_are_rejected() {
+    let report: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/cli-nominal-extended/report.json")).unwrap();
+    for (offset, value) in [
+        (report["AttributeRows"].as_u64().unwrap() as usize, 32),
+        (report["AttributeRows"].as_u64().unwrap() as usize + 2, 10),
+        (report["AttributeBlob"].as_u64().unwrap() as usize + 1, 2),
+    ] {
+        let mut image = fixture::IMAGE.to_vec();
+        image[offset] = value;
+        assert!(metadata_container::decode(&image).is_err());
+    }
+}

@@ -1045,11 +1045,25 @@ fn run_cli_nominal_outcome(
     expected: i32,
     expected_fault: Option<&str>,
 ) {
+    run_cli_nominal_with_dependencies(image, seed, core, method, expected, expected_fault, &[]);
+}
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn run_cli_nominal_with_dependencies(
+    image: &[u8],
+    seed: &neoclr::Module,
+    core: &neoclr::Module,
+    method: &str,
+    expected: i32,
+    expected_fault: Option<&str>,
+    dependencies: &[&[u8]],
+) {
     let dir = Temp::new();
     fs::write(dir.0.join("app.dll"), image).unwrap();
     fs::write(dir.0.join("seed.neox"), encode(seed)).unwrap();
     fs::write(dir.0.join("core.neox"), encode(core)).unwrap();
-    let result = Command::new(env!("CARGO_BIN_EXE_neoclr-codegen"))
+    let mut command = Command::new(env!("CARGO_BIN_EXE_neoclr-codegen"));
+    command
         .arg("--closed-world")
         .arg(dir.0.join("app.dll"))
         .arg(method)
@@ -1060,9 +1074,13 @@ fn run_cli_nominal_outcome(
         .arg("--module")
         .arg(dir.0.join("core.neox"))
         .arg("--object-root")
-        .arg(dir.0.join("core.neox"))
-        .output()
-        .unwrap();
+        .arg(dir.0.join("core.neox"));
+    for (index, dependency) in dependencies.iter().enumerate() {
+        let path = dir.0.join(format!("dependency-{index}.dll"));
+        fs::write(&path, dependency).unwrap();
+        command.arg("--module").arg(path);
+    }
+    let result = command.output().unwrap();
     assert!(
         result.status.success(),
         "{method}: {}",
@@ -1802,4 +1820,14 @@ fn raven_finally_imports_execute_natively() {
             native_outcome(&dir, 0, Some(expected));
         }
     }
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_physical_module_attributes_execute_natively() {
+    let image =
+        include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenModuleAttributes.dll");
+    let (app, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    let provider = encode(&cli_nominal_extended_fixture::attribute_provider(&app));
+    run_cli_nominal_with_dependencies(image, &seed, &core, "AttributeMain", 42, None, &[&provider]);
 }

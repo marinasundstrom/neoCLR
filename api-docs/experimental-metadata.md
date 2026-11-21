@@ -11619,3 +11619,22 @@ values, invalid flags/parents/signatures, missing feature admission and namespac
 relationships on instance fields.
 
 [Validation](../docs/validation/cli-constants-20261121/README.md).
+
+## Physical CLI module attributes (development, 2026-11-21)
+
+| API | Contract |
+| --- | --- |
+| `ModuleDefinition.CustomAttributes: IList<CustomAttributeDefinition>` | Attributes on the physical manifest Module row. Authored collections accept attributes owned by the same module (maximum 256); loaded snapshots are read-only. Wrong ownership or excessive counts throw `InvalidDataException`. |
+| `AssemblyInfo.GetPhysicalModuleCustomAttributes(): IReadOnlyList<CustomAttributeInfo>` | Metadata-only views of the single physical manifest module's attributes. Constructor and named assignment execution never occurs. Resolving an attribute type uses the context's explicit catalog and can throw `InvalidDataException` for missing/mismatched dependencies. |
+
+These APIs are separate from assembly attributes and `GetModules()`/`ModuleInfo`,
+which represent logical declaration modules. For example, append an imported
+`CustomAttributeDefinition` to `builder.Definition.MainModule.CustomAttributes`,
+then call `WriteExtendedCliAssembly()` or ordinary `Write()`. The existing
+CustomAttributeDefinition constructor, argument and named-argument contracts apply.
+Extended CLI currently supports external constructors and String/Int32/Boolean
+arguments; unsupported categories reject with `InvalidDataException`. Ordinary CLI
+retains its existing wider attribute profile. Legacy native writing rejects nonempty
+physical-module attributes instead of dropping them. Raven `[module: ...]` uses
+this physical collection. See the tested [sample](../samples/metadata-forwarding/AssemblyAttributes.rvn)
+and [encoding/limits](../docs/design/extended-cli-v1.md#assembly-and-physical-module-attributes-2026-11-21).

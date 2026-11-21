@@ -1293,3 +1293,46 @@ Raven's existing emitter/importer works unchanged, including internal accessibil
 [Evidence](../validation/cli-constants-20261121/README.md). Full System.Runtime now
 reports assembly custom attributes as its first encoding blocker. General literal
 field types, attributes, source-core definitions and broader declarations remain gaps.
+
+## Assembly and physical-module attributes (2026-11-21)
+
+Extended CLI now persists assembly and physical CLI module annotations in standard
+CustomAttribute rows (table 0x0C), with HasCustomAttribute parents Assembly row 1
+(tag 14) or Module row 1 (tag 7). Constructors use MemberRef `.ctor` with a
+TypeRef/AssemblyRef owner and ordinary HASTHIS signatures; values use the standard
+custom-attribute blob prolog and fixed/named data. No #Nex feature or new instruction
+is needed. This follows [.NET's attribute row API](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.metadata.ecma335.metadatabuilder.addcustomattribute)
+and [physical Module attribute inspection](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.metadata.moduledefinition.getcustomattributes).
+
+The bounded profile admits external nongeneric constructors and String, Int32 and
+Boolean fixed/named arguments, including null/empty UTF-8 strings. Constructors and
+named assignments are never executed during inspection. Attribute-only MemberRefs
+cannot be called, constructed or bound from executable extended bodies in this
+slice. Local constructors, enum/type/array arguments and other attribute targets
+remain migration gaps, not new language restrictions. Limits: 256 annotations per
+owner, 512 total, 1 MiB per blob and 4 MiB aggregate signature/blob data; malformed
+owners, constructors, prologs, names, values and trailing data reject.
+
+`ModuleDefinition.CustomAttributes` owns the physical manifest module, separately
+from `AssemblyDefinition.CustomAttributes` and logical declaration modules. Ordinary
+CLI and extended CLI read/write it. Legacy C# native persistence rejects a nonempty
+module collection explicitly instead of losing it. The Rust execution model stores
+physical annotations by module name in `AssemblyMetadata.module_custom_attributes`;
+normalization, dependency checks and validation preserve that ownership. A physical
+module annotation never becomes an assembly friend grant. Host introspection exposes
+`AssemblyInfo.GetPhysicalModuleCustomAttributes()` for the current single physical
+module; existing `ModuleInfo` continues to mean a logical declaration module.
+
+Raven's existing `[module: ...]` binding now feeds this collection and imported
+`IModuleSymbol.GetAttributes()` returns it. Assembly emission reuses its existing
+attribute path. Runtime Contract configuration and Raven source semantics are
+unchanged. The feature is developed on unified main; it does not qualify the full
+class library or change the temporary native default.
+
+The Raven sample uses a source-built native core and native attribute definition as
+compiler references. Execution uses explicit matching, faulting test dependencies:
+legacy native hashed module/type identities do not yet link directly to the extended
+AssemblyRef-scoped identities. This mixed-format linking gap remains open; test
+substitutes must not be mistaken for a full-library qualification. The extended
+attribute consumer itself runs in the interpreter and native engine.
+[Validation and exact scope](../validation/cli-attributes-20261121/README.md).

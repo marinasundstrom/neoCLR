@@ -213,3 +213,14 @@ neoCLR target default after migration, with redundant selectors removed.
 then compile `ConstantConsumer.rvn` with `--reference <Constants.dll>`. Its
 `ConstantImportMain` returns 42 in both engines without runtime constant storage.
 `ConstantMain` in the nominal project also qualifies local inlining.
+
+## Physical module attributes
+
+`AssemblyAttributes.rvn` demonstrates distinct `[assembly: ...]` and `[module: ...]`
+ownership; `AttributeDefinitions.rvn` supplies the marker definition. Compile the
+marker against a source-built native core as a reference, then compile the consumer
+with `--extended-cli`. The interpreter/native tests execute the consumer with explicit
+faulting metadata dependencies, not the native reference assemblies: their hashed
+legacy identities are not yet directly linkable to extended AssemblyRefs. This sample
+qualifies metadata emission and inspection, not full-core migration. Exact commands
+and restrictions: `docs/validation/cli-attributes-20261121/README.md`.

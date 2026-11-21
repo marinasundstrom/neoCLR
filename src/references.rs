@@ -172,6 +172,9 @@ fn validate_uses_indexed(linked: &Module, source: &Module) -> Result<(), Fault> 
     }
     for assembly in &source.assemblies {
         check_attributes(linked, source, &assembly.custom_attributes)?;
+        for attributes in assembly.module_custom_attributes.values() {
+            check_attributes(linked, source, attributes)?;
+        }
     }
     if !source.entry.is_empty() {
         let entry = linked

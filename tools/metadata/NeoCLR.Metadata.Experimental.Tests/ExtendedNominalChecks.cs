@@ -19,6 +19,22 @@ internal static class ExtendedNominalChecks
         Directory.CreateDirectory(output);
         var name = typeof(object).Assembly.GetName();
         var core = new AssemblyIdentity(name.Name!, name.Version!, "", Convert.ToHexString(name.GetPublicKeyToken()!));
+        var moduleProbe = new AssemblyBuilder(new("PhysicalModuleProbe", new(1, 0, 0, 0)), core);
+        var probeEntry = moduleProbe.AddFunction("Value", new MethodSignature(PrimitiveType.Int32, []));
+        probeEntry.LoadConstant(42); probeEntry.Return();
+        moduleProbe.Definition.MainModule.CustomAttributes.Add(new(moduleProbe.Definition.MainModule.ImportReference(core,
+            "System.Security", "UnverifiableCodeAttribute"), []));
+        foreach (var probeImage in new[] { moduleProbe.Write(), moduleProbe.WriteExtendedCliAssembly() })
+        {
+            var probeSnapshot = probeImage.AsSpan().IndexOf("neoCLR.CLI.1"u8) >= 0
+                ? AssemblyDefinition.ReadExtendedCliAssembly(probeImage) : AssemblyDefinition.ReadAssembly(probeImage, expectedExtended: false);
+            if (probeSnapshot.CustomAttributes.Count != 0 || probeSnapshot.MainModule.CustomAttributes.Single().AttributeType.Name != "UnverifiableCodeAttribute")
+                throw new Exception("physical module annotation was lost or promoted");
+            if (Assembly.Load(probeImage).ManifestModule.GetCustomAttributesData().Single().AttributeType != typeof(System.Security.UnverifiableCodeAttribute))
+                throw new Exception("ordinary CLI module attribute reflection failed");
+        }
+        try { moduleProbe.WriteNativeAssembly(); throw new Exception("legacy native persistence silently lost module attributes"); }
+        catch (InvalidDataException) { }
         var graph = new AssemblyBuilder(new("ExtendedNominal", new(1, 0, 0, 0)), core);
         var cell = graph.AddClass("Example", "Cell");
         var pair = graph.AddValueType("Example", "Pair");
@@ -187,9 +203,19 @@ internal static class ExtendedNominalChecks
         graph.AddConstant(new("", "NegativeZero", -0.0, MethodVisibility.Internal));
         var constantMain = graph.AddFunction("Example", "ConstantMain", new(PrimitiveType.Int32, []));
         constantMain.LoadConstant(42); constantMain.Return();
+        var friendAttribute = graph.Definition.MainModule.ImportReference(core, "System.Runtime.CompilerServices", "InternalsVisibleToAttribute");
+        graph.AddCustomAttribute(new(friendAttribute, [new(PrimitiveType.String, "Friend")]));
+        graph.Definition.MainModule.CustomAttributes.Add(new(friendAttribute, [new(PrimitiveType.String, "ModuleOnly")]));
+        var internalValue = graph.AddFunction("Example", "FriendValue", new(PrimitiveType.Int32, []), MethodVisibility.Internal);
+        internalValue.LoadConstant(42); internalValue.Return();
         var image = graph.WriteExtendedCliAssembly();
         var snapshot = AssemblyDefinition.ReadExtendedCliAssembly(image);
         if (!image.SequenceEqual(snapshot.WriteExtendedCliAssembly())) throw new Exception("nominal snapshot changed");
+        if (!Equals(snapshot.MainModule.CustomAttributes.Single().GetArguments().Single().Value, "ModuleOnly"))
+            throw new Exception("physical module attribute lost or promoted to assembly");
+        var friend = snapshot.CustomAttributes.Single();
+        if (friend.AttributeType.Name != "InternalsVisibleToAttribute" || !Equals(friend.GetArguments().Single().Value, "Friend"))
+            throw new Exception("assembly attribute lost constructor identity or argument");
         var constantValues = snapshot.MainModule.Constants;
         if (constantValues.Count != 2 || constantValues[0].FullName != "Example.Constants.Answer" || constantValues[0].Value != 42.0 ||
             BitConverter.DoubleToInt64Bits(constantValues[1].Value) != long.MinValue || constantValues[1].Visibility != MethodVisibility.Internal)
@@ -231,6 +257,16 @@ internal static class ExtendedNominalChecks
         var referenceFieldHandle = md.FieldDefinitions.First(h => md.GetString(md.GetFieldDefinition(h).Name) == "Item");
         int referenceFieldSignature = blob + MetadataTokens.GetHeapOffset(md.GetFieldDefinition(referenceFieldHandle).Signature);
         int readSignature = blob + MetadataTokens.GetHeapOffset(md.GetMethodDefinition(readHandle).Signature);
+        int attributeRows = metadata + md.GetTableMetadataOffset(TableIndex.CustomAttribute);
+        var firstAttribute = md.GetCustomAttribute(md.CustomAttributes.First());
+        int attributeBlob = blob + MetadataTokens.GetHeapOffset(firstAttribute.Value);
+        foreach (var (position, value) in new[] { (attributeRows, (byte)32), (attributeRows + 2, (byte)10), (attributeBlob + 1, (byte)2) })
+        {
+            var bad = (byte[])image.Clone(); bad[position] = value;
+            try { AssemblyDefinition.ReadExtendedCliAssembly(bad); throw new Exception("invalid attribute owner/constructor/blob accepted"); }
+            catch (InvalidDataException) { }
+        }
+
         foreach (var (position, value) in new[] { (extension + 8, (byte)(image[extension + 8] & 127)), (extension + 16, (byte)3), (constantRows, (byte)8), (constantRows + 2, (byte)1), (constantBlob, (byte)7), (referenceFieldSignature + 1, (byte)0), (referenceFieldSignature + 2, (byte)0x11), (referenceFieldSignature + 3, (byte)12), (interfaceRows, (byte)1), (interfaceRows + 2, (byte)8), (implementationFlags, (byte)0xa6), (abstractType, (byte)1), (abstractMethod, (byte)1), (abstractMethod + 6, (byte)6), (derivedBase, (byte)16), (derivedBase, (byte)12), (derivedBase, (byte)4), (virtualFlags, (byte)0x56), (methodRows + 6, (byte)0x86), (readSignature + 4, (byte)0x12), (fieldRows, (byte)0x16), (typeRows + 2 * md.GetTableRowSize(TableIndex.TypeDef) + 1, (byte)0) })
         {
             var bad = (byte[])image.Clone(); bad[position] = value;
@@ -244,7 +280,7 @@ internal static class ExtendedNominalChecks
         File.WriteAllBytes(Path.Combine(output, "Contracts.dll"), image);
         File.WriteAllText(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new {
             CoreName = core.Name, CoreVersion = core.Version.ToString(), CoreIdentity = $"{core.Name}, Version={core.Version}, Culture=neutral, PublicKeyToken={core.PublicKeyToken}",
-            ConstantRows = constantRows, ConstantBlob = constantBlob, ReferenceFieldSignature = referenceFieldSignature, InterfaceRows = interfaceRows, ImplementationFlags = implementationFlags, AbstractType = abstractType, AbstractMethod = abstractMethod, DerivedBase = derivedBase, VirtualFlags = virtualFlags, MethodRows = methodRows, TypeRows = typeRows, TypeRowSize = md.GetTableRowSize(TableIndex.TypeDef), FieldRows = fieldRows, ReadSignature = readSignature, ReadCode = readCode
+            AttributeRows = attributeRows, AttributeBlob = attributeBlob, ConstantRows = constantRows, ConstantBlob = constantBlob, ReferenceFieldSignature = referenceFieldSignature, InterfaceRows = interfaceRows, ImplementationFlags = implementationFlags, AbstractType = abstractType, AbstractMethod = abstractMethod, DerivedBase = derivedBase, VirtualFlags = virtualFlags, MethodRows = methodRows, TypeRows = typeRows, TypeRowSize = md.GetTableRowSize(TableIndex.TypeDef), FieldRows = fieldRows, ReadSignature = readSignature, ReadCode = readCode
         }) + "\n");
         Console.WriteLine("PASS class/struct ancestry, constructors, fields, instance/static/virtual methods, null checks, structural nominal components and ordinary CLI comparison");
     }

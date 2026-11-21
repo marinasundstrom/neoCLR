@@ -1296,6 +1296,7 @@ fn select_validated_inventory(
         // Original access was checked before selection. Attribute constructors are
         // descriptive metadata, not executable roots in this private projection.
         assembly.custom_attributes.clear();
+        assembly.module_custom_attributes.clear();
         assembly.references.clear();
         assembly.value_type_references.clear();
         assembly.native_module_bindings.clear();

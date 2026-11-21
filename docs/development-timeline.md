@@ -25286,3 +25286,16 @@ legacy-default paths after full-library/consumer qualification. Current native d
 remain because the full System.Runtime attempt reaches emission but fails the extended
 writer's admission guard. [Evidence](validation/cli-project-20261121/README.md).
 Default cutover and cleanup are requirements, not completed outcomes.
+
+## 2026-11-21 — Attributes belong to the physical CLI module
+
+The author asked to support module custom attributes during the existing extended
+CLI migration. The assistant asked whether “module” meant logical Raven/neoCLR
+`module Foo` declarations, the physical CLI module, or both. The author answered
+“Physical CLI module”. The implementation keeps physical Module-row attributes
+separate from assembly annotations and logical module manifests. The assistant
+added authoring, reading, host introspection and Raven emission/import, with explicit
+rejection in the legacy native writer and tests that module annotations cannot grant
+assembly friendship. Local attribute constructors and legacy-native/extended identity
+linking remain open; this is a bounded persistence slice, not full-library completion.
+See [the validation record](validation/cli-attributes-20261121/README.md).

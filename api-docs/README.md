@@ -3487,3 +3487,9 @@ reference fields and null-store lowering; signatures are unchanged. See the
 2026-11-21: Experimental metadata reference covers extended module constants through
 the existing AddConstant/Constants APIs. XML contract remarks now include extended
 CLI; the Raven class-library reference snapshot has no API change.
+
+The 2026-11-21 C# metadata module-attribute API is documented in
+[the manual host reference](experimental-metadata.md#physical-cli-module-attributes-development-2026-11-21):
+ModuleDefinition.CustomAttributes and AssemblyInfo.GetPhysicalModuleCustomAttributes.
+These host-only APIs are outside the Raven class-library reference assembly; no
+RavenDoc type selection or guest snapshot change is required.

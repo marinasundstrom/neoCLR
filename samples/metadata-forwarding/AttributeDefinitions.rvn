@@ -1,0 +1,4 @@
+public class ModuleMarkerAttribute : System.Attribute {
+    init(message: string, code: int, enabled: bool) {
+    }
+}

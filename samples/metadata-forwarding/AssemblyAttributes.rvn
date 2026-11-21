@@ -1,0 +1,6 @@
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Friend")]
+[module: ModuleMarker("physical ☃", 7, true)]
+
+internal func FriendValue() -> int => 42
+
+public func AttributeMain() -> int => FriendValue()

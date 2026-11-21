@@ -1715,6 +1715,7 @@ impl Module {
             };
             self.assemblies
                 .push(crate::metadata_origin::AssemblyMetadata {
+                    module_custom_attributes: Default::default(),
                     custom_attributes: vec![],
                     declaration_modules: None,
                     value_type_references: vec![],

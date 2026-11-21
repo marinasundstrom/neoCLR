@@ -1541,6 +1541,19 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
         }
     }
     for assembly in &module.assemblies {
+        for (name, attributes) in &assembly.module_custom_attributes {
+            if !assembly.modules.contains(name) || attributes.len() > 256 {
+                return Err(Fault::new(
+                    "invalid physical module attribute owner or count",
+                ));
+            }
+            for attribute in attributes {
+                if attribute.target_token.is_some() {
+                    return Err(Fault::new("module attribute cannot target a member token"));
+                }
+                validate_attribute(module, attribute)?;
+            }
+        }
         if assembly.custom_attributes.len() > 256 {
             return Err(Fault::new("too many assembly attributes"));
         }

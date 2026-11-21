@@ -126,3 +126,18 @@ and Constant rows, with #Nex 0x80 for logical namespace ownership. Constant-only
 libraries, exact bits and existing Raven imports/inlining pass; both engines execute
 the consumer. [Evidence](../validation/cli-constants-20261121/README.md). Full
 System.Runtime now reports assembly custom attributes as its first encoding blocker.
+
+## Assembly and physical-module attribute slice (2026-11-21)
+
+- Complete for the bounded external-constructor/primitive profile: standard
+  CustomAttribute rows, distinct Assembly/Module owners, host authoring/inspection,
+  Raven emission/import and malformed input rejection. Module annotations do not
+  grant assembly friendship. Raven samples run in both engines with explicit fixtures.
+- Full-core recheck now reaches the local InternalsVisibleToAttribute constructor,
+  which the external-only profile rejects with NEOMETA003. Next work should admit
+  local attribute constructor/type prerequisites without discarding annotations.
+- Legacy native reference assemblies use hashed module/type identities; direct
+  linking with extended AssemblyRef identities remains unqualified. Test providers
+  do not close that gap. Other targets, enum/type/array arguments and general metadata
+  parity remain pending; no change to the default-format readiness gate.
+- [Exact evidence](../validation/cli-attributes-20261121/README.md).

@@ -26,8 +26,7 @@ public sealed partial class AssemblyBuilder
             throw new InvalidDataException("extended CLI requires functions or module constants");
         if (Identity.Culture.Length != 0)
             throw new InvalidDataException("extended CLI requires neutral assembly culture");
-        if (Definition.CustomAttributes.Count != 0)
-            throw new InvalidDataException("extended CLI assembly custom attributes are not yet supported");
+
         var md = new MetadataBuilder();
         md.AddModule(0, md.GetOrAddString(Identity.Name + ".dll"), md.GetOrAddGuid(mvid), default, default);
         md.AddAssembly(md.GetOrAddString(Identity.Name), Identity.Version, default, default, 0, AssemblyHashAlgorithm.None);
@@ -50,6 +49,24 @@ public sealed partial class AssemblyBuilder
             var handle = md.AddTypeReference(scope, md.GetOrAddString("System"), md.GetOrAddString(name));
             coreTypes.Add((identity, name), handle);
             return handle;
+        }
+        foreach (var (attribute, target) in Definition.CustomAttributes.Select(a => (a, 0x20000001))
+            .Concat(Definition.MainModule.CustomAttributes.Select(a => (a, 0x00000001))))
+        {
+            attribute.ValidateContract(Definition.MainModule);
+            var type = attribute.AttributeType;
+            if (type.ExplicitScope is not { } scope || attribute.GetArguments().Any(a => a.Type.Primitive is not (PrimitiveType.String or PrimitiveType.Int32 or PrimitiveType.Boolean)))
+                throw new InvalidDataException("extended assembly/module attributes require assembly-scoped constructors and primitive arguments");
+            if (!assemblies.TryGetValue(scope, out var assembly))
+            {
+                assembly = md.AddAssemblyReference(md.GetOrAddString(scope.Name), scope.Version,
+                    scope.Culture.Length == 0 ? default : md.GetOrAddString(scope.Culture),
+                    scope.PublicKeyToken.Length == 0 ? default : md.GetOrAddBlob(Convert.FromHexString(scope.PublicKeyToken)), (AssemblyFlags)scope.Flags, default);
+                assemblies.Add(scope, assembly);
+            }
+            var owner = md.AddTypeReference(assembly, md.GetOrAddString(type.Namespace), md.GetOrAddString(type.Name));
+            var constructor = md.AddMemberReference(owner, md.GetOrAddString(".ctor"), md.GetOrAddBlob(attribute.GetConstructorSignature()));
+            md.AddCustomAttribute(MetadataTokens.EntityHandle(target), constructor, md.GetOrAddBlob(attribute.GetValue()));
         }
         int firstTypeMethod = functions.Count + 1;
         var namespaces = new List<(int Token, string Namespace)>();

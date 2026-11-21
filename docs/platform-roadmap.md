@@ -13,10 +13,17 @@ contracts where semantics match; retain target-specific mappings only for intent
 platform differences. Audit obsolete workarounds as their persistence gaps close.
 [Author clarification](development-timeline.md#2026-11-21--reduce-target-specific-code-generation).
 
+**Assembly/physical-module annotations (2026-11-21):** Standard CustomAttribute
+rows now preserve primitive external-constructor annotations, with separate physical
+module ownership and Raven emission/import. Both engines execute the Raven sample
+with explicit test dependencies. The full System.Runtime build still rejects its
+local attribute constructor; legacy-native/extended identity linking also remains open.
+[Evidence](validation/cli-attributes-20261121/README.md).
+
 **Module constants (2026-11-21):** Finite Double module constants now persist in
 standard literal/Constant rows with explicit namespace ownership. Existing Raven
 imports/inlining pass both engines; constant-only libraries are admitted. Full
-System.Runtime still fails at assembly custom attributes.
+System.Runtime still failed at assembly custom attributes in that slice; see the update above.
 [Evidence](validation/cli-constants-20261121/README.md).
 
 **Project build migration (2026-11-21):** A temporary project selector now reaches

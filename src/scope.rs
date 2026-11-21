@@ -189,6 +189,9 @@ fn normalize_module_profile(
 ) -> Result<Module, Fault> {
     let mut result = source.clone();
     for assembly in &mut result.assemblies {
+        for values in assembly.module_custom_attributes.values_mut() {
+            attributes(context, values, preserve_array_views)?;
+        }
         attributes(
             context,
             &mut assembly.custom_attributes,

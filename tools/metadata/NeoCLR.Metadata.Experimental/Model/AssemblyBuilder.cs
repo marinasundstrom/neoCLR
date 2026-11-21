@@ -793,6 +793,7 @@ public sealed partial class AssemblyBuilder
             }
         }
         WriteAttributes(assemblyHandle, Definition.CustomAttributes);
+        WriteAttributes(MetadataTokens.EntityHandle(0x00000001), Definition.MainModule.CustomAttributes);
         void EmitMethod(MethodBuilder method)
         {
             WriteAttributes(MetadataTokens.MethodDefinitionHandle(nextMethod), method.Definition.CustomAttributes);

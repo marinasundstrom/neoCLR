@@ -314,6 +314,22 @@ public sealed partial class AssemblyDefinition
     internal void SetLoadedAttributes(IEnumerable<CustomAttributeDefinition> attributes) => customAttributes = Array.AsReadOnly(attributes.ToArray());
 }
 
+public sealed partial class ModuleDefinition
+{
+    private IList<CustomAttributeDefinition>? customAttributes;
+    /// <summary>Gets custom attributes on this physical CLI module, separate from assembly and logical-module annotations.</summary>
+    /// <remarks>Authored collections validate module ownership; loaded snapshots are read-only. Inspection never runs constructors.
+    /// Ordinary and extended CLI persistence support this collection; legacy native persistence rejects nonempty collections.</remarks>
+    public IList<CustomAttributeDefinition> CustomAttributes => customAttributes ??= Assembly.Producer is null
+        ? Array.AsReadOnly(Array.Empty<CustomAttributeDefinition>())
+        : new DefinitionCollection<CustomAttributeDefinition>([], attribute =>
+        {
+            if (customAttributes!.Count >= 256) throw new InvalidDataException("too many physical module attributes");
+            attribute.ValidateOwner(this);
+        });
+    internal void SetLoadedAttributes(IEnumerable<CustomAttributeDefinition> attributes) => customAttributes = Array.AsReadOnly(attributes.ToArray());
+}
+
 public sealed partial class AssemblyBuilder
 {
     /// <summary>Adds an assembly attribute using output-module ownership validation.</summary>

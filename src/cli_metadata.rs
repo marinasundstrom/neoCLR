@@ -6,6 +6,7 @@ use crate::{
     pe,
 };
 use std::collections::{BTreeMap, HashSet};
+mod attributes;
 mod extensions;
 mod finally;
 mod nominal;
@@ -259,6 +260,7 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
         | (1 << 9)
         | (1 << 10)
         | (1 << 11)
+        | (1 << 12)
         | (1 << 17)
         | (1 << 27)
         | (1 << 32)
@@ -313,6 +315,7 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
         || rows[9] > 0
         || rows[10] > 0
         || rows[11] > 0
+        || rows[12] > 0
         || rows[35] > 0
     {
         return nominal::decode(
@@ -440,6 +443,7 @@ pub(crate) fn decode(image: &pe::Image<'_>, streams: Streams<'_>) -> Result<Modu
         friend_access: Default::default(),
         object_root: None,
         assemblies: vec![crate::metadata_origin::AssemblyMetadata {
+            module_custom_attributes: Default::default(),
             custom_attributes: vec![],
             declaration_modules: None,
             name: name.clone(),

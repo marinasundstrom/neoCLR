@@ -8,6 +8,13 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist bounded assembly and physical CLI module attributes in standard metadata
+  rows, preserving primitive fixed/named data without executing constructors. Add
+  physical-module authoring and host inspection; wire Raven emission/import and
+  retain assembly-only friend grants. Legacy native module attributes reject rather
+  than disappear. Validate Raven in both engines with explicit test dependencies;
+  local constructors and legacy/extended dependency identity linking remain gaps.
+
 - Port finite Double module constants to standard CLI literal/Constant rows,
   preserving namespaces through required #Nex feature 0x80, visibility and exact bits.
   Qualify constant-only libraries and existing Raven imports/inlining in both engines.

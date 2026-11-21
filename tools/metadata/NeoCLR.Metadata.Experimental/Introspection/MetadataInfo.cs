@@ -25,6 +25,11 @@ public sealed class AssemblyInfo
     /// <summary>Gets cached declared assembly annotations without executing constructors or named assignments.</summary>
     /// <remarks>The returned list is read-only; attribute type resolution uses this context's explicit dependency catalog.</remarks>
     public IReadOnlyList<CustomAttributeInfo> GetCustomAttributes() => attributes.Value;
+    /// <summary>Gets annotations on the single physical CLI manifest module, without executing constructors.</summary>
+    /// <remarks>This read-only collection is separate from assembly and logical declaration-module annotations.
+    /// Attribute type resolution uses this context's explicit dependency catalog.</remarks>
+    public IReadOnlyList<CustomAttributeInfo> GetPhysicalModuleCustomAttributes() => Array.AsReadOnly(
+        Definition.MainModule.CustomAttributes.Select(a => new CustomAttributeInfo(context, a)).ToArray());
     internal AssemblyDefinition Definition { get; }
     /// <summary>Gets the simple metadata name.</summary>
     public string Name => Definition.Name;
