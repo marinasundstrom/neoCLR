@@ -352,6 +352,8 @@ impl Types {
             1 if allow_void => Ok(Type::Void),
             8 => Ok(Type::Int32),
             9 if self.features != 0 => Ok(Type::UInt32),
+            10 if self.features != 0 => Ok(Type::Int64),
+            11 if self.features != 0 => Ok(Type::UInt64),
             12 if self.features != 0 => Ok(Type::Single),
             13 if self.features != 0 => Ok(Type::Double),
             14 if self.features != 0 => Ok(Type::String),
@@ -1259,6 +1261,8 @@ pub(super) fn collect<'a, 'image>(
                     | Type::UInt16
                     | Type::Int32
                     | Type::UInt32
+                    | Type::Int64
+                    | Type::UInt64
                     | Type::Single
                     | Type::Double
                     | Type::String
@@ -2450,6 +2454,8 @@ fn stack_type(module: &Module, ty: &Type) -> Type {
         )
     {
         Type::Int32
+    } else if *ty == Type::UInt64 {
+        Type::Int64
     } else if *ty == Type::Single {
         Type::Double
     } else {
@@ -3068,15 +3074,30 @@ fn lower_nominal(
                 stack.push(Type::RuntimeTypeHandle);
                 code.push(Instruction::LoadTypeToken(ty.clone()));
             }
-            operation @ (cil::Operation::ConvertInt32
+            operation @ (cil::Operation::ConvertInt64
+            | cil::Operation::ConvertUInt64
+            | cil::Operation::ConvertInt32
             | cil::Operation::ConvertUInt32
             | cil::Operation::ConvertInt8
             | cil::Operation::ConvertUInt8
             | cil::Operation::ConvertInt16
             | cil::Operation::ConvertUInt16) => {
-                expect(module, &mut stack, &Type::Int32)?;
-                stack.push(Type::Int32);
+                if !matches!(pop(&mut stack)?, Type::Int32 | Type::Int64) {
+                    return Err(invalid("integer conversion requires I4 or I8"));
+                }
+                stack.push(
+                    if matches!(
+                        operation,
+                        cil::Operation::ConvertInt64 | cil::Operation::ConvertUInt64
+                    ) {
+                        Type::Int64
+                    } else {
+                        Type::Int32
+                    },
+                );
                 code.push(match operation {
+                    cil::Operation::ConvertInt64 => Instruction::ConvertInt64,
+                    cil::Operation::ConvertUInt64 => Instruction::ConvertUInt64,
                     cil::Operation::ConvertInt32 => Instruction::ConvertInt32,
                     cil::Operation::ConvertUInt32 => Instruction::ConvertUInt32,
                     cil::Operation::ConvertInt8 => Instruction::ConvertInt8,
@@ -3085,24 +3106,42 @@ fn lower_nominal(
                     _ => Instruction::ConvertUInt16,
                 });
             }
+            operation @ (cil::Operation::ShiftLeft
+            | cil::Operation::ShiftRight
+            | cil::Operation::ShiftRightUnsigned) => {
+                expect(module, &mut stack, &Type::Int32)?;
+                let ty = pop(&mut stack)?;
+                if !matches!(ty, Type::Int32 | Type::Int64) {
+                    return Err(invalid("shift requires I4/I8 value and I4 count"));
+                }
+                stack.push(ty);
+                code.push(match operation {
+                    cil::Operation::ShiftLeft => Instruction::ShiftLeft,
+                    cil::Operation::ShiftRight => Instruction::ShiftRight,
+                    _ => Instruction::ShiftRightUnsigned,
+                });
+            }
             operation @ (cil::Operation::Add
             | cil::Operation::Subtract
             | cil::Operation::Multiply
             | cil::Operation::Negate
             | cil::Operation::BitNot
-            | cil::Operation::ShiftLeft
-            | cil::Operation::ShiftRight
             | cil::Operation::Divide
+            | cil::Operation::DivideUnsigned
+            | cil::Operation::RemainderUnsigned
             | cil::Operation::Remainder) => {
                 let ty = stack
                     .pop()
                     .ok_or_else(|| invalid("arithmetic stack underflow"))?;
                 let integer_only = matches!(
                     operation,
-                    cil::Operation::BitNot | cil::Operation::ShiftLeft | cil::Operation::ShiftRight
+                    cil::Operation::BitNot
+                        | cil::Operation::DivideUnsigned
+                        | cil::Operation::RemainderUnsigned
                 );
                 // Single loads already widen to the CLI F evaluation category.
-                if ty != Type::Int32 && (integer_only || ty != Type::Double) {
+                if !matches!(ty, Type::Int32 | Type::Int64) && (integer_only || ty != Type::Double)
+                {
                     return Err(invalid("unsupported CLI arithmetic operand type"));
                 }
                 if !matches!(operation, cil::Operation::Negate | cil::Operation::BitNot) {
@@ -3114,8 +3153,8 @@ fn lower_nominal(
                     cil::Operation::Subtract => Instruction::Sub,
                     cil::Operation::Multiply => Instruction::Mul,
                     cil::Operation::BitNot => Instruction::BitNot,
-                    cil::Operation::ShiftLeft => Instruction::ShiftLeft,
-                    cil::Operation::ShiftRight => Instruction::ShiftRight,
+                    cil::Operation::DivideUnsigned => Instruction::DivideUnsigned,
+                    cil::Operation::RemainderUnsigned => Instruction::RemainderUnsigned,
                     cil::Operation::Divide => Instruction::Divide,
                     cil::Operation::Remainder => Instruction::Remainder,
                     _ => Instruction::Negate,
@@ -3127,8 +3166,8 @@ fn lower_nominal(
                 let ty = stack
                     .pop()
                     .ok_or_else(|| invalid("bitwise stack underflow"))?;
-                if ty != Type::Int32 {
-                    return Err(invalid("bitwise operands require Int32 stack values"));
+                if !matches!(ty, Type::Int32 | Type::Int64) {
+                    return Err(invalid("bitwise operands require I4 or I8 stack values"));
                 }
                 expect(module, &mut stack, &ty)?;
                 stack.push(stack_type(module, &ty));
@@ -3162,8 +3201,8 @@ fn lower_nominal(
                         }
                     }
                 } else {
-                    if !matches!(ty, Type::Int32 | Type::Double) {
-                        return Err(invalid("comparison requires matching I4 or F operands"));
+                    if !matches!(ty, Type::Int32 | Type::Int64 | Type::Double) {
+                        return Err(invalid("comparison requires matching I4, I8 or F operands"));
                     }
                     expect(module, &mut stack, &ty)?;
                     code.push(match operation {
@@ -3203,6 +3242,10 @@ fn lower_nominal(
             cil::Operation::LoadString(token) => {
                 stack.push(Type::String);
                 code.push(Instruction::String(heaps.user_string(token)?));
+            }
+            cil::Operation::Int64(v) => {
+                stack.push(Type::Int64);
+                code.push(Instruction::Int64(v));
             }
             cil::Operation::Int32(v) => {
                 stack.push(Type::Int32);
@@ -3476,9 +3519,9 @@ fn lower_nominal(
                     }
                     reference_equality(&mut code);
                 } else {
-                    if !matches!(ty, Type::Int32 | Type::Double) {
+                    if !matches!(ty, Type::Int32 | Type::Int64 | Type::Double) {
                         return Err(invalid(
-                            "comparison branch requires matching I4 or F operands",
+                            "comparison branch requires matching I4, I8 or F operands",
                         ));
                     }
                     expect(module, &mut stack, &ty)?;
@@ -3531,9 +3574,9 @@ fn lower_nominal(
                         Instruction::Int(0),
                         Instruction::Equal,
                     ]);
-                } else if condition != Type::Int32 {
+                } else if !matches!(condition, Type::Int32 | Type::Int64) {
                     return Err(invalid(
-                        "conditional branch requires I4 or object reference",
+                        "conditional branch requires I4, I8 or object reference",
                     ));
                 }
                 code.push(if matches!(ins.operation, cil::Operation::BranchTrue(_)) {

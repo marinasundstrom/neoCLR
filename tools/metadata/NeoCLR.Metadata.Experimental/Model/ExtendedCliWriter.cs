@@ -11,8 +11,8 @@ public sealed partial class AssemblyBuilder
     /// <summary>Writes version-1 extended CLI tables, structural signatures and namespace functions.</summary>
     /// <returns>Owned PE bytes with authoritative CLI bodies and required #Nex relationships.</returns>
     /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
-    /// Supports nongeneric SByte/Byte/Int16/UInt16/Int32/UInt32/Single/Double/Boolean/String/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, standard #US/ldstr literals, calls and returns.
-    /// Narrow integer storage signatures retain CLI I4 stack behavior; conv.i1/u1/i2/u2/i4 use standard opcodes. Execution admission currently requires I4 inputs.
+    /// Supports nongeneric SByte/Byte/Int16/UInt16/Int32/UInt32/Int64/UInt64/Single/Double/Boolean/String/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, standard #US/ldstr literals, calls and returns.
+    /// Narrow integer storage signatures retain CLI I4 stack behavior; conv.i1/u1/i2/u2/i4 use standard opcodes. Integer conversion admission accepts I4/I8 inputs. Int64/UInt64 storage uses I8 stack values, ldc.i8 and standard signed/unsigned operations; floating/native-integer conversions remain unsupported.
     /// Nongeneric nominal static imports retain ordinary TypeRef-owned MemberRefs and exact dependency/signature checks; direct reference-instance imports retain HASTHIS. Imported constructors/value receivers, generic owners and nested owners remain unsupported.
     /// Core or explicitly selected external Object signatures use CLI OBJECT and one explicit System.Object TypeRef; casts and boxing retain that root scope. Other nongeneric top-level nominal signatures retain scoped CLASS/VALUETYPE tokens; execution requires explicit dependency-set admission.
     /// Reference isinst supports local classes/interfaces, core Object and intrinsic String; local and imported ordinary struct/explicit Character targets retain boxed Object results; other imported enum/primitive and structural targets remain unsupported.
@@ -186,7 +186,7 @@ public sealed partial class AssemblyBuilder
                     firstTypeField++;
                     continue;
                 }
-                if ((field.FieldType.Primitive is not (PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String) &&
+                if ((field.FieldType.Primitive is not (PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String) &&
                     (field.FieldType.ClassType is not { } referenceType || !types.Contains(referenceType)) && field.FieldType.TypeParameterIndex is null && field.FieldType.FunctionSignature is null) || (field.Definition.Attributes & ~7) != 0 ||
                     field.Definition.CustomAttributes.Count != 0 || field.Definition.Constant is not null)
                     throw new InvalidDataException($"extended CLI field {type.Namespace}.{type.Name}.{field.Name} requires supported scalar, callable or local nominal instance storage (flags 0x{field.Definition.Attributes:x})");
@@ -306,6 +306,8 @@ public sealed partial class AssemblyBuilder
             }
             if (type.Primitive == PrimitiveType.Single) { blob.WriteByte(12); return; }
             if (type.Primitive == PrimitiveType.Double) { blob.WriteByte(13); return; }
+            if (type.Primitive == PrimitiveType.Int64) { blob.WriteByte(10); return; }
+            if (type.Primitive == PrimitiveType.UInt64) { blob.WriteByte(11); return; }
             if (type.Primitive == PrimitiveType.UInt32) { blob.WriteByte(9); return; }
             if (type.Primitive == PrimitiveType.Int32) { blob.WriteByte(8); return; }
             if (allowVoid && type.Primitive == PrimitiveType.Void) { blob.WriteByte(1); return; }
@@ -539,6 +541,8 @@ public sealed partial class AssemblyBuilder
                         code.WriteByte(op.Op == "object.load" ? (byte)0x71 : (byte)0x81);
                         code.WriteInt32(0x02000002 + types.IndexOf(storage));
                         break;
+                    case "convert64": code.WriteByte(0x6a); break;
+                    case "convertUInt64": code.WriteByte(0x6e); break;
                     case "convert32": code.WriteByte(0x69); break;
                     case "convertUInt32": code.WriteByte(0x6d); break;
                     case "convertSByte": code.WriteByte(0x67); break;
@@ -547,6 +551,7 @@ public sealed partial class AssemblyBuilder
                     case "convertUInt16": code.WriteByte(0xd1); break;
                     case "string": code.WriteByte(0x72); code.WriteInt32(MetadataTokens.GetToken(md.GetOrAddUserString(op.Text!))); break;
                     case "constantSingle": code.WriteByte(0x22); code.WriteInt32(op.Value); break;
+                    case "constant64": code.WriteByte(0x21); code.WriteInt64(op.LongValue); break;
                     case "constantDouble": code.WriteByte(0x23); code.WriteInt64(op.LongValue); break;
                     case "label": labels.Add(op.Value, code.Count); break;
                     case "switch":
@@ -641,6 +646,9 @@ public sealed partial class AssemblyBuilder
                     case "complement": code.WriteByte(0x66); break;
                     case "shift.left": code.WriteByte(0x62); break;
                     case "shift.right": code.WriteByte(0x63); break;
+                    case "divide.unsigned": code.WriteByte(0x5c); break;
+                    case "remainder.unsigned": code.WriteByte(0x5e); break;
+                    case "shift.right.unsigned": code.WriteByte(0x64); break;
                     case "divide": code.WriteByte(0x5b); break;
                     case "remainder": code.WriteByte(0x5d); break;
                     case "reference.isnull": code.WriteByte(0x14); code.WriteByte(0xfe); code.WriteByte(1); break;

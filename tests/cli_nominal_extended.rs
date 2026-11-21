@@ -2628,3 +2628,63 @@ fn callable_fields_preserve_generic_owner_scope() {
         assert!(metadata_container::decode(invalid).is_err());
     }
 }
+
+#[test]
+fn wide_integer_storage_and_cli_i8_operations() {
+    for (image, entries) in [
+        (
+            include_bytes!("fixtures/cli-wide-integers/RavenWideIntegers.dll").as_slice(),
+            vec![
+                "Example.SignedMain",
+                "Example.UnsignedMain",
+                "Example.ArithmeticMain",
+                "Example.UnsignedArithmeticMain",
+                "Example.ShiftMain",
+                "Example.ConversionMain",
+            ],
+        ),
+        (
+            include_bytes!("fixtures/cli-wide-integers/WideIntegers.dll").as_slice(),
+            vec![
+                "Example.Probes.SignExtend",
+                "Example.Probes.ZeroExtend",
+                "Example.Probes.Shift",
+            ],
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for name in entries {
+            let main = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                main.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42),
+                "{name}"
+            );
+        }
+    }
+}
+
+#[test]
+fn wide_integer_admission_rejects_mixed_widths_and_non_integer_shift_counts() {
+    for image in [
+        include_bytes!("fixtures/cli-wide-integers/MixedWidths.dll").as_slice(),
+        include_bytes!("fixtures/cli-wide-integers/WrongShiftCount.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+    let module = metadata_container::decode(include_bytes!(
+        "fixtures/cli-wide-integers/WideBindings.dll"
+    ))
+    .unwrap();
+    assert!(module.types.iter().any(|t| t.name == "System.Int64"
+        && t.representation == neoclr::metadata::Representation::Runtime));
+    assert!(module.types.iter().any(|t| t.name == "System.UInt64"
+        && t.representation == neoclr::metadata::Representation::Runtime));
+}

@@ -32,6 +32,10 @@ pub enum Operation {
     LoadLocal(u16),
     StoreLocal(u16),
     Int32(i32),
+    /// CLI ldc.i8 (0x21), preserving all 64 bits.
+    Int64(i64),
+    ConvertInt64,
+    ConvertUInt64,
     /// CLI conv.i4 (0x69), leaving an I4 stack value.
     ConvertInt32,
     ConvertUInt32,
@@ -67,10 +71,13 @@ pub enum Operation {
     ShiftLeft,
     /// Standard CIL shr (0x63), sign-extending right shift.
     ShiftRight,
+    ShiftRightUnsigned,
     /// Standard signed CIL div (0x5b).
     Divide,
+    DivideUnsigned,
     /// Standard signed CIL rem (0x5d).
     Remainder,
+    RemainderUnsigned,
     /// Standard CIL ceq (0xfe01).
     Equal,
     /// Standard signed CIL clt (0xfe04).
@@ -200,6 +207,12 @@ pub fn decode(code: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
             0x15..=0x1e => Operation::Int32(i32::from(opcode) - 0x16),
             0x1f => Operation::Int32(i32::from(read(1)?[0] as i8)),
             0x20 => Operation::Int32(i32::from_le_bytes(read(4)?.try_into().unwrap())),
+            0x21 => Operation::Int64(i64::from_le_bytes(read(8)?.try_into().unwrap())),
+            0x6a => Operation::ConvertInt64,
+            0x6e => Operation::ConvertUInt64,
+            0x5c => Operation::DivideUnsigned,
+            0x5e => Operation::RemainderUnsigned,
+            0x64 => Operation::ShiftRightUnsigned,
             0x69 => Operation::ConvertInt32,
             0x6d => Operation::ConvertUInt32,
             0x67 => Operation::ConvertInt8,
@@ -418,5 +431,37 @@ mod initialization_tests {
         ] {
             assert!(decode(bytes).is_err());
         }
+    }
+}
+
+#[cfg(test)]
+mod wide_integer_tests {
+    use super::*;
+    #[test]
+    fn ldc_i8_requires_eight_bytes_and_preserves_high_bits() {
+        let mut bytes = vec![0x21];
+        bytes.extend_from_slice(&i64::MIN.to_le_bytes());
+        assert_eq!(
+            decode(&bytes).unwrap()[0].operation,
+            Operation::Int64(i64::MIN)
+        );
+        for length in 1..9 {
+            assert!(decode(&bytes[..length]).is_err());
+        }
+        let operations: Vec<_> = decode(&[0x6a, 0x6e, 0x5c, 0x5e, 0x64])
+            .unwrap()
+            .into_iter()
+            .map(|i| i.operation)
+            .collect();
+        assert_eq!(
+            operations,
+            vec![
+                Operation::ConvertInt64,
+                Operation::ConvertUInt64,
+                Operation::DivideUnsigned,
+                Operation::RemainderUnsigned,
+                Operation::ShiftRightUnsigned
+            ]
+        );
     }
 }

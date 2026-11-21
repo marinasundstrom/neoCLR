@@ -70,7 +70,7 @@ impl Extensions {
         let mut primitives = BTreeMap::new();
         if features & 256 != 0 {
             let count = c.u32()?;
-            if count == 0 || count > 11 {
+            if count == 0 || count > 13 {
                 return Err(invalid("invalid primitive binding count"));
             }
             let mut kinds = std::collections::HashSet::new();
@@ -84,6 +84,8 @@ impl Extensions {
                     7 => Type::UInt16,
                     8 => Type::Int32,
                     9 => Type::UInt32,
+                    10 => Type::Int64,
+                    11 => Type::UInt64,
                     12 => Type::Single,
                     13 => Type::Double,
                     14 => Type::String,

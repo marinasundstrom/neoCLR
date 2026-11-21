@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist Int64/UInt64 storage and CLI I8 literals, conversions, arithmetic and branches,
+  including unsigned division/remainder and shifts with I4 counts. Raven consumers and
+  authored .NET controls pass both engines; malformed mixed widths reject. Full-core
+  emission advances to HashSet<T>.comparer storage. Native-sized integers, float/integer
+  conversions and complete class-library qualification remain open.
+
 - Persist structural function values in instance fields and owner-scoped callable
   TypeSpecs/Invoke MemberRefs, retaining exact field and caller-scope checks. Raven
   stored-callback initialization/replacement/return/invocation passes both engines;

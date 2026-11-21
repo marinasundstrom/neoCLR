@@ -89,7 +89,7 @@ internal static class ExtendedScalarFieldChecks
         var md = pe.GetMetadataReader();
         var fieldSignature = md.FieldDefinitions.Select(md.GetFieldDefinition).First(f => md.GetString(f.Name) == "Boolean").Signature;
         int kindOffset = pe.PEHeaders.MetadataStartOffset + md.GetHeapMetadataOffset(HeapIndex.Blob) + MetadataTokens.GetHeapOffset(fieldSignature) + 2;
-        foreach (byte kind in new byte[] { 1, 11 })
+        foreach (byte kind in new byte[] { 1, 0x18 })
         {
             var invalid = (byte[])image.Clone(); invalid[kindOffset] = kind;
             try { AssemblyDefinition.ReadExtendedCliAssembly(invalid); throw new Exception("unsupported field kind accepted"); }

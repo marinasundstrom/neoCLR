@@ -1,0 +1,5 @@
+6c68c4f648743b9f81c7c94ab40f768305b8754b05340f81e2c51449669af1e8  tests/fixtures/cli-wide-integers/MixedWidths.dll
+ce17d134a251a70f62dd0d05ad4012d7fa7ba4f18c6c6f0912a3a8470df90072  tests/fixtures/cli-wide-integers/RavenWideIntegers.dll
+085c4184164c823aae2c1141ad296ffac02453df004e24234ea4780f90af7c21  tests/fixtures/cli-wide-integers/WideBindings.dll
+69c7fea796cd398bafe5d7233e5559fb30a43ce08c8fedd1596f3d80985c89aa  tests/fixtures/cli-wide-integers/WideIntegers.dll
+9755fd5e62959fae5254e6f1e7390235529023e821ab2a579eef0355e095a778  tests/fixtures/cli-wide-integers/WrongShiftCount.dll

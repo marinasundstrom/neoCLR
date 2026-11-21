@@ -505,3 +505,13 @@ Development extended metadata also stores structural callbacks in instance field
 The tested Raven callback-box sample initializes, replaces, returns and invokes a stored
 callback in both engines. Generic owner scope is checked at declarations and call sites;
 full class-library persistence remains in progress.
+
+### Development: wide integers in extended CLI (2026-11-21)
+
+WriteExtendedCliAssembly and ReadExtendedCliAssembly now retain Int64/UInt64 fields,
+parameters, locals and results with standard CLI I8/U8 signatures and I8 stack behavior.
+Existing Emit APIs persist ldc.i8, conv.i8/u8, signed/unsigned arithmetic and I4-count
+shifts. Mixed-width operands reject during execution admission. No API signature or
+Raven semantic changes; floating/integer conversions and native-sized integers remain
+outside this bounded profile. Full-core qualification is still open.
+See [the metadata API reference](../../docs/experimental-metadata/).

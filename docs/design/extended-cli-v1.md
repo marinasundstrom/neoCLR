@@ -1556,7 +1556,7 @@ See [validation](../validation/cli-storage-20261121/README.md).
 Required feature 0x100 allocates the counted, eight-byte binding records above,
 after namespace relationships and the optional logical-module manifest. Kinds reuse
 CLI scalar element codes: Boolean=2, SByte=4, Byte=5, Int16=6, UInt16=7, Int32=8,
-UInt32=9, Single=12 and Double=13. Tokens and kinds must be unique. Unknown kinds,
+UInt32=9, Int64=10, UInt64=11, Single=12 and Double=13. Tokens and kinds must be unique. Unknown kinds,
 flags, reserved bits, empty sections, invalid tokens and inconsistent lengths fail.
 Older readers reject the required feature; absence of a binding never grants storage
 based on a System name alone. This is an extension contract, not ordinary CLI behavior.
@@ -2033,3 +2033,26 @@ generic caller reject. The 263-source full-core build advances past
 FunctionEqualityComparer<T>.equal/hash and now stops at the Int64 StoredTicks field
 in System.Time.Instant. Full class-library/default-format qualification is still open.
 [Evidence](../validation/cli-callable-fields-20261121/README.md).
+
+## Wide integer persistence — 2026-11-21
+
+Extended CLI now retains Int64/UInt64 signatures (ELEMENT_TYPE_I8/U8, 0x0a/0x0b),
+instance fields, locals, arguments and results. Both use the CLI I8 evaluation category;
+unsigned typed storage retains the full bits. Standard ldc.i8, conv.i8/u8, integer
+conversions from I4/I8, arithmetic, bitwise operations, comparisons and branches map
+to existing runtime operations. Shift counts remain I4 while the shifted value may
+be I4 or I8. div.un/rem.un/shr.un are admitted for both widths. Mixed-width binary
+operands and noninteger shift counts reject. Switch remains I4.
+
+Existing required #Nex 0x100 primitive bindings add kinds 10/11 for System.Int64/UInt64;
+Object/ValueType ancestry and Runtime representation are unchanged. No new feature
+bit, instruction or source semantic is introduced. Older bounded readers may reject
+these previously unsupported kinds. Native-sized integers, float/integer conversions,
+wide Constant-table fields, imported generic owners and full-core execution remain gaps.
+
+Raven's six wide-value entries and three authored .NET controls pass interpreter and
+native ARM64. The exact authored PE also executes on .NET. Runtime Contract settings
+are unchanged; compiler source remains 5cadb9164 on unified main, with the refreshed
+metadata writer DLL. Full core (all 263 sources) now stops at
+System.Collections.HashSet<T>.comparer field storage, after passing Instant.StoredTicks.
+See neoCLR docs/validation/cli-wide-integers-20261121 for validation and reproduction.

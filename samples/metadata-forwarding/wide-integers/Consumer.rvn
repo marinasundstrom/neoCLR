@@ -1,0 +1,69 @@
+module Example
+
+public class LongBox {
+    private var value: long
+
+    init(value: long) {
+        self.value = value
+    }
+
+    func Get() -> long => value
+}
+
+public struct UnsignedCell {
+    private var value: ulong
+
+    init(value: ulong) {
+        self.value = value
+    }
+
+    func Get() -> ulong => value
+}
+
+public func SignedMain() -> int {
+    let box = LongBox(-4294967297L)
+    if box.Get() == -4294967297L {
+        return 42
+    }
+    return 1
+}
+
+public func UnsignedMain() -> int {
+    let cell = UnsignedCell(AsUnsigned(-1L))
+    if cell.Get() > AsUnsigned(-9223372036854775807L - 1L) {
+        return 42
+    }
+    return 1
+}
+
+public func ArithmeticMain() -> int {
+    let value = 123456789012L
+    if value * 7L / 7L == value && value % 10L == 2L {
+        return 42
+    }
+    return 1
+}
+
+public func UnsignedArithmeticMain() -> int {
+    let value = AsUnsigned(-1L)
+    if value / AsUnsigned(-9223372036854775807L - 1L) == ((ulong)1L) && value % AsUnsigned(-9223372036854775807L - 1L) == ((ulong)9223372036854775807L) {
+        return 42
+    }
+    return 1
+}
+
+public func ShiftMain() -> int {
+    let signed = -4294967296L
+    let unsigned = AsUnsigned(-1L)
+    if signed >> 32 == -1L && unsigned >> 63 == ((ulong)1L) && 1L << 40 == 1099511627776L {
+        return 42
+    }
+    return 1
+}
+
+public func ConversionMain() -> int {
+    let value = 4294967338L
+    return (int)value
+}
+
+func AsUnsigned(value: long) -> ulong => (ulong)value

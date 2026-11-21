@@ -12275,3 +12275,13 @@ field scope and caller scope reject. Snapshot serialization remains byte-exact.
 Ordinary .NET output continues to use Func/Action representation. Captured/instance
 binding, method-generic operands and readonly fields remain persistence gaps.
 See [format and validation](../docs/design/extended-cli-v1.md#callable-instance-fields-and-owner-scoped-invocation-2026-11-21).
+
+### Development: wide integers in extended CLI (2026-11-21)
+
+WriteExtendedCliAssembly and ReadExtendedCliAssembly now retain Int64/UInt64 fields,
+parameters, locals and results with standard CLI I8/U8 signatures and I8 stack behavior.
+Existing Emit APIs persist ldc.i8, conv.i8/u8, signed/unsigned arithmetic and I4-count
+shifts. Mixed-width operands reject during execution admission. No API signature or
+Raven semantic changes; floating/integer conversions and native-sized integers remain
+outside this bounded profile. Full-core qualification is still open.
+See [the format contract](../docs/design/extended-cli-v1.md).
