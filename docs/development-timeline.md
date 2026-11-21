@@ -25274,3 +25274,15 @@ migration gaps after the in-progress reference-field slice. This completion gate
 now explicit in the [porting checklist](design/extended-cli-porting-checklist.md).
 Full-library extended-CLI compilation and consumer qualification remain unverified;
 this entry records the requirement, not a completed outcome.
+
+## 2026-11-21 — One persistence format per target after migration
+
+While the assistant was adding project-level selection to exercise the full library,
+the author directed that extended CLI become the default when Raven targets neoCLR
+once ready, and that special format-selection options be cleaned up. The compiler
+should normally target either .NET or neoCLR. The assistant agreed to treat the new
+selector as temporary migration infrastructure and to remove redundant selectors and
+legacy-default paths after full-library/consumer qualification. Current native defaults
+remain because the full System.Runtime attempt reaches emission but fails the extended
+writer's admission guard. [Evidence](validation/cli-project-20261121/README.md).
+Default cutover and cleanup are requirements, not completed outcomes.

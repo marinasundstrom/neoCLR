@@ -202,3 +202,9 @@ Both return 42 in both engines using standard InterfaceImpl/castclass/callvirt e
 `ReferenceFieldMain` and `StructReferenceFieldMain` exercise class/interface fields,
 shared object identity and independent struct field replacement. Both return 42 in
 the interpreter and native engine.
+
+The `NominalContracts.rvnproj` development fixture builds through
+`rvnc neoclr --project samples/metadata-forwarding/NominalContracts.rvnproj`. It uses
+the explicit test core and temporary `RavenNeoClrOutputFormat=ExtendedCli` selector;
+it does not represent full class-library readiness. Extended CLI will become the
+neoCLR target default after migration, with redundant selectors removed.

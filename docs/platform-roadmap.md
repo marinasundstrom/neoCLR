@@ -13,6 +13,13 @@ contracts where semantics match; retain target-specific mappings only for intent
 platform differences. Audit obsolete workarounds as their persistence gaps close.
 [Author clarification](development-timeline.md#2026-11-21--reduce-target-specific-code-generation).
 
+**Project build migration (2026-11-21):** A temporary project selector now reaches
+the existing extended backend; the nominal sample passes both engines. Full
+System.Runtime reaches encoding but is rejected for unsupported metadata. Once the
+full library and consumers qualify, extended CLI becomes the neoCLR target default
+and redundant format options must be removed (author direction).
+[Evidence](validation/cli-project-20261121/README.md).
+
 **End-to-end gate (author clarification, 2026-11-21):** The full neoCLR class library
 must compile through the aligned target, then Raven consumers must compile and run
 against it. Prioritize actual library-build gaps; bounded fixtures do not establish

@@ -280,3 +280,9 @@ Development update (2026-11-21): local class/interface reference fields now pers
 with standard CLI FIELD signatures and ldfld/stfld. Raven class sharing and struct
 copy behavior pass both engines. Full class-library compilation and consumers remain
 the end-to-end migration gate; small fixtures do not establish that readiness.
+
+During development, Raven project builds can select the bounded extended writer
+using `RavenNeoClrOutputFormat=ExtendedCli`. This is temporary migration configuration.
+After full class-library and consumer qualification, extended CLI is intended to be
+the neoCLR target default, with redundant format options removed. The full library
+currently reaches encoding but still encounters unsupported metadata.

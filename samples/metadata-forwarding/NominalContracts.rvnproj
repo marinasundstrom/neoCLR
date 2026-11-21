@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>RavenNominal</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RavenTargetPlatform>NeoCLR</RavenTargetPlatform>
+    <RavenMetadataFormat>NeoCLR</RavenMetadataFormat>
+    <!-- Temporary migration selector; extended CLI will become the target default. -->
+    <RavenNeoClrOutputFormat>ExtendedCli</RavenNeoClrOutputFormat>
+    <RavenNeoClrCoreReference>../../api-docs/reference/NeoCLR.CoreProbe.dll</RavenNeoClrCoreReference>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="NominalContracts.rvn" />
+  </ItemGroup>
+</Project>

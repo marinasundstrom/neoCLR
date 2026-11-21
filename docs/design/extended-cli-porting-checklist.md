@@ -108,3 +108,15 @@ selection is an integration prerequisite for qualifying the unchanged library bu
 graph. The writer also still excludes source-owned Object roots, native primitive
 declarations, generics, custom attributes and richer members needed by System.Runtime.
 These are migration gaps, not reasons to substitute a minimal test core for the library.
+
+2026-11-21: Project-level extended output now uses the existing backend selection.
+The unchanged System.Runtime source set reaches encoding and is rejected by the
+initial extended writer guard (assembly attributes/module constants); no output is
+published. [Project qualification and full-library attempt](../validation/cli-project-20261121/README.md).
+Native default/regressions are preserved while coverage is incomplete.
+
+**Final cutover requirement (author direction, 2026-11-21):** After the full library
+and Raven consumers qualify, make extended CLI the default whenever Raven targets
+neoCLR, remove redundant format-selection options and clean up legacy-default paths.
+The normal user choice is .NET or neoCLR. Temporary selectors are migration tools;
+retaining a permanent optional extended format does not complete this goal.

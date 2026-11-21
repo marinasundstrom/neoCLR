@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Add temporary Raven project selection for extended CLI through the existing
+  backend, preserving native defaults and Runtime Contracts. Qualify project-built
+  Raven in both engines and record the full System.Runtime encoding failure. Require
+  extended CLI as the eventual neoCLR default and removal of redundant format options.
+
 - Persist local class/interface reference fields in classes and structs using standard
   CLI field signatures and instructions. Preserve shared identity and struct copy
   behavior; avoid spilling unchanged managed receivers during literal-null stores.
