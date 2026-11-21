@@ -959,12 +959,12 @@ public sealed partial class NativeAssemblyDefinition
                 Require(!objectSlot || instance && !isAbstract && visibility == MethodVisibility.Public &&
                     MethodDefinition.IsNativeObjectSlot(name, new(resultType, parameterTypes, genericNames), signatureGraph.Types[ownerIndex]), "invalid native Object slot");
                 Require(!interfaceOwner || name == ".cctor" || isAbstract && isVirtual == instance || !instance && !isAbstract && !isVirtual && !isOverride, "interface method flags mismatch");
-                Require(!isAbstract || interfaceOwner || instance && types[ownerIndex].IsAbstractClass && isVirtual && !isOverride, "abstract method requires an abstract owner");
+                Require(!isAbstract || interfaceOwner || instance && types[ownerIndex].IsAbstractClass && isVirtual, "abstract method requires an abstract owner");
                 Require(!isAbstract || visibility == MethodVisibility.Public && name != ".ctor" && (genericArity == 0 || interfaceOwner && instance) &&
                     method.GetProperty("body").GetArrayLength() == 0 && (!method.TryGetProperty("locals", out var interfaceLocals) || interfaceLocals.GetArrayLength() == 0), "invalid abstract method");
                 Require(!isVirtual || instance && visibility == MethodVisibility.Public && (genericArity == 0 || interfaceOwner) && name != ".ctor" &&
                     (interfaceOwner || !types[ownerIndex].IsValueType || isOverride && types[ownerIndex].IsValueType), "unsupported virtual method");
-                Require(!isOverride || isVirtual && !interfaceOwner && !types[ownerIndex].IsObjectRoot && !isAbstract, "invalid override flags");
+                Require(!isOverride || isVirtual && !interfaceOwner && !types[ownerIndex].IsObjectRoot, "invalid override flags");
                 var initializer = name == ".cctor";
                 Require(!initializer || ownerIndex >= 0 && !instance && !isVirtual && !isAbstract && !isOverride &&
                     visibility == MethodVisibility.Private && resultType == PrimitiveType.Void && parameters.Length == 0 &&

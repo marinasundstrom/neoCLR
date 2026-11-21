@@ -980,6 +980,7 @@ fn extended_cli_nominal_classes_and_structs_execute_natively() {
             "StructInstanceMain",
             "VirtualMain",
             "DerivedMain",
+            "AbstractMain",
         ] {
             run_cli_nominal(image, &seed, &core, &format!("{namespace}.{method}"));
         }

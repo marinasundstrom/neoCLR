@@ -68,6 +68,7 @@ fn extended_cli_nominal_types_execute_with_selected_core_ancestry() {
             "StructInstanceMain",
             "VirtualMain",
             "DerivedMain",
+            "AbstractMain",
         ] {
             let method = program
                 .resolve_function(
@@ -89,6 +90,9 @@ fn nominal_metadata_rejects_inconsistent_storage_and_signature_flags() {
         serde_json::from_str(include_str!("fixtures/cli-nominal-extended/report.json")).unwrap();
     let offset = |s: &str| report[s].as_u64().unwrap() as usize;
     for (position, value) in [
+        (offset("AbstractType"), 1),
+        (offset("AbstractMethod"), 1),
+        (offset("AbstractMethod") + 6, 6),
         (offset("DerivedBase"), 16),
         (offset("DerivedBase"), 12),
         (offset("DerivedBase"), 4),
@@ -151,4 +155,84 @@ fn persisted_class_downcast_preserves_invalid_cast_failure() {
         method.invoke(vec![], Limits::default()).unwrap_err().code,
         neoclr::FaultCode::InvalidCast
     );
+}
+
+#[test]
+fn abstract_contracts_reject_construction_and_direct_calls() {
+    use neoclr::metadata::Instruction;
+    for (image, _) in fixture::images() {
+        let (app, seed, core, root) = fixture::context(image);
+        let source = app
+            .types
+            .iter()
+            .find(|t| t.name.ends_with(".ValueSource"))
+            .unwrap();
+        assert!(source.is_abstract);
+        let read = app
+            .functions
+            .iter()
+            .find(|f| f.name.ends_with(".ValueSource.Read"))
+            .unwrap();
+        assert!(read.is_abstract && read.is_virtual && read.body.is_empty());
+        let reused = app
+            .functions
+            .iter()
+            .find(|f| f.name.ends_with(".IntermediateSource.Read"))
+            .unwrap();
+        assert!(
+            reused.is_abstract && reused.is_override && reused.is_virtual && reused.body.is_empty()
+        );
+        for construct in [false, true] {
+            let mut invalid = app.clone();
+            if construct {
+                let base_call = app
+                    .functions
+                    .iter()
+                    .find(|f| f.name.ends_with(".ConcreteSource..ctor"))
+                    .unwrap()
+                    .body
+                    .iter()
+                    .find_map(|op| {
+                        if let Instruction::Call(target) = op {
+                            Some(target.clone())
+                        } else {
+                            None
+                        }
+                    })
+                    .unwrap();
+                let entry = invalid
+                    .functions
+                    .iter_mut()
+                    .find(|f| f.name.ends_with(".AbstractMain"))
+                    .unwrap();
+                entry.body = vec![
+                    Instruction::Int(42),
+                    Instruction::Construct(base_call),
+                    Instruction::Pop,
+                    Instruction::Int(42),
+                    Instruction::Return,
+                ];
+            } else {
+                let calculate = invalid
+                    .functions
+                    .iter_mut()
+                    .find(|f| f.name.ends_with(".ValueSource.Calculate"))
+                    .unwrap();
+                for op in &mut calculate.body {
+                    if let Instruction::CallVirtual(target) = op {
+                        *op = Instruction::Call(target.clone());
+                    }
+                }
+            }
+            let rejected = LoadedProgram::with_modules_and_object_root(
+                &invalid,
+                &seed,
+                &[core.clone()],
+                &root,
+            )
+            .and_then(|program| program.verify());
+            let error = rejected.unwrap_err();
+            assert!(error.message.contains("abstract"), "{error:?}");
+        }
+    }
 }

@@ -79,7 +79,7 @@ public sealed partial class MethodDefinition
     }
     /// <summary>Creates a detached type method, constructor, virtual slot, override or abstract contract with CLI attributes.</summary>
     /// <param name="name">Nonempty name, .ctor or private static parameterless .cctor. Unique by signature on attachment.</param>
-    /// <param name="attributes">Public, Assembly, Private or constructor-only Family; optional Static and HideBySig. Constructors may use SpecialName and RTSpecialName together; Public instance or static interface contracts require Abstract, Virtual and NewSlot together. Public Object overrides use Virtual without Abstract or NewSlot. Reference-class slots use Virtual and NewSlot; abstract slots also require Abstract.</param>
+    /// <param name="attributes">Public, Assembly, Private or constructor-only Family; optional Static and HideBySig. Constructors may use SpecialName and RTSpecialName together; Public instance or static interface contracts require Abstract, Virtual and NewSlot together. Public Object overrides use Virtual without Abstract or NewSlot. Reference-class slots use Virtual and NewSlot; abstract slots also require Abstract; abstract overrides retain Virtual/Abstract without NewSlot.</param>
     /// <param name="signature">Supported signature validated against the destination type on attachment.</param>
     /// <exception cref="ArgumentNullException">Signature is null.</exception>
     /// <exception cref="ArgumentException">Unsupported attributes or invalid name.</exception>
@@ -90,7 +90,7 @@ public sealed partial class MethodDefinition
         if (string.IsNullOrEmpty(name) || name.Length > 1024 || (attributes & ~0x1dd7) != 0 || (attributes & 7) is not (1 or 3 or 4 or 6))
             throw new ArgumentException("invalid type-method declaration");
         var slotFlags = attributes & 0x540;
-        if (slotFlags is not (0 or 0x40 or 0x140 or 0x540) ||
+        if (slotFlags is not (0 or 0x40 or 0x140 or 0x440 or 0x540) ||
             slotFlags != 0 && ((attributes & 7) != 6 || name is (".ctor" or ".cctor") || signature.GenericParameterNames.Count != 0 && slotFlags != 0x540 ||
                 (attributes & 0x10) != 0 && slotFlags != 0x540))
             throw new ArgumentException("invalid virtual method flags or signature");
@@ -142,7 +142,7 @@ public sealed partial class MethodBuilder
     {
         bool special = accessor ?? DeclaringType?.Properties.Any(p => ReferenceEquals(p.GetMethod, this) || ReferenceEquals(p.SetMethod, this)) == true;
         var flags = (MethodAttributes)Definition.DeclarationAttributes | MethodAttributes.HideBySig;
-        if (IsAbstract) flags |= MethodAttributes.Abstract | MethodAttributes.Virtual | MethodAttributes.NewSlot;
+        if (IsAbstract) flags |= MethodAttributes.Abstract | MethodAttributes.Virtual | (IsOverride ? 0 : MethodAttributes.NewSlot);
         else if (!IsVirtual && (DeclaringType?.Implements(this) == true || Definition.ExplicitInterfaceImplementations.Count != 0)) flags |= MethodAttributes.Virtual | MethodAttributes.Final | MethodAttributes.NewSlot;
         if (IsConstructor || IsTypeInitializer) flags |= MethodAttributes.SpecialName | MethodAttributes.RTSpecialName;
         else if (special) flags |= MethodAttributes.SpecialName;
@@ -259,7 +259,7 @@ public sealed partial class TypeBuilder
         if (definition.Name == ".cctor" && (NativePrimitive is not null || NativeGrapheme || IsEnum))
             throw new InvalidOperationException("type initializers require a nonintrinsic nominal owner");
         var slotFlags = definition.DeclarationAttributes & 0x540;
-        if (slotFlags == 0x40 && (IsInterface || IsStatic || IsNativeObjectRoot ||
+        if (slotFlags is 0x40 or 0x440 && (IsInterface || IsStatic || IsNativeObjectRoot ||
             (!HasExplicitClassBase || MethodDefinition.IsObjectOverride(definition.Name, signature)) &&
             !MethodDefinition.IsObjectOverride(definition.Name, signature, Assembly.CoreLibrary, Assembly.NativeObjectRoot, Assembly.ExternalObjectRoot)))
             throw new InvalidOperationException("override requires a class owner and the exact inherited contract");
@@ -268,7 +268,7 @@ public sealed partial class TypeBuilder
         if (slotFlags != 0 && !IsInterface && !IsNativeObjectRoot &&
             (IsStatic || IsValueType && (slotFlags != 0x40 || !MethodDefinition.IsObjectOverride(definition.Name, signature, Assembly.CoreLibrary, Assembly.NativeObjectRoot, Assembly.ExternalObjectRoot))))
             throw new InvalidOperationException("virtual slots require a reference class or supported Object value override");
-        if (definition.Producer is null && (IsInterface && definition.Name != ".cctor" && slotFlags != 0x540 && !(definition.IsStatic && slotFlags == 0) || !IsInterface && slotFlags == 0x540 && (!IsAbstract || definition.IsStatic)))
+        if (definition.Producer is null && (IsInterface && definition.Name != ".cctor" && slotFlags != 0x540 && !(definition.IsStatic && slotFlags == 0) || !IsInterface && slotFlags is 0x540 or 0x440 && (!IsAbstract || definition.IsStatic)))
             throw new InvalidOperationException("abstract methods require an abstract class or interface");
         if (definition.Name == ".ctor" && definition.AuthoredSignature!.ParameterTypes.Any(p => p.ByReferenceElement is not null)) throw new InvalidOperationException("byref constructor parameters unsupported");
         if (!definition.IsStatic && IsStatic) throw new InvalidOperationException("instance methods require a nonstatic owner");

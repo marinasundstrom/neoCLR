@@ -11534,3 +11534,29 @@ targets still need migration. Branch-stack joins retain their existing bounded r
 this slice does not claim arbitrary common-base join inference.
 [Evidence](../docs/validation/cli-derived-20261121/README.md) and the
 [Raven sample](../samples/metadata-forwarding/NominalContracts.rvn).
+
+### Abstract classes and abstract overrides — 2026-11-21
+
+`SetAbstractClass` and `AddAbstractMethod` now persist through extended CLI with
+standard TypeDef.Abstract and MethodDef.Abstract/Virtual/NewSlot flags. Abstract
+methods have zero RVA and no executable body. Concrete derived implementations
+retain ordinary override slot identity. Constructors and concrete methods on abstract
+classes continue to use the existing instance contracts.
+
+Detached `MethodDefinition(name, 0x446, signature)` now admits a public abstract
+instance override: Virtual and Abstract without NewSlot. Attach it to an abstract
+reference class with an exact inherited virtual contract. This fixes an authoring
+restriction and preserves the flags through ordinary CLI writing, native declaration
+reading and native snapshots. Nongeneric class slots retain their existing signature
+limits; static/value owners and nonabstract class owners remain invalid. Ordinary
+virtual/abstract/override authoring uses the same flags Raven's CLR target expects.
+
+Both extended readers enforce abstract-owner/virtual-slot flags and zero RVA.
+Runtime validation rejects abstract construction, direct calls to abstract methods,
+and missing concrete implementations. Interface Self signature admission and existing
+interface representation remain unchanged. This does not introduce guest exceptions.
+
+See [qualification](../docs/validation/cli-abstract-20261121/README.md) and the
+[Raven sample](../samples/metadata-forwarding/NominalContracts.rvn). The older
+NativeAssemblyDefinition.CreateReferenceAssembly API still explicitly rejects class
+inheritance; no inherited-class reference projection is claimed by this slice.

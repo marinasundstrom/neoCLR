@@ -266,3 +266,7 @@ Development (2026-11-21): local concrete derived classes now preserve base const
 calls, inherited fields and overridden methods through standard CLI metadata. Raven
 base views and class casts run in both engines. Abstract/interface/generic relationships
 remain migration work.
+
+Development (2026-11-21): abstract classes and abstract override slots now persist
+with standard CLI flags and zero-body metadata. Raven dispatch through an abstract
+intermediate class runs in both engines, preserving existing runtime validation.

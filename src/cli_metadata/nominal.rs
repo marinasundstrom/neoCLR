@@ -476,8 +476,8 @@ pub(super) fn decode(
             }
             continue;
         }
-        if d.flags & 0x80 != 0 {
-            return Err(invalid("abstract classes outside nominal profile"));
+        if d.flags & 0x180 == 0x180 {
+            return Err(invalid("class cannot be abstract and sealed"));
         }
         let base = types.resolve(d.base)?;
         if matches!(base, Type::Named(_)) {
@@ -712,7 +712,7 @@ pub(super) fn decode(
             } else {
                 Some(types.resolve(d.base)?)
             },
-            is_abstract: false,
+            is_abstract: !interface && d.flags & 0x80 != 0,
             is_sealed: d.flags & 0x100 != 0,
             is_closed_hierarchy: false,
             properties: vec![],
@@ -737,16 +737,22 @@ pub(super) fn decode(
         let ctor = m.name == ".ctor";
         let contract = owner != 0 && types.definitions[owner].flags & 0x20 != 0;
         let instance = m.flags & 0x10 == 0;
+        let abstract_method = m.flags & 0x400 != 0;
         if m.name.is_empty()
             || if contract {
                 types.features & 64 == 0 || m.flags & !0x90 != 0x546 || m.rva != 0 || ctor
             } else {
-                m.flags & !0x19d7 != 0
+                m.flags & !0x1dd7 != 0
+                    || (abstract_method
+                        && (owner == 0
+                            || types.definitions[owner].flags & 0x80 == 0
+                            || m.rva != 0
+                            || !matches!(m.flags & !0x80, 0x546 | 0x446)))
                     || (m.flags & 0x140 != 0
                         && (owner == 0
                             || types.values[owner]
                             || ctor
-                            || !matches!(m.flags & !0x80, 0x146 | 0x46)))
+                            || !matches!(m.flags & !0x80, 0x146 | 0x46 | 0x546 | 0x446)))
                     || (ctor && (owner == 0 || m.flags & 0x1810 != 0x1800))
                     || (!ctor && (m.flags & 0x1800 != 0 || (owner == 0 && instance)))
             }
@@ -859,7 +865,7 @@ pub(super) fn decode(
             generic_constraints: vec![],
             generic_parameters: vec![],
             generic_arguments: vec![],
-            is_abstract: contract,
+            is_abstract: abstract_method,
             no_result: returns == Type::Void,
             returns,
             locals: vec![],

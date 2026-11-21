@@ -3470,3 +3470,8 @@ No guest signature/reference-selection changes.
 2026-11-21: Document local inheritance/override/CastReference extended persistence
 and Rust cil::Operation::CastClass(u32) in the host metadata reference. Guest API
 selection and signatures are unchanged.
+
+2026-11-21: Document extended abstract class/method persistence and public detached
+MethodDefinition abstract-override flags, including native snapshot preservation.
+No guest signature/selection changes. Inherited-class native reference projection
+remains an explicit existing gap.

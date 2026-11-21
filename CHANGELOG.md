@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist abstract classes and abstract overrides with standard CLI flags and zero
+  method RVA. Correct detached abstract-override authoring and native snapshot flags;
+  consolidate Raven virtual-slot emission so abstract overrides retain abstractness.
+  Validate dispatch in both engines and abstract construction/direct-call rejection
+  through shared runtime verification.
+
 - Persist local concrete class inheritance and overrides with standard Extends and
   virtual reuse-slot metadata. Preserve base constructor calls, inherited field
   offsets and implicit upcasts. Add local class castclass persistence with existing

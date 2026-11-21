@@ -13,6 +13,13 @@ contracts where semantics match; retain target-specific mappings only for intent
 platform differences. Audit obsolete workarounds as their persistence gaps close.
 [Author clarification](development-timeline.md#2026-11-21--reduce-target-specific-code-generation).
 
+**Abstract class persistence (2026-11-21):** Abstract classes, bodyless slots and
+abstract overrides now preserve standard CLI flags. Raven's virtual-slot adapter
+uses one flag-based declaration path, correcting lost abstractness on overrides.
+Both engines retain abstract construction/direct-call rejection. Interface and
+generic relationships remain gaps.
+[Evidence](validation/cli-abstract-20261121/README.md).
+
 **Local derived classes (2026-11-21):** Standard Extends and reuse-slot metadata now
 preserve base construction, inherited fields and overrides in both engines. Raven's
 local class castclass mapping uses existing runtime cast semantics. Abstract classes

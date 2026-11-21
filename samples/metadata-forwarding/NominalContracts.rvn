@@ -94,3 +94,38 @@ public func DerivedMain() -> int {
     let view: Cell = derived
     return view.Answer()
 }
+
+public abstract class ValueSource {
+    field Value: int
+
+    init(value: int) {
+        self.Value = value
+    }
+
+    abstract func Read() -> int
+
+    func Calculate() -> int {
+        return self.Read()
+    }
+}
+
+public abstract class IntermediateSource : ValueSource {
+    init(value: int) : base(value) {
+    }
+
+    abstract override func Read() -> int
+}
+
+public class ConcreteSource : IntermediateSource {
+    init(value: int) : base(value) {
+    }
+
+    override func Read() -> int {
+        return self.Value
+    }
+}
+
+public func AbstractMain() -> int {
+    let source: ValueSource = ConcreteSource(42)
+    return source.Calculate()
+}

@@ -90,6 +90,30 @@ internal static class ExtendedNominalChecks
             Assembly.Load(graph.Write()).ManifestModule.ResolveMethod(0x06000009)!.Invoke(null, null);
             throw new Exception("invalid downcast succeeded");
         } catch (TargetInvocationException ex) when (ex.InnerException is InvalidCastException) { }
+        var source = graph.AddClass("Example", "ValueSource"); source.SetAbstractClass();
+        var valueField = source.AddField("Value", PrimitiveType.Int32, FieldVisibility.Public);
+        var sourceCtor = source.AddConstructor([PrimitiveType.Int32]);
+        sourceCtor.LoadArgument(0); sourceCtor.LoadArgument(1); sourceCtor.StoreField(valueField); sourceCtor.Return();
+        var sourceRead = source.AddAbstractMethod("Read", new(PrimitiveType.Int32, []));
+        var calculate = source.AddInstanceMethod("Calculate", new(PrimitiveType.Int32, []));
+        calculate.LoadArgument(0); calculate.GetILGenerator().CallVirtual(sourceRead); calculate.Return();
+        var intermediate = graph.AddClass("Example", "IntermediateSource", source); intermediate.SetAbstractClass();
+        var intermediateCtor = intermediate.AddConstructor([PrimitiveType.Int32]);
+        intermediateCtor.LoadArgument(0); intermediateCtor.LoadArgument(1); intermediateCtor.Call(sourceCtor); intermediateCtor.Return();
+        intermediate.Definition.Methods.Add(new NeoCLR.Metadata.Experimental.Model.MethodDefinition("Read", 0x446, new(PrimitiveType.Int32, [])));
+        var concrete = graph.AddClass("Example", "ConcreteSource", intermediate);
+        var concreteCtor = concrete.AddConstructor([PrimitiveType.Int32]);
+        concreteCtor.LoadArgument(0); concreteCtor.LoadArgument(1); concreteCtor.Call(intermediateCtor); concreteCtor.Return();
+        var concreteRead = concrete.AddOverride("Read", new(PrimitiveType.Int32, []));
+        concreteRead.LoadArgument(0); concreteRead.LoadField(valueField); concreteRead.Return();
+        var abstractMain = graph.AddFunction("Example", "AbstractMain", new(PrimitiveType.Int32, []));
+        abstractMain.LoadConstant(42); abstractMain.NewObject(concreteCtor); abstractMain.Call(calculate); abstractMain.Return();
+        if (!Equals(Assembly.Load(graph.Write()).ManifestModule.ResolveMethod(0x0600000a)!.Invoke(null, null), 42))
+            throw new Exception("ordinary abstract dispatch failed");
+        NativeAssemblyDefinition.ReadAssembly(graph.WriteNativeAssembly());
+        var reference = AssemblyDefinition.ReadNativeAssembly(NeoCLR.Metadata.Experimental.RuntimeAssemblyContainer.WriteLibraryBinary(graph));
+        if ((reference.MainModule.Types.Single(t => t.Name == "IntermediateSource").Methods.Single(m => m.Name == "Read").Attributes & 0x540) != 0x440)
+            throw new Exception("native snapshot lost abstract override flags");
         var tuple = graph.CreateExperimentalTuple([cell, pair], ["Cell", "Pair"]);
         var echo = graph.AddFunction("Example", "Echo", new(tuple, [tuple]));
         echo.LoadArgument(0); echo.Return();
@@ -97,18 +121,23 @@ internal static class ExtendedNominalChecks
         var snapshot = AssemblyDefinition.ReadExtendedCliAssembly(image);
         if (!image.SequenceEqual(snapshot.WriteExtendedCliAssembly())) throw new Exception("nominal snapshot changed");
         var types = snapshot.MainModule.Types.ToArray();
-        if (types.Length != 3 || types[0].IsValueType || !types[1].IsValueType ||
+        if (types.Length != 6 || types[0].IsValueType || !types[1].IsValueType ||
             types[2].BaseType?.Name != "Cell" || types[0].BaseType?.Name != "Object" || types[1].BaseType?.Name != "ValueType" ||
-            types.Any(t => t.Fields.Count != 1 || t.Methods.Count != (t.Name == "Cell" ? 6 : t.Name == "Pair" ? 4 : 2))) throw new Exception("nominal declarations lost");
+            types.Take(3).Any(t => t.Fields.Count != 1 || t.Methods.Count != (t.Name == "Cell" ? 6 : t.Name == "Pair" ? 4 : 2))) throw new Exception("nominal declarations lost");
         using var pe = new PEReader(new MemoryStream(image));
         var md = pe.GetMetadataReader();
         int metadata = pe.PEHeaders.MetadataStartOffset;
         int typeRows = metadata + md.GetTableMetadataOffset(TableIndex.TypeDef);
         int fieldRows = metadata + md.GetTableMetadataOffset(TableIndex.Field);
+        int abstractType = typeRows + 4 * md.GetTableRowSize(TableIndex.TypeDef);
         int derivedBase = typeRows + 3 * md.GetTableRowSize(TableIndex.TypeDef) + 8;
         int methodRows = metadata + md.GetTableMetadataOffset(TableIndex.MethodDef);
         var virtualHandle = md.MethodDefinitions.Single(h => md.GetString(md.GetMethodDefinition(h).Name) == "Answer" && MetadataTokens.GetRowNumber(md.GetMethodDefinition(h).GetDeclaringType()) == 2);
         int virtualFlags = methodRows + (MetadataTokens.GetRowNumber(virtualHandle) - 1) * md.GetTableRowSize(TableIndex.MethodDef) + 6;
+        var abstractHandle = md.MethodDefinitions.Single(h => md.GetString(md.GetMethodDefinition(h).Name) == "Read" && MetadataTokens.GetRowNumber(md.GetMethodDefinition(h).GetDeclaringType()) == 5);
+        int abstractMethod = methodRows + (MetadataTokens.GetRowNumber(abstractHandle) - 1) * md.GetTableRowSize(TableIndex.MethodDef);
+        if (md.GetMethodDefinition(abstractHandle).RelativeVirtualAddress != 0 || (snapshot.MainModule.Types.Single(t => t.Name == "ValueSource").Attributes & 0x80) == 0)
+            throw new Exception("abstract declaration lost");
         int blob = metadata + md.GetHeapMetadataOffset(HeapIndex.Blob);
         var readHandle = md.MethodDefinitions.Single(h => md.GetString(md.GetMethodDefinition(h).Name) == "Read" &&
             MetadataTokens.GetRowNumber(md.GetMethodDefinition(h).GetDeclaringType()) == 3);
@@ -118,7 +147,7 @@ internal static class ExtendedNominalChecks
         int readCode = readBody + ((image[readBody] & 3) == 2 ? 1 : (image[readBody + 1] >> 4) * 4);
         if (!image.AsSpan(readCode, 4).SequenceEqual(new byte[] { 0xfe, 0x0a, 0, 0 })) throw new Exception("value field receiver requires ldarga");
         int readSignature = blob + MetadataTokens.GetHeapOffset(md.GetMethodDefinition(readHandle).Signature);
-        foreach (var (position, value) in new[] { (derivedBase, (byte)16), (derivedBase, (byte)12), (derivedBase, (byte)4), (virtualFlags, (byte)0x56), (methodRows + 6, (byte)0x86), (readSignature + 4, (byte)0x12), (fieldRows, (byte)0x16), (typeRows + 2 * md.GetTableRowSize(TableIndex.TypeDef) + 1, (byte)0) })
+        foreach (var (position, value) in new[] { (abstractType, (byte)1), (abstractMethod, (byte)1), (abstractMethod + 6, (byte)6), (derivedBase, (byte)16), (derivedBase, (byte)12), (derivedBase, (byte)4), (virtualFlags, (byte)0x56), (methodRows + 6, (byte)0x86), (readSignature + 4, (byte)0x12), (fieldRows, (byte)0x16), (typeRows + 2 * md.GetTableRowSize(TableIndex.TypeDef) + 1, (byte)0) })
         {
             var bad = (byte[])image.Clone(); bad[position] = value;
             try { AssemblyDefinition.ReadExtendedCliAssembly(bad); throw new Exception("invalid nominal image accepted"); }
@@ -127,7 +156,7 @@ internal static class ExtendedNominalChecks
         File.WriteAllBytes(Path.Combine(output, "Contracts.dll"), image);
         File.WriteAllText(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new {
             CoreName = core.Name, CoreVersion = core.Version.ToString(), CoreIdentity = $"{core.Name}, Version={core.Version}, Culture=neutral, PublicKeyToken={core.PublicKeyToken}",
-            DerivedBase = derivedBase, VirtualFlags = virtualFlags, MethodRows = methodRows, TypeRows = typeRows, TypeRowSize = md.GetTableRowSize(TableIndex.TypeDef), FieldRows = fieldRows, ReadSignature = readSignature, ReadCode = readCode
+            AbstractType = abstractType, AbstractMethod = abstractMethod, DerivedBase = derivedBase, VirtualFlags = virtualFlags, MethodRows = methodRows, TypeRows = typeRows, TypeRowSize = md.GetTableRowSize(TableIndex.TypeDef), FieldRows = fieldRows, ReadSignature = readSignature, ReadCode = readCode
         }) + "\n");
         Console.WriteLine("PASS class/struct ancestry, constructors, fields, instance/static/virtual methods, null checks, structural nominal components and ordinary CLI comparison");
     }
