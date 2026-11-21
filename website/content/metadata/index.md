@@ -434,3 +434,9 @@ engines. Broader imported nominal signatures and isinst remain migration gaps.
 Extended CLI now carries reference isinst with matching-reference/null semantics.
 A Raven class/String sample passes both engines. Boxed-value and structural targets
 remain migration gaps; this does not change source-level type-test semantics.
+
+### Imported instance calls (development)
+
+Extended CLI now carries direct reference-instance MemberRefs. A separate Raven
+String provider/consumer pair passes both engines with explicit ownership selection.
+Imported callvirt, value receivers and generic owners remain migration gaps.

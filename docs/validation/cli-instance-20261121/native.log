@@ -1,3 +1,4 @@
+    Blocking waiting for file lock on artifact directory
    Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
    Compiling neoclr-codegen v0.0.0 (/Users/robert/Projects/neoclr/runtime/codegen)
 warning: constant `LIBRARY` is never used
@@ -27,10 +28,11 @@ warning: constant `CONSUMER` is never used
   |           ^^^^^^^^
 
 warning: `neoclr-codegen` (test "linking") generated 5 warnings (1 duplicate)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.48s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 16.05s
      Running tests/linking.rs (target/debug/deps/linking-d16f1c9d30579468)
 
-running 1 test
-test extended_cli_nominal_classes_and_structs_execute_natively ... ok
+running 2 tests
+test extended_cli_imported_instance_calls_execute_natively ... ok
+test raven_extended_cli_imported_instance_calls_execute_natively ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 5.98s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 73 filtered out; finished in 1.52s

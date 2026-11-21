@@ -1,53 +1,50 @@
-# Direct instance-method persistence — 2026-11-21
+# Direct instance imports — 2026-11-21
 
-Port existing local nonvirtual class/struct instance methods to extended CLI without
-changing Raven semantics. Reuses the ordinary CLI receiver model: MethodDef HASTHIS,
-receiver excluded from declared parameters, class reference versus managed struct
-pointer. The writer and both readers admit the same bounded declarations. The
-runtime marks all value-type instance receivers byref, not just constructors.
+Baseline neoCLR 200131e87 / Raven accc9783a. Compiler build 548420ba5 with matching
+metadata DLL. No Raven compiler source or Runtime Contract settings changed.
 
-## Qualification
+## Evidence
 
-- C# authoring fixture executes all four scalar entries on ordinary .NET (42), then
-  writes extended metadata and checks ownership, ancestry and snapshot round-trip.
-- 203/203 C# metadata contract groups pass.
-- 14 focused Rust tests pass: ordinary nominal (6), extended nominal (3), interface
-  inheritance (2) and Self (3). Final receiver-classification assertions pass (3 tests).
-- Native extended nominal test passes with ten executions: C# and Raven class/static,
-  struct/static, class/instance, struct/instance and nominal tuple forwarding.
-- API reference source/snapshot fingerprint check passes. No website build needed.
+- Focused C# nominal authoring passes, including HASTHIS (0x20) MemberRef signature
+  checks and explicit-resolver instance-method resolution in the provider snapshot.
+- 52 extended nominal runtime tests pass. C# and Raven consumers call Echo then
+  Answer on a separately loaded String provider and return 42. Mutating Echo to static
+  rejects the call contract in both provider fixtures. Existing static-import coverage passes.
+- All 6 extended/global-import tests pass.
+- Both provider/consumer pairs pass native macOS ARM64 execution.
+- API reference fingerprint check passes. No website build.
+- Reduced Choice advances from imported String.Replace ownership to unsupported
+  System.Character isinst. Full-core TaskRunWork<T> generic admission is unchanged;
+  earlier evidence is reused rather than claiming full-core compilation.
 
-`NominalContracts.rvn` is compiled with unified Raven main `238ec3302` and the changed
-metadata library against `api-docs/reference/NeoCLR.CoreProbe.dll`. Class instance reads
-and mutable struct setters execute in both engines. The Raven struct consumer checks
-that changing a copy leaves its source unchanged. C# additionally calls a class setter.
-The fixture core is the existing minimal selected Object/ValueType foundation, not a
-claim of complete core-library migration. The malformed global-instance flag case is
-rejected by both readers. Existing malformed fields/ancestry/signatures remain covered.
+The Raven provider is the previously qualified source-owned String fixture. It was
+built with CLI CoreProbe and explicit String ownership. Combining that provider with
+the unrelated earlier native core correctly failed dependency selection; using the
+matching CoreProbe alone selected its original String, so Echo was absent. Supplying
+the existing ownership manifest selected the intended provider and compiled cleanly.
+No dependency checks or source semantics were weakened. Runtime tests supply the
+existing synthetic core; the fixture is not a complete source-core build.
+
+Direct instance imports keep exact module/revision, owner, instance shape, parameters
+and result checks. String uses its existing intrinsic receiver storage; no byref is
+introduced. Native FunctionImport serialized fields are unchanged. Imported callvirt,
+constructors (apart from existing core-base calls), value receivers, generic/interface/
+nested owners, inherited lookup and general external nominal signatures remain gaps.
+The String designation is neoCLR-specific UTF-8 storage, so no ordinary .NET execution
+of this custom String provider is claimed.
 
 ## Reproduction
 
-Use the repository .NET SDK and Xcode SDK environment as in adjacent qualification.
-
 ```sh
-dotnet run --project tools/metadata/NeoCLR.Metadata.Experimental.Tests -- --extended-nominal target/cli-instance-20261121/final-fixture
-dotnet run --project tools/metadata/NeoCLR.Metadata.Experimental.Tests --no-build
-dotnet target/cli-nominal-extended-20261121/compiler-fixed/rvnc.dll neoclr --extended-cli --library --core-reference api-docs/reference/NeoCLR.CoreProbe.dll -o target/cli-instance-20261121/RavenNominal.dll samples/metadata-forwarding/NominalContracts.rvn
-cargo test --test cli_nominal_extended --test cli_nominal --test cli_self --test cli_inheritance
-cargo test -p neoclr-codegen --test linking extended_cli_nominal_classes_and_structs_execute_natively
+dotnet run --project tools/metadata/NeoCLR.Metadata.Experimental.Tests -- --extended-nominal fresh/authoring
+dotnet matching-compiler/rvnc.dll neoclr --extended-cli --library --core-reference api-docs/reference/NeoCLR.CoreProbe.dll --bootstrap-intrinsics --bootstrap-ownership samples/metadata-forwarding/string-storage/ownership.json --reference tests/fixtures/cli-nominal-extended/RavenStringStorage.dll -o fresh/RavenInstanceConsumer.dll samples/metadata-forwarding/instance-import/Consumer.rvn
+cargo test --test cli_nominal_extended
+cargo test --test cli_extended
+cargo test -p neoclr-codegen --test linking imported_instance_calls_execute_natively
 python3 scripts/build-api-docs.py --check
 ```
 
-The driver from the previous slice is reused with its metadata DLL refreshed from
-this slice's build. Emit Raven to a fresh output path. Fixture DLLs/report are copied
-to `tests/fixtures/cli-nominal-extended` before Rust/native tests. Saved hashes identify
-actual compiler, library and fixture inputs; logs record final checks.
-
-## Remaining scope
-
-Only direct local nonvirtual calls are added. Nominal callvirt, virtual declarations,
-inheritance/implementation classes, external member imports, generic types and richer
-fields remain migration gaps. No nullable annotation, allocation, lifetime, dispatch
-or exception semantics are redesigned. Existing CLI/native contract research from
-[the nominal profile](../../design/extended-cli-v1.md) applies; no new extension tag
-or provisional bridge representation is introduced.
+Create output parent directories and use repository SDK environment settings.
+Hashes record exact compiler/provider/consumer artifacts. Final documentation,
+variable-name and diagnostic edits are nonsemantic; the receiver-mismatch tests were
+added before the final nominal suite run.

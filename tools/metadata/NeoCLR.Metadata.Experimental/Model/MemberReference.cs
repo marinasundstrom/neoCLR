@@ -34,7 +34,7 @@ public sealed class MemberReference
     /// <exception cref="InvalidDataException">Unsupported signature/parent, missing or mismatched dependency, or absent/ambiguous method.</exception>
     /// <remarks>Does not compare module-local signature tokens as cross-module identities. Field references, constrained generic/instance methods,
     /// inherited lookup, access checks, TypeSpec, ModuleRef, MethodDef-parent varargs and global MemberRefs are not resolved.
-    /// Version-1 extended global imports resolve through their exact AssemblyRef, namespace, name and complete tuple signature, with public access required. Extended nominal static imports resolve through their TypeRef owner, exact dependency identity and complete supported signature; owners must be public nongeneric classes or structs. Instance and inherited lookup remain unsupported.
+    /// Version-1 extended global imports resolve through their exact AssemblyRef, namespace, name and complete tuple signature, with public access required. Extended nominal static imports resolve through their TypeRef owner, exact dependency identity and complete supported signature; owners must be public nongeneric classes or structs. Direct reference-instance imports also match HASTHIS; value receivers, constructors and inherited lookup remain unsupported.
     /// Structural callable TypeSpec members are runtime-defined operations, not resolvable MethodDef declarations.
     /// Host resolver failures propagate. No resolution result is cached.</remarks>
     public MethodDefinition ResolveMethod(IAssemblyResolver? resolver = null)
@@ -58,9 +58,9 @@ public sealed class MemberReference
                 ?? throw new InvalidDataException("missing extended nominal member owner");
             if ((nominalOwner.Attributes & 7) != 1 || nominalOwner.GenericArity != 0 || (nominalOwner.Attributes & 0x20) != 0) throw new InvalidDataException("inaccessible or unsupported extended nominal owner");
             var expected = nativeSignature.Materialize(Module);
-            var candidates = nominalOwner.Methods.Where(m => m.Name == Name && m.IsStatic && (m.Attributes & 7) == 6 &&
+            var candidates = nominalOwner.Methods.Where(m => m.Name == Name && m.IsStatic == (signature[0] == 0) && (m.Attributes & 7) == 6 &&
                 m.TryGetSignature(out var actual) && actual!.Matches(expected)).Take(2).ToArray();
-            if (candidates.Length != 1) throw new InvalidDataException("extended static member missing, inaccessible or ambiguous: " + Name);
+            if (candidates.Length != 1) throw new InvalidDataException("extended member missing, inaccessible or ambiguous: " + Name);
             return candidates[0];
         }
         if (!MethodDefinition.TryDecodeValueSignature(signature, out var decoded,

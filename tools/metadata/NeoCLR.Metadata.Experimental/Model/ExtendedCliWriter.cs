@@ -13,7 +13,7 @@ public sealed partial class AssemblyBuilder
     /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
     /// Supports nongeneric SByte/Byte/Int16/UInt16/Int32/UInt32/Single/Double/Boolean/String/tuple/scalar-union/interface-intersection/vector-array/structural-callable signatures, argument loads, typed local loads/stores, constants, standard #US/ldstr literals, calls and returns.
     /// Narrow integer storage signatures retain CLI I4 stack behavior; conv.i1/u1/i2/u2/i4 use standard opcodes. Execution admission currently requires I4 inputs.
-    /// Nongeneric nominal static imports retain ordinary TypeRef-owned MemberRefs and exact dependency/signature checks; imported instances, generic owners and nested owners remain unsupported.
+    /// Nongeneric nominal static imports retain ordinary TypeRef-owned MemberRefs and exact dependency/signature checks; direct reference-instance imports retain HASTHIS. Imported constructors/value receivers, generic owners and nested owners remain unsupported.
     /// External core Object signatures use CLI OBJECT and one explicit System.Object TypeRef; castclass to that core reference is supported. Other external nominal signatures remain unsupported.
     /// Reference isinst supports local classes/interfaces, core Object and intrinsic String; boxed-value and structural targets remain unsupported.
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
@@ -291,8 +291,8 @@ public sealed partial class AssemblyBuilder
             if (target.IsConstructor && target.DeclaringType is { Namespace: "System", Name: "Object" or "Attribute" } &&
                 target.Assembly.Identity.Equals(CoreLibrary) && target.ParameterCount == 0)
                 return MetadataTokens.GetToken(md.AddMemberReference(CoreType(target.DeclaringType.Name), md.GetOrAddString(".ctor"), md.GetOrAddBlob(new byte[] { 0x20, 0, 1 })));
-            if (target.DeclaringType is { } declaring && (!target.IsStatic || target.IsConstructor || target.IsAbstract || declaring.IsInterface || declaring.GenericParameterNames.Count != 0 || declaring.Definition.DeclaringType is not null))
-                throw new InvalidDataException($"extended CLI import {target.Assembly.Identity.Name}:{declaring.Namespace}.{declaring.Name}::{target.Name} requires unsupported instance/generic/nested ownership");
+            if (target.DeclaringType is { } declaring && ((!target.IsStatic && declaring.IsValueType) || target.IsConstructor || target.IsAbstract || declaring.IsInterface || declaring.GenericParameterNames.Count != 0 || declaring.Definition.DeclaringType is not null))
+                throw new InvalidDataException($"extended CLI import {target.Assembly.Identity.Name}:{declaring.Namespace}.{declaring.Name}::{target.Name} requires unsupported value-receiver/generic/nested ownership");
             if (imports.TryGetValue(target, out var existing)) return MetadataTokens.GetToken(existing);
             var identity = target.Assembly.Identity;
             if (identity.Name == Identity.Name || identity.Culture.Length != 0 || identity.Flags != 0 || imports.Count >= 4096)

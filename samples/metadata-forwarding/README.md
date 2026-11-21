@@ -386,3 +386,9 @@ and returns 42. It is verified in both engines with explicit core selection; see
 
 `type-test/TypeTest.rvn` combines class and String matches/misses and returns 42.
 See `docs/validation/cli-isinst-20261121/README.md` for both-engine evidence.
+
+### Direct imported instance calls
+
+`instance-import/Consumer.rvn` calls the String provider in `string-storage/String.rvn`
+using its explicit ownership manifest. Both engines return 42; exact commands and
+reference identities are in `docs/validation/cli-instance-20261121/README.md`.

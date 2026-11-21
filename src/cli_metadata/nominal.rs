@@ -671,11 +671,13 @@ pub(super) fn decode(
     // This slice imports the core references, not a CLR core library. Exact assembly
     // identity is retained and checked at linking; host-selected root checks enforce
     // the actual runtime foundation. No implicit binding to bundled System occurs.
-    let mut static_member_types = HashSet::new();
+    let mut nominal_member_types = HashSet::new();
     if extensions.is_some() {
         for member in &members {
-            if member.parent & 7 == 1 && heaps.blob(member.signature)?.first() == Some(&0) {
-                static_member_types.insert((member.parent >> 3).wrapping_sub(1));
+            if member.parent & 7 == 1
+                && matches!(heaps.blob(member.signature)?.first(), Some(0 | 0x20))
+            {
+                nominal_member_types.insert((member.parent >> 3).wrapping_sub(1));
             }
         }
     }
@@ -689,7 +691,7 @@ pub(super) fn decode(
                     | "System.Attribute"
                     | "System.String"
             ) && !attribute_types.contains(&index)
-                && !static_member_types.contains(&index)
+                && !nominal_member_types.contains(&index)
         {
             return Err(invalid("unsupported external type in nominal profile"));
         }
@@ -1580,7 +1582,10 @@ pub(super) fn decode(
             return Err(invalid("unsupported MemberRef owner"));
         }
         let owner = types.resolve(((member.parent >> 3) << 2) | 1)?;
-        if extensions.is_some() && heaps.blob(member.signature)?.first() == Some(&0) {
+        if extensions.is_some()
+            && member.name != ".ctor"
+            && matches!(heaps.blob(member.signature)?.first(), Some(0 | 0x20))
+        {
             let Type::Scoped {
                 module: assembly_name,
                 name: owner_name,
@@ -1595,10 +1600,10 @@ pub(super) fn decode(
                 .find(|a| &a.name == assembly_name)
                 .ok_or_else(|| invalid("missing nominal member assembly"))?;
             if member.name.is_empty() || member.name.contains('.') {
-                return Err(invalid("invalid nominal static member name"));
+                return Err(invalid("invalid nominal member name"));
             }
             let mut sig = Cursor::new(heaps.blob(member.signature)?);
-            sig.u8()?;
+            let instance = sig.u8()? == 0x20;
             let count = sig.compressed()?;
             if count > 256 {
                 return Err(invalid("too many member parameters"));
@@ -1619,8 +1624,12 @@ pub(super) fn decode(
                     }),
                     definition: None,
                     name: format!("{owner_name}.{}", member.name),
-                    owner: Some(owner),
-                    instance: false,
+                    owner: Some(if instance && owner_name == "System.String" {
+                        Type::String
+                    } else {
+                        owner
+                    }),
+                    instance,
                     generic_arguments: vec![],
                     parameters,
                 },
@@ -2513,7 +2522,7 @@ fn lower_nominal(
                 // Adapt the whole argument suffix to preserve order when null is
                 // below other arguments. Receiver adaptation is included for calls.
                 let mut required = target.parameters.clone();
-                if target.instance && !construct && t >> 24 != 10 {
+                if target.instance && !construct && (t >> 24 != 10 || target.import.is_some()) {
                     let owner = target.owner.as_ref().unwrap();
                     required.insert(
                         0,
@@ -2548,7 +2557,7 @@ fn lower_nominal(
                         let receiver = pop(&mut stack)?;
                         // Only the declared class constructor can call its direct
                         // core Object/Attribute constructor. Preserve the actual call.
-                        if t >> 24 == 10 {
+                        if t >> 24 == 10 && target.import.is_none() {
                             let current = f
                                 .owner
                                 .as_ref()

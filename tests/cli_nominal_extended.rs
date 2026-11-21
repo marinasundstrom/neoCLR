@@ -1653,3 +1653,69 @@ fn reference_type_tests_execute() {
         Value::Int32(42)
     );
 }
+
+#[test]
+fn imported_instance_calls_preserve_string_receiver() {
+    let image = include_bytes!("fixtures/cli-nominal-extended/StringInstanceConsumer.dll");
+    let dependency = include_bytes!("fixtures/cli-nominal-extended/StringBinding.dll");
+    let app = metadata_container::decode(image).unwrap();
+    let (provider, seed, core, root) = fixture::context(dependency);
+    let mut wrong = provider.clone();
+    wrong
+        .functions
+        .iter_mut()
+        .find(|f| f.name == "System.String.Echo")
+        .unwrap()
+        .instance = false;
+    assert!(
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &[core.clone(), wrong], &root)
+            .and_then(|program| program.verify())
+            .is_err()
+    );
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &[core, provider], &root).unwrap();
+    program.verify().unwrap();
+    assert_eq!(
+        program
+            .resolve_function(&neoclr::assembler::parse_function_ref("ImportMain()").unwrap())
+            .unwrap()
+            .invoke(vec![], Limits::default())
+            .unwrap()
+            .value,
+        Value::Int32(42)
+    );
+}
+
+#[test]
+fn raven_imported_instance_calls_preserve_string_receiver() {
+    let image = include_bytes!("fixtures/cli-nominal-extended/RavenInstanceConsumer.dll");
+    let dependency = include_bytes!("fixtures/cli-nominal-extended/RavenStringStorage.dll");
+    let app = metadata_container::decode(image).unwrap();
+    let (provider, seed, core, root) = fixture::context(dependency);
+    let mut wrong = provider.clone();
+    wrong
+        .functions
+        .iter_mut()
+        .find(|f| f.name == "System.String.Echo")
+        .unwrap()
+        .instance = false;
+    assert!(
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &[core.clone(), wrong], &root)
+            .and_then(|program| program.verify())
+            .is_err()
+    );
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &[core, provider], &root).unwrap();
+    program.verify().unwrap();
+    assert_eq!(
+        program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref("Consumer.ImportMain()").unwrap()
+            )
+            .unwrap()
+            .invoke(vec![], Limits::default())
+            .unwrap()
+            .value,
+        Value::Int32(42)
+    );
+}

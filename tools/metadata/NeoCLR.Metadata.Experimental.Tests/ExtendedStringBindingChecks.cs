@@ -5,6 +5,9 @@ using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition
 
 internal static class ExtendedStringBindingChecks
 {
+    private sealed class Resolver(AssemblyDefinition library) : IAssemblyResolver
+    { public AssemblyDefinition? Resolve(AssemblyIdentity identity) => library.Identity.Equals(identity) ? library : null; }
+
     internal static void Run(string output)
     {
         var graph = new AssemblyBuilder(new("StringBinding", new(1, 0, 0, 0)), new("System.Runtime", new(10, 0, 0, 0)));
@@ -36,6 +39,17 @@ internal static class ExtendedStringBindingChecks
             try { AssemblyDefinition.ReadExtendedCliAssembly(invalid); throw new Exception("invalid String binding accepted"); }
             catch (InvalidDataException) { }
         }
+        var consumer = new AssemblyBuilder(new("StringInstanceConsumer", new(1, 0, 0, 0)), graph.CoreLibrary);
+        var importedEcho = consumer.ImportReference(loaded.Methods.Single(m => m.Name == "Echo"), graph.CoreLibrary);
+        var importedAnswer = consumer.ImportReference(loaded.Methods.Single(m => m.Name == "Answer"), graph.CoreLibrary);
+        var importedMain = consumer.AddFunction("ImportMain", new(PrimitiveType.Int32, []));
+        importedMain.Emit(OpCode.Ldstr, "e\u0301 🦀"); importedMain.Call(importedEcho); importedMain.Call(importedAnswer); importedMain.Return();
+        var consumerBytes = consumer.WriteExtendedCliAssembly();
+        var members = AssemblyDefinition.ReadExtendedCliAssembly(consumerBytes).MainModule.MemberReferences;
+        foreach (var member in members)
+            if (member.GetSignature()[0] != 0x20 || member.ResolveMethod(new Resolver(loaded.Module.Assembly)).IsStatic)
+                throw new Exception("instance import lost receiver contract");
+        File.WriteAllBytes(Path.Combine(output, "StringInstanceConsumer.dll"), consumerBytes);
         File.WriteAllBytes(Path.Combine(output, "StringBinding.dll"), image);
         File.WriteAllText(Path.Combine(output, "StringBinding.report.json"), JsonSerializer.Serialize(new { Record = record }) + "\n");
     }

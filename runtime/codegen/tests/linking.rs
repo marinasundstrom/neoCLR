@@ -2324,3 +2324,45 @@ fn extended_cli_reference_type_tests_execute_natively() {
         None,
     );
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_imported_instance_calls_execute_natively() {
+    let image =
+        include_bytes!("../../../tests/fixtures/cli-nominal-extended/StringInstanceConsumer.dll");
+    let dependency =
+        include_bytes!("../../../tests/fixtures/cli-nominal-extended/StringBinding.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(dependency);
+    run_cli_nominal_with_dependencies(
+        image,
+        &seed,
+        &core,
+        "ImportMain",
+        42,
+        None,
+        &[dependency],
+        &[],
+        None,
+    );
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn raven_extended_cli_imported_instance_calls_execute_natively() {
+    let image =
+        include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenInstanceConsumer.dll");
+    let dependency =
+        include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenStringStorage.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(dependency);
+    run_cli_nominal_with_dependencies(
+        image,
+        &seed,
+        &core,
+        "Consumer.ImportMain",
+        42,
+        None,
+        &[dependency],
+        &[],
+        None,
+    );
+}

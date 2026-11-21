@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist direct reference-instance imports with CLI HASTHIS MemberRefs, exact
+  dependency/receiver contracts and existing String storage. Separate Raven
+  provider/consumer tests pass both engines. Reduced union emission next reaches
+  System.Character type testing; callvirt and imported value receivers remain gaps.
+
 - Decode and persist reference isinst in extended CLI, retaining reference-or-null
   semantics for local classes/interfaces, core Object and intrinsic String. Raven
   class/String tests pass both engines; reduced union emission reaches String.Replace

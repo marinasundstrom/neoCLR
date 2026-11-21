@@ -1,0 +1,3 @@
+module Consumer
+
+public func ImportMain() -> int => "é 🦀".Echo().Answer()

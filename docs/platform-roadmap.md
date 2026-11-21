@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Direct instance imports (2026-11-21):** HASTHIS MemberRefs and explicit receiver
+consumption now preserve direct reference-instance calls. Separate Raven String
+provider/consumer execution passes both engines. Reduced Choice next reaches a
+System.Character type test; general imported signatures and full-core generics remain.
+[Evidence](validation/cli-instance-20261121/README.md).
+
 **Reference isinst (2026-11-21):** Extended CLI carries class/interface, core Object
 and intrinsic String type tests. Raven class/String matches and misses pass both
 engines. Reduced Choice next reaches imported String.Replace instance ownership.
