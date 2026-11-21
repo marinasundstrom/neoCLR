@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Local explicit interface persistence (2026-11-21):** MethodImpl now maps private
+bodies to local nongeneric interface MethodDefs. Raven dispatches same-named members
+of distinct interfaces in both engines. Full-core reaches callable-target admission;
+constructed/imported MethodImpl declarations remain separate.
+[Evidence](validation/cli-explicit-methods-20261121/README.md).
+
 **Unconstrained generic boxing (2026-11-21):** Scoped VAR/MVAR boxing operands
 no longer require a value constraint. Both engines execute Raven value/reference
 roundtrips with preserved identity and null. Full-core reaches MemoryStream

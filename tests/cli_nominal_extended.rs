@@ -4698,3 +4698,50 @@ fn cli_unconstrained_generic_boxes_preserve_exact_type() {
         }
     }
 }
+
+#[test]
+fn cli_explicit_interface_methods_dispatch() {
+    for (image, names) in [
+        (
+            include_bytes!("fixtures/cli-explicit/ExplicitMethods.dll").as_slice(),
+            &["Main"][..],
+        ),
+        (
+            include_bytes!("fixtures/cli-explicit/RavenExplicit.dll").as_slice(),
+            &["Example.Main", "Example.Other"][..],
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        assert_eq!(
+            app.functions
+                .iter()
+                .filter(|f| !f.interface_implementations.is_empty())
+                .count(),
+            2
+        );
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for name in names {
+            let entry = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                entry.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
+        }
+    }
+}
+
+#[test]
+fn cli_duplicate_explicit_interface_mapping_is_rejected() {
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-explicit/DuplicateMethodImpl.dll"
+        ))
+        .is_err()
+    );
+}

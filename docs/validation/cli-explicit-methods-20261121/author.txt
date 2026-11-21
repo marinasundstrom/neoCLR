@@ -1,0 +1,1 @@
+PASS explicit MethodImpl authoring, facade, snapshot and CLR dispatch

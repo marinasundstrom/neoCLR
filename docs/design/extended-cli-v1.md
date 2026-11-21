@@ -2378,3 +2378,26 @@ interpreter calls with distinct nonzero elements additionally verify index selec
 Full-core passes tuple.load and reaches the parameter-array marker on
 System.Runtime.Reflection.TypeReflectionExtensions.CreateInstance. Full-core execution
 and the default-format switch remain unqualified.
+
+### Local explicit interface implementations — 2026-11-21
+
+Extended persistence now emits standard MethodImpl rows linking a private concrete
+body to its local nongeneric interface MethodDef declaration. Dotted implementation
+names are accepted only for explicitly mapped bodies. Existing Private, Final,
+Virtual and NewSlot flags retain normal CLI meaning. InterfaceImpl relationships
+remain authoritative; both readers validate ownership, signature and implemented
+interface membership, and reject duplicate slot mappings. C# inspection exposes
+the existing ExplicitInterfaceImplementations collection and snapshot roundtrips
+retain the table. The runtime lowers to its existing explicit dispatch mapping.
+
+Authored CLR controls and Raven consumers distinguish two interfaces with a
+same-named method, each backed by a different private implementation. No compiler
+source, Runtime Contract or runtime dispatch redesign is needed. Rebuild the
+metadata DLL beside Raven. This slice admits local MethodDef declarations; imported
+or constructed generic interface declarations through MemberRef and static mappings
+remain separate persistence work, not new language restrictions.
+
+Full source-core emission passes MemoryStream.SyncInputStream.Read and reaches the
+existing callable-binding restriction requiring a nongeneric global static target.
+This is emission progress, not full-core execution qualification. The default-format
+switch remains open. See neoCLR docs/validation/cli-explicit-methods-20261121/README.md.

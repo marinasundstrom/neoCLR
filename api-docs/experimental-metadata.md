@@ -12717,3 +12717,13 @@ a standard VAR/MVAR TypeSpec. Instantiation determines value boxing versus refer
 identity/cast behavior; generic bounds and operand ownership checks remain unchanged.
 This does not qualify every structural instantiation or direct concrete reference
 operand in the extended writer.
+
+### Explicit interface mappings in extended persistence (2026-11-21)
+
+Existing AddExplicitInterfaceImplementation mappings now persist through standard
+MethodImpl rows for local nongeneric interface declarations. The existing loaded
+MethodDefinition.ExplicitInterfaceImplementations collection exposes these mappings.
+Private concrete bodies retain their declared metadata names; two same-named
+interface members may map to distinct bodies. Ownership, exact signature and
+implemented-interface checks remain required. Constructed/imported declaration
+MemberRefs and static mappings remain unsupported in this extended writer slice.

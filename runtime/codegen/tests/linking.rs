@@ -3955,3 +3955,23 @@ fn cli_unconstrained_generic_boxes_execute_natively() {
         );
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_explicit_interface_methods_execute_natively() {
+    for (image, names) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-explicit/ExplicitMethods.dll").as_slice(),
+            &["Main"][..],
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-explicit/RavenExplicit.dll").as_slice(),
+            &["Example.Main", "Example.Other"][..],
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for name in names {
+            run_cli_nominal(image, &seed, &core, name);
+        }
+    }
+}

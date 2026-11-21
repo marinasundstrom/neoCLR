@@ -453,7 +453,7 @@ public sealed partial class AssemblyBuilder
             bool contract = method.DeclaringType is { IsInterface: true } && method.IsAbstract;
             if ((!contract && method.DeclaringType is null && !method.IsStatic) || method.Signature.GenericParameterNames.Count > 32 ||
                 method.Signature.IsDependent || method.ParameterCount > 256 ||
-                (method.Name.Contains('.') && !method.IsConstructor && !method.IsTypeInitializer) || (method.Signature.ReturnType.Primitive == PrimitiveType.Void && !method.Signature.NoResult)) throw new InvalidDataException($"extended CLI requires supported globals, nominal methods or bodyless interface contracts: {method.DeclaringType?.Namespace}.{method.DeclaringType?.Name}.{method.Name} (dependent={method.Signature.IsDependent}, out={method.Signature.OutParameters.Count}, parameters={method.ParameterCount}, noResult={method.Signature.NoResult})");
+                (method.Name.Contains('.') && !method.IsConstructor && !method.IsTypeInitializer && method.Definition.ExplicitInterfaceImplementations.Count == 0) || (method.Signature.ReturnType.Primitive == PrimitiveType.Void && !method.Signature.NoResult)) throw new InvalidDataException($"extended CLI requires supported globals, nominal methods or bodyless interface contracts: {method.DeclaringType?.Namespace}.{method.DeclaringType?.Name}.{method.Name} (dependent={method.Signature.IsDependent}, out={method.Signature.OutParameters.Count}, parameters={method.ParameterCount}, noResult={method.Signature.NoResult})");
             var blob = new BlobBuilder();
             int arity = method.Signature.GenericParameterNames.Count;
             blob.WriteByte((byte)((method.IsStatic ? 0 : 0x20) | (arity == 0 ? 0 : 0x10)));
@@ -884,6 +884,20 @@ public sealed partial class AssemblyBuilder
             }
             var rva = method.WriteCliBody(encoder, code, checked(Math.Max(method.MaxStack, method.IsConstructor && !method.DeclaringType!.IsValueType ? 1 : 0) + (method.Instructions.Any(i => i.Op == "function.bind") ? 2 : 0)), locals, MethodBodyAttributes.None, label => labels[label.Index]);
             DeclareMethod(method, signature, rva);
+        }
+        foreach (var type in types.Where(t => !t.IsInterface))
+        {
+            foreach (var contract in type.RequiredInterfaceMethods)
+            {
+                var implementation = type.FindInterfaceImplementation(contract.Name, contract.Signature, contract.IsStatic, contract.Owner)!;
+                if (implementation.Definition.ExplicitInterfaceImplementations.Count == 0) continue;
+                if (contract.Owner.ClassType is not { IsInterface: true } owner || owner.GenericParameterNames.Count != 0 ||
+                    !methods.Contains(contract.Declaration))
+                    throw new InvalidDataException("extended MethodImpl requires local nongeneric interface declaration");
+                md.AddMethodImplementation(MetadataTokens.TypeDefinitionHandle(types.IndexOf(type) + 2),
+                    MetadataTokens.MethodDefinitionHandle(methods.IndexOf(implementation) + 1),
+                    MetadataTokens.MethodDefinitionHandle(methods.IndexOf(contract.Declaration) + 1));
+            }
         }
         foreach (var type in types)
         {

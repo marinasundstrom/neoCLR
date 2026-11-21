@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist local nongeneric explicit interface implementations through standard
+  MethodImpl rows, retaining private dotted bodies and exposing mappings in the
+  C# facade. Both readers validate mappings; CLR controls and Raven dispatch pass
+  in both engines. Full-core advances to callable-target admission.
+
 - Admit unconstrained VAR/MVAR box/unbox.any operands in extended CLI, retaining
   generic scope checks and existing value/reference specialization. Raven method
   and owner generic roundtrips preserve reference identity and null in both engines.

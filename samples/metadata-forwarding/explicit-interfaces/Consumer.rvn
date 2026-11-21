@@ -1,0 +1,24 @@
+module Example
+
+public interface Left {
+    func Read() -> int
+}
+
+public interface Right {
+    func Read() -> int
+}
+
+public class Both : Left, Right {
+    func Left.Read() -> int => 17
+    func Right.Read() -> int => 42
+}
+
+public func Main() -> int {
+    let value: Right = Both()
+    return value.Read()
+}
+
+public func Other() -> int {
+    let value: Left = Both()
+    return value.Read() + 25
+}

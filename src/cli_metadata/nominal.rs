@@ -884,6 +884,31 @@ pub(super) fn collect<'a, 'image>(
             return Err(invalid("duplicate property accessor"));
         }
     }
+    let mut method_impls = vec![];
+    let mut explicit_bodies = HashSet::new();
+    let mut explicit_slots = HashSet::new();
+    if rows[25] > 4096 || rows[25] != 0 && extensions.is_none() {
+        return Err(invalid("unsupported MethodImpl count/profile"));
+    }
+    for _ in 0..rows[25] {
+        let owner = c.u16()? as usize;
+        let body = c.u16()? as usize;
+        let declaration = c.u16()? as usize;
+        if owner < 2
+            || owner > definitions.len()
+            || body & 1 != 0
+            || declaration & 1 != 0
+            || body >> 1 == 0
+            || body >> 1 > methods.len()
+            || declaration >> 1 == 0
+            || declaration >> 1 > methods.len()
+            || !explicit_slots.insert((owner, declaration))
+        {
+            return Err(invalid("invalid/duplicate MethodImpl"));
+        }
+        explicit_bodies.insert((body >> 1) - 1);
+        method_impls.push((owner - 1, (body >> 1) - 1, (declaration >> 1) - 1));
+    }
     let mut spec_blobs = vec![];
     for _ in 0..rows[27] {
         spec_blobs.push(c.index(b)?);
@@ -1922,7 +1947,11 @@ pub(super) fn collect<'a, 'image>(
         let contract = owner != 0 && types.definitions[owner].flags & 0x20 != 0;
         let instance = flags & 0x10 == 0;
         let abstract_method = flags & 0x400 != 0;
-        let implicit_implementation = flags & !0x80 == 0x166;
+        let explicit_implementation = explicit_bodies.contains(&i) && flags & !0x80 == 0x161;
+        let implicit_implementation = flags & !0x80 == 0x166 || explicit_implementation;
+        if explicit_bodies.contains(&i) && !explicit_implementation {
+            return Err(invalid("explicit MethodImpl body requires private final virtual newslot flags"));
+        }
         if m.impl_flags == 0x1000 && (owner != 0 || instance || abstract_method || m.rva != 0) {
             return Err(invalid("internal call requires a bodyless global function"));
         }
@@ -2308,6 +2337,60 @@ pub(super) fn collect<'a, 'image>(
         types.resolve(coded)
     };
     let mut external = vec![];
+    for (owner, body, declaration) in method_impls {
+        let mut pending = vec![owner];
+        let mut seen = HashSet::new();
+        let mut implemented = false;
+        while let Some(current) = pending.pop() {
+            if !seen.insert(current) {
+                continue;
+            }
+            for &target in &bases[current] {
+                if target == method_owners[declaration] {
+                    implemented = true;
+                }
+                pending.push(target);
+            }
+            let base = types.definitions[current].base;
+            if base != 0 && base & 3 == 0 {
+                pending.push((base >> 2) - 1);
+            }
+        }
+        let implementation = &module.functions[body];
+        let contract = &module.functions[declaration];
+        if !implemented
+            || !types.definitions[method_owners[declaration]]
+                .generic_parameters
+                .is_empty()
+            || method_owners[body] != owner
+            || types.definitions[owner].flags & 0x20 != 0
+            || implementation.visibility != Visibility::Private
+            || !implementation.instance
+            || implementation.is_abstract
+            || !implementation.generic_parameters.is_empty()
+            || method_owners[declaration] == 0
+            || types.definitions[method_owners[declaration]].flags & 0x20 == 0
+            || !contract.instance
+            || !contract.generic_parameters.is_empty()
+            || implementation.parameters != contract.parameters
+            || implementation.returns != contract.returns
+            || implementation.no_result != contract.no_result
+        {
+            return Err(invalid("invalid explicit interface implementation"));
+        }
+        let mapping = FunctionRef {
+            import: None,
+            definition: None,
+            name: contract.name.clone(),
+            owner: contract.owner.clone(),
+            instance: true,
+            generic_arguments: vec![],
+            parameters: contract.parameters.clone(),
+        };
+        module.functions[body]
+            .interface_implementations
+            .push(mapping);
+    }
     let mut field_members = BTreeMap::new();
     for (i, member) in members.into_iter().enumerate() {
         let namespace = extensions
