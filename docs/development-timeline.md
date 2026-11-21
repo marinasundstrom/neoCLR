@@ -25409,3 +25409,15 @@ See [the validation record](validation/cli-attributes-20261121/README.md).
   this bounded API slice rather than claiming end-to-end completion.
 - **Open:** [Validation and migration gaps](validation/dynamic-array-allocation-20261121/README.md),
   native API rendering, and the broader extended-CLI class-library/default-format goal.
+
+## 2026-11-21 — Virtual method pointers during CLI alignment
+
+The author explicitly directed: “Implement `ldvirtftn`”. The assistant extended the
+in-progress callable-binding work to standard virtual/interface method-pointer
+construction, retaining neoCLR's exception-free terminal failure behavior. Binding a
+null receiver faults before invocation. Raven's shared planner now admits virtual
+method groups behind the existing class-slot capability; direct base bindings remain
+outside this portable profile. Authored CLR controls and Raven override/interface
+consumers pass interpreter and native execution. This is a bounded persistence slice,
+not completion of the full-core/default-format goal.
+[Validation](validation/cli-bound-methods-20261121/README.md).

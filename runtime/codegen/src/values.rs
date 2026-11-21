@@ -5890,10 +5890,10 @@ fn compile_with_driver<M: Module>(
                             let c = p.callee(target)?;
                             let receiver = if target.instance {
                                 let receiver = pop(&mut stack);
-                                // Binding uses the interpreter's invalid-receiver fault;
-                                // invoking a null function separately uses NullReference.
+                                // Binding an instance target requires a non-null receiver,
+                                // including the check performed by CLI ldvirtftn.
                                 let null = b.ins().icmp_imm(IntCC::Equal, receiver, 0);
-                                let invalid = b.ins().iconst(types::I32, 3);
+                                let invalid = b.ins().iconst(types::I32, 6);
                                 return_if_detailed(&mut b, null, invalid, site.as_ref());
                                 receiver
                             } else {

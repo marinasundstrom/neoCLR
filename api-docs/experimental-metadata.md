@@ -4314,12 +4314,12 @@ shapes and are substituted recursively. Nesting is limited to sixteen levels.
 Null signatures throw ArgumentNullException; unsupported contracts throw ArgumentException.
 
 `FunctionBinding(SignatureType functionType, MethodBuilder target)` checks a nongeneric
-static, final/nonvirtual reference-instance or abstract interface target against the exact
+static, reference-instance (including virtual) or abstract interface target against the exact
 shape. The overload `FunctionBinding(SignatureType, ConstructedMethodReference)` accepts
 an owned constructed generic class/interface method after exact signature substitution.
 `ConstructedTarget` returns that reference (null for the MethodBuilder overload);
 `FunctionType` and `Target` expose the shape and method definition. Constructors,
-uninstantiated generic methods, nonfinal virtual class methods and value receivers are rejected.
+uninstantiated generic methods and value receivers are rejected.
 `FunctionBinding(SignatureType, GenericMethodInstance)` accepts an owned generic method
 with all method arguments supplied. `GenericTarget` returns that instance, or null.
 Constructed owner references may also supply method arguments. Both forms validate
@@ -4341,7 +4341,7 @@ Function values.
 Native output uses the runtime's structural Function shape, function.bind and ordinary
 instance Invoke. `GetILGenerator().BindFunction` supports definition, constructed-owner and generic-method target overloads;
 interface binding selects dispatch from the retained receiver. CLI output uses
-core-scoped Func/Action carriers with ldftn (ldvirtftn for interfaces)/newobj and
+core-scoped Func/Action carriers with ldftn (ldvirtftn for virtual/interface methods)/newobj and
 callvirt, including generic signature variables on Invoke MemberRefs. This is a bridge
 representation; native Function identity is independent of a nominal delegate declaration.
 The imported-signature reader recognizes those carriers only in the explicit core scope.
@@ -12727,3 +12727,16 @@ Private concrete bodies retain their declared metadata names; two same-named
 interface members may map to distinct bodies. Ownership, exact signature and
 implemented-interface checks remain required. Constructed/imported declaration
 MemberRefs and static mappings remain unsupported in this extended writer slice.
+
+### Extended CLI virtual callback binding (development, 2026-11-21)
+
+`BindFunction` now persists static, closed generic, constructed-owner and reference-instance
+bindings. Virtual/interface targets use `dup; ldvirtftn; newobj`; other instance targets
+use `ldftn; newobj`, and static targets use `ldnull; ldftn; newobj`. The constructor and
+Invoke MemberRefs belong to the structural Function TypeSpec. Receiver identity and
+virtual overrides are preserved in both engines. Null instance binding reports terminal
+`NullReference`, including when the resulting callback is never invoked.
+
+Method pointers cannot escape the checked construction sequence. Direct `ldftn` on a
+virtual slot (base-method binding), value receivers and arbitrary `calli` remain outside
+this extended profile. No guest API signature or exception model changes.

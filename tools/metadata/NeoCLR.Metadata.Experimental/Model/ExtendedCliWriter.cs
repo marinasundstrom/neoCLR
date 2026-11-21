@@ -756,10 +756,13 @@ public sealed partial class AssemblyBuilder
                     case "boolean": code.WriteByte(op.Value == 0 ? (byte)0x16 : (byte)0x17); break;
                     case "constant": code.WriteByte(0x20); code.WriteInt32(op.Value); break;
                     case "function.bind":
-                        if (op.Target is not { IsStatic: true, DeclaringType: null } || op.ConstructedTarget is not null || op.GenericTarget is not null)
-                            throw new InvalidDataException("extended callable binding requires a nongeneric global static target");
-                        code.WriteByte(0x14); // null receiver for static binding
-                        code.WriteByte(0xfe); code.WriteByte(6); code.WriteInt32(Target(op.Target));
+                        if (op.Target is null) throw new InvalidDataException("callable binding requires a target");
+                        if (op.Target.IsStatic) code.WriteByte(0x14); // null receiver for static binding
+                        bool virtualBinding = op.Target.IsAbstract || op.Target.IsVirtual;
+                        if (virtualBinding) code.WriteByte(0x25); // retain receiver consumed by ldvirtftn
+                        code.WriteByte(0xfe); code.WriteByte(virtualBinding ? (byte)7 : (byte)6);
+                        code.WriteInt32(op.ConstructedTarget is { } boundOwner ? ConstructedTarget(boundOwner)
+                            : op.GenericTarget is { } boundMethod ? GenericTarget(boundMethod) : Target(op.Target));
                         code.WriteByte(0x73); code.WriteInt32(CallableMember(op.Type!, true));
                         break;
                     case "function.invoke": code.WriteByte(0x6f); code.WriteInt32(CallableMember(op.Type!, false)); break;

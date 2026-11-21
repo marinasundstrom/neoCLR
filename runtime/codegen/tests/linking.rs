@@ -3975,3 +3975,38 @@ fn cli_explicit_interface_methods_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_bound_methods_execute_natively() {
+    for (image, names) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-bound-methods/BoundMethods.dll").as_slice(),
+            &["Generic", "Instance", "Interface", "Virtual"][..],
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-bound-methods/RavenBoundMethods.dll")
+                .as_slice(),
+            &[
+                "Example.Main",
+                "Example.Generic",
+                "Example.Instance",
+                "Example.Interface",
+                "Example.Virtual",
+            ][..],
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for name in names {
+            run_cli_nominal(image, &seed, &core, name);
+        }
+    }
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_virtual_binding_checks_null_natively() {
+    let image = include_bytes!("../../../tests/fixtures/cli-bound-methods/BoundMethods.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    run_cli_nominal_outcome(image, &seed, &core, "NullBinding", 1, Some("NullReference"));
+}

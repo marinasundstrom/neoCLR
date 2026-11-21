@@ -540,14 +540,13 @@ impl<'a> Profile<'a> {
                     let interface_callback = crate::selection::interface_contract(input, bound)
                         && !string_dispatch.is_some_and(|targets| targets.contains_key(&callee))
                         && p.dispatch.get(&callee).is_some_and(|targets| {
-                            !targets.is_empty()
-                                && targets.iter().all(|(owner, implementation)| {
-                                    !p.is_array_backing(*owner)
-                                        && matches!(
-                                            p.args[*implementation].first(),
-                                            Some(Ty::Reference(_))
-                                        )
-                                })
+                            targets.iter().all(|(owner, implementation)| {
+                                !p.is_array_backing(*owner)
+                                    && matches!(
+                                        p.args[*implementation].first(),
+                                        Some(Ty::Reference(_))
+                                    )
+                            })
                         });
                     if ((!interface_callback && (bound.is_virtual || bound.is_abstract))
                         || bound.is_override)

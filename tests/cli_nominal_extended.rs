@@ -4745,3 +4745,74 @@ fn cli_duplicate_explicit_interface_mapping_is_rejected() {
         .is_err()
     );
 }
+
+#[test]
+fn cli_bound_methods_execute() {
+    for (image, names) in [
+        (
+            include_bytes!("fixtures/cli-bound-methods/BoundMethods.dll").as_slice(),
+            &["Generic", "Instance", "Interface", "Virtual"][..],
+        ),
+        (
+            include_bytes!("fixtures/cli-bound-methods/RavenBoundMethods.dll").as_slice(),
+            &[
+                "Example.Main",
+                "Example.Generic",
+                "Example.Instance",
+                "Example.Interface",
+                "Example.Virtual",
+            ][..],
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for name in names {
+            let entry = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                entry.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
+        }
+    }
+}
+
+#[test]
+fn cli_virtual_binding_checks_null_before_invocation() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-bound-methods/BoundMethods.dll"
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    let entry = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("NullBinding()").unwrap())
+        .unwrap();
+    assert_eq!(
+        entry.invoke(vec![], Limits::default()).unwrap_err().code,
+        neoclr::FaultCode::NullReference
+    );
+}
+
+#[test]
+fn cli_virtual_binding_rejects_partial_and_direct_virtual_sequences() {
+    let original = include_bytes!("fixtures/cli-bound-methods/BoundMethods.dll");
+    let report: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/cli-bound-methods/report.json")).unwrap();
+    let code = report["Code"].as_u64().unwrap() as usize;
+    let bind = report["Bind"].as_u64().unwrap() as usize;
+    for target in [bind + 1, bind + 7] {
+        let mut bytes = original.to_vec();
+        bytes[code] = 0x38;
+        bytes[code + 1..code + 5].copy_from_slice(&((target - code - 5) as i32).to_le_bytes());
+        assert!(metadata_container::decode(&bytes).is_err());
+    }
+    let mut direct = original.to_vec();
+    direct[bind] = 0; // Remove dup and request direct ldftn of a virtual slot.
+    direct[bind + 2] = 6;
+    assert!(metadata_container::decode(&direct).is_err());
+}

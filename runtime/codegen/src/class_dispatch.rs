@@ -102,7 +102,7 @@ pub(super) fn project(module: &mut neoclr::Module, report: &mut Value) -> Result
         ));
         for function in &mut module.functions {
             for op in &mut function.body {
-                if let Op::CallVirtual(target) = op
+                if let Op::CallVirtual(target) | Op::BindFunction { target, .. } = op
                     && target
                         .definition
                         .as_ref()

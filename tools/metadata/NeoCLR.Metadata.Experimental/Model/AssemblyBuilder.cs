@@ -997,8 +997,8 @@ public sealed partial class AssemblyBuilder
                     case "call.virtual": case "call": code.WriteByte(instruction.Op == "call.virtual" ? (byte)0x6f : (byte)0x28); code.WriteInt32(ImportMethod(instruction.Target!)); break;
                     case "function.bind":
                         if (instruction.Target!.IsStatic) code.WriteByte(0x14);
-                        if (instruction.Target.IsAbstract) code.WriteByte(0x25);
-                        code.WriteByte(0xfe); code.WriteByte(instruction.Target.IsAbstract ? (byte)0x07 : (byte)0x06);
+                        if (instruction.Target.IsAbstract || instruction.Target.IsVirtual) code.WriteByte(0x25);
+                        code.WriteByte(0xfe); code.WriteByte(instruction.Target.IsAbstract || instruction.Target.IsVirtual ? (byte)0x07 : (byte)0x06);
                         code.WriteInt32(instruction.ConstructedTarget is { } binding ? ConstructedCallToken(binding) : instruction.GenericTarget is { } genericBinding ? GenericCallToken(genericBinding) : ImportMethod(instruction.Target!));
                         code.WriteByte(0x73); code.WriteInt32(FunctionMember(instruction.Type!, true)); break;
                     case "function.invoke":

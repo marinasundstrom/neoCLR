@@ -3006,7 +3006,8 @@ impl Declarations<'_, '_> {
                     cil::Operation::Call(t)
                     | cil::Operation::CallVirtual(t)
                     | cil::Operation::Construct(t)
-                    | cil::Operation::LoadFunction(t) => t,
+                    | cil::Operation::LoadFunction(t)
+                    | cil::Operation::LoadVirtualFunction(t) => t,
                     _ => continue,
                 };
                 if token >> 24 == 10
@@ -3589,7 +3590,6 @@ fn lower_nominal(
             };
             let (target, result) = resolve(*method)?;
             if target.instance
-                || target.owner.is_some()
                 || target.parameters != shape.parameters
                 || result != (!shape.no_result).then(|| shape.returns.clone())
             {
@@ -3599,6 +3599,91 @@ fn lower_nominal(
             interiors.insert(instructions[i + 1].offset);
             interiors.insert(instructions[i + 2].offset);
             for instruction in &mut instructions[i..i + 3] {
+                instruction.operation = cil::Operation::Nop;
+            }
+        }
+    }
+    for i in 0..instructions.len().saturating_sub(2) {
+        if let (
+            cil::Operation::Dup,
+            cil::Operation::LoadVirtualFunction(method),
+            cil::Operation::Construct(ctor),
+        ) = (
+            &instructions[i].operation,
+            &instructions[i + 1].operation,
+            &instructions[i + 2].operation,
+        ) {
+            let (constructor, _) = resolve(*ctor)?;
+            if constructor.name != "$Function..ctor" {
+                continue;
+            }
+            let Some(owner @ Type::Function(_)) = constructor.owner else {
+                continue;
+            };
+            let Type::Function(shape) = &owner else {
+                unreachable!()
+            };
+            let (target, result) = resolve(*method)?;
+            if !target.instance
+                || !target
+                    .owner
+                    .as_ref()
+                    .is_some_and(|owner| cli_object_reference(module, owner))
+                || target.parameters != shape.parameters
+                || result != (!shape.no_result).then(|| shape.returns.clone())
+            {
+                return Err(invalid("virtual callable target/shape mismatch"));
+            }
+            bindings.insert(i, (owner, target));
+            interiors.insert(instructions[i + 1].offset);
+            interiors.insert(instructions[i + 2].offset);
+            for instruction in &mut instructions[i..i + 3] {
+                instruction.operation = cil::Operation::Nop;
+            }
+        }
+    }
+    for i in 0..instructions.len().saturating_sub(1) {
+        if let (cil::Operation::LoadFunction(method), cil::Operation::Construct(ctor)) =
+            (&instructions[i].operation, &instructions[i + 1].operation)
+        {
+            let (constructor, _) = resolve(*ctor)?;
+            if constructor.name != "$Function..ctor" {
+                continue;
+            }
+            let Some(owner @ Type::Function(_)) = constructor.owner else {
+                continue;
+            };
+            let Type::Function(shape) = &owner else {
+                unreachable!()
+            };
+            let (target, result) = resolve(*method)?;
+            if !target.instance
+                || !target.owner.as_ref().is_some_and(|owner| {
+                    cli_object_reference(module, owner)
+                        && !module.type_definition(owner).is_some_and(|definition| {
+                            definition.representation == crate::metadata::Representation::Interface
+                        })
+                })
+                || target.parameters != shape.parameters
+                || result != (!shape.no_result).then(|| shape.returns.clone())
+            {
+                return Err(invalid("instance callable target/shape mismatch"));
+            }
+            // BindFunction dispatches virtual slots. Do not reinterpret a direct
+            // CLI ldftn of a virtual method as ldvirtftn (for example base.M).
+            if target
+                .definition
+                .as_ref()
+                .and_then(|id| module.functions.get(id.index as usize))
+                .is_some_and(|method| method.is_virtual || method.is_abstract)
+            {
+                return Err(invalid(
+                    "direct virtual ldftn binding is outside the callable profile",
+                ));
+            }
+            bindings.insert(i, (owner, target));
+            interiors.insert(instructions[i + 1].offset);
+            for instruction in &mut instructions[i..i + 2] {
                 instruction.operation = cil::Operation::Nop;
             }
         }
@@ -3634,9 +3719,9 @@ fn lower_nominal(
             | cil::Operation::BranchFalse(t)
             | cil::Operation::BranchCompare(_, t) => std::slice::from_ref(t),
             cil::Operation::Switch(ts) => ts,
-            cil::Operation::LoadFunction(_) => {
+            cil::Operation::LoadFunction(_) | cil::Operation::LoadVirtualFunction(_) => {
                 return Err(invalid(
-                    "ldftn requires adjacent static callable construction",
+                    "method pointer requires adjacent callable construction",
                 ));
             }
             _ => &[],
@@ -4127,8 +4212,16 @@ fn lower_nominal(
                     code.push(Instruction::InitializeObject(ty.clone()));
                 }
                 if let Some((function_type, target)) = bindings.get(&pc) {
-                    if stack.len() + 2 > body.max_stack as usize {
+                    if stack.len() + (if target.instance { 1 } else { 2 }) > body.max_stack as usize
+                    {
                         return Err(invalid("callable construction exceeds maxstack"));
+                    }
+                    if target.instance {
+                        let receiver = target
+                            .owner
+                            .as_ref()
+                            .ok_or_else(|| invalid("bound instance lacks owner"))?;
+                        lowering.consume(module, &mut stack, &[receiver.clone()], &mut code)?;
                     }
                     stack.push(function_type.clone());
                     code.push(Instruction::BindFunction {

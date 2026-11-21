@@ -348,6 +348,12 @@ pub(crate) fn bind(
     let mut callee = validate_binding(module, caller, ty, target)?;
     let receiver = if callee.instance {
         let value = receiver.ok_or_else(|| Fault::new("Function target requires receiver"))?;
+        if matches!(value, Value::NullObjectReference(_)) {
+            return Err(Fault::coded(
+                crate::FaultCode::NullReference,
+                "Function receiver is null",
+            ));
+        }
         if let Value::ObjectReference(mut object) = value {
             let owner = callee.owner.as_ref().unwrap();
             if object.target() != owner && !module.reference_assignable(object.target(), owner) {

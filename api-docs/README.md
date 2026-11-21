@@ -3617,3 +3617,9 @@ The matched API fingerprint check is required; no website build is needed.
 Updated the host metadata manual and read/write XML remarks for existing parameter
 metadata APIs. No guest/reference signatures change; source/reference fingerprints
 remain the validation gate. No website build is needed for this persistence slice.
+
+2026-11-21: Existing host FunctionBinding/BindFunction APIs now accept class virtual
+targets and persist ldvirtftn callback construction in extended CLI. The host manual
+`experimental-metadata.md` documents receiver/null behavior and remaining binding
+limitations. Guest API signatures and rendered snapshots are unchanged; fingerprint
+validation passes.

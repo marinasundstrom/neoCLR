@@ -129,6 +129,8 @@ pub enum Operation {
     Call(u32),
     /// Standard ldftn method pointer, admitted only for checked callable construction.
     LoadFunction(u32),
+    /// Standard ldvirtftn: resolves an instance dispatch target and checks the receiver.
+    LoadVirtualFunction(u32),
     /// Standard callvirt, currently admitted for structural callable Invoke.
     CallVirtual(u32),
     Construct(u32),
@@ -422,12 +424,18 @@ pub(crate) fn decode_extended(
                     }
                     Operation::InitializeObject(token)
                 }
-                0x06 => {
+                opcode @ (0x06 | 0x07) => {
                     let token = u32::from_le_bytes(read(4)?.try_into().unwrap());
-                    if !matches!(token >> 24, 0x06 | 0x0a) || token & 0xffffff == 0 {
-                        return Err(error("ldftn requires a non-nil MethodDef or MemberRef"));
+                    if !matches!(token >> 24, 0x06 | 0x0a | 0x2b) || token & 0xffffff == 0 {
+                        return Err(error(
+                            "method pointer requires a non-nil MethodDef, MemberRef or MethodSpec",
+                        ));
                     }
-                    Operation::LoadFunction(token)
+                    if opcode == 0x07 {
+                        Operation::LoadVirtualFunction(token)
+                    } else {
+                        Operation::LoadFunction(token)
+                    }
                 }
                 0x01 => Operation::Equal,
                 0x04 => Operation::Less,
@@ -568,13 +576,23 @@ mod generic_call_tests {
     use super::*;
 
     #[test]
-    fn method_specs_are_call_operands_but_not_constructor_or_function_pointer_operands() {
+    fn method_specs_are_call_and_function_pointer_operands_but_not_constructors() {
         for opcode in [0x28, 0x6f] {
             assert!(decode(&[opcode, 1, 0, 0, 0x2b]).is_ok());
             assert!(decode(&[opcode, 0, 0, 0, 0x2b]).is_err());
         }
         assert!(decode(&[0x73, 1, 0, 0, 0x2b]).is_err());
-        assert!(decode(&[0xfe, 0x06, 1, 0, 0, 0x2b]).is_err());
+        assert!(decode(&[0xfe, 0x06, 1, 0, 0, 0x2b]).is_ok());
+        assert!(decode(&[0xfe, 0x06, 0, 0, 0, 0x2b]).is_err());
+        for table in [0x06, 0x0a, 0x2b] {
+            assert_eq!(
+                decode(&[0xfe, 0x07, 1, 0, 0, table]).unwrap()[0].operation,
+                Operation::LoadVirtualFunction((u32::from(table) << 24) | 1)
+            );
+            assert!(decode(&[0xfe, 0x07, 0, 0, 0, table]).is_err());
+        }
+        assert!(decode(&[0xfe, 0x07, 1, 0, 0, 0x04]).is_err());
+        assert!(decode(&[0xfe, 0x07, 1]).is_err());
     }
 }
 

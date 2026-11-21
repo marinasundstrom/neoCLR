@@ -1,0 +1,56 @@
+module Example
+
+public func Echo<T>(value: T) -> T => value
+
+public class Counter {
+    var value: int
+    init(value: int) {
+        self.value = value
+    }
+    func Add(amount: int) -> int => value + amount
+    static func Twice(value: int) -> int => value * 2
+}
+
+public func Main() -> int {
+    let callback: (int) -> int = Counter.Twice
+    return callback(21)
+}
+
+public func Generic() -> int {
+    let callback: (int) -> int = Echo
+    return callback(42)
+}
+
+public func Instance() -> int {
+    let counter = Counter(40)
+    let callback: (int) -> int = counter.Add
+    return callback(2)
+}
+
+public interface Reader {
+    func Read() -> int
+}
+
+public class ReaderImpl : Reader {
+    func Reader.Read() -> int => 42
+}
+
+public open class BaseReader {
+    virtual func Read() -> int => 7
+}
+
+public class DerivedReader : BaseReader {
+    override func Read() -> int => 42
+}
+
+public func Interface() -> int {
+    let reader: Reader = ReaderImpl()
+    let callback: () -> int = reader.Read
+    return callback()
+}
+
+public func Virtual() -> int {
+    let reader: BaseReader = DerivedReader()
+    let callback: () -> int = reader.Read
+    return callback()
+}

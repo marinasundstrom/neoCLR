@@ -276,6 +276,12 @@ field persistence, after passing ReadOnlySlice<T> declaration admission. Full vi
 bodies/imports and complete core remain unqualified.
 [Evidence](validation/cli-memory-view-declarations-20261121/README.md).
 
+**Virtual callback binding (2026-11-21):** Extended bodies now persist standard
+ldvirtftn construction, closed generic/static and constructed instance callbacks.
+Authored and Raven override/interface consumers pass both engines; null binding faults
+before invocation. Full-core/default-format gates remain open.
+[Evidence](validation/cli-bound-methods-20261121/README.md).
+
 **Nominal initialization (2026-11-21):** Standard initobj now accepts nominal
 TypeDef/TypeRef operands, preserving exact managed-reference checks and generic scope.
 Raven fresh/reset struct defaults and authored class/Object null resets pass both engines

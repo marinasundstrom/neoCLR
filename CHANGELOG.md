@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Support extended CLI `ldvirtftn` callback construction with virtual/interface
+  dispatch and binding-time NullReference faults in both engines. Broaden existing
+  binding persistence to static, closed generic and constructed-owner methods;
+  Raven virtual method groups now use capability-gated portable emission. Direct
+  virtual `ldftn` and escaping method pointers remain unsupported.
+
 - Persist local nongeneric explicit interface implementations through standard
   MethodImpl rows, retaining private dotted bodies and exposing mappings in the
   C# facade. Both readers validate mappings; CLR controls and Raven dispatch pass

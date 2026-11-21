@@ -52,7 +52,7 @@ public sealed class FunctionBinding
 {
     /// <summary>Creates an operand binding a nongeneric static, reference-instance or interface method to an exact structural shape.</summary>
     /// <param name="functionType">A structural Function signature.</param>
-    /// <param name="target">A nongeneric static, final/nonvirtual reference-instance or interface target with the exact parameter/result signature.</param>
+    /// <param name="target">A nongeneric static, reference-instance (including virtual) or interface target with the exact parameter/result signature.</param>
     /// <exception cref="ArgumentNullException">Either operand is null.</exception>
     /// <exception cref="ArgumentException">Shape, target kind or signatures do not match.</exception>
     public FunctionBinding(SignatureType functionType, MethodBuilder target) : this(functionType, target, null, null) { }
@@ -76,7 +76,7 @@ public sealed class FunctionBinding
     {
         ArgumentNullException.ThrowIfNull(functionType); ArgumentNullException.ThrowIfNull(target);
         bool contract = target.DeclaringType?.IsInterface == true && target.IsAbstract;
-        if (functionType.FunctionSignature is not { } shape || (!target.IsStatic && (target.DeclaringType is not { IsValueType: false } || (target.Definition.Attributes & 0x60) == 0x40 && !contract)) || target.IsAbstract && !contract || target.IsConstructor ||
+        if (functionType.FunctionSignature is not { } shape || (!target.IsStatic && (target.DeclaringType is not { IsValueType: false })) || target.IsAbstract && !contract && !target.IsVirtual || target.IsConstructor ||
             constructed is null && generic is null && target.Signature.GenericParameterNames.Count != 0 || constructed is null && target.DeclaringType?.GenericParameterNames.Count > 0 || !shape.Signature.Matches(constructed?.Signature ?? generic?.Signature ?? target.Signature))
             throw new ArgumentException("function binding requires an exact static, reference-instance or interface target");
         FunctionType = functionType; Target = target; ConstructedTarget = constructed; GenericTarget = generic;
@@ -95,7 +95,7 @@ public sealed partial class MethodBuilder
 {
     /// <summary>Pushes a Function value bound to an owned method; consumes its object receiver for an instance target.</summary>
     /// <param name="functionType">The exact structural shape.</param>
-    /// <param name="target">Owned nongeneric static, final/nonvirtual reference-instance or interface target.</param>
+    /// <param name="target">Owned nongeneric static, reference-instance (including virtual) or interface target.</param>
     /// <exception cref="ArgumentException">Invalid target, shape, foreign owner or scope.</exception>
     /// <exception cref="ArgumentNullException">An operand is null.</exception>
     public void BindFunction(SignatureType functionType, MethodBuilder target) => GetILGenerator().BindFunction(functionType, target);
