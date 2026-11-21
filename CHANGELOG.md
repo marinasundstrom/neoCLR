@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Extend CLI attributes to local MethodDef constructors and selected-core fieldless
+  System.Attribute ancestry/constructor calls. Preserve explicit ValueType ancestry;
+  reject invalid local constructor tokens. Qualify C#/.NET comparison and Raven in
+  both engines. Full-core compilation now reaches source-owned System.Object admission.
+
 - Persist bounded assembly and physical CLI module attributes in standard metadata
   rows, preserving primitive fixed/named data without executing constructors. Add
   physical-module authoring and host inspection; wire Raven emission/import and

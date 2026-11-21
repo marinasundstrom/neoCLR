@@ -35,6 +35,51 @@ internal static class ExtendedNominalChecks
         }
         try { moduleProbe.WriteNativeAssembly(); throw new Exception("legacy native persistence silently lost module attributes"); }
         catch (InvalidDataException) { }
+        var localCore = new AssemblyIdentity(core.Name, core.Version);
+        var localAttributes = new AssemblyBuilder(new("LocalAttributes", new(1, 0, 0, 0)), localCore);
+        var importedBase = localAttributes.CreateTypeReference(localCore, localCore, new string('0', 64), "System", "Attribute");
+        localAttributes.DeclareFieldlessClassBase(importedBase);
+        var marker = localAttributes.AddClass("Example", "LocalMarkerAttribute", importedBase);
+        var markerField = marker.AddField("Number", PrimitiveType.Int32, FieldVisibility.Public);
+        var markerCtor = marker.AddConstructor([PrimitiveType.Int32]);
+        markerCtor.LoadArgument(0);
+        markerCtor.GetILGenerator().Emit(OpCode.Call, localAttributes.CreateMethodReference(importedBase, ".ctor", new(PrimitiveType.Void, []), visibility: MethodVisibility.Protected));
+        markerCtor.LoadArgument(0); markerCtor.LoadArgument(1); markerCtor.StoreField(markerField); markerCtor.Return();
+        localAttributes.Definition.MainModule.CustomAttributes.Add(new(markerCtor.Definition, [new(PrimitiveType.Int32, 7)]));
+        localAttributes.Definition.CustomAttributes.Add(new(markerCtor.Definition, [new(PrimitiveType.Int32, 9)]));
+        var localEntry = localAttributes.AddFunction("LocalAttributeMain", new(PrimitiveType.Int32, []));
+        localEntry.LoadConstant(42); localEntry.NewObject(markerCtor); localEntry.LoadField(markerField); localEntry.Return();
+        foreach (var localImage in new[] { localAttributes.Write(), localAttributes.WriteExtendedCliAssembly() })
+        {
+            var localPe = new PEReader(new MemoryStream(localImage));
+            var localMd = localPe.GetMetadataReader();
+            if (localMd.MetadataVersion.StartsWith("neoCLR.CLI", StringComparison.Ordinal) &&
+                localMd.CustomAttributes.Any(h => localMd.GetCustomAttribute(h).Constructor.Kind != HandleKind.MethodDefinition))
+                throw new Exception("local attribute must use MethodDef constructor");
+            var localAssembly = Assembly.Load(localImage);
+            if (!Equals(localAssembly.ManifestModule.GetCustomAttributesData().Single().ConstructorArguments.Single().Value, 7) ||
+                !Equals(localAssembly.GetCustomAttributesData().Single().ConstructorArguments.Single().Value, 9) ||
+                !Equals(localAssembly.ManifestModule.ResolveMethod(0x06000001)!.Invoke(null, null), 42))
+                throw new Exception("local attribute .NET comparison failed");
+        }
+        var localExtended = localAttributes.WriteExtendedCliAssembly();
+        var localSnapshot = AssemblyDefinition.ReadExtendedCliAssembly(localExtended);
+        if (!Equals(localSnapshot.MainModule.CustomAttributes.Single().GetArguments().Single().Value, 7))
+            throw new Exception("local attribute data lost");
+        using (var localPe = new PEReader(new MemoryStream(localExtended)))
+        {
+            var localMd = localPe.GetMetadataReader();
+            int localRow = localPe.PEHeaders.MetadataStartOffset + localMd.GetTableMetadataOffset(TableIndex.CustomAttribute);
+            foreach (var badConstructor in new ushort[] { 10, 0xfffa, 0 })
+            {
+                var bad = (byte[])localExtended.Clone();
+                System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(bad.AsSpan(localRow + 2), badConstructor);
+                try { AssemblyDefinition.ReadExtendedCliAssembly(bad); throw new Exception("invalid local attribute constructor admitted"); }
+                catch (InvalidDataException) { }
+            }
+            File.WriteAllText(Path.Combine(output, "LocalAttributes.report.json"), JsonSerializer.Serialize(new { AttributeRows = localRow }) + "\n");
+        }
+        File.WriteAllBytes(Path.Combine(output, "LocalAttributes.dll"), localExtended);
         var graph = new AssemblyBuilder(new("ExtendedNominal", new(1, 0, 0, 0)), core);
         var cell = graph.AddClass("Example", "Cell");
         var pair = graph.AddValueType("Example", "Pair");

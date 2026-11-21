@@ -453,31 +453,39 @@ pub(super) fn decode(
         )?;
         let constructor = c.u16()? as usize;
         let blob = c.index(b)?;
-        if !matches!(parent, 39 | 46)
-            || constructor & 7 != 3
-            || constructor >> 3 == 0
-            || constructor >> 3 > members.len()
-        {
+        if !matches!(parent, 39 | 46) || constructor >> 3 == 0 {
             return Err(invalid(
-                "requires assembly/module attribute with MemberRef constructor",
+                "invalid assembly/module attribute owner or constructor",
             ));
         }
-        let member = &members[(constructor >> 3) - 1];
-        if member.parent & 7 != 1
-            || member.parent >> 3 == 0
-            || member.parent >> 3 > references.len()
-            || member.name != ".ctor"
-        {
-            return Err(invalid("requires external attribute constructor"));
-        }
-        attribute_members.insert((constructor >> 3) - 1);
-        attribute_types.insert((member.parent >> 3) - 1);
-        attributes.push((
-            parent,
-            (constructor >> 3) - 1,
-            blob,
-            heaps.blob(member.signature)?.len(),
-        ));
+        let signature = match constructor & 7 {
+            2 => {
+                let method = methods
+                    .get((constructor >> 3) - 1)
+                    .ok_or_else(|| invalid("invalid attribute MethodDef"))?;
+                if method.name != ".ctor" || method.flags & 0x17 != 6 {
+                    return Err(invalid("requires public instance attribute constructor"));
+                }
+                method.signature
+            }
+            3 => {
+                let member = members
+                    .get((constructor >> 3) - 1)
+                    .ok_or_else(|| invalid("invalid attribute MemberRef"))?;
+                if member.parent & 7 != 1
+                    || member.parent >> 3 == 0
+                    || member.parent >> 3 > references.len()
+                    || member.name != ".ctor"
+                {
+                    return Err(invalid("requires external attribute constructor"));
+                }
+                attribute_members.insert((constructor >> 3) - 1);
+                attribute_types.insert((member.parent >> 3) - 1);
+                member.signature
+            }
+            _ => return Err(invalid("invalid attribute constructor tag")),
+        };
+        attributes.push((parent, constructor, blob, signature));
     }
     let mut local_blobs = vec![];
     for _ in 0..rows[17] {
@@ -518,8 +526,10 @@ pub(super) fn decode(
     // the actual runtime foundation. No implicit binding to bundled System occurs.
     for (index, r) in types.references.iter().enumerate() {
         if r.scope >= types.assemblies.len()
-            || !matches!(r.name.as_str(), "System.Object" | "System.ValueType")
-                && !attribute_types.contains(&index)
+            || !matches!(
+                r.name.as_str(),
+                "System.Object" | "System.ValueType" | "System.Attribute"
+            ) && !attribute_types.contains(&index)
         {
             return Err(invalid("only Object/ValueType external types admitted"));
         }
@@ -555,7 +565,7 @@ pub(super) fn decode(
                 return Err(invalid("CLI value types must be sealed"));
             }
             types.values[i] = true;
-        } else if name != "System.Object" {
+        } else if name != "System.Object" && name != "System.Attribute" {
             return Err(invalid("invalid nominal base"));
         }
     }
@@ -1110,17 +1120,22 @@ pub(super) fn decode(
             return Err(invalid("unsupported MemberRef owner"));
         }
         let owner = types.resolve(((member.parent >> 3) << 2) | 1)?;
-        if !matches!(&owner,Type::Scoped{name,..} if name=="System.Object")
+        if !matches!(&owner,Type::Scoped{name,..} if name=="System.Object" || name=="System.Attribute")
             || member.name != ".ctor"
             || heaps.blob(member.signature)? != [0x20, 0, 1]
         {
-            return Err(invalid("only Object constructor MemberRef admitted"));
+            return Err(invalid(
+                "only Object/Attribute constructor MemberRef admitted",
+            ));
         }
         external.push((
             FunctionRef {
                 import: None,
                 definition: None,
-                name: "System.Object..ctor".into(),
+                name: match &owner {
+                    Type::Scoped { name, .. } => format!("{name}..ctor"),
+                    _ => unreachable!(),
+                },
                 owner: Some(owner),
                 instance: true,
                 generic_arguments: vec![],
@@ -1130,15 +1145,36 @@ pub(super) fn decode(
         ));
     }
     let mut attribute_bytes = 0usize;
-    for (parent, member, blob, signature_length) in attributes {
+    for (parent, constructor, blob, signature) in attributes {
+        let signature = heaps.blob(signature)?;
         let data = heaps.blob(blob)?;
         attribute_bytes = attribute_bytes
-            .checked_add(data.len() + signature_length)
+            .checked_add(data.len() + signature.len())
             .ok_or_else(|| invalid("attribute budget overflow"))?;
         if attribute_bytes > 4 * 1024 * 1024 {
             return Err(invalid("attribute data exceeds limit"));
         }
-        let attribute = super::attributes::decode(external[member].0.clone(), data)?;
+        let constructor = if constructor & 7 == 2 {
+            let method = &module.functions[(constructor >> 3) - 1];
+            if method.receiver_byref {
+                return Err(invalid("attribute constructor requires a reference class"));
+            }
+            let owner = method
+                .owner
+                .clone()
+                .ok_or_else(|| invalid("attribute constructor must have nominal owner"))?;
+            super::attributes::constructor(
+                owner,
+                method
+                    .name
+                    .strip_suffix("..ctor")
+                    .ok_or_else(|| invalid("attribute constructor name"))?,
+                signature,
+            )?
+        } else {
+            external[(constructor >> 3) - 1].0.clone()
+        };
+        let attribute = super::attributes::decode(constructor, data)?;
         let target = if parent == 46 {
             &mut module.assemblies[0].custom_attributes
         } else {
@@ -1865,7 +1901,7 @@ fn lower_nominal(
                         let owner = target.owner.as_ref().unwrap();
                         let receiver = pop(&mut stack)?;
                         // Only the declared class constructor can call its direct
-                        // core Object constructor. No general base-call erasure.
+                        // core Object/Attribute constructor. Preserve the actual call.
                         if t >> 24 == 10 {
                             let current = f
                                 .owner
@@ -1880,7 +1916,7 @@ fn lower_nominal(
                                 || current.base.as_ref() != Some(owner)
                                 || f.owner.as_ref() != Some(&receiver)
                             {
-                                return Err(invalid("invalid Object base constructor call"));
+                                return Err(invalid("invalid core base constructor call"));
                             }
                         } else {
                             let expected = if types.value(owner) {

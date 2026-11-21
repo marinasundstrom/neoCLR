@@ -11632,9 +11632,17 @@ which represent logical declaration modules. For example, append an imported
 `CustomAttributeDefinition` to `builder.Definition.MainModule.CustomAttributes`,
 then call `WriteExtendedCliAssembly()` or ordinary `Write()`. The existing
 CustomAttributeDefinition constructor, argument and named-argument contracts apply.
-Extended CLI currently supports external constructors and String/Int32/Boolean
-arguments; unsupported categories reject with `InvalidDataException`. Ordinary CLI
+Extended CLI supports external constructors and local public constructors within
+the supported nominal/executable profile, with String/Int32/Boolean attribute data; unsupported categories reject with `InvalidDataException`. Ordinary CLI
 retains its existing wider attribute profile. Legacy native writing rejects nonempty
 physical-module attributes instead of dropping them. Raven `[module: ...]` uses
 this physical collection. See the tested [sample](../samples/metadata-forwarding/AssemblyAttributes.rvn)
 and [encoding/limits](../docs/design/extended-cli-v1.md#assembly-and-physical-module-attributes-2026-11-21).
+
+Local constructors persist as MethodDef tokens. Existing
+`CustomAttributeDefinition(MethodDefinition, arguments, namedArguments)` selects the
+output-owned constructor; no new attribute API is required. Selected-core fieldless
+System.Attribute bases and their parameterless constructor calls are admitted by
+`WriteExtendedCliAssembly`. Explicit constructor invocation executes ordinary IL;
+metadata inspection does not. See the tested
+[local attribute sample](../samples/metadata-forwarding/LocalAttributes.rvn).

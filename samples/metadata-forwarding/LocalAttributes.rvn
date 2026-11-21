@@ -1,0 +1,13 @@
+[module: LocalMarker(7)]
+
+public class LocalMarkerAttribute : System.Attribute {
+    field Number: int
+
+    init(value: int) {
+        Number = value
+    }
+
+    func Read() -> int => Number
+}
+
+public func LocalAttributeMain() -> int => LocalMarkerAttribute(42).Read()

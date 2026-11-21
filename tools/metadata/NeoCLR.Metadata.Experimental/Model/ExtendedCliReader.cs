@@ -90,7 +90,14 @@ public sealed partial class AssemblyDefinition
         {
             var attribute = reader.GetCustomAttribute(handle);
             Require(attribute.Parent.Kind is HandleKind.AssemblyDefinition or HandleKind.ModuleDefinition && MetadataTokens.GetRowNumber(attribute.Parent) == 1 &&
-                attribute.Constructor.Kind == HandleKind.MemberReference, "requires assembly/module attribute with MemberRef constructor");
+                attribute.Constructor.Kind is HandleKind.MemberReference or HandleKind.MethodDefinition, "requires assembly/module attribute constructor");
+            if (attribute.Constructor.Kind == HandleKind.MethodDefinition)
+            {
+                var local = reader.GetMethodDefinition((MethodDefinitionHandle)attribute.Constructor);
+                Require(Text(local.Name) == ".ctor" && !local.GetDeclaringType().IsNil && MetadataTokens.GetRowNumber(local.GetDeclaringType()) > 1 &&
+                    ((uint)local.Attributes & 0x17) == 6, "requires public instance attribute constructor");
+                continue;
+            }
             var constructor = reader.GetMemberReference((MemberReferenceHandle)attribute.Constructor);
             Require(constructor.Parent.Kind == HandleKind.TypeReference && Text(constructor.Name) == ".ctor", "requires external attribute constructor");
             attributeConstructors.Add((MemberReferenceHandle)attribute.Constructor);
@@ -100,7 +107,7 @@ public sealed partial class AssemblyDefinition
         {
             var r = reader.GetTypeReference(h);
             Require(Text(r.Name).Length != 0 && !Text(r.Name).Any(c => c is '.' or '+' or '`') && !Text(r.Namespace).Any(char.IsControl), "invalid attribute TypeRef name");
-            Require((Text(r.Namespace) == "System" && Text(r.Name) is "Object" or "ValueType" || attributeTypes.Contains(h)) &&
+            Require((Text(r.Namespace) == "System" && Text(r.Name) is "Object" or "ValueType" or "Attribute" || attributeTypes.Contains(h)) &&
                 r.ResolutionScope.Kind == HandleKind.AssemblyReference && MetadataTokens.GetRowNumber(r.ResolutionScope) > 0 &&
                 MetadataTokens.GetRowNumber(r.ResolutionScope) <= reader.AssemblyReferences.Count, "requires core ancestry TypeRef");
             return new TypeReferenceRow((uint)MetadataTokens.GetToken(h), Text(r.Namespace), Text(r.Name), (uint)MetadataTokens.GetToken(r.ResolutionScope));
@@ -114,7 +121,7 @@ public sealed partial class AssemblyDefinition
             bool value = parent?.Name == "ValueType";
             Require(contract ? (features & 8) != 0 && (uint)d.Attributes is 0xa0 or 0xa1 && d.BaseType.IsNil &&
                 d.GetFields().Count == 0 && (d.GetMethods().Count == 0 || (features & 64) != 0)
-                : (parent is { Namespace: "System", Name: "Object" or "ValueType" } || d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil) && ((uint)d.Attributes & ~0x100189u) == 0 && ((uint)d.Attributes & 0x180) != 0x180 && (!value || ((uint)d.Attributes & 0x100) != 0), "requires bounded interface or class/struct");
+                : (parent is { Namespace: "System", Name: "Object" or "ValueType" or "Attribute" } || d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil) && ((uint)d.Attributes & ~0x100189u) == 0 && ((uint)d.Attributes & 0x180) != 0x180 && (!value || ((uint)d.Attributes & 0x100) != 0), "requires bounded interface or class/struct");
             Require(Text(d.Name).Length != 0 && !Text(d.Name).Contains('.') && !Text(d.Name).Contains('`') &&
                 !Text(d.Name).Contains('+') && !Text(d.Namespace).Any(char.IsControl) &&
                 Text(d.Namespace) != "System" && !Text(d.Namespace).StartsWith("System.", StringComparison.Ordinal), "invalid interface name");
@@ -449,9 +456,9 @@ public sealed partial class AssemblyDefinition
                     members.Add(new((uint)MetadataTokens.GetToken(h), reference!.Token, ".ctor", signature));
                     continue;
                 }
-                Require(reference?.Name == "Object" && Text(constructor.Name) == ".ctor" &&
+                Require(reference is { Namespace: "System", Name: "Object" or "Attribute" } && Text(constructor.Name) == ".ctor" &&
                     signature.SequenceEqual(new byte[] { 0x20, 0, 1 }) && !namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)),
-                    "only core Object constructor MemberRef admitted");
+                    "only core Object/Attribute constructor MemberRef admitted");
                 members.Add(new((uint)MetadataTokens.GetToken(h), reference!.Token, ".ctor", signature, NativeSignature: Signature(constructor.Signature, true)));
                 continue;
             }
@@ -470,11 +477,15 @@ public sealed partial class AssemblyDefinition
         var attributes = reader.CustomAttributes.Select(h =>
         {
             var attribute = reader.GetCustomAttribute(h);
-            var constructor = reader.GetMemberReference((MemberReferenceHandle)attribute.Constructor);
-            attributeBytes = checked(attributeBytes + reader.GetBlobReader(attribute.Value).Length + reader.GetBlobReader(constructor.Signature).Length);
+            var constructorSignature = attribute.Constructor.Kind == HandleKind.MethodDefinition
+                ? reader.GetMethodDefinition((MethodDefinitionHandle)attribute.Constructor).Signature
+                : reader.GetMemberReference((MemberReferenceHandle)attribute.Constructor).Signature;
+            attributeBytes = checked(attributeBytes + reader.GetBlobReader(attribute.Value).Length + reader.GetBlobReader(constructorSignature).Length);
             Require(attributeBytes <= MetadataArtifactReader.MaxImageSize, "decoded attribute data exceeds limit");
             var value = new CustomAttributeDefinition(result.MainModule, (uint)MetadataTokens.GetToken(attribute.Constructor),
-                reader.GetBlobBytes(constructor.Signature), reader.GetBlobBytes(attribute.Value));
+                reader.GetBlobBytes(constructorSignature), reader.GetBlobBytes(attribute.Value));
+            if (attribute.Constructor.Kind == HandleKind.MethodDefinition)
+                Require(!value.AttributeType.Resolve().IsValueType, "attribute constructor requires a reference class");
             Require(value.GetArguments().All(a => a.Type.Primitive is PrimitiveType.String or PrimitiveType.Int32 or PrimitiveType.Boolean), "unsupported attribute arguments");
             _ = value.GetNamedArguments();
             return (Target: attribute.Parent.Kind, Value: value);

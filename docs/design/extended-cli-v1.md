@@ -1336,3 +1336,36 @@ AssemblyRef-scoped identities. This mixed-format linking gap remains open; test
 substitutes must not be mistaken for a full-library qualification. The extended
 attribute consumer itself runs in the interpreter and native engine.
 [Validation and exact scope](../validation/cli-attributes-20261121/README.md).
+
+## Local attribute constructors (2026-11-21)
+
+Assembly and physical-module attributes can now use standard CustomAttributeType
+MethodDef tag 2 for a public instance constructor defined in the output. External
+constructors keep MemberRef tag 3. Both readers validate the local nominal reference
+owner, constructor signature and primitive data without executing it. Local constructor
+bodies remain ordinary methods and can be invoked explicitly with `newobj`; they are
+not made metadata-only. This extends the preceding external-only profile, with no new
+#Nex feature, synthetic constructor or Raven special case.
+
+The bounded nominal profile also admits a fieldless external `System.Attribute` base
+from the selected core identity and its parameterless constructor. Extends uses the
+ordinary TypeRef; `call` retains the real base constructor chain. This is a migration
+admission restriction, not a new platform rule for external classes. General external
+class/storage inheritance is still unported. Existing Object/ValueType ancestry is
+unchanged, including a struct's explicitly selected external ValueType scope.
+
+`LocalAttributes.rvn` declares and applies a local marker, then explicitly constructs
+it and reads its field. C# authoring additionally checks assembly-level ownership,
+standard .NET metadata inspection and execution, and invalid MethodDef tokens. Both
+neoCLR engines execute the C# and Raven artifacts against an explicit synthetic core.
+The source-built native core is a compiler reference, not the executed core; direct
+legacy-native/extended identity linking remains pending.
+
+The full System.Runtime build now passes the local-constructor selection guard and
+reports `extended CLI type System.Object is outside the supported nominal profile`.
+Source-owned roots and their member signatures/bodies are the next full-library gap.
+This does not qualify all local attributes: constructors still need supported executable
+signatures/bodies, and String storage, properties, type annotations and enum/type/array
+arguments remain gaps. Native defaults and Runtime Contracts are unchanged.
+
+[Evidence](../validation/cli-local-attributes-20261121/README.md).

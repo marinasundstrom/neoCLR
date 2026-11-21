@@ -224,3 +224,9 @@ faulting metadata dependencies, not the native reference assemblies: their hashe
 legacy identities are not yet directly linkable to extended AssemblyRefs. This sample
 qualifies metadata emission and inspection, not full-core migration. Exact commands
 and restrictions: `docs/validation/cli-attributes-20261121/README.md`.
+
+`LocalAttributes.rvn` demonstrates a locally declared marker with a MethodDef-backed
+module annotation, plus explicit construction returning 42 through its field. Emit
+with `--extended-cli --library --native-core-reference <source-built-core>`; runtime
+tests use an explicit synthetic core while full-core persistence remains incomplete.
+See `docs/validation/cli-local-attributes-20261121/README.md` for provenance and limits.

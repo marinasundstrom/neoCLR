@@ -424,3 +424,59 @@ fn invalid_attribute_owner_constructor_and_blob_are_rejected() {
         assert!(metadata_container::decode(&image).is_err());
     }
 }
+
+#[test]
+fn local_attribute_methoddef_preserves_data_and_executes_explicit_construction() {
+    for (image, owner) in [
+        (
+            include_bytes!("fixtures/cli-nominal-extended/RavenLocalAttributes.dll").as_slice(),
+            "LocalMarkerAttribute",
+        ),
+        (
+            include_bytes!("fixtures/cli-nominal-extended/LocalAttributes.dll").as_slice(),
+            "Example.LocalMarkerAttribute",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let attribute = &app.assemblies[0]
+            .module_custom_attributes
+            .values()
+            .next()
+            .unwrap()[0];
+        assert_eq!(
+            attribute.arguments,
+            vec![neoclr::metadata::AttributeArgument::Int32(7)]
+        );
+        assert_eq!(
+            attribute.constructor.owner,
+            Some(neoclr::metadata::Type::Named(owner.into()))
+        );
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let method = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref("LocalAttributeMain()").unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn malformed_local_attribute_constructor_tokens_are_rejected() {
+    let image = include_bytes!("fixtures/cli-nominal-extended/LocalAttributes.dll");
+    let report: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/cli-nominal-extended/LocalAttributes.report.json"
+    ))
+    .unwrap();
+    let offset = report["AttributeRows"].as_u64().unwrap() as usize + 2;
+    for token in [10u16, 0xfffa, 0] {
+        let mut bad = image.to_vec();
+        bad[offset..offset + 2].copy_from_slice(&token.to_le_bytes());
+        assert!(metadata_container::decode(&bad).is_err());
+    }
+}

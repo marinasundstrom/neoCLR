@@ -141,3 +141,15 @@ System.Runtime now reports assembly custom attributes as its first encoding bloc
   do not close that gap. Other targets, enum/type/array arguments and general metadata
   parity remain pending; no change to the default-format readiness gate.
 - [Exact evidence](../validation/cli-attributes-20261121/README.md).
+
+## Local constructor follow-up (2026-11-21)
+
+Standard MethodDef attribute constructors and a fieldless selected-core Attribute
+base now pass C#/.NET inspection and explicit construction, plus Raven execution in
+both engines. Full-core assembly attribute selection advances to source-owned
+System.Object admission. Next work: root definitions and their actual signatures/
+bodies, preserving source-library behavior; no stub substitution for that gate.
+The earlier local-constructor blocker is superseded for supported declarations;
+String storage/properties/type attributes, general external inheritance and mixed
+legacy/extended dependency identities still need migration.
+[Evidence](../validation/cli-local-attributes-20261121/README.md).

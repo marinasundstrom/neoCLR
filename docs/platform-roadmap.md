@@ -13,10 +13,16 @@ contracts where semantics match; retain target-specific mappings only for intent
 platform differences. Audit obsolete workarounds as their persistence gaps close.
 [Author clarification](development-timeline.md#2026-11-21--reduce-target-specific-code-generation).
 
+**Local attribute constructors (2026-11-21):** Standard MethodDef-backed attributes
+and selected-core Attribute constructor chaining pass C#/.NET comparison and Raven
+execution in both engines with an explicit test core. Full System.Runtime now reaches
+source-owned System.Object admission; full-core qualification remains open.
+[Evidence](validation/cli-local-attributes-20261121/README.md).
+
 **Assembly/physical-module annotations (2026-11-21):** Standard CustomAttribute
 rows now preserve primitive external-constructor annotations, with separate physical
 module ownership and Raven emission/import. Both engines execute the Raven sample
-with explicit test dependencies. The full System.Runtime build still rejects its
+with explicit test dependencies. At that point the full System.Runtime build rejected its
 local attribute constructor; legacy-native/extended identity linking also remains open.
 [Evidence](validation/cli-attributes-20261121/README.md).
 

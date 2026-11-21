@@ -1831,3 +1831,17 @@ fn extended_cli_physical_module_attributes_execute_natively() {
     let provider = encode(&cli_nominal_extended_fixture::attribute_provider(&app));
     run_cli_nominal_with_dependencies(image, &seed, &core, "AttributeMain", 42, None, &[&provider]);
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_cli_local_attribute_construction_executes_natively() {
+    for image in [
+        include_bytes!("../../../tests/fixtures/cli-nominal-extended/RavenLocalAttributes.dll")
+            .as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-nominal-extended/LocalAttributes.dll")
+            .as_slice(),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal_outcome(image, &seed, &core, "LocalAttributeMain", 42, None);
+    }
+}

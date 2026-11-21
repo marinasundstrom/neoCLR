@@ -39,7 +39,9 @@ ret
 .type class System.Attribute
 .extends System.Object
 .method instance .ctor() -> void
-fault "attribute base constructor must not execute"
+ldarg this
+call instance System.Object::.ctor()
+ret
 .end
 .end
 .type class System.Runtime.CompilerServices.InternalsVisibleToAttribute

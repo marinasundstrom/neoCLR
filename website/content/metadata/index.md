@@ -297,8 +297,9 @@ source-core declarations before extended CLI can become the default.
 
 The extended CLI profile now preserves assembly and physical-module attributes in
 ordinary CustomAttribute rows. Raven `[module: ...]` targets the physical module;
-logical declaration modules remain separate. The current slice supports external
-constructors with String, Int32 and Boolean arguments, without executing constructors.
+logical declaration modules remain separate. The current slice supports external constructors and local constructors within the
+bounded executable profile, with primitive attribute data. Metadata inspection does
+not execute constructors; explicit construction still uses ordinary IL.
 Legacy native output rejects module annotations; richer attribute forms and full-core
 migration remain pending. See the [host API reference](/docs/experimental-metadata/)
 and repository sample `samples/metadata-forwarding/AssemblyAttributes.rvn`.

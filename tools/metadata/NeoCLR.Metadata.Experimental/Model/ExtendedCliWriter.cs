@@ -55,8 +55,18 @@ public sealed partial class AssemblyBuilder
         {
             attribute.ValidateContract(Definition.MainModule);
             var type = attribute.AttributeType;
-            if (type.ExplicitScope is not { } scope || attribute.GetArguments().Any(a => a.Type.Primitive is not (PrimitiveType.String or PrimitiveType.Int32 or PrimitiveType.Boolean)))
-                throw new InvalidDataException("extended assembly/module attributes require assembly-scoped constructors and primitive arguments");
+            if (attribute.GetArguments().Any(a => a.Type.Primitive is not (PrimitiveType.String or PrimitiveType.Int32 or PrimitiveType.Boolean)))
+                throw new InvalidDataException("extended assembly/module attributes require primitive arguments");
+            if (type.ExplicitScope is not { } scope)
+            {
+                var expected = new MethodSignature(PrimitiveType.Void, attribute.GetArguments().Select(a => a.Type));
+                var ownerType = type.Resolve().Producer!;
+                var localConstructor = ownerType.Methods.Single(m => m.IsConstructor && m.Visibility == MethodVisibility.Public && m.Signature.Matches(expected));
+                int index = Array.IndexOf(methods, localConstructor);
+                if (index < 0) throw new InvalidDataException("attribute constructor must belong to the output assembly");
+                md.AddCustomAttribute(MetadataTokens.EntityHandle(target), MetadataTokens.MethodDefinitionHandle(index + 1), md.GetOrAddBlob(attribute.GetValue()));
+                continue;
+            }
             if (!assemblies.TryGetValue(scope, out var assembly))
             {
                 assembly = md.AddAssemblyReference(md.GetOrAddString(scope.Name), scope.Version,
@@ -87,16 +97,18 @@ public sealed partial class AssemblyBuilder
         foreach (var type in types)
         {
             var d = type.Definition;
+            bool supportedAttributeBase = type.ExternalBase is { Namespace: "System", Name: "Attribute" } attributeBase &&
+                attributeBase.AssemblyIdentity.Equals(CoreLibrary) && ExternalClassFieldCount(attributeBase) == 0;
             if (type.IsEnum || type.NativePrimitive is not null || type.NativeGrapheme || d.IsNativeObjectRoot || d.MemoryView is not null ||
                 type.GenericParameterNames.Count != 0 || d.Properties.Count != 0 || d.CustomAttributes.Count != 0 ||
                 d.DeclaringType is not null || d.NestedTypes.Count != 0 || d.IsClosedHierarchy ||
                 (type.IsInterface ? d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
                     d.Fields.Count != 0 || type.Methods.Any(m => !m.IsAbstract)
-                : (type.HasExplicitClassBase && (type.LocalBase is null || type.LocalBase.IsValueType || type.LocalBase.IsInterface || !types.Contains(type.LocalBase))) ||
+                : (type.HasExplicitClassBase && !supportedAttributeBase && (type.LocalBase is null || type.LocalBase.IsValueType || type.LocalBase.IsInterface || !types.Contains(type.LocalBase))) ||
                     (d.Attributes & ~0x100189u) != 0 || type.Methods.Any(m => (m.IsAbstract && !type.IsAbstract) || (m.IsVirtual && (type.IsValueType || (m.Definition.Attributes & ~0x80) is not (0x146 or 0x46 or 0x546 or 0x446))))))
-                throw new InvalidDataException("extended CLI requires local nongeneric interfaces or classes/structs with supported local ancestry and methods");
+                throw new InvalidDataException($"extended CLI type {type.Namespace}.{type.Name} is outside the supported nominal profile");
             EntityHandle baseType = type.IsInterface ? default : type.LocalBase is { } parentClass
-                ? MetadataTokens.TypeDefinitionHandle(types.IndexOf(parentClass) + 2) : CoreType(type.IsValueType ? "ValueType" : "Object",
+                ? MetadataTokens.TypeDefinitionHandle(types.IndexOf(parentClass) + 2) : CoreType(type.IsValueType ? "ValueType" : type.ExternalBase is not null ? "Attribute" : "Object",
                 d.BaseType?.ExplicitScope ?? throw new InvalidDataException("extended CLI requires assembly-scoped core ancestry"));
             md.AddTypeDefinition((TypeAttributes)d.Attributes, md.GetOrAddString(type.Namespace), md.GetOrAddString(type.Name),
                 baseType, MetadataTokens.FieldDefinitionHandle(firstTypeField), MetadataTokens.MethodDefinitionHandle(firstTypeMethod));
@@ -228,6 +240,9 @@ public sealed partial class AssemblyBuilder
         {
             int local = Array.IndexOf(methods, target);
             if (local >= 0) return 0x06000001 + local;
+            if (target.IsConstructor && target.DeclaringType is { Namespace: "System", Name: "Attribute" } &&
+                target.Assembly.Identity.Equals(CoreLibrary) && target.ParameterCount == 0)
+                return MetadataTokens.GetToken(md.AddMemberReference(CoreType("Attribute"), md.GetOrAddString(".ctor"), md.GetOrAddBlob(new byte[] { 0x20, 0, 1 })));
             if (target.DeclaringType is not null) throw new InvalidDataException("extended CLI imports require global functions");
             if (imports.TryGetValue(target, out var existing)) return MetadataTokens.GetToken(existing);
             var identity = target.Assembly.Identity;
