@@ -137,9 +137,11 @@ selection or coercion, and provider/constructor Faults remain terminal.
 
 ## Dynamic managed arrays
 
-[ArrayReflection](xref:System.Runtime.Reflection.ArrayReflection) supplies three bounded
+[ArrayReflection](xref:System.Runtime.Reflection.ArrayReflection) supplies bounded
 operations used by independently compiled JSON mapping:
 
+- `Create(arrayType: TypeInfo, length: int) -> Object` allocates an initialized vector.
+  Use an array descriptor such as `typeof(int[])`; `length` must be nonnegative.
 - `GetLength(array: Object) -> int` returns vector length.
 - `GetValue(array: Object, index: int) -> Object?` boxes scalars and preserves references/null.
 - `Create(arrayType: TypeInfo, values: Object?[]) -> Object` creates a new vector from
@@ -158,9 +160,11 @@ Array<T> backing and exact element identity through Object views. Custom structs
 Compared with [.NET Array](https://learn.microsoft.com/en-us/dotnet/api/system.array),
 which supplies instance GetValue/GetLength and length-based CreateInstance overloads,
 this facade takes Object and a vector descriptor because the dynamic caller has no
-compile-time element type. Initializing from supplied values avoids exposing partially
-initialized value storage. The cost is a copy and a narrower API; this is not a claim
-of better performance. A future checked Result API remains possible without exposing
+compile-time element type. The length overload initializes every element to its default (zero or null), using
+ordinary managed allocation. Unlike .NET `Array.CreateInstance(elementType, length)`,
+both Create overloads accept the array type, preserving this facade’s existing contract.
+The values overload additionally copies its input. Native execution requires a retained
+supported vector shape; this is not arbitrary runtime code generation. A future checked Result API remains possible without exposing
 the internal RuntimeServices surface. Introspection descriptors alone stay non-executable.
 
 <a id="generic-parameter-variance-development"></a>
@@ -297,3 +301,19 @@ target type and therefore does not reconstruct it unnecessarily.
 `MakeGenericType` has a production consumer in DI's open-registration closure:
 requested service arguments close the implementation definition before constructor
 planning and per-closed-type caching.
+
+### Length-based allocation (development 2026-11-21)
+
+```raven
+let values = ArrayReflection.Create(typeof(int[]), 2)
+let count = ArrayReflection.GetLength(values)
+```
+
+The [Raven usage example](../samples/metadata-forwarding/dynamic-arrays/Consumer.rvn)
+shows length, null reference defaults, empty arrays and terminal invalid inputs.
+Its standalone extended-CLI execution is not yet qualified; the validation record
+tracks the remaining bootstrap/metadata prerequisites.
+Both engines support allocation of their existing scalar/reference array shapes;
+this does not broaden the native GetValue boxing profile. Custom value types and
+multidimensional arrays remain unsupported. Negative lengths, unbound/nonvector
+descriptors and allocation limits fail terminally, consistent with the existing facade.

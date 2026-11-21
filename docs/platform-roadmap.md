@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Author-directed dynamic array overload (2026-11-21):** TypeInfo/length allocation
+is implemented and service-tested in both engines. The Raven bootstrap attempt exposed
+additional metadata/root-ownership prerequisites, retained as open migration work.
+This does not complete the full-library/default-format gate.
+[Evidence](validation/dynamic-array-allocation-20261121/README.md).
+
 **Initialized array factory (2026-11-21):** Author-directed retirement of checked
 storage starts with Array<T>.Create(length), standard newarr and migrated class-library
 callers. Raven defaults/aliasing/failure checks pass both engines. Full-core reaches

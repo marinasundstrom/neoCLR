@@ -9,6 +9,7 @@ static class ReflectionBindings
         ("System.Runtime.Reflection.FunctionReflection", "Invoke", ["System.Object", "System.Object[]"], "System.Result<System.Object,System.Runtime.Reflection.ReflectionError>", true),
         ("System.Runtime.Reflection.ArrayReflection", "GetLength", ["System.Object"], "Int32", true),
         ("System.Runtime.Reflection.ArrayReflection", "GetValue", ["System.Object", "Int32"], "System.Object", true),
+        ("System.Runtime.Reflection.ArrayReflection", "Create", ["System.Introspection.TypeInfo", "Int32"], "System.Object", true),
         ("System.Runtime.Reflection.ArrayReflection", "Create", ["System.Introspection.TypeInfo", "System.Object[]"], "System.Object", true),
         ("System.Introspection.TupleTypeInfo", "get_ElementNames", [], "System.Collections.Sequence<String>", false),
         ("System.Introspection.TupleTypeInfo", "get_ElementTypes", [], "System.Collections.Sequence<System.Introspection.TypeInfo>", false),
@@ -155,6 +156,7 @@ static class ReflectionBindings
                 public static Result<object?, ReflectionError> Invoke(object? function, object?[] arguments) => default;
             }
             public static class ArrayReflection {
+                public static object Create(Introspection.TypeInfo arrayType, int length) => default;
                 public static int GetLength(object array) => default;
                 public static object? GetValue(object array, int index) => default;
                 public static object Create(Introspection.TypeInfo arrayType, object?[] values) => default!;

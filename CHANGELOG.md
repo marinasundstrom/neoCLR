@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Add ArrayReflection.Create(arrayType: TypeInfo, length: int), allocating initialized
+  vector storage in both engines. Preserve the existing array-type argument and
+  terminal-failure contract; update the bridge/reference/API docs. Standalone Raven
+  extended-CLI qualification and native reference rendering remain documented gaps.
+
 - Replace source CheckedStorage.Reserve with Array<T>.Create(length), backed by
   initialized standard newarr, and migrate library callers. Match Raven's bootstrap
   factory contract and qualify defaults/aliasing in both engines. Rebuild compiler/core

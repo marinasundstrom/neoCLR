@@ -11,7 +11,7 @@ pub(crate) fn adapter(
     kind: u8,
 ) -> Result<Function, Fault> {
     let object = Type::from_name("System.Object");
-    let array = if kind == 2 {
+    let array = if kind == 2 || kind == 3 {
         let Value::ObjectReference(info) = &args[0] else {
             return Err(Fault::new("array construction requires runtime TypeInfo"));
         };
@@ -77,7 +77,7 @@ pub(crate) fn adapter(
                 Op::Arg(1),
                 Op::ArrayLength,
                 Op::ConvertInt32,
-                Op::ReserveArray((**element).clone()),
+                Op::NewArray((**element).clone()),
                 Op::Store(0),
                 Op::Int(0),
                 Op::Store(1),
@@ -108,6 +108,12 @@ pub(crate) fn adapter(
                 Op::Return,
             ]
         }
+        3 => vec![
+            Op::Arg(1),
+            Op::NewArray((**element).clone()),
+            Op::CastClass(object),
+            Op::Return,
+        ],
         _ => return Err(Fault::new("unknown array operation")),
     };
     Ok(adapter)

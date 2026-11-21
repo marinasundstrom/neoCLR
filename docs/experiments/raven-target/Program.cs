@@ -287,6 +287,12 @@ if (args.Length == 2 && args[0] == "--reference-collection-storage-core")
     return;
 }
 
+if (args.Length == 3 && args[0] == "--dynamic-array-reference")
+{
+    DynamicArrayReference.Write(args[1], args[2]);
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--initialized-array-reference")
 {
     InitializedArrayReference.Write(args[1], args[2]);

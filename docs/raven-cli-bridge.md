@@ -18898,3 +18898,15 @@ reservation opcodes/native services, ldlen persistence and complete API renderin
 open. The bounded reference projection changes only the array factory because the
 older full CLI scaffold generator currently fails union identity projection.
 See neoCLR docs/validation/cli-initialized-arrays-20261121 for commands and evidence.
+
+### Dynamic array length overload (2026-11-21)
+
+The public ArrayReflection.Create(TypeInfo, int) contract is admitted alongside its
+values overload. The source facade calls the exact ReflectionArrayAllocate internal
+service; both engines lower this to initialized array allocation. The CLI reference
+uses a reference-only method body; it is not an implementation to execute on .NET.
+Runtime Contract and typeof selection remain unchanged. Retained shapes, bounded
+element support and terminal failure remain explicit; no arbitrary runtime codegen.
+The neoCLR bridge owns this temporary reference/service mapping. Rebuild matched
+reference/source/runtime consumers; native metadata emission of the complete class
+library remains the replacement. [Evidence and limits](validation/dynamic-array-allocation-20261121/README.md).

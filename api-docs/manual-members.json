@@ -142,5 +142,9 @@
   "M:System.Array`1.Create(System.Int32)": {
     "output": "docs/arrays.html#initialized-allocation-development-2026-11-21",
     "reason": "Native rendered snapshot predates the factory; complete migrated-core rendering remains gated. Explicit member contract and matching bounded CLI reference are supplied."
+  },
+  "M:System.Runtime.Reflection.ArrayReflection.Create(System.Introspection.TypeInfo,System.Int32)": {
+    "output": "docs/reflection.html#length-based-allocation-development-2026-11-21",
+    "reason": "Native rendered snapshot predates the new length overload; manual signature and contract remain available until publisher regeneration."
   }
 }

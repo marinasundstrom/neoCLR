@@ -209,6 +209,7 @@ pub(crate) fn bind_in(module: &crate::Module, function: &Function) -> Result<Bin
             function.name.as_str(),
             "neoCLR.Runtime.ExecutingAssembly"
                 | "neoCLR.Runtime.ReflectionArrayCreate"
+                | "neoCLR.Runtime.ReflectionArrayAllocate"
                 | "neoCLR.Runtime.FunctionInfo"
         );
     if function.name.starts_with("neoCLR.Runtime.ReflectionEnum")
@@ -428,7 +429,7 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
         }
         return Ok(Binding::InvokeFunction);
     }
-    for (kind, name) in ["Length", "Get", "Create"].iter().enumerate() {
+    for (kind, name) in ["Length", "Get", "Create", "Allocate"].iter().enumerate() {
         if function.name != format!("neoCLR.Runtime.ReflectionArray{name}") {
             continue;
         }
@@ -436,6 +437,7 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
         let expected = match kind {
             0 => vec![object.clone()],
             1 => vec![object.clone(), Type::Int32],
+            3 => vec![Type::from_name("System.Introspection.TypeInfo"), Type::Int32],
             _ => vec![
                 Type::from_name("System.Introspection.TypeInfo"),
                 Type::ArrayRef(Box::new(object.clone())),

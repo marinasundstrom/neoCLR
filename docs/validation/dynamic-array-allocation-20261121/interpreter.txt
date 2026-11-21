@@ -1,0 +1,46 @@
+warning: fields `assembly` and `token` are never read
+    --> src/cli_metadata/nominal.rs:2653:16
+     |
+2652 | pub(super) struct ResolvedDeclaration<'a> {
+     |                   ------------------- fields in this struct
+2653 |     pub(super) assembly: &'a str,
+     |                ^^^^^^^^
+2654 |     pub(super) definition: &'a TypeDef,
+2655 |     pub(super) token: u32,
+     |                ^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `resolve_reference` is never used
+    --> src/cli_metadata/nominal.rs:2733:19
+     |
+2732 | impl Declarations<'_, '_> {
+     | ------------------------- method in this implementation
+2733 |     pub(super) fn resolve_reference<'catalog>(
+     |                   ^^^^^^^^^^^^^^^^^
+
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `normalize_nominal_scopes` is never used
+   --> src/scope.rs:203:15
+    |
+203 | pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib) generated 4 warnings
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.06s
+     Running tests/reflection_arrays.rs (target/debug/deps/reflection_arrays-5a9e6594c5680d23)
+
+running 5 tests
+test array_services_require_exact_declared_signatures ... ok
+test dynamic_array_round_trip_uses_checked_boxing_and_releases_roots ... ok
+test dynamic_array_length_factory_requires_an_array_descriptor ... ok
+test dynamic_array_rejects_wrong_box_type_and_out_of_range_access ... ok
+test dynamic_array_length_factory_initializes_elements_and_validates_lengths ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 55.02s

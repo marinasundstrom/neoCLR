@@ -3596,3 +3596,12 @@ projection updates only this contract on the established input, validates the cl
 Int32 binding, and removes CheckedStorage if present. Other reference contracts are
 preserved, not requalified. Full-core extended emission reaches optional parameter
 defaults; complete reference/rendering migration remains an active goal.
+
+### Dynamic array length overload (2026-11-21)
+
+ArrayReflection.Create(TypeInfo, int) is included in the matched reference and XML.
+The bounded `--dynamic-array-reference <input> <output>` projection adds and validates
+this overload on the established reference; full regeneration has the union blocker
+described above. The native rendered archive still lacks this overload: its exact
+member is mapped to the [manual contract](reflection.md#length-based-allocation-development-2026-11-21).
+No new public type is introduced.

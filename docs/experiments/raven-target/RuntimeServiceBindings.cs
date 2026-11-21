@@ -126,6 +126,7 @@ static partial class RuntimeServiceBindings
             ("ReflectionArrayGet", ["System.Object", "Int32"], "System.Object"),
             ("InvokeFunction", ["System.Object", "arrayref<System.Object>"], "System.Object"),
             ("InvokeFunctionCheck", ["System.Object", "arrayref<System.Object>"], "Int32"),
+            ("ReflectionArrayAllocate", ["System.Introspection.TypeInfo", "Int32"], "System.Object"),
             ("ReflectionArrayCreate", ["System.Introspection.TypeInfo", "arrayref<System.Object>"], "System.Object"),
             ("ReflectionAssignable", ["System.RuntimeTypeHandle", "System.RuntimeTypeHandle"], "Boolean"),
             ("ReflectionSubclass", ["System.RuntimeTypeHandle", "System.RuntimeTypeHandle"], "Boolean"),

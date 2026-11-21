@@ -636,10 +636,12 @@ pub fn prepare(
         }
     }
     let array_handle_getter = if context.is_some_and(|c| c.reference_arena)
-        && selected
-            .functions
-            .iter()
-            .any(|f| f.name == "neoCLR.Runtime.ReflectionArrayCreate")
+        && selected.functions.iter().any(|f| {
+            matches!(
+                f.name.as_str(),
+                "neoCLR.Runtime.ReflectionArrayCreate" | "neoCLR.Runtime.ReflectionArrayAllocate"
+            )
+        })
     {
         let getter = super::reflection_arrays::support_root(&joined)?;
         let mut roots: Vec<_> = report["hostRoots"]

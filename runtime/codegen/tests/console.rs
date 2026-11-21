@@ -10388,6 +10388,17 @@ fn check_reference_execution(
     expected_stdout: &[u8],
     success_modes: &[i32],
 ) {
+    check_reference_execution_with_diagnostics(source, modes, expected_stdout, success_modes, true);
+}
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn check_reference_execution_with_diagnostics(
+    source: &str,
+    modes: i32,
+    expected_stdout: &[u8],
+    success_modes: &[i32],
+    exact_messages: bool,
+) {
     let seed = neoclr::assemble(".module System\n.references ()\n.type System.Int32\n.end\n.type System.Int64\n.end\n.type System.Boolean\n.end\n.type System.String\n.end\n").unwrap();
     let app =
         neoclr::assembler::read_modules(&[neoclr::assembler::ModuleInput::Source(source)], &seed)
@@ -10480,6 +10491,15 @@ fn check_reference_execution(
                     .collect::<Vec<_>>(),
                 "{mode}: {text}"
             );
+            if !exact_messages {
+                // Native allocation currently reports the generic RuntimeError text;
+                // fault category and adapter/caller locations must still agree.
+                assert!(
+                    text.starts_with(&format!("{:?}:", error.code)),
+                    "{mode}: {text}"
+                );
+                continue;
+            }
             let expected_header = if mode == 3 {
                 error
                     .diagnostic()
@@ -13647,4 +13667,16 @@ int main(void) {
         .output()
         .unwrap();
     assert!(r.status.success(), "{r:?}");
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn native_reflection_array_allocation_initializes_slots_and_checks_inputs() {
+    check_reference_execution_with_diagnostics(
+        include_str!("../../../docs/experiments/aot-console/reflection-array-allocation.neoil"),
+        7,
+        b"",
+        &[0, 4, 5, 6],
+        false,
+    );
 }

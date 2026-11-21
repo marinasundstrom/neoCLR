@@ -25396,3 +25396,16 @@ See [the validation record](validation/cli-attributes-20261121/README.md).
   default only after those gates pass. Then inspect the existing bootstrapping chat's
   current state and integrate the completed changes there, retaining the validated
   revisions and migration evidence.
+
+## 2026-11-21 — Add dynamic array length allocation
+
+- **Author:** Asked how runtime TypeInfo could create arrays, then directed “Add the
+  overload already” after the existing values-based ArrayReflection.Create was identified.
+- **Assistant:** Implemented Create(arrayType, length), preserving the existing array-type
+  parameter and terminal errors, with ordinary initialized array allocation in both engines.
+- **Outcome:** Five interpreter tests and four native array-reflection tests pass. Public
+  facade/reference and API documentation are updated. A standalone Raven fixture attempt
+  exposed metadata and bootstrap ownership gaps; experimental fixes were removed from
+  this bounded API slice rather than claiming end-to-end completion.
+- **Open:** [Validation and migration gaps](validation/dynamic-array-allocation-20261121/README.md),
+  native API rendering, and the broader extended-CLI class-library/default-format goal.

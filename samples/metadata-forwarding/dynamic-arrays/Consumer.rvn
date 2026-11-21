@@ -1,0 +1,36 @@
+import System.Introspection.*
+import System.Runtime.Reflection.*
+
+module Example
+
+public func Main() -> int {
+    let arrayType = typeof(int[])
+    let values = ArrayReflection.Create(arrayType, 2)
+    return ArrayReflection.GetLength(values) + 40
+}
+
+public func References() -> int {
+    let arrayType = typeof(string[])
+    let values = ArrayReflection.Create(arrayType, 1)
+    if ArrayReflection.GetValue(values, 0) is null {
+        return 42
+    }
+    return 0
+}
+
+public func Empty() -> int {
+    let arrayType = typeof(int[])
+    return ArrayReflection.GetLength(ArrayReflection.Create(arrayType, 0)) + 42
+}
+
+public func NegativeLength() -> int {
+    let arrayType = typeof(int[])
+    ArrayReflection.Create(arrayType, -1)
+    return 42
+}
+
+public func NonArray() -> int {
+    let arrayType = typeof(int)
+    ArrayReflection.Create(arrayType, 1)
+    return 42
+}

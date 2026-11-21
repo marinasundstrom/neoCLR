@@ -55,3 +55,55 @@ fn dynamic_array_rejects_wrong_box_type_and_out_of_range_access() {
 fn array_services_require_exact_declared_signatures() {
     assert!(assemble(".module Bad\n.entry neoCLR.Runtime.ReflectionArrayLength\n.function neoCLR.Runtime.ReflectionArrayLength(Int32) -> Int32\n.methodimpl InternalCall\n.end").is_err());
 }
+
+#[test]
+fn dynamic_array_length_factory_initializes_elements_and_validates_lengths() {
+    let allocate = |element: &str, length: i32| {
+        format!(
+            "ldc.i4 0\nnewarr {element}\ncastclass System.Object\ncall instance System.Object::GetType()\nldc.i4 {length}\ncall neoCLR.Runtime.ReflectionArrayAllocate(System.Introspection.TypeInfo,Int32)\nstloc result\n"
+        )
+    };
+    let scalar = app(&format!(
+        "{}ldloc result\nldc.i4 1\ncall neoCLR.Runtime.ReflectionArrayGet(System.Object,Int32)\nunbox.any Int32",
+        allocate("Int32", 2)
+    ));
+    assert_eq!(
+        run(&scalar, Limits::default()).unwrap().value,
+        Value::Int32(0)
+    );
+    let reference = app(&format!(
+        "{}ldloc result\nldc.i4 0\ncall neoCLR.Runtime.ReflectionArrayGet(System.Object,Int32)\nref.isnull\nbrfalse NotNull\nldc.i4 42\nret\nNotNull:\nldc.i4 0",
+        allocate("String", 1)
+    ));
+    assert_eq!(
+        run(&reference, Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+    let empty = app(&format!(
+        "{}ldloc result\ncall neoCLR.Runtime.ReflectionArrayLength(System.Object)",
+        allocate("Int32", 0)
+    ));
+    assert_eq!(
+        run(&empty, Limits::default()).unwrap().value,
+        Value::Int32(0)
+    );
+    let negative = app(&format!("{}ldc.i4 42", allocate("Int32", -1)));
+    assert!(
+        run(&negative, Limits::default())
+            .unwrap_err()
+            .message
+            .contains("non-negative")
+    );
+}
+
+#[test]
+fn dynamic_array_length_factory_requires_an_array_descriptor() {
+    let nominal = app(
+        "ldc.i4 42\nbox Int32\ncall instance System.Object::GetType()\nldc.i4 1\ncall neoCLR.Runtime.ReflectionArrayAllocate(System.Introspection.TypeInfo,Int32)\npop\nldc.i4 42",
+    );
+    assert_eq!(
+        run(&nominal, Limits::default()).unwrap_err().code,
+        FaultCode::RuntimeError
+    );
+    assert!(assemble(".module Bad\n.entry neoCLR.Runtime.ReflectionArrayAllocate\n.function neoCLR.Runtime.ReflectionArrayAllocate(System.Introspection.TypeInfo,System.Object) -> System.Object\n.methodimpl InternalCall\n.end").is_err());
+}

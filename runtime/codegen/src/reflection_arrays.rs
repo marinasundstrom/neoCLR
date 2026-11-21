@@ -78,6 +78,7 @@ pub fn bind(input: &mut neoclr::Module, report: &mut Value) -> Result<(), Error>
                 "neoCLR.Runtime.ReflectionArrayLength"
                     | "neoCLR.Runtime.ReflectionArrayGet"
                     | "neoCLR.Runtime.ReflectionArrayCreate"
+                    | "neoCLR.Runtime.ReflectionArrayAllocate"
             )
         })
         .map(|(i, _)| i)
@@ -144,7 +145,8 @@ pub fn bind(input: &mut neoclr::Module, report: &mut Value) -> Result<(), Error>
     });
     for index in services {
         let name = input.functions[index].name.clone();
-        let create = name.ends_with("Create");
+        let allocate = name.ends_with("Allocate");
+        let create = allocate || name.ends_with("Create");
         let get = name.ends_with("Get");
         let f = &input.functions[index];
         let parameters = if create {
@@ -153,7 +155,11 @@ pub fn bind(input: &mut neoclr::Module, report: &mut Value) -> Result<(), Error>
                     .first()
                     .cloned()
                     .ok_or("invalid array creation signature")?,
-                Type::ArrayRef(Box::new(object.clone())),
+                if allocate {
+                    Type::Int32
+                } else {
+                    Type::ArrayRef(Box::new(object.clone()))
+                },
             ]
         } else if get {
             vec![object.clone(), Type::Int32]
@@ -250,6 +256,9 @@ pub fn bind(input: &mut neoclr::Module, report: &mut Value) -> Result<(), Error>
                 && !reference
                 && !matches!(**element, Type::Int32 | Type::Boolean)
                 && !enum_element
+                && !(allocate
+                    && (crate::selection::scalar_array_element(element) && **element != Type::Void
+                        || matches!(**element, Type::Byte | Type::Char)))
             {
                 // Retaining metadata for an unsupported element (for example a
                 // JSON property that validation rejects) must not reject unrelated
@@ -265,6 +274,20 @@ pub fn bind(input: &mut neoclr::Module, report: &mut Value) -> Result<(), Error>
                     Op::Equal,
                     Op::BranchFalse(0),
                 ]);
+                if allocate {
+                    let start = body.len();
+                    instruction_map.extend((0..4).map(|pc| {
+                        json!({"instruction": start + pc, "adapterInstruction": pc})
+                    }));
+                    body.extend([
+                        Op::Arg(1),
+                        Op::NewArray((**element).clone()),
+                        Op::CastClass(object.clone()),
+                        Op::Return,
+                    ]);
+                    body[branch] = Op::BranchFalse(body.len());
+                    continue;
+                }
                 let array_local = locals.len();
                 locals.push(array.clone());
                 let counter = locals.len();
@@ -274,7 +297,7 @@ pub fn bind(input: &mut neoclr::Module, report: &mut Value) -> Result<(), Error>
                     Op::Arg(1),
                     Op::ArrayLength,
                     Op::ConvertInt32,
-                    Op::ReserveArray((**element).clone()),
+                    Op::NewArray((**element).clone()),
                     Op::Store(array_local),
                     Op::Int(0),
                     Op::Store(counter),

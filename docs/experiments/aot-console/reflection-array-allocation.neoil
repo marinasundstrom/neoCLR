@@ -1,0 +1,134 @@
+.module ArrayViews
+.assembly {"name":"ArrayViews","full_name":"ArrayViews","modules":["ArrayViews.neox"],"references":[],"array_backing":{"module":"ArrayViews","index":3}}
+.type class abstract System.Object
+.end
+.interface Info
+.origin {"assembly":"ArrayViews","module":"ArrayViews.neox","name":"System.Introspection.TypeInfo","token":33554434,"publicly_visible":true,"field_tokens":[],"field_access":[],"field_readonly":[]}
+.end
+.type class RuntimeInfo
+.origin {"assembly":"ArrayViews","module":"ArrayViews.neox","name":"System.Introspection.RuntimeTypeInfo","token":33554435,"publicly_visible":true,"field_tokens":[67108866],"field_access":["Public"],"field_readonly":[false]}
+.implements Info
+.field Handle RuntimeTypeHandle
+.method instance .ctor(RuntimeTypeHandle handle) -> void
+ldarg 0
+ldarg handle
+stfld RuntimeInfo::Handle
+ret
+.end
+.method internal instance get_ExecutionHandle() -> RuntimeTypeHandle
+ldarg 0
+ldfld RuntimeInfo::Handle
+ret
+.end
+.end
+.type class Storage<T>
+.origin {"assembly":"ArrayViews","module":"ArrayViews.neox","name":"Storage`1","token":33554436,"publicly_visible":true,"field_tokens":[67108865],"field_access":["Private"],"field_readonly":[false]}
+.field private Items arrayref<T>
+.end
+.function neoCLR.Runtime.ReflectionArrayCreate(Info, arrayref<System.Object>) -> System.Object
+.methodimpl InternalCall
+.end
+.function neoCLR.Runtime.ReflectionArrayLength(System.Object) -> Int32
+.methodimpl InternalCall
+.end
+.function neoCLR.Runtime.ReflectionArrayGet(System.Object, Int32) -> System.Object
+.methodimpl InternalCall
+.end
+.function neoCLR.Runtime.ObjectTypeHandle(System.Object) -> RuntimeTypeHandle
+.methodimpl InternalCall
+.end
+.function neoCLR.Runtime.ReflectionArrayAllocate(Info,Int32) -> System.Object
+.methodimpl InternalCall
+.end
+.type System.Double
+.end
+.function Calculate(Int32 mode) -> Int32
+.local System.Object result
+.local Info missing
+ldarg mode
+ldc.i4 2
+beq NonArray
+ldarg mode
+ldc.i4 3
+beq NullType
+ldarg mode
+ldc.i4 4
+beq DoubleArray
+ldarg mode
+ldc.i4 5
+beq References
+ldtoken arrayref<Int32>
+newobj.ctor instance RuntimeInfo::.ctor(RuntimeTypeHandle)
+castclass Info
+ldarg mode
+ldc.i4 1
+beq Negative
+ldarg mode
+ldc.i4 6
+beq Empty
+ldc.i4 2
+call neoCLR.Runtime.ReflectionArrayAllocate(Info,Int32)
+stloc result
+ldloc result
+ldc.i4 1
+call neoCLR.Runtime.ReflectionArrayGet(System.Object,Int32)
+unbox.any Int32
+ldc.i4 42
+add
+ret
+Negative:
+ldc.i4 -1
+call neoCLR.Runtime.ReflectionArrayAllocate(Info,Int32)
+pop
+ldc.i4 42
+ret
+Empty:
+ldc.i4 0
+call neoCLR.Runtime.ReflectionArrayAllocate(Info,Int32)
+call neoCLR.Runtime.ReflectionArrayLength(System.Object)
+ldc.i4 42
+add
+ret
+NonArray:
+ldtoken Int32
+newobj.ctor instance RuntimeInfo::.ctor(RuntimeTypeHandle)
+castclass Info
+ldc.i4 1
+call neoCLR.Runtime.ReflectionArrayAllocate(Info,Int32)
+pop
+ldc.i4 42
+ret
+NullType:
+ldloca missing
+initobj Info
+ldloc missing
+ldc.i4 1
+call neoCLR.Runtime.ReflectionArrayAllocate(Info,Int32)
+pop
+ldc.i4 42
+ret
+DoubleArray:
+ldtoken arrayref<Double>
+newobj.ctor instance RuntimeInfo::.ctor(RuntimeTypeHandle)
+castclass Info
+ldc.i4 1
+call neoCLR.Runtime.ReflectionArrayAllocate(Info,Int32)
+pop
+ldc.i4 42
+ret
+References:
+ldtoken arrayref<String>
+newobj.ctor instance RuntimeInfo::.ctor(RuntimeTypeHandle)
+castclass Info
+ldc.i4 1
+call neoCLR.Runtime.ReflectionArrayAllocate(Info,Int32)
+ldc.i4 0
+call neoCLR.Runtime.ReflectionArrayGet(System.Object,Int32)
+ref.isnull
+brfalse NotNull
+ldc.i4 42
+ret
+NotNull:
+ldc.i4 0
+ret
+.end
