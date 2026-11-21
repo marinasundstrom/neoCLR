@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Correct the extended CLI unknown-feature rejection test to mutate bit 0x200.
+  Its former 0x80 bit is supported by module constants, so the old expectation was
+  stale. Runtime admission and Raven semantics are unchanged; focused test passes.
+
 - Persist owned System.String runtime storage through extended CLI binding kind 0x0e,
   retaining Object ancestry and direct receivers in both engines, including Raven.
   Preserve UTF-8 storage; reject unsupported binding flags. Constructors/imported
