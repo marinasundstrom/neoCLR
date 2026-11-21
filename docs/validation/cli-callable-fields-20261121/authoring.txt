@@ -1,0 +1,1 @@
+PASS generic class/struct callable fields, exact snapshot, malformed signatures and ordinary CLR execution

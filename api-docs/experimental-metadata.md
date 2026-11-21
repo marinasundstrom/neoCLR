@@ -12259,3 +12259,19 @@ The declaration APIs and `TypeDefinition.MemoryView` keep their existing signatu
 Imported generic owner/member persistence and full source-core view bodies remain
 unqualified. See [the format contract](../docs/design/extended-cli-v1.md#opaque-memory-view-declarations-and-generic-properties-2026-11-21)
 and [validation](../docs/validation/cli-memory-view-declarations-20261121/README.md).
+
+### Callable instance fields in extended CLI (2026-11-21)
+
+`TypeBuilder.AddField` accepts existing `SignatureType.Function` values in extended
+instance-field signatures, including declaring-type parameters inside the callable
+shape. Existing constructed field references and field load/store/address APIs retain
+exact signature/owner checks. `FieldDefinition.TryGetSignature` exposes the formal
+function parameter/result types after reading; no new authoring API is introduced.
+
+`InvokeFunction` on an owner-scoped function shape persists as the existing TypeSpec-
+owned Invoke MemberRef and callvirt. Detached metadata admits bounded VAR placeholders;
+the runtime checks each use against its actual caller scope. Unsupported conventions,
+field scope and caller scope reject. Snapshot serialization remains byte-exact.
+Ordinary .NET output continues to use Func/Action representation. Captured/instance
+binding, method-generic operands and readonly fields remain persistence gaps.
+See [format and validation](../docs/design/extended-cli-v1.md#callable-instance-fields-and-owner-scoped-invocation-2026-11-21).

@@ -5,6 +5,13 @@ is completed and verified, continue Raven porting/bootstrapping integration in e
 Codex chat `01a18ea9-a19d-7bd2-a706-3ee0552107ad`. This does not replace or shorten the
 migration's completion gates. [Conversation record](development-timeline.md#2026-11-21--integrate-into-raven-bootstrapping-after-migration-completion).
 
+**Callable fields (2026-11-21):** Existing structural function signatures now persist
+in instance fields, with owner-scoped callable TypeSpecs and Invoke MemberRefs.
+Raven stored-callback initialization/replacement/return/invocation and authored generic
+class/struct controls pass both engines. The 263-source full-core writer now advances
+to System.Time.Instant.StoredTicks (Int64 storage). Full-library qualification remains
+open. [Evidence](validation/cli-callable-fields-20261121/README.md).
+
 **Memory-view declarations (2026-11-21):** Required #Nex 0x200 bindings retain
 opaque view kinds while ordinary generic/property tables remain authoritative.
 Authored byte-view defaults and Raven generic property consumers pass both engines;

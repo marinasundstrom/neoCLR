@@ -2581,3 +2581,50 @@ fn memory_view_declarations_and_generic_properties_execute() {
         assert!(metadata_container::decode(invalid).is_err());
     }
 }
+
+#[test]
+fn callable_fields_preserve_generic_owner_scope() {
+    for (image, authored) in [
+        (
+            include_bytes!("fixtures/cli-callable-fields/CallableFields.dll").as_slice(),
+            true,
+        ),
+        (
+            include_bytes!("fixtures/cli-callable-fields/RavenCallableFields.dll").as_slice(),
+            false,
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        assert!(app.types.iter().any(|t| {
+            t.fields
+                .iter()
+                .any(|f| matches!(f.ty, neoclr::metadata::Type::Function(_)))
+        }));
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let names = if authored {
+            vec!["ClassInvoke", "ClassReturn", "StructInvoke", "StructReturn"]
+        } else {
+            vec!["InvokeMain", "ReplaceMain", "ReturnMain"]
+        };
+        for name in names {
+            let main = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("Example.{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                main.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
+        }
+    }
+    for invalid in [
+        include_bytes!("fixtures/cli-callable-fields/WrongFieldScope.dll").as_slice(),
+        include_bytes!("fixtures/cli-callable-fields/WrongConvention.dll").as_slice(),
+        include_bytes!("fixtures/cli-callable-fields/WrongCallerScope.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(invalid).is_err());
+    }
+}

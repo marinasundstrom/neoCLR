@@ -8,6 +8,13 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-21
 
+- Persist structural function values in instance fields and owner-scoped callable
+  TypeSpecs/Invoke MemberRefs, retaining exact field and caller-scope checks. Raven
+  stored-callback initialization/replacement/return/invocation passes both engines;
+  authored generic class/struct controls also agree with ordinary .NET output.
+  Full-core emission advances from comparer callback fields to Int64 field storage;
+  captured/instance binding, readonly fields and full-library qualification remain open.
+
 - Persist explicit opaque memory-view declarations in required #Nex 0x200 bindings,
   retaining ordinary GenericParam, ValueType ancestry and owner-scoped generic property
   signatures. Both readers reject invalid bindings/shapes/scope; borrowing semantics

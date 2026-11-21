@@ -1,0 +1,37 @@
+module Example
+
+public class CallbackBox<T> {
+    private var callback: (T) -> T
+
+    init(callback: (T) -> T) {
+        self.callback = callback
+    }
+
+    func Invoke(value: T) -> T => callback(value)
+
+    func Replace(replacement: (T) -> T) {
+        callback = replacement
+    }
+
+    func Get() -> (T) -> T => callback
+}
+
+public func Increment(value: int) -> int => value + 2
+public func Decrement(value: int) -> int => value - 2
+
+public func InvokeMain() -> int {
+    let box = CallbackBox<int>(Increment)
+    return box.Invoke(40)
+}
+
+public func ReplaceMain() -> int {
+    let box = CallbackBox<int>(Decrement)
+    box.Replace(Increment)
+    return box.Invoke(40)
+}
+
+public func ReturnMain() -> int {
+    let box = CallbackBox<int>(Increment)
+    let callback = box.Get()
+    return callback(40)
+}

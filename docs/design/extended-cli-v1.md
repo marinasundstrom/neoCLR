@@ -997,8 +997,9 @@ including unused TypeSpec rows. Existing component factory/category limits apply
 This slice admits parameters, returns, locals, forwarding calls and ldtoken. The
 Raven consumer forwards a simple callback and a callback returning a callback;
 existing native operations create and invoke them. At this initial signature slice, general extended-body callback
-binding/invocation remained separate; see the callback slice below. Byref/out modes, generic function signatures, instance calling
-conventions and varargs remain gaps. No new IL operation, catch/throw semantics,
+binding/invocation remained separate; see the callback slice below. Owner-scoped VAR
+components are qualified by the callable-field slice below. Byref/out modes, method-generic
+function signatures, instance calling conventions and varargs remain gaps. No new IL operation, catch/throw semantics,
 Object/ValueType ancestry or array representation rule is introduced. Arrays retain
 ordinary CLI encoding/instructions and the separate Array<T> API view.
 
@@ -1999,3 +2000,36 @@ Raven source-core view declarations advance the full-core writer past ReadOnlySl
 but complete view bodies/imports remain unqualified. The fresh 263-source full-core
 build now stops at the function-valued `FunctionEqualityComparer<T>.equal` field.
 [Evidence](../validation/cli-memory-view-declarations-20261121/README.md).
+
+## Callable instance fields and owner-scoped invocation (2026-11-21)
+
+Ordinary FIELD signatures now admit the existing structural function expression
+(`0x53`), including VAR components scoped to the declaring generic type. No new
+feature bit, table or IL instruction is added: required feature 0x20 already covers
+callable signatures. FieldDef/TypeSpec-owned field MemberRef identity and standard
+ldfld/stfld/ldflda behavior remain unchanged. Function values occupy their existing
+runtime storage; their parameter/return types do not become inline field layouts.
+
+Function TypeSpecs and their Invoke MemberRefs can carry owner VARs. Detached rows
+are parsed within the existing 32-parameter bound, then every executable use is checked
+against the actual caller's owner arguments. A nongeneric caller cannot use an open
+Invoke MemberRef. Field signatures validate against the declaration's exact arity;
+Invoke signatures must still match the complete TypeSpec shape. C# snapshots expose
+the formal function parameter/result types and preserve exact image bytes; executable
+body scope checking remains the runtime loader's responsibility.
+
+This follows CLI Field/MemberRef and callvirt mechanics while retaining neoCLR's
+structural callable type expression. The ordinary writer maps the same authoring graph
+to .NET Func types; class/struct storage and invocation agree on .NET. The deliberate
+structural signature extension remains necessary; ordinary .NET cannot directly load
+that expression. No callback identity, capture, initialization, fault or GC semantics
+are redesigned. Closed receiver/captured-lambda binding, generic method binding and
+readonly fields remain separate persistence gaps.
+
+Authored generic class/struct constructor/read/return/invocation controls and Raven's
+callback-box constructor/replacement/return/invocation sample run in both engines.
+Malformed field VAR scope, callable convention and an open Invoke used outside a
+generic caller reject. The 263-source full-core build advances past
+FunctionEqualityComparer<T>.equal/hash and now stops at the Int64 StoredTicks field
+in System.Time.Instant. Full class-library/default-format qualification is still open.
+[Evidence](../validation/cli-callable-fields-20261121/README.md).

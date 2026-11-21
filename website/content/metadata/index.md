@@ -500,3 +500,8 @@ Development extended metadata preserves explicit opaque memory-view declarations
 keeping ordinary generic/property tables and ValueType ancestry. Raven generic property
 and indexer consumers run in both engines. Byte-view default controls also pass; full
 view bodies/imports and broader native element support remain incomplete.
+
+Development extended metadata also stores structural callbacks in instance fields.
+The tested Raven callback-box sample initializes, replaces, returns and invokes a stored
+callback in both engines. Generic owner scope is checked at declarations and call sites;
+full class-library persistence remains in progress.

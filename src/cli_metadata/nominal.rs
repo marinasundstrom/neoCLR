@@ -1081,7 +1081,7 @@ pub(super) fn collect<'a, 'image>(
         let ty = types.signature_scoped(
             &mut signature,
             false,
-            if matches!(bytes[0], 0x13 | 0x15) {
+            if matches!(bytes[0], 0x13 | 0x15 | 0x53) {
                 32
             } else {
                 0
@@ -1264,9 +1264,10 @@ pub(super) fn collect<'a, 'image>(
                     | Type::String
                     | Type::Named(_)
                     | Type::TypeParameter(_)
+                    | Type::Function(_)
             ) {
                 return Err(invalid(
-                    "profile fields require supported scalar or local nominal storage",
+                    "profile fields require supported scalar, callable or local nominal storage",
                 ));
             }
             field_types[f] = field_type.clone();
@@ -1955,12 +1956,12 @@ pub(super) fn collect<'a, 'image>(
                 let mut sig = Cursor::new(bytes);
                 if sig.u8()? != 0x20
                     || sig.compressed()? != shape.parameters.len()
-                    || types.signature(&mut sig, true)? != shape.returns
+                    || types.signature_scoped(&mut sig, true, 32)? != shape.returns
                 {
                     return Err(invalid("callable Invoke signature mismatch"));
                 }
                 for parameter in &shape.parameters {
-                    if types.signature(&mut sig, false)? != *parameter {
+                    if types.signature_scoped(&mut sig, false, 32)? != *parameter {
                         return Err(invalid("callable Invoke parameter mismatch"));
                     }
                 }

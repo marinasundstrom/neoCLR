@@ -2940,3 +2940,30 @@ fn memory_view_declarations_and_generic_properties_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn callable_fields_execute_natively() {
+    for (image, authored) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-callable-fields/CallableFields.dll")
+                .as_slice(),
+            true,
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-callable-fields/RavenCallableFields.dll")
+                .as_slice(),
+            false,
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        let names = if authored {
+            vec!["ClassInvoke", "ClassReturn", "StructInvoke", "StructReturn"]
+        } else {
+            vec!["InvokeMain", "ReplaceMain", "ReturnMain"]
+        };
+        for name in names {
+            run_cli_nominal_outcome(image, &seed, &core, &format!("Example.{name}"), 42, None);
+        }
+    }
+}
