@@ -1,0 +1,56 @@
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+warning: fields `assembly` and `token` are never read
+    --> src/cli_metadata/nominal.rs:3043:16
+     |
+3042 | pub(super) struct ResolvedDeclaration<'a> {
+     |                   ------------------- fields in this struct
+3043 |     pub(super) assembly: &'a str,
+     |                ^^^^^^^^
+3044 |     pub(super) definition: &'a TypeDef,
+3045 |     pub(super) token: u32,
+     |                ^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `resolve_reference` is never used
+    --> src/cli_metadata/nominal.rs:3123:19
+     |
+3122 | impl Declarations<'_, '_> {
+     | ------------------------- method in this implementation
+3123 |     pub(super) fn resolve_reference<'catalog>(
+     |                   ^^^^^^^^^^^^^^^^^
+
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `normalize_nominal_scopes` is never used
+   --> src/scope.rs:206:15
+    |
+206 | pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib) generated 4 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 43.21s
+     Running tests/cli_null_flows.rs (target/debug/deps/cli_null_flows-81d31f37caeae819)
+
+running 1 test
+test literal_null_flows_through_storage_calls_returns_and_live_stack_joins ... FAILED
+
+failures:
+
+---- literal_null_flows_through_storage_calls_returns_and_live_stack_joins stdout ----
+
+thread 'literal_null_flows_through_storage_calls_returns_and_live_stack_joins' (241501226) panicked at tests/cli_null_flows.rs:54:9:
+[20, 44, 0, 6, 42]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    literal_null_flows_through_storage_calls_returns_and_live_stack_joins
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 7.02s
+
+error: test failed, to rerun pass `--test cli_null_flows`

@@ -19,6 +19,7 @@ struct Definition {
     methods: usize,
 }
 struct Reference {
+    arity: usize,
     scope: usize,
     name: String,
 }
@@ -307,30 +308,40 @@ impl Types {
                 let category = c.u8()?;
                 let coded = c.compressed()?;
                 let row = (coded >> 2).wrapping_sub(1);
-                let definition = self
-                    .definitions
-                    .get(row)
-                    .ok_or_else(|| invalid("invalid GENERICINST definition"))?;
-                if coded & 3 != 0
-                    || !matches!(category, 0x11 | 0x12)
-                    || self.values[row] != (category == 0x11)
-                {
-                    return Err(invalid(
-                        "GENERICINST requires matching local nominal category",
-                    ));
+                if !matches!(category, 0x11 | 0x12) {
+                    return Err(invalid("invalid GENERICINST category"));
+                }
+                let (arity, value) = match coded & 3 {
+                    0 => {
+                        let definition = self.definitions.get(row)
+                            .ok_or_else(|| invalid("invalid GENERICINST definition"))?;
+                        (definition.generic_parameters.len(), self.values[row])
+                    }
+                    1 => {
+                        let reference = self.references.get(row)
+                            .ok_or_else(|| invalid("invalid GENERICINST reference"))?;
+                        let value = self.imported_values.get(&row).copied()
+                            .ok_or_else(|| invalid("GENERICINST requires resolved dependency"))?;
+                        (reference.arity, value)
+                    }
+                    _ => return Err(invalid("invalid GENERICINST definition token")),
+                };
+                if value != (category == 0x11) {
+                    return Err(invalid("GENERICINST category mismatch"));
                 }
                 let count = c.compressed()?;
-                if count == 0 || count != definition.generic_parameters.len() {
+                if count == 0 || count != arity {
                     return Err(invalid("GENERICINST arity mismatch"));
                 }
                 let mut arguments = Vec::with_capacity(count);
                 for _ in 0..count {
                     arguments.push(self.signature_depth(c, false, depth + 1)?);
                 }
-                Ok(Type::Constructed {
-                    definition: definition.name.clone(),
-                    arguments,
-                })
+                match self.resolve(coded)? {
+                    Type::Named(definition) => Ok(Type::Constructed { definition, arguments }),
+                    Type::Scoped { module, name, .. } => Ok(Type::Scoped { module, name, arguments }),
+                    _ => Err(invalid("GENERICINST requires nominal definition")),
+                }
             }
             0x13 if self.features != 0 => {
                 let ordinal = c.compressed()?;
@@ -542,6 +553,9 @@ impl Types {
                 {
                     return Err(invalid("generic signature requires GENERICINST"));
                 }
+                if token & 3 == 1 && self.references[(token >> 2) - 1].arity != 0 {
+                    return Err(invalid("generic signature requires GENERICINST"));
+                }
                 // The selected provider's declaration is authoritative for imports;
                 // the signature tag alone cannot establish value classification.
                 let value = if token & 3 == 0 {
@@ -562,6 +576,14 @@ impl Types {
             _ => Err(invalid("unsupported nominal signature")),
         }
     }
+    fn imported_reference(&self, ty: &Type) -> bool {
+        let Type::Scoped { module, name, arguments } = ty else { return false; };
+        self.references.iter().enumerate().any(|(index, reference)| {
+            self.imported_values.get(&index) == Some(&false)
+                && reference.name == *name && reference.arity == arguments.len()
+                && self.assemblies.get(reference.scope).is_some_and(|assembly| assembly.name == *module)
+        })
+    }
     fn value(&self, ty: &Type) -> bool {
         *ty == Type::Int32
             || self.imported_values.iter().any(|(index, value)| {
@@ -569,7 +591,11 @@ impl Types {
                     && self
                         .resolve(((index + 1) << 2) | 1)
                         .as_ref()
-                        .is_ok_and(|resolved| resolved == ty)
+                        .is_ok_and(|resolved| match (resolved, ty) {
+                            (Type::Scoped { module, name, .. }, Type::Scoped { module: actual_module, name: actual_name, arguments }) =>
+                                module == actual_module && name == actual_name && self.references[*index].arity == arguments.len(),
+                            _ => resolved == ty,
+                        })
             })
             || self
                 .primitives
@@ -665,9 +691,17 @@ pub(super) fn collect<'a, 'image>(
         if scope & 3 != 2 || scope >> 2 == 0 {
             return Err(invalid("TypeRef requires AssemblyRef ResolutionScope"));
         }
+        let (simple, arity) = if let Some((simple, suffix)) = name.split_once('`') {
+            let arity = suffix.parse::<usize>().map_err(|_| invalid("invalid TypeRef arity"))?;
+            if extensions.is_none() || !(1..=32).contains(&arity) || suffix != arity.to_string() {
+                return Err(invalid("invalid TypeRef arity"));
+            }
+            (simple.to_owned(), arity)
+        } else { (name, 0) };
         references.push(Reference {
+            arity,
             scope: (scope >> 2) - 1,
-            name: qualified(ns, name)?,
+            name: qualified(ns, simple)?,
         });
     }
     let mut definitions = vec![];
@@ -1217,7 +1251,11 @@ pub(super) fn collect<'a, 'image>(
                 .get(r.scope)
                 .ok_or_else(|| invalid("invalid dependency scope"))?;
             if catalog.providers.contains_key(assembly.full.as_str()) {
-                let resolved = catalog.resolve(&assembly.full, &r.name)?;
+                let metadata_name = if r.arity == 0 { r.name.clone() } else { format!("{}`{}", r.name, r.arity) };
+                let resolved = catalog.resolve(&assembly.full, &metadata_name)?;
+                if resolved.definition.generic_parameters.len() != r.arity {
+                    return Err(invalid("imported TypeRef arity disagrees with declaration"));
+                }
                 if resolved
                     .storage
                     .is_some_and(|storage| !matches!(storage, Type::String | Type::Char))
@@ -3314,8 +3352,8 @@ fn literal_null() -> Type {
 // Unit is an inhabited stack value; literal null needs a distinct marker.
 // Runtime nulls have a storage type; materialize into a private reference slot and
 // adapt to the consumer's reference type without allocating an object.
-fn object_operand(module: &Module, ty: &Type) -> bool {
-    *ty == literal_null() || (!matches!(ty, Type::Union(_)) && cli_object_reference(module, ty))
+fn object_operand(module: &Module, types: &Types, ty: &Type) -> bool {
+    *ty == literal_null() || (!matches!(ty, Type::Union(_)) && (cli_object_reference(module, ty) || types.imported_reference(ty)))
 }
 fn null_storage() -> Type {
     Type::ArrayRef(Box::new(Type::Int32))
@@ -3391,12 +3429,13 @@ fn local_reference_upcast_at(module: &Module, source: &Type, target: &Type, dept
     false
 }
 
-struct StackLowering {
+struct StackLowering<'a> {
+    types: &'a Types,
     base: usize,
     locals: Vec<Type>,
     slots: std::collections::HashMap<(usize, Type), usize>,
 }
-impl StackLowering {
+impl StackLowering<'_> {
     fn slot(&mut self, position: usize, ty: Type) -> Result<usize, Fault> {
         if let Some(index) = self.slots.get(&(position, ty.clone())) {
             return Ok(*index);
@@ -3421,7 +3460,7 @@ impl StackLowering {
         for (a, r) in actual.iter().zip(required) {
             if *a != stack_type(module, r)
                 && !local_reference_upcast(module, a, r)
-                && !(*a == literal_null() && *r != literal_null() && object_operand(module, r))
+                && !(*a == literal_null() && *r != literal_null() && object_operand(module, self.types, r))
             {
                 return Err(invalid(format!(
                     "CLI evaluation stack type mismatch: {a:?} to {r:?}"
@@ -3924,6 +3963,7 @@ fn lower_nominal(
         .map(|(i, instruction)| (instruction.offset, i))
         .collect();
     let mut lowering = StackLowering {
+        types,
         base: f.locals.len(),
         locals: vec![],
         slots: Default::default(),
@@ -4162,7 +4202,7 @@ fn lower_nominal(
             cil::Operation::UnboxAny(token) => {
                 let ty = boxing_type(token)?;
                 let source = pop(&mut stack)?;
-                if !object_operand(module, &source) {
+                if !object_operand(module, types, &source) {
                     return Err(invalid("unbox.any requires object reference"));
                 }
                 if source == literal_null() {
@@ -4359,9 +4399,9 @@ fn lower_nominal(
             | cil::Operation::LessUnsigned
             | cil::Operation::GreaterUnsigned) => {
                 let ty = pop(&mut stack)?;
-                if object_operand(module, &ty) {
+                if object_operand(module, types, &ty) {
                     let left = pop(&mut stack)?;
-                    if !object_operand(module, &left) {
+                    if !object_operand(module, types, &left) {
                         return Err(invalid("reference comparison requires two object operands"));
                     }
                     match operation {
@@ -4753,9 +4793,9 @@ fn lower_nominal(
             }
             cil::Operation::BranchCompare(comparison, target) => {
                 let ty = pop(&mut stack)?;
-                if object_operand(module, &ty) {
+                if object_operand(module, types, &ty) {
                     let left = pop(&mut stack)?;
-                    if !object_operand(module, &left)
+                    if !object_operand(module, types, &left)
                         || !matches!(
                             comparison,
                             cil::Comparison::Equal | cil::Comparison::NotEqual
@@ -4817,7 +4857,7 @@ fn lower_nominal(
             cil::Operation::Branch(target) => code.push(Instruction::Branch(offsets[&target])),
             cil::Operation::BranchTrue(target) | cil::Operation::BranchFalse(target) => {
                 let condition = pop(&mut stack)?;
-                if object_operand(module, &condition) {
+                if object_operand(module, types, &condition) {
                     code.extend([
                         Instruction::ReferenceIsNull,
                         Instruction::Int(0),
@@ -4875,10 +4915,10 @@ fn lower_nominal(
                         if previous == current {
                             continue;
                         }
-                        if *previous == literal_null() && object_operand(module, current) {
+                        if *previous == literal_null() && object_operand(module, types, current) {
                             *previous = current.clone();
                             changed = true;
-                        } else if *current != literal_null() || !object_operand(module, previous) {
+                        } else if *current != literal_null() || !object_operand(module, types, previous) {
                             return Err(invalid("incompatible evaluation stacks at branch join"));
                         }
                     }

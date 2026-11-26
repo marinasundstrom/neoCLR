@@ -1,0 +1,1 @@
+PASS imported generic class/struct signatures and snapshot identity

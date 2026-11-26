@@ -578,3 +578,15 @@ to System.Time.Instant.StoredTicks (Int64 field storage). Full class-library adm
 view bodies/imports, MethodSpec and default-format qualification remain pending.
 Readonly fields, captured/instance binding and generic method binding remain gaps.
 See neoCLR docs/validation/cli-callable-fields-20261121 and docs/design/extended-cli-v1.md.
+
+## Imported generic signature profile (2026-11-26)
+
+Top-level assembly-scoped generic class/struct references now use ordinary
+GENERICINST signatures whose TypeDefOrRefEncoded target is a TypeRef. Metadata names
+retain the arity suffix; existing scoped executable types retain their ordered
+arguments. Both readers validate category and arity, and runtime loading requires
+the exact provider declaration. No new extension flag is needed.
+
+[Qualification](validation/cli-imported-generics-20261126/README.md) covers authored
+and Raven reference forwarding in both engines. Imported constructed member calls,
+fields and nested imports remain outside this bounded qualification.

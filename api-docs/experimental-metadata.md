@@ -13073,3 +13073,14 @@ list, rather than throwing for an unavailable view. SpecialConstraints retains t
 category flags; declared nominal bounds retain their resolved type identities. This
 does not expand which bounds the extended format accepts.
 [Qualification](../docs/validation/cli-empty-type-constraints-20261126/README.md).
+
+### Imported generic signatures (development, 2026-11-26)
+
+`ImportedTypeReference.MakeGenericInstance` can now be persisted in extended CLI
+function parameter/result signatures for top-level imported generic classes and
+structs. `WriteExtendedCliAssembly` writes ordinary GENERICINST/TypeRef encoding;
+`ReadExtendedCliAssembly` restores the constructed signature and category expectation.
+Arguments must match the definition arity. Unconstructed generic signature uses and
+conflicting category tags are rejected. Nested imports, constructed type-token
+operations, imported generic fields and member calls are not qualified by this slice.
+See [consumer and validation](../docs/validation/cli-imported-generics-20261126/README.md).

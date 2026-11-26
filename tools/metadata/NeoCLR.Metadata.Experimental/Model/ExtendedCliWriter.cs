@@ -72,7 +72,7 @@ public sealed partial class AssemblyBuilder
         {
             var identity = type.AssemblyIdentity;
             if (identity.Name == Identity.Name || identity.Culture.Length != 0 || identity.Flags != 0 ||
-                type.GenericArity != 0 || type.TypeArguments.Count != 0 || type.DeclaringType is not null)
+                type.GenericArity > 32 || type.DeclaringType is not null)
                 throw new InvalidDataException("unsupported extended nominal signature import");
             if (Equals(type, ExternalObjectRoot) ||
                 (identity.Equals(CoreLibrary) && type.Namespace == "System" && type.Name == "Object" && !type.IsValueType))
@@ -369,8 +369,16 @@ public sealed partial class AssemblyBuilder
             if (type.ImportedType is { } imported)
             {
                 var handle = ImportedType(imported);
+                if (imported.GenericArity != imported.TypeArguments.Count)
+                    throw new InvalidDataException("imported generic signature requires complete construction");
+                if (imported.GenericArity != 0) blob.WriteByte(0x15);
                 blob.WriteByte(imported.IsValueType ? (byte)0x11 : (byte)0x12);
                 blob.WriteCompressedInteger((MetadataTokens.GetRowNumber(handle) << 2) | 1);
+                if (imported.GenericArity != 0)
+                {
+                    blob.WriteCompressedInteger(imported.TypeArguments.Count);
+                    foreach (var argument in imported.TypeArguments) Type(blob, argument, false, depth + 1, allowSelf);
+                }
                 return;
             }
             if (type.ClassType is { } contract && types.Contains(contract))
@@ -454,7 +462,11 @@ public sealed partial class AssemblyBuilder
             if (type.ClassType is { } definition && types.Contains(definition))
                 return MetadataTokens.GetToken(MetadataTokens.TypeDefinitionHandle(types.IndexOf(definition) + 2));
             if (type.ImportedType is { } imported)
+            {
+                if (imported.GenericArity != 0)
+                    throw new InvalidDataException("extended imported constructed type tokens are not yet supported");
                 return MetadataTokens.GetToken(ImportedType(imported));
+            }
             return TypeToken(type);
         }
         int interfaceEdges = 0;
@@ -472,7 +484,11 @@ public sealed partial class AssemblyBuilder
         int InitializationToken(SignatureType type)
         {
             if (type.ImportedType is { } imported)
+            {
+                if (imported.GenericArity != 0)
+                    throw new InvalidDataException("extended imported constructed type tokens are not yet supported");
                 return MetadataTokens.GetToken(ImportedType(imported));
+            }
             var definition = type.ClassType ?? types.SingleOrDefault(t => t.NativePrimitive is not null && t.NativePrimitive == type.Primitive);
             if (definition is not null && types.Contains(definition))
             {
@@ -902,6 +918,8 @@ public sealed partial class AssemblyBuilder
                         if (op.Op == "reference.test" && op.Type?.ImportedType is { IsValueType: true } importedTest && !enumReferences.Contains(importedTest))
                         {
                             RequireObjectScope();
+                            if (importedTest.GenericArity != 0)
+                                throw new InvalidDataException("extended imported constructed type tests are not yet supported");
                             code.WriteByte(0x75); code.WriteInt32(MetadataTokens.GetToken(ImportedType(importedTest))); break;
                         }
                         if (op.Op == "reference.test" && op.Type?.GenericInstance is { Definition.IsValueType: true } testedInstance && types.Contains(testedInstance.Definition))

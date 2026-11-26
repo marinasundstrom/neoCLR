@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Support extended imported generic class/struct signatures using standard CLI
+  GENERICINST and scoped TypeRefs. Validate provider arity/category and qualify
+  authored/Raven nullable reference forwarding in both engines; member/storage
+  migration and compiler finality projection remain open. Record an unchanged-HEAD
+  null-flow rejection expectation failure for separate follow-up.
+
 - Diagnose extended-core interface-property import: CLI final flags are preserved,
   but Raven currently drops finality in its symbol projection. Record Count/Capacity
   controls for integration handoff; no compiler or runtime semantics change.

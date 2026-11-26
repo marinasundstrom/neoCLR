@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Imported generic signatures (2026-11-26):** Standard TypeRef-owned GENERICINST
+signatures round-trip and resolve across assemblies. Authored/Raven reference
+forwarding passes both engines; imported generic member/storage work remains.
+[Evidence](validation/cli-imported-generics-20261126/README.md).
+
 **Property import diagnosis (2026-11-26):** Count retains its CLI getter and final flag;
 Raven loses finality in symbol projection. Defer that compiler discrepancy to integration.
 Capacity passes lowering and exposes imported nominal signature encoding as the next

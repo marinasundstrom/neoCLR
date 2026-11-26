@@ -251,10 +251,19 @@ public sealed partial class AssemblyDefinition
             }
 
         }
+        int ReferenceArity(string name)
+        {
+            var parts = name.Split('`');
+            Require(parts.Length <= 2 && parts[0].Length != 0 && !parts[0].Any(c => c is '.' or '+'), "invalid TypeRef name");
+            if (parts.Length == 1) return 0;
+            Require(int.TryParse(parts[1], out int arity) && arity is > 0 and <= 32 && parts[1] == arity.ToString(), "invalid TypeRef arity");
+            return arity;
+        }
         var typeReferences = reader.TypeReferences.Select(h =>
         {
             var r = reader.GetTypeReference(h);
-            Require(Text(r.Name).Length != 0 && !Text(r.Name).Any(c => c is '.' or '+' or '`') && !Text(r.Namespace).Any(char.IsControl), "invalid attribute TypeRef name");
+            _ = ReferenceArity(Text(r.Name));
+            Require(!Text(r.Namespace).Any(char.IsControl), "invalid TypeRef namespace");
             Require(r.ResolutionScope.Kind == HandleKind.AssemblyReference && MetadataTokens.GetRowNumber(r.ResolutionScope) > 0 &&
                 MetadataTokens.GetRowNumber(r.ResolutionScope) <= reader.AssemblyReferences.Count, "requires AssemblyRef-scoped TypeRef");
             return new TypeReferenceRow((uint)MetadataTokens.GetToken(h), Text(r.Namespace), Text(r.Name), (uint)MetadataTokens.GetToken(r.ResolutionScope));
@@ -472,13 +481,32 @@ public sealed partial class AssemblyDefinition
             {
                 int category = blob.ReadByte();
                 int coded = Compressed(ref blob);
-                Require(category is 0x11 or 0x12 && (coded & 3) == 0 && (coded >> 2) >= 2 && (coded >> 2) <= types.Length + 1, "GENERICINST requires a local nominal definition");
-                var definition = types[(coded >> 2) - 2];
+                Require(category is 0x11 or 0x12, "invalid GENERICINST category");
+                int definitionArity;
+                uint token;
+                if ((coded & 3) == 1)
+                {
+                    int row = (coded >> 2) - 1;
+                    Require(row >= 0 && row < typeReferences.Length, "invalid imported GENERICINST token");
+                    var reference = typeReferences[row];
+                    Require(reference.ExpectedValueType is null || reference.ExpectedValueType == (category == 0x11), "conflicting imported nominal categories");
+                    typeReferences[row] = reference with { ExpectedValueType = category == 0x11 };
+                    definitionArity = ReferenceArity(reference.Name);
+                    token = reference.Token;
+                }
+                else
+                {
+                    Require((coded & 3) == 0 && (coded >> 2) >= 2 && (coded >> 2) <= types.Length + 1, "invalid local GENERICINST token");
+                    var definition = types[(coded >> 2) - 2];
+                    Require(definition.IsValueType == (category == 0x11), "GENERICINST category mismatch");
+                    definitionArity = definition.Arity;
+                    token = 0x02000000u + (uint)(coded >> 2);
+                }
                 int count = Compressed(ref blob);
-                Require(count > 0 && count == definition.Arity && definition.IsValueType == (category == 0x11), "GENERICINST arity/category mismatch");
+                Require(count > 0 && count == definitionArity, "GENERICINST arity mismatch");
                 var arguments = new NativeSignatureTypeRow[count];
                 for (int i = 0; i < count; i++) arguments[i] = Type(ref blob, false, depth + 1, allowSelf, typeArity, methodArity);
-                return new(null, 0x02000000u + (uint)(coded >> 2), Arguments: arguments);
+                return new(null, token, Arguments: arguments);
             }
             if (tag == 0x1c)
             {
@@ -505,6 +533,7 @@ public sealed partial class AssemblyDefinition
                     int row = (coded >> 2) - 1;
                     Require(row >= 0 && row < typeReferences.Length, "invalid imported nominal token");
                     var reference = typeReferences[row];
+                    Require(ReferenceArity(reference.Name) == 0, "generic signature requires GENERICINST");
                     Require(reference.ExpectedValueType is null || reference.ExpectedValueType == (tag == 0x11), "conflicting imported nominal categories");
                     typeReferences[row] = reference with { ExpectedValueType = tag == 0x11 };
                     return new(null, reference.Token);

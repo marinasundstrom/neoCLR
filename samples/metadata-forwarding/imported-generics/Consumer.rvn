@@ -1,0 +1,11 @@
+module GenericConsumer
+
+import Example.*
+
+public func Forward(value: Box<int>?) -> Box<int>? => value
+
+public func Main() -> int {
+    let value: Box<int>? = null
+    Forward(value)
+    return 42
+}

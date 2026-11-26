@@ -5838,3 +5838,36 @@ fn pointer_equality_and_branches_preserve_address_semantics() {
         }
     }
 }
+
+#[test]
+fn imported_generic_class_and_struct_signatures_resolve() {
+    let provider = include_bytes!("fixtures/cli-imported-generics/GenericProvider.dll").as_slice();
+    for (consumer, entry) in [
+        (include_bytes!("fixtures/cli-imported-generics/GenericForward.dll").as_slice(), "Main"),
+        (include_bytes!("fixtures/cli-imported-generics/RavenGenericForward.dll").as_slice(), "GenericConsumer.Main"),
+    ] {
+        for images in [[consumer, provider], [provider, consumer]] {
+            let modules = metadata_container::decode_modules(&images).unwrap();
+            let app = modules.iter().find(|m| m.name != "GenericProvider").unwrap();
+            let (_, seed, core, root) = fixture::context(provider);
+            let mut dependencies = modules.iter().filter(|m| m.name == "GenericProvider").cloned().collect::<Vec<_>>();
+            dependencies.push(core);
+            let program = LoadedProgram::with_modules_and_object_root(app, &seed, &dependencies, &root).unwrap();
+            program.verify().unwrap();
+            assert_eq!(program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{entry}()")).unwrap()).unwrap()
+                .invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+        }
+        assert!(metadata_container::decode_modules(&[consumer]).is_err());
+    }
+}
+
+#[test]
+fn malformed_imported_generic_signatures_are_rejected() {
+    let provider = include_bytes!("fixtures/cli-imported-generics/GenericProvider.dll").as_slice();
+    for bad in [
+        include_bytes!("fixtures/cli-imported-generics/WrongArity.dll").as_slice(),
+        include_bytes!("fixtures/cli-imported-generics/WrongCategory.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode_modules(&[bad, provider]).is_err());
+    }
+}

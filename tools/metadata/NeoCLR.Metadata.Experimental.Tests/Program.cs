@@ -43,6 +43,7 @@ if (args is ["--extended-enum-foundation", var enumFoundationOutput]) { Extended
 if (args is ["--extended-boxing-core", var boxingCoreOutput]) { ExtendedBoxingCoreChecks.Run(boxingCoreOutput); return 0; }
 if (args is ["--extended-imported-grapheme", var graphemeImportOutput]) { ExtendedImportedGraphemeChecks.Run(graphemeImportOutput); return 0; }
 if (args is ["--extended-imported-boxes", var boxesOutput]) { ExtendedImportedBoxChecks.Run(boxesOutput); return 0; }
+if (args is ["--extended-imported-generic-signatures", var genericSignatureOutput]) { ExtendedImportedGenericSignatureChecks.Run(genericSignatureOutput); return 0; }
 if (args is ["--extended-imported-signatures", var signatureOutput]) { ExtendedImportedSignatureChecks.Run(signatureOutput); return 0; }
 if (args is ["--extended-nominal", var nominalOutput]) { ExtendedNominalChecks.Run(nominalOutput); return 0; }
 if (args is ["--extended-inheritance", var inheritanceOutput]) { ExtendedSelfChecks.Run(inheritanceOutput, true); return 0; }
