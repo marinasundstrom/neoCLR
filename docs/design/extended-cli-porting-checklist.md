@@ -65,11 +65,12 @@ and the full-library/default-format completion gates are unchanged.
 
 The [foundation-library checkpoint](../validation/cli-foundation-libraries-20261126/README.md)
 identified imported interface relationships as a shared persistence blocker.
-[Nongeneric relationship and reference-cast support](../validation/cli-imported-interface-edges-20261126/README.md)
-now advances Neo.Options.Abstractions through emission. Configuration next requires a
-generic imported cast; DI and Logging require generic imported relationships;
-Localization still requires a nested core Some<T> import. Full-library execution
-is not established. The compiler Count/Dispose discrepancies retain their separate
+[Nongeneric support](../validation/cli-imported-interface-edges-20261126/README.md)
+and its [generic TypeSpec extension](../validation/cli-imported-generic-edges-20261126/README.md)
+now advance Configuration to nested Optional imports, DI to RuntimeTypeHandle
+declaration admission, and Logging to generic virtual calls. Options emits;
+Localization still requires nested Optional.Some<T>. Full-library execution is not
+established. The compiler Count/Dispose discrepancies retain their separate
 integration ownership.
 
 ## Historical slice records

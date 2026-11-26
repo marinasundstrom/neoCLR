@@ -19,3 +19,23 @@ public func Inherited() -> int {
     let reader: Example.Reader = InheritedReader()
     return reader.Read()
 }
+
+public interface LocalEchoer<T> : Example.Echoer<T> { }
+
+public class DirectEchoer : Example.Echoer<int> {
+    func Echo(value: int) -> int => value
+}
+
+public class InheritedEchoer : LocalEchoer<int> {
+    func Echo(value: int) -> int => value
+}
+
+public func Generic() -> int {
+    let echoer: Example.Echoer<int> = DirectEchoer()
+    return echoer.Echo(42)
+}
+
+public func GenericInherited() -> int {
+    let echoer: Example.Echoer<int> = InheritedEchoer()
+    return echoer.Echo(42)
+}

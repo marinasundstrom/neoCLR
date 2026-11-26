@@ -1,0 +1,67 @@
+[
+  {
+    "project": "target/cli-generic-edges-foundation-20261126/Neo.Configuration.Abstractions/Neo.Configuration.Abstractions.rvnproj",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "target/cli-generic-edges-foundation-20261126/Neo.Configuration.Abstractions/Neo.Configuration.Abstractions.rvnproj"
+    ],
+    "exitCode": 1,
+    "seconds": 33.45,
+    "log": "target/cli-generic-edges-foundation-20261126/Neo.Configuration.Abstractions.txt"
+  },
+  {
+    "project": "target/cli-generic-edges-foundation-20261126/Neo.DependencyInjection.Abstractions/Neo.DependencyInjection.Abstractions.rvnproj",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "target/cli-generic-edges-foundation-20261126/Neo.DependencyInjection.Abstractions/Neo.DependencyInjection.Abstractions.rvnproj"
+    ],
+    "exitCode": 1,
+    "seconds": 48.71,
+    "log": "target/cli-generic-edges-foundation-20261126/Neo.DependencyInjection.Abstractions.txt"
+  },
+  {
+    "project": "target/cli-generic-edges-foundation-20261126/Neo.Localization.Abstractions/Neo.Localization.Abstractions.rvnproj",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "target/cli-generic-edges-foundation-20261126/Neo.Localization.Abstractions/Neo.Localization.Abstractions.rvnproj"
+    ],
+    "exitCode": 1,
+    "seconds": 17.34,
+    "log": "target/cli-generic-edges-foundation-20261126/Neo.Localization.Abstractions.txt"
+  },
+  {
+    "project": "target/cli-generic-edges-foundation-20261126/Neo.Logging.Abstractions/Neo.Logging.Abstractions.rvnproj",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "target/cli-generic-edges-foundation-20261126/Neo.Logging.Abstractions/Neo.Logging.Abstractions.rvnproj"
+    ],
+    "exitCode": 1,
+    "seconds": 8.3,
+    "log": "target/cli-generic-edges-foundation-20261126/Neo.Logging.Abstractions.txt"
+  },
+  {
+    "project": "target/cli-generic-edges-foundation-20261126/Neo.Options.Abstractions/Neo.Options.Abstractions.rvnproj",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "target/cli-generic-edges-foundation-20261126/Neo.Options.Abstractions/Neo.Options.Abstractions.rvnproj"
+    ],
+    "exitCode": 0,
+    "seconds": 6.71,
+    "log": "target/cli-generic-edges-foundation-20261126/Neo.Options.Abstractions.txt"
+  }
+]

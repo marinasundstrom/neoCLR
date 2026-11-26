@@ -13195,17 +13195,19 @@ owners retain their separate constructed-reference path. See the
 ## Imported interface relationships in extended CLI (2026-11-26)
 
 `TypeBuilder.AddBaseInterface` and `AddInterfaceImplementation` now persist
-nongeneric imported interface contracts through ordinary `InterfaceImpl` rows
-whose target is a `TypeRef`. Complete the external interface contract with
+imported interface contracts through ordinary `InterfaceImpl` rows. Nongeneric
+targets use `TypeRef`; constructed generic targets use `TypeSpec` with a standard
+`GENERICINST` signature and a `TypeRef` definition. Open arguments are scoped to
+the declaring type. Complete the external interface contract with
 `AssemblyBuilder.CompleteInterfaceReference` before writing. The snapshot reader
 retains that reference without manufacturing a local interface definition; runtime
 load-set resolution requires the target to be an interface. Duplicate relationships
 and existing bounded-table limits still apply.
 
 `MethodBuilder.CastReference` and `Emit(OpCode.Isinst, SignatureType)` also accept
-nongeneric imported reference types in extended output. They use standard
-`castclass`/`isinst` TypeRef operands and existing runtime identity checks: an invalid
-cast fails, a failed test produces null, and casting null preserves null. Generic
-imported relationship and cast persistence remains incomplete.
+imported reference types, including complete generic constructions, in extended
+output. They use standard `castclass`/`isinst` TypeRef or TypeSpec operands and existing runtime identity checks: an invalid
+cast fails, a failed test produces null, and casting null preserves null. Resolved interface kind, generic arity and owner parameter scope remain validated.
 
-See the [authored and Raven sample qualification](../docs/validation/cli-imported-interface-edges-20261126/README.md).
+See the [nongeneric qualification](../docs/validation/cli-imported-interface-edges-20261126/README.md) and
+[generic extension](../docs/validation/cli-imported-generic-edges-20261126/README.md).

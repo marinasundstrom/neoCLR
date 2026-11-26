@@ -702,6 +702,13 @@ public sealed partial class AssemblyDefinition
                     Require(target.Kind == HandleKind.TypeDefinition, "interface requires local definition or construction");
                     signature = new(null, (uint)MetadataTokens.GetToken(target));
                 }
+                if (signature.TypeToken >> 24 == 1)
+                {
+                    Require(signatures.Count < 256 && seenTargets.Add(target), "duplicate/excessive imported interface construction");
+                    signatures.Add(signature);
+                    edgeCount++;
+                    continue;
+                }
                 int index = (int)(signature.TypeToken & 0xffffff) - 2;
                 Require(signature.TypeToken >> 24 == 2 && index >= 0 && index < types.Length &&
                     (types[index].Attributes & 0x20) != 0 && (signature.Arguments is not null || types[index].Arity == 0) &&

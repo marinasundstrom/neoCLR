@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Extend imported interface relationships and reference casts to generic
+  constructions using standard GENERICINST TypeSpecs. Preserve owner parameter
+  scope and resolved interface validation; add authored/open-signature and Raven
+  coverage. Foundation builds advance to nested imports, RuntimeTypeHandle
+  declaration admission and generic virtual-call persistence.
+
 - Persist nongeneric imported interface inheritance/implementation with standard
   InterfaceImpl/TypeRef metadata and support imported reference casts. Validate
   authored/Raven dispatch and cast/null behavior in both engines, plus dependency

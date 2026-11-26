@@ -220,6 +220,7 @@ impl Types {
             if !matches!(
                 ty,
                 Type::Constructed { .. }
+                    | Type::Scoped { .. }
                     | Type::ArrayRef(_)
                     | Type::TypeParameter(_)
                     | Type::MethodTypeParameter(_)
@@ -1305,6 +1306,22 @@ pub(super) fn collect<'a, 'image>(
             nominal_member_types.insert((target >> 2).wrapping_sub(1));
         }
     }
+    // Declaration collection must admit the TypeRef behind imported InterfaceImpl
+    // constructions before a dependency catalog is available. Full signatures are
+    // validated below, including owner generic scope and resolved interface kind.
+    for (_, target) in &interface_edges {
+        if target & 3 == 2 {
+            let blob = *spec_blobs.get((target >> 2).wrapping_sub(1))
+                .ok_or_else(|| invalid("invalid interface TypeSpec"))?;
+            let mut signature = Cursor::new(heaps.blob(blob)?);
+            if signature.u8()? == 0x15 && signature.u8()? == 0x12 {
+                let definition = signature.compressed()?;
+                if definition & 3 == 1 {
+                    nominal_member_types.insert((definition >> 2).wrapping_sub(1));
+                }
+            }
+        }
+    }
     for (index, r) in types.references.iter().enumerate() {
         if let Some(catalog) = catalog {
             let assembly = types
@@ -1625,9 +1642,21 @@ pub(super) fn collect<'a, 'image>(
                 ));
             }
         };
-        if target & 3 == 1 {
-            let reference = &types.references[(target >> 2) - 1];
-            if reference.arity != 0
+        signature.substitute_method_parameters(&[])?;
+        if signature.contains_self() && types.definitions[owner - 1].flags & 0x20 == 0 {
+            return Err(invalid("Self interface edge requires interface owner"));
+        }
+        signature.substitute_type_parameters(
+            &(0..types.definitions[owner - 1].generic_parameters.len())
+                .map(|i| Type::TypeParameter(i as u16))
+                .collect::<Vec<_>>(),
+        )?;
+        if let Type::Scoped { module, name, arguments } = &signature {
+            let reference = types.references.iter().find(|r| {
+                r.name == *name && r.arity == arguments.len()
+                    && types.assemblies[r.scope].name == *module
+            }).ok_or_else(|| invalid("missing imported interface reference"))?;
+            if reference.arity != arguments.len()
                 || interface_signatures[owner - 1].len() >= 256
                 || interface_signatures[owner - 1].contains(&signature)
             {
@@ -1635,7 +1664,9 @@ pub(super) fn collect<'a, 'image>(
             }
             if let Some(catalog) = catalog {
                 let assembly = &types.assemblies[reference.scope];
-                let resolved = catalog.resolve(&assembly.full, &reference.name)?;
+                let metadata_name = if reference.arity == 0 { name.clone() }
+                    else { format!("{name}`{}", reference.arity) };
+                let resolved = catalog.resolve(&assembly.full, &metadata_name)?;
                 if resolved.definition.representation != crate::metadata::Representation::Interface {
                     return Err(invalid("imported base must resolve to an interface"));
                 }
@@ -1660,15 +1691,6 @@ pub(super) fn collect<'a, 'image>(
         {
             return Err(invalid("invalid/duplicate local base interface"));
         }
-        signature.substitute_method_parameters(&[])?;
-        if signature.contains_self() && types.definitions[owner - 1].flags & 0x20 == 0 {
-            return Err(invalid("Self interface edge requires interface owner"));
-        }
-        signature.substitute_type_parameters(
-            &(0..types.definitions[owner - 1].generic_parameters.len())
-                .map(|i| Type::TypeParameter(i as u16))
-                .collect::<Vec<_>>(),
-        )?;
         bases[owner - 1].push(parent);
         interface_signatures[owner - 1].push(signature);
     }

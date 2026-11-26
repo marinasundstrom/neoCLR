@@ -6183,7 +6183,16 @@ fn imported_interface_relationships_execute_and_validate_dependency_kind() {
         (
             include_bytes!("fixtures/cli-imported-interface-edges/InterfaceEdgeConsumer.dll")
                 .as_slice(),
-            &["DirectMain", "InheritedMain", "DirectTest", "InheritedTest"][..],
+            &[
+                "DirectMain",
+                "InheritedMain",
+                "DirectTest",
+                "InheritedTest",
+                "GenericDirectMain",
+                "GenericInheritedMain",
+                "GenericDirectTest",
+                "GenericInheritedTest",
+            ][..],
         ),
         (
             include_bytes!("fixtures/cli-imported-interface-edges/RavenInterfaceEdgeConsumer.dll")
@@ -6191,6 +6200,8 @@ fn imported_interface_relationships_execute_and_validate_dependency_kind() {
             &[
                 "ImportedInterfaceEdges.Main",
                 "ImportedInterfaceEdges.Inherited",
+                "ImportedInterfaceEdges.Generic",
+                "ImportedInterfaceEdges.GenericInherited",
             ][..],
         ),
     ] {
@@ -6220,6 +6231,9 @@ fn imported_interface_relationships_execute_and_validate_dependency_kind() {
         if entries[0] == "DirectMain" {
             for (entry, code) in [
                 ("BadCast", neoclr::FaultCode::InvalidCast),
+                ("GenericBadCast", neoclr::FaultCode::InvalidCast),
+                ("GenericNullCast", neoclr::FaultCode::NullReference),
+                ("GenericMissingTest", neoclr::FaultCode::NullReference),
                 ("NullCast", neoclr::FaultCode::NullReference),
                 ("MissingTest", neoclr::FaultCode::NullReference),
             ] {

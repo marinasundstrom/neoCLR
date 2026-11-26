@@ -475,9 +475,12 @@ public sealed partial class AssemblyBuilder
             {
                 if (parent.ImportedType is { } imported)
                 {
-                    if (imported.GenericArity != 0 || ++interfaceEdges > 4096)
-                        throw new InvalidDataException("extended imported interface relationships require a nongeneric contract");
-                    md.AddInterfaceImplementation(MetadataTokens.TypeDefinitionHandle(i + 2), ImportedType(imported));
+                    if (++interfaceEdges > 4096)
+                        throw new InvalidDataException("extended interface relationship limit exceeded");
+                    var importedTarget = imported.GenericArity == 0
+                        ? (EntityHandle)ImportedType(imported)
+                        : MetadataTokens.EntityHandle(TypeToken(parent, allowSelf: types[i].IsInterface));
+                    md.AddInterfaceImplementation(MetadataTokens.TypeDefinitionHandle(i + 2), importedTarget);
                     continue;
                 }
                 var contract = parent.ClassType ?? parent.GenericInstance?.Definition;
@@ -973,10 +976,11 @@ public sealed partial class AssemblyBuilder
                             RequireObjectScope();
                             code.WriteByte(0x75); code.WriteInt32(0x02000002 + types.IndexOf(testedValue)); break;
                         }
-                        if (op.Type?.ImportedType is { IsValueType: false, GenericArity: 0 } importedReference)
+                        if (op.Type?.ImportedType is { IsValueType: false } importedReference)
                         {
                             code.WriteByte(op.Op == "reference.test" ? (byte)0x75 : (byte)0x74);
-                            code.WriteInt32(MetadataTokens.GetToken(ImportedType(importedReference))); break;
+                            code.WriteInt32(importedReference.GenericArity == 0
+                                ? MetadataTokens.GetToken(ImportedType(importedReference)) : TypeToken(op.Type)); break;
                         }
                         if (op.Type?.Primitive == PrimitiveType.String)
                         {
