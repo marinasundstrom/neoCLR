@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Reconcile the extended CLI migration checklist with current qualification evidence;
+  retain a reproducer for unsupported imported-field emission and clarify implemented
+  TypeSpec-owned structural MemberRefs versus the earlier extension-record proposal.
+
 - Preserve owner-qualified member names during native linking; private free-function
   renaming no longer breaks collection constructors/getters. Qualify a direct Raven
   ArrayList<int> allocation against the full extended core in both engines.

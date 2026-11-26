@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Migration checkpoint (2026-11-26):** The [porting checklist](design/extended-cli-porting-checklist.md#current-checkpoint--2026-11-26) now separates completed full-core qualification from remaining dependent-library/default-format gates. A retained authoring probe confirms imported field reads as a persistence gap; compiler finality discrepancies remain assigned to the agreed integration handoff.
+
 **Native owned-member identity (2026-11-26):** Preserve constructor/getter owner names
 when selecting full-core code for native execution. Direct Raven collection allocation
 passes both engines. [Evidence](validation/cli-constructor-identity-20261126/README.md).

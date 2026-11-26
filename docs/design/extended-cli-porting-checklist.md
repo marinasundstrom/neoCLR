@@ -29,30 +29,32 @@ individual mappings only; they do not establish platform readiness. Use actual f
 class-library compilation failures to prioritize the remaining persistence, API and
 compiler integration gaps. Preserve target ownership and existing semantics.
 
-## Reviewed coverage and remaining work
+## Current checkpoint — 2026-11-26
 
-| Existing contract | Extended CLI status | Semantic source / next validation |
+The original November 20 inventory is superseded by this checkpoint. The dated
+entries below remain historical evidence, not current unsupported-feature lists.
+Each bounded qualification proves its recorded scope only.
+
+| Existing contract | Current evidence | Remaining gate |
 | --- | --- | --- |
-| Namespace/global functions and logical modules | Implemented bounded imports/manifests, including empty modules | [Encoding](extended-cli-v1.md); existing cross-assembly Raven fixtures |
-| Function shapes and values | Shapes, static global binding and Invoke supported; instance/captured/generic binding and parameter modes remain gaps | [Function contract](../function-types.md), `tests/function_types.rs`, callback evidence |
-| Self | Nongeneric interface-method Self/Self[] declarations now persist; local inherited contracts now persist; extended call bodies and generic contracts remain gaps | [Self contract](../self-types.md), its linked tests and Raven consumers; preserve owner-relative substitution and reject unresolved storage/erased invocation exactly as today |
-| Nominal declarations/members and interfaces | Local class/struct Int32 fields, constructors, instance/static methods and virtual/override slots now persist alongside local interface inheritance, bodyless interface methods and globals | Port explicit/default/interface-value and generic contracts; keep Object/ValueType ancestry |
-| Generic signatures and constraints | Extended writer remains nongeneric | Audit existing [generic metadata](../generic-metadata.md) and [constraints](../generic-constraints.md) and [generic function methods](generic-function-methods.md), then port declaration/substitution/constraint metadata |
-| Tuple, union, intersection and array types | Bounded signature/TypeSpec profiles exist; this does not qualify all component types, operations or storage positions | [Extended CLI coverage](extended-cli-v1.md) and [metadata format](../metadata-format.md); retain existing structural and nominal distinctions |
-| Remaining metadata and executable operations | Not comprehensively audited yet | Inventory existing model and feature docs; turn each unsupported existing capability into an explicit tested slice |
+| Namespace/global functions and logical modules | [Module/import encoding](extended-cli-v1.md), including separate-provider consumers | Complete library/consumer coverage; do not infer all imports from global-call tests |
+| Function shapes and values | [Callback qualification](../validation/cli-callbacks-20261120/README.md), [method-scoped Invoke](../validation/cli-scoped-callable-20261126/README.md) | Audit unqualified combinations rather than treating all instance/generic callbacks as absent |
+| Self | [Direct dispatch](../validation/cli-self-direct-20261121/README.md), [interface properties](../validation/cli-self-properties-20261126/README.md) | Preserve contextual identity through remaining imported paths; known Raven discrepancies stay separate |
+| Nominal declarations, generics and interfaces | [Generic declarations](../validation/cli-generic-declarations-20261121/README.md), [method bounds](../validation/cli-method-bounds-20261121/README.md), [generic explicit implementations](../validation/cli-generic-explicit-20261126/README.md) | Imported field-member access and broader imported dispatch; no longer a nongeneric writer |
+| Structural shapes and operations | [Coverage](extended-cli-v1.md), [tuple construction](../validation/cli-tuple-construction-20261126/README.md), [array backing](../validation/cli-array-backing-20261126/README.md) | Complete existing-operation inventory; bounded shape support does not establish every operation/storage combination |
+| Imported nominal signatures, calls and storage | [Signatures](../validation/cli-imported-generics-20261126/README.md), [constructed calls](../validation/cli-imported-methods-20261126/README.md), [storage](../validation/cli-imported-storage-20261126/README.md) | [Confirmed imported-field gap](../validation/cli-field-import-audit-20261126/README.md); storage of imported types is not access to imported fields |
+| Production System.Runtime | [Full emission/load/verification and Raven execution](../validation/cli-full-core-load-20261126/README.md), [collection allocation](../validation/cli-constructor-identity-20261126/README.md), [collection holder](../validation/cli-imported-storage-20261126/README.md) | Does not establish execution of every core API or all dependent libraries |
+| Dependent libraries | System.Data advanced past empty constraint views; [Count finality diagnosis](../validation/cli-property-import-20261126/README.md) identifies a Raven symbol-projection discrepancy | Full library build and executable consumers remain incomplete; preserve correct CLI flags, defer compiler fix to agreed integration chat |
+| Default format and handoff | Not complete | Qualify required library/consumer paths, simplify format selection, then hand off to Plan Raven branch bootstrapping; no claim of migration completion |
 
-This table is an initial audit, not an assertion that unlisted features work or
-that existing native capabilities are new proposals. In particular, generic/instance
-callback support already exists elsewhere and is being ported, not redesigned.
-No wholesale format replacement is complete until supported consumers and their
-required metadata have parity. Old transport limitations are not new platform rules.
+The next bounded persistence task is imported field-member access. Its public
+reference API, writer, C# reader and Rust dependency resolution must agree. Retained
+[authoring evidence](../validation/cli-field-import-audit-20261126/README.md) confirms
+that a public nongeneric field imports but its read cannot yet be persisted. Generic
+field imports have an additional snapshot admission gate. Follow existing semantic
+contracts and validate a separate-provider Raven consumer in both engines.
 
-The interface ownership audit produced the bounded Self declaration port, and the
-observed native specialization gap is fixed (2026-11-21). Next, port the nominal,
-generic and dispatch prerequisites for complete Self consumers. Existing Self tests
-remain the contract; do not invent a replacement Self model.
-
-[Callback qualification](../validation/cli-callbacks-20261120/README.md).
+## Historical slice records
 
 2026-11-20 audit finding (fixed 2026-11-21): the native linker only ran static Self specialization
 when generic declarations are present. Direct nongeneric CallSelf therefore reaches

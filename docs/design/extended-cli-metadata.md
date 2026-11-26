@@ -208,10 +208,16 @@ TupleDeconstruct and FunctionInvoke without MethodDef or Field rows. Use a seman
 member identity consisting of the constructed owner type, operation kind and applicable
 indices/signature arguments. Display names are not intrinsic identifiers.
 
-For persisted references, investigate a `StructuralMemberRef` extension record pointing
-to an owner TypeSpec and a versioned operation identity. This is a candidate handle,
-not a claim that all structural members require metadata tokens. Do not allocate fake
-CLI method tokens or use unchecked strings as executable operation identities.
+The original proposal considered a separate `StructuralMemberRef` extension record.
+The implemented bounded profiles instead use ordinary MemberRef rows with structural
+TypeSpec parents: tuple positional fields/construction and function construction/Invoke.
+Names and signatures are checked against the owner shape before lowering to an
+intrinsic operation; no MethodDef/FieldDef or globally reserved member token is invented.
+See [tuple fields](extended-cli-v1.md#structural-tuple-field-reads--2026-11-21),
+[tuple construction](../validation/cli-tuple-construction-20261126/README.md) and
+[callable encoding](extended-cli-v1.md). This does not implement every possible
+structural member or a general synthesized-member introspection API. The image-local
+MemberRef token is not the cross-assembly semantic member identity.
 
 The type system supplies member discovery and nominal interface conformance; a backend
 maps supported operations to neoIL or validated helpers. Conformance rules must identify
