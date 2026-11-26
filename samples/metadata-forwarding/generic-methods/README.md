@@ -7,3 +7,7 @@ contract tests supply the tuple using an existing native-format consumer.
 
 See [qualification](../../../docs/validation/cli-generic-methods-20261121/README.md)
 for commands and remaining limitations.
+
+OverloadMain calls Pick() and Pick<int>() with the same argument list and returns 42.
+The extended reader distinguishes generic arity, as the VM already does; return type
+alone does not distinguish overloads.

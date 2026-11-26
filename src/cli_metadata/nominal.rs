@@ -2154,7 +2154,14 @@ pub(super) fn collect<'a, 'image>(
         if extensions.is_some() && owner == 0 && m.name.contains('.') {
             return Err(invalid("extended global function requires simple name"));
         }
-        if !overloads.insert((owner, namespace.clone(), m.name.clone(), parameters.clone())) {
+        if !overloads.insert((
+            owner,
+            namespace.clone(),
+            m.name.clone(),
+            parameters.clone(),
+            instance,
+            method_arity,
+        )) {
             return Err(invalid("duplicate method signature"));
         }
         let name = if owner == 0 {

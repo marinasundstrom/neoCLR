@@ -3809,7 +3809,12 @@ fn generic_method_specs_preserve_forwarding_and_locals() {
     ));
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
     program.verify().unwrap();
-    for name in ["Main()", "DoubleMain()", "InstanceMain()"] {
+    for name in [
+        "Main()",
+        "DoubleMain()",
+        "InstanceMain()",
+        "OverloadMain()",
+    ] {
         let entry = program
             .resolve_function(&neoclr::assembler::parse_function_ref(name).unwrap())
             .unwrap();
@@ -3827,7 +3832,11 @@ fn raven_generic_method_forwarding_executes() {
     ));
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
     program.verify().unwrap();
-    for name in ["Example.Main()", "Example.DoubleMain()"] {
+    for name in [
+        "Example.Main()",
+        "Example.DoubleMain()",
+        "Example.OverloadMain()",
+    ] {
         let entry = program
             .resolve_function(&neoclr::assembler::parse_function_ref(name).unwrap())
             .unwrap();
@@ -3872,6 +3881,7 @@ fn generic_method_structural_arguments_roundtrip() {
 #[test]
 fn malformed_generic_method_metadata_rejects() {
     for image in [
+        include_bytes!("fixtures/cli-generic-methods/DuplicateOverload.dll").as_slice(),
         include_bytes!("fixtures/cli-generic-methods/InvalidTokenScope.dll").as_slice(),
         include_bytes!("fixtures/cli-generic-methods/WrongOwner.dll").as_slice(),
         include_bytes!("fixtures/cli-generic-methods/InvalidMvar.dll").as_slice(),

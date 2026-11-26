@@ -11,3 +11,7 @@ public func Main() -> int => Forward<int>(42)
 public func DoubleMain() -> int => (int)Forward<double>(42.75)
 
 public func TupleForward(value: (int, int)) -> (int, int) => Forward<(int, int)>(value)
+
+public func Pick() -> int => 1
+public func Pick<T>() -> int => 41
+public func OverloadMain() -> int => Pick() + Pick<int>()

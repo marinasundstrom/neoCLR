@@ -3516,9 +3516,9 @@ fn cli_generic_methods_execute_natively() {
     ] {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
         for name in if prefix.is_empty() {
-            vec!["Main", "DoubleMain", "InstanceMain"]
+            vec!["Main", "DoubleMain", "InstanceMain", "OverloadMain"]
         } else {
-            vec!["Main", "DoubleMain"]
+            vec!["Main", "DoubleMain", "OverloadMain"]
         } {
             run_cli_nominal(image, &seed, &core, &format!("{prefix}{name}"));
         }

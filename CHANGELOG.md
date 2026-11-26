@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Align extended-reader method identity with the VM: generic arity and instance shape
+  distinguish overloads; return types alone do not. Qualify authored/Raven overload
+  calls in both engines and retain rejection of duplicate signatures.
+
 - Preserve enclosing method parameters in structural function Invoke signatures, with
   executable scope validation. Qualify generic callback invocation in both engines.
   Full System.Runtime source emission now succeeds in extended CLI; full-core runtime

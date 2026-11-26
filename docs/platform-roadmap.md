@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Extended overload identity (2026-11-26):** The runtime reader distinguishes generic
+arity and instance shape, matching VM identity. Authored/Raven overload calls pass both
+engines; full-core decoding advances to Self owner validation. Full runtime qualification
+and default-format migration remain open.
+[Evidence](validation/cli-overload-identity-20261126/README.md).
+
 **Full source-core emission (2026-11-26):** Method-scoped callable Invoke signatures
 now preserve enclosing MVARs, with authored/Raven execution in both engines. Full
 System.Runtime source emission succeeds through extended CLI. Full-core runtime

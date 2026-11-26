@@ -36,6 +36,16 @@ internal static class ExtendedGenericMethodChecks
         var instanceMain = graph.AddFunction("InstanceMain", new(PrimitiveType.Int32, []));
         instanceMain.NewObject(ctor); instanceMain.LoadConstant(42);
         instanceMain.GetILGenerator().Call(instance.MakeGenericInstance(PrimitiveType.Int32)); instanceMain.Return();
+        var pick = graph.AddFunction("Pick", new(PrimitiveType.Int32, []));
+        pick.LoadConstant(1); pick.Return();
+        var genericPick = graph.AddFunction("Pick", new(PrimitiveType.Int32, [], ["T"]));
+        genericPick.LoadConstant(41); genericPick.Return();
+        var overloadMain = graph.AddFunction("OverloadMain", new(PrimitiveType.Int32, []));
+        overloadMain.GetILGenerator().Call(pick);
+        overloadMain.GetILGenerator().Call(genericPick.MakeGenericInstance(PrimitiveType.Int32));
+        overloadMain.GetILGenerator().Emit(OpCode.Add); overloadMain.Return();
+        var other = graph.AddFunction("Other", new(PrimitiveType.Int32, []));
+        other.LoadConstant(0); other.Return();
         var image = graph.WriteExtendedCliAssembly();
         var snapshot = AssemblyDefinition.ReadExtendedCliAssembly(image);
         if (!snapshot.WriteExtendedCliAssembly().SequenceEqual(image)) throw new Exception("generic method snapshot changed");
@@ -43,12 +53,21 @@ internal static class ExtendedGenericMethodChecks
         if (loadedEcho.GenericArity != 1 || !loadedEcho.TryGetSignature(out var loadedSignature) || loadedSignature!.GenericParameterNames.Single() != "T")
             throw new Exception("generic method public signature lost");
         var cli = Assembly.Load(image);
-        foreach (var name in new[] { "Main", "DoubleMain", "InstanceMain" })
+        foreach (var name in new[] { "Main", "DoubleMain", "InstanceMain", "OverloadMain" })
             if ((int)cli.ManifestModule.GetMethod(name)!.Invoke(null, null)! != 42)
                 throw new Exception("CLR generic method execution differs: " + name);
         File.WriteAllBytes(Path.Combine(output, "GenericMethods.dll"), image);
         using var pe = new PEReader(new MemoryStream(image));
         var md = pe.GetMetadataReader();
+        var pickHandle = md.MethodDefinitions.Single(h => md.GetString(md.GetMethodDefinition(h).Name) == "Pick" &&
+            md.GetMethodDefinition(h).GetGenericParameters().Count == 0);
+        var otherHandle = md.MethodDefinitions.Single(h => md.GetString(md.GetMethodDefinition(h).Name) == "Other");
+        var duplicate = (byte[])image.Clone();
+        var nameOffset = pe.PEHeaders.MetadataStartOffset + md.GetTableMetadataOffset(TableIndex.MethodDef)
+            + (MetadataTokens.GetRowNumber(otherHandle) - 1) * md.GetTableRowSize(TableIndex.MethodDef) + 8;
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(duplicate.AsSpan(nameOffset),
+            checked((ushort)MetadataTokens.GetHeapOffset(md.GetMethodDefinition(pickHandle).Name)));
+        File.WriteAllBytes(Path.Combine(output, "DuplicateOverload.dll"), duplicate);
         var parameterOffset = pe.PEHeaders.MetadataStartOffset + md.GetTableMetadataOffset(TableIndex.GenericParam);
         var specOffset = pe.PEHeaders.MetadataStartOffset + md.GetTableMetadataOffset(TableIndex.MethodSpec);
         var echoSignature = md.GetMethodDefinition(MetadataTokens.MethodDefinitionHandle(1)).Signature;
