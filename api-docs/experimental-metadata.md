@@ -13097,3 +13097,15 @@ provides substitutions. Authored callable references use the same path.
 actual provider-member lookup remains a loading/linking step. Constructed generic
 methods, imported virtual/interface dispatch, nested owners and fields remain outside
 this slice. [Example and validation](../docs/validation/cli-imported-methods-20261126/README.md).
+
+### Fields storing imported types (development, 2026-11-26)
+
+`TypeBuilder.AddField` fields whose `SignatureType` uses an `ImportedTypeReference`
+can now be persisted through extended CLI, including constructed generic types.
+Existing field accessibility/read-only checks remain. The writer emits ordinary
+FIELD signatures; the reader preserves the scoped nominal type for introspection.
+Local value-layout checks follow only local TypeDefs; imported layouts are validated
+when dependencies are resolved. No imported declaration is duplicated in the image.
+
+This does not qualify access to fields declared on an imported owner. See the
+[collection storage sample and validation](../docs/validation/cli-imported-storage-20261126/README.md).

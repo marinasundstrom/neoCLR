@@ -1,0 +1,13 @@
+module ImportedStorage
+
+import System.Collections.*
+
+public class Store {
+    private val items = ArrayList<int>()
+    val Capacity: int => items.Capacity
+}
+
+public func Main() -> int {
+    let store = Store()
+    return store.Capacity + 42
+}

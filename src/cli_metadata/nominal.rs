@@ -1829,9 +1829,10 @@ pub(super) fn collect<'a, 'image>(
                     | Type::ArrayRef(_)
                     | Type::Ptr(_)
                     | Type::Constructed { .. }
+                    | Type::Scoped { .. }
             ) {
                 return Err(invalid(
-                    "profile fields require supported scalar, callable or local nominal storage",
+                    "profile fields require supported scalar, callable or nominal storage",
                 ));
             }
             field_types[f] = field_type.clone();

@@ -821,7 +821,7 @@ public sealed partial class AssemblyDefinition
                 Require(fieldBlob.ReadByte() == 6, "requires FIELD signature");
                 var fieldType = Type(ref fieldBlob, false, typeArity: ownerType.Arity);
                 Require(fieldBlob.RemainingBytes == 0 && (fieldType.Primitive is PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or PrimitiveType.RuntimeTypeHandle or PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String || fieldType.TypeToken != 0 || fieldType.TypeParameter is not null || fieldType.Function is not null || fieldType.Element is not null),
-                    "requires supported scalar, callable or local nominal field");
+                    "requires supported scalar, callable or nominal field");
                 fields.Add(new((uint)MetadataTokens.GetToken(fieldHandle), (uint)MetadataTokens.GetToken(handle), name,
                     (ushort)field.Attributes, [], fieldType));
             }
@@ -831,7 +831,9 @@ public sealed partial class AssemblyDefinition
         var completeLayouts = new HashSet<uint>();
         void VisitLayout(uint token, int depth)
         {
-            if (!types[(int)(token & 0xffffff) - 2].IsValueType || completeLayouts.Contains(token)) return;
+            // External layouts are validated after dependency resolution; a TypeRef RID
+            // must never be used as an index into this assembly's TypeDef rows.
+            if (token >> 24 != 2 || !types[(int)(token & 0xffffff) - 2].IsValueType || completeLayouts.Contains(token)) return;
             Require(depth < 64 && activeLayouts.Add(token), "recursive/deep value storage");
             foreach (var field in fields.Where(f => f.DeclaringToken == token && (f.Attributes & 0x10) == 0))
                 if (field.NativeType!.TypeToken != 0) VisitLayout(field.NativeType.TypeToken, depth + 1);

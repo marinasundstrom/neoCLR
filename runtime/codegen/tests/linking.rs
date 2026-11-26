@@ -4515,3 +4515,12 @@ fn imported_constructed_methods_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_nominal_field_storage_executes_natively() {
+    let provider = include_bytes!("../../../tests/fixtures/cli-imported-generics/GenericProvider.dll").as_slice();
+    let consumer = include_bytes!("../../../tests/fixtures/cli-imported-storage/ImportedStorage.dll").as_slice();
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
+}

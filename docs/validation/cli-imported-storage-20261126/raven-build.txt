@@ -1,0 +1,1 @@
+Native build output: /Users/robert/Projects/neoclr/samples/metadata-forwarding/imported-storage/bin/neoclr/RavenImportedStorage.dll

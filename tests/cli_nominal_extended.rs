@@ -5904,3 +5904,17 @@ fn imported_constructed_method_requires_matching_provider_member() {
     modules.push(core);
     assert!(LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).is_err());
 }
+
+#[test]
+fn imported_nominal_field_storage_executes() {
+    let provider = include_bytes!("fixtures/cli-imported-generics/GenericProvider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-imported-storage/ImportedStorage.dll").as_slice();
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.remove(0);
+    modules.push(core);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    program.verify().unwrap();
+    assert_eq!(program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap()
+        .invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+}

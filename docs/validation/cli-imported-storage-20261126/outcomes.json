@@ -1,0 +1,11 @@
+{
+  "interpreterExitCode": 42,
+  "nativeExitCode": 42,
+  "sha256": {
+    "samples/metadata-forwarding/imported-storage/Consumer.rvn": "c46952bcbd5fe4ad3fb88016f1a9a4a905507ac0d5f6578f4d4c1ab6b4c82a21",
+    "target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1",
+    "target/debug/neoclr": "a47b16246ade604883f048f92386ab1cbc1b87d30718097bd14f849918e659c8",
+    "target/debug/neoclr-codegen": "fd9444b4058eec648810fdc842e3f3a3eecd9a3da52051889c700b7b48e10755",
+    "target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib": "20230b41e189333579a3705b6fa30bd37e3828367139633afe02e448d9050958"
+  }
+}
