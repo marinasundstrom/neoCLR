@@ -639,12 +639,12 @@ public sealed partial class AssemblyDefinition
             return new(null, 0, TupleElements: elements, TupleNames: names);
         }
         var initSignatures = new HashSet<BlobHandle>();
-        string[] ImportedMethodNames(BlobHandle handle)
+        string[] ImportedMethodNames(BlobHandle handle, bool allowInstance = false)
         {
             var signature = reader.GetBlobReader(handle);
             int convention = signature.ReadByte();
-            Require(convention is 0 or 0x10, "global import requires static default/generic signature");
-            if (convention == 0) return [];
+            Require(convention is 0 or 0x10 || allowInstance && convention is 0x20 or 0x30, "invalid imported method calling convention");
+            if ((convention & 0x10) == 0) return [];
             int arity = Compressed(ref signature);
             Require(arity is > 0 and <= 32, "invalid imported method arity");
             return Enumerable.Range(0, arity).Select(i => "T" + i).ToArray();
@@ -1065,7 +1065,7 @@ public sealed partial class AssemblyDefinition
             Require(row > 0 && (spec.Method.Kind == HandleKind.MethodDefinition && row <= rows.Length ||
                 spec.Method.Kind == HandleKind.MemberReference && row <= reader.MemberReferences.Count), "invalid MethodSpec method");
             int arity = spec.Method.Kind == HandleKind.MethodDefinition ? rows[row - 1].Arity :
-                ImportedMethodNames(reader.GetMemberReference((MemberReferenceHandle)spec.Method).Signature).Length;
+                ImportedMethodNames(reader.GetMemberReference((MemberReferenceHandle)spec.Method).Signature, true).Length;
             Require(arity > 0 && seenMethodSpecs.Add((spec.Method, Convert.ToHexString(reader.GetBlobBytes(spec.Signature)))), "invalid/duplicate generic method instantiation");
             var blob = reader.GetBlobReader(spec.Signature);
             Require(blob.ReadByte() == 0x0a && Compressed(ref blob) == arity, "MethodSpec arity mismatch");
@@ -1263,11 +1263,11 @@ public sealed partial class AssemblyDefinition
                     members.Add(new((uint)MetadataTokens.GetToken(h), reference!.Token, ".ctor", signature));
                     continue;
                 }
-                if (signature.Length != 0 && signature[0] is 0 or 0x20 && !(reference is { Namespace: "System", Name: "Object" or "Attribute" } && Text(constructor.Name) == ".ctor"))
+                if (signature.Length != 0 && signature[0] is 0 or 0x20 or 0x30 && !(reference is { Namespace: "System", Name: "Object" or "Attribute" } && Text(constructor.Name) == ".ctor"))
                 {
                     Require(reference is not null && !namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)) &&
                         Text(constructor.Name).Length != 0 && (!Text(constructor.Name).Contains('.') || Text(constructor.Name) == ".ctor"), "invalid nominal member");
-                    var nominalSignature = Signature(constructor.Signature, signature[0] == 0x20);
+                    var nominalSignature = Signature(constructor.Signature, (signature[0] & 0x20) != 0, methodNames: ImportedMethodNames(constructor.Signature, true));
                     if (Text(constructor.Name) == ".ctor")
                     {
                         var constructorSignature = reader.GetBlobReader(constructor.Signature);

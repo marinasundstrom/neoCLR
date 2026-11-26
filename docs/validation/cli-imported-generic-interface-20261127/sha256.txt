@@ -1,0 +1,7 @@
+733895fac8f55dd8b3aa4726170619f6ccc46020952d87fcf200a574e0355ddd  tests/fixtures/cli-imported-generic-interface/MissingMethodSpec.dll
+ff2b1ded75269a7179cf75c46d41167b64a58048d3a354d080e415616fec64a1  tests/fixtures/cli-imported-generic-interface/RavenGenericInterface.dll
+d561a7e115621e6d6f7d9676d22f8bf2fbd9bf3c30dd8d485644bba4dd112834  tests/fixtures/cli-imported-generic-interface/GenericInterfaceProvider.dll
+c8031258c23ff59e056a5e9276d09096fe4086b12b0d4d9a83dd8eb26722a400  tests/fixtures/cli-imported-generic-interface/WrongArity.dll
+86ee95c7b499c1a2b176457e18b40581f6cd9d3cc09923567b0bbee19ea31c9b  tests/fixtures/cli-imported-generic-interface/GenericInterfaceConsumer.dll
+8878d03a71fd40471e702bd51a3eb836662b4b0c3795b3eee067aad7943d7448  ../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll
+56d1aa8ed6a27717f9a404ed55c711bae89383be5c50fd578b8c531fc0f69d5f  tools/metadata/NeoCLR.Metadata.Experimental/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll

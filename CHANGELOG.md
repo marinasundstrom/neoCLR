@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Support imported generic methods on nongeneric interfaces through standard
+  callvirt MemberRef/MethodSpec encoding. Preserve explicit provider validation
+  and generic return contracts; verify authored/Raven calls and null receivers
+  in both engines, with malformed metadata and return-mismatch controls.
+
 - Persist imported generic global calls with MemberRef-owned MethodSpec and existing
   namespace imports. Preserve caller MVAR arguments and exact substituted return
   contracts through runtime resolution. Add authored/Raven execution in both engines

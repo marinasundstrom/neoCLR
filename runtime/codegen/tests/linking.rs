@@ -4914,3 +4914,21 @@ fn imported_generic_global_calls_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_generic_interface_calls_execute_natively() {
+    let provider = include_bytes!("../../../tests/fixtures/cli-imported-generic-interface/GenericInterfaceProvider.dll").as_slice();
+    for (consumer, entries) in [
+        (include_bytes!("../../../tests/fixtures/cli-imported-generic-interface/GenericInterfaceConsumer.dll").as_slice(), &["Main", "Direct"][..]),
+        (include_bytes!("../../../tests/fixtures/cli-imported-generic-interface/RavenGenericInterface.dll").as_slice(), &["ImportedGenericInterface.Main"][..]),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+        if entries.contains(&"Direct") {
+            run_cli_nominal_with_dependencies(consumer, &seed, &core, "Null", 1, Some("NullReference"), &[provider], &[], None);
+        }
+        for name in entries {
+            run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 42, None, &[provider], &[], None);
+        }
+    }
+}

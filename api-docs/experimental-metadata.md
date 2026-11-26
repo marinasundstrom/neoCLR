@@ -13286,6 +13286,21 @@ and Raven generic-forwarding consumers execute in both engines. Invalid arity,
 uninstantiated calls and mismatched return contracts reject. Snapshot roundtrip retains
 external MethodSpec ownership; inspection does not execute the provider.
 
-Imported generic nominal/interface methods and constructed generic method owners are
-still separate migration gaps. This change does not alter format defaults or qualify
+Imported generic class methods and constructed generic method owners are
+still separate migration gaps. See the interface-method qualification below. This change does not alter format defaults or qualify
 full implementation-library builds.
+
+### Imported generic interface methods in extended CLI (2026-11-27)
+
+`ImportReference(method, core)` accepts generic public abstract methods on nongeneric
+interfaces. Instantiate the returned reference with `MakeGenericInstance(arguments)`
+and emit `OpCode.Callvirt` with that operand. Parameter and result types retain MVAR;
+a standard HASTHIS/GENERIC MemberRef owned by a TypeRef is instantiated by MethodSpec.
+The public snapshot reader preserves this representation without executing dependencies.
+
+Runtime decoding requires the explicitly supplied provider to declare the interface.
+Resolution checks exact provider identity, arity, substituted signature and constraints;
+virtual dispatch uses the existing interface implementation contract. A null receiver
+fails with NullReference. Generic calls without MethodSpec and invalid instantiation
+arity reject. Generic methods on constructed interface owners and imported classes
+remain separate migration gaps. This adds no opcode, extension tag or format default.
