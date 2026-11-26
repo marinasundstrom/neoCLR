@@ -26,6 +26,7 @@ struct Instance {
 }
 #[derive(Clone)]
 struct Shape {
+    lexical_only: bool,
     source: usize,
     arguments: Vec<Type>,
     row: usize,
@@ -143,6 +144,59 @@ struct Specializer<'a> {
     clones: usize,
 }
 impl Specializer<'_> {
+    // An enclosing declaration without captured parameters is metadata, not a
+    // request to instantiate an arbitrary closed layout. Give it a private,
+    // non-executable lexical companion; source reflection metadata stays intact.
+    fn lexical_owner(&mut self, index: usize) -> Result<usize, Error> {
+        if let Some(shape) = self
+            .shapes
+            .iter()
+            .find(|s| s.lexical_only && s.source == index)
+        {
+            return Ok(shape.row);
+        }
+        if self.shapes.len() >= MAX_SPECIALIZED_TYPES {
+            return Err(format!("specialized type count exceeds {MAX_SPECIALIZED_TYPES}").into());
+        }
+        let definition = self
+            .source
+            .types
+            .get(index)
+            .ok_or("invalid lexical owner")?;
+        let row = self.source.types.len() + self.type_clones;
+        self.type_clones += 1;
+        let mut name = format!("{}$aot_lexical_{row}", definition.name);
+        while self.source.types.iter().any(|t| t.name == name)
+            || self.shapes.iter().any(|s| s.name == name)
+        {
+            name.push('_');
+        }
+        self.shapes.push(Shape {
+            lexical_only: true,
+            source: index,
+            arguments: vec![],
+            row,
+            name,
+        });
+        if let Some(parent) = &definition.declaring_type {
+            if parent.module != self.source.name || parent.revision != self.source.revision {
+                return Err("external lexical owner is unsupported".into());
+            }
+            let parent_row = self.lexical_owner(parent.index as usize)?;
+            let parent_name = self
+                .shapes
+                .iter()
+                .find(|s| s.row == parent_row)
+                .unwrap()
+                .name
+                .clone();
+            let leaf = definition.name.rsplit('.').next().unwrap();
+            self.shapes.iter_mut().find(|s| s.row == row).unwrap().name =
+                format!("{parent_name}.{leaf}$aot_lexical_{row}");
+        }
+        Ok(row)
+    }
+
     fn type_index(&self, name: &str, arity: usize) -> Result<usize, Error> {
         let mut found = self
             .source
@@ -341,7 +395,7 @@ impl Specializer<'_> {
         if let Some(existing) = self
             .shapes
             .iter()
-            .find(|v| v.source == i && v.arguments == arguments)
+            .find(|v| !v.lexical_only && v.source == i && v.arguments == arguments)
         {
             return Ok(Type::Named(existing.name.clone()));
         }
@@ -385,6 +439,7 @@ impl Specializer<'_> {
             }
         }
         self.shapes.push(Shape {
+            lexical_only: false,
             source: i,
             arguments: arguments.clone(),
             row,
@@ -404,15 +459,23 @@ impl Specializer<'_> {
             // emitted name and access edge refers to the same specialization.
             if !owner.generic_parameters.is_empty() {
                 let count = owner.generic_parameters.len();
-                if arguments.len() < count {
-                    return Err(
-                        "nested specialization requires redeclared enclosing parameters".into(),
-                    );
-                }
-                let closed = self.lower(&Type::Constructed {
-                    definition: owner.name.clone(),
-                    arguments: arguments[..count].to_vec(),
-                })?;
+                let closed = if arguments.len() < count {
+                    let owner_index = definition.declaring_type.as_ref().unwrap().index as usize;
+                    let row = self.lexical_owner(owner_index)?;
+                    Type::Named(
+                        self.shapes
+                            .iter()
+                            .find(|s| s.row == row)
+                            .unwrap()
+                            .name
+                            .clone(),
+                    )
+                } else {
+                    self.lower(&Type::Constructed {
+                        definition: owner.name.clone(),
+                        arguments: arguments[..count].to_vec(),
+                    })?
+                };
                 let Type::Named(parent_name) = closed else {
                     unreachable!()
                 };
@@ -426,27 +489,19 @@ impl Specializer<'_> {
                     .find(|shape| shape.row == row)
                     .unwrap()
                     .name = private_name.clone();
-            } else if owner.is_reference_type {
-                // Keep lexical identity only. The value profile separately validates
-                // empty static companions and rejects every executable use.
-                let owner_index = self.type_index(&owner.name, 0)?;
-                if !self.shapes.iter().any(|v| v.source == owner_index)
-                    && self.shapes.len() >= MAX_SPECIALIZED_TYPES
-                {
-                    return Err(
-                        format!("specialized type count exceeds {MAX_SPECIALIZED_TYPES}").into(),
-                    );
-                }
-                if !self.shapes.iter().any(|v| v.source == owner_index) {
-                    self.shapes.push(Shape {
-                        source: owner_index,
-                        arguments: vec![],
-                        row: owner_index,
-                        name: owner.name.clone(),
-                    });
-                }
             } else {
-                self.lower(&Type::Named(owner.name.clone()))?;
+                let Type::Named(parent_name) = self.lower(&Type::Named(owner.name.clone()))? else {
+                    unreachable!()
+                };
+                let suffix = private_name
+                    .strip_prefix(&format!("{}.", owner.name))
+                    .ok_or("invalid specialized lexical name")?;
+                private_name = format!("{parent_name}.{suffix}");
+                self.shapes
+                    .iter_mut()
+                    .find(|shape| shape.row == row)
+                    .unwrap()
+                    .name = private_name.clone();
             }
         }
         for arg in &arguments {
@@ -469,7 +524,9 @@ impl Specializer<'_> {
     fn owner(&mut self, ty: &Type, instance: bool) -> Result<Type, Error> {
         if !instance && let Type::Named(name) = ty {
             let i = self.type_index(name, 0)?;
-            if super::selection::static_owner(&self.source.types[i]) {
+            if super::selection::static_owner(&self.source.types[i])
+                && self.source.types[i].declaring_type.is_none()
+            {
                 if !self.shapes.iter().any(|v| v.source == i)
                     && self.shapes.len() >= MAX_SPECIALIZED_TYPES
                 {
@@ -479,6 +536,7 @@ impl Specializer<'_> {
                 }
                 if !self.shapes.iter().any(|v| v.source == i) {
                     self.shapes.push(Shape {
+                        lexical_only: false,
                         source: i,
                         arguments: vec![],
                         row: i,
@@ -1263,6 +1321,9 @@ fn expand_validated(
         }
         // Initializers are implicit runtime roots for every retained closed owner.
         for shape in context.shapes.clone() {
+            if shape.lexical_only {
+                continue;
+            }
             let definition = &input.types[shape.source];
             let owner = if shape.arguments.is_empty() {
                 Type::Named(definition.name.clone())
@@ -1410,6 +1471,9 @@ fn expand_validated(
             let mut receivers = constructed.clone();
             if !super::selection::object_dispatch_contract(&contract) {
                 for shape in &context.shapes {
+                    if shape.lexical_only {
+                        continue;
+                    }
                     let ty = &input.types[shape.source];
                     if !ty.is_reference_type
                         || ty.is_abstract
@@ -1562,16 +1626,74 @@ fn expand_validated(
         at += 1;
         let mut t = input.types[shape.source].clone();
         t.name = shape.name.clone();
+        neoclr::native_metadata::retain_declaration_access(&mut t, input, shape.source)
+            .map_err(|error| error.to_string())?;
+        if shape.lexical_only {
+            t.fields.clear();
+            t.static_fields.clear();
+            t.literal_fields.clear();
+            t.properties.clear();
+            t.base = None;
+            t.implements.clear();
+            t.generic_parameters.clear();
+            t.generic_variance.clear();
+            t.generic_constraints.clear();
+            t.custom_attributes.clear();
+            t.enum_info = None;
+            t.memory_view = None;
+            t.packing = None;
+            t.minimum_size = None;
+            t.is_reference_type = true;
+            t.is_abstract = true;
+            t.is_sealed = true;
+            t.is_closed_hierarchy = false;
+            t.representation = neoclr::metadata::Representation::Record;
+            t.definition = Some(neoclr::metadata::TypeDefId {
+                module: input.name.clone(),
+                revision: input.revision.clone(),
+                index: shape.row as u32,
+            });
+            if let Some(parent) = &mut t.declaring_type {
+                parent.index = context
+                    .shapes
+                    .iter()
+                    .find(|s| s.lexical_only && s.source == parent.index as usize)
+                    .ok_or("missing lexical companion")?
+                    .row as u32;
+            }
+            if let Some(origin) = &mut t.origin {
+                let rid = type_rid + (shape.row - input.types.len()) as u32 + 1;
+                if rid > 0x00ff_ffff {
+                    return Err("private type token range exhausted".into());
+                }
+                origin.token = 0x0200_0000 | rid;
+                origin.field_tokens.clear();
+                origin.field_access.clear();
+                origin.field_readonly.clear();
+                origin.property_tokens.clear();
+                origin.generic_parameter_tokens.clear();
+            }
+            while expanded.types.len() < input.types.len() + context.type_clones {
+                expanded.types.push(t.clone());
+            }
+            expanded.types[shape.row] = t;
+            continue;
+        }
         if let Some(owner_id) = &t.declaring_type {
             let owner = &input.types[owner_id.index as usize];
             let count = owner.generic_parameters.len();
-            if count != 0 {
+            {
                 let parent = context
                     .shapes
                     .iter()
                     .find(|candidate| {
                         candidate.source == owner_id.index as usize
-                            && candidate.arguments == shape.arguments[..count]
+                            && if shape.arguments.len() < count {
+                                candidate.lexical_only
+                            } else {
+                                !candidate.lexical_only
+                                    && candidate.arguments == shape.arguments[..count]
+                            }
                     })
                     .ok_or("missing specialized lexical owner")?;
                 t.declaring_type = Some(neoclr::metadata::TypeDefId {
@@ -1752,7 +1874,9 @@ fn expand_validated(
             .iter()
             .filter_map(|shape| {
                 let original = &input.types[shape.source];
-                if original.representation != neoclr::metadata::Representation::Interface {
+                if shape.lexical_only
+                    || original.representation != neoclr::metadata::Representation::Interface
+                {
                     return None;
                 }
                 let target = if shape.arguments.is_empty() {
@@ -1795,7 +1919,7 @@ fn expand_validated(
     let report = json!({"referenceArrayBackings":reference_backings,"policy":format!("up to {} closed value/reference/interface shapes, {} function clones and {} selected functions; closed generic methods and lexical owners; reference/value/new and nongeneric nominal class/interface type constraints; function-kind and nongeneric nominal interface method constraints", MAX_SPECIALIZED_TYPES, MAX_FUNCTION_CLONES, crate::limits::FUNCTIONS),
         "typeCount": context.shapes.len(), "functionCount": context.instances.len(), "functionCloneCount": context.clones,
         "methods": context.instances.iter().filter(|v| !v.methods.is_empty() || !v.types.is_empty()).map(|v| json!({"sourceIndex":v.source,"expandedIndex":v.row,"definition":input.functions[v.source].definition.clone().unwrap_or(neoclr::metadata::MemberId { module: input.name.clone(), revision: input.revision.clone(), index: v.source as u32 }),"name":input.functions[v.source].name,"sourceOrigin":input.functions[v.source].origin,"arguments":v.methods,"typeArguments":v.types})).collect::<Vec<_>>(),
-        "types": context.shapes.iter().filter(|v| !v.arguments.is_empty()).map(|v| json!({"sourceIndex":v.source,"expandedIndex":v.row,"definition":input.types[v.source].definition,"name":input.types[v.source].name,"compiledName":v.name,"arguments":v.arguments})).collect::<Vec<_>>()});
+        "types": context.shapes.iter().filter(|v| v.lexical_only || !v.arguments.is_empty()).map(|v| json!({"lexicalOnly":v.lexical_only,"sourceIndex":v.source,"expandedIndex":v.row,"definition":input.types[v.source].definition,"name":input.types[v.source].name,"compiledName":v.name,"arguments":v.arguments})).collect::<Vec<_>>()});
     separate_static_overloads(&mut expanded, &visited);
     Ok((expanded, report))
 }
@@ -1908,6 +2032,7 @@ pub fn restore_methods(report: &mut Value, specialization: &Value) {
                 row["compiledName"] = row["name"].clone();
                 row["name"] = shape["name"].clone();
                 row["typeArguments"] = shape["arguments"].clone();
+                row["lexicalOnly"] = shape["lexicalOnly"].clone();
             }
         }
     }
@@ -2760,6 +2885,116 @@ ret
                 .value,
             neoclr::Value::Int32(42)
         );
+    }
+
+    #[test]
+    fn nested_type_without_captured_owner_parameters_preserves_lexical_identity() {
+        let input = neoclr::assemble(
+            r#"
+.module IndependentNested
+.entry Main
+.type class Owner<T>
+.field private value T
+.method private static .cctor() -> void
+fault "lexical owner must not initialize"
+.end
+.type class Plain
+.method static Answer() -> Int32
+ldc.i4 42
+ret
+.end
+.end
+.end
+.function Main() -> Int32
+call Owner.Plain::Answer()
+ret
+.end
+"#,
+        )
+        .unwrap();
+        neoclr::verify(&input).unwrap();
+        assert_eq!(
+            neoclr::LoadedProgram::new(&input)
+                .unwrap()
+                .run(neoclr::Limits::default())
+                .unwrap()
+                .value,
+            neoclr::Value::Int32(42)
+        );
+        let (expanded, _) = expand(&input, "Main").unwrap();
+        let (selected, _) = super::super::selection::select(&expanded, "Main").unwrap();
+        neoclr::verify(&selected).unwrap();
+        assert_eq!(
+            neoclr::LoadedProgram::new(&selected)
+                .unwrap()
+                .run(neoclr::Limits::default())
+                .unwrap()
+                .value,
+            neoclr::Value::Int32(42)
+        );
+    }
+
+    #[test]
+    fn independent_nested_type_keeps_private_access_to_closed_enclosing_type() {
+        let input = neoclr::assemble(
+            r#"
+.module IndependentNestedAccess
+.entry Main
+.type class Owner<T>
+.field private value T
+.method instance .ctor(T value) -> void
+ldarg 0
+ldarg 1
+stfld Owner<T>::value
+ret
+.end
+.type class Plain
+.method static Read(Owner<Int32> owner) -> Int32
+ldarg 0
+ldfld Owner<Int32>::value
+ret
+.end
+.end
+.end
+.function Main() -> Int32
+ldc.i4 42
+newobj instance Owner<Int32>::.ctor(Int32)
+call Owner.Plain::Read(Owner<Int32>)
+ret
+.end
+"#,
+        )
+        .unwrap();
+        neoclr::verify(&input).unwrap();
+        let (expanded, _) = expand(&input, "Main").unwrap();
+        let (selected, _) = super::super::selection::select(&expanded, "Main").unwrap();
+        neoclr::verify(&selected).unwrap();
+        assert_eq!(
+            neoclr::LoadedProgram::new(&selected)
+                .unwrap()
+                .run(neoclr::Limits::default())
+                .unwrap()
+                .value,
+            neoclr::Value::Int32(42)
+        );
+        let mut invalid = selected.clone();
+        let mut unrelated = selected
+            .functions
+            .iter()
+            .find(|f| f.name.ends_with(".Read"))
+            .unwrap()
+            .clone();
+        unrelated.name = "Unrelated".into();
+        unrelated.owner = None;
+        unrelated.origin = None;
+        unrelated.definition = Some(neoclr::metadata::MemberId {
+            module: invalid.name.clone(),
+            revision: invalid.revision.clone(),
+            index: invalid.functions.len() as u32,
+        });
+        invalid.functions.push(unrelated);
+        let error = neoclr::verify(&invalid).unwrap_err().to_string();
+        assert!(error.contains("field access denied"), "{error}");
     }
 
     #[test]

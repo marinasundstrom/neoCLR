@@ -4,7 +4,7 @@ public sealed partial class AssemblyBuilder
 {
     private readonly List<ImportedFieldReference> authoredFields = [];
     /// <summary>Authors a native instance-field contract from explicit semantic and layout values.</summary>
-    /// <param name="declaringType">Owned top-level root reference-class or value-type definition, not a construction.</param>
+    /// <param name="declaringType">Owned reference-class or value-type definition, including a nested definition, not a construction.</param>
     /// <param name="name">Nonempty metadata field name.</param>
     /// <param name="fieldType">Primitive, scoped owner parameter, external nominal construction or single-vector storage type.</param>
     /// <param name="instanceStorageOrdinal">Zero-based native field slot in the selected declaring artifact, including private fields.</param>
@@ -21,7 +21,7 @@ public sealed partial class AssemblyBuilder
         SignatureType fieldType, int instanceStorageOrdinal, bool isReadOnly = false, bool isStatic = false)
     {
         ArgumentNullException.ThrowIfNull(declaringType); ArgumentNullException.ThrowIfNull(name); ArgumentNullException.ThrowIfNull(fieldType);
-        if (!ReferenceEquals(declaringType.Owner, this) || declaringType.TypeArguments.Count != 0 || declaringType.DeclaringType is not null ||
+        if (!ReferenceEquals(declaringType.Owner, this) || declaringType.TypeArguments.Count != 0 ||
             !importedGraphs.TryGetValue(declaringType.AssemblyIdentity, out var graph) || !graph.Snapshot.StartsWith("native:", StringComparison.Ordinal) ||
             name.Length == 0 || name.Length > 1024 || name.Any(char.IsControl) || instanceStorageOrdinal < 0 || !Supported(fieldType))
             throw new ArgumentException("unsupported native field contract");

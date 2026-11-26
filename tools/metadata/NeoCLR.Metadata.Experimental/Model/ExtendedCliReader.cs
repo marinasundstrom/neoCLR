@@ -264,8 +264,19 @@ public sealed partial class AssemblyDefinition
             var r = reader.GetTypeReference(h);
             _ = ReferenceArity(Text(r.Name));
             Require(!Text(r.Namespace).Any(char.IsControl), "invalid TypeRef namespace");
-            Require(r.ResolutionScope.Kind == HandleKind.AssemblyReference && MetadataTokens.GetRowNumber(r.ResolutionScope) > 0 &&
-                MetadataTokens.GetRowNumber(r.ResolutionScope) <= reader.AssemblyReferences.Count, "requires AssemblyRef-scoped TypeRef");
+            var scope = r.ResolutionScope;
+            var seen = new HashSet<EntityHandle> { h };
+            while (scope.Kind == HandleKind.TypeReference)
+            {
+                Require(Text(r.Namespace).Length == 0 && seen.Add(scope) && seen.Count <= 16 &&
+                    MetadataTokens.GetRowNumber(scope) > 0 && MetadataTokens.GetRowNumber(scope) <= reader.TypeReferences.Count,
+                    "invalid/cyclic/deep nested TypeRef scope");
+                r = reader.GetTypeReference((TypeReferenceHandle)scope);
+                scope = r.ResolutionScope;
+            }
+            Require(scope.Kind == HandleKind.AssemblyReference && MetadataTokens.GetRowNumber(scope) > 0 &&
+                MetadataTokens.GetRowNumber(scope) <= reader.AssemblyReferences.Count, "requires AssemblyRef-rooted TypeRef");
+            r = reader.GetTypeReference(h);
             return new TypeReferenceRow((uint)MetadataTokens.GetToken(h), Text(r.Namespace), Text(r.Name), (uint)MetadataTokens.GetToken(r.ResolutionScope));
         }).ToArray();
         var methodCategories = new Dictionary<MethodDefinitionHandle, Dictionary<int, TypeParameterConstraints>>();

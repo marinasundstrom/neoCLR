@@ -881,6 +881,7 @@ fn parse_parts(source: &str) -> Result<(Module, Vec<FieldFixup>), Fault> {
                         #[cfg(feature = "native-metadata")]
                         native_memory_view_element: None,
                         native_string_view: false,
+                        native_access_definition: None,
                         static_fields: vec![],
                         literal_fields: vec![],
                         primitive_reference: false,

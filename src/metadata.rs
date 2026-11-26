@@ -298,6 +298,10 @@ pub struct TypeDef {
     pub(crate) native_memory_view_element: Option<Type>,
     #[serde(skip)]
     pub(crate) native_string_view: bool,
+    // Original declaration used only for access checks in private native shapes.
+    // Never accepted from persisted metadata and never a runtime type identity.
+    #[serde(skip)]
+    pub(crate) native_access_definition: Option<TypeDefId>,
     /// Memberless bootstrap storage declaration; not an executable owner.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub primitive_reference: bool,

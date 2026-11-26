@@ -9701,8 +9701,14 @@ indices or arity return Fault; callers must supply verified source modules and
 valid function indices. They preserve source identities through private shape
 renumbering; they do not define new nominal inheritance or public guest types.
 
+`native_metadata::retain_declaration_access(target, source, index)` records a verified
+source declaration for private lexical-access checks in a native shape or lexical
+companion. An invalid source index returns Fault. This compiler-only, nonserialized
+proof does not equate runtime types, authorize constructors, or grant access to
+unrelated declarations. The original source must already have passed verification.
+
 `native_metadata::restore_interface_proofs(target, original, map_type)` preserves
-trusted interface/slot, closed array-backing, String-interface and native Object-root facts through a row-preserving compiler rewrite. It requires
+trusted declaration-access, interface/slot, closed array-backing, String-interface and native Object-root facts through a row-preserving compiler rewrite. It requires
 matching type/function row counts and applies the same nominal type remapping to
 retained interface arguments and array elements. It returns Fault on row mismatch or mapping failure.
 This compiler bridge does not deserialize proof fields from external metadata.
@@ -13211,3 +13217,23 @@ cast fails, a failed test produces null, and casting null preserves null. Resolv
 
 See the [nongeneric qualification](../docs/validation/cli-imported-interface-edges-20261126/README.md) and
 [generic extension](../docs/validation/cli-imported-generic-edges-20261126/README.md).
+
+## Nested imported types in extended CLI (2026-11-26)
+
+`AssemblyBuilder.WriteExtendedCliAssembly` now retains an imported type's declaring
+chain with TypeRef-scoped TypeRef rows. The outermost reference remains AssemblyRef
+scoped; nested namespaces are empty. Generic arity belongs to each declaration and
+constructed uses retain ordinary GENERICINST signatures. Identical leaf names under
+different declaring types remain distinct. No enclosing generic arguments are inferred.
+
+`AssemblyDefinition.ReadExtendedCliAssembly` preserves these scopes in its existing
+`TypeReference` view, validates the scope graph (including cycles, missing rows and
+the nesting limit), and retains exact snapshot persistence. `TypeReference.Resolve`
+uses its existing declaring-scope traversal and explicit assembly resolver.
+
+Method imports retain declaring references for static nested members as well as
+instance/generic members. Field imports accept nested owners under the existing
+access, signature and layout restrictions. Extended output uses ordinary scoped
+MemberRefs; loading validates the actual dependency's declarations.
+
+See [authored/Raven validation and limits](../docs/validation/cli-imported-nested-20261126/README.md).

@@ -65,13 +65,14 @@ and the full-library/default-format completion gates are unchanged.
 
 The [foundation-library checkpoint](../validation/cli-foundation-libraries-20261126/README.md)
 identified imported interface relationships as a shared persistence blocker.
-[Nongeneric support](../validation/cli-imported-interface-edges-20261126/README.md)
-and its [generic TypeSpec extension](../validation/cli-imported-generic-edges-20261126/README.md)
-now advance Configuration to nested Optional imports, DI to RuntimeTypeHandle
-declaration admission, and Logging to generic virtual calls. Options emits;
-Localization still requires nested Optional.Some<T>. Full-library execution is not
-established. The compiler Count/Dispose discrepancies retain their separate
-integration ownership.
+[Nongeneric support](../validation/cli-imported-interface-edges-20261126/README.md),
+[generic TypeSpecs](../validation/cli-imported-generic-edges-20261126/README.md) and
+[nested imported scopes](../validation/cli-imported-nested-20261126/README.md) now
+advance Configuration and Options through emission. Localization next requires
+indexer parameter attributes; DI requires RuntimeTypeHandle declaration admission;
+Logging requires generic virtual-call persistence. Native uncaptured lexical owners
+are now projected without closing unused generic fields. Full-library execution is
+not established. Compiler Count/Dispose discrepancies retain their separate ownership.
 
 ## Historical slice records
 

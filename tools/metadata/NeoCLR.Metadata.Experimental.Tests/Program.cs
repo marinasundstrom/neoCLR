@@ -43,6 +43,7 @@ if (args is ["--extended-enum-foundation", var enumFoundationOutput]) { Extended
 if (args is ["--extended-boxing-core", var boxingCoreOutput]) { ExtendedBoxingCoreChecks.Run(boxingCoreOutput); return 0; }
 if (args is ["--extended-imported-grapheme", var graphemeImportOutput]) { ExtendedImportedGraphemeChecks.Run(graphemeImportOutput); return 0; }
 if (args is ["--extended-imported-boxes", var boxesOutput]) { ExtendedImportedBoxChecks.Run(boxesOutput); return 0; }
+if (args is ["--extended-imported-nested", var importedNestedOutput]) { ExtendedImportedNestedChecks.Run(importedNestedOutput); return 0; }
 if (args is ["--extended-imported-interface-edges", var interfaceEdgesOutput]) { ExtendedImportedInterfaceEdgeChecks.Run(interfaceEdgesOutput); return 0; }
 if (args is ["--extended-imported-interfaces", var importedInterfacesOutput]) { ExtendedImportedInterfaceChecks.Run(importedInterfacesOutput); return 0; }
 if (args is ["--extended-imported-value-fields", var importedValueFieldsOutput]) { ExtendedImportedValueFieldChecks.Run(importedValueFieldsOutput); return 0; }

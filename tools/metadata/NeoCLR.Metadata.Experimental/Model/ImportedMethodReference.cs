@@ -24,7 +24,7 @@ public sealed partial class ImportedMethodReference
     public AssemblyIdentity AssemblyIdentity => Target.Assembly.Identity;
     /// <summary>Gets the declaring/function namespace, or null for a global-namespace function.</summary>
     public string? Namespace => Target.DeclaringType?.Namespace ?? (Target.Namespace.Length == 0 ? null : Target.Namespace);
-    /// <summary>Gets the top-level declaring type name, or null for a global function.</summary>
+    /// <summary>Gets the declaring type metadata name, or null for a global function.</summary>
     public string? DeclaringTypeName => Target.DeclaringType?.Name;
     /// <summary>Gets the method name.</summary>
     public string Name => Target.Name;
@@ -158,7 +158,7 @@ public sealed partial class AssemblyBuilder
             throw new InvalidDataException("unsupported imported instance method contract");
         if (definition.Name == ".ctor" && (definition.IsStatic || isInterface || isVirtual || isAbstract || (definition.Attributes & 0x1800) != 0x1800))
             throw new InvalidDataException("invalid imported constructor contract");
-        var declaringReference = !intrinsicPrimitiveOwner && type is not null && (!definition.IsStatic || type.GenericArity > 0)
+        var declaringReference = !intrinsicPrimitiveOwner && type is not null && (!definition.IsStatic || type.GenericArity > 0 || type.DeclaringType is not null)
             ? ImportReference(type, dependencyCoreLibrary) : null;
         var signature = definition.DecodeImportedSignature(this, dependencyCoreLibrary, resolver, allowCompositions, allowTuples);
         if (nativeOverride && (!type!.IsValueType && type.GenericArity != 0 || !MethodDefinition.IsObjectOverride(definition.Name, signature, CoreLibrary, NativeObjectRoot, ExternalObjectRoot))) throw new InvalidDataException("unsupported native Object override");

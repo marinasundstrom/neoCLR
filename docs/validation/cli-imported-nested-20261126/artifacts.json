@@ -1,0 +1,34 @@
+[
+  {
+    "path": "tests/fixtures/cli-imported-nested/CyclicScope.dll",
+    "sha256": "95e6bb09b850165303cd38897da403859a02d024ea2a0f7256859dae132b86f3"
+  },
+  {
+    "path": "tests/fixtures/cli-imported-nested/NestedConsumer.dll",
+    "sha256": "d06327f3b90d1efd7eb619b2c0cea3eeac13f55cb7ca6005f33b371692ba0502"
+  },
+  {
+    "path": "tests/fixtures/cli-imported-nested/NestedProvider.dll",
+    "sha256": "c66b7fee38ec0e339429c99f10c27147b960d6106433e2af294b4aaea824a5ab"
+  },
+  {
+    "path": "tests/fixtures/cli-imported-nested/RavenNestedConsumer.dll",
+    "sha256": "737649cac1161042ac4bc0d5a5fc526a419c1ade7db8bf127b35939e93b29308"
+  },
+  {
+    "path": "tests/fixtures/cli-imported-nested/MissingScope.dll",
+    "sha256": "749028cd599ca4d82ed084163d008e9c6bc0835d834e6cdac54dc6280577dd3e"
+  },
+  {
+    "path": "../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+    "sha256": "8878d03a71fd40471e702bd51a3eb836662b4b0c3795b3eee067aad7943d7448"
+  },
+  {
+    "path": "tools/metadata/NeoCLR.Metadata.Experimental/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll",
+    "sha256": "f1d045fa0d9c902f6a351b58e154d90ecee0a27b987b66a7a7fc9d1cefad852b"
+  },
+  {
+    "path": "target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+    "sha256": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1"
+  }
+]

@@ -67,17 +67,17 @@ public sealed partial class AssemblyBuilder
         foreach (var name in declarationModules ?? []) md.GetOrAddString(name);
         var assemblies = new Dictionary<AssemblyIdentity, AssemblyReferenceHandle>();
         var coreTypes = new Dictionary<(AssemblyIdentity, string), TypeReferenceHandle>();
-        var nominalTypes = new Dictionary<(AssemblyIdentity, string, string), (TypeReferenceHandle Handle, bool Value)>();
+        var nominalTypes = new Dictionary<(AssemblyIdentity, ImportedTypeReference?, string, string), (TypeReferenceHandle Handle, bool Value)>();
         TypeReferenceHandle ImportedType(ImportedTypeReference type)
         {
             var identity = type.AssemblyIdentity;
             if (identity.Name == Identity.Name || identity.Culture.Length != 0 || identity.Flags != 0 ||
-                type.GenericArity > 32 || type.DeclaringType is not null)
+                type.GenericArity > 32)
                 throw new InvalidDataException($"unsupported extended nominal signature import: {identity.Name}:{type}, arity={type.GenericArity}, nested={type.DeclaringType is not null}");
             if (Equals(type, ExternalObjectRoot) ||
                 (identity.Equals(CoreLibrary) && type.Namespace == "System" && type.Name == "Object" && !type.IsValueType))
                 return CoreType("Object", identity);
-            var key = (identity, type.Namespace, type.Name);
+            var key = (identity, type.DeclaringType, type.Namespace, type.Name);
             if (nominalTypes.TryGetValue(key, out var existing))
             {
                 if (existing.Value != type.IsValueType) throw new InvalidDataException("conflicting imported nominal categories");
@@ -90,7 +90,8 @@ public sealed partial class AssemblyBuilder
                     default, md.GetOrAddBlob(Convert.FromHexString(identity.PublicKeyToken)), 0, default);
                 assemblies.Add(identity, scope);
             }
-            var handle = md.AddTypeReference(scope, md.GetOrAddString(type.Namespace), md.GetOrAddString(type.Name));
+            var referenceScope = type.DeclaringType is { } parent ? (EntityHandle)ImportedType(parent) : scope;
+            var handle = md.AddTypeReference(referenceScope, md.GetOrAddString(type.Namespace), md.GetOrAddString(type.Name));
             nominalTypes.Add(key, (handle, type.IsValueType));
             return handle;
         }
@@ -604,8 +605,8 @@ public sealed partial class AssemblyBuilder
             if (target.DeclaringType is { } declaring &&
                 ((target.IsAbstract && !declaring.IsInterface) ||
                  (declaring.IsInterface && (!target.IsAbstract || target.IsStatic)) ||
-                 declaring.GenericParameterNames.Count != 0 || declaring.Definition.DeclaringType is not null))
-                throw new InvalidDataException($"extended CLI import {target.Assembly.Identity.Name}:{declaring.Namespace}.{declaring.Name}::{target.Name} requires unsupported abstract/static-interface/generic/nested ownership");
+                 declaring.GenericParameterNames.Count != 0))
+                throw new InvalidDataException($"extended CLI import {target.Assembly.Identity.Name}:{declaring.Namespace}.{declaring.Name}::{target.Name} requires unsupported abstract/static-interface/generic ownership");
             if (imports.TryGetValue(target, out var existing)) return MetadataTokens.GetToken(existing);
             var identity = target.Assembly.Identity;
             if (identity.Name == Identity.Name || identity.Culture.Length != 0 || identity.Flags != 0 || imports.Count >= 4096)
@@ -619,7 +620,13 @@ public sealed partial class AssemblyBuilder
             }
             if (target.DeclaringType is { } owner)
             {
-                var type = md.AddTypeReference(assembly, md.GetOrAddString(owner.Namespace), md.GetOrAddString(owner.Name));
+                var importedOwner = authoredCallableReferences.Concat(importedReferences.Values)
+                    .FirstOrDefault(reference => ReferenceEquals(reference.Target, target))?.DeclaringReference;
+                if (owner.Definition.DeclaringType is not null && importedOwner is null)
+                    throw new InvalidDataException("nested member requires an imported declaring reference");
+                var type = importedOwner is null
+                    ? md.AddTypeReference(assembly, md.GetOrAddString(owner.Namespace), md.GetOrAddString(owner.Name))
+                    : ImportedType(importedOwner);
                 var nominal = md.AddMemberReference(type, md.GetOrAddString(target.Name), Signature(target));
                 imports.Add(target, nominal);
                 return MetadataTokens.GetToken(nominal);

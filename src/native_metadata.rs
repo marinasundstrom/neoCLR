@@ -1083,6 +1083,7 @@ pub fn restore_interface_proofs(
     for (target, original) in target.types.iter_mut().zip(&original.types) {
         target.native_object_root = original.native_object_root;
         target.native_string_view = original.native_string_view;
+        target.native_access_definition = original.native_access_definition.clone();
         target.native_array_element = original
             .native_array_element
             .as_ref()
@@ -1492,5 +1493,54 @@ mod scoped_projection_tests {
             arguments: vec![],
         };
         assert!(normalize_scoped_types(&context, &source).is_err());
+    }
+}
+
+/// Retain source declaration equality for private lexical access during
+/// native specialization. The caller supplies verified source IR. This in-memory
+/// proof does not equate runtime types or change their storage or constructor rights.
+pub fn retain_declaration_access(
+    target: &mut crate::metadata::TypeDef,
+    source: &Module,
+    index: usize,
+) -> Result<(), Fault> {
+    let original = source
+        .types
+        .get(index)
+        .ok_or_else(|| Fault::new("missing source declaration"))?;
+    target.native_access_definition = Some(original.definition.clone().unwrap_or(
+        crate::metadata::TypeDefId {
+            module: source.name.clone(),
+            revision: source.revision.clone(),
+            index: index as u32,
+        },
+    ));
+    Ok(())
+}
+
+#[cfg(test)]
+mod declaration_access_tests {
+    #[test]
+    fn native_declaration_access_proof_is_not_persisted() {
+        let source = crate::assemble(".module AccessProof\n.type class Owner<T>\n.end\n").unwrap();
+        let mut shape = source.types[0].clone();
+        super::retain_declaration_access(&mut shape, &source, 0).unwrap();
+        assert!(shape.native_access_definition.is_some());
+        let serialized = serde_json::to_value(&shape).unwrap();
+        assert!(serialized.get("native_access_definition").is_none());
+        let mut forged = serialized.clone();
+        forged["native_access_definition"] = serde_json::json!({"module":"Other", "index":0});
+        assert!(serde_json::from_value::<crate::metadata::TypeDef>(forged).is_err());
+        let restored: crate::metadata::TypeDef = serde_json::from_value(serialized).unwrap();
+        assert!(restored.native_access_definition.is_none());
+        let mut original = source.clone();
+        original.types[0] = shape;
+        let mut rewritten = source.clone();
+        rewritten.types[0] = restored;
+        super::restore_interface_proofs(&mut rewritten, &original, |ty| Ok(ty.clone())).unwrap();
+        assert_eq!(
+            rewritten.types[0].native_access_definition,
+            original.types[0].native_access_definition
+        );
     }
 }

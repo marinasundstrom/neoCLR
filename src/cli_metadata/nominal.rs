@@ -19,6 +19,7 @@ struct Definition {
     methods: usize,
 }
 struct Reference {
+    full_name: String,
     arity: usize,
     scope: usize,
     name: String,
@@ -740,27 +741,40 @@ pub(super) fn collect<'a, 'image>(
     let b = sizes & 4 != 0;
     // Every admitted table has <=4096 rows, so all simple and these coded indexes
     // fit in two bytes. Heap widths still follow the CLI flags.
-    let mut references = vec![];
+    let mut raw_references = vec![];
     for _ in 0..rows[1] {
-        let scope = c.u16()? as usize;
-        let name = heaps.string(c.index(s)?)?;
-        let ns = heaps.string(c.index(s)?)?;
-        if scope & 3 != 2 || scope >> 2 == 0 {
-            return Err(invalid("TypeRef requires AssemblyRef ResolutionScope"));
+        raw_references.push((c.u16()? as usize, heaps.string(c.index(s)?)?, heaps.string(c.index(s)?)?));
+    }
+    fn reference_at(raw: &[(usize, String, String)], index: usize, depth: usize, extended: bool) -> Result<Reference, Fault> {
+        if depth >= 16 { return Err(invalid("cyclic/deep nested TypeRef scope")); }
+        let (scope, name, ns) = raw.get(index).ok_or_else(|| invalid("invalid TypeRef scope"))?;
+        if scope >> 2 == 0 || !matches!(scope & 3, 2 | 3) || scope & 3 == 3 && !extended {
+            return Err(invalid("TypeRef requires AssemblyRef-rooted ResolutionScope"));
         }
         let (simple, arity) = if let Some((simple, suffix)) = name.split_once('`') {
             let arity = suffix.parse::<usize>().map_err(|_| invalid("invalid TypeRef arity"))?;
-            if extensions.is_none() || !(1..=32).contains(&arity) || suffix != arity.to_string() {
+            if !extended || !(1..=32).contains(&arity) || suffix != arity.to_string() {
                 return Err(invalid("invalid TypeRef arity"));
             }
             (simple.to_owned(), arity)
-        } else { (name, 0) };
-        references.push(Reference {
-            arity,
-            scope: (scope >> 2) - 1,
-            name: qualified(ns, simple)?,
-        });
+        } else { (name.clone(), 0) };
+        let local = qualified(ns.clone(), simple)?;
+        if scope & 3 == 3 {
+            if !ns.is_empty() { return Err(invalid("nested TypeRef requires empty namespace")); }
+            let parent = reference_at(raw, (scope >> 2) - 1, depth + 1, extended)?;
+            Ok(Reference {
+                arity, scope: parent.scope,
+                name: format!("{}.{}", parent.full_name.replace('+', "."), local),
+                full_name: format!("{}+{name}", parent.full_name),
+            })
+        } else {
+            Ok(Reference { arity, scope: (scope >> 2) - 1, name: local,
+                full_name: if ns.is_empty() { name.clone() } else { format!("{ns}.{name}") } })
+        }
     }
+    let references = (0..raw_references.len())
+        .map(|index| reference_at(&raw_references, index, 0, extensions.is_some()))
+        .collect::<Result<Vec<_>, _>>()?;
     let mut definitions = vec![];
     for _ in 0..rows[2] {
         let flags = c.u32()?;
@@ -1322,6 +1336,9 @@ pub(super) fn collect<'a, 'image>(
             }
         }
     }
+    for (scope, _, _) in &raw_references {
+        if scope & 3 == 3 { nominal_member_types.insert((scope >> 2) - 1); }
+    }
     for (index, r) in types.references.iter().enumerate() {
         if let Some(catalog) = catalog {
             let assembly = types
@@ -1329,7 +1346,7 @@ pub(super) fn collect<'a, 'image>(
                 .get(r.scope)
                 .ok_or_else(|| invalid("invalid dependency scope"))?;
             if catalog.providers.contains_key(assembly.full.as_str()) {
-                let metadata_name = if r.arity == 0 { r.name.clone() } else { format!("{}`{}", r.name, r.arity) };
+                let metadata_name = &r.full_name;
                 let resolved = catalog.resolve(&assembly.full, &metadata_name)?;
                 if resolved.definition.generic_parameters.len() != r.arity {
                     return Err(invalid("imported TypeRef arity disagrees with declaration"));
@@ -1664,8 +1681,7 @@ pub(super) fn collect<'a, 'image>(
             }
             if let Some(catalog) = catalog {
                 let assembly = &types.assemblies[reference.scope];
-                let metadata_name = if reference.arity == 0 { name.clone() }
-                    else { format!("{name}`{}", reference.arity) };
+                let metadata_name = &reference.full_name;
                 let resolved = catalog.resolve(&assembly.full, &metadata_name)?;
                 if resolved.definition.representation != crate::metadata::Representation::Interface {
                     return Err(invalid("imported base must resolve to an interface"));
@@ -2021,6 +2037,7 @@ pub(super) fn collect<'a, 'image>(
             #[cfg(feature = "native-metadata")]
             native_memory_view_element: None,
             native_string_view: false,
+            native_access_definition: None,
             primitive_reference: primitive.is_some_and(|p| p.1),
             origin: Some(o),
             is_reference_type: !interface && !types.values[i] && primitive.is_none(),
@@ -2668,11 +2685,9 @@ pub(super) fn collect<'a, 'image>(
                     .ok_or_else(|| invalid("missing imported field assembly"))?;
                 let catalog = catalog
                     .ok_or_else(|| invalid("imported field requires dependency declarations"))?;
-                let metadata_name = if arguments.is_empty() {
-                    name.clone()
-                } else {
-                    format!("{name}`{}", arguments.len())
-                };
+                let metadata_name = &types.references.iter().find(|r| r.name == *name && r.arity == arguments.len()
+                    && types.assemblies[r.scope].name == *assembly_name)
+                    .ok_or_else(|| invalid("missing imported field reference"))?.full_name;
                 let resolved = catalog.resolve(&assembly.full, &metadata_name)?;
                 let provider = catalog.providers[&assembly.full.as_str()];
                 let definition_row = (resolved.token & 0xffffff) as usize - 1;
@@ -3392,7 +3407,7 @@ impl Declarations<'_, '_> {
             .assemblies
             .get(reference.scope)
             .ok_or_else(|| invalid("invalid dependency scope"))?;
-        catalog.resolve(&assembly.full, &reference.name)
+        catalog.resolve(&assembly.full, &reference.full_name)
     }
     #[cfg(test)]
     pub(super) fn assembly_identity(&self) -> &str {

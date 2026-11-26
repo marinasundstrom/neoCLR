@@ -50,7 +50,6 @@ public sealed partial class AssemblyBuilder
         if ((definition.Attributes & 7) != 6 || (definition.Attributes & ~0x37) != 0 ||
             !definition.TryGetSignature(out var signature) ||
             (type.IsValueType || type.GenericArity != 0) && !definition.Module.Assembly.IsNative && !definition.Module.Assembly.IsExtendedCli ||
-            type.DeclaringType is not null ||
             (type.Attributes & 0x20) != 0 || NativeBindingFor(type.Module.Assembly.Identity) is not null)
             throw new InvalidDataException("unsupported imported field contract");
         var owner = ImportReference(type, dependencyCoreLibrary);

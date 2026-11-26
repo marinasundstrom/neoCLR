@@ -774,6 +774,7 @@ pub fn prepare(
     }
     let mut verified_relationships = vec![];
     for row in report["types"].as_array().unwrap() {
+        if row["lexicalOnly"] == true { continue; }
         let index = row["sourceIndex"].as_u64().unwrap() as usize;
         if relationships[index].is_empty() {
             continue;

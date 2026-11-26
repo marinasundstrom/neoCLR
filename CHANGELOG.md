@@ -8,6 +8,13 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Persist nested imported types and member ownership through standard TypeRef
+  declaring scopes. Preserve enclosing arity, validate scope cycles/missing rows,
+  and qualify authored/Raven constructors, calls and fields in both engines.
+  Fix native specialization of uncaptured generic lexical owners with private
+  metadata-only companions and nonserialized declaration-access proofs. Configuration
+  abstractions now emit; Localization advances to indexer parameter attributes.
+
 - Extend imported interface relationships and reference casts to generic
   constructions using standard GENERICINST TypeSpecs. Preserve owner parameter
   scope and resolved interface validation; add authored/open-signature and Raven

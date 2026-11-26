@@ -1,6 +1,6 @@
 # neoCLR platform roadmap
 
-**Imported interface relationships (2026-11-26):** Imported inheritance/implementation and reference casts now use standard TypeRef/constructed TypeSpec operands, preserving generic scope. The library retry advances Configuration to nested Optional imports, DI to RuntimeTypeHandle declaration admission, and Logging to generic virtual calls; Options still emits. [Evidence](validation/cli-imported-generic-edges-20261126/README.md). Full-library execution and default-format readiness remain open.
+**Nested imported types (2026-11-26):** TypeRef declaring scopes now persist nested identities and members. Native lexical-only ownership preserves uncaptured generic enclosing declarations without inventing arguments. [Evidence](validation/cli-imported-nested-20261126/README.md). Configuration and Options abstraction libraries emit; Localization next reaches indexer parameter attributes, DI reaches RuntimeTypeHandle admission, and Logging reaches generic virtual calls. Full-library execution/default-format gates remain open.
 
 **Constructed interface imports (2026-11-26):** Existing TypeSpec-owned callvirt now has authored/Raven Echoer<Int32> coverage and open VAR signature assertions. [Evidence](validation/cli-imported-generic-interfaces-20261126/README.md). No encoding or semantic change.
 

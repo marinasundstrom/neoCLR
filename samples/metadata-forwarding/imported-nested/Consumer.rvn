@@ -1,0 +1,13 @@
+module ImportedNested
+
+public func Main() -> int {
+    let item = Example.Envelope.Item<int>(42)
+    return item.Read()
+}
+
+public func Plain() -> int => Example.Envelope.Plain.Answer()
+
+public func Field() -> int {
+    let item = Example.Envelope.Item<int>(42)
+    return item.Value
+}

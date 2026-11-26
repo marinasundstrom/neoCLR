@@ -4816,3 +4816,48 @@ fn imported_interface_relationships_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_nested_types_execute_natively() {
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-imported-nested/NestedProvider.dll").as_slice();
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+    for (consumer, entries) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-imported-nested/NestedConsumer.dll")
+                .as_slice(),
+            &[
+                "Main",
+                "MainGenericOuter",
+                "Plain",
+                "PlainGenericOuter",
+                "Field",
+                "FieldGenericOuter",
+            ][..],
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-imported-nested/RavenNestedConsumer.dll")
+                .as_slice(),
+            &[
+                "ImportedNested.Main",
+                "ImportedNested.Plain",
+                "ImportedNested.Field",
+            ][..],
+        ),
+    ] {
+        for entry in entries {
+            run_cli_nominal_with_dependencies(
+                consumer,
+                &seed,
+                &core,
+                entry,
+                42,
+                None,
+                &[provider],
+                &[],
+                None,
+            );
+        }
+    }
+}

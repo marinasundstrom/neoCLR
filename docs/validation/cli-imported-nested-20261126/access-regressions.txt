@@ -1,0 +1,59 @@
+    Blocking waiting for file lock on artifact directory
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+warning: field `assembly` is never read
+    --> src/cli_metadata/nominal.rs:3312:16
+     |
+3311 | pub(super) struct ResolvedDeclaration<'a> {
+     |                   ------------------- field in this struct
+3312 |     pub(super) assembly: &'a str,
+     |                ^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `resolve_reference` is never used
+    --> src/cli_metadata/nominal.rs:3392:19
+     |
+3391 | impl Declarations<'_, '_> {
+     | ------------------------- method in this implementation
+3392 |     pub(super) fn resolve_reference<'catalog>(
+     |                   ^^^^^^^^^^^^^^^^^
+
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `normalize_nominal_scopes` is never used
+   --> src/scope.rs:206:15
+    |
+206 | pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib) generated 4 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 17.77s
+     Running tests/accessibility.rs (target/debug/deps/accessibility-2cca22d20e2c2a14)
+
+running 8 tests
+test private_calls_are_rejected_outside_declaring_type_even_when_unreachable ... ok
+test host_invocation_requires_public_methods_and_tokens_do_not_bypass_access ... ok
+test generic_declaring_type_identity_and_private_entry_are_supported ... ok
+test property_association_does_not_grant_access_to_a_private_setter ... ok
+test sample_round_trips_checks_access_and_runs_an_internal_entry ... ok
+test legacy_defaults_are_public_and_invalid_visibility_is_rejected ... ok
+test internal_is_a_module_boundary_and_foreign_entry_selection_cannot_bypass_it ... ok
+test nested_generic_types_keep_lexical_private_access_and_independent_parameters ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
+
+     Running tests/field_access.rs (target/debug/deps/field_access-42245ef8b2d6e2e5)
+
+running 6 tests
+test direct_aggregate_construction_requires_access_to_every_initialized_field ... ok
+test host_record_import_remains_an_explicit_trusted_data_boundary ... ok
+test omitted_field_visibility_is_public_and_unknown_json_flags_are_rejected ... ok
+test generic_private_fields_round_trip_and_explicit_value_updates_preserve_copies ... ok
+test internal_fields_allow_same_module_functions_but_reject_foreign_access ... ok
+test reads_writes_and_addresses_are_checked_by_verifier_and_unverified_execution ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.37s

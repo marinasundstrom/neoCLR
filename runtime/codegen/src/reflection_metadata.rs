@@ -67,6 +67,9 @@ pub fn catalogue(
         .ok_or("missing selected type inventory")?;
     let mut types = Vec::with_capacity(rows.len());
     for row in rows {
+        // Lexical companions carry ownership/access only, never closed runtime
+        // layouts or reflection construction authority for an open declaration.
+        if row["lexicalOnly"] == true { continue; }
         let index = row["sourceIndex"]
             .as_u64()
             .ok_or("missing source type index")? as usize;

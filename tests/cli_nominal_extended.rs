@@ -6259,3 +6259,57 @@ fn imported_interface_relationships_execute_and_validate_dependency_kind() {
         );
     }
 }
+
+#[test]
+fn imported_nested_types_preserve_scopes_and_execute() {
+    let provider = include_bytes!("fixtures/cli-imported-nested/NestedProvider.dll").as_slice();
+    let (_, seed, core, root) = fixture::context(provider);
+    for (consumer, entries) in [
+        (
+            include_bytes!("fixtures/cli-imported-nested/NestedConsumer.dll").as_slice(),
+            &[
+                "Main",
+                "MainGenericOuter",
+                "Plain",
+                "PlainGenericOuter",
+                "Field",
+                "FieldGenericOuter",
+            ][..],
+        ),
+        (
+            include_bytes!("fixtures/cli-imported-nested/RavenNestedConsumer.dll").as_slice(),
+            &[
+                "ImportedNested.Main",
+                "ImportedNested.Plain",
+                "ImportedNested.Field",
+            ][..],
+        ),
+    ] {
+        let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+        let app = modules.remove(0);
+        modules.push(core.clone());
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+        program.verify().unwrap();
+        for entry in entries {
+            assert_eq!(
+                program
+                    .resolve_function(
+                        &neoclr::assembler::parse_function_ref(&format!("{entry}()")).unwrap()
+                    )
+                    .unwrap()
+                    .invoke(vec![], Limits::default())
+                    .unwrap()
+                    .value,
+                Value::Int32(42)
+            );
+        }
+    }
+    for invalid in [
+        include_bytes!("fixtures/cli-imported-nested/CyclicScope.dll").as_slice(),
+        include_bytes!("fixtures/cli-imported-nested/MissingScope.dll").as_slice(),
+    ] {
+        let fault = metadata_container::decode_modules(&[invalid, provider]).unwrap_err();
+        assert!(fault.to_string().contains("TypeRef scope"), "{fault}");
+    }
+}
