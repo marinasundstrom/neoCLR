@@ -333,6 +333,10 @@ fn generic_library_specializes_multiple_shapes_without_weakening_access() {
 }
 
 fn runtime_context_fixture() -> (neoclr::Module, Vec<neoclr::Module>) {
+    runtime_context_fixture_with_value_name("Cell")
+}
+
+fn runtime_context_fixture_with_value_name(name: &str) -> (neoclr::Module, Vec<neoclr::Module>) {
     use neoclr::assembler::{ModuleInput, read_modules_with_object_root};
     let seed = neoclr::assemble(".module System\n.references ()\n").unwrap();
     let root = r#"
@@ -362,6 +366,7 @@ newobj Cell
 ret
 .end
 "#;
+    let root = root.replace("Cell", name);
     let app = ".module App\n.references (Core#r1)\n.entry Main\n.function Main() -> Int32\ncall Create()\nldfld 0\nret\n.end";
     let id = neoclr::metadata::TypeDefId {
         module: "Core".into(),
@@ -369,7 +374,7 @@ ret
         index: 0,
     };
     let modules = read_modules_with_object_root(
-        &[ModuleInput::Source(app), ModuleInput::Source(root)],
+        &[ModuleInput::Source(app), ModuleInput::Source(&root)],
         &seed,
         &id,
     )
@@ -4651,4 +4656,26 @@ fn raven_constructor_local_initialization_executes_natively() {
         &[],
         None,
     );
+}
+
+#[test]
+fn selected_core_verification_does_not_reload_bundled_definitions() {
+    let (seed, modules) = runtime_context_fixture_with_value_name("System.Optional.None");
+    let program = neoclr::LoadedProgram::with_modules_and_object_root(
+        &modules[0],
+        &seed,
+        &modules[1..],
+        modules[1].types[0].definition.as_ref().unwrap(),
+    )
+    .unwrap();
+    program.verify().unwrap();
+    let dir = Temp::new();
+    let result = invoke_context(&dir, &seed, &modules, 0, false);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    native(&dir, 42);
 }

@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Verify native selected-core projections without loading bundled System again,
+  preventing duplicate core declarations. The full-core Raven cancellation probe
+  now executes natively; original dependency and typed verification remain enforced.
+
 - Accept local initialization before native reference-constructor base calls, retaining
   receiver-escape and branch re-entry checks. A Raven initializer passes both engines;
   the full-core probe advances to a separately tracked duplicate-type failure.

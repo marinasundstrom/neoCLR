@@ -57,9 +57,11 @@ confirms a second compiler projection/admission case in System.Networking (Dispo
 Nongeneric imported constructor persistence is now [qualified](../validation/cli-imported-constructors-20261126/README.md)
 with a separate provider in both engines. The full-core CancellationTokenSource probe
 passes the interpreter. [Native local initialization](../validation/cli-constructor-locals-20261126/README.md)
-is now qualified independently; the full-core native probe next fails with an empty
-or duplicate type name, whose source remains to be identified. Compiler discrepancy
-ownership and the full-library/default-format completion gates are unchanged.
+is now qualified independently. The subsequent duplicate-type failure came from
+reloading bundled System during native projection verification; the
+[selected-core fix](../validation/cli-native-type-identity-20261126/README.md) now lets
+the full-core cancellation probe execute natively. Compiler discrepancy ownership
+and the full-library/default-format completion gates are unchanged.
 
 ## Historical slice records
 

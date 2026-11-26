@@ -1,0 +1,22 @@
+{
+  "command": [
+    "target/debug/neoclr",
+    "run",
+    "target/cli-imported-constructors-20261126/sample-bin/neoclr/RavenImportedConstructor.dll",
+    "--execution",
+    "jit",
+    "--module",
+    "target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+    "--system",
+    "target/cli-full-core-qualification-20261126/Seed.neoil",
+    "--object-root",
+    "target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+    "--jit-compiler",
+    "target/debug/neoclr-codegen",
+    "--jit-host",
+    "target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib"
+  ],
+  "exit_code": 42,
+  "stdout": "",
+  "stderr": ""
+}

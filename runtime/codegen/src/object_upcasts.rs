@@ -138,7 +138,17 @@ pub(super) fn verify(p: &Profile<'_>, flows: &[Stacks]) -> Result<(), Error> {
     }
     // This copy is only a verification artifact. Code generation, GC plans and
     // diagnostic instruction offsets continue to use the original admitted body.
-    neoclr::LoadedProgram::new(projected.as_ref().unwrap_or(p.input))
+    let module = projected.as_ref().unwrap_or(p.input);
+    let program = if module.name == "System" {
+        neoclr::LoadedProgram::new(module)
+    } else {
+        // The native input already contains its selected library definitions.
+        // Loading bundled System again can collide with the supplied core.
+        let seed = neoclr::assemble(".module System\n.references ()\n")
+            .map_err(|error| error.to_string())?;
+        neoclr::LoadedProgram::with_library(module, &seed)
+    };
+    program
         .and_then(|program| program.verify())
         .map_err(|error| error.to_string())?;
     Ok(())
