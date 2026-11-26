@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Accept explicit selected-core ParamArrayAttribute markers in extended CLI writing,
+  including Raven indexer getters. Deduplicate against the dedicated setting and
+  reject invalid identity/shape or duplicate explicit markers. Add authored CLR
+  controls and Raven execution coverage in both engines.
+
 - Persist nested imported types and member ownership through standard TypeRef
   declaring scopes. Preserve enclosing arity, validate scope cycles/missing rows,
   and qualify authored/Raven constructors, calls and fields in both engines.

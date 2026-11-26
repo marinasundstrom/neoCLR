@@ -12721,6 +12721,15 @@ The final parameter must remain a by-value vector; no varargs calling convention
 is introduced. Call-site expansion belongs to the compiler. Existing argument and
 loaded-definition mutation checks remain unchanged.
 
+As of 2026-11-26, GetParameterCustomAttributes(position) can also author the
+selected core System.ParamArrayAttribute with its empty constructor/payload.
+The extended writer emits one marker when this agrees with SetParameterArray.
+Duplicate explicit markers, foreign marker identities, nonempty payloads and
+nonfinal/nonvector parameters reject with InvalidDataException. Other explicit
+parameter attributes remain outside this writer profile; dedicated nullable
+annotations keep their existing support. This admits Raven parameter-array indexers
+without changing expansion or execution semantics.
+
 ### Unconstrained boxing operands (2026-11-21)
 
 Existing Emit(Box, type) and Emit(UnboxAny, type) now persist scoped generic type

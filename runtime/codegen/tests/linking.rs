@@ -3901,6 +3901,11 @@ fn cli_parameter_arrays_execute_natively() {
             "Main",
             false,
         ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-params/RavenIndexer.dll").as_slice(),
+            "IndexerProbe.Main",
+            false,
+        ),
         (library_image.as_slice(), "Example.Main", false),
         (
             include_bytes!("../../../tests/fixtures/cli-params/RavenParameterArrayImport.dll")

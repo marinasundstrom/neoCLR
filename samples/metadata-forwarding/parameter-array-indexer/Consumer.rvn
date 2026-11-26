@@ -1,0 +1,14 @@
+namespace IndexerProbe
+
+public class Probe {
+    val self[key: string, params arguments: object?[]]: int {
+        get {
+            return 42
+        }
+    }
+}
+
+public func Main() -> int {
+    let probe = Probe()
+    return probe["answer", "argument"]
+}

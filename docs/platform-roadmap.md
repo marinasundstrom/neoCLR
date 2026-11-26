@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Explicit parameter-array markers (2026-11-26):** Raven indexer markers now persist through standard Param/CustomAttribute rows; authored controls and Raven consumers pass both engines. [Evidence](validation/cli-indexer-attributes-20261126/README.md). Localization still encounters RuntimeTypeHandle admission; full-library/default-format gates remain open.
+
 **Nested imported types (2026-11-26):** TypeRef declaring scopes now persist nested identities and members. Native lexical-only ownership preserves uncaptured generic enclosing declarations without inventing arguments. [Evidence](validation/cli-imported-nested-20261126/README.md). Configuration and Options abstraction libraries emit; Localization next reaches indexer parameter attributes, DI reaches RuntimeTypeHandle admission, and Logging reaches generic virtual calls. Full-library execution/default-format gates remain open.
 
 **Constructed interface imports (2026-11-26):** Existing TypeSpec-owned callvirt now has authored/Raven Echoer<Int32> coverage and open VAR signature assertions. [Evidence](validation/cli-imported-generic-interfaces-20261126/README.md). No encoding or semantic change.

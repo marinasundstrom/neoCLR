@@ -31,6 +31,8 @@ compiler integration gaps. Preserve target ownership and existing semantics.
 
 ## Current checkpoint — 2026-11-26
 
+Explicit parameter-array markers on Raven indexer getters are now qualified in both engines. See [evidence](../validation/cli-indexer-attributes-20261126/README.md). Full Localization remains blocked by RuntimeTypeHandle admission.
+
 The original November 20 inventory is superseded by this checkpoint. The dated
 entries below remain historical evidence, not current unsupported-feature lists.
 Each bounded qualification proves its recorded scope only.

@@ -15,7 +15,8 @@ internal static class ExtendedParameterArrayChecks
         var graph = new AssemblyBuilder(new("ParameterArrays", new(1, 0, 0, 0)), new(core.Name!, core.Version!));
         var vector = SignatureType.ArrayOf(PrimitiveType.Int32);
         var count = graph.AddFunction("Count", new(PrimitiveType.Int32, [vector]));
-        count.SetParameterArray(0);
+        var marker = graph.Definition.MainModule.ImportReference(graph.CoreLibrary, "System", "ParamArrayAttribute");
+        count.Definition.GetParameterCustomAttributes(0).Add(new(marker, []));
         count.LoadArgument(0);
         count.GetILGenerator().Emit(OpCode.Ldlen);
         count.GetILGenerator().Emit(OpCode.Conv_I4);
@@ -27,6 +28,10 @@ internal static class ExtendedParameterArrayChecks
         il.Call(count);
         il.Return();
         var image = graph.WriteExtendedCliAssembly();
+        // Dedicated metadata and the explicit attribute describe the same marker.
+        count.SetParameterArray(0);
+        if (!graph.WriteExtendedCliAssembly().SequenceEqual(image))
+            throw new Exception("duplicate parameter-array marker emitted");
         var loaded = AssemblyDefinition.ReadExtendedCliAssembly(image);
         if (!loaded.WriteExtendedCliAssembly().SequenceEqual(image))
             throw new Exception("parameter array snapshot changed");
@@ -52,6 +57,21 @@ internal static class ExtendedParameterArrayChecks
         catch (InvalidDataException) { }
         File.WriteAllBytes(Path.Combine(output, "InvalidReturnMarker.dll"), malformed);
         File.WriteAllBytes(Path.Combine(output, "ParameterArrays.dll"), image);
-        Console.WriteLine("PASS parameter-array authoring, reader view, snapshot and CLR controls");
+        count.Definition.GetParameterCustomAttributes(0).Add(new(marker, []));
+        try { graph.WriteExtendedCliAssembly(); throw new Exception("duplicate explicit markers accepted"); }
+        catch (InvalidDataException) { }
+        foreach (bool foreign in new[] { false, true })
+        {
+            var badGraph = new AssemblyBuilder(new("InvalidMarker", new(1, 0, 0, 0)), graph.CoreLibrary);
+            var badMarker = badGraph.Definition.MainModule.ImportReference(
+                foreign ? new("Other", new(1, 0, 0, 0)) : graph.CoreLibrary, "System", "ParamArrayAttribute");
+            var invalid = badGraph.AddFunction("Invalid", new(PrimitiveType.Int32,
+                [foreign ? vector : (SignatureType)PrimitiveType.Int32]));
+            invalid.LoadConstant(42); invalid.Return();
+            invalid.Definition.GetParameterCustomAttributes(0).Add(new(badMarker, []));
+            try { badGraph.WriteExtendedCliAssembly(); throw new Exception("invalid scope/shape marker accepted"); }
+            catch (InvalidDataException) { }
+        }
+        Console.WriteLine("PASS explicit/dedicated parameter-array authoring, duplicate/scope/shape rejection, reader view, snapshot and CLR controls");
     }
 }

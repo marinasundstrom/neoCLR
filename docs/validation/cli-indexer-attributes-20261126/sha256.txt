@@ -1,0 +1,4 @@
+c0ca647d1a78dc4dbab26368ea3da9bf588bdb4e1fa36581c9e56004d3dc93d3  tests/fixtures/cli-params/RavenIndexer.dll
+190bbbd8c79c4c9891fbd828af37606f2de82757c274e0a5afaa937f7c166d51  tests/fixtures/cli-params/ParameterArrays.dll
+8878d03a71fd40471e702bd51a3eb836662b4b0c3795b3eee067aad7943d7448  ../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll
+ae14fc0cbb00aff2d06ea84cde8f8f33d7476ae4c2065e6be5ee3300f5759f8d  tools/metadata/NeoCLR.Metadata.Experimental/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll

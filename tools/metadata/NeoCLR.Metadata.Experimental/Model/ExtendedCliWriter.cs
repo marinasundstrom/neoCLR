@@ -37,6 +37,7 @@ public sealed partial class AssemblyBuilder
     /// Unchecked integer conversion opcodes accept floating operands; runtime truncation, saturation and NaN-to-zero behavior is preserved.
     /// Bodyless global runtime services retain standard InternalCall implementation flags and zero RVA; runtime service binding remains exact.
     /// Existing parameter defaults retain Optional|HasDefault Param flags and Constant rows; caller argument emission and runtime arity are unchanged.
+    /// Parameter arrays accept the dedicated setting or one explicit selected-core ParamArrayAttribute on the final vector parameter; both forms emit one standard marker.
     /// Type handles use standard ldtoken with local TypeDef (including generic definitions), supported imported TypeRef or structural/constructed/scoped TypeSpec operands. Raw CLI VOID is not a type-token operand.
     /// Canonical System.RuntimeTypeHandle uses binding kind 0x83 and local nominal VALUETYPE signatures; token identity and non-address semantics are unchanged.
     /// Canonical System.Void unit storage uses required binding kind 0x82 and attached nominal VALUETYPE signatures; raw CLI VOID remains no-result. Unit parameters, fields, locals, results and callable components retain inhabited values distinct from literal null.
@@ -721,21 +722,44 @@ public sealed partial class AssemblyBuilder
                 throw new InvalidDataException($"missing public owned marker constructor: {ns}.{name}");
             return MetadataTokens.EntityHandle(Target(constructor));
         }
+        int? ParameterArrayPosition(MethodBuilder method)
+        {
+            int? position = method.Definition.ParameterArrayIndex;
+            foreach (var (index, attributes) in method.Definition.ParameterAttributes)
+            {
+                if (attributes.Count == 0) continue;
+                if (attributes.Count != 1)
+                    throw new InvalidDataException("extended parameter attributes require one canonical ParamArrayAttribute");
+                var attribute = attributes[0];
+                var type = attribute.AttributeType;
+                if (type.Namespace != "System" || type.Name != "ParamArrayAttribute" ||
+                    !(type.ExplicitScope ?? type.Module.Assembly.Identity).Equals(CoreLibrary) ||
+                    !attribute.GetValue().SequenceEqual(new byte[] { 1, 0, 0, 0 }))
+                    throw new InvalidDataException("extended parameter attributes require the selected core ParamArrayAttribute marker");
+                attribute.ValidateContract(Definition.MainModule);
+                if (index != method.ParameterCount - 1 || method.Signature.ParameterTypes[index].ArrayElement is null ||
+                    position is { } existing && existing != index)
+                    throw new InvalidDataException("parameter array requires the final by-value vector parameter");
+                position = index;
+            }
+            return position;
+        }
         void DeclareMethod(MethodBuilder method, BlobHandle signature, int rva)
         {
+            var parameterArrayPosition = ParameterArrayPosition(method);
             var firstParameter = MetadataTokens.ParameterHandle(parameterCount + 1);
             var positions = method.Definition.ParameterNames.Keys
                 .Concat(method.Definition.NullableAnnotations.Keys)
                 .Concat(method.Definition.ParameterDefaults.Keys)
                 .Concat(method.Signature.OutParameters)
-                .Concat(method.Definition.ParameterArrayIndex is { } arrayIndex ? new[] { arrayIndex } : Array.Empty<int>());
+                .Concat(parameterArrayPosition is { } arrayIndex ? new[] { arrayIndex } : Array.Empty<int>());
             foreach (int position in positions.Distinct().Order())
             {
                 if (++parameterCount > 4096) throw new InvalidDataException("Param table limit exceeded");
                 bool hasDefault = method.Definition.ParameterDefaults.TryGetValue(position, out var defaultValue);
                 var parameter = md.AddParameter((hasDefault ? ParameterAttributes.Optional | ParameterAttributes.HasDefault : 0) | (method.Signature.OutParameters.Contains(position) ? ParameterAttributes.Out : 0), md.GetOrAddString(method.Definition.ParameterNames.GetValueOrDefault(position, "")), position + 1);
                 if (hasDefault) md.AddConstant(parameter, defaultValue!.Value);
-                if (method.Definition.ParameterArrayIndex == position)
+                if (parameterArrayPosition == position)
                 {
                     if (parameterArrayConstructor.IsNil)
                     {
@@ -780,14 +804,13 @@ public sealed partial class AssemblyBuilder
         {
             if (method.Locals.Count > 256 || method.Definition.ImplementationAttributes is not (0 or 0x1000) ||
                 method.Definition.SpecialConstraints.Values.Any(flags => !TypeBuilder.ValidSpecialConstraintFlags(flags)) ||
-                method.Definition.ReturnCustomAttributes.Count != 0 || method.Definition.ParameterAttributes.Any(p => p.Value.Count != 0))
+                method.Definition.ReturnCustomAttributes.Count != 0)
             {
                 var unsupported = new List<string>();
                 if (method.Locals.Count > 256) unsupported.Add("local count exceeds 256");
                 if (method.Definition.ImplementationAttributes is not (0 or 0x1000)) unsupported.Add("implementation flags");
                 if (method.Definition.SpecialConstraints.Values.Any(flags => !TypeBuilder.ValidSpecialConstraintFlags(flags))) unsupported.Add("generic category constraints");
                 if (method.Definition.ReturnCustomAttributes.Count != 0) unsupported.Add("return attributes");
-                if (method.Definition.ParameterAttributes.Any(p => p.Value.Count != 0)) unsupported.Add("parameter attributes");
                 string owner = method.DeclaringType is { } declaring
                     ? string.Join(".", new[] { declaring.Namespace, declaring.Name }.Where(part => part.Length != 0))
                     : method.Namespace;
