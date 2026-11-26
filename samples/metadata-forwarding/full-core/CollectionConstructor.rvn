@@ -1,0 +1,8 @@
+module CollectionConstructor
+
+import System.Collections.*
+
+public func Main() -> int {
+    let items = ArrayList<int>()
+    return items.Capacity + 42
+}

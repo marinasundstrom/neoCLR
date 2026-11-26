@@ -613,7 +613,7 @@ impl<'a> Profile<'a> {
                             return Err("nominal arrays require newarr/array.reserve, not class construction".into());
                         }
                         if !c.instance || !c.name.ends_with("..ctor") || !c.no_result {
-                            return Err("newobj.ctor requires a no-result value constructor".into());
+                            return Err(format!("newobj.ctor requires a no-result constructor: {} calls {} (instance={}, no_result={})", f.name, c.name, c.instance, c.no_result).into());
                         }
                     }
                     edges[i].push(callee);

@@ -1,5 +1,9 @@
 # neoCLR platform roadmap
 
+**Native owned-member identity (2026-11-26):** Preserve constructor/getter owner names
+when selecting full-core code for native execution. Direct Raven collection allocation
+passes both engines. [Evidence](validation/cli-constructor-identity-20261126/README.md).
+
 **Imported constructed calls (2026-11-26):** TypeSpec-owned imported MemberRefs now
 preserve open owner signatures. Authored/Raven static, constructor and direct-instance
 calls pass both engines; Capacity emission advances. Generic fields and broader

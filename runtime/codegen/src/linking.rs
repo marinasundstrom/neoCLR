@@ -1722,7 +1722,11 @@ pub fn prepare(
         .iter()
         .enumerate()
         .map(|(i, f)| {
+            // Owned members retain their owner-qualified identity. Closed owners
+            // are distinct from bundled open generic owners; exact IDs bind calls.
+            // Renaming one member independently violates the nominal member contract.
             if f.name != root
+                && f.owner.is_none()
                 && (system_names.contains(f.name.as_str()) || admitted_services.contains(&i))
             {
                 let mut name = format!("$aot_linked_{i}");
