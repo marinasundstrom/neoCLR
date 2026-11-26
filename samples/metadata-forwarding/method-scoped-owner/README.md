@@ -11,3 +11,6 @@ dotnet compiler/rvnc.dll neoclr --project samples/metadata-forwarding/method-sco
 
 This persists Box<!!0> as an ordinary GENERICINST TypeSpec owning constructor/method
 MemberRefs. See [qualification](../../../docs/validation/cli-method-scoped-owner-20261126/README.md).
+
+Main now passes Roundtrip as a callback to Apply<T>, exercising an Invoke MemberRef
+whose structural function owner contains the enclosing method parameter.

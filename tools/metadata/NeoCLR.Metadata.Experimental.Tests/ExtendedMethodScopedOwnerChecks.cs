@@ -31,14 +31,22 @@ internal static class ExtendedMethodScopedOwnerChecks
         roundtrip.NewObject(ctor.MakeConstructedReference([methodParameter]));
         roundtrip.Call(read.MakeConstructedReference([methodParameter]));
         roundtrip.Return();
+        var callbackShape = SignatureType.Function(new(methodParameter, [methodParameter]));
+        var apply = graph.AddFunction("Apply", new(methodParameter, [callbackShape, methodParameter], ["U"]));
+        apply.LoadArgument(0);
+        apply.LoadArgument(1);
+        apply.GetILGenerator().InvokeFunction(callbackShape);
+        apply.Return();
         var main = graph.AddFunction("Main", new(PrimitiveType.Int32, []));
+        main.GetILGenerator().BindFunction(SignatureType.Function(new(PrimitiveType.Int32, [PrimitiveType.Int32])),
+            roundtrip.MakeGenericInstance(PrimitiveType.Int32));
         main.LoadConstant(42);
-        main.GetILGenerator().Call(roundtrip.MakeGenericInstance(PrimitiveType.Int32));
+        main.GetILGenerator().Call(apply.MakeGenericInstance(PrimitiveType.Int32));
         main.Return();
         var image = graph.WriteExtendedCliAssembly();
         var loaded = AssemblyDefinition.ReadExtendedCliAssembly(image);
         if (!loaded.WriteExtendedCliAssembly().SequenceEqual(image)) throw new Exception("snapshot changed");
-        if (!Equals(Assembly.Load(image).ManifestModule.GetMethod("Main")!.Invoke(null, null), 42))
+        if (!Equals(Assembly.Load(graph.Write()).ManifestModule.GetMethod("Main")!.Invoke(null, null), 42))
             throw new Exception("CLR constructed method-owner dispatch differs");
         File.WriteAllBytes(Path.Combine(output, "MethodScopedOwner.dll"), image);
         using var pe = new PEReader(new MemoryStream(image));
@@ -52,6 +60,22 @@ internal static class ExtendedMethodScopedOwnerChecks
         var invalid = image.ToArray();
         invalid[offset] = 1;
         File.WriteAllBytes(Path.Combine(output, "WrongScope.dll"), invalid);
+        var callableHandle = Enumerable.Range(1, metadata.GetTableRowCount(TableIndex.TypeSpec))
+            .Select(i => metadata.GetTypeSpecification(MetadataTokens.TypeSpecificationHandle(i)).Signature)
+            .Single(h => metadata.GetBlobBytes(h).SequenceEqual(new byte[] { 0x53, 0, 1, 0x1e, 0, 0x1e, 0 }));
+        var invokeHandle = metadata.MemberReferences.Select(metadata.GetMemberReference)
+            .Single(m => metadata.GetString(m.Name) == "Invoke" &&
+                metadata.GetBlobBytes(m.Signature).SequenceEqual(new byte[] { 0x20, 1, 0x1e, 0, 0x1e, 0 })).Signature;
+        var wrongCallableScope = image.ToArray();
+        foreach (var signature in new[] { callableHandle, invokeHandle })
+        {
+            var signatureBytes = metadata.GetBlobBytes(signature);
+            int start = pe.PEHeaders.MetadataStartOffset + metadata.GetHeapMetadataOffset(HeapIndex.Blob)
+                + MetadataTokens.GetHeapOffset(signature) + 1;
+            for (int i = 0; i < signatureBytes.Length - 1; i++)
+                if (signatureBytes[i] == 0x1e) wrongCallableScope[start + i + 1] = 1;
+        }
+        File.WriteAllBytes(Path.Combine(output, "WrongCallableScope.dll"), wrongCallableScope);
         Console.WriteLine("PASS method-scoped constructed owners, snapshot and CLR control");
     }
 }

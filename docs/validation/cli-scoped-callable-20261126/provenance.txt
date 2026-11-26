@@ -1,0 +1,7 @@
+neoCLR baseline 21da40b17; Raven compiler main f7ff47323
+Full source-core files: 265; output bytes: 745984
+bf3232d00642a255c6ce0ce156b55cb952cc2aef02a082aa620ae23006403a4d  target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll
+807d7405d85874636e2570c089bc33bdd8a005e7f7362668c9a6eba7108bb20e  tests/fixtures/cli-method-scoped-owner/MethodScopedOwner.dll
+b64e894266a405e68fc39f9aa7f10055002fd3cb82703eca276c4fb23722d817  tests/fixtures/cli-method-scoped-owner/WrongCallableScope.dll
+d790f808c5d66bf37c3938eb7fe0465cbe122ff6bc8bcbd58d9ac4edf3740461  tests/fixtures/cli-method-scoped-owner/WrongScope.dll
+84dd89101a6ac504c23f5e5c0261293555f2f762efc5083ca8a499606802da30  tests/fixtures/cli-method-scoped-owner/RavenMethodScopedOwner.dll

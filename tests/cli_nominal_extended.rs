@@ -5606,13 +5606,16 @@ fn method_scoped_constructed_owner_executes() {
     let (_, seed, core, root) = fixture::context(include_bytes!(
         "fixtures/cli-method-scoped-owner/MethodScopedOwner.dll"
     ));
-    if let Ok(invalid) = metadata_container::decode(include_bytes!(
-        "fixtures/cli-method-scoped-owner/WrongScope.dll"
-    )) {
-        if let Ok(program) =
-            LoadedProgram::with_modules_and_object_root(&invalid, &seed, &[core], &root)
-        {
-            assert!(program.verify().is_err(), "out-of-scope MVAR accepted");
+    for image in [
+        include_bytes!("fixtures/cli-method-scoped-owner/WrongScope.dll").as_slice(),
+        include_bytes!("fixtures/cli-method-scoped-owner/WrongCallableScope.dll").as_slice(),
+    ] {
+        if let Ok(invalid) = metadata_container::decode(image) {
+            if let Ok(program) =
+                LoadedProgram::with_modules_and_object_root(&invalid, &seed, &[core.clone()], &root)
+            {
+                assert!(program.verify().is_err(), "out-of-scope MVAR accepted");
+            }
         }
     }
 }

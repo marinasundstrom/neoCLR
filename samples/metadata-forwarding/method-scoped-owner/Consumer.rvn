@@ -15,4 +15,9 @@ public func Roundtrip<T>(value: T) -> T {
     return box.Read()
 }
 
-public func Main() -> int => Roundtrip<int>(42)
+public func Apply<T>(callback: (T) -> T, value: T) -> T => callback(value)
+
+public func Main() -> int {
+    let callback: (int) -> int = Roundtrip
+    return Apply<int>(callback, 42)
+}

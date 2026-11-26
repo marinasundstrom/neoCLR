@@ -1,0 +1,1 @@
+PASS method-scoped constructed owners, snapshot and CLR control

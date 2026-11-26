@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Full source-core emission (2026-11-26):** Method-scoped callable Invoke signatures
+now preserve enclosing MVARs, with authored/Raven execution in both engines. Full
+System.Runtime source emission succeeds through extended CLI. Full-core runtime
+loading/execution, dependent libraries and the default-format switch remain open.
+[Evidence](validation/cli-scoped-callable-20261126/README.md).
+
 **Inherited interface implementations (2026-11-26):** Both readers admit base methods
 whose interfaces are introduced by derived classes. Authored/Raven dispatch passes
 both engines and CLR control; full-core now reaches MVAR outside method scope.

@@ -1134,7 +1134,7 @@ public sealed partial class AssemblyDefinition
                     name == "Invoke" && bytes.SequenceEqual(new byte[] { 0x20 }.Concat(ownerBytes.Skip(2))), "invalid callable member signature");
                 Require(!namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)), "callable member cannot own namespace relationship");
                 members.Add(new((uint)MetadataTokens.GetToken(h), 0x1b000000u + (uint)row, name, bytes,
-                    NativeSignature: name == "Invoke" ? Signature(callable.Signature, true, typeArity: 32) : null));
+                    NativeSignature: name == "Invoke" ? specifications[row - 1].Function : null));
                 continue;
             }
             if ((parent & 7) == 1)

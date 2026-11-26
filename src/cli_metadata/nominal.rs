@@ -2651,12 +2651,12 @@ pub(super) fn collect<'a, 'image>(
                 let mut sig = Cursor::new(bytes);
                 if sig.u8()? != 0x20
                     || sig.compressed()? != shape.parameters.len()
-                    || types.signature_scoped(&mut sig, true, 32)? != shape.returns
+                    || types.signature_method(&mut sig, true, 32, 32)? != shape.returns
                 {
                     return Err(invalid("callable Invoke signature mismatch"));
                 }
                 for parameter in &shape.parameters {
-                    if types.signature_scoped(&mut sig, false, 32)? != *parameter {
+                    if types.signature_method(&mut sig, false, 32, 32)? != *parameter {
                         return Err(invalid("callable Invoke parameter mismatch"));
                     }
                 }

@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Preserve enclosing method parameters in structural function Invoke signatures, with
+  executable scope validation. Qualify generic callback invocation in both engines.
+  Full System.Runtime source emission now succeeds in extended CLI; full-core runtime
+  and dependent-library qualification remain open before switching defaults.
+
 - Admit final virtual newslot base methods when interfaces are introduced by derived
   classes, without requiring direct interfaces on the method owner. Qualify inherited
   interface dispatch with authored/Raven fixtures and CLR controls; preserve existing flags.

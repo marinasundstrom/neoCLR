@@ -25505,3 +25505,29 @@ RAV0200 for init-only property assignment inside a constructor is one such discr
 the current metadata test uses supported object-initializer syntax. No handoff has yet
 occurred because full-core/default-format qualification is still incomplete. This
 clarifies discrepancy ownership without changing Raven's unified-main development rule.
+
+## 2026-11-26 — Full source-core extended CLI emission gate
+
+Following the author's goal of compiling the class library before qualifying consumers
+and switching the Raven neoCLR default format, the assistant closed an enclosing-method
+scope loss in structural function Invoke metadata. The existing full-source System.Runtime
+project then emitted an extended CLI assembly successfully. The writer's readback gate
+passed; this is not yet full-core runtime loading/execution or complete class-library
+qualification. The assistant proposed proceeding to those gates. Authored/Raven generic
+callback consumers pass both engines; compiler source was not changed. Raven discrepancy
+fixes and final integration remain with the agreed bootstrapping task after this goal.
+[Validation](validation/cli-scoped-callable-20261126/README.md).
+
+## 2026-11-26 — Structural member identity without definitions
+
+The author asked how members of structural types are tracked without definitions,
+and whether runtime-defined members need special tokens. The assistant explained
+the current TypeSpec-owned MemberRef encoding: ordinary image-local tokens identify
+a member name/signature and structural owner; the runtime validates and supplies the
+operation rather than resolving a MethodDef body. Function Invoke and positional tuple
+fields were the concrete examples. The assistant distinguished persistence tokens from
+resolved structural member identity and proposed synthesized introspection descriptors
+without fabricated definitions or globally stable tokens. Nominal constituent members
+retain their real declarations. No new encoding or introspection API was requested or
+implemented as a result of this exchange. The generic Invoke scope fix illustrates the
+existing approach.
