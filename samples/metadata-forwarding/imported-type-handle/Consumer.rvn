@@ -1,0 +1,9 @@
+module ImportedHandle
+
+public func Main() -> int {
+    let type = typeof(int)
+    if type.DisplayName == "System.Int32" {
+        return 42
+    }
+    return 0
+}

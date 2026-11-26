@@ -118,6 +118,7 @@ struct Types {
     values: Vec<bool>,
     enums: Vec<bool>,
     imported_values: BTreeMap<usize, bool>,
+    imported_primitives: BTreeMap<usize, Type>,
     imported_value_storage: HashSet<usize>,
 }
 // Compare a provider's local nominal signatures in the consumer's explicit scope.
@@ -196,6 +197,9 @@ impl Types {
                     .map_or_else(|| Type::Named(d.name.clone()), |p| p.0.clone()))
             }
             1 => {
+                if let Some(primitive) = self.imported_primitives.get(&row) {
+                    return Ok(primitive.clone());
+                }
                 let r = self
                     .references
                     .get(row)
@@ -1296,6 +1300,7 @@ pub(super) fn collect<'a, 'image>(
         specifications: vec![],
         method_specs: vec![],
         imported_values: BTreeMap::new(),
+        imported_primitives: BTreeMap::new(),
         imported_value_storage: HashSet::new(),
     };
     let root = &types.definitions[0];
@@ -1353,13 +1358,18 @@ pub(super) fn collect<'a, 'image>(
                 }
                 if resolved
                     .storage
-                    .is_some_and(|storage| !matches!(storage, Type::String | Type::Char))
+                    .is_some_and(|storage| !matches!(storage, Type::String | Type::Char | Type::RuntimeTypeHandle))
                 {
                     return Err(invalid(
                         "imported primitive storage requires binding admission",
                     ));
                 }
                 types.imported_values.insert(index, resolved.is_value_type);
+                // Only the explicitly supplied provider's validated binding establishes
+                // intrinsic handle storage; a matching TypeRef name is insufficient.
+                if resolved.storage == Some(&Type::RuntimeTypeHandle) {
+                    types.imported_primitives.insert(index, Type::RuntimeTypeHandle);
+                }
                 if resolved.is_value_type
                     && resolved.definition.enum_info.is_none()
                     && ((resolved.storage.is_none()

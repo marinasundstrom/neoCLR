@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Imported runtime handles (2026-11-26):** Selected-core RuntimeTypeHandle signatures use standard VALUETYPE TypeRefs and explicit provider binding resolution. Authored forwarding and Raven typeof against full core pass both engines. [Evidence](validation/cli-imported-handles-20261126/README.md). Localization abstractions emit; DI advances to parameter attributes. Full-library/default-format gates remain open.
+
 **Explicit parameter-array markers (2026-11-26):** Raven indexer markers now persist through standard Param/CustomAttribute rows; authored controls and Raven consumers pass both engines. [Evidence](validation/cli-indexer-attributes-20261126/README.md). Localization still encounters RuntimeTypeHandle admission; full-library/default-format gates remain open.
 
 **Nested imported types (2026-11-26):** TypeRef declaring scopes now persist nested identities and members. Native lexical-only ownership preserves uncaptured generic enclosing declarations without inventing arguments. [Evidence](validation/cli-imported-nested-20261126/README.md). Configuration and Options abstraction libraries emit; Localization next reaches indexer parameter attributes, DI reaches RuntimeTypeHandle admission, and Logging reaches generic virtual calls. Full-library execution/default-format gates remain open.

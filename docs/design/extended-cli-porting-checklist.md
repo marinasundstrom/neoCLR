@@ -31,6 +31,8 @@ compiler integration gaps. Preserve target ownership and existing semantics.
 
 ## Current checkpoint — 2026-11-26
 
+Imported RuntimeTypeHandle signatures and full-core Raven typeof are qualified in both engines ([evidence](../validation/cli-imported-handles-20261126/README.md)). Localization abstractions now emit; DI next reaches parameter attributes. Full-library execution and default-format selection remain open.
+
 Explicit parameter-array markers on Raven indexer getters are now qualified in both engines. See [evidence](../validation/cli-indexer-attributes-20261126/README.md). Full Localization remains blocked by RuntimeTypeHandle admission.
 
 The original November 20 inventory is superseded by this checkpoint. The dated

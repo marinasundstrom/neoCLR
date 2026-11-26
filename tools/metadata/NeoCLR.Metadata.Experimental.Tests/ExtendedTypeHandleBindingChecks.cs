@@ -55,6 +55,35 @@ internal static class ExtendedTypeHandleBindingChecks
         var identity = missing.AddFunction("Echo", new(unbound, [unbound])); identity.LoadArgument(0); identity.Return();
         try { missing.WriteExtendedCliAssembly(); throw new Exception("TypeHandle accepted without explicit binding"); }
         catch (InvalidDataException) { }
+        var consumer = new AssemblyBuilder(new("ImportedTypeHandles", new(1, 0, 0, 0)), graph.Identity);
+        var importedEcho = consumer.AddFunction("ImportedEcho", new(PrimitiveType.RuntimeTypeHandle, [PrimitiveType.RuntimeTypeHandle]));
+        importedEcho.LoadArgument(0); importedEcho.Return();
+        var importedMain = consumer.AddFunction("ImportedMain", new(PrimitiveType.Int32, []));
+        importedMain.GetILGenerator().LoadTypeToken(PrimitiveType.Int32);
+        importedMain.Call(importedEcho); importedMain.Emit(OpCode.Pop);
+        importedMain.LoadConstant(42); importedMain.Return();
+        var consumerImage = consumer.WriteExtendedCliAssembly();
+        using (var consumerPe = new PEReader(new MemoryStream(consumerImage)))
+        {
+            var metadata = consumerPe.GetMetadataReader();
+            var reference = metadata.TypeReferences.Single();
+            var declaration = metadata.GetTypeReference(reference);
+            var signature = metadata.GetBlobBytes(metadata.GetMethodDefinition(metadata.MethodDefinitions.First()).Signature);
+            byte coded = (byte)((MetadataTokens.GetRowNumber(reference) << 2) | 1);
+            if (metadata.GetString(declaration.Name) != "RuntimeTypeHandle" ||
+                !signature.SequenceEqual(new byte[] { 0, 1, 0x11, coded, 0x11, coded }))
+                throw new Exception("imported handle must use scoped VALUETYPE TypeRef");
+            var wrongCategory = consumerImage.ToArray();
+            var signatureHandle = metadata.GetMethodDefinition(metadata.MethodDefinitions.First()).Signature;
+            int signatureOffset = consumerPe.PEHeaders.MetadataStartOffset + metadata.GetHeapMetadataOffset(HeapIndex.Blob)
+                + MetadataTokens.GetHeapOffset(signatureHandle) + 1; // This bounded signature has a one-byte length.
+            wrongCategory[signatureOffset + 2] = 0x12;
+            wrongCategory[signatureOffset + 4] = 0x12;
+            File.WriteAllBytes(Path.Combine(output, "ImportedHandleWrongCategory.dll"), wrongCategory);
+        }
+        if (!AssemblyDefinition.ReadExtendedCliAssembly(consumerImage).WriteExtendedCliAssembly().SequenceEqual(consumerImage))
+            throw new Exception("imported handle snapshot changed");
+        File.WriteAllBytes(Path.Combine(output, "ImportedTypeHandles.dll"), consumerImage);
         Console.WriteLine("PASS TypeHandle binding, nominal signatures/token flows, snapshot, CLR image loading and invalid bindings");
     }
 }

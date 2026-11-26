@@ -39,7 +39,7 @@ public sealed partial class AssemblyBuilder
     /// Existing parameter defaults retain Optional|HasDefault Param flags and Constant rows; caller argument emission and runtime arity are unchanged.
     /// Parameter arrays accept the dedicated setting or one explicit selected-core ParamArrayAttribute on the final vector parameter; both forms emit one standard marker.
     /// Type handles use standard ldtoken with local TypeDef (including generic definitions), supported imported TypeRef or structural/constructed/scoped TypeSpec operands. Raw CLI VOID is not a type-token operand.
-    /// Canonical System.RuntimeTypeHandle uses binding kind 0x83 and local nominal VALUETYPE signatures; token identity and non-address semantics are unchanged.
+    /// Canonical System.RuntimeTypeHandle uses binding kind 0x83 and nominal VALUETYPE signatures; external core signatures use scoped TypeRefs resolved against an explicit provider binding. Token identity and non-address semantics are unchanged.
     /// Canonical System.Void unit storage uses required binding kind 0x82 and attached nominal VALUETYPE signatures; raw CLI VOID remains no-result. Unit parameters, fields, locals, results and callable components retain inhabited values distinct from literal null.
     /// Canonical fieldless generic memory views retain an explicit required #Nex 0x200 binding; properties retain owner-scoped VAR signatures. Runtime storage/lifetime rules are unchanged.
     /// Nominal Int32/Single/Double literals retain static literal Field/Constant rows and exact floating bits without storage.
@@ -315,9 +315,11 @@ public sealed partial class AssemblyBuilder
             }
             if (type.Primitive == PrimitiveType.RuntimeTypeHandle)
             {
-                var owner = types.SingleOrDefault(t => t.NativePrimitive == PrimitiveType.RuntimeTypeHandle)
-                    ?? throw new InvalidDataException("RuntimeTypeHandle requires an attached primitive declaration");
-                blob.WriteByte(0x11); blob.WriteCompressedInteger((types.IndexOf(owner) + 2) << 2); return;
+                var owner = types.SingleOrDefault(t => t.NativePrimitive == PrimitiveType.RuntimeTypeHandle);
+                blob.WriteByte(0x11);
+                if (owner is not null) blob.WriteCompressedInteger((types.IndexOf(owner) + 2) << 2);
+                else blob.WriteCompressedInteger((MetadataTokens.GetRowNumber(CoreType("RuntimeTypeHandle")) << 2) | 1);
+                return;
             }
             if (type.MethodParameterIndex is { } methodOrdinal)
             {

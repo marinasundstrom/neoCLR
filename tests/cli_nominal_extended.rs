@@ -6318,3 +6318,25 @@ fn imported_nested_types_preserve_scopes_and_execute() {
         assert!(fault.to_string().contains("TypeRef scope"), "{fault}");
     }
 }
+
+#[test]
+fn imported_runtime_type_handles_execute() {
+    let provider = include_bytes!("fixtures/cli-type-handle/TypeHandleBinding.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-type-handle/ImportedTypeHandles.dll").as_slice();
+    assert!(metadata_container::decode_modules(&[consumer]).is_err());
+    let wrong = include_bytes!("fixtures/cli-type-handle/ImportedHandleWrongCategory.dll").as_slice();
+    assert!(metadata_container::decode_modules(&[wrong, provider]).is_err());
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.remove(0);
+    modules.push(core);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    program.verify().unwrap();
+    let function = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("ImportedMain()").unwrap())
+        .unwrap();
+    assert_eq!(
+        function.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+}

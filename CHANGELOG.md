@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Persist imported RuntimeTypeHandle signatures with standard scoped VALUETYPE
+  TypeRefs and resolve storage from explicit provider bindings. Qualify authored
+  cross-assembly forwarding and Raven typeof against full extended core in both
+  engines; reject absent providers and incorrect signature categories. Localization
+  abstractions now emit; DI reaches parameter-attribute admission.
+
 - Accept explicit selected-core ParamArrayAttribute markers in extended CLI writing,
   including Raven indexer getters. Deduplicate against the dedicated setting and
   reject invalid identity/shape or duplicate explicit markers. Add authored CLR

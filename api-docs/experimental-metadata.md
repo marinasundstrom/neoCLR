@@ -12473,10 +12473,14 @@ operations and native ABI target admission retain separate bounded contracts.
 
 `SetNativePrimitive(PrimitiveType.RuntimeTypeHandle)` now persists canonical
 `System.RuntimeTypeHandle` through extended CLI using binding kind 0x83. Loaded
-`TypeDefinition.NativePrimitive` retains the binding. Handle signatures require an
-attached local declaration and use nominal VALUETYPE encoding; `LoadTypeToken` retains
-its existing TypeSpec operand profile. Handle fields and parameters/results preserve
-runtime identity. Default handles and imported bindings are not newly supported.
+`TypeDefinition.NativePrimitive` retains the binding. Handle signatures use nominal
+VALUETYPE encoding. As of 2026-11-26, PrimitiveType.RuntimeTypeHandle uses a local bound
+TypeDef when present, otherwise a TypeRef scoped to the selected external core.
+The runtime requires that provider's explicit 0x83 binding; names alone do not establish
+intrinsic storage. Missing providers and CLASS/VALUETYPE mismatches reject.
+`LoadTypeToken` retains its existing operand profile. Handle fields and parameters/results
+preserve runtime identity; imported token forwarding and Raven typeof against the full
+extended core are qualified in both engines. Default handles are not newly supported.
 
 ## Extended nominal bounds (development, 2026-11-21)
 

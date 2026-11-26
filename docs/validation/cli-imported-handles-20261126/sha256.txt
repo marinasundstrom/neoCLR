@@ -1,0 +1,7 @@
+ed67d749d1037961088e9cf48da88aca024cdbb3d7ee5d70bd31100925a9194e  tests/fixtures/cli-type-handle/TypeHandleBinding.dll
+fa859fa59cde06c9a54044e36de6fe45499c1e38d63d22af921dbf0c08ade0cc  tests/fixtures/cli-type-handle/ImportedTypeHandles.dll
+895418081e2ad223713966c43d54a07517d1b77829b51a66564edda2e3049e92  tests/fixtures/cli-type-handle/ImportedHandleWrongCategory.dll
+dca16d4b843abbce67cd4fd78297ea44d22b0285545836a62a97c665c9d9acce  target/cli-imported-handles-20261126/bin/neoclr/RavenImportedHandle.dll
+d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1  target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll
+8878d03a71fd40471e702bd51a3eb836662b4b0c3795b3eee067aad7943d7448  ../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll
+212854221d9155bbb90ae7c057debaebca5a3f36ee9721b26c097f295bb442bc  tools/metadata/NeoCLR.Metadata.Experimental/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll
