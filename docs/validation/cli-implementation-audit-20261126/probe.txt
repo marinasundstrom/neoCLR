@@ -1,0 +1,8 @@
+System.Runtime:ArrayList`1.get_Count flags=0x9e6 genericArity=0 final=True virtual=True
+System.Runtime:ArrayList`1.Find flags=0x86 genericArity=0 final=False virtual=False
+System.Runtime:HashMap`2.get_Count flags=0x9e6 genericArity=0 final=True virtual=True
+System.Runtime:HashMap`2.Find flags=0x1e6 genericArity=0 final=True virtual=True
+Neo.Logging.Abstractions:NullLogger.BeginScope flags=0x1e6 genericArity=1 final=True virtual=True
+Generic interface import gap: unsupported imported instance method contract
+Public metadata API imported and instantiated a generic global function.
+Extended persistence gap: generic call requires local method without constructed owner

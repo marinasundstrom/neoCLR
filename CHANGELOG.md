@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Audit full Configuration, DI, Logging and Options implementation builds against
+  extended dependencies. Record compiler member/call admission failures and separate
+  public metadata probes for imported generic interface/call persistence gaps.
+  Preserve CLI final/virtual flags and existing compiler-integration ownership.
+
 - Persist local generic interface calls as standard callvirt/MethodSpec, preserving
   forwarded MVAR arguments and receiver checks. Verify CLR controls, null faults,
   malformed static calls and authored/full-core Raven execution in both engines.

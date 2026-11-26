@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Implementation-library audit (2026-11-26):** Four full implementation projects reach compiler member/call admission gaps against the emitted abstraction libraries. Public API probes separately identify imported generic interface admission and imported generic MethodSpec persistence as remaining metadata work. [Evidence](validation/cli-implementation-audit-20261126/README.md). Preserve correct final/virtual flags; compiler discrepancies retain integration ownership. Full-library/default-format gates remain open.
+
 **Generic interface dispatch (2026-11-26):** Local generic interface calls now persist as standard callvirt/MethodSpec, including forwarded MVAR arguments. CLR controls and authored/full-core Raven consumers pass both engines; Logging abstractions emit. [Evidence](validation/cli-generic-virtual-20261126/README.md). Full dependent-library builds/execution and default-format gates remain open.
 
 **Parameter attributes (2026-11-26):** Ordinary Param custom attributes and imported Int32 enum arguments now persist with exact parameter ownership and provider validation. Authored and full-core Raven retention consumers pass both engines; DI abstractions emit. [Evidence](validation/cli-parameter-attributes-20261126/README.md). Logging generic virtual calls and full-library/default-format gates remain open.

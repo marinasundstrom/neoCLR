@@ -1,0 +1,9 @@
+d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1  target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll
+8878d03a71fd40471e702bd51a3eb836662b4b0c3795b3eee067aad7943d7448  ../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll
+e4dfb7ef663593af183a0d0a0c270b5423a80350bf30b140196e396a2e7b1340  tools/metadata/NeoCLR.Metadata.Experimental/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll
+6cb9d865b7ffbcaab0c7753ed7a3f7c73151cf9174c72e4905525dbe8e3698ab  tests/fixtures/cli-generic-virtual/GenericVirtual.dll
+a7d9b190098852166c691a03bb2fb5c677e6a103ef0f7bca95f800dea9c3ee1d  target/cli-nested-foundation-final-20261126/Neo.Logging.Abstractions/bin/neoclr/Neo.Logging.Abstractions.dll
+ba242a93724c1209c6993e30277cbc447eccf3af638a77cf8578f7aacc754ffd  target/cli-nested-foundation-final-20261126/Neo.Localization.Abstractions/bin/neoclr/Neo.Localization.Abstractions.dll
+3ffa69fd0df8358ec0c79e23e05297eec172e8a55bb9ff4a7cddd9659fb1191d  target/cli-nested-foundation-final-20261126/Neo.DependencyInjection.Abstractions/bin/neoclr/Neo.DependencyInjection.Abstractions.dll
+e355f9585b94eda38dd2c98dbe42fd8a5a88dfbf37c10bf602d7f70ab822d3e5  target/cli-nested-foundation-final-20261126/Neo.Configuration.Abstractions/bin/neoclr/Neo.Configuration.Abstractions.dll
+542f087091a53dccdfe9ed44f3084c64b7af19b205fc134f77f20d9cef2a336f  target/cli-nested-foundation-final-20261126/Neo.Options.Abstractions/bin/neoclr/Neo.Options.Abstractions.dll

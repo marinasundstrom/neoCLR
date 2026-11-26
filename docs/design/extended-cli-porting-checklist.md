@@ -31,6 +31,8 @@ compiler integration gaps. Preserve target ownership and existing semantics.
 
 ## Current checkpoint — 2026-11-26
 
+The [implementation-library audit](../validation/cli-implementation-audit-20261126/README.md) now tests full Configuration, DI, Logging and Options source sets with explicit extended dependencies. They reach compiler member/call admission gaps before writing. Separate public API probes establish imported generic interface admission and imported generic MethodSpec persistence as the next metadata tasks. Preserve CLI final/virtual flags and deferred compiler-integration ownership.
+
 Local generic interface calls now persist via callvirt/MethodSpec and pass CLR controls,
 interpreter/native tests and a full-core Raven consumer
 ([evidence](../validation/cli-generic-virtual-20261126/README.md)). Logging abstractions
@@ -81,9 +83,9 @@ identified imported interface relationships as a shared persistence blocker.
 [Nongeneric support](../validation/cli-imported-interface-edges-20261126/README.md),
 [generic TypeSpecs](../validation/cli-imported-generic-edges-20261126/README.md) and
 [nested imported scopes](../validation/cli-imported-nested-20261126/README.md) now
-advance Configuration and Options through emission. Localization next requires
-indexer parameter attributes; DI requires RuntimeTypeHandle declaration admission;
-Logging requires generic virtual-call persistence. Native uncaptured lexical owners
+advanced Configuration and Options through emission. The subsequently observed
+Localization indexer attributes, DI handle/parameter attributes and Logging local generic
+virtual-call gaps are now qualified by the linked current checkpoint above. Native uncaptured lexical owners
 are now projected without closing unused generic fields. Full-library execution is
 not established. Compiler Count/Dispose discrepancies retain their separate ownership.
 
