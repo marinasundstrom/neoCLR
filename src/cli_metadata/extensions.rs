@@ -3,6 +3,7 @@ use super::*;
 
 pub(super) struct Extensions {
     pub(super) features: u32,
+    pub(super) array_backing: Option<u32>,
     pub(super) declaration_modules: Option<crate::metadata_origin::DeclarationModules>,
     pub(super) primitives: BTreeMap<u32, (Type, bool)>,
     pub(super) memory_views: BTreeMap<u32, crate::metadata::MemoryViewKind>,
@@ -19,7 +20,7 @@ impl Extensions {
             ));
         }
         let features = c.u32()?;
-        if features & 3 != 3 || features & !16383 != 0 {
+        if features & 3 != 3 || features & !32767 != 0 {
             return Err(invalid("unsupported required extension features"));
         }
         let count = c.u32()? as usize;
@@ -179,9 +180,24 @@ impl Extensions {
                 }
             }
         }
+        let array_backing = if features & 16384 != 0 {
+            let token = c.u32()?;
+            if token >> 24 != 2
+                || token & 0xffffff < 2
+                || (token & 0xffffff) as usize > rows[2]
+                || primitives.contains_key(&token)
+                || memory_views.contains_key(&token)
+            {
+                return Err(invalid("invalid array backing token"));
+            }
+            Some(token)
+        } else {
+            None
+        };
         c.end()?;
         Ok(Self {
             features,
+            array_backing,
             declaration_modules,
             namespaces,
             primitives,

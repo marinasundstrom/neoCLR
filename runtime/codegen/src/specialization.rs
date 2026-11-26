@@ -358,6 +358,14 @@ impl Specializer<'_> {
         // Executable shapes have arity zero. Preserve distinct source arities
         // when replacing an original row, as well as when cloning another shape.
         let rename = row != i
+            // The selected backing may have the library name System.Array.
+            // Its private arity-zero shape must not shadow bootstrap descriptors
+            // reintroduced by executable verification.
+            || self.source.assemblies.iter().any(|assembly| {
+                assembly.array_backing.as_ref().is_some_and(|id| {
+                    self.source.types[i].definition.as_ref() == Some(id)
+                })
+            })
             || self
                 .source
                 .types

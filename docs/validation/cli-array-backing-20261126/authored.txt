@@ -1,0 +1,1 @@
+PASS generic Array member ownership, allocation and CLR control

@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "libraries": [
+    {
+      "assemblyName": "RavenArrayMembers",
+      "sources": [
+        "../enum-foundation/Primitives.rvn",
+        "Consumer.rvn"
+      ],
+      "types": [
+        "System.Void",
+        "System.RuntimeTypeHandle",
+        "System.Boolean",
+        "System.Int32",
+        "System.String",
+        "System.Int64",
+        "System.Array`1",
+        "System.Iterable`1",
+        "System.Iterator`1"
+      ]
+    }
+  ],
+  "nativePrimitives": {
+    "System.RuntimeTypeHandle": "RavenArrayMembers",
+    "System.Boolean": "RavenArrayMembers",
+    "System.Int32": "RavenArrayMembers",
+    "System.String": "RavenArrayMembers",
+    "System.Int64": "RavenArrayMembers"
+  },
+  "unit": {
+    "assemblyName": "RavenArrayMembers",
+    "typeName": "System.Void"
+  },
+  "iteration": {
+    "assemblyName": "RavenArrayMembers",
+    "iterableTypeName": "System.Iterable`1",
+    "iteratorTypeName": "System.Iterator`1",
+    "arraysImplementIterable": false,
+    "arrayShapeTypeName": "System.Array`1"
+  }
+}

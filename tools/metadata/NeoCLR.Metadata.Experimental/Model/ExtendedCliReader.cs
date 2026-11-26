@@ -93,7 +93,7 @@ public sealed partial class AssemblyDefinition
         var ext = streams["#Nex"];
         int position = ext.Start;
         Require(ext.Length >= 16 && metadata.AsSpan(position, 4).SequenceEqual("NXMD"u8) && U16(position + 4) == 1 &&
-            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~16383u) == 0, "unsupported extension version/features");
+            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~32767u) == 0, "unsupported extension version/features");
         uint features = U32(position + 8);
         int count = checked((int)U32(position + 12)); position += 16;
         Require(count <= 8192 && ext.Length >= 16 + count * 8, "invalid extension length");
@@ -174,12 +174,22 @@ public sealed partial class AssemblyDefinition
         {
             Require(position + 4 <= ext.Start + ext.Length, "missing function constraint count");
             uint functionCount = U32(position); position += 4;
-            Require(functionCount is >= 1 and <= 4096 && position + functionCount * 4 == ext.Start + ext.Length, "invalid function constraint length");
+            Require(functionCount is >= 1 and <= 4096 && position + functionCount * 4 <= ext.Start + ext.Length, "invalid function constraint length");
             for (int i = 0; i < functionCount; i++, position += 4)
             {
                 uint token = U32(position);
                 Require(token >> 24 == 0x2a && (token & 0xffffff) > 0 && (token & 0xffffff) <= reader.GetTableRowCount(TableIndex.GenericParam) && functionConstraints.Add(token), "invalid/duplicate function constraint token");
             }
+        }
+        uint arrayBackingToken = 0;
+        if ((features & 16384) != 0)
+        {
+            Require(position + 4 <= ext.Start + ext.Length, "missing array backing token");
+            arrayBackingToken = U32(position); position += 4;
+            Require(arrayBackingToken >> 24 == 2 && (arrayBackingToken & 0xffffff) >= 2 &&
+                (arrayBackingToken & 0xffffff) <= reader.TypeDefinitions.Count &&
+                !primitiveBindings.ContainsKey(arrayBackingToken) && !memoryViews.ContainsKey(arrayBackingToken),
+                "invalid array backing token");
         }
         Require(position == ext.Start + ext.Length, "trailing extension bytes");
         Require(reader.TypeReferences.Count <= 4096 && reader.FieldDefinitions.Count <= 4096, "nominal table limit");
@@ -1171,6 +1181,38 @@ public sealed partial class AssemblyDefinition
         uint entry = (uint)pe.PEHeaders.CorHeader!.EntryPointTokenOrRelativeVirtualAddress;
         Require(entry == 0 || rows.Any(r => r.Token == entry && r.DeclaringToken == 0 && r.NativeSignature!.Parameters.Length == 0 &&
             r.NativeSignature.Result.Primitive is PrimitiveType.Int32 or PrimitiveType.Void), "invalid entry token/signature");
+        if (arrayBackingToken != 0)
+        {
+            var backing = reader.GetTypeDefinition(MetadataTokens.TypeDefinitionHandle((int)(arrayBackingToken & 0xffffff)));
+            var storage = backing.GetFields().ToArray();
+            var backingRow = types.Single(t => t.Token == arrayBackingToken);
+            Require(!backingRow.IsValueType && backingRow.NativePrimitive is null &&
+                backingRow.MemoryView is null, "array backing must be an ordinary class");
+            if (!backing.BaseType.IsNil)
+            {
+                string baseName, baseNamespace;
+                if (backing.BaseType.Kind == HandleKind.TypeDefinition)
+                {
+                    var parent = reader.GetTypeDefinition((TypeDefinitionHandle)backing.BaseType);
+                    baseName = Text(parent.Name); baseNamespace = Text(parent.Namespace);
+                }
+                else if (backing.BaseType.Kind == HandleKind.TypeReference)
+                {
+                    var parent = reader.GetTypeReference((TypeReferenceHandle)backing.BaseType);
+                    baseName = Text(parent.Name); baseNamespace = Text(parent.Namespace);
+                }
+                else throw new InvalidDataException("array backing requires Object base");
+                Require(baseName == "Object" && baseNamespace == "System", "array backing requires Object base");
+            }
+            Require(((uint)backing.Attributes & 0xa0) == 0 && backing.GetDeclaringType().IsNil &&
+                backing.GetGenericParameters().Count == 1 && storage.Length == 1,
+                "invalid array backing declaration");
+            var parameter = reader.GetGenericParameter(backing.GetGenericParameters().Single());
+            Require(parameter.Attributes == 0 && parameter.GetConstraints().Count == 0 &&
+                reader.GetFieldDefinition(storage[0]).Attributes == System.Reflection.FieldAttributes.Private &&
+                reader.GetBlobBytes(reader.GetFieldDefinition(storage[0]).Signature).SequenceEqual(new byte[] { 6, 0x1d, 0x13, 0 }),
+                "invalid array backing storage");
+        }
         var result = new AssemblyDefinition(identity, Text(reader.GetModuleDefinition().Name), reader.GetGuid(reader.GetModuleDefinition().Mvid),
             types, fields, properties, rows, members, references, typeReferences, null, owned, entry) { IsNative = true, IsExtendedCli = true };
         NativeSignatureTypeRow Project(NativeSignatureTypeRow type, NativeSignatureTypeRow[] arguments)

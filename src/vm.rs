@@ -463,6 +463,7 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
         if def.is_reference_type
             && def.name == "System.Array"
             && def.generic_parameters.len() == 1
+            && !module.array_backing().is_some_and(|backing| std::ptr::eq(backing, def))
             && (!def.fields.is_empty()
                 || def.base.is_some()
                 || def.is_abstract

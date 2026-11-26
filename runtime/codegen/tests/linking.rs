@@ -4449,3 +4449,16 @@ fn cli_owned_string_casts_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_array_constructed_members_execute_natively() {
+    let image = include_bytes!("../../../tests/fixtures/cli-array-members/ArrayMembers.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    run_cli_nominal(image, &seed, &core, "Main");
+
+    let image = include_bytes!("../../../tests/fixtures/cli-array-members/RavenArrayMembers.dll");
+    let (root, seed, _) = cli_nominal_extended_fixture::owned_root_context(image);
+    let host = encode(&cli_nominal_extended_fixture::owned_root_consumer(&root, "System"));
+    run_cli_nominal_with_dependencies(&host, &seed, &root, "Main", 42, None, &[], &[], Some(image));
+}

@@ -1,0 +1,63 @@
+warning: fields `assembly` and `token` are never read
+    --> src/cli_metadata/nominal.rs:3043:16
+     |
+3042 | pub(super) struct ResolvedDeclaration<'a> {
+     |                   ------------------- fields in this struct
+3043 |     pub(super) assembly: &'a str,
+     |                ^^^^^^^^
+3044 |     pub(super) definition: &'a TypeDef,
+3045 |     pub(super) token: u32,
+     |                ^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `resolve_reference` is never used
+    --> src/cli_metadata/nominal.rs:3123:19
+     |
+3122 | impl Declarations<'_, '_> {
+     | ------------------------- method in this implementation
+3123 |     pub(super) fn resolve_reference<'catalog>(
+     |                   ^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib) generated 2 warnings
+warning: constant `LIBRARY` is never used
+ --> runtime/codegen/tests/../../../tests/support/cli_extended.rs:5:11
+  |
+5 | pub const LIBRARY: &[u8] = include_bytes!("../fixtures/cli-authoritative/tuple-library.dll");
+  |           ^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `CONSUMER` is never used
+ --> runtime/codegen/tests/../../../tests/support/cli_extended.rs:6:11
+  |
+6 | pub const CONSUMER: &[u8] = include_bytes!("../fixtures/cli-authoritative/tuple-consumer.dll");
+  |           ^^^^^^^^
+
+warning: constant `LIBRARY` is never used
+ --> runtime/codegen/tests/../../../tests/support/cli_union.rs:5:11
+  |
+5 | pub const LIBRARY: &[u8] = include_bytes!("../fixtures/cli-authoritative/union-library.dll");
+  |           ^^^^^^^
+
+warning: constant `CONSUMER` is never used
+ --> runtime/codegen/tests/../../../tests/support/cli_union.rs:6:11
+  |
+6 | pub const CONSUMER: &[u8] = include_bytes!("../fixtures/cli-authoritative/union-consumer.dll");
+  |           ^^^^^^^^
+
+warning: `neoclr-codegen` (test "linking") generated 5 warnings (1 duplicate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.27s
+     Running tests/linking.rs (target/debug/deps/linking-d16f1c9d30579468)
+
+running 8 tests
+test cli_array_constructed_members_execute_natively ... ok
+test cli_parameter_arrays_execute_natively ... ok
+test array_instructions_execute_natively ... ok
+test cli_initialized_array_factory_executes_natively ... ok
+test array_fields_execute_natively ... ok
+test extended_cli_array_forwarders_preserve_identity_natively ... ok
+test cli_array_lengths_execute_natively ... ok
+test cli_array_casts_execute_natively ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 151 filtered out; finished in 21.38s

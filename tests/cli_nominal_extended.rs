@@ -5785,3 +5785,34 @@ fn self_property_requires_interface_owner() {
     .unwrap_err();
     assert!(error.to_string().contains("Self property requires interface owner"));
 }
+
+#[test]
+fn array_constructed_members_execute() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-array-members/ArrayMembers.dll"));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    let entry = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
+    assert_eq!(entry.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+
+    let (app, seed, root) = fixture::owned_root_context(include_bytes!(
+        "fixtures/cli-array-members/RavenArrayMembers.dll"));
+    let host = fixture::owned_root_consumer(&app, "System");
+    let program = LoadedProgram::with_modules_and_object_root(&host, &seed, &[app], &root).unwrap();
+    program.verify().unwrap();
+    let entry = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
+    assert_eq!(entry.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+}
+
+#[test]
+fn array_backing_metadata_rejects_invalid_selection_and_storage() {
+    for image in [
+        include_bytes!("fixtures/cli-array-members/InvalidBackingToken.dll").as_slice(),
+        include_bytes!("fixtures/cli-array-members/MissingBackingFeature.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-array-members/PublicBackingStorage.dll"));
+    assert!(LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).is_err());
+}

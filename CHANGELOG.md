@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Persist the existing nominal array-backing designation in extended CLI using required
+  #Nex feature 0x4000 and a TypeDef token; matching readers are required. Preserve
+  generic member/body scope, validate backing storage, and avoid native shape-name
+  collisions with bootstrap Array descriptors. Qualify authored/Raven consumers.
+
 - Preserve Self in extended interface property signatures, including index parameters.
   Retain concrete-owner, generic-scope and accessor checks; qualify authored/Raven
   property consumers against the existing Self contract.

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>RavenArrayMembers</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RavenTargetPlatform>NeoCLR</RavenTargetPlatform>
+    <RavenMetadataFormat>NeoCLR</RavenMetadataFormat>
+    <RavenNeoClrSourceCore>true</RavenNeoClrSourceCore>
+    <RavenNeoClrRuntimeContracts>ownership.json</RavenNeoClrRuntimeContracts>
+    <RavenNeoClrOutputFormat>ExtendedCli</RavenNeoClrOutputFormat>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../object-root/Object.rvn" />
+    <Compile Include="../enum-foundation/Foundations.rvn" />
+    <Compile Include="../enum-foundation/Primitives.rvn" />
+    <Compile Include="Consumer.rvn" />
+    <Compile Include="../../../runtime/System.Runtime/src/System.Runtime/System/Runtime/CompilerServices/IsExternalInit.rvn" />
+  </ItemGroup>
+</Project>

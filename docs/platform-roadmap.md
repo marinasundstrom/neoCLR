@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Nominal array backing (2026-11-26):** Existing backing selection now persists through
+extended CLI. Authored/Raven array member consumers pass both engines. Full-core
+emission succeeds; runtime decoding advances to comparison operand classification.
+Full runtime/dependent-library/default-format qualification remains open.
+[Evidence](validation/cli-array-backing-20261126/README.md).
+
 **Interface Self properties (2026-11-26):** Runtime decoding now preserves the existing
 interface property Self scope. Full-core decoding advances to constructed method
 definition/signature matching; runtime and default-format gates remain open.

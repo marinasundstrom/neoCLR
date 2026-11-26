@@ -162,7 +162,10 @@ fn canonical_array(context: &Module, ty: Type) -> Result<Type, Fault> {
             && arguments.len() == 1
             && context
                 .type_definition(&ty)
-                .is_some_and(|d| d.is_reference_type)
+                .is_some_and(|d| {
+                    d.is_reference_type
+                        && !context.array_backing().is_some_and(|backing| std::ptr::eq(backing, d))
+                })
         {
             return Ok(Type::ArrayRef(Box::new(arguments[0].clone())));
         }

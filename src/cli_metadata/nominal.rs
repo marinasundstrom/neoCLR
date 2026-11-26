@@ -1633,7 +1633,11 @@ pub(super) fn collect<'a, 'image>(
             value_type_references: vec![],
             native_module_bindings: vec![],
             native_type_bindings: vec![],
-            array_backing: None,
+            array_backing: extensions.as_ref().and_then(|e| e.array_backing).map(|token| crate::metadata::TypeDefId {
+                module: a.name.clone(),
+                revision: Some(a.version.clone()),
+                index: (token & 0xffffff) - 2,
+            }),
             constants: vec![],
         }],
         format: if types.features & 8192 != 0 { 6 } else { 5 },
@@ -2270,7 +2274,11 @@ pub(super) fn collect<'a, 'image>(
             } else if types.definitions[owner].generic_parameters.is_empty() {
                 Some(types.resolve((owner + 1) << 2)?)
             } else {
-                Some(module.types[owner - 1].open_type())
+                Some(Type::Constructed {
+                    definition: module.types[owner - 1].name.clone(),
+                    arguments: (0..types.definitions[owner].generic_parameters.len())
+                        .map(|i| Type::TypeParameter(i as u16)).collect(),
+                })
             },
             instance,
             parameters,
@@ -2616,10 +2624,30 @@ pub(super) fn collect<'a, 'image>(
                 }
                 signature.end()?;
                 let name = format!("{definition}.{}", member.name);
-                let matches = module.functions.iter().enumerate().filter(|(_, f)|
-                    f.name == name && f.instance == instance && f.parameters == parameters && f.returns == returns && f.no_result == no_result &&
-                    matches!(&f.owner, Some(Type::Constructed { definition: d, arguments: a }) if d == definition && a.len() == arguments.len()))
-                    .map(|(i, _)| i).collect::<Vec<_>>();
+                // Resolve declaration ownership before applying runtime type mappings
+                // (for example System.Array<T> becomes ArrayRef<T>).
+                let owner_row = types
+                    .definitions
+                    .iter()
+                    .position(|d| {
+                        &d.name == definition && d.generic_parameters.len() == arguments.len()
+                    })
+                    .ok_or_else(|| invalid("missing constructed method owner"))?;
+                let matches = module
+                    .functions
+                    .iter()
+                    .enumerate()
+                    .filter(|(row, f)| {
+                        method_owners[*row] == owner_row
+                            && f.name == name
+                            && f.generic_parameters.is_empty()
+                            && f.instance == instance
+                            && f.parameters == parameters
+                            && f.returns == returns
+                            && f.no_result == no_result
+                    })
+                    .map(|(i, _)| i)
+                    .collect::<Vec<_>>();
                 if matches.len() != 1 {
                     return Err(invalid("constructed method definition/signature mismatch"));
                 }
@@ -2641,7 +2669,11 @@ pub(super) fn collect<'a, 'image>(
                     .map(|p| p.substitute_type_parameters(arguments))
                     .collect::<Result<_, _>>()?;
                 let result = returns.substitute_type_parameters(arguments)?;
-                reference.owner = Some(owner);
+                reference.owner = reference
+                    .owner
+                    .as_ref()
+                    .map(|owner| owner.substitute_type_parameters(arguments))
+                    .transpose()?;
                 external.push(Some((reference, (!no_result).then_some(result))));
                 continue;
             }
@@ -3176,13 +3208,8 @@ impl Declarations<'_, '_> {
                     .clone(),
                 None => vec![],
             };
-            let arity = module.functions[i]
-                .owner
-                .as_ref()
-                .map_or(0, |owner| match owner {
-                    Type::Constructed { arguments, .. } => arguments.len(),
-                    _ => 0,
-                });
+            let arity = module.functions[i].owner.as_ref()
+                .map_or(0, |owner| owner.generic_arguments().len());
             let arguments = (0..arity)
                 .map(|n| Type::TypeParameter(n as u16))
                 .collect::<Vec<_>>();
@@ -3481,10 +3508,8 @@ fn lower_nominal(
     literal_bytes: &mut usize,
 ) -> Result<(Vec<Instruction>, Vec<Type>), Fault> {
     let f = &module.functions[index];
-    let type_arguments = match &f.owner {
-        Some(Type::Constructed { arguments, .. }) => arguments.clone(),
-        _ => vec![],
-    };
+    let type_arguments = f.owner.as_ref()
+        .map_or_else(Vec::new, |owner| owner.generic_arguments().to_vec());
     let specification = |token: u32| -> Result<Type, Fault> {
         if token >> 24 != 0x1b {
             return Err(invalid("extended initobj/ldtoken requires TypeSpec"));
@@ -3667,7 +3692,7 @@ fn lower_nominal(
                 .functions
                 .get((token & 0xffffff).wrapping_sub(1) as usize)
                 .ok_or_else(|| invalid("invalid method token"))?;
-            if matches!(f.owner, Some(Type::Constructed { .. })) {
+            if matches!(f.owner, Some(Type::Constructed { .. } | Type::ArrayRef(_))) {
                 return Err(invalid(
                     "generic method owner requires a constructed MemberRef",
                 ));

@@ -1,0 +1,65 @@
+    Blocking waiting for file lock on artifact directory
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+warning: fields `assembly` and `token` are never read
+    --> src/cli_metadata/nominal.rs:3043:16
+     |
+3042 | pub(super) struct ResolvedDeclaration<'a> {
+     |                   ------------------- fields in this struct
+3043 |     pub(super) assembly: &'a str,
+     |                ^^^^^^^^
+3044 |     pub(super) definition: &'a TypeDef,
+3045 |     pub(super) token: u32,
+     |                ^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `resolve_reference` is never used
+    --> src/cli_metadata/nominal.rs:3123:19
+     |
+3122 | impl Declarations<'_, '_> {
+     | ------------------------- method in this implementation
+3123 |     pub(super) fn resolve_reference<'catalog>(
+     |                   ^^^^^^^^^^^^^^^^^
+
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `normalize_nominal_scopes` is never used
+   --> src/scope.rs:204:15
+    |
+204 | pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib) generated 4 warnings
+warning: constant `IMAGE` is never used
+ --> tests/support/cli_nominal.rs:2:11
+  |
+2 | pub const IMAGE: &[u8] = include_bytes!("../fixtures/cli-authoritative/nominal.dll");
+  |           ^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `imported_grapheme_consumer` is never used
+   --> tests/support/cli_nominal_extended.rs:349:8
+    |
+349 | pub fn imported_grapheme_consumer(app: &Module, namespace: &str) -> Module {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (test "cli_nominal_extended") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 27.96s
+     Running tests/cli_nominal_extended.rs (target/debug/deps/cli_nominal_extended-16b9317e53881212)
+
+running 8 tests
+test self_in_constructed_interface_edges_preserves_implementation ... ok
+test array_constructed_members_execute ... ok
+test constructed_generic_field_storage_executes ... ok
+test generic_explicit_interfaces_preserve_constructed_slots ... ok
+test constructed_value_isinst_preserves_box_identity_and_type_arguments ... ok
+test method_scoped_constructed_owner_executes ... ok
+test constructed_generic_calls_execute_raven_code ... ok
+test generic_field_members_read_and_write_constructed_owners ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 3.44s

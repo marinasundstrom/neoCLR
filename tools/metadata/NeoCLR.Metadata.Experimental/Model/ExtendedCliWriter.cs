@@ -1071,6 +1071,11 @@ public sealed partial class AssemblyBuilder
         var closedHierarchies = types.Where(t => t.Definition.IsClosedHierarchy).ToArray();
         if (closedHierarchies.Length != 0) features |= 1024;
         if (functionConstraints.Count != 0) features |= 4096;
+        if (arrayBacking is not null)
+        {
+            ValidateArrayBacking(arrayBacking);
+            features |= 16384;
+        }
         var extension = new BlobBuilder(); extension.WriteBytes("NXMD"u8.ToArray());
         extension.WriteUInt16(1); extension.WriteUInt16(0); extension.WriteUInt32(features);
         extension.WriteInt32(namespaces.Count);
@@ -1111,6 +1116,8 @@ public sealed partial class AssemblyBuilder
             extension.WriteInt32(functionConstraints.Count);
             foreach (var token in functionConstraints) extension.WriteInt32(token);
         }
+        if (arrayBacking is not null)
+            extension.WriteInt32(0x02000002 + types.IndexOf(arrayBacking));
         var result = ExtendedCliContainer.Attach(image, extension.ToArray());
         _ = AssemblyDefinition.ReadExtendedCliAssembly(result);
         return result;

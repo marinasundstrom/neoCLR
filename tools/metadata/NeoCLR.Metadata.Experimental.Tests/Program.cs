@@ -4,6 +4,7 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--extended-array-members", var arrayMembersOutput]) { ExtendedArrayMemberChecks.Run(arrayMembersOutput); return 0; }
 if (args is ["--extended-generic-interfaces", var genericInterfaceOutput]) { ExtendedGenericInterfaceChecks.Run(genericInterfaceOutput); return 0; }
 if (args is ["--extended-system-namespace", var systemNamespaceOutput]) { ExtendedSystemNamespaceChecks.Run(systemNamespaceOutput); return 0; }
 if (args is ["--extended-nominal-constraints", var nominalConstraintOutput]) { ExtendedNominalConstraintChecks.Run(nominalConstraintOutput); return 0; }

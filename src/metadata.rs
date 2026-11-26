@@ -447,6 +447,8 @@ impl TypeDef {
         if self.is_reference_type
             && self.name == "System.Array"
             && self.generic_parameters.len() == 1
+            && self.fields.is_empty()
+            && self.base.is_none()
         {
             Type::ArrayRef(Box::new(Type::TypeParameter(0)))
         } else if self.generic_parameters.is_empty() {

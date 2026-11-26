@@ -2726,3 +2726,34 @@ existing full source globs. This proves the compiler/writer/readback gate, not f
 runtime loading, verification, execution, dependent class-library builds or default-format
 readiness. Those remain the next migration gates. Compiler source and Runtime Contract
 settings are unchanged; compiler discrepancies remain for the eventual integration handoff.
+
+
+## Explicit nominal array backing (2026-11-26)
+
+Required feature `0x4000` appends one little-endian UInt32 TypeDef token after all
+previous optional #Nex relationship sections. The token must select an output-owned
+ordinary, nonabstract, unnested, unconstrained unary generic reference class. Its
+sole field is private instance `SZARRAY VAR 0`; its base is absent or the Object root.
+Primitive and memory-view binding tokens cannot also be array backing tokens.
+The feature must be present when the payload exists; old readers reject the required
+feature, and new readers reject an invalid token, trailing bytes or invalid storage.
+
+This transports the existing `AssemblyBuilder.SetArrayBacking` selection and Raven
+RuntimeIterationContract's `arrayShapeTypeName`. It adds no layout/opcode semantics.
+The TypeDef and Field rows retain the nominal view; CLI array storage and allocation
+remain SZARRAY/newarr. Constructed MemberRefs select declarations by metadata owner,
+name and signature before owner arguments are substituted. Non-generic method
+references cannot select a same-signature generic method.
+
+Runtime generic owners retain their metadata declaration identity. The selected
+backing is distinct from the historical fieldless intrinsic System.Array descriptor;
+the existing backing validator still checks storage, base and identity. Native
+specialization gives the backing a private executable shape name so its arity-zero
+projection cannot collide with bootstrap System.Array descriptors. Source origin and
+definition identities are retained.
+
+[Qualification](../validation/cli-array-backing-20261126/README.md). This is existing
+neoCLR behavior absent from ECMA-335: .NET has a nongeneric System.Array base and no
+configurable nominal generic array backing. All ordinary array instructions and
+default initialization remain CLI-aligned. Full-library runtime qualification and
+default-format migration remain separate gates.

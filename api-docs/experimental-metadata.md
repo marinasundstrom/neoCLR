@@ -6443,6 +6443,12 @@ format-5 field. NativeAssemblyDefinition.ReadAssembly validates its identity and
 shape and retains it in the immutable native snapshot. See the integration documentation
 for source `Array<T>`, iteration configuration and executable validation.
 
+Development (2026-11-26): extended CLI output also preserves this selection with required
+#Nex feature `0x4000` and a TypeDef token. Ordinary definitions, private `T[]` storage,
+SZARRAY signatures and array instructions remain unchanged. Extended readers validate
+the token and backing shape; use matching writer and runtime reader versions.
+[Extended qualification](../docs/validation/cli-array-backing-20261126/README.md).
+
 ### Imported value overrides and slot facts
 
 `Introspection.MethodInfo.IsNewSlot` exposes the CLI NewSlot declaration bit, including

@@ -1,0 +1,14 @@
+module System
+
+public class Array<T> {
+    private var m_value: T[]
+    static func Echo(value: T[]) -> T[] => value
+}
+
+public func RootValue() -> int {
+    let values: int[] = [42]
+    return Array<int>.Echo(values)[0]
+}
+
+public interface Iterable<T> {}
+public interface Iterator<T> {}

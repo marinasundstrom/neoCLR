@@ -8,7 +8,7 @@ public sealed partial class AssemblyBuilder
     /// <param name="type">Unconstrained generic class with one private element-vector field. Its local base may be absent or the native Object root.</param>
     /// <exception cref="ArgumentException">Foreign or incompatible descriptor.</exception>
     /// <exception cref="InvalidOperationException">A different descriptor was already selected.</exception>
-    /// <remarks>Native execution metadata only; CLI vectors retain ordinary CLI semantics. Revalidated on native write.</remarks>
+    /// <remarks>Preserved by native and extended CLI output; extended CLI requires the array-backing feature. CLI vectors retain ordinary CLI semantics. Revalidated on write.</remarks>
     public void SetArrayBacking(TypeBuilder type)
     {
         ArgumentNullException.ThrowIfNull(type);
