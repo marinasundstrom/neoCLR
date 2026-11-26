@@ -49,7 +49,6 @@ fn literal_null_flows_through_storage_calls_returns_and_live_stack_joins() {
         vec![0x16, 0x2a],                               // Integer zero is not a null reference.
         vec![0x03, 0x2c, 3, 0x14, 0x2b, 1, 0x16, 0x2a], // null/I4 merge.
         vec![0x14, 0x16, 0x58, 0x2a],                   // null arithmetic.
-        vec![0x14, 0x2c, 0, 0x06, 0x2a],                // uninitialized local after null condition.
     ] {
         assert!(
             metadata_container::decode(&fixture::raw_image(&code)).is_err(),
@@ -74,5 +73,24 @@ fn authored_null_defaults_execute_with_the_destination_reference_type() {
             Value::Int32(42),
             "{name}"
         );
+    }
+}
+
+#[test]
+fn reference_local_initialization_is_checked_by_verification() {
+    for init_locals in [false, true] {
+        let module = metadata_container::decode(&fixture::reference_local_image(init_locals)).unwrap();
+        let program = LoadedProgram::with_modules(
+            &fixture::raw_host(false, true),
+            neoclr::library::system().unwrap(),
+            &[module],
+        ).unwrap();
+        if init_locals {
+            program.verify().unwrap();
+            assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+        } else {
+            let error = program.verify().unwrap_err();
+            assert!(error.message.contains("local is not initialized on every incoming path"), "{error:?}");
+        }
     }
 }

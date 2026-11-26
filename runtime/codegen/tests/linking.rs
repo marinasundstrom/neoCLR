@@ -4493,3 +4493,10 @@ fn imported_generic_signature_forwarding_executes_natively() {
         run_cli_nominal_with_dependencies(consumer, &seed, &core, entry, 42, None, &[provider], &[], None);
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn initialized_reference_local_after_null_branch_executes_natively() {
+    let image = cli_null_flows_fixture::reference_local_image(true);
+    extended_reference_host(cli_null_flows_fixture::raw_host(false, true), &[&image]);
+}

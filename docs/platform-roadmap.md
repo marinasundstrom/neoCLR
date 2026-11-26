@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Null-flow expectation correction (2026-11-26):** The pre-existing regression
+asserted at decoding instead of definite-initialization verification. Paired tests
+cover verifier rejection and InitLocals-enabled execution without changing semantics.
+[Evidence](validation/cli-null-verification-20261126/README.md).
+
 **Imported generic signatures (2026-11-26):** Standard TypeRef-owned GENERICINST
 signatures round-trip and resolve across assemblies. Authored/Raven reference
 forwarding passes both engines; imported generic member/storage work remains.

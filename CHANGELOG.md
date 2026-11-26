@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Correct the null-flow regression test to reject an uninitialized reference local
+  during verification, not metadata decoding. Add a paired InitLocals-enabled
+  execution case for both engines; runtime and Raven semantics are unchanged.
+
 - Support extended imported generic class/struct signatures using standard CLI
   GENERICINST and scoped TypeRefs. Validate provider arity/category and qualify
   authored/Raven nullable reference forwarding in both engines; member/storage
