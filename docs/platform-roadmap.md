@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Implicit core ancestry (2026-11-26):** Core-owned implicit Object/ValueType/Enum
+bases persist as TypeDefs without self AssemblyRefs. The source-core Raven consumer
+qualifies class/struct/enum behavior; full-core now reaches the owned String reference
+gap. Full class-library/default-format qualification remains open.
+[Evidence](validation/cli-owned-bases-20261126/README.md).
+
 **Owned-root boxing (2026-11-26):** Source-core boxing now retains its local Object
 identity without a self AssemblyRef; authored/Raven fixtures pass both engines and
 11 focused boxing regressions pass. Full-core still requests external System.Object

@@ -1,0 +1,57 @@
+warning: fields `assembly` and `token` are never read
+    --> src/cli_metadata/nominal.rs:2990:16
+     |
+2989 | pub(super) struct ResolvedDeclaration<'a> {
+     |                   ------------------- fields in this struct
+2990 |     pub(super) assembly: &'a str,
+     |                ^^^^^^^^
+2991 |     pub(super) definition: &'a TypeDef,
+2992 |     pub(super) token: u32,
+     |                ^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `resolve_reference` is never used
+    --> src/cli_metadata/nominal.rs:3070:19
+     |
+3069 | impl Declarations<'_, '_> {
+     | ------------------------- method in this implementation
+3070 |     pub(super) fn resolve_reference<'catalog>(
+     |                   ^^^^^^^^^^^^^^^^^
+
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `normalize_nominal_scopes` is never used
+   --> src/scope.rs:203:15
+    |
+203 | pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib) generated 4 warnings
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+warning: constant `IMAGE` is never used
+ --> tests/support/cli_nominal.rs:2:11
+  |
+2 | pub const IMAGE: &[u8] = include_bytes!("../fixtures/cli-authoritative/nominal.dll");
+  |           ^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `imported_grapheme_consumer` is never used
+   --> tests/support/cli_nominal_extended.rs:349:8
+    |
+349 | pub fn imported_grapheme_consumer(app: &Module, namespace: &str) -> Module {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (test "cli_nominal_extended") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 57.54s
+     Running tests/cli_nominal_extended.rs (target/debug/deps/cli_nominal_extended-16b9317e53881212)
+
+running 1 test
+test implicit_owned_core_bases_preserve_type_semantics ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 168 filtered out; finished in 4.87s

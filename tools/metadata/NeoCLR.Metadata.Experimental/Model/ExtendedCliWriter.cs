@@ -116,6 +116,16 @@ public sealed partial class AssemblyBuilder
             coreTypes.Add((identity, name), handle);
             return handle;
         }
+        EntityHandle CoreBaseType(string name, AssemblyIdentity identity)
+        {
+            if (!identity.Equals(Identity)) return CoreType(name, identity);
+            var local = types.Select((type, index) => (type, index))
+                .SingleOrDefault(pair => pair.type.Namespace == "System" && pair.type.Name == name &&
+                    pair.type.Definition.DeclaringType is null && pair.type.GenericParameterNames.Count == 0);
+            if (local.type is null)
+                throw new InvalidDataException($"missing owned core base: System.{name}");
+            return MetadataTokens.TypeDefinitionHandle(local.index + 2);
+        }
         void RequireObjectScope()
         {
             if (ExternalObjectRoot is null && types.Any(type => type.IsNativeObjectRoot)) return;
@@ -205,7 +215,7 @@ public sealed partial class AssemblyBuilder
                 throw new InvalidDataException($"extended CLI type {type.Namespace}.{type.Name} is outside the supported nominal profile: {string.Join("; ", reasons)} (flags 0x{d.Attributes:x})");
             }
             EntityHandle baseType = type.IsInterface || type.IsNativeObjectRoot ? default : type.LocalBase is { } parentClass
-                ? MetadataTokens.TypeDefinitionHandle(types.IndexOf(parentClass) + 2) : CoreType(type.IsEnum ? "Enum" : type.IsValueType ? "ValueType" : type.ExternalBase?.Name ?? "Object",
+                ? MetadataTokens.TypeDefinitionHandle(types.IndexOf(parentClass) + 2) : CoreBaseType(type.IsEnum ? "Enum" : type.IsValueType ? "ValueType" : type.ExternalBase?.Name ?? "Object",
                 !type.IsValueType && type.ExternalBase is null && ExternalObjectRoot is { } selectedRoot ? selectedRoot.AssemblyIdentity :
                 d.BaseType?.ExplicitScope ?? throw new InvalidDataException("extended CLI requires assembly-scoped core ancestry"));
             md.AddTypeDefinition((TypeAttributes)d.Attributes, md.GetOrAddString(type.Namespace), md.GetOrAddString(type.Name),

@@ -1,0 +1,22 @@
+namespace Example
+
+public class Reference {}
+
+public struct Payload {
+    private val stored: int
+
+    init(value: int) {
+        stored = value
+    }
+
+    func Read() -> int => stored
+}
+
+public enum Choice {
+    Answer = 42
+}
+
+public func RootValue() -> int {
+    let value = Payload(42)
+    return (int)(Choice)value.Read()
+}

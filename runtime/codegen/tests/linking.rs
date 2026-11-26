@@ -4375,3 +4375,36 @@ fn cli_source_owned_object_boxing_executes_natively() {
         );
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_implicit_owned_core_bases_execute_natively() {
+    for (image, namespace) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-owned-bases/OwnedBases.dll")
+                .as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-owned-bases/RavenOwnedBases.dll")
+                .as_slice(),
+            "Example",
+        ),
+    ] {
+        let (root, seed, _) = cli_nominal_extended_fixture::owned_root_context(image);
+        let host = encode(&cli_nominal_extended_fixture::owned_root_consumer(
+            &root, namespace,
+        ));
+        run_cli_nominal_with_dependencies(
+            &host,
+            &seed,
+            &root,
+            "Main",
+            42,
+            None,
+            &[],
+            &[],
+            Some(image),
+        );
+    }
+}

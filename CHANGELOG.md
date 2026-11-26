@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Persist implicit core ancestry with owned TypeDefs when the output identity is
+  the selected core identity. Object, ValueType and Enum bases no longer acquire
+  self AssemblyRefs; absent owned foundations reject explicitly. Preserve existing
+  class/struct/enum semantics and qualify a Raven source-core consumer.
+
 - Preserve a source-owned Object root for boxing and value type tests in extended
   CLI bodies without creating a self AssemblyRef. The runtime reader resolves local
   or external roots and rejects ambiguous scope. Add source-core Raven coverage and
