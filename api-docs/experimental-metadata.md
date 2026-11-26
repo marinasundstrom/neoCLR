@@ -13053,3 +13053,13 @@ existing full source globs. This proves the compiler/writer/readback gate, not f
 runtime loading, verification, execution, dependent class-library builds or default-format
 readiness. Those remain the next migration gates. Compiler source and Runtime Contract
 settings are unchanged; compiler discrepancies remain for the eventual integration handoff.
+
+
+### Extended pointer equality (development, 2026-11-26)
+
+Existing Ceq authoring and its Brtrue/Brfalse branch forms persist as ordinary
+ceq/beq/bne.un for matching unmanaged pointer signatures. Both engines compare
+addresses without dereferencing. Generic-owner pointer signatures remain supported.
+Mixed pointer targets and ordered pointer comparisons remain unsupported migration
+paths; they do not change the pointer signature or introduce new overload rules.
+See [qualification](../docs/validation/cli-pointer-equality-20261126/README.md).

@@ -4462,3 +4462,21 @@ fn cli_array_constructed_members_execute_natively() {
     let host = encode(&cli_nominal_extended_fixture::owned_root_consumer(&root, "System"));
     run_cli_nominal_with_dependencies(&host, &seed, &root, "Main", 42, None, &[], &[], Some(image));
 }
+
+#[path = "../../../tests/support/cli_pointer_equality.rs"]
+mod pointer_equality_fixture;
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_pointer_equality_executes_natively() {
+    for (image, prefix) in [
+        (include_bytes!("../../../tests/fixtures/cli-pointers/Pointers.dll").as_slice(), ""),
+        (include_bytes!("../../../tests/fixtures/cli-pointers/RavenPointers.dll").as_slice(), "Example."),
+    ] {
+        let (library, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for name in ["Equal", "BranchEqual", "BranchNotEqual"] {
+            let host = encode(&pointer_equality_fixture::caller(&library, prefix, name));
+            run_cli_nominal_with_dependencies(&host, &seed, &core, "PointerHostMain", 42, None, &[image], &[], None);
+        }
+    }
+}

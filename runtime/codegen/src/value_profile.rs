@@ -1582,6 +1582,7 @@ impl<'a> Profile<'a> {
                 }
                 Op::Load(n) | Op::Store(n) | Op::LocalAddress(n) if *n < self.locals[i].len() => (),
                 _ if crate::checked_conversion::spec(op).is_some() => (),
+                Op::PointerFromInt(target) if crate::scalar_abi::pointer_target(target) => (),
                 Op::Int(_)
                 | Op::Int64(_)
                 | Op::Float64 { .. }
@@ -2453,6 +2454,10 @@ impl<'a> Profile<'a> {
                     take(&mut stack, &t)?;
                     stack.push(t);
                 }
+                Op::PointerFromInt(target) if crate::scalar_abi::pointer_target(target) => {
+                    take(&mut stack, &Ty::Size)?;
+                    stack.push(Ty::RawPointer(target.clone()));
+                }
                 Op::Equal => {
                     let t = pop(&mut stack)?;
                     if !matches!(
@@ -2464,10 +2469,11 @@ impl<'a> Profile<'a> {
                             | Ty::Double
                             | Ty::Literal
                             | Ty::TypeToken
+                            | Ty::RawPointer(_)
                     ) {
                         return Err(fail(
                             pc,
-                            "equality requires integer, floating, String or RuntimeTypeHandle operands",
+                            "equality requires integer, floating, String, RuntimeTypeHandle or matching pointer operands",
                         ));
                     }
                     take(&mut stack, &t)?;

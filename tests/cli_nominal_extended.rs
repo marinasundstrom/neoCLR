@@ -3465,6 +3465,8 @@ fn raven_pointer_storage_and_signature_flow_executes() {
 
 #[test]
 fn malformed_pointer_signatures_are_rejected() {
+    assert!(metadata_container::decode(include_bytes!(
+        "fixtures/cli-pointers/MixedPointerTargets.dll")).is_err());
     for image in [
         include_bytes!("fixtures/cli-pointers/InvalidTarget.dll").as_slice(),
         include_bytes!("fixtures/cli-pointers/OutOfScope.dll").as_slice(),
@@ -5815,4 +5817,24 @@ fn array_backing_metadata_rejects_invalid_selection_and_storage() {
     let (app, seed, core, root) = fixture::context(include_bytes!(
         "fixtures/cli-array-members/PublicBackingStorage.dll"));
     assert!(LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).is_err());
+}
+
+#[path = "support/cli_pointer_equality.rs"]
+mod pointer_equality_fixture;
+
+#[test]
+fn pointer_equality_and_branches_preserve_address_semantics() {
+    for (image, prefix) in [
+        (include_bytes!("fixtures/cli-pointers/Pointers.dll").as_slice(), ""),
+        (include_bytes!("fixtures/cli-pointers/RavenPointers.dll").as_slice(), "Example."),
+    ] {
+        let (library, seed, core, root) = fixture::context(image);
+        for name in ["Equal", "BranchEqual", "BranchNotEqual"] {
+            let host = pointer_equality_fixture::caller(&library, prefix, name);
+            let program = LoadedProgram::with_modules_and_object_root(&host, &seed, &[core.clone(), library.clone()], &root).unwrap();
+            program.verify().unwrap();
+            let main = program.resolve_function(&neoclr::assembler::parse_function_ref("PointerHostMain()").unwrap()).unwrap();
+            assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+        }
+    }
 }

@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Full source-core decoding (2026-11-26):** Matching-pointer equality now persists through
+extended CLI bodies, removing the Ptr<T>.Equals reader failure. Full System.Runtime
+decoding succeeds; load-set validation, verification, execution, dependent libraries and
+default-format migration remain open.
+[Evidence](validation/cli-pointer-equality-20261126/README.md).
+
 **Nominal array backing (2026-11-26):** Existing backing selection now persists through
 extended CLI. Authored/Raven array member consumers pass both engines. Full-core
 emission succeeds; runtime decoding advances to comparison operand classification.

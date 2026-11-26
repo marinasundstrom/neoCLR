@@ -10,3 +10,17 @@ public unsafe func Main() -> int {
     let cell = default(Cell)
     return Observe(cell.Pointer)
 }
+
+public unsafe func Equal(left: *int, right: *int) -> bool => left == right
+public unsafe func BranchEqual(left: *int, right: *int) -> bool {
+    if left == right {
+        return true
+    }
+    return false
+}
+public unsafe func BranchNotEqual(left: *int, right: *int) -> bool {
+    if left != right {
+        return true
+    }
+    return false
+}

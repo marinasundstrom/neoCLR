@@ -1,0 +1,2 @@
+warning RAV1917: Unsafe mode is enabled
+Native build output: /Users/robert/Projects/neoclr/docs/validation/cli-pointers-20261121/bin/neoclr/RavenPointers.dll

@@ -4377,10 +4377,10 @@ fn lower_nominal(
                         }
                     }
                 } else {
-                    if !matches!(ty, Type::Int32 | Type::Int64 | Type::IntPtr | Type::Double) {
-                        return Err(invalid(
-                            "comparison requires matching I4, I8, native or F operands",
-                        ));
+                    if !matches!(ty, Type::Int32 | Type::Int64 | Type::IntPtr | Type::Double)
+                        && !(matches!(ty, Type::Ptr(_)) && matches!(operation, cil::Operation::Equal))
+                    {
+                        return Err(invalid("comparison requires numeric operands or matching pointers for ceq"));
                     }
                     expect(module, &mut stack, &ty)?;
                     code.push(match operation {
@@ -4767,10 +4767,11 @@ fn lower_nominal(
                     }
                     reference_equality(&mut code);
                 } else {
-                    if !matches!(ty, Type::Int32 | Type::Int64 | Type::IntPtr | Type::Double) {
-                        return Err(invalid(
-                            "comparison branch requires matching I4, I8, native or F operands",
-                        ));
+                    if !matches!(ty, Type::Int32 | Type::Int64 | Type::IntPtr | Type::Double)
+                        && !(matches!(ty, Type::Ptr(_)) && matches!(comparison,
+                            cil::Comparison::Equal | cil::Comparison::NotEqual))
+                    {
+                        return Err(invalid("comparison branch requires numeric operands or matching pointers for beq/bne.un"));
                     }
                     expect(module, &mut stack, &ty)?;
                     use cil::Comparison::*;

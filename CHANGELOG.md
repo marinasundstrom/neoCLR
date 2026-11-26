@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Admit matching-pointer equality and equality branches in extended CLI bodies and
+  native value compilation, plus existing ptr.fromint for supported native pointer
+  targets. Preserve address semantics without dereferencing. Full System.Runtime
+  extended-image decoding now succeeds; full-library runtime qualification remains open.
+
 - Persist the existing nominal array-backing designation in extended CLI using required
   #Nex feature 0x4000 and a TypeDef token; matching readers are required. Preserve
   generic member/body scope, validate backing storage, and avoid native shape-name
