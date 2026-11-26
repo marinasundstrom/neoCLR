@@ -4,3 +4,8 @@ public func Main() -> int {
     let reader = CreateReader()
     return reader.Read()
 }
+
+public func Generic() -> int {
+    let echoer = CreateEchoer()
+    return echoer.Echo(42)
+}

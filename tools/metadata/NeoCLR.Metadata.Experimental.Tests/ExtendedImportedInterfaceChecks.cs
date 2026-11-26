@@ -25,6 +25,15 @@ internal static class ExtendedImportedInterfaceChecks
         var concreteFactory = provider.AddFunction("CreateConcrete", new(concrete, []));
         concreteFactory.NewObject(ctor);
         concreteFactory.Return();
+        var genericContract = provider.AddGenericInterface("Example", "Echoer", ["T"]);
+        genericContract.AddInterfaceMethod("Echo", new(SignatureType.TypeParameter(0), [SignatureType.TypeParameter(0)]));
+        concrete.AddInterfaceImplementation(genericContract.MakeGenericInstance(PrimitiveType.Int32));
+        var echo = concrete.AddInstanceMethod("Echo", new(PrimitiveType.Int32, [PrimitiveType.Int32]));
+        echo.LoadArgument(1);
+        echo.Return();
+        var genericFactory = provider.AddFunction("CreateEchoer", new(genericContract.MakeGenericInstance(PrimitiveType.Int32), []));
+        genericFactory.NewObject(ctor);
+        genericFactory.Return();
         var providerBytes = provider.WriteExtendedCliAssembly();
         var snapshot = AssemblyDefinition.ReadExtendedCliAssembly(providerBytes);
         var consumer = new AssemblyBuilder(new("InterfaceConsumer", new(1, 0, 0, 0)), core);
@@ -51,7 +60,20 @@ internal static class ExtendedImportedInterfaceChecks
         classCall.Call(makeConcrete);
         classCall.CallVirtual(concreteRead);
         classCall.Return();
-        consumer.EntryPoint = main;
+        var importedEcho = consumer.ImportReference(snapshot.MainModule.Types.Single(t => t.Name == "Echoer`1").Methods.Single(), core)
+            .MakeConstructedReference([PrimitiveType.Int32]);
+        var makeEchoer = consumer.ImportReference(snapshot.MainModule.Functions.Single(m => m.Name == "CreateEchoer"), core);
+        var genericCall = consumer.AddFunction("GenericMain", new(PrimitiveType.Int32, []));
+        genericCall.Call(makeEchoer);
+        genericCall.LoadConstant(42);
+        genericCall.CallVirtual(importedEcho);
+        genericCall.Return();
+        var genericNull = consumer.AddFunction("GenericNull", new(PrimitiveType.Int32, []));
+        genericNull.LoadDefault(importedEcho.DeclaringType);
+        genericNull.LoadConstant(42);
+        genericNull.CallVirtual(importedEcho);
+        genericNull.Return();
+        consumer.EntryPoint = genericCall;
         var bytes = consumer.WriteExtendedCliAssembly();
         using var pe = new PEReader(new MemoryStream(bytes));
         var metadata = pe.GetMetadataReader();
@@ -60,6 +82,11 @@ internal static class ExtendedImportedInterfaceChecks
         if (member.Parent.Kind != HandleKind.TypeReference ||
             !metadata.GetBlobBytes(member.Signature).SequenceEqual(new byte[] { 0x20, 0, 8 }))
             throw new Exception("interface import must retain a standard HASTHIS MemberRef");
+        var genericMember = metadata.MemberReferences.Select(metadata.GetMemberReference)
+            .Single(m => metadata.GetString(m.Name) == "Echo");
+        if (genericMember.Parent.Kind != HandleKind.TypeSpecification ||
+            !metadata.GetBlobBytes(genericMember.Signature).SequenceEqual(new byte[] { 0x20, 1, 0x13, 0, 0x13, 0 }))
+            throw new Exception("generic interface import must retain open VAR parameter/result signatures");
         if (!AssemblyDefinition.ReadExtendedCliAssembly(bytes).WriteExtendedCliAssembly().SequenceEqual(bytes))
             throw new Exception("interface import snapshot changed");
         File.WriteAllBytes(Path.Combine(output, "InterfaceProvider.dll"), providerBytes);

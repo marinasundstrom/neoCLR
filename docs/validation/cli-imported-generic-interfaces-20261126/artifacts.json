@@ -1,0 +1,7 @@
+{
+  "tests/fixtures/cli-imported-interfaces/RavenInterfaceConsumer.dll": "623c24464f38c49369c7ac1ad9650f2815811c260ed953f7e39459a143aa55f7",
+  "tests/fixtures/cli-imported-interfaces/InterfaceProvider.dll": "765ba93eb443a48c57df2ca648d30180337908ce84feaff138a6dfb1017fef42",
+  "tests/fixtures/cli-imported-interfaces/InterfaceConsumer.dll": "82313ef443a9852e95a8867321c38cc885da508ab802fec0a2870627b6e3b7f5",
+  "../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll": "8878d03a71fd40471e702bd51a3eb836662b4b0c3795b3eee067aad7943d7448",
+  "../Raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll": "a1402f3714e0fbb62f1ce3ffd48f17fbb380243f4d1be856424e5e5c98264b89"
+}

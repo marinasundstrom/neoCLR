@@ -6154,8 +6154,18 @@ fn imported_interface_dispatch_and_null_execute() {
                 .invoke(vec![], Limits::default())
         };
         assert_eq!(invoke(entry).unwrap().value, Value::Int32(42));
+        let generic_entry = if check_null {
+            "GenericMain"
+        } else {
+            "ImportedInterfaces.Generic"
+        };
+        assert_eq!(invoke(generic_entry).unwrap().value, Value::Int32(42));
         if check_null {
             assert_eq!(invoke("ClassMain").unwrap().value, Value::Int32(42));
+            assert_eq!(
+                invoke("GenericNull").unwrap_err().code,
+                neoclr::FaultCode::NullReference
+            );
             assert_eq!(
                 invoke("Null").unwrap_err().code,
                 neoclr::FaultCode::NullReference

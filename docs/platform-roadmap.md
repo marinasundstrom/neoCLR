@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Constructed interface imports (2026-11-26):** Existing TypeSpec-owned callvirt now has authored/Raven Echoer<Int32> coverage and open VAR signature assertions. [Evidence](validation/cli-imported-generic-interfaces-20261126/README.md). No encoding or semantic change.
+
 **Imported interface dispatch (2026-11-26):** Nongeneric interface instance imports now use standard callvirt/MemberRefs, with catalog-resolved imported reference-owner admission. [Evidence](validation/cli-imported-interfaces-20261126/README.md). Broader import combinations and full-library/default-format gates remain open.
 
 **Constructed imported structs (2026-11-26):** Existing TypeSpec-owned constructor/method references now have authored/Raven coverage for Cell<Int32>, with an open VAR signature assertion. [Evidence](validation/cli-imported-generic-values-20261126/README.md). No encoding or semantic change.

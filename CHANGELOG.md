@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Qualify constructed imported interface invocation with authored/Raven consumers,
+  null-receiver checks and open VAR MemberRef signature assertions; no encoding
+  or runtime behavior change.
+
 - Persist imported interface instance dispatch using standard callvirt/MemberRef
   encoding and admit catalog-resolved imported reference owners in the reader.
   Add authored/Raven dispatch and null-receiver coverage.

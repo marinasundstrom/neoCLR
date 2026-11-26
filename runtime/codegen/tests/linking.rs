@@ -4701,8 +4701,34 @@ fn imported_interface_dispatch_and_null_execute_natively() {
             .as_slice();
     for (consumer, entry, expected, fault) in [
         (
-            include_bytes!("../../../tests/fixtures/cli-imported-interfaces/InterfaceConsumer.dll").as_slice(),
-            "ClassMain", 42, None,
+            include_bytes!("../../../tests/fixtures/cli-imported-interfaces/InterfaceConsumer.dll")
+                .as_slice(),
+            "GenericMain",
+            42,
+            None,
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-imported-interfaces/InterfaceConsumer.dll")
+                .as_slice(),
+            "GenericNull",
+            1,
+            Some("NullReference"),
+        ),
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-imported-interfaces/RavenInterfaceConsumer.dll"
+            )
+            .as_slice(),
+            "ImportedInterfaces.Generic",
+            42,
+            None,
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-imported-interfaces/InterfaceConsumer.dll")
+                .as_slice(),
+            "ClassMain",
+            42,
+            None,
         ),
         (
             include_bytes!("../../../tests/fixtures/cli-imported-interfaces/InterfaceConsumer.dll")
