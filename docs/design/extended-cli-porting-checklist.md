@@ -29,7 +29,11 @@ individual mappings only; they do not establish platform readiness. Use actual f
 class-library compilation failures to prioritize the remaining persistence, API and
 compiler integration gaps. Preserve target ownership and existing semantics.
 
-## Current checkpoint — 2026-11-26
+<a id="current-checkpoint--2026-11-26"></a>
+
+## Current checkpoint — 2026-11-27
+
+Imported generic globals now persist with MemberRef-owned MethodSpec and pass authored/Raven execution in both engines ([evidence](../validation/cli-imported-generic-calls-20261127/README.md)). Imported generic interface/nominal methods remain next; compiler discrepancies and full-library/default-format gates remain open.
 
 The [implementation-library audit](../validation/cli-implementation-audit-20261126/README.md) now tests full Configuration, DI, Logging and Options source sets with explicit extended dependencies. They reach compiler member/call admission gaps before writing. Separate public API probes establish imported generic interface admission and imported generic MethodSpec persistence as the next metadata tasks. Preserve CLI final/virtual flags and deferred compiler-integration ownership.
 

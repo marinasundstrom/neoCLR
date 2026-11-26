@@ -1,0 +1,8 @@
+22c8b6d3a33b821840d9df4b2f58c3bddeda78b2b1e65e1cd63720f4e56c866a  tests/fixtures/cli-imported-generic-calls/MissingMethodSpec.dll
+1c70b965fc13185cf2366b5c96543c512a29a6feed386aa859f5774f3c044c76  tests/fixtures/cli-imported-generic-calls/GenericCallProvider.dll
+7b2ed4c50efb5c39dc08cf55ae512c5011e484627a4b77320506845cf8d15a7a  tests/fixtures/cli-imported-generic-calls/RavenGenericCalls.dll
+0b032e2560bfb57f34079ac1669cc3cd7bd23a4bbf4bae1fe13785adb7331ea2  tests/fixtures/cli-imported-generic-calls/WrongArity.dll
+2c5c66ad5a84788860ec6fb25223addc9ff240f86da33173e453c69099aebe29  tests/fixtures/cli-imported-generic-calls/GenericCallConsumer.dll
+1863bd435ea05f8ecdca4ab5f96975e93dc7459c351b0d5788f79d18f7d64c32  tools/metadata/NeoCLR.Metadata.Experimental/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll
+8878d03a71fd40471e702bd51a3eb836662b4b0c3795b3eee067aad7943d7448  ../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll
+d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1  target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll

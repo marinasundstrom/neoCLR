@@ -6,6 +6,13 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-11-27
+
+- Persist imported generic global calls with MemberRef-owned MethodSpec and existing
+  namespace imports. Preserve caller MVAR arguments and exact substituted return
+  contracts through runtime resolution. Add authored/Raven execution in both engines
+  and invalid arity, missing instantiation and return-mismatch checks.
+
 ### 2026-11-26
 
 - Audit full Configuration, DI, Logging and Options implementation builds against

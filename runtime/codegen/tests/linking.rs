@@ -4899,3 +4899,18 @@ fn generic_virtual_methodspec_executes_natively() {
     for name in ["Main", "Direct"] { run_cli_nominal(image, &seed, &core, name); }
     run_cli_nominal_outcome(image, &seed, &core, "Null", 1, Some("NullReference"));
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_generic_global_calls_execute_natively() {
+    let provider = include_bytes!("../../../tests/fixtures/cli-imported-generic-calls/GenericCallProvider.dll").as_slice();
+    for (consumer, entries) in [
+        (include_bytes!("../../../tests/fixtures/cli-imported-generic-calls/GenericCallConsumer.dll").as_slice(), &["Main", "Direct"][..]),
+        (include_bytes!("../../../tests/fixtures/cli-imported-generic-calls/RavenGenericCalls.dll").as_slice(), &["ImportedGenericCalls.Main"][..]),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+        for name in entries {
+            run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 42, None, &[provider], &[], None);
+        }
+    }
+}

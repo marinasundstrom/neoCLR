@@ -1,0 +1,4 @@
+module ImportedGenericCalls
+
+public func Relay<T>(value: T) -> T => Provider.Echo<T>(value)
+public func Main() -> int => Relay<int>(42)

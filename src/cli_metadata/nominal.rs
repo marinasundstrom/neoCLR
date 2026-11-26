@@ -111,7 +111,9 @@ struct Types {
     primitives: BTreeMap<u32, (Type, bool)>,
     features: u32,
     specifications: Vec<Type>,
+    // MethodDef or MemberRef token plus caller-scoped instantiation arguments.
     method_specs: Vec<(usize, Vec<Type>)>,
+    imported_method_arities: BTreeMap<usize, usize>,
     definitions: Vec<Definition>,
     references: Vec<Reference>,
     assemblies: Vec<Assembly>,
@@ -1217,14 +1219,13 @@ pub(super) fn collect<'a, 'image>(
     for _ in 0..rows[43] {
         let method = c.u16()? as usize;
         let blob = c.index(b)?;
-        if extensions.is_none()
-            || method & 1 != 0
-            || method >> 1 == 0
-            || method >> 1 > methods.len()
+        if extensions.is_none() || method >> 1 == 0 ||
+            method >> 1 > if method & 1 == 0 { methods.len() } else { members.len() }
         {
-            return Err(invalid("MethodSpec requires local MethodDef"));
+            return Err(invalid("invalid MethodSpec method"));
         }
-        method_spec_blobs.push(((method >> 1) - 1, blob));
+        let token = (if method & 1 == 0 { 0x06000000 } else { 0x0a000000 }) | (method >> 1);
+        method_spec_blobs.push((token, blob));
     }
     let mut nominal_bounds = Vec::new();
     let mut previous_constraint_owner = 0;
@@ -1310,6 +1311,7 @@ pub(super) fn collect<'a, 'image>(
         enums: vec![false; rows[2]],
         specifications: vec![],
         method_specs: vec![],
+        imported_method_arities: BTreeMap::new(),
         imported_values: BTreeMap::new(),
         imported_primitives: BTreeMap::new(),
         imported_enums: HashSet::new(),
@@ -1765,7 +1767,19 @@ pub(super) fn collect<'a, 'image>(
     let mut seen_method_specs = HashSet::new();
     for (method, blob) in method_spec_blobs {
         let bytes = heaps.blob(blob)?;
-        let arity = methods[method].generic_parameters.len();
+        let row = (method & 0xffffff) - 1;
+        let arity = if method >> 24 == 6 {
+            methods[row].generic_parameters.len()
+        } else {
+            let member = &members[row];
+            let mut signature = Cursor::new(heaps.blob(member.signature)?);
+            if member.parent & 7 != 5 || signature.u8()? != 0x10 {
+                return Err(invalid("imported MethodSpec requires a generic global MemberRef"));
+            }
+            let arity = signature.compressed()?;
+            if arity == 0 || arity > 32 { return Err(invalid("invalid imported method arity")); }
+            arity
+        };
         if arity == 0 || !seen_method_specs.insert((method, bytes)) {
             return Err(invalid("invalid/duplicate MethodSpec"));
         }
@@ -2609,6 +2623,14 @@ pub(super) fn collect<'a, 'image>(
             .property_tokens
             .push(0x17000001 + index as u32);
     }
+    for (index, member) in members.iter().enumerate() {
+        let mut signature = Cursor::new(heaps.blob(member.signature)?);
+        if member.parent & 7 == 5 && signature.u8()? == 0x10 {
+            let arity = signature.compressed()?;
+            if arity == 0 || arity > 32 { return Err(invalid("invalid imported method arity")); }
+            types.imported_method_arities.insert(index, arity);
+        }
+    }
     // Enum-valued attributes require a real local or explicitly resolved enum declaration.
     let attribute_enum = |coded: usize| {
         let row = (coded >> 2).wrapping_sub(1);
@@ -2637,18 +2659,24 @@ pub(super) fn collect<'a, 'image>(
                 .ok_or_else(|| invalid("invalid function import assembly"))?;
             let name = qualified(namespace.clone(), member.name)?;
             let mut sig = Cursor::new(heaps.blob(member.signature)?);
-            if sig.u8()? != 0 {
-                return Err(invalid("import requires static default signature"));
+            let convention = sig.u8()?;
+            if !matches!(convention, 0 | 0x10) {
+                return Err(invalid("import requires static default/generic signature"));
             }
+            let method_arity = if convention == 0x10 {
+                let arity = sig.compressed()?;
+                if arity == 0 || arity > 32 { return Err(invalid("invalid imported method arity")); }
+                arity
+            } else { 0 };
             let count = sig.compressed()?;
             if count > 256 {
                 return Err(invalid("too many import parameters"));
             }
             let no_result = sig.data.get(sig.offset) == Some(&1);
-            let returns = types.signature(&mut sig, true)?;
+            let returns = types.signature_method(&mut sig, true, 0, method_arity)?;
             let mut parameters = vec![];
             for _ in 0..count {
-                parameters.push(types.parameter_signature(&mut sig, 0, 0, false)?);
+                parameters.push(types.parameter_signature(&mut sig, 0, method_arity, false)?);
             }
             sig.end()?;
             external.push(Some((
@@ -4024,7 +4052,10 @@ fn lower_nominal(
         } else {
             None
         };
-        let token = spec.map_or(token, |(method, _)| 0x06000001 + *method as u32);
+        let token = spec.map_or(token, |(method, _)| *method as u32);
+        if token >> 24 == 10 && spec.is_none() && types.imported_method_arities.contains_key(&((token as usize & 0xffffff) - 1)) {
+            return Err(invalid("generic import call requires MethodSpec"));
+        }
         let (mut reference, mut result) = if token >> 24 == 6 {
             let f = module
                 .functions
@@ -4071,6 +4102,9 @@ fn lower_nominal(
             result = result
                 .map(|t| t.substitute_method_parameters(&arguments))
                 .transpose()?;
+            if let Some(import) = &mut reference.import {
+                import.returns = import.returns.substitute_method_parameters(&arguments)?;
+            }
             reference.generic_arguments = arguments;
         }
         reference.owner = reference

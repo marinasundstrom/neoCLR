@@ -1,0 +1,1 @@
+PASS imported generic global MemberRef/MethodSpec, forwarded MVAR and snapshot

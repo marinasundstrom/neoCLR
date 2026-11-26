@@ -639,6 +639,16 @@ public sealed partial class AssemblyDefinition
             return new(null, 0, TupleElements: elements, TupleNames: names);
         }
         var initSignatures = new HashSet<BlobHandle>();
+        string[] ImportedMethodNames(BlobHandle handle)
+        {
+            var signature = reader.GetBlobReader(handle);
+            int convention = signature.ReadByte();
+            Require(convention is 0 or 0x10, "global import requires static default/generic signature");
+            if (convention == 0) return [];
+            int arity = Compressed(ref signature);
+            Require(arity is > 0 and <= 32, "invalid imported method arity");
+            return Enumerable.Range(0, arity).Select(i => "T" + i).ToArray();
+        }
         NativeMethodSignatureRow Signature(BlobHandle handle, bool instance = false, bool allowSelf = false, int typeArity = 0, bool allowInit = false, string[]? methodNames = null)
         {
             var blob = reader.GetBlobReader(handle);
@@ -1052,12 +1062,14 @@ public sealed partial class AssemblyDefinition
         {
             var spec = reader.GetMethodSpecification(MetadataTokens.MethodSpecificationHandle(i));
             int row = MetadataTokens.GetRowNumber(spec.Method);
-            Require(spec.Method.Kind == HandleKind.MethodDefinition && row > 0 && row <= rows.Length, "MethodSpec requires local MethodDef");
-            var method = rows[row - 1];
-            Require(method.Arity > 0 && seenMethodSpecs.Add((spec.Method, Convert.ToHexString(reader.GetBlobBytes(spec.Signature)))), "invalid/duplicate generic method instantiation");
+            Require(row > 0 && (spec.Method.Kind == HandleKind.MethodDefinition && row <= rows.Length ||
+                spec.Method.Kind == HandleKind.MemberReference && row <= reader.MemberReferences.Count), "invalid MethodSpec method");
+            int arity = spec.Method.Kind == HandleKind.MethodDefinition ? rows[row - 1].Arity :
+                ImportedMethodNames(reader.GetMemberReference((MemberReferenceHandle)spec.Method).Signature).Length;
+            Require(arity > 0 && seenMethodSpecs.Add((spec.Method, Convert.ToHexString(reader.GetBlobBytes(spec.Signature)))), "invalid/duplicate generic method instantiation");
             var blob = reader.GetBlobReader(spec.Signature);
-            Require(blob.ReadByte() == 0x0a && Compressed(ref blob) == method.Arity, "MethodSpec arity mismatch");
-            for (int j = 0; j < method.Arity; j++) _ = Type(ref blob, false, typeArity: 32, methodArity: 32);
+            Require(blob.ReadByte() == 0x0a && Compressed(ref blob) == arity, "MethodSpec arity mismatch");
+            for (int j = 0; j < arity; j++) _ = Type(ref blob, false, typeArity: 32, methodArity: 32);
             Require(blob.RemainingBytes == 0, "trailing MethodSpec bytes");
         }
         Require(parameterOwners.Count == reader.GetTableRowCount(TableIndex.Param), "orphan Param rows");
@@ -1277,7 +1289,7 @@ public sealed partial class AssemblyDefinition
             var m = reader.GetMemberReference(h);
             Require(Text(m.Name).Length != 0 && !Text(m.Name).Contains('.'), "invalid imported function name");
             members.Add(new((uint)MetadataTokens.GetToken(h), 0x23000000u + (uint)(parent >> 3), Text(m.Name), reader.GetBlobBytes(m.Signature),
-                namespaces.GetValueOrDefault((uint)MetadataTokens.GetToken(h), ""), Signature(m.Signature)));
+                namespaces.GetValueOrDefault((uint)MetadataTokens.GetToken(h), ""), Signature(m.Signature, methodNames: ImportedMethodNames(m.Signature))));
         }
         uint entry = (uint)pe.PEHeaders.CorHeader!.EntryPointTokenOrRelativeVirtualAddress;
         Require(entry == 0 || rows.Any(r => r.Token == entry && r.DeclaringToken == 0 && r.NativeSignature!.Parameters.Length == 0 &&

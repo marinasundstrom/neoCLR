@@ -33,7 +33,7 @@ public sealed partial class AssemblyBuilder
     /// FunctionType generic categories use required #Nex 0x1000 GenericParam bindings; standard CLI generic flags are unchanged.
     /// Existing Value pack/test/unpack operations use required feature 0x800 and typed extension instructions; Object boxing remains separate.
     /// Terminal Fail diagnostics persist as ldstr/throw with neoCLR terminal semantics; no catchable exceptions are introduced.
-    /// Top-level invariant generic classes/structs retain GenericParam rows and standard reference/value/default-constructor flags and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Local generic interfaces retain CLI variance flags and constructed InterfaceImpl edges. Local unconstrained generic functions and direct instance calls use method GenericParam, MVAR and MethodSpec. Local generic interface calls on nongeneric owners use callvirt MethodSpec, including forwarded MVAR arguments. Imported generic methods, constructed generic method owners and broader class-generic virtual authoring remain outside this slice. One local nongeneric class/interface bound per declaring-type parameter uses GenericParamConstraint. Default initialization uses standard initobj with local nominal TypeDef, supported nominal TypeRef or scoped TypeSpec operands; bare generic definitions and unsupported imported value storage reject.
+    /// Top-level invariant generic classes/structs retain GenericParam rows and standard reference/value/default-constructor flags and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Local generic interfaces retain CLI variance flags and constructed InterfaceImpl edges. Local unconstrained generic functions and direct instance calls use method GenericParam, MVAR and MethodSpec. Local generic interface calls on nongeneric owners use callvirt MethodSpec, including forwarded MVAR arguments. Imported generic globals use MemberRef-owned MethodSpec with existing namespace imports. Imported generic nominal methods, constructed generic method owners and broader class-generic virtual authoring remain outside this slice. One local nongeneric class/interface bound per declaring-type parameter uses GenericParamConstraint. Default initialization uses standard initobj with local nominal TypeDef, supported nominal TypeRef or scoped TypeSpec operands; bare generic definitions and unsupported imported value storage reject.
     /// Unchecked integer conversion opcodes accept floating operands; runtime truncation, saturation and NaN-to-zero behavior is preserved.
     /// Bodyless global runtime services retain standard InternalCall implementation flags and zero RVA; runtime service binding remains exact.
     /// Existing parameter defaults retain Optional|HasDefault Param flags and Constant rows; caller argument emission and runtime arity are unchanged.
@@ -648,14 +648,14 @@ public sealed partial class AssemblyBuilder
         int GenericTarget(GenericMethodInstance method)
         {
             int index = Array.IndexOf(methods, method.Definition);
-            if (index < 0 || method.Definition.DeclaringType?.GenericParameterNames.Count > 0)
-                throw new InvalidDataException("generic call requires local method without constructed owner");
+            if (method.Definition.DeclaringType?.GenericParameterNames.Count > 0 || index < 0 && method.Definition.DeclaringType is not null)
+                throw new InvalidDataException("generic call requires local method or imported global without constructed owner");
             var blob = new BlobBuilder(); blob.WriteByte(0x0a); blob.WriteCompressedInteger(method.TypeArguments.Count);
             foreach (var argument in method.TypeArguments) Type(blob, argument, false);
             var key = (method.Definition, md.GetOrAddBlob(blob));
             if (!methodSpecs.TryGetValue(key, out var handle))
             {
-                handle = md.AddMethodSpecification(MetadataTokens.MethodDefinitionHandle(index + 1), key.Item2);
+                handle = md.AddMethodSpecification(MetadataTokens.EntityHandle(Target(method.Definition)), key.Item2);
                 methodSpecs.Add(key, handle);
             }
             return MetadataTokens.GetToken(handle);

@@ -13269,3 +13269,23 @@ ParamArrayAttribute and dedicated nullable markers retain their separate validat
 Ordinary return, field/property and generic-parameter attributes, attribute arrays and
 Type-valued fixed arguments remain outside this extended writer slice. Existing native
 format support is unchanged.
+
+### Imported generic globals in extended CLI (2026-11-27)
+
+ImportReference(function, core).MakeGenericInstance(arguments), called through the
+existing Call(ImportedGenericMethodReference) API, now persists imported generic
+namespace/global functions. A generic MemberRef signature retains MVAR parameters;
+MethodSpec names that MemberRef and carries concrete or forwarded caller arguments.
+The existing namespace import relationship remains unchanged. No new opcode or #Nex
+feature bit is introduced.
+
+Readers validate imported generic arity and require a MethodSpec at the call site.
+Runtime resolution retains exact provider/revision/namespace identity and validates
+parameters, constraints and the substituted return contract. Authored Int32/Double
+and Raven generic-forwarding consumers execute in both engines. Invalid arity,
+uninstantiated calls and mismatched return contracts reject. Snapshot roundtrip retains
+external MethodSpec ownership; inspection does not execute the provider.
+
+Imported generic nominal/interface methods and constructed generic method owners are
+still separate migration gaps. This change does not alter format defaults or qualify
+full implementation-library builds.
