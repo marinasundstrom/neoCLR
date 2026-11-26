@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Owned implicit constructor calls (2026-11-26):** Local Object constructor calls
+now persist as MethodDefs. Full-core advances to a duplicate/self AssemblyRef rejection;
+full-library/default-format qualification remains open.
+[Evidence](validation/cli-owned-constructors-20261126/README.md).
+
 **Owned String casts (2026-11-26):** Local String cast/test TypeDef operands are
 qualified with authored/Raven success, null and mismatch cases. Full-core reaches
 another owned Object reference request. Source-core nullable annotations also expose

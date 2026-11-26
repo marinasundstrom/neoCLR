@@ -25,7 +25,9 @@ internal static class ExtendedOwnedBaseChecks
         foundation.SetAbstractClass();
         var enumBase = graph.AddClass("System", "Enum", foundation);
         enumBase.SetAbstractClass();
-        graph.AddClass("Example", "Reference");
+        var reference = graph.AddClass("Example", "Reference");
+        var referenceCtor = reference.AddConstructor([]);
+        referenceCtor.Return();
         var payload = graph.AddValueType("Example", "Payload");
         var field = payload.AddField("Value", PrimitiveType.Int32, FieldVisibility.Public);
         var ctor = payload.AddConstructor(new MethodSignature(PrimitiveType.Void, [PrimitiveType.Int32]));
@@ -36,6 +38,8 @@ internal static class ExtendedOwnedBaseChecks
         var choice = graph.AddEnum("Example", "Choice");
         choice.AddEnumMember("Answer", 42);
         var main = graph.AddFunction("RootValue", new(PrimitiveType.Int32, []));
+        main.NewObject(referenceCtor);
+        main.Emit(OpCode.Pop);
         main.LoadConstant(42);
         main.NewObject(ctor);
         main.LoadField(field);

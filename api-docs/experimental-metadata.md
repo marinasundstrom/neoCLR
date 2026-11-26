@@ -12943,3 +12943,14 @@ through NullableAttribute emission; this remains an open persistence gap. The ca
 fixture uses a default-valued object local to exercise runtime null behavior without
 annotation metadata. Full-core emission now reaches another owned Object reference
 request; full-library and default-format qualification remain incomplete.
+
+## Source-owned implicit constructors (2026-11-26)
+
+The extended CLI writer now emits a direct MethodDef call to the owned Object
+parameterless constructor when supplying an implicit reference-class base call.
+External roots retain their existing MemberRef encoding. This follows ordinary CLI
+local-method token semantics without changing Raven construction or root selection.
+A missing owned parameterless constructor rejects explicitly. The source-core sample
+now constructs a reference class in addition to exercising struct and enum values.
+Full-core emission passes this path and reaches a duplicate/self AssemblyRef rejection;
+complete class-library execution and the default-format switch remain open.

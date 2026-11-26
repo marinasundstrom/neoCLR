@@ -1,0 +1,13 @@
+error NEOMETA003: Native metadata encoding failed: extended core type requires an owned declaration: System.Object    at System.Environment.get_StackTrace()
+   at NeoCLR.Metadata.Experimental.Model.AssemblyBuilder.<>c__DisplayClass100_0.<WriteExtendedCliAssembly>g__CoreType|3(String name, AssemblyIdentity identity) in /Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.Experimental/Model/ExtendedCliWriter.cs:line 112
+   at NeoCLR.Metadata.Experimental.Model.AssemblyBuilder.WriteExtendedCliAssembly() in /Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.Experimental/Model/ExtendedCliWriter.cs:line 725
+   at Raven.CodeAnalysis.NeoClr.Int32Emitter.Emit(Compilation compilation, NeoClrEmitOptions options, IReadOnlyList`1 dependencies, Boolean metadataAssembly) in /Users/robert/Projects/Raven/src/Raven.CodeAnalysis.NeoClr/Int32Emitter.cs:line 1473
+   at Raven.CodeAnalysis.NeoClr.NeoClrCompilationEmitter.EmitPrepared(Compilation compilation, Stream output, NeoClrEmitOptions options, Boolean metadataAssembly) in /Users/robert/Projects/Raven/src/Raven.CodeAnalysis.NeoClr/NeoClrCompilationEmitter.cs:line 87
+   at Raven.CodeAnalysis.NeoClr.NeoClrCompilationEmitter.EmitPreparedMetadataAssembly(Compilation compilation, Stream output, NeoClrEmitOptions options) in /Users/robert/Projects/Raven/src/Raven.CodeAnalysis.NeoClr/NeoClrCompilationEmitter.cs:line 113
+   at Raven.CodeAnalysis.NeoClr.NeoClrEmissionBackend.Emit(Compilation compilation, Stream output, Stream debugOutput, EmitOptions options) in /Users/robert/Projects/Raven/src/Raven.CodeAnalysis.NeoClr/NeoClrEmissionBackend.cs:line 37
+   at Raven.CodeAnalysis.Compilation.EmitThroughTarget(Stream output, Stream debugOutput, ImmutableArray`1 diagnostics, EmitOptions options) in /Users/robert/Projects/Raven/src/Raven.CodeAnalysis/Compilation.Emit.cs:line 77
+   at Raven.CodeAnalysis.Compilation.Emit(Stream peStream, Stream pdbStream, Nullable`1 diagnostics, EmitOptions emitOptions) in /Users/robert/Projects/Raven/src/Raven.CodeAnalysis/Compilation.Emit.cs:line 60
+   at Raven.CodeAnalysis.Compilation.Emit(Stream peStream, Stream pdbStream, EmitOptions emitOptions) in /Users/robert/Projects/Raven/src/Raven.CodeAnalysis/Compilation.Emit.cs:line 15
+   at Raven.NeoClrCommand.RunProject(String[] args, Boolean buildReferences) in /Users/robert/Projects/Raven/src/Raven.Compiler/NeoClrCommand.cs:line 56
+   at Raven.NeoClrCommand.Run(String[] args) in /Users/robert/Projects/Raven/src/Raven.Compiler/NeoClrCommand.cs:line 138
+   at Program.<Main>$(String[] args) in /Users/robert/Projects/Raven/src/Raven.Compiler/Program.cs:line 29.

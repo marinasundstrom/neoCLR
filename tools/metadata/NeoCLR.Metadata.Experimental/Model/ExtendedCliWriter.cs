@@ -722,7 +722,19 @@ public sealed partial class AssemblyBuilder
             var code = new BlobBuilder();
             if (method.IsConstructor && !method.DeclaringType!.IsValueType && !method.DeclaringType.HasExplicitClassBase && !method.DeclaringType.IsNativeObjectRoot)
             {
-                var constructor = md.AddMemberReference(CoreType("Object", ExternalObjectRoot?.AssemblyIdentity), md.GetOrAddString(".ctor"), md.GetOrAddBlob(new byte[] { 0x20, 0, 1 }));
+                var rootIdentity = ExternalObjectRoot?.AssemblyIdentity ?? CoreLibrary;
+                EntityHandle constructor;
+                if (rootIdentity.Equals(Identity))
+                {
+                    var rootConstructor = methods.SingleOrDefault(candidate =>
+                        candidate.DeclaringType is { IsNativeObjectRoot: true } &&
+                        candidate.IsConstructor && candidate.ParameterCount == 0);
+                    if (rootConstructor is null)
+                        throw new InvalidDataException("missing owned Object parameterless constructor");
+                    constructor = MetadataTokens.EntityHandle(Target(rootConstructor));
+                }
+                else
+                    constructor = md.AddMemberReference(CoreType("Object", rootIdentity), md.GetOrAddString(".ctor"), md.GetOrAddBlob(new byte[] { 0x20, 0, 1 }));
                 code.WriteByte(0x02);
                 code.WriteByte(0x28); code.WriteInt32(MetadataTokens.GetToken(constructor));
             }

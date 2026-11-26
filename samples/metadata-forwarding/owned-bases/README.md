@@ -10,3 +10,5 @@ dotnet compiler/rvnc.dll neoclr --project samples/metadata-forwarding/owned-base
 ```
 
 See [qualification](../../../docs/validation/cli-owned-bases-20261126/README.md).
+
+The consumer also constructs Reference, exercising the owned Object constructor call.

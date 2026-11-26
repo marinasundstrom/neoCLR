@@ -17,6 +17,10 @@ public enum Choice {
 }
 
 public func RootValue() -> int {
+    let reference = Reference()
+    if reference is null {
+        return 0
+    }
     let value = Payload(42)
     return (int)(Choice)value.Read()
 }

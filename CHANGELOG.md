@@ -8,6 +8,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Persist implicit base constructor calls as local MethodDef operands when the output
+  owns Object; retain external MemberRefs and diagnose a missing owned constructor.
+
 - Encode String castclass/isinst operands with the owned TypeDef in source-core
   assemblies, retaining TypeRef operands for external cores. Qualify successful and
   failed tests, null casts and InvalidCast failures with authored and Raven fixtures.
