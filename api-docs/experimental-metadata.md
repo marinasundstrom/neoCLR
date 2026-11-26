@@ -13109,3 +13109,23 @@ when dependencies are resolved. No imported declaration is duplicated in the ima
 
 This does not qualify access to fields declared on an imported owner. See the
 [collection storage sample and validation](../docs/validation/cli-imported-storage-20261126/README.md).
+
+### Imported field members (development, 2026-11-26)
+
+`AssemblyBuilder.ImportReference(FieldDefinition, AssemblyIdentity)` now admits
+public fields on generic reference classes from extended CLI snapshots, in addition
+to its existing native inputs. Bind a generic owner with
+`ImportedFieldReference.MakeConstructedReference(typeArguments)` before using
+`MethodBuilder.LoadField` or `StoreField`. Existing arity, ownership, receiver and
+readonly validations remain; unsupported imports throw `InvalidDataException`.
+
+`WriteExtendedCliAssembly` emits standard field-access instructions and MemberRefs:
+TypeRef parents for nongeneric owners, TypeSpec parents and open FIELD VAR signatures
+for generic owners. Static fields use ldsfld/stsfld. `ReadExtendedCliAssembly` preserves
+these references and validates signature structure without resolving a provider.
+Runtime loading requires exact provider declarations and validates access, signatures,
+layout and opcode/storage agreement. No synthetic FieldDef is created in the consumer.
+
+Extended value-owner imports and field-address authoring are not covered. Native
+output still requires native field layout snapshots. See the
+[example and qualification](../docs/validation/cli-imported-fields-20261126/README.md).

@@ -1,0 +1,10 @@
+module ImportedFields
+
+import Example.*
+
+public func Main() -> int {
+    let holder = Holder<int>()
+    holder.Item = 42
+    Globals.Value = holder.Item
+    return Globals.Value
+}

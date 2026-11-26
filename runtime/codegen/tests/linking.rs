@@ -4524,3 +4524,35 @@ fn imported_nominal_field_storage_executes_natively() {
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_field_members_execute_natively() {
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-imported-fields/FieldProvider.dll").as_slice();
+    for (consumer, entry) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-imported-fields/FieldConsumer.dll")
+                .as_slice(),
+            "Main",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-imported-fields/RavenFieldConsumer.dll")
+                .as_slice(),
+            "ImportedFields.Main",
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+        run_cli_nominal_with_dependencies(
+            consumer,
+            &seed,
+            &core,
+            entry,
+            42,
+            None,
+            &[provider],
+            &[],
+            None,
+        );
+    }
+}

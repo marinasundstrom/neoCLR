@@ -28,6 +28,16 @@ struct FieldRow {
     name: String,
     signature: usize,
 }
+#[derive(Clone)]
+struct FieldOperand {
+    owner: Type,
+    ty: Type,
+    index: usize,
+    is_static: bool,
+    is_value: bool,
+    is_enum: bool,
+    imported_readonly: bool,
+}
 struct MethodRow {
     generic_constraints: Vec<crate::metadata::GenericConstraint>,
     generic_parameters: Vec<String>,
@@ -108,6 +118,51 @@ struct Types {
     enums: Vec<bool>,
     imported_values: BTreeMap<usize, bool>,
     imported_value_storage: HashSet<usize>,
+}
+// Compare a provider's local nominal signatures in the consumer's explicit scope.
+// Signature parsing has already bounded depth and validated constituent tokens.
+fn exported_field_type(ty: &Type, module: &str) -> Result<Type, Fault> {
+    let nested = |ty: &Type| exported_field_type(ty, module);
+    Ok(match ty {
+        Type::Named(name) => Type::Scoped {
+            module: module.into(),
+            name: name.clone(),
+            arguments: vec![],
+        },
+        Type::Constructed {
+            definition,
+            arguments,
+        } => Type::Scoped {
+            module: module.into(),
+            name: definition.clone(),
+            arguments: arguments.iter().map(nested).collect::<Result<_, _>>()?,
+        },
+        Type::Scoped {
+            module: scope,
+            name,
+            arguments,
+        } => Type::Scoped {
+            module: scope.clone(),
+            name: name.clone(),
+            arguments: arguments.iter().map(nested).collect::<Result<_, _>>()?,
+        },
+        Type::ArrayRef(element) => Type::ArrayRef(Box::new(nested(element)?)),
+        Type::Array(element) => Type::Array(Box::new(nested(element)?)),
+        Type::Ptr(element) => Type::Ptr(Box::new(nested(element)?)),
+        Type::ByRef(element) => Type::ByRef(Box::new(nested(element)?)),
+        Type::ReadOnlyByRef(element) => Type::ReadOnlyByRef(Box::new(nested(element)?)),
+        Type::InterfaceRef(element) => Type::InterfaceRef(Box::new(nested(element)?)),
+        Type::Function(function) => Type::Function(Box::new(function.map_types(nested)?)),
+        Type::FunctionReturn(function) => Type::FunctionReturn(Box::new(nested(function)?)),
+        Type::Tuple(elements) => Type::Tuple(elements.map_types(nested)?),
+        Type::Union(elements) => {
+            Type::Union(elements.iter().map(nested).collect::<Result<_, _>>()?)
+        }
+        Type::Intersection(elements) => {
+            Type::Intersection(elements.iter().map(nested).collect::<Result<_, _>>()?)
+        }
+        other => other.clone(),
+    })
 }
 impl Types {
     fn value_specification(&self, row: usize) -> Result<&Type, Fault> {
@@ -1238,7 +1293,7 @@ pub(super) fn collect<'a, 'image>(
     if extensions.is_some() {
         for member in &members {
             if member.parent & 7 == 1
-                && matches!(heaps.blob(member.signature)?.first(), Some(0 | 0x20))
+                && matches!(heaps.blob(member.signature)?.first(), Some(0 | 0x20 | 6))
             {
                 nominal_member_types.insert((member.parent >> 3).wrapping_sub(1));
             }
@@ -2481,6 +2536,7 @@ pub(super) fn collect<'a, 'image>(
     };
     let mut external = vec![];
     let mut field_members = BTreeMap::new();
+    let mut imported_field_members = BTreeMap::new();
     for (i, member) in members.into_iter().enumerate() {
         let namespace = extensions
             .as_ref()
@@ -2546,6 +2602,78 @@ pub(super) fn collect<'a, 'image>(
                 None,
             )));
             continue;
+        }
+        if heaps.blob(member.signature)?.first() == Some(&6) && matches!(member.parent & 7, 1 | 4) {
+            let owner = if member.parent & 7 == 1 {
+                types.resolve(((member.parent >> 3) << 2) | 1)?
+            } else {
+                types.value_specification(member.parent >> 3)?.clone()
+            };
+            if let Type::Scoped {
+                module: assembly_name,
+                name,
+                arguments,
+            } = &owner
+            {
+                let assembly = types
+                    .assemblies
+                    .iter()
+                    .find(|a| &a.name == assembly_name)
+                    .ok_or_else(|| invalid("missing imported field assembly"))?;
+                let catalog = catalog
+                    .ok_or_else(|| invalid("imported field requires dependency declarations"))?;
+                let metadata_name = if arguments.is_empty() {
+                    name.clone()
+                } else {
+                    format!("{name}`{}", arguments.len())
+                };
+                let resolved = catalog.resolve(&assembly.full, &metadata_name)?;
+                let provider = catalog.providers[&assembly.full.as_str()];
+                let definition_row = (resolved.token & 0xffffff) as usize - 1;
+                let mut signature = Cursor::new(heaps.blob(member.signature)?);
+                signature.u8()?;
+                let declared = types.signature_scoped(&mut signature, false, arguments.len())?;
+                signature.end()?;
+                let origin = resolved
+                    .definition
+                    .origin
+                    .as_ref()
+                    .ok_or_else(|| invalid("missing imported field origin"))?;
+                let candidates = origin
+                    .field_tokens
+                    .iter()
+                    .filter_map(|token| {
+                        let row = (token & 0xffffff) as usize - 1;
+                        // Field rows are retained by their metadata identity; never use MemberRef RID as a layout ordinal.
+                        (provider.field_owners[row] == definition_row
+                            && provider.field_names[row] == member.name)
+                            .then_some(row)
+                    })
+                    .collect::<Vec<_>>();
+                if candidates.len() != 1 {
+                    return Err(invalid("missing or ambiguous imported field"));
+                }
+                let row = candidates[0];
+                if provider.field_flags[row] & 7 != 6
+                    || exported_field_type(&provider.field_types[row], assembly_name)? != declared
+                {
+                    return Err(invalid("imported field accessibility/signature mismatch"));
+                }
+                imported_field_members.insert(
+                    i,
+                    FieldOperand {
+                        owner: owner.clone(),
+                        ty: declared.substitute_type_parameters(arguments)?,
+                        index: provider.field_indices[row],
+                        is_static: provider.field_is_static[row],
+                        is_value: resolved.is_value_type,
+                        is_enum: resolved.definition.enum_info.is_some(),
+                        imported_readonly: provider.field_flags[row] & 0x20 != 0,
+                    },
+                );
+                external.push(None);
+                continue;
+            }
         }
         if member.parent & 7 == 4 && heaps.blob(member.signature)?.first() == Some(&6) {
             let owner = types.value_specification(member.parent >> 3)?.clone();
@@ -3078,6 +3206,9 @@ pub(super) fn collect<'a, 'image>(
         types,
         external,
         field_members,
+        imported_field_members,
+        field_names: fields.iter().map(|f| f.name.clone()).collect(),
+        field_flags: fields.iter().map(|f| f.flags).collect(),
         attribute_members,
         locals,
         field_owners,
@@ -3097,6 +3228,9 @@ pub(super) struct Declarations<'a, 'image> {
     types: Types,
     external: Vec<Option<(FunctionRef, Option<Type>)>>,
     field_members: BTreeMap<usize, (Type, usize)>,
+    imported_field_members: BTreeMap<usize, FieldOperand>,
+    field_names: Vec<String>,
+    field_flags: Vec<u16>,
     attribute_members: HashSet<usize>,
     locals: Vec<Vec<Type>>,
     field_owners: Vec<usize>,
@@ -3238,6 +3372,9 @@ impl Declarations<'_, '_> {
             types,
             external,
             field_members,
+            imported_field_members,
+            field_names: _,
+            field_flags: _,
             attribute_members,
             locals,
             field_owners,
@@ -3299,6 +3436,7 @@ impl Declarations<'_, '_> {
                 &types,
                 &external,
                 &field_members,
+                &imported_field_members,
                 &field_owners,
                 &field_indices,
                 &field_types,
@@ -3572,6 +3710,7 @@ fn lower_nominal(
     types: &Types,
     external: &[Option<(FunctionRef, Option<Type>)>],
     field_members: &BTreeMap<usize, (Type, usize)>,
+    imported_field_members: &BTreeMap<usize, FieldOperand>,
     field_owners: &[usize],
     field_indices: &[usize],
     field_types: &[Type],
@@ -3637,7 +3776,17 @@ fn lower_nominal(
             },
         )
     };
-    let field_operand = |token: u32| -> Result<(usize, Type, Type), Fault> {
+    let field_operand = |token: u32| -> Result<FieldOperand, Fault> {
+        if token >> 24 == 0x0a {
+            if let Some(field) =
+                imported_field_members.get(&((token & 0xffffff).wrapping_sub(1) as usize))
+            {
+                let mut field = field.clone();
+                field.owner = field.owner.substitute_type_parameters(&type_arguments)?;
+                field.ty = field.ty.substitute_type_parameters(&type_arguments)?;
+                return Ok(field);
+            }
+        }
         let (row, owner) = if token >> 24 == 0x0a {
             let (owner, row) = field_members
                 .get(&((token & 0xffffff).wrapping_sub(1) as usize))
@@ -3664,7 +3813,15 @@ fn lower_nominal(
         };
         if let Type::Tuple(elements) = &owner {
             let element = elements[row].clone();
-            return Ok((row, owner, element));
+            return Ok(FieldOperand {
+                owner,
+                ty: element,
+                index: row,
+                is_static: false,
+                is_value: true,
+                is_enum: false,
+                imported_readonly: false,
+            });
         }
         if field_types[row] == absent_field() {
             return Err(invalid("literal field unsupported"));
@@ -3675,7 +3832,15 @@ fn lower_nominal(
             }
             _ => field_types[row].clone(),
         };
-        Ok((row, owner, field_type))
+        Ok(FieldOperand {
+            owner,
+            ty: field_type,
+            index: field_indices[row],
+            is_static: field_is_static[row],
+            is_value: types.values[field_owners[row]],
+            is_enum: types.enums[field_owners[row]],
+            imported_readonly: false,
+        })
     };
     let storage_type = |token: u32| -> Result<Type, Fault> {
         if token >> 24 == 1 {
@@ -4100,14 +4265,24 @@ fn lower_nominal(
             | cil::Operation::StoreField(t)
             | cil::Operation::LoadStaticField(t)
             | cil::Operation::StoreStaticField(t) => {
-                let (row, owner, _) = field_operand(t)?;
-                if matches!(owner, Type::Tuple(_)) {
+                let field = field_operand(t)?;
+                if matches!(field.owner, Type::Tuple(_)) {
                     if !matches!(ins.operation, cil::Operation::LoadField(_)) {
                         return Err(invalid("tuple field currently requires ldfld"));
                     }
                     continue;
                 }
-                if field_is_static[row]
+                if field.imported_readonly
+                    && matches!(
+                        ins.operation,
+                        cil::Operation::StoreField(_)
+                            | cil::Operation::StoreStaticField(_)
+                            | cil::Operation::LoadFieldAddress(_)
+                    )
+                {
+                    return Err(invalid("cannot modify imported readonly field"));
+                }
+                if field.is_static
                     != matches!(
                         ins.operation,
                         cil::Operation::LoadStaticField(_) | cil::Operation::StoreStaticField(_)
@@ -4713,24 +4888,27 @@ fn lower_nominal(
                 }
             }
             cil::Operation::LoadStaticField(t) | cil::Operation::StoreStaticField(t) => {
-                let (row, owner, field_type) = field_operand(t)?;
+                let field = field_operand(t)?;
+                let owner = field.owner;
+                let field_type = field.ty;
                 if matches!(ins.operation, cil::Operation::StoreStaticField(_)) {
                     lowering.consume(module, &mut stack, &[field_type], &mut code)?;
                     code.push(Instruction::SetStaticField {
                         owner,
-                        index: field_indices[row],
+                        index: field.index,
                     });
                 } else {
                     code.push(Instruction::StaticField {
                         owner,
-                        index: field_indices[row],
+                        index: field.index,
                     });
                     stack.push(stack_type(module, &field_type));
                     load_stack_value(module, &field_type, &mut code);
                 }
             }
-            cil::Operation::LoadField(t) if matches!(field_operand(t)?.1, Type::Tuple(_)) => {
-                let (index, owner, element) = field_operand(t)?;
+            cil::Operation::LoadField(t) if matches!(field_operand(t)?.owner, Type::Tuple(_)) => {
+                let field = field_operand(t)?;
+                let (index, owner, element) = (field.index, field.owner, field.ty);
                 lowering.consume(module, &mut stack, &[owner], &mut code)?;
                 code.push(Instruction::Field(index));
                 stack.push(stack_type(module, &element));
@@ -4739,8 +4917,8 @@ fn lower_nominal(
             cil::Operation::LoadField(t)
             | cil::Operation::LoadFieldAddress(t)
             | cil::Operation::StoreField(t) => {
-                let (row, field_ty, field_type) = field_operand(t)?;
-                let owner = field_owners[row];
+                let field = field_operand(t)?;
+                let (field_ty, field_type) = (field.owner, field.ty);
                 let store = matches!(ins.operation, cil::Operation::StoreField(_));
                 let address = matches!(ins.operation, cil::Operation::LoadFieldAddress(_));
                 let width = if store { 2 } else { 1 };
@@ -4749,7 +4927,7 @@ fn lower_nominal(
                     .checked_sub(width)
                     .ok_or_else(|| invalid("field evaluation stack underflow"))?;
                 let mut required = stack[start..].to_vec();
-                if required[0] == literal_null() || types.enums[owner] && required[0] == Type::Int32
+                if required[0] == literal_null() || field.is_enum && required[0] == Type::Int32
                 {
                     required[0] = field_ty.clone();
                 }
@@ -4769,17 +4947,17 @@ fn lower_nominal(
                 {
                     return Err(invalid("Field token owner differs from receiver"));
                 }
-                if (store || address) && types.values[owner] && !byref {
+                if (store || address) && field.is_value && !byref {
                     return Err(invalid(
                         "value field write/address requires addressed receiver",
                     ));
                 }
                 code.push(if store {
-                    Instruction::SetField(field_indices[row])
+                    Instruction::SetField(field.index)
                 } else if address {
-                    Instruction::FieldAddress(field_indices[row])
+                    Instruction::FieldAddress(field.index)
                 } else {
-                    Instruction::Field(field_indices[row])
+                    Instruction::Field(field.index)
                 });
                 if store && byref {
                     code.push(Instruction::Pop);

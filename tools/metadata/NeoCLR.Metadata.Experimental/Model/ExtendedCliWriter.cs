@@ -517,6 +517,21 @@ public sealed partial class AssemblyBuilder
             }
             return MetadataTokens.GetToken(member);
         }
+        var importedFieldMembers = new Dictionary<(ImportedFieldReference, int), MemberReferenceHandle>();
+        int ImportedFieldToken(ImportedFieldReference field, ImportedConstructedFieldReference? construction)
+        {
+            int owner = construction is null ? MetadataTokens.GetToken(ImportedType(field.DeclaringType)) : TypeToken((SignatureType)construction.DeclaringType);
+            var key = (field, owner);
+            if (!importedFieldMembers.TryGetValue(key, out var member))
+            {
+                var signature = new BlobBuilder();
+                signature.WriteByte(6);
+                Type(signature, field.FieldType, false);
+                member = md.AddMemberReference(MetadataTokens.EntityHandle(owner), md.GetOrAddString(field.Name), md.GetOrAddBlob(signature));
+                importedFieldMembers.Add(key, member);
+            }
+            return MetadataTokens.GetToken(member);
+        }
         EntityHandle initMarker = default;
         BlobHandle Signature(MethodBuilder method)
         {
@@ -901,6 +916,12 @@ public sealed partial class AssemblyBuilder
                         code.WriteByte(op.Op == "new.constructed" ? (byte)0x73 : op.Op == "call.virtual.constructed" ? (byte)0x6f : (byte)0x28);
                         code.WriteInt32(ConstructedTarget(op.ConstructedTarget!)); break;
                     case "new.object": code.WriteByte(0x73); code.WriteInt32(Target(op.Target!)); break;
+                    case "field.import.load":
+                    case "field.import.store":
+                        bool importedLoad = op.Op == "field.import.load";
+                        code.WriteByte(op.ImportedField!.IsStatic ? (importedLoad ? (byte)0x7e : (byte)0x80) : (importedLoad ? (byte)0x7b : (byte)0x7d));
+                        code.WriteInt32(ImportedFieldToken(op.ImportedField, op.ImportedConstructedField));
+                        break;
                     case "field.load":
                     case "field.address":
                     case "field.store":

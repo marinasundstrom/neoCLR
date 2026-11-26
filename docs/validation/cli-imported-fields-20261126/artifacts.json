@@ -1,0 +1,13 @@
+{
+  "raven_revision": "1a8fe35b7fc3f716c7b22538d402b91541f8dc8e",
+  "neoclr_base_revision": "482ce95282a427da23c82eb5f1caefa13ee7e971",
+  "sha256": {
+    "tests/fixtures/cli-imported-fields/FieldConsumer.dll": "0621874fec1f13e3fdfd2cca2c1b67e0cc5a524ef78baf941e7cca541399425b",
+    "tests/fixtures/cli-imported-fields/RavenFieldConsumer.dll": "a645f340a4d347034850c9444d6c582cf51aaa0f1901a102fe9d06c50cf61eee",
+    "tests/fixtures/cli-imported-fields/MismatchedProvider.dll": "8d4d69f5d3ca671bebfc0c11601cd9c15ec81e3ecf723ebc6fa61aebbc16760c",
+    "tests/fixtures/cli-imported-fields/ReadonlyProvider.dll": "29efbc484ec3a17135f2c25e62a2f71ead422ade6f38e58bc215c25a305ace4d",
+    "tests/fixtures/cli-imported-fields/FieldProvider.dll": "dade4a404ddb296d904f0f88c9540ab8f3acb0ba023040f69a36a28b75f144b1",
+    "tests/fixtures/cli-imported-fields/StaticProvider.dll": "81c4b25f0b8e114cd409d9f92ed3c6b88d4b53822a06ac296c7ee1ebe391fbed",
+    "tests/fixtures/cli-imported-fields/PrivateProvider.dll": "343301da9fee91923913f8586031e676d019ce30ab14de1649cdbe4cb62b9d04"
+  }
+}

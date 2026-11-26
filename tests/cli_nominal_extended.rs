@@ -5918,3 +5918,65 @@ fn imported_nominal_field_storage_executes() {
     assert_eq!(program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap()
         .invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
 }
+
+#[test]
+fn imported_field_members_execute() {
+    let provider = include_bytes!("fixtures/cli-imported-fields/FieldProvider.dll").as_slice();
+    for (consumer, entry) in [
+        (
+            include_bytes!("fixtures/cli-imported-fields/FieldConsumer.dll").as_slice(),
+            "Main",
+        ),
+        (
+            include_bytes!("fixtures/cli-imported-fields/RavenFieldConsumer.dll").as_slice(),
+            "ImportedFields.Main",
+        ),
+    ] {
+        let (_, seed, core, root) = fixture::context(provider);
+        let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+        let app = modules.remove(0);
+        modules.push(core);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+        program.verify().unwrap();
+        assert_eq!(
+            program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{entry}()")).unwrap()
+                )
+                .unwrap()
+                .invoke(vec![], Limits::default())
+                .unwrap()
+                .value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn imported_field_members_reject_changed_provider_contracts() {
+    let consumer = include_bytes!("fixtures/cli-imported-fields/FieldConsumer.dll").as_slice();
+    for (provider, expected) in [
+        (
+            include_bytes!("fixtures/cli-imported-fields/PrivateProvider.dll").as_slice(),
+            "accessibility/signature mismatch",
+        ),
+        (
+            include_bytes!("fixtures/cli-imported-fields/MismatchedProvider.dll").as_slice(),
+            "accessibility/signature mismatch",
+        ),
+        (
+            include_bytes!("fixtures/cli-imported-fields/ReadonlyProvider.dll").as_slice(),
+            "readonly field",
+        ),
+        (
+            include_bytes!("fixtures/cli-imported-fields/StaticProvider.dll").as_slice(),
+            "field opcode/static flag mismatch",
+        ),
+    ] {
+        let error = metadata_container::decode_modules(&[consumer, provider])
+            .err()
+            .expect("invalid field contract admitted");
+        assert!(error.to_string().contains(expected), "{error}");
+    }
+}

@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Persist imported reference-class field reads/writes through standard CLI MemberRefs,
+  including generic owner signatures and static fields. Resolve provider layout and
+  validate access/signature/readonly/storage contracts; authored and Raven consumers
+  execute in both engines without compiler source changes.
+
 - Reconcile the extended CLI migration checklist with current qualification evidence;
   retain a reproducer for unsupported imported-field emission and clarify implemented
   TypeSpec-owned structural MemberRefs versus the earlier extension-record proposal.

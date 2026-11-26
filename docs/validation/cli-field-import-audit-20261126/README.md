@@ -1,5 +1,9 @@
 # Imported field persistence audit — 2026-11-26
 
+Historical checkpoint: reference-class field loads/stores are now implemented in
+[the following slice](../cli-imported-fields-20261126/README.md). The retained probe
+and rejection describe the audited revision below, not current behavior.
+
 Audited neoCLR main at fd1cb8125. This is a confirmed migration gap, not new
 admission or an executable-consumer qualification. No Raven source changes.
 

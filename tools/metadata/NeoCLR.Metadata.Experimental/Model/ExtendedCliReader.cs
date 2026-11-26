@@ -1142,6 +1142,16 @@ public sealed partial class AssemblyDefinition
                     Require(memberBytes.Length != 0, "empty constructed member signature");
                     if (construction.TypeToken >> 24 == 1)
                     {
+                        if (memberBytes[0] == 6)
+                        {
+                            Require(!namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)), "field cannot own namespace relationship");
+                            var fieldSignature = reader.GetBlobReader(member.Signature);
+                            fieldSignature.ReadByte();
+                            _ = Type(ref fieldSignature, false, typeArity: ReferenceArity(typeReferences[(int)(construction.TypeToken & 0xffffff) - 1].Name));
+                            Require(fieldSignature.RemainingBytes == 0 && Text(member.Name).Length != 0, "invalid imported field signature/name");
+                            members.Add(new((uint)MetadataTokens.GetToken(h), 0x1b000000u + (uint)row, Text(member.Name), memberBytes));
+                            continue;
+                        }
                         Require(memberBytes[0] is 0 or 0x20 && !namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)), "unsupported imported constructed member");
                         var reference = typeReferences[(int)(construction.TypeToken & 0xffffff) - 1];
                         var signatureRow = Signature(member.Signature, memberBytes[0] == 0x20, typeArity: ReferenceArity(reference.Name), allowInit: true);
@@ -1191,6 +1201,17 @@ public sealed partial class AssemblyDefinition
                 var reference = typeReferences.SingleOrDefault(r => r.Token == 0x01000000u + (uint)(parent >> 3));
                 var constructor = reader.GetMemberReference(h);
                 var signature = reader.GetBlobBytes(constructor.Signature);
+                if (signature.Length != 0 && signature[0] == 6)
+                {
+                    Require(reference is not null && !namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)) && Text(constructor.Name).Length != 0,
+                        "invalid imported field owner/name");
+                    var fieldSignature = reader.GetBlobReader(constructor.Signature);
+                    fieldSignature.ReadByte();
+                    _ = Type(ref fieldSignature, false);
+                    Require(fieldSignature.RemainingBytes == 0, "trailing imported field signature");
+                    members.Add(new((uint)MetadataTokens.GetToken(h), reference!.Token, Text(constructor.Name), signature));
+                    continue;
+                }
                 if (attributeConstructors.Contains(h))
                 {
                     Require(reference is not null && !namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)), "invalid attribute constructor owner");

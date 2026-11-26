@@ -40,19 +40,18 @@ Each bounded qualification proves its recorded scope only.
 | Namespace/global functions and logical modules | [Module/import encoding](extended-cli-v1.md), including separate-provider consumers | Complete library/consumer coverage; do not infer all imports from global-call tests |
 | Function shapes and values | [Callback qualification](../validation/cli-callbacks-20261120/README.md), [method-scoped Invoke](../validation/cli-scoped-callable-20261126/README.md) | Audit unqualified combinations rather than treating all instance/generic callbacks as absent |
 | Self | [Direct dispatch](../validation/cli-self-direct-20261121/README.md), [interface properties](../validation/cli-self-properties-20261126/README.md) | Preserve contextual identity through remaining imported paths; known Raven discrepancies stay separate |
-| Nominal declarations, generics and interfaces | [Generic declarations](../validation/cli-generic-declarations-20261121/README.md), [method bounds](../validation/cli-method-bounds-20261121/README.md), [generic explicit implementations](../validation/cli-generic-explicit-20261126/README.md) | Imported field-member access and broader imported dispatch; no longer a nongeneric writer |
+| Nominal declarations, generics and interfaces | [Generic declarations](../validation/cli-generic-declarations-20261121/README.md), [method bounds](../validation/cli-method-bounds-20261121/README.md), [generic explicit implementations](../validation/cli-generic-explicit-20261126/README.md) | Extended value-owner field imports and broader imported dispatch; no longer a nongeneric writer |
 | Structural shapes and operations | [Coverage](extended-cli-v1.md), [tuple construction](../validation/cli-tuple-construction-20261126/README.md), [array backing](../validation/cli-array-backing-20261126/README.md) | Complete existing-operation inventory; bounded shape support does not establish every operation/storage combination |
-| Imported nominal signatures, calls and storage | [Signatures](../validation/cli-imported-generics-20261126/README.md), [constructed calls](../validation/cli-imported-methods-20261126/README.md), [storage](../validation/cli-imported-storage-20261126/README.md) | [Confirmed imported-field gap](../validation/cli-field-import-audit-20261126/README.md); storage of imported types is not access to imported fields |
+| Imported nominal signatures, calls and storage | [Signatures](../validation/cli-imported-generics-20261126/README.md), [constructed calls](../validation/cli-imported-methods-20261126/README.md), [storage](../validation/cli-imported-storage-20261126/README.md) | [Imported reference-class fields](../validation/cli-imported-fields-20261126/README.md) now qualify; extended value-owner fields and broader imported dispatch remain |
 | Production System.Runtime | [Full emission/load/verification and Raven execution](../validation/cli-full-core-load-20261126/README.md), [collection allocation](../validation/cli-constructor-identity-20261126/README.md), [collection holder](../validation/cli-imported-storage-20261126/README.md) | Does not establish execution of every core API or all dependent libraries |
 | Dependent libraries | System.Data advanced past empty constraint views; [Count finality diagnosis](../validation/cli-property-import-20261126/README.md) identifies a Raven symbol-projection discrepancy | Full library build and executable consumers remain incomplete; preserve correct CLI flags, defer compiler fix to agreed integration chat |
 | Default format and handoff | Not complete | Qualify required library/consumer paths, simplify format selection, then hand off to Plan Raven branch bootstrapping; no claim of migration completion |
 
-The next bounded persistence task is imported field-member access. Its public
-reference API, writer, C# reader and Rust dependency resolution must agree. Retained
-[authoring evidence](../validation/cli-field-import-audit-20261126/README.md) confirms
-that a public nongeneric field imports but its read cannot yet be persisted. Generic
-field imports have an additional snapshot admission gate. Follow existing semantic
-contracts and validate a separate-provider Raven consumer in both engines.
+The imported field-member checkpoint is now qualified for reference-class loads/stores,
+including generic instance and nongeneric static owners. [Evidence](../validation/cli-imported-fields-20261126/README.md)
+closes the earlier [authoring audit](../validation/cli-field-import-audit-20261126/README.md).
+Extended value-owner field imports and broader imported dispatch remain migration
+work. The dependent-library/default-format gates remain unchanged.
 
 ## Historical slice records
 
