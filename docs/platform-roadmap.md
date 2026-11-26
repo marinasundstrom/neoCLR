@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Imported value-field reads (2026-11-26):** Ordinary/generic struct field imports now admit extended snapshots, with direct/addressed reads and Raven consumers qualified in both engines. Existing external mutation restrictions remain. [Evidence](validation/cli-imported-value-fields-20261126/README.md).
+
 **Imported field members (2026-11-26):** Reference-class field loads/stores now persist with exact provider resolution. Generic instance and nongeneric static Raven access pass both engines, with negative contract checks. [Evidence](validation/cli-imported-fields-20261126/README.md).
 
 **Migration checkpoint (2026-11-26):** The [porting checklist](design/extended-cli-porting-checklist.md#current-checkpoint--2026-11-26) now separates completed full-core qualification from remaining dependent-library/default-format gates. A retained authoring probe confirms imported field reads as a persistence gap; compiler finality discrepancies remain assigned to the agreed integration handoff.

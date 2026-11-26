@@ -4556,3 +4556,42 @@ fn imported_field_members_execute_natively() {
         );
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_value_field_reads_execute_natively() {
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-imported-value-fields/ValueFieldProvider.dll")
+            .as_slice();
+    for (consumer, entries) in [
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-imported-value-fields/ValueFieldConsumer.dll"
+            )
+            .as_slice(),
+            &["Main", "Addressed", "Generic"][..],
+        ),
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-imported-value-fields/RavenValueFieldConsumer.dll"
+            )
+            .as_slice(),
+            &["ImportedValueFields.Main", "ImportedValueFields.Generic"][..],
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+        for entry in entries {
+            run_cli_nominal_with_dependencies(
+                consumer,
+                &seed,
+                &core,
+                entry,
+                42,
+                None,
+                &[provider],
+                &[],
+                None,
+            );
+        }
+    }
+}

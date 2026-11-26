@@ -1,0 +1,9 @@
+{
+  "neoclr_base_revision": "a5acc1e4a19a6a9097681617fcaeae912a9c1658",
+  "raven_revision": "ecc8893cbdc8c7d239f9e3ff7fa101fbd8e7a576",
+  "sha256": {
+    "tests/fixtures/cli-imported-value-fields/ValueFieldProvider.dll": "47dab68c47018dc2f55f08d1455f0821331b10e44785728fe4251fc7af08df84",
+    "tests/fixtures/cli-imported-value-fields/RavenValueFieldConsumer.dll": "c3dc9c3ecbd1bd3e4d5408980681a8f7725f313804afba8e6ebc851b98197958",
+    "tests/fixtures/cli-imported-value-fields/ValueFieldConsumer.dll": "9545248cc4e30fc4ebbeef2e0e5198ee006648ccad97779d3f22293e14cae089"
+  }
+}

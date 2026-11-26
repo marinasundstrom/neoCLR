@@ -5980,3 +5980,41 @@ fn imported_field_members_reject_changed_provider_contracts() {
         assert!(error.to_string().contains(expected), "{error}");
     }
 }
+
+#[test]
+fn imported_value_field_reads_execute() {
+    let provider =
+        include_bytes!("fixtures/cli-imported-value-fields/ValueFieldProvider.dll").as_slice();
+    for (consumer, entries) in [
+        (
+            include_bytes!("fixtures/cli-imported-value-fields/ValueFieldConsumer.dll").as_slice(),
+            &["Main", "Addressed", "Generic"][..],
+        ),
+        (
+            include_bytes!("fixtures/cli-imported-value-fields/RavenValueFieldConsumer.dll")
+                .as_slice(),
+            &["ImportedValueFields.Main", "ImportedValueFields.Generic"][..],
+        ),
+    ] {
+        let (_, seed, core, root) = fixture::context(provider);
+        let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+        let app = modules.remove(0);
+        modules.push(core);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+        program.verify().unwrap();
+        for entry in entries {
+            assert_eq!(
+                program
+                    .resolve_function(
+                        &neoclr::assembler::parse_function_ref(&format!("{entry}()")).unwrap()
+                    )
+                    .unwrap()
+                    .invoke(vec![], Limits::default())
+                    .unwrap()
+                    .value,
+                Value::Int32(42)
+            );
+        }
+    }
+}

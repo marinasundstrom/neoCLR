@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Admit extended CLI struct field imports, including generic owners, with the existing
+  direct/addressed read contract. Qualify authored and Raven consumers in both engines;
+  preserve rejection of uninitialized addressed reads and external value-field writes.
+
 - Persist imported reference-class field reads/writes through standard CLI MemberRefs,
   including generic owner signatures and static fields. Resolve provider layout and
   validate access/signature/readonly/storage contracts; authored and Raven consumers

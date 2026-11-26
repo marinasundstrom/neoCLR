@@ -1,0 +1,1 @@
+PASS imported struct and generic struct field reads, addressed receiver and snapshot

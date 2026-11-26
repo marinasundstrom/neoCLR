@@ -13129,3 +13129,18 @@ layout and opcode/storage agreement. No synthetic FieldDef is created in the con
 Extended value-owner imports and field-address authoring are not covered. Native
 output still requires native field layout snapshots. See the
 [example and qualification](../docs/validation/cli-imported-fields-20261126/README.md).
+
+### Imported value-type field reads (development, 2026-11-26)
+
+`AssemblyBuilder.ImportReference(FieldDefinition, AssemblyIdentity)` now accepts
+public fields from ordinary and generic structs in extended CLI snapshots. Bind
+generic fields with `ImportedFieldReference.MakeConstructedReference` before calling
+`MethodBuilder.LoadField`. This uses the existing TypeRef/TypeSpec-owned FIELD MemberRef
+encoding; the resolved provider supplies value classification and layout.
+
+A receiver may be the exact imported value or an initialized local/parameter address
+of that type. Uninitialized addressed reads throw `InvalidDataException` during body
+validation. `StoreField` still rejects external value-type instance-field writes with
+`InvalidDataException`; readonly, visibility and static-field rules are unchanged.
+This ports the existing native read contract without introducing a mutation API.
+[Sample and validation](../docs/validation/cli-imported-value-fields-20261126/README.md).

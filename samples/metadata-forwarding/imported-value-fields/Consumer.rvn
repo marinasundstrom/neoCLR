@@ -1,0 +1,11 @@
+module ImportedValueFields
+
+public func Main() -> int {
+    let number = Create()
+    return number.Value
+}
+
+public func Generic() -> int {
+    let cell = CreateCell()
+    return cell.Item
+}
