@@ -1,0 +1,46 @@
+module Example
+
+public interface Reader<T> {
+    func Read() -> T
+}
+
+public interface Derived<T> : Reader<T> { }
+
+public class Box<T> : Derived<T> {
+    private val stored: T
+
+    init(value: T) {
+        stored = value
+    }
+
+    func Reader<T>.Read() -> T => stored
+}
+
+public interface Counter<T> {
+    val Count: int { get; }
+}
+
+public class Both : Counter<int>, Counter<bool> {
+    val Counter<int>.Count: int => 17
+    val Counter<bool>.Count: int => 25
+}
+
+public func Main() -> int {
+    let reader: Reader<int> = Box<int>(42)
+    return reader.Read()
+}
+
+public func Boolean() -> int {
+    let reader: Reader<bool> = Box<bool>(true)
+    if reader.Read() {
+        return 42
+    }
+    return 0
+}
+
+public func Distinct() -> int {
+    let both = Both()
+    let first: Counter<int> = both
+    let second: Counter<bool> = both
+    return first.Count + second.Count
+}

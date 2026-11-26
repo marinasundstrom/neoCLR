@@ -5492,3 +5492,43 @@ fn projected_boxing_preserves_specialized_value_and_reference_semantics() {
         assert!(error.message.contains("function-constrained"), "{error}");
     }
 }
+
+#[test]
+fn generic_explicit_interfaces_preserve_constructed_slots() {
+    for (image, prefix, names) in [
+        (
+            include_bytes!("fixtures/cli-generic-explicit/GenericExplicit.dll").as_slice(),
+            "",
+            ["Main", "Distinct", "SharedMain"],
+        ),
+        (
+            include_bytes!("fixtures/cli-generic-explicit/RavenGenericExplicit.dll").as_slice(),
+            "Example.",
+            ["Main", "Distinct", "Boolean"],
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for name in names {
+            let entry = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{prefix}{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                entry.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42),
+                "{prefix}{name}"
+            );
+        }
+    }
+    for image in [
+        include_bytes!("fixtures/cli-generic-explicit/Duplicate.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-explicit/WrongOwner.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-explicit/WrongConstruction.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+}

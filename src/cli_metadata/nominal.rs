@@ -918,17 +918,16 @@ pub(super) fn collect<'a, 'image>(
         if owner < 2
             || owner > definitions.len()
             || body & 1 != 0
-            || declaration & 1 != 0
             || body >> 1 == 0
             || body >> 1 > methods.len()
             || declaration >> 1 == 0
-            || declaration >> 1 > methods.len()
+            || declaration >> 1 > if declaration & 1 == 0 { methods.len() } else { members.len() }
             || !explicit_slots.insert((owner, declaration))
         {
             return Err(invalid("invalid/duplicate MethodImpl"));
         }
         explicit_bodies.insert((body >> 1) - 1);
-        method_impls.push((owner - 1, (body >> 1) - 1, (declaration >> 1) - 1));
+        method_impls.push((owner - 1, (body >> 1) - 1, declaration));
     }
     let mut spec_blobs = vec![];
     for _ in 0..rows[27] {
@@ -2395,60 +2394,6 @@ pub(super) fn collect<'a, 'image>(
         types.resolve(coded)
     };
     let mut external = vec![];
-    for (owner, body, declaration) in method_impls {
-        let mut pending = vec![owner];
-        let mut seen = HashSet::new();
-        let mut implemented = false;
-        while let Some(current) = pending.pop() {
-            if !seen.insert(current) {
-                continue;
-            }
-            for &target in &bases[current] {
-                if target == method_owners[declaration] {
-                    implemented = true;
-                }
-                pending.push(target);
-            }
-            let base = types.definitions[current].base;
-            if base != 0 && base & 3 == 0 {
-                pending.push((base >> 2) - 1);
-            }
-        }
-        let implementation = &module.functions[body];
-        let contract = &module.functions[declaration];
-        if !implemented
-            || !types.definitions[method_owners[declaration]]
-                .generic_parameters
-                .is_empty()
-            || method_owners[body] != owner
-            || types.definitions[owner].flags & 0x20 != 0
-            || implementation.visibility != Visibility::Private
-            || !implementation.instance
-            || implementation.is_abstract
-            || !implementation.generic_parameters.is_empty()
-            || method_owners[declaration] == 0
-            || types.definitions[method_owners[declaration]].flags & 0x20 == 0
-            || !contract.instance
-            || !contract.generic_parameters.is_empty()
-            || implementation.parameters != contract.parameters
-            || implementation.returns != contract.returns
-            || implementation.no_result != contract.no_result
-        {
-            return Err(invalid("invalid explicit interface implementation"));
-        }
-        let mapping = FunctionRef {
-            import: None,
-            definition: None,
-            name: contract.name.clone(),
-            owner: contract.owner.clone(),
-            instance: true,
-            generic_arguments: vec![],
-            parameters: contract.parameters.clone(),
-        };
-        module.functions[body]
-            .interface_implementations
-            .push(mapping);
-    }
     let mut field_members = BTreeMap::new();
     for (i, member) in members.into_iter().enumerate() {
         let namespace = extensions
@@ -2872,6 +2817,83 @@ pub(super) fn collect<'a, 'image>(
             }
             info.flags = !flags.is_empty();
         }
+    }
+    let mut resolved_slots = HashSet::new();
+    for (owner, body, declaration) in method_impls {
+        let (mut mapping, result, declaration_index) = if declaration & 1 == 0 {
+            let index = (declaration >> 1) - 1;
+            let contract = &module.functions[index];
+            (
+                target(contract),
+                (!contract.no_result).then(|| contract.returns.clone()),
+                index,
+            )
+        } else {
+            let (reference, result) = external[(declaration >> 1) - 1]
+                .as_ref()
+                .ok_or_else(|| invalid("MethodImpl declaration requires a method MemberRef"))?;
+            let index = reference
+                .definition
+                .as_ref()
+                .filter(|id| id.module == module.name)
+                .ok_or_else(|| invalid("MethodImpl requires a local declaration"))?
+                .index as usize;
+            (reference.clone(), result.clone(), index)
+        };
+        let implementation = &module.functions[body];
+        let contract = &module.functions[declaration_index];
+        let contract_owner = mapping
+            .owner
+            .as_ref()
+            .ok_or_else(|| invalid("MethodImpl declaration requires an interface owner"))?;
+        let mut pending = vec![module.types[owner - 1].open_type()];
+        let mut seen = HashSet::new();
+        let mut implemented = false;
+        while let Some(current) = pending.pop() {
+            if !seen.insert(current.clone()) {
+                continue;
+            }
+            if seen.len() > 4096 {
+                return Err(invalid("MethodImpl interface closure exceeds limit"));
+            }
+            let Some(definition) = module.type_definition(&current) else {
+                continue;
+            };
+            for edge in &definition.implements {
+                let edge = edge.substitute_type_parameters(current.generic_arguments())?;
+                if &edge == contract_owner {
+                    implemented = true;
+                }
+                pending.push(edge);
+            }
+            if let Some(base) = &definition.base {
+                pending.push(base.substitute_type_parameters(current.generic_arguments())?);
+            }
+        }
+        if !implemented
+            || !resolved_slots.insert((owner, contract_owner.clone(), declaration_index))
+            || method_owners[body] != owner
+            || types.definitions[owner].flags & 0x20 != 0
+            || implementation.visibility != Visibility::Private
+            || !implementation.instance
+            || implementation.is_abstract
+            || !implementation.generic_parameters.is_empty()
+            || method_owners[declaration_index] == 0
+            || types.definitions[method_owners[declaration_index]].flags & 0x20 == 0
+            || !contract.instance
+            || !contract.generic_parameters.is_empty()
+            || implementation.parameters != mapping.parameters
+            || implementation.no_result != result.is_none()
+            || result
+                .as_ref()
+                .is_some_and(|result| result != &implementation.returns)
+        {
+            return Err(invalid("invalid explicit interface implementation"));
+        }
+        mapping.definition = None;
+        module.functions[body]
+            .interface_implementations
+            .push(mapping);
     }
     let mut locals = vec![];
     for blob in local_blobs {

@@ -25471,3 +25471,14 @@ better”. **Action:** Implemented that encoding in writer and readers and exerc
 named/nested Raven tuples in both engines. The constructor signature is checked;
 no nominal tuple carrier is introduced. Full-core reaches generic-parameter isinst,
 and migration remains open. [Evidence](validation/cli-tuple-construction-20261126/README.md).
+
+## 2026-11-26 — Reusing porting fixes during metadata migration
+
+The author noted that compiler issues encountered during metadata work may already
+be fixed on the Raven porting branch, with integration deferred until ready. The
+assistant inspected that branch and adapted its explicit-property duplicate-check
+fix (6f0bfd7f1) to unified main without merging the branch. A constructed-interface
+CLR control then exposed an additional dispatch error (34 instead of 42); retaining
+constructed owner identity corrected it. The generic explicit-interface sample now
+runs in both neoCLR engines. Full-core/default-format migration remains unfinished.
+See [qualification](validation/cli-generic-explicit-20261126/README.md).

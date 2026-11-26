@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Persist explicit implementations of local constructed generic interfaces through
+  standard MethodImpl/MemberRef/TypeSpec metadata, including property accessors,
+  inherited contracts and multiple slots sharing one body. Both readers validate
+  exact constructed interface identity and substituted signatures. Qualify Raven
+  generic owners and distinct constructed explicit properties in both engines.
+
 - Persist box/unbox.any operands for scoped function-result projections using existing
   TypeSpecs. Preserve specialized value/reference behavior and constraint validation;
   qualify Raven projection locals and boxing through the matching compiler fix.

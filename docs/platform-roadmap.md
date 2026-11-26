@@ -1,5 +1,12 @@
 # neoCLR platform roadmap
 
+**Constructed explicit interfaces (2026-11-26):** Local generic MethodImpl declarations
+now persist through MemberRef/TypeSpec, including inherited contracts and property
+accessors. Raven and authored fixtures pass both engines; CLR dispatch controls pass.
+Full-core emission advances to the bounded type-shape reader gate; whole-library
+execution and default-format migration remain open.
+[Evidence](validation/cli-generic-explicit-20261126/README.md).
+
 **Function-result boxing (2026-11-26):** box/unbox.any operands can retain existing
 ReturnType<T> TypeSpecs. Raven projection locals and object conversions use existing
 capability contracts. Full source-core emission now reaches generic-interface MethodImpl;

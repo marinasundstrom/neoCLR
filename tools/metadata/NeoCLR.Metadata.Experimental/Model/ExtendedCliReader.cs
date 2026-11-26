@@ -786,29 +786,9 @@ public sealed partial class AssemblyDefinition
             var accessors = reader.GetPropertyDefinition(h).GetAccessors();
             return new[] { accessors.Getter, accessors.Setter }.Where(a => !a.IsNil);
         }).ToHashSet();
-        bool Implements(TypeDefinitionHandle owner, TypeDefinitionHandle contract)
-        {
-            var pending = new Stack<TypeDefinitionHandle>();
-            var seen = new HashSet<TypeDefinitionHandle>();
-            pending.Push(owner);
-            while (pending.TryPop(out var current))
-            {
-                if (!seen.Add(current)) continue;
-                var definition = reader.GetTypeDefinition(current);
-                foreach (var edge in definition.GetInterfaceImplementations())
-                {
-                    var target = reader.GetInterfaceImplementation(edge).Interface;
-                    if (target == contract) return true;
-                    if (target.Kind == HandleKind.TypeDefinition) pending.Push((TypeDefinitionHandle)target);
-                }
-                if (!definition.BaseType.IsNil && definition.BaseType.Kind == HandleKind.TypeDefinition)
-                    pending.Push((TypeDefinitionHandle)definition.BaseType);
-            }
-            return false;
-        }
-        var explicitMappings = new List<(TypeDefinitionHandle Owner, MethodDefinitionHandle Body, MethodDefinitionHandle Declaration)>();
+        var explicitMappings = new List<(TypeDefinitionHandle Owner, MethodDefinitionHandle Body, MethodDefinitionHandle Declaration, NativeSignatureTypeRow ContractOwner)>();
         var explicitBodies = new HashSet<MethodDefinitionHandle>();
-        var explicitSlots = new HashSet<(TypeDefinitionHandle, MethodDefinitionHandle)>();
+        var explicitSlots = new HashSet<(TypeDefinitionHandle, EntityHandle)>();
         Require(reader.GetTableRowCount(TableIndex.MethodImpl) <= 4096, "MethodImpl limit");
         foreach (var owner in reader.TypeDefinitions)
         {
@@ -816,25 +796,47 @@ public sealed partial class AssemblyDefinition
             {
                 var mapping = reader.GetMethodImplementation(handle);
                 Require(mapping.Type == owner && mapping.MethodBody.Kind == HandleKind.MethodDefinition &&
-                    mapping.MethodDeclaration.Kind == HandleKind.MethodDefinition, "MethodImpl requires local method definitions");
+                    mapping.MethodDeclaration.Kind is HandleKind.MethodDefinition or HandleKind.MemberReference, "MethodImpl requires local method declaration");
                 var body = (MethodDefinitionHandle)mapping.MethodBody;
-                var declaration = (MethodDefinitionHandle)mapping.MethodDeclaration;
-                Require(!body.IsNil && !declaration.IsNil && MetadataTokens.GetRowNumber(body) <= reader.MethodDefinitions.Count &&
-                    MetadataTokens.GetRowNumber(declaration) <= reader.MethodDefinitions.Count &&
-                    explicitSlots.Add((owner, declaration)), "invalid/duplicate MethodImpl");
+                Require(!body.IsNil && MetadataTokens.GetRowNumber(body) <= reader.MethodDefinitions.Count &&
+                    !mapping.MethodDeclaration.IsNil && explicitSlots.Add((owner, mapping.MethodDeclaration)), "invalid/duplicate MethodImpl");
+                MethodDefinitionHandle declaration;
+                NativeSignatureTypeRow contractOwner;
+                if (mapping.MethodDeclaration.Kind == HandleKind.MemberReference)
+                {
+                    Require(MetadataTokens.GetRowNumber(mapping.MethodDeclaration) <= reader.MemberReferences.Count, "invalid MethodImpl MemberRef");
+                    var member = reader.GetMemberReference((MemberReferenceHandle)mapping.MethodDeclaration);
+                    Require(member.Parent.Kind == HandleKind.TypeSpecification && !member.Parent.IsNil &&
+                        MetadataTokens.GetRowNumber(member.Parent) <= specifications.Count, "MethodImpl MemberRef requires constructed owner");
+                    var blob = reader.GetBlobReader(reader.GetTypeSpecification((TypeSpecificationHandle)member.Parent).Signature);
+                    contractOwner = Type(ref blob, false, typeArity: reader.GetTypeDefinition(owner).GetGenericParameters().Count);
+                    Require(blob.RemainingBytes == 0 && contractOwner.Arguments is not null && contractOwner.TypeToken >> 24 == 2,
+                        "MethodImpl requires local constructed interface");
+                    var candidates = reader.GetTypeDefinition(MetadataTokens.TypeDefinitionHandle((int)(contractOwner.TypeToken & 0xffffff))).GetMethods()
+                        .Where(h => Text(reader.GetMethodDefinition(h).Name) == Text(member.Name) &&
+                            reader.GetBlobBytes(reader.GetMethodDefinition(h).Signature).SequenceEqual(reader.GetBlobBytes(member.Signature))).ToArray();
+                    Require(candidates.Length == 1, "MethodImpl declaration signature mismatch");
+                    declaration = candidates[0];
+                }
+                else
+                {
+                    declaration = (MethodDefinitionHandle)mapping.MethodDeclaration;
+                    Require(MetadataTokens.GetRowNumber(declaration) <= reader.MethodDefinitions.Count, "invalid MethodImpl MethodDef");
+                    var declaring = reader.GetMethodDefinition(declaration).GetDeclaringType();
+                    Require(reader.GetTypeDefinition(declaring).GetGenericParameters().Count == 0, "generic MethodImpl requires constructed declaration");
+                    contractOwner = new(null, (uint)MetadataTokens.GetToken(declaring));
+                }
                 var implementation = reader.GetMethodDefinition(body);
                 var contract = reader.GetMethodDefinition(declaration);
                 Require(implementation.GetDeclaringType() == owner &&
                     ((uint)reader.GetTypeDefinition(owner).Attributes & 0x20) == 0 &&
                     ((uint)reader.GetTypeDefinition(contract.GetDeclaringType()).Attributes & 0x20) != 0 &&
-                    ((ushort)implementation.Attributes & ~0x80) == 0x161 &&
-                    ((ushort)contract.Attributes & ~0x80) == 0x546 &&
+                    ((ushort)implementation.Attributes & ~(propertyAccessorTokens.Contains(body) ? 0x880 : 0x80)) == 0x161 &&
+                    ((ushort)contract.Attributes & ~(propertyAccessorTokens.Contains(declaration) ? 0x880 : 0x80)) == 0x546 &&
                     implementation.GetGenericParameters().Count == 0 && contract.GetGenericParameters().Count == 0 &&
-                    reader.GetTypeDefinition(contract.GetDeclaringType()).GetGenericParameters().Count == 0 &&
-                    Implements(owner, contract.GetDeclaringType()) &&
-                    reader.GetBlobBytes(implementation.Signature).SequenceEqual(reader.GetBlobBytes(contract.Signature)),
+                    contract.GetDeclaringType() != MetadataTokens.TypeDefinitionHandle(1),
                     "invalid explicit interface method shape");
-                explicitMappings.Add((owner, body, declaration));
+                explicitMappings.Add((owner, body, declaration, contractOwner));
                 explicitBodies.Add(body);
             }
         }
@@ -1148,14 +1150,77 @@ public sealed partial class AssemblyDefinition
             r.NativeSignature.Result.Primitive is PrimitiveType.Int32 or PrimitiveType.Void), "invalid entry token/signature");
         var result = new AssemblyDefinition(identity, Text(reader.GetModuleDefinition().Name), reader.GetGuid(reader.GetModuleDefinition().Mvid),
             types, fields, properties, rows, members, references, typeReferences, null, owned, entry) { IsNative = true, IsExtendedCli = true };
+        NativeSignatureTypeRow Project(NativeSignatureTypeRow type, NativeSignatureTypeRow[] arguments)
+        {
+            if (type.TypeParameter is { } index)
+            {
+                Require(index < arguments.Length, "MethodImpl type argument scope mismatch");
+                return arguments[index];
+            }
+            NativeSignatureTypeRow P(NativeSignatureTypeRow t) => Project(t, arguments);
+            return type with {
+                Element = type.Element is { } element ? P(element) : null,
+                Arguments = type.Arguments?.Select(P).ToArray(),
+                FunctionReturn = type.FunctionReturn is { } operand ? P(operand) : null,
+                Constituents = type.Constituents?.Select(P).ToArray(),
+                TupleElements = type.TupleElements?.Select(P).ToArray(),
+                Function = type.Function is { } function ? function with {
+                    Result = P(function.Result), Parameters = function.Parameters.Select(P).ToArray(),
+                    FunctionType = function.FunctionType is { } shape ? P(shape) : null,
+                    InteropObjectType = function.InteropObjectType is { } boxed ? P(boxed) : null
+                } : null
+            };
+        }
+        bool Implements(TypeDefinitionHandle owner, SignatureType contract)
+        {
+            var pending = new Stack<NativeSignatureTypeRow>();
+            var seen = new HashSet<SignatureType>();
+            int arity = reader.GetTypeDefinition(owner).GetGenericParameters().Count;
+            pending.Push(new(null, (uint)MetadataTokens.GetToken(owner), Arguments: arity == 0 ? null :
+                Enumerable.Range(0, arity).Select(i => new NativeSignatureTypeRow(null, 0, TypeParameter: i)).ToArray()));
+            while (pending.TryPop(out var current))
+            {
+                if (!seen.Add(current.Materialize(result.MainModule))) continue;
+                Require(seen.Count <= 4096, "MethodImpl interface closure limit");
+                if (current.TypeToken >> 24 != 2) continue;
+                var definition = types[(int)(current.TypeToken & 0xffffff) - 2];
+                foreach (var edge in definition.NativeInterfaces!)
+                {
+                    var target = Project(edge, current.Arguments ?? []);
+                    if (target.Materialize(result.MainModule) == contract) return true;
+                    pending.Push(target);
+                }
+                if (definition.BaseTypeToken >> 24 == 2)
+                    pending.Push(new(null, definition.BaseTypeToken));
+            }
+            return false;
+        }
+        var resolvedSlots = new HashSet<(TypeDefinitionHandle, SignatureType, MethodDefinitionHandle)>();
+        var loadedMappings = new Dictionary<MethodDefinitionHandle, List<ExplicitInterfaceImplementation>>();
         foreach (var mapping in explicitMappings)
         {
             var contract = reader.GetMethodDefinition(mapping.Declaration);
+            var ownerSignature = mapping.ContractOwner.Materialize(result.MainModule);
+            var declarationRow = rows.Single(r => r.Token == (uint)MetadataTokens.GetToken(mapping.Declaration));
+            var bodyRow = rows.Single(r => r.Token == (uint)MetadataTokens.GetToken(mapping.Body));
+            var signature = declarationRow.NativeSignature!;
+            var projected = signature with {
+                Result = Project(signature.Result, mapping.ContractOwner.Arguments ?? []),
+                Parameters = signature.Parameters.Select(t => Project(t, mapping.ContractOwner.Arguments ?? [])).ToArray()
+            };
+            var expected = projected.Materialize(result.MainModule);
+            var actual = bodyRow.NativeSignature!.Materialize(result.MainModule);
+            Require(Implements(mapping.Owner, ownerSignature) && resolvedSlots.Add((mapping.Owner, ownerSignature, mapping.Declaration)) &&
+                actual.ReturnType == expected.ReturnType && actual.NoResult == expected.NoResult &&
+                actual.ParameterTypes.SequenceEqual(expected.ParameterTypes) && actual.OutParameters.SequenceEqual(expected.OutParameters),
+                "invalid explicit interface signature or owner");
             var contractType = result.MainModule.GetTypeDefinition((uint)MetadataTokens.GetToken(contract.GetDeclaringType()))!;
-            result.MainModule.GetMethodDefinition((uint)MetadataTokens.GetToken(mapping.Body))!
-                .SetLoadedExplicitInterfaces(new[] { new ExplicitInterfaceImplementation(
-                    new InterfaceImplementation(contractType.ToReference()), Text(contract.Name)) });
+            if (!loadedMappings.TryGetValue(mapping.Body, out var mappings)) loadedMappings.Add(mapping.Body, mappings = []);
+            mappings.Add(new ExplicitInterfaceImplementation(new InterfaceImplementation(contractType.ToReference(),
+                (mapping.ContractOwner.Arguments ?? []).Select(t => t.Materialize(result.MainModule))), Text(contract.Name)));
         }
+        foreach (var mapping in loadedMappings)
+            result.MainModule.GetMethodDefinition((uint)MetadataTokens.GetToken(mapping.Key))!.SetLoadedExplicitInterfaces(mapping.Value);
         foreach (var owner in result.MainModule.Types)
         {
             var signatures = new List<(string Name, IReadOnlyList<SignatureType> Parameters)>();

@@ -1,0 +1,1 @@
+PASS constructed MethodImpl, inherited contracts, multiple instantiations, shared body, snapshot and CLR controls

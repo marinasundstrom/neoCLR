@@ -4263,3 +4263,27 @@ fn cli_projected_boxing_executes_natively() {
         );
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_generic_explicit_interfaces_execute_natively() {
+    for (image, prefix, names) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-generic-explicit/GenericExplicit.dll")
+                .as_slice(),
+            "",
+            ["Main", "Distinct", "SharedMain"],
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-generic-explicit/RavenGenericExplicit.dll")
+                .as_slice(),
+            "Example.",
+            ["Main", "Distinct", "Boolean"],
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for name in names {
+            run_cli_nominal(image, &seed, &core, &format!("{prefix}{name}"));
+        }
+    }
+}

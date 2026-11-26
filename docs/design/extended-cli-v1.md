@@ -2515,3 +2515,22 @@ report mismatches. This slice changes persistence admission, not runtime semanti
 projections, scalar roundtrips, reference aliasing, nulls, mismatches and constraint
 rejection. Raven projection locals and boxing admission were corrected under existing
 capability checks; no Runtime Contract setting was added.
+
+## Constructed explicit interface mappings (2026-11-26)
+
+Local constructed interface declarations now use ordinary MethodImpl rows with a
+MethodDef body and a MemberRef declaration whose parent is a GENERICINST TypeSpec.
+The MemberRef retains the open declaration signature. Readers substitute the owner
+arguments before checking the body signature and require the exact construction in
+the implementing type's interface closure. Generic owners, inherited interfaces,
+explicit property accessors, distinct constructions and multiple slots sharing one
+body are covered. The loaded facade retains every mapping and its type arguments.
+No new stream, feature flag or IL instruction is introduced.
+
+This follows the CLI MethodDefOrRef contract described by
+[MetadataBuilder.AddMethodImplementation](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.metadata.ecma335.metadatabuilder.addmethodimplementation?view=net-10.0).
+Imported interface declarations, generic interface methods and static explicit
+contracts remain outside this bounded implementation. Existing runtime dispatch and
+Raven semantics are preserved; this expands persistence, not the type system.
+
+See [validation](../validation/cli-generic-explicit-20261126/README.md).
