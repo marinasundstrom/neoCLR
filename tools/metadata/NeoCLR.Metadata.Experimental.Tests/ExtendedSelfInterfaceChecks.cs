@@ -14,6 +14,10 @@ internal static class ExtendedSelfInterfaceChecks
         var slot = root.AddInterfaceMethod("Copy", new(SignatureType.TypeParameter(0), []));
         var related = graph.AddInterface("Example", "Related");
         related.AddBaseInterface(root.MakeGenericInstance(SignatureType.Self));
+        var selfGetter = related.AddInterfaceMethod("get_Current", new(SignatureType.Self, []));
+        related.AddProperty("Current", SignatureType.Self, selfGetter);
+        var indexGetter = related.AddInterfaceMethod("get_Item", new(SignatureType.Self, [SignatureType.Self]));
+        related.AddProperty("Item", SignatureType.Self, indexGetter);
         var box = graph.AddClass("Example", "Box");
         box.AddInterfaceImplementation(related);
         var ctor = box.AddConstructor(new MethodSignature(PrimitiveType.Void, []));
@@ -21,9 +25,16 @@ internal static class ExtendedSelfInterfaceChecks
         var copy = box.AddInstanceMethod("Copy", new(box, []));
         copy.LoadArgument(0);
         copy.Return();
+        var getter = box.AddInstanceMethod("get_Current", new(box, []));
+        getter.LoadArgument(0); getter.Return();
+        box.AddProperty("Current", box, getter);
+        var index = box.AddInstanceMethod("get_Item", new(box, [box]));
+        index.LoadArgument(1); index.Return();
+        box.AddProperty("Item", box, index);
         var main = graph.AddFunction("Main", new(PrimitiveType.Int32, []));
         main.NewObject(ctor);
         main.CallVirtual(slot.MakeConstructedReference([box]));
+        main.Call(getter);
         main.Emit(OpCode.Pop);
         main.LoadConstant(42);
         main.Return();
@@ -46,6 +57,17 @@ internal static class ExtendedSelfInterfaceChecks
         try { AssemblyDefinition.ReadExtendedCliAssembly(badMember); throw new Exception("Self executable member owner admitted"); }
         catch (InvalidDataException) { }
         File.WriteAllBytes(Path.Combine(output, "InvalidMemberOwner.dll"), badMember);
+        var badProperty = (byte[])image.Clone();
+        var properties = md.PropertyDefinitions.ToArray();
+        var selfSignature = md.GetPropertyDefinition(properties[0]).Signature;
+        var concreteRow = properties[2];
+        var propertyOffset = pe.PEHeaders.MetadataStartOffset + md.GetTableMetadataOffset(TableIndex.Property)
+            + (MetadataTokens.GetRowNumber(concreteRow) - 1) * md.GetTableRowSize(TableIndex.Property) + 4;
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(badProperty.AsSpan(propertyOffset),
+            checked((ushort)MetadataTokens.GetHeapOffset(selfSignature)));
+        try { AssemblyDefinition.ReadExtendedCliAssembly(badProperty); throw new Exception("Self concrete property admitted"); }
+        catch (InvalidDataException) { }
+        File.WriteAllBytes(Path.Combine(output, "InvalidPropertyOwner.dll"), badProperty);
         Console.WriteLine("PASS Self in constructed interface inheritance and immutable snapshot");
     }
 }

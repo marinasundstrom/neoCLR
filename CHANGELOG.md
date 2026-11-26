@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Preserve Self in extended interface property signatures, including index parameters.
+  Retain concrete-owner, generic-scope and accessor checks; qualify authored/Raven
+  property consumers against the existing Self contract.
+
 - Align extended-reader method identity with the VM: generic arity and instance shape
   distinguish overloads; return types alone do not. Qualify authored/Raven overload
   calls in both engines and retain rejection of duplicate signatures.

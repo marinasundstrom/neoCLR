@@ -2348,13 +2348,16 @@ pub(super) fn collect<'a, 'image>(
             return Err(invalid("property parameter limit"));
         }
         let arity = types.definitions[owner].generic_parameters.len();
-        let ty = types.signature_scoped(&mut blob, false, arity)?;
+        // Properties share their interface owner's Self scope, not a method scope.
+        // Validate the owner and generic parameters after reading the whole signature.
+        let ty = types.signature_depth(&mut blob, false, 0)?;
         let mut parameters = vec![];
         for _ in 0..count {
-            parameters.push(types.signature_scoped(&mut blob, false, arity)?);
+            parameters.push(types.signature_depth(&mut blob, false, 0)?);
         }
         blob.end()?;
         for value in parameters.iter().chain(std::iter::once(&ty)) {
+            value.substitute_method_parameters(&[])?;
             value.substitute_type_parameters(
                 &(0..arity)
                     .map(|i| Type::TypeParameter(i as u16))

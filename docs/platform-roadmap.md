@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Interface Self properties (2026-11-26):** Runtime decoding now preserves the existing
+interface property Self scope. Full-core decoding advances to constructed method
+definition/signature matching; runtime and default-format gates remain open.
+[Evidence](validation/cli-self-properties-20261126/README.md).
+
 **Extended overload identity (2026-11-26):** The runtime reader distinguishes generic
 arity and instance shape, matching VM identity. Authored/Raven overload calls pass both
 engines; full-core decoding advances to Self owner validation. Full runtime qualification

@@ -3693,6 +3693,18 @@ fn self_in_constructed_interface_edges_preserves_implementation() {
         ),
     ] {
         let (app, seed, core, root) = fixture::context(image);
+        let related = app.types.iter().find(|t| t.name == "Example.Related").unwrap();
+        let current = related
+            .properties
+            .iter()
+            .find(|p| p.name == "Current")
+            .unwrap();
+        assert_eq!(current.ty, neoclr::metadata::Type::SelfType);
+        assert!(current.instance && current.getter.is_some());
+        if name == "Main()" {
+            let indexed = related.properties.iter().find(|p| p.name == "Item").unwrap();
+            assert_eq!(indexed.parameters, vec![neoclr::metadata::Type::SelfType]);
+        }
         let program =
             LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
@@ -5763,4 +5775,13 @@ fn owned_string_casts_preserve_null_and_failure_semantics() {
             }
         }
     }
+}
+
+#[test]
+fn self_property_requires_interface_owner() {
+    let error = metadata_container::decode(include_bytes!(
+        "fixtures/cli-self-interfaces/InvalidPropertyOwner.dll"
+    ))
+    .unwrap_err();
+    assert!(error.to_string().contains("Self property requires interface owner"));
 }
