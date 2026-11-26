@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Emit imported constructed struct isinst operands as standard TypeSpec. Preserve
+  boxed identity and null/mismatch behavior; add authored and Raven pattern tests
+  in both engines plus local-constructed regressions and malformed-token rejection.
+
 - Re-audit four full implementation-library builds after generic import migration;
   record remaining compiler admission failures and reproduce the imported constructed
   value isinst writer gap. Correct stale extended-writer API remarks to match verified

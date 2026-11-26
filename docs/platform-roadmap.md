@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Imported constructed value isinst (2026-11-27):** The audited writer gap now uses standard TypeSpec operands. Authored boxed-identity/null/mismatch and Raven pattern consumers pass both engines. [Evidence](validation/cli-imported-constructed-isinst-20261127/README.md). Full-library/default-format gates remain open.
+
 **Implementation re-audit (2026-11-27):** Four full implementation libraries still fail compiler admission before writing; generic-import qualification does not close those gates. A public probe confirms imported constructed value isinst as the next metadata gap. [Evidence](validation/cli-implementation-audit-20261127/README.md).
 
 **Imported constructed type tokens (2026-11-27):** ldtoken now uses GENERICINST TypeSpec for imported class/value constructions. Identity tests and full-core Raven typeof checks pass both engines. [Evidence](validation/cli-imported-constructed-tokens-20261127/README.md). Remaining migration combinations and full-library/default-format gates require further audit.

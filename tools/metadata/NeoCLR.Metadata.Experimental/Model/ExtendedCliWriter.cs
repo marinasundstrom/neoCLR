@@ -28,7 +28,7 @@ public sealed partial class AssemblyBuilder
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
     /// Explicit parameter/return nullable annotations retain standard NullableAttribute scalar/vector payloads without changing signatures.
     /// Method generic parameters preserve one local nongeneric class/interface bound in standard GenericParamConstraint rows.
-    /// Local constructed value isinst operands use standard TypeSpecs and preserve boxed identity/null behavior.
+    /// Local and imported constructed value isinst operands use standard TypeSpecs and preserve boxed identity/null behavior.
     /// Open ReturnType&lt;T&gt; projections use signature tag 0x55 under required #Nex feature 0x2000 and retain generic scope.
     /// FunctionType generic categories use required #Nex 0x1000 GenericParam bindings; standard CLI generic flags are unchanged.
     /// Existing Value pack/test/unpack operations use required feature 0x800 and typed extension instructions; Object boxing remains separate.
@@ -1007,9 +1007,9 @@ public sealed partial class AssemblyBuilder
                         if (op.Op == "reference.test" && op.Type?.ImportedType is { IsValueType: true } importedTest && !enumReferences.Contains(importedTest))
                         {
                             RequireObjectScope();
-                            if (importedTest.GenericArity != 0)
-                                throw new InvalidDataException("extended imported constructed type tests are not yet supported");
-                            code.WriteByte(0x75); code.WriteInt32(MetadataTokens.GetToken(ImportedType(importedTest))); break;
+                            code.WriteByte(0x75);
+                            code.WriteInt32(importedTest.GenericArity == 0
+                                ? MetadataTokens.GetToken(ImportedType(importedTest)) : TypeToken(op.Type)); break;
                         }
                         if (op.Op == "reference.test" && op.Type?.GenericInstance is { Definition.IsValueType: true } testedInstance && types.Contains(testedInstance.Definition))
                         {

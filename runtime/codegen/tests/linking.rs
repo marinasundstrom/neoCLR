@@ -5007,3 +5007,18 @@ fn imported_constructed_type_tokens_execute_natively() {
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_constructed_value_isinst_executes_natively() {
+    let provider = include_bytes!("../../../tests/fixtures/cli-imported-constructed-isinst/ConstructedIsinstProvider.dll").as_slice();
+    for (consumer, entries) in [
+        (include_bytes!("../../../tests/fixtures/cli-imported-constructed-isinst/ImportedConstructedIsinst.dll").as_slice(), &["Main", "Null", "Mismatch"][..]),
+        (include_bytes!("../../../tests/fixtures/cli-imported-constructed-isinst/RavenImportedIsinst.dll").as_slice(), &["ImportedConstructedIsinst.Main", "ImportedConstructedIsinst.Null", "ImportedConstructedIsinst.Mismatch"][..]),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+        for name in entries {
+            run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 42, None, &[provider], &[], None);
+        }
+    }
+}

@@ -1,0 +1,26 @@
+module ImportedConstructedIsinst
+
+public func Matches(value: object?) -> bool => value is Example.Payload<int>
+
+public func Main() -> int {
+    let boxed: object = Example.Payload<int>(42)
+    if boxed is Example.Payload<int> value {
+        return value.Number
+    }
+    return 0
+}
+
+public func Mismatch() -> int {
+    let boxed: object = Example.Payload<bool>(42)
+    if Matches(boxed) {
+        return 0
+    }
+    return 42
+}
+
+public func Null() -> int {
+    if Matches(null) {
+        return 0
+    }
+    return 42
+}

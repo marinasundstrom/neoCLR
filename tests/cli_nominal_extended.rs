@@ -6603,3 +6603,24 @@ fn imported_constructed_type_tokens_preserve_identity() {
         identities.push(descriptor.identity.clone());
     }
 }
+
+#[test]
+fn imported_constructed_value_isinst_preserves_box_identity() {
+    let provider = include_bytes!("fixtures/cli-imported-constructed-isinst/ConstructedIsinstProvider.dll").as_slice();
+    let bad = include_bytes!("fixtures/cli-imported-constructed-isinst/MissingTypeSpec.dll").as_slice();
+    assert!(metadata_container::decode_modules(&[bad, provider]).is_err());
+    for (consumer, entries) in [
+        (include_bytes!("fixtures/cli-imported-constructed-isinst/ImportedConstructedIsinst.dll").as_slice(), &["Main", "Null", "Mismatch"][..]),
+        (include_bytes!("fixtures/cli-imported-constructed-isinst/RavenImportedIsinst.dll").as_slice(), &["ImportedConstructedIsinst.Main", "ImportedConstructedIsinst.Null", "ImportedConstructedIsinst.Mismatch"][..]),
+    ] {
+        let (_, seed, core, root) = fixture::context(provider);
+        let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+        let app = modules.remove(0); modules.push(core);
+        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+        program.verify().unwrap();
+        for name in entries {
+            let function = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+            assert_eq!(function.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+        }
+    }
+}

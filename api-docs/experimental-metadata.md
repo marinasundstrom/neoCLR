@@ -13371,3 +13371,12 @@ construction identify the same type. Use TypeInfo equality and generic argument 
 for identity; DisplayName alone is not a unique constructed-type identifier.
 This closes the earlier constructed-import token writer gap without changing runtime
 introspection semantics or introducing a new encoding.
+
+### Imported constructed value type tests (2026-11-27)
+
+`Emit(OpCode.Isinst, importedConstruction)` accepts imported constructed ordinary
+structs in extended output. The operand is a standard GENERICINST VALUETYPE TypeSpec
+scoped to the provider declaration. A match returns the original boxed Object; null or
+a different constructed type returns null. It does not unbox the payload; use UnboxAny
+when a value copy is required. Existing enum/primitive and structural restrictions remain.
+The same mapping already used by local constructed structs now covers imported owners.

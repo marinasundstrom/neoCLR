@@ -1,0 +1,6 @@
+66a44f46833d98439c9d40546a81bc8a4d50a5195d62d2752d3b09858e6f9b58  tests/fixtures/cli-imported-constructed-isinst/ConstructedIsinstProvider.dll
+b411b4d5594dcd8f1d3ab6c61a0345ea9d2b4b4a3a4cbf9e66852d5235e33210  tests/fixtures/cli-imported-constructed-isinst/ImportedConstructedIsinst.dll
+d8761871810b4d6f3ad5fcabc82bda661669fe856486af3ced78df610a3c0b9f  tests/fixtures/cli-imported-constructed-isinst/RavenImportedIsinst.dll
+7c5ecf2201dbc68346d28508af50265aa87e6d48fcb6ba7fe4bcc7389bbd7d24  tests/fixtures/cli-imported-constructed-isinst/MissingTypeSpec.dll
+8878d03a71fd40471e702bd51a3eb836662b4b0c3795b3eee067aad7943d7448  ../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll
+45691e05b77f2f1568c09b3f6a6161503a98ccc79e40ac5a3b347a49ea05ad68  tools/metadata/NeoCLR.Metadata.Experimental/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll
