@@ -44,6 +44,7 @@ if (args is ["--extended-boxing-core", var boxingCoreOutput]) { ExtendedBoxingCo
 if (args is ["--extended-imported-grapheme", var graphemeImportOutput]) { ExtendedImportedGraphemeChecks.Run(graphemeImportOutput); return 0; }
 if (args is ["--extended-imported-boxes", var boxesOutput]) { ExtendedImportedBoxChecks.Run(boxesOutput); return 0; }
 if (args is ["--extended-imported-value-fields", var importedValueFieldsOutput]) { ExtendedImportedValueFieldChecks.Run(importedValueFieldsOutput); return 0; }
+if (args is ["--extended-imported-constructors", var importedConstructorsOutput]) { ExtendedImportedConstructorChecks.Run(importedConstructorsOutput); return 0; }
 if (args is ["--extended-imported-fields", var importedFieldsOutput]) { ExtendedImportedFieldChecks.Run(importedFieldsOutput); return 0; }
 if (args is ["--extended-imported-storage", var importedStorageOutput]) { ExtendedImportedStorageChecks.Run(importedStorageOutput); return 0; }
 if (args is ["--extended-imported-constructed-methods", var constructedImportOutput]) { ExtendedImportedConstructedMethodChecks.Run(constructedImportOutput); return 0; }

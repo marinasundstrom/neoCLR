@@ -1,0 +1,1 @@
+neoclr-codegen: reference constructor requires an unconditional leading base initializer with receiver-independent arguments

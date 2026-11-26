@@ -1,0 +1,8 @@
+module ImportedConstructors
+
+import Example.*
+
+public func Main() -> int {
+    let counter = Counter(42)
+    return counter.Value
+}

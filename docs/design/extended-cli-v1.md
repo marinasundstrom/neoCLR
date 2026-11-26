@@ -2781,3 +2781,15 @@ engines; uninitialized addressed reads and external value-field stores remain re
 No compiler source, Runtime Contract or instruction change. This closes value-owner
 read admission, not the existing external mutation gap or full-library/default-format
 qualification. Evidence: neoCLR docs/validation/cli-imported-value-fields-20261126/README.md.
+
+## Imported nongeneric constructors (2026-11-26)
+
+Imported reference-class constructors now persist through standard TypeRef-owned
+MemberRefs and newobj. Both readers require instance/void signatures; scoped linking
+retains provider identity. Authored and Raven Counter(42) consumers pass both engines,
+with malformed constructor rejection and preserved generic-constructor regressions.
+No compiler source or Runtime Contract changes. Full-core CancellationTokenSource
+allocation now compiles and passes the interpreter, but native compilation rejects
+its local-initialization prefix before the base call. That is a separate next slice;
+full-library/default-format gates remain open. Evidence: neoCLR
+docs/validation/cli-imported-constructors-20261126/README.md.

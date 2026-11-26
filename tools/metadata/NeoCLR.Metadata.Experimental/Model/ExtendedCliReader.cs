@@ -1218,12 +1218,20 @@ public sealed partial class AssemblyDefinition
                     members.Add(new((uint)MetadataTokens.GetToken(h), reference!.Token, ".ctor", signature));
                     continue;
                 }
-                if (signature.Length != 0 && signature[0] is 0 or 0x20 && Text(constructor.Name) != ".ctor")
+                if (signature.Length != 0 && signature[0] is 0 or 0x20 && !(reference is { Namespace: "System", Name: "Object" or "Attribute" } && Text(constructor.Name) == ".ctor"))
                 {
                     Require(reference is not null && !namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)) &&
-                        Text(constructor.Name).Length != 0 && !Text(constructor.Name).Contains('.'), "invalid nominal member");
+                        Text(constructor.Name).Length != 0 && (!Text(constructor.Name).Contains('.') || Text(constructor.Name) == ".ctor"), "invalid nominal member");
+                    var nominalSignature = Signature(constructor.Signature, signature[0] == 0x20);
+                    if (Text(constructor.Name) == ".ctor")
+                    {
+                        var constructorSignature = reader.GetBlobReader(constructor.Signature);
+                        Require(constructorSignature.ReadByte() == 0x20, "constructor must be instance and return void");
+                        Compressed(ref constructorSignature);
+                        Require(constructorSignature.ReadByte() == 1, "constructor must be instance and return void");
+                    }
                     members.Add(new((uint)MetadataTokens.GetToken(h), reference!.Token, Text(constructor.Name), signature,
-                        NativeSignature: Signature(constructor.Signature, signature[0] == 0x20)));
+                        NativeSignature: nominalSignature));
                     continue;
                 }
                 Require(reference is { Namespace: "System", Name: "Object" or "Attribute" } && Text(constructor.Name) == ".ctor" &&

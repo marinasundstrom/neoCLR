@@ -2929,7 +2929,7 @@ pub(super) fn collect<'a, 'image>(
         }
         let owner = types.resolve(((member.parent >> 3) << 2) | 1)?;
         if extensions.is_some()
-            && member.name != ".ctor"
+            && !(member.name == ".ctor" && matches!(&owner, Type::Scoped { name, .. } if name == "System.Object" || name == "System.Attribute"))
             && matches!(heaps.blob(member.signature)?.first(), Some(0 | 0x20))
         {
             let Type::Scoped {
@@ -2945,7 +2945,7 @@ pub(super) fn collect<'a, 'image>(
                 .iter()
                 .find(|a| &a.name == assembly_name)
                 .ok_or_else(|| invalid("missing nominal member assembly"))?;
-            if member.name.is_empty() || member.name.contains('.') {
+            if member.name.is_empty() || member.name.contains('.') && member.name != ".ctor" {
                 return Err(invalid("invalid nominal member name"));
             }
             let mut sig = Cursor::new(heaps.blob(member.signature)?);
@@ -2956,6 +2956,9 @@ pub(super) fn collect<'a, 'image>(
             }
             let no_result = sig.data.get(sig.offset) == Some(&1);
             let returns = types.signature(&mut sig, true)?;
+            if member.name == ".ctor" && (!instance || !no_result) {
+                return Err(invalid("constructor must be instance and return void"));
+            }
             let mut parameters = vec![];
             for _ in 0..count {
                 parameters.push(types.parameter_signature(&mut sig, 0, 0, false)?);
@@ -4255,9 +4258,9 @@ fn lower_nominal(
                         && !matches!(
                             target.owner,
                             Some(Type::Constructed { .. } | Type::Tuple(_))
-                        ) && !(target.import.is_some() && matches!(&target.owner, Some(Type::Scoped { arguments, .. }) if !arguments.is_empty())))
+                        ) && !(target.import.is_some() && matches!(&target.owner, Some(Type::Scoped { .. }))))
                 {
-                    return Err(invalid("newobj requires local constructor"));
+                    return Err(invalid("newobj requires a supported constructor"));
                 }
             }
             cil::Operation::LoadField(t)
@@ -4795,9 +4798,9 @@ fn lower_nominal(
                             && !matches!(
                                 target.owner,
                                 Some(Type::Constructed { .. } | Type::Tuple(_))
-                            ) && !(target.import.is_some() && matches!(&target.owner, Some(Type::Scoped { arguments, .. }) if !arguments.is_empty()))))
+                            ) && !(target.import.is_some() && matches!(&target.owner, Some(Type::Scoped { .. })))))
                 {
-                    return Err(invalid("newobj requires local constructor"));
+                    return Err(invalid("newobj requires a supported constructor"));
                 }
                 // Adapt the whole argument suffix to preserve order when null is
                 // below other arguments. Receiver adaptation is included for calls.

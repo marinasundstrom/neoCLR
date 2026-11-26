@@ -591,7 +591,7 @@ public sealed partial class AssemblyBuilder
             if (target.IsConstructor && target.DeclaringType is { Namespace: "System", Name: "Object" or "Attribute" } &&
                 target.Assembly.Identity.Equals(CoreLibrary) && target.ParameterCount == 0)
                 return MetadataTokens.GetToken(md.AddMemberReference(CoreType(target.DeclaringType.Name), md.GetOrAddString(".ctor"), md.GetOrAddBlob(new byte[] { 0x20, 0, 1 })));
-            if (target.DeclaringType is { } declaring && ((!target.IsStatic && declaring.IsValueType) || target.IsConstructor || target.IsAbstract || declaring.IsInterface || declaring.GenericParameterNames.Count != 0 || declaring.Definition.DeclaringType is not null))
+            if (target.DeclaringType is { } declaring && ((!target.IsStatic && declaring.IsValueType) || target.IsAbstract || declaring.IsInterface || declaring.GenericParameterNames.Count != 0 || declaring.Definition.DeclaringType is not null))
                 throw new InvalidDataException($"extended CLI import {target.Assembly.Identity.Name}:{declaring.Namespace}.{declaring.Name}::{target.Name} requires unsupported value-receiver/generic/nested ownership");
             if (imports.TryGetValue(target, out var existing)) return MetadataTokens.GetToken(existing);
             var identity = target.Assembly.Identity;

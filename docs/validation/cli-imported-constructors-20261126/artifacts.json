@@ -1,0 +1,13 @@
+{
+  "neoclrBaseRevision": "3df2670ba0d1b2ecceebb434006c9351a1903300",
+  "ravenRevision": "a8764a92821242f6af7f846fbadcb4cf3280dd87",
+  "sha256": {
+    "tests/fixtures/cli-imported-constructors/ConstructorProvider.dll": "d1bfa9793433fee03543b869575eb30ac7cfff712c03e9e729341545906006b9",
+    "tests/fixtures/cli-imported-constructors/StaticConstructor.dll": "9b378ed16a0c3641a46dd093d7b229ebf45868544eab644c1d1b53f55b5757e1",
+    "tests/fixtures/cli-imported-constructors/RavenConstructorConsumer.dll": "0d45f4817ce6fa6f116e2f157feb7ebff6633c34f29e8abeaf8dede81c2445ae",
+    "tests/fixtures/cli-imported-constructors/ReturningConstructor.dll": "ba2a8cd9eb8def53d83b3a2d96ae328c2b664df54be275d7a366db3d17d03719",
+    "tests/fixtures/cli-imported-constructors/ConstructorConsumer.dll": "c30c724775b3cb99a16ee2fd030c4709d44f3709e82856d2b90b38098e977054",
+    "samples/metadata-forwarding/imported-constructors/bin/neoclr/RavenImportedConstructor.dll": "8d384a56d271afb98447fbda99fa142e950f0e4202d36de7bb7fa267f844951b",
+    "target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1"
+  }
+}

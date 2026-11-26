@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Persist imported nongeneric reference-class constructors via ordinary CLI MemberRefs
+  and newobj, validating instance/void signatures. Authored/Raven consumers pass both
+  engines; full-core allocation advances to a separate native constructor-prefix gap.
+
 - Recheck full dependent libraries against extended System.Runtime; isolate the Raven
   Dispose projection/admission discrepancy and a separate nongeneric imported
   constructor writer gap. Record probes and next migration work without changing semantics.

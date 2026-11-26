@@ -6018,3 +6018,59 @@ fn imported_value_field_reads_execute() {
         }
     }
 }
+
+#[test]
+fn imported_nongeneric_constructors_execute() {
+    let provider =
+        include_bytes!("fixtures/cli-imported-constructors/ConstructorProvider.dll").as_slice();
+    for (consumer, entry) in [
+        (
+            include_bytes!("fixtures/cli-imported-constructors/ConstructorConsumer.dll").as_slice(),
+            "Main",
+        ),
+        (
+            include_bytes!("fixtures/cli-imported-constructors/RavenConstructorConsumer.dll")
+                .as_slice(),
+            "ImportedConstructors.Main",
+        ),
+    ] {
+        let (_, seed, core, root) = fixture::context(provider);
+        let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+        let app = modules.remove(0);
+        modules.push(core);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+        program.verify().unwrap();
+        assert_eq!(
+            program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{entry}()")).unwrap()
+                )
+                .unwrap()
+                .invoke(vec![], Limits::default())
+                .unwrap()
+                .value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn imported_nongeneric_constructors_require_instance_void_signature() {
+    let provider =
+        include_bytes!("fixtures/cli-imported-constructors/ConstructorProvider.dll").as_slice();
+    for malformed in [
+        include_bytes!("fixtures/cli-imported-constructors/StaticConstructor.dll").as_slice(),
+        include_bytes!("fixtures/cli-imported-constructors/ReturningConstructor.dll").as_slice(),
+    ] {
+        let error = metadata_container::decode_modules(&[malformed, provider])
+            .err()
+            .expect("invalid constructor accepted");
+        assert!(
+            error
+                .to_string()
+                .contains("constructor must be instance and return void"),
+            "{error}"
+        );
+    }
+}

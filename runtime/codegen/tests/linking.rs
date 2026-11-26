@@ -4595,3 +4595,40 @@ fn imported_value_field_reads_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_nongeneric_constructors_execute_natively() {
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-imported-constructors/ConstructorProvider.dll")
+            .as_slice();
+    for (consumer, entry) in [
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-imported-constructors/ConstructorConsumer.dll"
+            )
+            .as_slice(),
+            "Main",
+        ),
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-imported-constructors/RavenConstructorConsumer.dll"
+            )
+            .as_slice(),
+            "ImportedConstructors.Main",
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+        run_cli_nominal_with_dependencies(
+            consumer,
+            &seed,
+            &core,
+            entry,
+            42,
+            None,
+            &[provider],
+            &[],
+            None,
+        );
+    }
+}

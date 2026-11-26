@@ -13144,3 +13144,17 @@ validation. `StoreField` still rejects external value-type instance-field writes
 `InvalidDataException`; readonly, visibility and static-field rules are unchanged.
 This ports the existing native read contract without introducing a mutation API.
 [Sample and validation](../docs/validation/cli-imported-value-fields-20261126/README.md).
+
+### Imported nongeneric constructors (development, 2026-11-26)
+
+`MethodBuilder.NewObject(ImportedMethodReference)` can now persist a supported
+nongeneric reference-class constructor through `WriteExtendedCliAssembly`. The writer
+emits newobj with a TypeRef-owned MemberRef; existing argument and ownership checks
+remain. `ReadExtendedCliAssembly` requires an instance signature returning void and
+rejects malformed references with `InvalidDataException`. Runtime linking resolves
+the exact provider constructor rather than creating a synthetic local definition.
+
+Core Object/Attribute base-call handling is unchanged. Imported value-receiver
+constructors remain outside this profile. The [tested sample and limitations](../docs/validation/cli-imported-constructors-20261126/README.md)
+distinguish the passing separate-provider consumer from the production-core native
+constructor-prefix gap.

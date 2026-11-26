@@ -54,8 +54,10 @@ closes the earlier [authoring audit](../validation/cli-field-import-audit-202611
 
 The [dependent-library checkpoint](../validation/cli-dependent-audit-20261126/README.md)
 confirms a second compiler projection/admission case in System.Networking (Dispose).
-The next bounded metadata task is nongeneric imported constructor persistence, exposed
-by allocating CancellationTokenSource without calling Dispose. Compiler discrepancy
+Nongeneric imported constructor persistence is now [qualified](../validation/cli-imported-constructors-20261126/README.md)
+with a separate provider in both engines. The full-core CancellationTokenSource probe
+passes the interpreter and exposes native rejection of local initialization before
+the base call; that is the next bounded native task. Compiler discrepancy
 ownership and the full-library/default-format completion gates are unchanged.
 
 ## Historical slice records
