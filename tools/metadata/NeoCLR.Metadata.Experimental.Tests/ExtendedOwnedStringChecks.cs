@@ -23,7 +23,26 @@ internal static class ExtendedOwnedStringChecks
         hash.Return();
         var textType = graph.AddClass("System", "String", root);
         textType.SetNativePrimitive(PrimitiveType.String);
+        var marker = graph.AddClass("System.Runtime.CompilerServices", "NullableAttribute", root);
+        foreach (SignatureType parameter in new SignatureType[] { PrimitiveType.Byte, SignatureType.ArrayOf(PrimitiveType.Byte) })
+        {
+            var markerCtor = marker.AddConstructor(new MethodSignature(PrimitiveType.Void, [parameter]));
+            markerCtor.LoadArgument(0);
+            markerCtor.GetILGenerator().Call(root.Methods.Single(m => m.IsConstructor));
+            markerCtor.Return();
+        }
+        var paramsMarker = graph.AddClass("System", "ParamArrayAttribute", root);
+        var paramsCtor = paramsMarker.AddConstructor([]);
+        paramsCtor.LoadArgument(0);
+        paramsCtor.GetILGenerator().Call(root.Methods.Single(m => m.IsConstructor));
+        paramsCtor.Return();
+        var paramsFunction = graph.AddFunction("Count", new MethodSignature(PrimitiveType.Int32, [SignatureType.ArrayOf(PrimitiveType.Int32)]));
+        paramsFunction.SetParameterArray(0);
+        paramsFunction.LoadConstant(42);
+        paramsFunction.Return();
         var cast = graph.AddFunction("Cast", new(PrimitiveType.String, [root]));
+        cast.SetNullableAnnotation(0, new([2], true));
+        cast.SetNullableAnnotation(-1, new([2], false));
         cast.LoadArgument(0);
         cast.Emit(OpCode.Castclass, PrimitiveType.String);
         cast.Return();
@@ -64,6 +83,11 @@ internal static class ExtendedOwnedStringChecks
         }
         var image = graph.WriteExtendedCliAssembly();
         var loaded = AssemblyDefinition.ReadExtendedCliAssembly(image);
+        var loadedCast = loaded.MainModule.Functions.Single(m => m.Name == "Cast");
+        if (!loadedCast.NullableAnnotations[0].IsUniform || loadedCast.NullableAnnotations[-1].IsUniform ||
+            loadedCast.NullableAnnotations.Values.Any(a => !a.Flags.SequenceEqual(new byte[] { 2 })) ||
+            loaded.MainModule.Functions.Single(m => m.Name == "Count").ParameterArrayIndex != 0)
+            throw new Exception("owned parameter markers lost");
         if (!loaded.WriteExtendedCliAssembly().SequenceEqual(image)) throw new Exception("snapshot changed");
         using var pe = new PEReader(new MemoryStream(image));
         if (pe.GetMetadataReader().AssemblyReferences.Count != 0)

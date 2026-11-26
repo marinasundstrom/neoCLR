@@ -1,0 +1,3 @@
+neoCLR baseline 6370d64b9; Raven compiler main 1b1697f90
+5486eace38fd966b38661260c5ab3d607ca8c247c8bb8f4909c433269fdcba42  tests/fixtures/cli-owned-strings/OwnedStrings.dll
+5d0a1a0529504396360cdcc36845b449d03c4be9aa74a3e1e90dac67cd16c9de  tests/fixtures/cli-owned-strings/RavenOwnedStrings.dll

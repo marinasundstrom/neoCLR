@@ -842,24 +842,32 @@ pub(super) fn collect<'a, 'image>(
             _ => return Err(invalid("invalid attribute constructor tag")),
         };
         if parameter_owner {
-            if constructor & 7 != 3 {
-                return Err(invalid("parameter marker requires external constructor"));
-            }
-            let member_index = (constructor >> 3) - 1;
-            let member = &members[member_index];
-            if references[(member.parent >> 3) - 1].name == "System.ParamArrayAttribute" {
+            let marker_name = if constructor & 7 == 2 {
+                let owners = owned_ranges(
+                    &definitions.iter().map(|d| d.methods).collect::<Vec<_>>(),
+                    methods.len(),
+                )?;
+                let owner = owners[(constructor >> 3) - 1];
+                if owner == 0 {
+                    return Err(invalid("parameter marker requires a nominal owner"));
+                }
+                &definitions[owner].name
+            } else {
+                let member_index = (constructor >> 3) - 1;
+                let member = &members[member_index];
+                parameter_marker_members.insert(member_index);
+                &references[(member.parent >> 3) - 1].name
+            };
+            if marker_name == "System.ParamArrayAttribute" {
                 if heaps.blob(signature)? != [0x20, 0, 1]
                     || heaps.blob(blob)? != [1, 0, 0, 0]
                     || !parameter_arrays.insert((parent >> 5) - 1)
                 {
                     return Err(invalid("invalid/duplicate parameter-array marker"));
                 }
-                parameter_marker_members.insert(member_index);
                 continue;
             }
-            if references[(member.parent >> 3) - 1].name
-                != "System.Runtime.CompilerServices.NullableAttribute"
-            {
+            if marker_name != "System.Runtime.CompilerServices.NullableAttribute" {
                 return Err(invalid("unsupported parameter attribute"));
             }
             let row = (parent >> 5) - 1;
@@ -871,7 +879,6 @@ pub(super) fn collect<'a, 'image>(
             if nullable_parameters.insert(row, annotation).is_some() {
                 return Err(invalid("duplicate nullable annotation"));
             }
-            parameter_marker_members.insert(member_index);
         } else {
             attributes.push((parent, constructor, blob, signature));
         }

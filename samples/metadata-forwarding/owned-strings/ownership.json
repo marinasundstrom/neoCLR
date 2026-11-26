@@ -4,7 +4,8 @@
     {
       "assemblyName": "RavenOwnedStrings",
       "sources": [
-        "../enum-foundation/Primitives.rvn"
+        "../enum-foundation/Primitives.rvn",
+        "Markers.rvn"
       ],
       "types": [
         "System.Void",
@@ -12,7 +13,8 @@
         "System.Boolean",
         "System.Int32",
         "System.String",
-        "System.Int64"
+        "System.Int64",
+        "System.Byte"
       ]
     }
   ],
@@ -21,7 +23,8 @@
     "System.Boolean": "RavenOwnedStrings",
     "System.Int32": "RavenOwnedStrings",
     "System.String": "RavenOwnedStrings",
-    "System.Int64": "RavenOwnedStrings"
+    "System.Int64": "RavenOwnedStrings",
+    "System.Byte": "RavenOwnedStrings"
   },
   "unit": {
     "assemblyName": "RavenOwnedStrings",

@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Owned parameter markers (2026-11-26):** Local nullable/params constructors persist
+through MethodDefs in both readers and engines. Full-core now requires the missing
+NullableAttribute declaration; complete library/default-format qualification remains open.
+[Evidence](validation/cli-owned-markers-20261126/README.md).
+
 **Owned implicit constructor calls (2026-11-26):** Local Object constructor calls
 now persist as MethodDefs. Full-core advances to a duplicate/self AssemblyRef rejection;
 full-library/default-format qualification remains open.

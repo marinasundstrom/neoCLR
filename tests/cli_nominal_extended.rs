@@ -5705,6 +5705,18 @@ fn owned_string_casts_preserve_null_and_failure_semantics() {
         ),
     ] {
         let (app, seed, root) = fixture::owned_root_context(image);
+        let cast = app
+            .functions
+            .iter()
+            .find(|f| f.name.ends_with("Cast"))
+            .unwrap();
+        let annotations = &cast.origin.as_ref().unwrap().nullable_annotations;
+        assert_eq!(annotations.len(), 2);
+        assert!(annotations.iter().all(|a| a.flags == vec![2]));
+        if namespace.is_empty() {
+            assert!(annotations.iter().any(|a| a.position == 0 && a.uniform));
+            assert!(annotations.iter().any(|a| a.position == -1 && !a.uniform));
+        }
         for name in ["RootValue", "Null", "NoMatch", "Mismatch"] {
             let mut host = fixture::owned_root_consumer(&app, namespace);
             let neoclr::metadata::Instruction::Call(call) = &mut host.functions[0].body[0] else {

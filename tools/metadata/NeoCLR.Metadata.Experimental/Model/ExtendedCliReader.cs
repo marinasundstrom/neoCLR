@@ -195,29 +195,40 @@ public sealed partial class AssemblyDefinition
                 attribute.Parent.Kind == HandleKind.MethodDefinition && MetadataTokens.GetRowNumber(attribute.Parent) > 0 && MetadataTokens.GetRowNumber(attribute.Parent) <= reader.MethodDefinitions.Count ||
                 attribute.Parent.Kind == HandleKind.Parameter && MetadataTokens.GetRowNumber(attribute.Parent) > 0 && MetadataTokens.GetRowNumber(attribute.Parent) <= reader.GetTableRowCount(TableIndex.Param)) &&
                 attribute.Constructor.Kind is HandleKind.MemberReference or HandleKind.MethodDefinition, "requires assembly/module/type/method attribute constructor");
+            string markerNamespace;
+            string markerName;
+            byte[] signature;
             if (attribute.Constructor.Kind == HandleKind.MethodDefinition)
             {
-                Require(attribute.Parent.Kind != HandleKind.Parameter, "parameter marker requires external constructor");
                 var local = reader.GetMethodDefinition((MethodDefinitionHandle)attribute.Constructor);
                 Require(Text(local.Name) == ".ctor" && !local.GetDeclaringType().IsNil && MetadataTokens.GetRowNumber(local.GetDeclaringType()) > 1 &&
                     ((uint)local.Attributes & 0x17) == 6, "requires public instance attribute constructor");
-                continue;
+                if (attribute.Parent.Kind != HandleKind.Parameter) continue;
+                var marker = reader.GetTypeDefinition(local.GetDeclaringType());
+                markerNamespace = Text(marker.Namespace);
+                markerName = Text(marker.Name);
+                signature = reader.GetBlobBytes(local.Signature);
             }
-            var constructor = reader.GetMemberReference((MemberReferenceHandle)attribute.Constructor);
-            Require(constructor.Parent.Kind == HandleKind.TypeReference && Text(constructor.Name) == ".ctor", "requires external attribute constructor");
-            attributeConstructors.Add((MemberReferenceHandle)attribute.Constructor);
+            else
+            {
+                var constructor = reader.GetMemberReference((MemberReferenceHandle)attribute.Constructor);
+                Require(constructor.Parent.Kind == HandleKind.TypeReference && Text(constructor.Name) == ".ctor", "requires external attribute constructor");
+                attributeConstructors.Add((MemberReferenceHandle)attribute.Constructor);
+                var marker = reader.GetTypeReference((TypeReferenceHandle)constructor.Parent);
+                markerNamespace = Text(marker.Namespace);
+                markerName = Text(marker.Name);
+                signature = reader.GetBlobBytes(constructor.Signature);
+            }
             if (attribute.Parent.Kind == HandleKind.Parameter)
             {
-                var marker = reader.GetTypeReference((TypeReferenceHandle)constructor.Parent);
-                if (Text(marker.Namespace) == "System" && Text(marker.Name) == "ParamArrayAttribute")
+                if (markerNamespace == "System" && markerName == "ParamArrayAttribute")
                 {
-                    Require(reader.GetBlobBytes(constructor.Signature).AsSpan().SequenceEqual(new byte[] { 0x20, 0, 1 }) &&
+                    Require(signature.AsSpan().SequenceEqual(new byte[] { 0x20, 0, 1 }) &&
                         reader.GetBlobBytes(attribute.Value).AsSpan().SequenceEqual(new byte[] { 1, 0, 0, 0 }) &&
                         parameterArrays.Add((ParameterHandle)attribute.Parent), "invalid/duplicate parameter-array marker");
                     continue;
                 }
-                Require(Text(marker.Namespace) == "System.Runtime.CompilerServices" && Text(marker.Name) == "NullableAttribute", "unsupported parameter attribute");
-                var signature = reader.GetBlobBytes(constructor.Signature);
+                Require(markerNamespace == "System.Runtime.CompilerServices" && markerName == "NullableAttribute", "unsupported parameter attribute");
                 bool uniform = signature.AsSpan().SequenceEqual(new byte[] { 0x20, 1, 1, 5 });
                 Require(uniform || signature.AsSpan().SequenceEqual(new byte[] { 0x20, 1, 1, 0x1d, 5 }), "invalid nullable constructor");
                 var payload = reader.GetBlobReader(attribute.Value);

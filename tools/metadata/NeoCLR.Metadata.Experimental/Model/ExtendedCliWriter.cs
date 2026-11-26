@@ -645,8 +645,18 @@ public sealed partial class AssemblyBuilder
         int bodyBytes = 0;
         int parameterCount = 0;
         TypeReferenceHandle nullableMarker = default;
-        var nullableConstructors = new Dictionary<bool, MemberReferenceHandle>();
-        MemberReferenceHandle parameterArrayConstructor = default;
+        var nullableConstructors = new Dictionary<bool, EntityHandle>();
+        EntityHandle parameterArrayConstructor = default;
+        EntityHandle OwnedMarkerConstructor(string ns, string name, byte[] signature)
+        {
+            var constructor = methods.SingleOrDefault(method => method.IsConstructor &&
+                method.DeclaringType is { } owner && owner.Namespace == ns && owner.Name == name &&
+                owner.Definition.DeclaringType is null && owner.GenericParameterNames.Count == 0 &&
+                Signature(method).Equals(md.GetOrAddBlob(signature)));
+            if (constructor is null || constructor.Visibility != MethodVisibility.Public)
+                throw new InvalidDataException($"missing public owned marker constructor: {ns}.{name}");
+            return MetadataTokens.EntityHandle(Target(constructor));
+        }
         void DeclareMethod(MethodBuilder method, BlobHandle signature, int rva)
         {
             var firstParameter = MetadataTokens.ParameterHandle(parameterCount + 1);
@@ -665,8 +675,13 @@ public sealed partial class AssemblyBuilder
                 {
                     if (parameterArrayConstructor.IsNil)
                     {
-                        var marker = md.AddTypeReference(CoreScope(CoreLibrary), md.GetOrAddString("System"), md.GetOrAddString("ParamArrayAttribute"));
-                        parameterArrayConstructor = md.AddMemberReference(marker, md.GetOrAddString(".ctor"), md.GetOrAddBlob(new byte[] { 0x20, 0, 1 }));
+                        if (CoreLibrary.Equals(Identity))
+                            parameterArrayConstructor = OwnedMarkerConstructor("System", "ParamArrayAttribute", new byte[] { 0x20, 0, 1 });
+                        else
+                        {
+                            var marker = md.AddTypeReference(CoreScope(CoreLibrary), md.GetOrAddString("System"), md.GetOrAddString("ParamArrayAttribute"));
+                            parameterArrayConstructor = md.AddMemberReference(marker, md.GetOrAddString(".ctor"), md.GetOrAddBlob(new byte[] { 0x20, 0, 1 }));
+                        }
                     }
                     md.AddCustomAttribute(parameter, parameterArrayConstructor, md.GetOrAddBlob(new byte[] { 1, 0, 0, 0 }));
                 }
@@ -676,8 +691,13 @@ public sealed partial class AssemblyBuilder
                     var signatureBytes = annotation.IsUniform ? new byte[] { 0x20, 1, 1, 5 } : new byte[] { 0x20, 1, 1, 0x1d, 5 };
                     if (!nullableConstructors.TryGetValue(annotation.IsUniform, out var constructor))
                     {
-                        if (nullableMarker.IsNil) nullableMarker = md.AddTypeReference(CoreScope(CoreLibrary), md.GetOrAddString("System.Runtime.CompilerServices"), md.GetOrAddString("NullableAttribute"));
-                        constructor = md.AddMemberReference(nullableMarker, md.GetOrAddString(".ctor"), md.GetOrAddBlob(signatureBytes));
+                        if (CoreLibrary.Equals(Identity))
+                            constructor = OwnedMarkerConstructor("System.Runtime.CompilerServices", "NullableAttribute", signatureBytes);
+                        else
+                        {
+                            if (nullableMarker.IsNil) nullableMarker = md.AddTypeReference(CoreScope(CoreLibrary), md.GetOrAddString("System.Runtime.CompilerServices"), md.GetOrAddString("NullableAttribute"));
+                            constructor = md.AddMemberReference(nullableMarker, md.GetOrAddString(".ctor"), md.GetOrAddBlob(signatureBytes));
+                        }
                         nullableConstructors.Add(annotation.IsUniform, constructor);
                     }
                     var payload = new BlobBuilder(); payload.WriteUInt16(1);

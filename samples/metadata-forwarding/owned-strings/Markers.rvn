@@ -1,0 +1,16 @@
+namespace System {
+    public class ParamArrayAttribute {
+        init() { }
+    }
+    public struct Byte {
+        private var m_value: byte
+    }
+}
+
+namespace System.Runtime.CompilerServices {
+    // Bounded metadata marker declarations for this source-core fixture.
+    public class NullableAttribute {
+        init(value: byte) { }
+        init(value: byte[]) { }
+    }
+}

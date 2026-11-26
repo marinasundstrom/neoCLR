@@ -2,9 +2,11 @@ namespace Example
 
 public class Item {}
 
-public func Cast(value: object) -> string => (string)value
+public func Cast(value: object?) -> string? => (string?)value
 
 public func Test(value: object) -> bool => value is string
+
+public func Count(params values: int[]) -> int => 42
 
 public func RootValue() -> int {
     if !Test("value") {
@@ -13,7 +15,7 @@ public func RootValue() -> int {
     if Cast("value") is null {
         return 0
     }
-    return 42
+    return Count()
 }
 
 public func Null() -> int {

@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Persist owned nullable and parameter-array marker constructors as MethodDefs; both
+  readers retain annotation/params metadata. Diagnose missing owned marker declarations
+  instead of emitting a self AssemblyRef. The class-library NullableAttribute remains open.
+
 - Persist implicit base constructor calls as local MethodDef operands when the output
   owns Object; retain external MemberRefs and diagnose a missing owned constructor.
 
