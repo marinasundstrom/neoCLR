@@ -1,0 +1,14 @@
+module ReturnAttributes
+
+import System.Introspection.*
+import System.Diagnostics.CodeAnalysis.*
+
+public class Service { }
+
+[return: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
+public func ServiceType() -> TypeInfo => typeof(Service)
+
+public func Main() -> int {
+    let type = ServiceType()
+    return if type.Equals(typeof(Service)) { 42 } else { 0 }
+}

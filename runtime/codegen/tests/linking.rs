@@ -5022,3 +5022,14 @@ fn imported_constructed_value_isinst_executes_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn ordinary_return_attributes_execute_natively() {
+    let provider = include_bytes!("../../../tests/fixtures/cli-return-attributes/ReturnAttributeProvider.dll").as_slice();
+    let consumer = include_bytes!("../../../tests/fixtures/cli-return-attributes/ReturnAttributeConsumer.dll").as_slice();
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+    run_cli_nominal_with_dependencies(
+        consumer, &seed, &core, "Main", 42, None, &[provider], &[], None,
+    );
+}

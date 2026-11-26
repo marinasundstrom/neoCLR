@@ -44,7 +44,7 @@ public sealed partial class AssemblyBuilder
     /// Canonical fieldless generic memory views retain an explicit required #Nex 0x200 binding; properties retain owner-scoped VAR signatures. Runtime storage/lifetime rules are unchanged.
     /// Nominal Int32/Single/Double literals retain static literal Field/Constant rows and exact floating bits without storage.
     /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Imported/wider enums remain unsupported.
-    /// Supported assembly/module/TypeDef/MethodDef/ordinary Param custom attributes retain primitive fixed/named data and local or explicitly imported Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
+    /// Supported assembly/module/TypeDef/MethodDef/ordinary Param (including return) custom attributes retain primitive fixed/named data and local or explicitly imported Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
     /// Source-owned baseless Object roots and protected instance constructors retain explicit host root selection.
     /// Static classes retain Abstract|Sealed. Default ancestry and implicit base constructors retain a selected external Object root; nullable/init markers add only their required core assembly scope.
     /// Nominal interface implementations and class-reference interface calls are supported. Imported interface implementations and inherited interface edges preserve explicit dependency identity; bodyless methods and constructed base-interface arguments may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
@@ -763,6 +763,7 @@ public sealed partial class AssemblyBuilder
                 .Concat(method.Definition.NullableAnnotations.Keys)
                 .Concat(method.Definition.ParameterDefaults.Keys)
                 .Concat(method.Definition.ParameterAttributes.Where(p => p.Value.Count != 0).Select(p => p.Key))
+                .Concat(method.Definition.ReturnCustomAttributes.Count != 0 ? new[] { -1 } : Array.Empty<int>())
                 .Concat(method.Signature.OutParameters)
                 .Concat(parameterArrayPosition is { } arrayIndex ? new[] { arrayIndex } : Array.Empty<int>());
             foreach (int position in positions.Distinct().Order())
@@ -771,8 +772,8 @@ public sealed partial class AssemblyBuilder
                 bool hasDefault = method.Definition.ParameterDefaults.TryGetValue(position, out var defaultValue);
                 var parameter = md.AddParameter((hasDefault ? ParameterAttributes.Optional | ParameterAttributes.HasDefault : 0) | (method.Signature.OutParameters.Contains(position) ? ParameterAttributes.Out : 0), md.GetOrAddString(method.Definition.ParameterNames.GetValueOrDefault(position, "")), position + 1);
                 if (hasDefault) md.AddConstant(parameter, defaultValue!.Value);
-                foreach (var attribute in position < 0 ? Array.Empty<CustomAttributeDefinition>() : method.Definition.GetParameterCustomAttributes(position))
-                    if (attribute.AttributeType.Namespace != "System" || attribute.AttributeType.Name != "ParamArrayAttribute")
+                foreach (var attribute in position < 0 ? method.Definition.ReturnCustomAttributes : method.Definition.GetParameterCustomAttributes(position))
+                    if (position < 0 || attribute.AttributeType.Namespace != "System" || attribute.AttributeType.Name != "ParamArrayAttribute")
                         WriteAttribute(attribute, MetadataTokens.GetToken(parameter));
                 if (parameterArrayPosition == position)
                 {
@@ -818,14 +819,12 @@ public sealed partial class AssemblyBuilder
         foreach (var method in methods)
         {
             if (method.Locals.Count > 256 || method.Definition.ImplementationAttributes is not (0 or 0x1000) ||
-                method.Definition.SpecialConstraints.Values.Any(flags => !TypeBuilder.ValidSpecialConstraintFlags(flags)) ||
-                method.Definition.ReturnCustomAttributes.Count != 0)
+                method.Definition.SpecialConstraints.Values.Any(flags => !TypeBuilder.ValidSpecialConstraintFlags(flags)))
             {
                 var unsupported = new List<string>();
                 if (method.Locals.Count > 256) unsupported.Add("local count exceeds 256");
                 if (method.Definition.ImplementationAttributes is not (0 or 0x1000)) unsupported.Add("implementation flags");
                 if (method.Definition.SpecialConstraints.Values.Any(flags => !TypeBuilder.ValidSpecialConstraintFlags(flags))) unsupported.Add("generic category constraints");
-                if (method.Definition.ReturnCustomAttributes.Count != 0) unsupported.Add("return attributes");
                 string owner = method.DeclaringType is { } declaring
                     ? string.Join(".", new[] { declaring.Namespace, declaring.Name }.Where(part => part.Length != 0))
                     : method.Namespace;

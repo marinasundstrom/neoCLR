@@ -12773,7 +12773,7 @@ functions. Loaded collections are immutable. MethodDef-owned CustomAttribute row
 local or external constructors, String/Int32/Boolean and local Int32-enum fixed data,
 and supported primitive named assignments. Inspection never executes constructors or
 assignments. Existing owner, payload and per-owner limits apply. Invalid/nil MethodDef
-parents are rejected. General parameter/return attributes remain outside this profile.
+parents are rejected. Parameter and return attributes are supported by the later slices below.
 
 ### Extended CLI function constraints (development, 2026-11-21)
 
@@ -13266,7 +13266,7 @@ validation against a dependency occurs when linking, not by guessing from its na
 Parameter tokens remain attached to their owning method for runtime introspection and
 existing reflection-retention analysis, including DynamicallyAccessedMembersAttribute.
 ParamArrayAttribute and dedicated nullable markers retain their separate validated paths.
-Ordinary return, field/property and generic-parameter attributes, attribute arrays and
+Field/property and generic-parameter attributes, attribute arrays and
 Type-valued fixed arguments remain outside this extended writer slice. Existing native
 format support is unchanged.
 
@@ -13380,3 +13380,16 @@ scoped to the provider declaration. A match returns the original boxed Object; n
 a different constructed type returns null. It does not unbox the payload; use UnboxAny
 when a value copy is required. Existing enum/primitive and structural restrictions remain.
 The same mapping already used by local constructed structs now covers imported owners.
+
+### Extended CLI return attributes (development, 2026-11-27)
+
+`MethodDefinition.ReturnCustomAttributes` now round-trips through
+`AssemblyBuilder.WriteExtendedCliAssembly` and `AssemblyDefinition.ReadExtendedCliAssembly`.
+Use the existing collection to attach `CustomAttributeDefinition` values; loaded
+collections are read-only. Sequence-zero Param rows identify returns independently
+of ordinary argument rows. Supported constructors, primitive fixed/named payloads and
+local/imported Int32 enum fixed arguments follow the ordinary parameter contract.
+Invalid payloads or unsupported shapes fail with `InvalidDataException`; inspection
+never executes constructors. Runtime loading validates imported enum dependencies.
+See the tested [Raven return-attribute sample](../samples/metadata-forwarding/return-attributes/Consumer.rvn)
+and [validation](../docs/validation/cli-return-attributes-20261127/README.md).

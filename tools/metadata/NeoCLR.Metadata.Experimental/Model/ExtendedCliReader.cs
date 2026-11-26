@@ -241,7 +241,6 @@ public sealed partial class AssemblyDefinition
                 }
                 if (markerNamespace != "System.Runtime.CompilerServices" || markerName != "NullableAttribute")
                 {
-                    Require(reader.GetParameter((ParameterHandle)attribute.Parent).SequenceNumber > 0, "ordinary return attributes outside profile");
                     ordinaryParameterAttributes.Add(handle);
                     continue;
                 }
@@ -1453,8 +1452,12 @@ public sealed partial class AssemblyDefinition
                 var values = attributes.Where(a => a.Target == HandleKind.Parameter && a.Token == (uint)MetadataTokens.GetToken(parameterHandle)).Select(a => a.Value).ToArray();
                 Require(values.Length <= 256, "too many attributes on parameter");
                 if (values.Length != 0)
-                    result.MainModule.GetMethodDefinition((uint)MetadataTokens.GetToken(methodHandle))!.SetLoadedParameterAttributes(
-                        reader.GetParameter(parameterHandle).SequenceNumber - 1, values);
+                {
+                    var owner = result.MainModule.GetMethodDefinition((uint)MetadataTokens.GetToken(methodHandle))!;
+                    int sequence = reader.GetParameter(parameterHandle).SequenceNumber;
+                    if (sequence == 0) owner.SetLoadedReturnAttributes(values);
+                    else owner.SetLoadedParameterAttributes(sequence - 1, values);
+                }
             }
         result.SetLoadedAttributes(assemblyAttributes);
         result.MainModule.SetLoadedAttributes(moduleAttributes);

@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Return attributes (2026-11-27):** Standard sequence-zero Param rows now preserve existing return attributes. Authored and Raven retention consumers pass both engines. [Evidence](validation/cli-return-attributes-20261127/README.md). Full-library/default-format gates remain open.
+
 **Imported constructed value isinst (2026-11-27):** The audited writer gap now uses standard TypeSpec operands. Authored boxed-identity/null/mismatch and Raven pattern consumers pass both engines. [Evidence](validation/cli-imported-constructed-isinst-20261127/README.md). Full-library/default-format gates remain open.
 
 **Implementation re-audit (2026-11-27):** Four full implementation libraries still fail compiler admission before writing; generic-import qualification does not close those gates. A public probe confirms imported constructed value isinst as the next metadata gap. [Evidence](validation/cli-implementation-audit-20261127/README.md).

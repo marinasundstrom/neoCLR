@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist return custom attributes in standard sequence-zero Param rows, preserving
+  immutable inspection and distinct return/argument ownership. Qualify imported enum
+  payloads and a full-core Raven retention consumer in both engines.
+
 - Emit imported constructed struct isinst operands as standard TypeSpec. Preserve
   boxed identity and null/mismatch behavior; add authored and Raven pattern tests
   in both engines plus local-constructed regressions and malformed-token rejection.

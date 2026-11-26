@@ -6624,3 +6624,33 @@ fn imported_constructed_value_isinst_preserves_box_identity() {
         }
     }
 }
+
+#[test]
+fn ordinary_return_attributes_preserve_imported_enums() {
+    let provider = include_bytes!("fixtures/cli-return-attributes/ReturnAttributeProvider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-return-attributes/ReturnAttributeConsumer.dll").as_slice();
+    let wrong = include_bytes!("fixtures/cli-return-attributes/NonEnumProvider.dll").as_slice();
+    assert!(metadata_container::decode_modules(&[consumer, wrong]).is_err());
+    assert!(metadata_container::decode_modules(&[consumer]).is_err());
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.remove(0);
+    let annotated = app.functions.iter().find(|f| f.name == "Annotated").unwrap();
+    let origin = annotated.origin.as_ref().unwrap();
+    assert_eq!(annotated.custom_attributes.len(), 2);
+    for (token, value) in [(origin.return_token.unwrap(), 7), (origin.parameter_tokens[0], 42)] {
+        let attribute = annotated.custom_attributes.iter().find(|a| a.target_token == Some(token)).unwrap();
+        assert_eq!(attribute.arguments, vec![neoclr::metadata::AttributeArgument::Int32(value)]);
+        assert!(matches!(&attribute.constructor.parameters[0], neoclr::metadata::Type::Scoped { name, .. } if name == "Example.Choice"));
+    }
+    modules.push(core);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    program.verify().unwrap();
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+}

@@ -257,3 +257,12 @@ immutable inspection and runtime TypeDef data. Classes/structs/interfaces compar
 ObsoleteAttribute guard: AttributeUsage enum arguments, other attribute owners,
 readonly String/Boolean fields and general source-core declarations remain gaps.
 [Evidence](../validation/cli-type-attributes-20261121/README.md).
+
+## Return attributes (2026-11-27)
+
+Existing return attributes now persist in standard sequence-zero Param/CustomAttribute
+rows, with immutable C# inspection and runtime return-token ownership. Imported enum
+arguments use existing dependency validation. Authored and full-core Raven return
+retention consumers pass both engines; no compiler source or Runtime Contract change.
+Field/property/generic-parameter attributes and broader payloads remain migration gaps.
+Full-library/default-format gates remain open.

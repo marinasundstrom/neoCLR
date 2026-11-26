@@ -991,9 +991,6 @@ pub(super) fn collect<'a, 'image>(
                 continue;
             }
             if marker_name != "System.Runtime.CompilerServices.NullableAttribute" {
-                if parameter_rows[(parent >> 5) - 1].0 == 0 {
-                    return Err(invalid("ordinary return attributes outside profile"));
-                }
                 attributes.push((parent, constructor, blob, signature));
                 continue;
             }
