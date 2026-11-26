@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Owned-root boxing (2026-11-26):** Source-core boxing now retains its local Object
+identity without a self AssemblyRef; authored/Raven fixtures pass both engines and
+11 focused boxing regressions pass. Full-core still requests external System.Object
+through another writer path; default-format qualification remains open.
+[Evidence](validation/cli-owned-boxes-20261126/README.md).
+
 **Method-scoped constructed owners (2026-11-26):** GENERICINST TypeSpecs retain
 MVAR arguments, with executable use-site scope validation. Authored/Raven consumers
 pass both engines. Full-core now reaches `duplicate/self assembly reference`; full

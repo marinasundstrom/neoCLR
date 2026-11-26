@@ -5616,3 +5616,30 @@ fn method_scoped_constructed_owner_executes() {
         }
     }
 }
+
+#[test]
+fn source_owned_object_boxing_preserves_root_identity() {
+    for (image, namespace) in [
+        (
+            include_bytes!("fixtures/cli-owned-boxes/OwnedBoxes.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("fixtures/cli-owned-boxes/RavenOwnedBoxes.dll").as_slice(),
+            "Example",
+        ),
+    ] {
+        let (app, seed, root) = fixture::owned_root_context(image);
+        let host = fixture::owned_root_consumer(&app, namespace);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&host, &seed, &[app], &root).unwrap();
+        program.verify().unwrap();
+        let entry = program
+            .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}

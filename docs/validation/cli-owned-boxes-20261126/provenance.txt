@@ -1,0 +1,4 @@
+neoCLR baseline: 2a988e1cb6e7f249c3dc6e6a974aa431d0e40a3e
+Raven compiler source: 71da739d8
+c1118d897b6ad0b24ffc2e96e736c8866801d031dc80069fe43f33af2a17e350  tests/fixtures/cli-owned-boxes/OwnedBoxes.dll
+0ece9aa6151004aa6ddc526792f4bb85211a680d13b13006e259e94d88f054b7  tests/fixtures/cli-owned-boxes/RavenOwnedBoxes.dll

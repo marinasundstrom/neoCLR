@@ -1,0 +1,8 @@
+namespace Example
+
+public func Roundtrip<T>(value: T) -> T {
+    let boxed: object = value
+    return (T)boxed
+}
+
+public func RootValue() -> int => Roundtrip<int>(42)

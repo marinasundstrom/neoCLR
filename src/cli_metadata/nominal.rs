@@ -203,14 +203,22 @@ impl Types {
             .references
             .iter()
             .enumerate()
-            .filter(|(_, r)| r.name == "System.Object");
-        let (index, _) = roots
+            .filter(|(_, r)| r.name == "System.Object")
+            .map(|(index, _)| ((index + 1) << 2) | 1)
+            .chain(
+                self.definitions
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, d)| d.name == "System.Object" && d.base == 0)
+                    .map(|(index, _)| (index + 1) << 2),
+            );
+        let root = roots
             .next()
             .ok_or_else(|| invalid("boxing requires explicit Object scope"))?;
         if roots.next().is_some() {
             return Err(invalid("ambiguous Object scope"));
         }
-        self.resolve(((index + 1) << 2) | 1)
+        self.resolve(root)
     }
     fn init_modifier(&self, c: &mut Cursor<'_>) -> Result<bool, Fault> {
         if c.data.get(c.offset) != Some(&0x1f) {

@@ -108,11 +108,18 @@ public sealed partial class AssemblyBuilder
         TypeReferenceHandle CoreType(string name, AssemblyIdentity? identity = null)
         {
             identity ??= CoreLibrary;
+            if (identity.Name == Identity.Name)
+                throw new InvalidDataException($"extended core type requires an owned declaration: System.{name}");
             if (coreTypes.TryGetValue((identity, name), out var existing)) return existing;
             var scope = CoreScope(identity);
             var handle = md.AddTypeReference(scope, md.GetOrAddString("System"), md.GetOrAddString(name));
             coreTypes.Add((identity, name), handle);
             return handle;
+        }
+        void RequireObjectScope()
+        {
+            if (ExternalObjectRoot is null && types.Any(type => type.IsNativeObjectRoot)) return;
+            CoreType("Object", ExternalObjectRoot?.AssemblyIdentity);
         }
         foreach (var (attribute, target) in Definition.CustomAttributes.Select(a => (a, 0x20000001))
             .Concat(Definition.MainModule.CustomAttributes.Select(a => (a, 0x00000001)))
@@ -837,29 +844,29 @@ public sealed partial class AssemblyBuilder
                             !(op.Type.ImportedType is { IsValueType: true } importedBox && !enumReferences.Contains(importedBox)) &&
                             op.Type.Primitive is not (PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or PrimitiveType.Single or PrimitiveType.Double))
                             throw new InvalidDataException($"extended boxing operand requires value storage, a generic parameter or a function result projection: {method.DeclaringType?.Name}.{method.Name}: {op.Op} {op.Type}");
-                        CoreType("Object", ExternalObjectRoot?.AssemblyIdentity);
+                        RequireObjectScope();
                         code.WriteByte(op.Op == "object.box" ? (byte)0x8c : (byte)0xa5);
                         code.WriteInt32(InitializationToken(op.Type!)); break;
                     case "reference.cast":
                     case "reference.test":
                         if (op.Op == "reference.test" && (op.Type?.TypeParameterIndex is not null || op.Type?.MethodParameterIndex is not null))
                         {
-                            CoreType("Object", ExternalObjectRoot?.AssemblyIdentity);
+                            RequireObjectScope();
                             code.WriteByte(0x75); code.WriteInt32(TypeToken(op.Type)); break;
                         }
                         if (op.Op == "reference.test" && op.Type?.ImportedType is { IsValueType: true } importedTest && !enumReferences.Contains(importedTest))
                         {
-                            CoreType("Object", ExternalObjectRoot?.AssemblyIdentity);
+                            RequireObjectScope();
                             code.WriteByte(0x75); code.WriteInt32(MetadataTokens.GetToken(ImportedType(importedTest))); break;
                         }
                         if (op.Op == "reference.test" && op.Type?.GenericInstance is { Definition.IsValueType: true } testedInstance && types.Contains(testedInstance.Definition))
                         {
-                            CoreType("Object", ExternalObjectRoot?.AssemblyIdentity);
+                            RequireObjectScope();
                             code.WriteByte(0x75); code.WriteInt32(TypeToken(op.Type)); break;
                         }
                         if (op.Op == "reference.test" && op.Type?.ClassType is { IsValueType: true } testedValue && types.Contains(testedValue))
                         {
-                            CoreType("Object", ExternalObjectRoot?.AssemblyIdentity);
+                            RequireObjectScope();
                             code.WriteByte(0x75); code.WriteInt32(0x02000002 + types.IndexOf(testedValue)); break;
                         }
                         if (op.Type?.Primitive == PrimitiveType.String)

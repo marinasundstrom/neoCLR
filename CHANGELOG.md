@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Preserve a source-owned Object root for boxing and value type tests in extended
+  CLI bodies without creating a self AssemblyRef. The runtime reader resolves local
+  or external roots and rejects ambiguous scope. Add source-core Raven coverage and
+  name unsupported self core references in writer diagnostics.
+
 - Admit method-generic arguments inside constructed nominal TypeSpecs and their
   executable MemberRef owners. Preserve use-site scope verification and standard CLI
   GENERICINST/MVAR encoding; qualify authored CLR and Raven execution in both engines.
