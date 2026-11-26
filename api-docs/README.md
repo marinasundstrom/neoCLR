@@ -3643,3 +3643,7 @@ guest signatures and rendered snapshots are unchanged.
 2026-11-21: Existing host method nominal-bound APIs now persist one local nongeneric
 bound per parameter through extended CLI. The host manual describes scope and limits;
 guest signatures/rendered snapshots are unchanged.
+
+Array cast persistence (2026-11-26): the host metadata manual covers array operands
+for existing Isinst/Castclass authoring. Guest API signatures are unchanged; no
+RavenDoc selection or reference assembly change is required.

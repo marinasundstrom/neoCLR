@@ -25421,3 +25421,22 @@ outside this portable profile. Authored CLR controls and Raven override/interfac
 consumers pass interpreter and native execution. This is a bounded persistence slice,
 not completion of the full-core/default-format goal.
 [Validation](validation/cli-bound-methods-20261121/README.md).
+
+## 2026-11-26 — Function values and continued CLI persistence alignment
+
+**Author question:** Asked whether neoCLR function values are sound and how they
+are encoded in IL. **Assistant assessment:** The existing managed method/receiver
+binding and structural function signature are a sound foundation, with bounded
+support rather than full CLR delegate compatibility. Inspection showed a Function
+TypeSpec extension, standard ldftn/ldvirtftn/newobj construction and callvirt Invoke.
+The assistant identified unsupported value receivers, base-method binding and
+unqualified cross-slot equality as remaining gaps; no new callable design was
+implemented in that exchange. See [binding evidence](validation/cli-bound-methods-20261121/README.md).
+
+**Subsequent action:** Continued the authorized persistence migration at the
+Object[] type-test blocker. Array operands now use standard CLI TypeSpecs. Tests
+exposed missing native backing retention and inconsistent invalid-cast fault codes;
+these were corrected. The existing documented mutable-array invariance decision
+was preserved, rather than inferred to be a new covariance requirement. Full-core
+emission advances to tuple construction; full migration remains open.
+See [array-cast validation](validation/cli-array-casts-20261126/README.md).

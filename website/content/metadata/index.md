@@ -22,6 +22,10 @@ the same name without becoming the same owner.
 
 ## CLI-authoritative migration in development
 
+Array type tests and casts now use standard CLI instructions with array TypeSpec
+operands, including jagged arrays. Existing mutable-array invariance remains;
+this does not enable CLR reference-array covariance.
+
 Floating-to-integer CLI conversions now preserve the existing truncation and saturation
 rules in both engines, including NaN and infinity handling.
 

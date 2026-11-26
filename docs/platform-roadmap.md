@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Array casts in extended CLI (2026-11-26):** Standard isinst/castclass array
+TypeSpecs preserve existing identity, null and invariant-element behavior. Full-core
+emission advances to tuple.new; complete library/default-format qualification remains
+open. [Evidence](validation/cli-array-casts-20261126/README.md).
+
 **Local explicit interface persistence (2026-11-21):** MethodImpl now maps private
 bodies to local nongeneric interface MethodDefs. Raven dispatches same-named members
 of distinct interfaces in both engines. Full-core reaches callable-target admission;

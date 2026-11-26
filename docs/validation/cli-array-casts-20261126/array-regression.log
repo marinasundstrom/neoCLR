@@ -1,0 +1,56 @@
+warning: fields `assembly` and `token` are never read
+    --> src/cli_metadata/nominal.rs:2915:16
+     |
+2914 | pub(super) struct ResolvedDeclaration<'a> {
+     |                   ------------------- fields in this struct
+2915 |     pub(super) assembly: &'a str,
+     |                ^^^^^^^^
+2916 |     pub(super) definition: &'a TypeDef,
+2917 |     pub(super) token: u32,
+     |                ^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `resolve_reference` is never used
+    --> src/cli_metadata/nominal.rs:2995:19
+     |
+2994 | impl Declarations<'_, '_> {
+     | ------------------------- method in this implementation
+2995 |     pub(super) fn resolve_reference<'catalog>(
+     |                   ^^^^^^^^^^^^^^^^^
+
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `normalize_nominal_scopes` is never used
+   --> src/scope.rs:203:15
+    |
+203 | pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib) generated 4 warnings
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.68s
+     Running tests/reference_arrays.rs (target/debug/deps/reference_arrays-7ba18340fd9523b0)
+
+running 15 tests
+test array_reference_identity_is_distinct_and_substitutes_in_metadata ... ok
+test interface_objects_survive_in_jagged_array_across_gc ... ok
+test element_address_roots_returned_array_across_gc ... ok
+test aliases_share_elements_but_rebinding_preserves_old_allocation ... ok
+test generic_constructor_defaults_array_field_then_assigns_buffer ... ok
+test jagged_arrays_default_inner_references_to_null ... ok
+test array_reference_slot_requires_explicit_load_and_supports_reset ... ok
+test exact_array_cast_preserves_identity_and_wrong_element_cast_faults ... ok
+test reference_arrays_fail_notreference_constraint ... ok
+test reflection_recognizes_ordinary_array_shape ... ok
+test reference_array_is_not_an_owned_array_or_native_payload ... ok
+test ordinary_array_operations_enforce_bounds_types_and_budgets ... ok
+test null_array_operations_fault_without_verifier ... ok
+test array_isinst_returns_null_for_mismatches_without_weakening_invariance ... ok
+test mutable_arrays_are_invariant_even_for_reference_elements_and_typed_nulls ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.28s

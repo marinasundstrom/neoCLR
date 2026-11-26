@@ -1,0 +1,9 @@
+{
+  "neoclrBase": "340ee4efb4dd97db26e46973f950cc7de6a17748",
+  "ravenBase": "3232443c68d4797507cab9cc845e0dfde2686d59",
+  "sha256": {
+    "tests/fixtures/cli-array-casts/ArrayCasts.dll": "9da9109724fc47d11da4b3408cf4c0220f5c22a1befb1bb08e285561e04cd096",
+    "tests/fixtures/cli-array-casts/RavenArrayCasts.dll": "b1eda0f18ffa4a0bc1f3972f1204a6ccdfdf3752a683ba9dc4049d38253797b2",
+    "samples/metadata-forwarding/array-casts/Consumer.rvn": "f9bec58bd447f2d33951784b9e24bda8ad12432b904b68f759235550581be9fb"
+  }
+}

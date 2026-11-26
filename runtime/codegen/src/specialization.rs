@@ -854,6 +854,16 @@ impl Specializer<'_> {
                         .map(|t| self.lower(t))
                         .collect::<Result<_, _>>()?;
                 }
+                Op::NewArray(t) | Op::ReserveArray(t) => {
+                    // Allocation can be followed by an Object upcast without a
+                    // declared array local/return. Retain its runtime type backing.
+                    let element = substitute(t, arguments, methods).map_err(|e| e.to_string())?;
+                    let Type::ArrayRef(lowered) = self.lower(&Type::ArrayRef(Box::new(element)))?
+                    else {
+                        unreachable!("array lowering preserves its shape");
+                    };
+                    *t = *lowered;
+                }
                 Op::New(t)
                 | Op::InitializeObject(t)
                 | Op::LoadObject(t)
@@ -866,8 +876,6 @@ impl Specializer<'_> {
                 | Op::UnboxAny(t)
                 | Op::IsInstance(t)
                 | Op::CastClass(t)
-                | Op::NewArray(t)
-                | Op::ReserveArray(t)
                 | Op::ArrayElement(t)
                 | Op::StoreArrayElement(t)
                 | Op::ArrayAddress(t) => {
@@ -1761,8 +1769,10 @@ fn expand_validated(
                     .as_ref()
                     .is_some_and(|id| input.types[shape.source].definition.as_ref() == Some(id))
             }) && shape.arguments.len() == 1
-                && (matches!(shape.arguments[0], Type::String | Type::Char)
-                    || super::selection::scalar_array_element(&shape.arguments[0])
+                && (matches!(
+                    shape.arguments[0],
+                    Type::String | Type::Char | Type::ArrayRef(_)
+                ) || super::selection::scalar_array_element(&shape.arguments[0])
                     || input.type_definition(&shape.arguments[0]).is_some_and(|t| {
                         t.enum_info
                             .as_ref()

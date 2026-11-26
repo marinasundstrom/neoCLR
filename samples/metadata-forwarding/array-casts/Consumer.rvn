@@ -1,0 +1,44 @@
+module Example
+
+public func Main() -> int {
+    let values = System.Array<int>.Create(42)
+    let boxed: object = values
+    if boxed is int[] matched {
+        return matched.Length
+    }
+    return 0
+}
+
+public func References() -> int {
+    let values = System.Array<object?>.Create(42)
+    let boxed: object = values
+    if boxed is object[] matched {
+        return matched.Length
+    }
+    return 0
+}
+
+public func Jagged() -> int {
+    let values = System.Array<int[]>.Create(42)
+    let boxed: object = values
+    if boxed is int[][] matched {
+        return matched.Length
+    }
+    return 0
+}
+
+public func Mismatch() -> int {
+    let boxed: object = System.Array<bool>.Create(1)
+    if boxed is int[] {
+        return 0
+    }
+    return 42
+}
+
+public func Null() -> int {
+    let boxed: object? = null
+    if boxed is int[] {
+        return 0
+    }
+    return 42
+}

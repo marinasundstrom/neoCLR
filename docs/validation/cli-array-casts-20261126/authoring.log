@@ -1,0 +1,1 @@
+PASS array casts: exact snapshots and CLR identity/null/mismatch/jagged controls

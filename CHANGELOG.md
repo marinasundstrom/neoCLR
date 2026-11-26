@@ -6,6 +6,14 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-11-26
+
+- Persist array `isinst` and `castclass` operands as standard SZARRAY TypeSpecs in
+  extended CLI bodies. Preserve existing array identity, null behavior and mutable
+  invariance; add authored CLR controls and Raven array-pattern coverage. Retain
+  native backing types for immediately upcast allocations and jagged arrays, and
+  report InvalidCast consistently for invalid dynamic array casts.
+
 ### 2026-11-21
 
 - Persist local nongeneric class/interface bounds on method parameters through standard

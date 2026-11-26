@@ -177,7 +177,8 @@ pub(crate) fn index(value: Value) -> Result<usize, Fault> {
 /// Mutable array views preserve their exact element type, including typed nulls.
 pub(crate) fn check_cast(source: &Type, target: &Type) -> Result<(), Fault> {
     if matches!((source, target), (Type::ArrayRef(_), Type::ArrayRef(_))) && source != target {
-        return Err(Fault::new(
+        return Err(Fault::coded(
+            crate::FaultCode::InvalidCast,
             "mutable array casts require identical element types",
         ));
     }

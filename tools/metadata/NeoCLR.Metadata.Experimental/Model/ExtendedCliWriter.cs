@@ -419,7 +419,7 @@ public sealed partial class AssemblyBuilder
         int TypeToken(SignatureType type, bool allowSelf = false)
         {
             if (type.Primitive is null && type.GenericInstance is null && type.TypeParameterIndex is null && type.MethodParameterIndex is null && type.Tuple is null && type.Composition is null && type.ArrayElement is null && type.FunctionSignature is null && type.FunctionReturnOperand is null && type.PointerElement is null)
-                throw new InvalidDataException("extended type token requires a supported scalar, structural type, type parameter or local construction");
+                throw new InvalidDataException($"extended type token requires a supported scalar, structural type, type parameter or local construction: {type}");
             var blob = new BlobBuilder(); Type(blob, type, false, allowSelf: allowSelf);
             var signature = md.GetOrAddBlob(blob);
             if (!specifications.TryGetValue(signature, out var handle))
@@ -838,6 +838,11 @@ public sealed partial class AssemblyBuilder
                         if (op.Type?.ImportedType is { Namespace: "System", Name: "Object", GenericArity: 0, IsValueType: false, DeclaringType: null } objectTarget && (objectTarget.AssemblyIdentity.Equals(CoreLibrary) || Equals(objectTarget, ExternalObjectRoot)))
                         {
                             code.WriteByte(op.Op == "reference.test" ? (byte)0x75 : (byte)0x74); code.WriteInt32(MetadataTokens.GetToken(CoreType("Object", objectTarget.AssemblyIdentity))); break;
+                        }
+                        if (op.Type?.ArrayElement is not null)
+                        {
+                            code.WriteByte(op.Op == "reference.test" ? (byte)0x75 : (byte)0x74);
+                            code.WriteInt32(TypeToken(op.Type)); break;
                         }
                         if (op.Type?.GenericInstance is { Definition.IsValueType: false } castInstance && types.Contains(castInstance.Definition))
                         {

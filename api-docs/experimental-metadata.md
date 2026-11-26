@@ -12791,3 +12791,14 @@ validation and category conflicts apply. The loaded signature remains a generic 
 the bound is attached to its GenericParam through a standard GenericParamConstraint row.
 Imported, constructed, multiple and structural method bounds remain outside this profile.
 No public API signature or source-language restriction changes.
+
+## Array casts in extended bodies (2026-11-26 development)
+
+`MethodBuilder.Emit(OpCode.Isinst, SignatureType.ArrayOf(element))` and
+`Emit(OpCode.Castclass, SignatureType.ArrayOf(element))` now persist standard CLI
+array TypeSpec operands. Their existing stack contract consumes an object reference
+and produces the requested array reference. Isinst returns null for a nonmatching
+allocation; Castclass reports terminal InvalidCast. Both preserve null. Exact
+array matches preserve allocation identity, including jagged arrays. Existing
+mutable-array invariance is unchanged; this does not enable CLR array covariance.
+See [validation](../docs/validation/cli-array-casts-20261126/README.md).

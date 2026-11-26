@@ -4112,3 +4112,46 @@ fn cli_method_nominal_bounds_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_array_casts_execute_natively() {
+    for (image, names) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-array-casts/ArrayCasts.dll").as_slice(),
+            &[
+                "Main",
+                "MainNull",
+                "MainMismatch",
+                "References",
+                "ReferencesNull",
+                "ReferencesMismatch",
+                "Jagged",
+                "JaggedNull",
+                "JaggedMismatch",
+            ][..],
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-array-casts/RavenArrayCasts.dll")
+                .as_slice(),
+            &[
+                "Example.Main",
+                "Example.References",
+                "Example.Jagged",
+                "Example.Null",
+                "Example.Mismatch",
+            ][..],
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        let core = cli_nominal_extended_fixture::with_array_backing(core);
+        for name in names {
+            run_cli_nominal(image, &seed, &core, name);
+        }
+        if names[0] == "Main" {
+            for name in ["MainBadCast", "ReferencesBadCast", "JaggedBadCast"] {
+                run_cli_nominal_outcome(image, &seed, &core, name, 1, Some("InvalidCast"));
+            }
+        }
+    }
+}

@@ -5178,3 +5178,73 @@ fn invalid_method_nominal_bound_rows_reject() {
         assert!(metadata_container::decode(&image).is_err());
     }
 }
+
+#[test]
+fn cli_array_casts_preserve_identity_and_shape() {
+    for (image, names) in [
+        (
+            include_bytes!("fixtures/cli-array-casts/ArrayCasts.dll").as_slice(),
+            &[
+                "Main",
+                "MainNull",
+                "MainMismatch",
+                "References",
+                "ReferencesNull",
+                "ReferencesMismatch",
+                "Jagged",
+                "JaggedNull",
+                "JaggedMismatch",
+            ][..],
+        ),
+        (
+            include_bytes!("fixtures/cli-array-casts/RavenArrayCasts.dll").as_slice(),
+            &[
+                "Example.Main",
+                "Example.References",
+                "Example.Jagged",
+                "Example.Null",
+                "Example.Mismatch",
+            ][..],
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let core = fixture::with_array_backing(core);
+        assert!(
+            app.functions
+                .iter()
+                .flat_map(|f| &f.body)
+                .any(|op| matches!(
+                    op,
+                    neoclr::metadata::Instruction::IsInstance(neoclr::metadata::Type::ArrayRef(_))
+                ))
+        );
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for name in names {
+            let entry = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                entry.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42),
+                "{name}"
+            );
+        }
+        if names[0] == "Main" {
+            for name in ["MainBadCast", "ReferencesBadCast", "JaggedBadCast"] {
+                let entry = program
+                    .resolve_function(
+                        &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                    )
+                    .unwrap();
+                assert_eq!(
+                    entry.invoke(vec![], Limits::default()).unwrap_err().code,
+                    neoclr::FaultCode::InvalidCast
+                );
+            }
+        }
+    }
+}

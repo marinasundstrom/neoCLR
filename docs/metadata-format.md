@@ -198,3 +198,10 @@ The experimental native metadata writer/reader preserves this contract through
 `NominalTypeInfo.MemoryView`. The CLI reference projection rejects view-bearing
 assemblies; no empty-record substitute is permitted. Native metadata support does
 not imply JIT/AOT ABI support.
+
+### Extended CLI array cast operands (2026-11-26)
+
+Array isinst/castclass operands use TypeSpec tokens containing standard SZARRAY
+signatures, recursively for jagged arrays. No #Nex feature or signature extension
+is required. Runtime type checks retain existing exact-element identity and
+mutable-array invariance. See [validation](validation/cli-array-casts-20261126/README.md).

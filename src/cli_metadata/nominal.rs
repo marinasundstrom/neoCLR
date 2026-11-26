@@ -161,8 +161,10 @@ impl Types {
     fn cast_target(&self, token: u32) -> Result<Type, Fault> {
         if token >> 24 == 0x1b {
             let ty = self.value_specification(token as usize & 0xffffff)?;
-            if !matches!(ty, Type::Constructed { .. }) {
-                return Err(invalid("cast TypeSpec requires constructed nominal type"));
+            if !matches!(ty, Type::Constructed { .. } | Type::ArrayRef(_)) {
+                return Err(invalid(
+                    "cast TypeSpec requires constructed nominal or array type",
+                ));
             }
             return Ok(ty.clone());
         }

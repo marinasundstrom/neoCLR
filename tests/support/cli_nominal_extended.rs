@@ -666,3 +666,24 @@ pub fn static_root_context(image: &[u8]) -> (Module, Module, Module, Module, Typ
     core.assemblies[0].full_name = assembly.clone();
     (app, seed, core, root_module, root)
 }
+
+/// Supply the managed-array backing normally selected by the platform core.
+/// Minimal nominal fixtures omit it because most CLI tests do not inspect array identity.
+pub fn with_array_backing(mut core: Module) -> Module {
+    let mut shape = neoclr::assemble(
+        ".module ArrayBacking\n.type class ArrayStorage<T>\n.field private Storage arrayref<T>\n.end\n",
+    ).unwrap().types.remove(0);
+    let id = TypeDefId {
+        module: core.name.clone(),
+        revision: core.revision.clone(),
+        index: core.types.len() as u32,
+    };
+    shape.definition = Some(id.clone());
+    shape.origin = Some(serde_json::from_value(serde_json::json!({
+        "assembly":core.assemblies[0].full_name,"module":core.assemblies[0].modules[0],"name":"ArrayStorage`1","token":33554433,
+        "publicly_visible":true,"field_tokens":[67108865],"field_access":["Private"],"field_readonly":[false]
+    })).unwrap());
+    core.types.push(shape);
+    core.assemblies[0].array_backing = Some(id);
+    core
+}
