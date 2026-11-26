@@ -5988,7 +5988,7 @@ fn imported_value_field_reads_execute() {
     for (consumer, entries) in [
         (
             include_bytes!("fixtures/cli-imported-value-fields/ValueFieldConsumer.dll").as_slice(),
-            &["Main", "Addressed", "Generic", "ReadMethod"][..],
+            &["Main", "Addressed", "Generic", "ReadMethod", "Construct"][..],
         ),
         (
             include_bytes!("fixtures/cli-imported-value-fields/RavenValueFieldConsumer.dll")
@@ -5997,6 +5997,7 @@ fn imported_value_field_reads_execute() {
                 "ImportedValueFields.Main",
                 "ImportedValueFields.Generic",
                 "ImportedValueFields.ReadMethod",
+                "ImportedValueFields.Construct",
             ][..],
         ),
     ] {

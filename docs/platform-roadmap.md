@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Imported struct constructors (2026-11-26):** The writer now admits nongeneric concrete struct construction with standard newobj and existing value semantics. [Qualification](validation/cli-imported-value-constructors-20261126/README.md). Remaining import combinations and full-library/default-format gates stay open.
+
 **Imported struct calls (2026-11-26):** The extended writer now admits nongeneric concrete struct instance calls with initialized managed receivers. [Qualification](validation/cli-imported-value-methods-20261126/README.md). Value constructors and remaining imported operation combinations are separate migration work.
 
 **Selected-core verification (2026-11-26):** Native verification no longer reintroduces bundled System into the selected core. The full-core Raven cancellation probe now executes natively. [Evidence](validation/cli-native-type-identity-20261126/README.md). Full-library/default-format gates remain open.

@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Admit imported nongeneric struct constructors in extended CLI using standard
+  newobj and existing constructor validation; add authored and Raven construction
+  consumers without changing value semantics.
+
 - Persist imported nongeneric struct instance calls using standard CLI MemberRefs
   and managed receivers. Add authored/Raven calls and reject receivers passed by value;
   preserve existing constructor and owner restrictions.

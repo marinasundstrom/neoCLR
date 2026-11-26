@@ -14,3 +14,8 @@ public func ReadMethod() -> int {
     let number = Create()
     return number.Read()
 }
+
+public func Construct() -> int {
+    let number = Example.Number(42)
+    return number.Value
+}

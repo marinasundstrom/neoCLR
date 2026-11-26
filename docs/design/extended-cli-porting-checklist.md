@@ -50,7 +50,7 @@ Each bounded qualification proves its recorded scope only.
 The imported field-member checkpoint is now qualified for reference-class loads/stores,
 including generic instance and nongeneric static owners. [Evidence](../validation/cli-imported-fields-20261126/README.md)
 closes the earlier [authoring audit](../validation/cli-field-import-audit-20261126/README.md).
-[Value-owner field reads](../validation/cli-imported-value-fields-20261126/README.md) now qualify too. [Nongeneric concrete struct calls](../validation/cli-imported-value-methods-20261126/README.md) now use the existing managed receiver contract. Broader imported dispatch remains migration work. The dependent-library/default-format gates remain unchanged.
+[Value-owner field reads](../validation/cli-imported-value-fields-20261126/README.md) now qualify too. [Nongeneric concrete struct calls](../validation/cli-imported-value-methods-20261126/README.md) now use the existing managed receiver contract. [Imported struct construction](../validation/cli-imported-value-constructors-20261126/README.md) now uses the existing newobj contract. Broader imported dispatch remains migration work. The dependent-library/default-format gates remain unchanged.
 
 The [dependent-library checkpoint](../validation/cli-dependent-audit-20261126/README.md)
 confirms a second compiler projection/admission case in System.Networking (Dispose).

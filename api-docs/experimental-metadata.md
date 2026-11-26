@@ -13170,3 +13170,13 @@ passed instead of the required managed address. Imported value constructors, nes
 owners and interface dispatch are not added by this slice. Constructed generic calls
 retain their separately documented profile. See the
 [qualification](../docs/validation/cli-imported-value-methods-20261126/README.md).
+
+### Imported struct constructors (development, 2026-11-26)
+
+`AssemblyBuilder.WriteExtendedCliAssembly` now admits imported nongeneric concrete
+struct constructors. Import the public `.ctor` using `ImportReference`, push its
+arguments and call `MethodBuilder.NewObject(ImportedMethodReference)`. Standard
+`newobj` produces the struct value; callers do not supply the constructor receiver.
+The existing instance/void/special-name validation remains. Interface, abstract,
+direct generic-owner and nested-owner restrictions are unchanged. See the
+[qualification](../docs/validation/cli-imported-value-constructors-20261126/README.md).

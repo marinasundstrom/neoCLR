@@ -63,7 +63,13 @@ internal static class ExtendedImportedValueFieldChecks
         call.LoadLocalAddress(receiver);
         call.Call(importedRead);
         call.Return();
-        consumer.EntryPoint = call;
+        var importedConstructor = consumer.ImportReference(snapshot.MainModule.Types.Single(t => t.Name == "Number").Methods.Single(m => m.Name == ".ctor"), core);
+        var construct = consumer.AddFunction("Construct", new(PrimitiveType.Int32, []));
+        construct.LoadConstant(42);
+        construct.NewObject(importedConstructor);
+        construct.LoadField(imported);
+        construct.Return();
+        consumer.EntryPoint = construct;
         var bytes = consumer.WriteExtendedCliAssembly();
         if (!AssemblyDefinition.ReadExtendedCliAssembly(bytes).WriteExtendedCliAssembly().SequenceEqual(bytes)) throw new Exception("value field snapshot changed");
         File.WriteAllBytes(Path.Combine(output, "ValueFieldProvider.dll"), providerBytes);
@@ -101,6 +107,6 @@ internal static class ExtendedImportedValueFieldChecks
         {
             if (!error.Message.Contains("ref call requires initialized storage of the exact type")) throw;
         }
-        Console.WriteLine("PASS imported struct and generic struct field reads, managed-receiver instance call and snapshot");
+        Console.WriteLine("PASS imported struct and generic struct field reads, managed-receiver instance call, imported constructor and snapshot");
     }
 }
