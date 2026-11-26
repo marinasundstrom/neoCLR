@@ -501,8 +501,7 @@ public sealed partial class AssemblyBuilder
         {
             if (type.ImportedType is { } imported)
             {
-                if (imported.GenericArity != 0)
-                    throw new InvalidDataException("extended imported constructed type tokens are not yet supported");
+                if (imported.GenericArity != 0) return TypeToken(type);
                 return MetadataTokens.GetToken(ImportedType(imported));
             }
             var definition = type.ClassType ?? types.SingleOrDefault(t => t.NativePrimitive is not null && t.NativePrimitive == type.Primitive);
@@ -656,9 +655,8 @@ public sealed partial class AssemblyBuilder
         var methodSpecs = new Dictionary<(MethodBuilder Definition, BlobHandle Arguments), MethodSpecificationHandle>();
         int GenericTarget(GenericMethodInstance method)
         {
-            int index = Array.IndexOf(methods, method.Definition);
-            if (method.Definition.DeclaringType?.GenericParameterNames.Count > 0 || index < 0 && method.Definition.DeclaringType is { } importedOwner && importedOwner.IsValueType)
-                throw new InvalidDataException("generic call requires local method, imported global or reference owner without constructed owner");
+            if (method.Definition.DeclaringType?.GenericParameterNames.Count > 0)
+                throw new InvalidDataException("generic owner requires a constructed method reference");
             var blob = new BlobBuilder(); blob.WriteByte(0x0a); blob.WriteCompressedInteger(method.TypeArguments.Count);
             foreach (var argument in method.TypeArguments) Type(blob, argument, false);
             var key = (method.Definition, md.GetOrAddBlob(blob));

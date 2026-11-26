@@ -6557,3 +6557,25 @@ fn constructed_generic_interface_dispatch_execute() {
         }
     }
 }
+
+#[test]
+fn imported_generic_value_receivers_execute() {
+    let provider = include_bytes!("fixtures/cli-generic-value-receivers/GenericValueProvider.dll").as_slice();
+    let invalid = include_bytes!("fixtures/cli-generic-value-receivers/ValueInsteadOfAddress.dll").as_slice();
+    assert!(metadata_container::decode_modules(&[invalid, provider]).is_err());
+    for (consumer, entries) in [
+        (include_bytes!("fixtures/cli-generic-value-receivers/GenericValueConsumer.dll").as_slice(), &["Main", "Generic"][..]),
+        (include_bytes!("fixtures/cli-generic-value-receivers/RavenGenericValues.dll").as_slice(), &["GenericValueReceivers.Main"][..]),
+    ] {
+        let (_, seed, core, root) = fixture::context(provider);
+        let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+        let app = modules.remove(0);
+        modules.push(core);
+        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+        program.verify().unwrap();
+        for name in entries {
+            let function = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+            assert_eq!(function.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+        }
+    }
+}

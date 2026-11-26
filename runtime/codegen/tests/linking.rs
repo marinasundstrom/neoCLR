@@ -4983,3 +4983,18 @@ fn constructed_generic_interface_dispatch_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_generic_value_receivers_execute_natively() {
+    let provider = include_bytes!("../../../tests/fixtures/cli-generic-value-receivers/GenericValueProvider.dll").as_slice();
+    for (consumer, entries) in [
+        (include_bytes!("../../../tests/fixtures/cli-generic-value-receivers/GenericValueConsumer.dll").as_slice(), &["Main", "Generic"][..]),
+        (include_bytes!("../../../tests/fixtures/cli-generic-value-receivers/RavenGenericValues.dll").as_slice(), &["GenericValueReceivers.Main"][..]),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+        for name in entries {
+            run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 42, None, &[provider], &[], None);
+        }
+    }
+}

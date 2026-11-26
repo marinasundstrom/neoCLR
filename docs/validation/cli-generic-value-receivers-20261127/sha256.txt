@@ -1,0 +1,7 @@
+9f38a8b8805ccf4fd4d236a9d56f1ed47c507ade34fb03553c64a27dbbe1968c  tests/fixtures/cli-generic-value-receivers/GenericValueConsumer.dll
+f12da3a1e552d39e87e31452576564f04e80d24fc36a80f9be1b6d8a3a4a9560  tests/fixtures/cli-generic-value-receivers/RavenGenericValues.dll
+500ded292bec37561ecd324c8b8e6adb2482fd507b537d0bbe10ac027772c50a  tests/fixtures/cli-generic-value-receivers/ValueInsteadOfAddress.dll
+01b7ba687645b377978bb192f052a944c15a333b1dd7b60cd46107d19ce06e8e  tests/fixtures/cli-generic-value-receivers/GenericValueProvider.dll
+8878d03a71fd40471e702bd51a3eb836662b4b0c3795b3eee067aad7943d7448  ../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll
+0db44fe23653008a6c0a4f7240cf5183347cc740c47b96f940f651dcda3e8bec  ../Raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll
+7c831b6c4d14dbd94b341e9d90412bfa6cf28bf5e39497152d634f04856f6ace  tools/metadata/NeoCLR.Metadata.Experimental/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll

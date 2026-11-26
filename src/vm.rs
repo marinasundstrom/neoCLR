@@ -156,13 +156,8 @@ fn resolve_candidates(
             continue;
         }
         if let Some(import) = &target.import {
-            if (target.instance && target.owner.is_none())
-                || (!target.generic_arguments.is_empty() && target.owner.is_some()
-                    && !definition.owner.as_ref().and_then(|owner| module.type_definition(owner))
-                        .is_some_and(|owner| owner.is_reference_type
-                            || owner.representation == crate::metadata::Representation::Interface))
-            {
-                return Err(Fault::new("imports require global, nongeneric nominal or generic reference-owner call contracts"));
+            if target.instance && target.owner.is_none() {
+                return Err(Fault::new("instance imports require a nominal owner"));
             }
             if identity.module != import.module
                 || identity.revision.as_deref() != Some(import.revision.as_str())

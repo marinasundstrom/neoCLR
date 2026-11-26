@@ -146,7 +146,7 @@ public sealed partial class MethodDefinition
     {
         if (nativeSignature is not null)
         {
-            if (!IsStatic && (DeclaringType is null || GenericArity != 0 && DeclaringType.IsValueType))
+            if (!IsStatic && DeclaringType is null)
                 throw new InvalidDataException("unsupported native callable import");
             if (nativeSignature.IsDependent)
                 return MethodSignature.FromFunctionType(consumer.ImportNativeSignatureType(nativeSignature.FunctionType, core, resolver, allowCompositions, allowTuples), nativeSignature.GenericParameterNames);

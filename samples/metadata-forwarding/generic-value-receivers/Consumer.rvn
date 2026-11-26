@@ -1,0 +1,7 @@
+module GenericValueReceivers
+
+public func Main() -> int {
+    var counter = Example.Counter(40)
+    counter.Add<double>(2, 42.5)
+    return counter.Value
+}

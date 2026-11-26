@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Support imported generic value methods with managed-address receivers, including
+  constructed owners. Emit TypeSpec for imported constructed initialization operands.
+  Authored/Raven mutation and generic forwarding pass both engines; passing a value
+  copy in place of the receiver address rejects.
+
 - Qualify generic methods on constructed interface owners through authored and Raven
   execution in both engines, including independent owner/method return scopes, null
   receivers and malformed instantiations. No persistence or semantic change.

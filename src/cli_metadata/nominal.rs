@@ -1383,7 +1383,7 @@ pub(super) fn collect<'a, 'image>(
                     ));
                 }
                 types.imported_values.insert(index, resolved.is_value_type);
-                if !resolved.is_value_type && resolved.definition.generic_parameters.is_empty()
+                if resolved.definition.generic_parameters.is_empty()
                 {
                     types.imported_generic_owners.insert(index);
                 }
@@ -1788,7 +1788,7 @@ pub(super) fn collect<'a, 'image>(
             let constructed = member.parent & 7 == 4 && matches!(convention, 0x10 | 0x30)
                 && matches!(types.value_specification(member.parent >> 3)?, Type::Constructed { .. } | Type::Scoped { .. });
             if !global && !nominal && !constructed {
-                return Err(invalid("imported MethodSpec requires a generic global or reference-owner MemberRef"));
+                return Err(invalid("imported MethodSpec requires a generic global or nominal-owner MemberRef"));
             }
             let arity = signature.compressed()?;
             if arity == 0 || arity > 32 { return Err(invalid("invalid imported method arity")); }
@@ -3099,7 +3099,7 @@ pub(super) fn collect<'a, 'image>(
             let instance = convention & 0x20 != 0;
             let arity = if convention & 0x10 != 0 {
                 if member.name == ".ctor" || !types.imported_generic_owners.contains(&((member.parent >> 3) - 1)) {
-                    return Err(invalid("generic nominal import requires a nongeneric reference owner"));
+                    return Err(invalid("generic nominal import requires a nongeneric nominal owner"));
                 }
                 sig.compressed()?
             } else { 0 };

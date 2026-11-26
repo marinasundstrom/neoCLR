@@ -13345,3 +13345,18 @@ MethodSpec. Owner and method arguments remain separate, including forwarded call
 parameters and methods returning either scope. Null receivers fail with NullReference.
 This adds executable coverage without changing the public API or persistence format.
 See [qualification](../docs/validation/cli-constructed-generic-interfaces-20261127/README.md).
+
+### Imported generic value receivers (2026-11-27)
+
+`ImportReference(method, core)` now accepts concrete generic instance methods on value
+owners. Use `MakeGenericInstance` for a nongeneric owner or `MakeConstructedReference`
+for a constructed generic owner, followed by `Call`. `RequiresManagedReceiver` remains
+true: pass an initialized managed address, such as `LoadLocalAddress`, rather than a
+value copy or boxed reference. Mutation is visible through the original storage.
+Callvirt remains unavailable for this direct value-receiver operand.
+
+Extended output uses the ordinary HASTHIS/GENERIC MemberRef and MethodSpec. Imported
+constructed initialization operands now use TypeSpec for initobj. Exact provider,
+method arity, signature and constraint checks are retained. Authored mutation and
+constructed forwarding, plus Raven mutation, exercise the existing value semantics.
+Runtime type-token emission for imported constructed types remains a separate gap.
