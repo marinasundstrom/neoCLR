@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Nullable marker declaration (2026-11-26):** The production attribute and explicitly
+source-owned custom attributes are qualified through Raven in both engines. Full-core
+now reaches another self AssemblyRef rejection; full-library/default-format gates stay open.
+[Evidence](validation/cli-nullable-library-20261126/README.md).
+
 **Owned parameter markers (2026-11-26):** Local nullable/params constructors persist
 through MethodDefs in both readers and engines. Full-core now requires the missing
 NullableAttribute declaration; complete library/default-format qualification remains open.

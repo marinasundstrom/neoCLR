@@ -10,7 +10,8 @@ dotnet compiler/rvnc.dll neoclr --project samples/metadata-forwarding/owned-stri
 ```
 
 This is a bounded core fixture, not the complete class library.
-See [marker qualification](../../../docs/validation/cli-owned-markers-20261126/README.md).
+See [production marker qualification](../../../docs/validation/cli-nullable-library-20261126/README.md).
 
 The fixture now also exercises nullable signatures and params calls with locally declared
-metadata markers. Markers.rvn contains bounded test declarations, not the full attribute API.
+production NullableAttribute/ParamArrayAttribute declarations. Markers.rvn supplies only
+bounded Byte/FlagsAttribute foundations. RootValue verifies scalar flags and array aliasing.

@@ -1,0 +1,3 @@
+neoCLR baseline d2f7cb4f8; Raven main 80e347511
+2e67a563753a01d480abd0d544bf21ba141f5ae8887a0206145927a5e6a1f5cb  tests/fixtures/cli-owned-strings/RavenOwnedStrings.dll
+591abdae351aa3d04ecb29e671d0fb9ab614f8b80d4ef505f0af862e4c6780e1  api-docs/reference/NeoCLR.CoreProbe.dll

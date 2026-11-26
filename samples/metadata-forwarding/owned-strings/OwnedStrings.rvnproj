@@ -16,5 +16,10 @@
     <Compile Include="../enum-foundation/Primitives.rvn" />
     <Compile Include="Consumer.rvn" />
     <Compile Include="Markers.rvn" />
+    <Compile Include="../../../runtime/System.Runtime/src/System.Runtime/System/Attribute.rvn" />
+    <Compile Include="../../../runtime/System.Runtime/src/System.Runtime/System/AttributeTargets.rvn" />
+    <Compile Include="../../../runtime/System.Runtime/src/System.Runtime/System/AttributeUsageAttribute.rvn" />
+    <Compile Include="../../../runtime/System.Runtime/src/System.Runtime/System/ParamArrayAttribute.rvn" />
+    <Compile Include="../../../runtime/System.Runtime/src/System.Runtime/System/Runtime/CompilerServices/NullableAttribute.rvn" />
   </ItemGroup>
 </Project>

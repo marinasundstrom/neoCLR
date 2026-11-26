@@ -36,5 +36,15 @@
       "P:Neo.Signals.SignalSource`1.Signal": "view",
       "M:Neo.Signals.SignalSource`1.Emit": "emit"
     }
+  },
+  "System.Runtime.CompilerServices.NullableAttribute": {
+    "source": "nullable-attribute.md",
+    "output": "docs/nullable-attribute.html",
+    "reason": "The checked-in native rendered archive predates this marker; full-core reference regeneration is still blocked by extended persistence gaps. The CLI reference contains the matching public contract.",
+    "members": {
+      "M:System.Runtime.CompilerServices.NullableAttribute.#ctor(System.Byte)": "constructors",
+      "M:System.Runtime.CompilerServices.NullableAttribute.#ctor(System.Byte[])": "constructors",
+      "F:System.Runtime.CompilerServices.NullableAttribute.NullableFlags": "nullableflags"
+    }
   }
 }

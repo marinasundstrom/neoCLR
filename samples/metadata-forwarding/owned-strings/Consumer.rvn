@@ -9,6 +9,16 @@ public func Test(value: object) -> bool => value is string
 public func Count(params values: int[]) -> int => 42
 
 public func RootValue() -> int {
+    let scalar = System.Runtime.CompilerServices.NullableAttribute((byte)2)
+    if scalar.NullableFlags[0] != (byte)2 {
+        return 0
+    }
+    let flags: byte[] = [(byte)1, (byte)2]
+    let vector = System.Runtime.CompilerServices.NullableAttribute(flags)
+    flags[0] = (byte)2
+    if vector.NullableFlags[0] != (byte)2 || vector.NullableFlags[1] != (byte)2 {
+        return 0
+    }
     if !Test("value") {
         return 0
     }

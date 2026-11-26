@@ -3654,3 +3654,14 @@ or RavenDoc type-selection change; source/reference fingerprints remain unchange
 
 Generic isinst persistence (2026-11-26): host metadata manual updated for existing
 Emit/TypeParameter/MethodParameter APIs; no guest signature or RavenDoc changes.
+
+### Nullable compiler marker (2026-11-26)
+
+The public NullableAttribute type, scalar/vector constructors and readonly NullableFlags
+field are documented in the XML and [manual reference](nullable-attribute.md). The
+bounded `--nullable-marker-reference <input> <output>` projection validates the existing
+compiler-embedded marker's signatures and promotes it to public visibility to match
+the Raven source. Other reference contracts are preserved, not requalified. Full
+reference regeneration retains the previously documented union blocker. The native
+rendered archive predates this type; its exact manual type/member coverage is recorded
+in manual-types.json. No website build or publication is claimed.

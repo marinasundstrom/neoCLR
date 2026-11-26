@@ -8,9 +8,14 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Add the public NullableAttribute compiler marker with scalar/array constructors and
+  readonly NullableFlags storage. Preserve array aliasing and .NET usage targets.
+  Resolve explicitly source-owned attributes to local constructor MethodDefs; refresh
+  API reference signatures and document the native rendered snapshot coverage gap.
+
 - Persist owned nullable and parameter-array marker constructors as MethodDefs; both
   readers retain annotation/params metadata. Diagnose missing owned marker declarations
-  instead of emitting a self AssemblyRef. The class-library NullableAttribute remains open.
+  instead of emitting a self AssemblyRef. The class-library marker is described above.
 
 - Persist implicit base constructor calls as local MethodDef operands when the output
   owns Object; retain external MemberRefs and diagnose a missing owned constructor.

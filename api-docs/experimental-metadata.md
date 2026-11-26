@@ -12976,3 +12976,10 @@ source-owned Byte for marker constructor signatures; compiler source is unchange
 
 This retains .NET's ordinary CustomAttribute/MethodDef encoding and byte/byte[] forms;
 reference: https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/Runtime/CompilerServices/NullableAttribute.cs.
+
+### Explicit source-owned attribute scope (2026-11-26)
+
+Extended writing resolves an attribute whose explicit assembly identity equals the
+output identity to the local declaration and constructor MethodDef. External identities
+retain TypeRefs/MemberRefs. This preserves the authoring contract without a self AssemblyRef.
+The production nullable marker and its usage/flags attributes qualify this path.

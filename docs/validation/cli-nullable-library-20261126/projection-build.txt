@@ -1,0 +1,7 @@
+  Probe -> /Users/robert/Projects/neoclr/docs/experiments/raven-target/bin/Debug/net11.0/Probe.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.41

@@ -141,10 +141,11 @@ public sealed partial class AssemblyBuilder
             if (attribute.GetArguments().Any(a => a.Type.Primitive is not (PrimitiveType.String or PrimitiveType.Int32 or PrimitiveType.Boolean) &&
                 (a.Type.ClassType is not { IsEnum: true } enumType || !types.Contains(enumType))))
                 throw new InvalidDataException("extended attributes require primitive or local Int32 enum arguments");
-            if (type.ExplicitScope is not { } scope)
+            if (type.ExplicitScope is not { } scope || scope.Equals(Identity))
             {
                 var expected = new MethodSignature(PrimitiveType.Void, attribute.GetArguments().Select(a => a.Type));
-                var ownerType = type.Resolve().Producer!;
+                var ownerType = type.ExplicitScope is null ? type.Resolve().Producer! :
+                    types.Single(t => t.Namespace == type.Namespace && t.Name == type.Name && t.Definition.DeclaringType is null);
                 var localConstructor = ownerType.Methods.Single(m => m.IsConstructor && m.Visibility == MethodVisibility.Public && m.Signature.Matches(expected));
                 int index = Array.IndexOf(methods, localConstructor);
                 if (index < 0) throw new InvalidDataException("attribute constructor must belong to the output assembly");

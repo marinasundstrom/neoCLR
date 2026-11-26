@@ -1,16 +1,10 @@
-namespace System {
-    public class ParamArrayAttribute {
-        init() { }
-    }
-    public struct Byte {
-        private var m_value: byte
-    }
+namespace System
+
+// Bounded source-core foundations; production marker declarations are linked by the project.
+public class FlagsAttribute : Attribute {
+    init() { }
 }
 
-namespace System.Runtime.CompilerServices {
-    // Bounded metadata marker declarations for this source-core fixture.
-    public class NullableAttribute {
-        init(value: byte) { }
-        init(value: byte[]) { }
-    }
+public struct Byte {
+    private var m_value: byte
 }

@@ -1,0 +1,19 @@
+module System.Runtime.CompilerServices
+
+/// Records compiler-produced nullable-reference annotation flags in metadata.
+/// Flags do not add runtime null checks. Reserved for compiler use.
+[System.AttributeUsage(System.AttributeTargets.Class | System.AttributeTargets.Property | System.AttributeTargets.Field | System.AttributeTargets.Event | System.AttributeTargets.Parameter | System.AttributeTargets.ReturnValue | System.AttributeTargets.GenericParameter, Inherited: false)]
+public class NullableAttribute : System.Attribute {
+    /// Gets the nullable transform flags. The array contents remain mutable.
+    readonly field NullableFlags: byte[]
+
+    /// Stores a single annotation flag in a new one-element array.
+    init(value: byte) {
+        NullableFlags = [value]
+    }
+
+    /// Retains the supplied array of annotation flags without copying it.
+    init(value: byte[]) {
+        NullableFlags = value
+    }
+}
