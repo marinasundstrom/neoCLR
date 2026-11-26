@@ -1,0 +1,18 @@
+module Example
+
+public class Box<T> {
+    private val stored: T
+
+    init(value: T) {
+        stored = value
+    }
+
+    func Read() -> T => stored
+}
+
+public func Roundtrip<T>(value: T) -> T {
+    let box = Box<T>(value)
+    return box.Read()
+}
+
+public func Main() -> int => Roundtrip<int>(42)

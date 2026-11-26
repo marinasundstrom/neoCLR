@@ -1,0 +1,5 @@
+neoCLR baseline: b1b2a4caa2eaeaaafb816f4eb5be219e1cd8a498
+Raven compiler source: 71da739d8
+fb8ef9a95b8dc8583328e812b2f674205f0d766f1a40612671afef066d9c820c  tests/fixtures/cli-method-scoped-owner/MethodScopedOwner.dll
+44a1ea95af70e0ad476ccbd4af797ec150266365427d46330beb64d4ddb1aa9b  tests/fixtures/cli-method-scoped-owner/RavenMethodScopedOwner.dll
+cab5877a2dd21fb42bb1cb9ad181c6ff6c91ab4910e9d4b3cee1a1618dd9bfd8  tests/fixtures/cli-method-scoped-owner/WrongScope.dll

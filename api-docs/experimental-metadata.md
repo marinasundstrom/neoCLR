@@ -12885,3 +12885,19 @@ This matches [Type.IsValueType](https://learn.microsoft.com/en-us/dotnet/api/sys
 which excludes System.Enum itself. The authored and Raven source-core fixtures
 execute in both engines; full-core emission advances to an MVAR scope validation
 gap. Full-library execution and default-format qualification remain open.
+
+## Method-scoped constructed owners (2026-11-26)
+
+GENERICINST TypeSpecs may now contain MVAR arguments, such as Box<!!0> inside a
+method Roundtrip<T>. Both readers admit the open signature; executable use-site
+scope verification remains required and rejects out-of-range method parameters.
+The host reader also preserves this scope while validating executable MemberRef
+owners. MemberRef signatures still describe the open type declaration using VAR;
+the constructed owner supplies its arguments. No new extension, instruction or
+semantic behavior is introduced. C# authoring/snapshot and CLR execution controls,
+Raven compilation, both execution engines and invalid-scope rejection are qualified.
+
+Raven's project fixture explicitly supplies the selected native core's runtime
+contracts, including Self. The direct native-core CLI shorthand lacks those imported
+contracts and was not used as execution qualification. Compiler source and contract
+semantics are unchanged; broad source-core/default-format qualification remains open.

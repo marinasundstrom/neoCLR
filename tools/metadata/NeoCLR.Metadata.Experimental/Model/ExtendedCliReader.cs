@@ -613,7 +613,7 @@ public sealed partial class AssemblyDefinition
             Require(bytes.Length > 0 && (bytes[0] is 2 or >= 4 and <= 14 or 0x0f or 0x13 or 0x15 or 0x18 or 0x19 or 0x1d or 0x1e or >= 0x50 and <= 0x53 or 0x55) && specificationBlobs.Add(Convert.ToHexString(bytes)),
                 "TypeSpec requires a unique supported scalar, structural, VAR/MVAR or GENERICINST signature");
             var blob = reader.GetBlobReader(handle);
-            specifications.Add(Type(ref blob, false, allowSelf: bytes[0] == 0x15, typeArity: bytes[0] is 0x0f or 0x13 or 0x15 or 0x53 or 0x55 ? 32 : 0, methodArity: bytes[0] is 0x1e or 0x53 or 0x55 ? 32 : 0));
+            specifications.Add(Type(ref blob, false, allowSelf: bytes[0] == 0x15, typeArity: bytes[0] is 0x0f or 0x13 or 0x15 or 0x53 or 0x55 ? 32 : 0, methodArity: bytes[0] is 0x15 or 0x1e or 0x53 or 0x55 ? 32 : 0));
             Require(blob.RemainingBytes == 0, "trailing TypeSpec bytes");
         }
         Require(reader.GetTableRowCount(TableIndex.InterfaceImpl) <= 4096 && pseudo.GetInterfaceImplementations().Count == 0,
@@ -1029,7 +1029,7 @@ public sealed partial class AssemblyDefinition
                 int row = parent >> 3;
                 Require(row > 0 && row <= specifications.Count, "invalid MemberRef TypeSpec owner");
                 var ownerBlob = reader.GetBlobReader(reader.GetTypeSpecification(MetadataTokens.TypeSpecificationHandle(row)).Signature);
-                _ = Type(ref ownerBlob, false, typeArity: 32); // Executable member owners cannot bind Self.
+                _ = Type(ref ownerBlob, false, typeArity: 32, methodArity: 32); // Executable member owners cannot bind Self.
                 if (specifications[row - 1].TupleElements is { } tupleElements)
                 {
                     var field = reader.GetMemberReference(h);

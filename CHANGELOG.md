@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Admit method-generic arguments inside constructed nominal TypeSpecs and their
+  executable MemberRef owners. Preserve use-site scope verification and standard CLI
+  GENERICINST/MVAR encoding; qualify authored CLR and Raven execution in both engines.
+
 - Preserve source-owned System.Enum as an abstract reference foundation over
   ValueType in authored metadata and both extended CLI readers; classify concrete
   enums with local Enum bases as value types. Reject malformed foundation shapes.

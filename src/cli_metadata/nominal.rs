@@ -1473,7 +1473,7 @@ pub(super) fn collect<'a, 'image>(
             0
         };
         ty.substitute_type_parameters(&(0..arity).map(Type::TypeParameter).collect::<Vec<_>>())?;
-        let method_arity = if matches!(bytes[0], 0x1e | 0x53 | 0x55) {
+        let method_arity = if matches!(bytes[0], 0x15 | 0x1e | 0x53 | 0x55) {
             32
         } else {
             0

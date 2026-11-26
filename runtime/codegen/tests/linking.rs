@@ -4320,3 +4320,25 @@ fn cli_local_enum_foundation_executes_natively() {
         );
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_method_scoped_constructed_owner_executes_natively() {
+    for (image, prefix) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-method-scoped-owner/MethodScopedOwner.dll")
+                .as_slice(),
+            "",
+        ),
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-method-scoped-owner/RavenMethodScopedOwner.dll"
+            )
+            .as_slice(),
+            "Example.",
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal(image, &seed, &core, &format!("{prefix}Main"));
+    }
+}

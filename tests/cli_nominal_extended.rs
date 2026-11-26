@@ -5575,3 +5575,44 @@ fn local_enum_foundation_is_reference_but_concrete_enum_is_value() {
         );
     }
 }
+
+#[test]
+fn method_scoped_constructed_owner_executes() {
+    for (image, prefix) in [
+        (
+            include_bytes!("fixtures/cli-method-scoped-owner/MethodScopedOwner.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("fixtures/cli-method-scoped-owner/RavenMethodScopedOwner.dll")
+                .as_slice(),
+            "Example.",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let entry = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!("{prefix}Main()")).unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+    let (_, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-method-scoped-owner/MethodScopedOwner.dll"
+    ));
+    if let Ok(invalid) = metadata_container::decode(include_bytes!(
+        "fixtures/cli-method-scoped-owner/WrongScope.dll"
+    )) {
+        if let Ok(program) =
+            LoadedProgram::with_modules_and_object_root(&invalid, &seed, &[core], &root)
+        {
+            assert!(program.verify().is_err(), "out-of-scope MVAR accepted");
+        }
+    }
+}

@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Method-scoped constructed owners (2026-11-26):** GENERICINST TypeSpecs retain
+MVAR arguments, with executable use-site scope validation. Authored/Raven consumers
+pass both engines. Full-core now reaches `duplicate/self assembly reference`; full
+class-library execution and the default-format migration remain open.
+[Evidence](validation/cli-method-scoped-owner-20261126/README.md).
+
 **Local Enum foundation (2026-11-26):** Extended metadata now distinguishes the
 reference-class Enum foundation from concrete enum values with local bases. The
 Raven source-core fixture qualifies both engines; full-core emission now reaches
