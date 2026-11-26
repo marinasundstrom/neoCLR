@@ -237,13 +237,14 @@ impl Types {
         };
         let ty = self.resolve((((token & 0xffffff) << 2) | tag) as usize)?;
         if tag == 1
+            && !self.imported_reference(&ty)
             && !self
                 .imported_value_storage
                 .contains(&((token as usize & 0xffffff).wrapping_sub(1)))
             && !matches!(&ty, Type::Scoped { name, .. } if matches!(name.as_str(), "System.Object" | "System.String"))
         {
             return Err(invalid(
-                "external reference test/cast requires core Object/String or resolved struct",
+                "external reference test/cast requires a resolved reference/struct or core Object/String",
             ));
         }
         Ok(
@@ -1299,6 +1300,11 @@ pub(super) fn collect<'a, 'image>(
             }
         }
     }
+    for (_, target) in &interface_edges {
+        if target & 3 == 1 {
+            nominal_member_types.insert((target >> 2).wrapping_sub(1));
+        }
+    }
     for (index, r) in types.references.iter().enumerate() {
         if let Some(catalog) = catalog {
             let assembly = types
@@ -1607,7 +1613,7 @@ pub(super) fn collect<'a, 'image>(
             return Err(invalid("invalid interface owner"));
         }
         let signature = match target & 3 {
-            0 => types.resolve(target)?,
+            0 | 1 => types.resolve(target)?,
             2 => types
                 .specifications
                 .get((target >> 2).wrapping_sub(1))
@@ -1619,6 +1625,24 @@ pub(super) fn collect<'a, 'image>(
                 ));
             }
         };
+        if target & 3 == 1 {
+            let reference = &types.references[(target >> 2) - 1];
+            if reference.arity != 0
+                || interface_signatures[owner - 1].len() >= 256
+                || interface_signatures[owner - 1].contains(&signature)
+            {
+                return Err(invalid("invalid/duplicate imported base interface"));
+            }
+            if let Some(catalog) = catalog {
+                let assembly = &types.assemblies[reference.scope];
+                let resolved = catalog.resolve(&assembly.full, &reference.name)?;
+                if resolved.definition.representation != crate::metadata::Representation::Interface {
+                    return Err(invalid("imported base must resolve to an interface"));
+                }
+            }
+            interface_signatures[owner - 1].push(signature);
+            continue;
+        }
         let name = match &signature {
             Type::Named(name) => name,
             Type::Constructed { definition, .. } if target & 3 == 2 => definition,
@@ -1631,7 +1655,7 @@ pub(super) fn collect<'a, 'image>(
             .ok_or_else(|| invalid("missing interface definition"))?;
         if types.definitions[parent].flags & 0x20 == 0
             || (target & 3 == 0 && !types.definitions[parent].generic_parameters.is_empty())
-            || bases[owner - 1].len() >= 256
+            || interface_signatures[owner - 1].len() >= 256
             || interface_signatures[owner - 1].contains(&signature)
         {
             return Err(invalid("invalid/duplicate local base interface"));
@@ -3534,14 +3558,22 @@ fn null_storage() -> Type {
 }
 // Persistence validation runs before the selected external core is linked. Walk
 // only already-validated local class/interface edges, without requiring the core's body.
-fn local_reference_upcast(module: &Module, source: &Type, target: &Type) -> bool {
-    local_reference_upcast_at(module, source, target, 0)
+fn local_reference_upcast(module: &Module, types: &Types, source: &Type, target: &Type) -> bool {
+    local_reference_upcast_at(module, types, source, target, 0)
 }
-fn local_reference_upcast_at(module: &Module, source: &Type, target: &Type, depth: usize) -> bool {
+fn local_reference_upcast_at(
+    module: &Module,
+    types: &Types,
+    source: &Type,
+    target: &Type,
+    depth: usize,
+) -> bool {
     if depth >= 64 {
         return false;
     }
-    if !cli_object_reference(module, source) || !cli_object_reference(module, target) {
+    if !(cli_object_reference(module, source) || types.imported_reference(source))
+        || !(cli_object_reference(module, target) || types.imported_reference(target))
+    {
         return false;
     }
     let mut pending = vec![(source.clone(), source.clone())];
@@ -3570,10 +3602,10 @@ fn local_reference_upcast_at(module: &Module, source: &Type, target: &Type, dept
                             left == right
                                 || match d.generic_variance.get(i) {
                                     Some(crate::metadata::Variance::Covariant) => {
-                                        local_reference_upcast_at(module, left, right, depth + 1)
+                                        local_reference_upcast_at(module, types, left, right, depth + 1)
                                     }
                                     Some(crate::metadata::Variance::Contravariant) => {
-                                        local_reference_upcast_at(module, right, left, depth + 1)
+                                        local_reference_upcast_at(module, types, right, left, depth + 1)
                                     }
                                     _ => false,
                                 }
@@ -3633,7 +3665,7 @@ impl StackLowering<'_> {
         }
         for (a, r) in actual.iter().zip(required) {
             if *a != stack_type(module, r)
-                && !local_reference_upcast(module, a, r)
+                && !local_reference_upcast(module, self.types, a, r)
                 && !(*a == literal_null() && *r != literal_null() && object_operand(module, self.types, r))
             {
                 return Err(invalid(format!(
@@ -4223,7 +4255,8 @@ fn lower_nominal(
                 types.object_type()?;
             }
             cil::Operation::CastClass(token) | cil::Operation::IsInstance(token) => {
-                if !cli_object_reference(module, &types.cast_target(token)?) {
+                let target = types.cast_target(token)?;
+                if !cli_object_reference(module, &target) && !types.imported_reference(&target) {
                     return Err(invalid("castclass requires class/interface or core Object"));
                 }
             }
@@ -4433,14 +4466,14 @@ fn lower_nominal(
                 } else {
                     ty.clone()
                 };
-                if !value_test && !cli_object_reference(module, &ty) {
+                if !value_test && !cli_object_reference(module, &ty) && !types.imported_reference(&ty) {
                     return Err(invalid("castclass requires class/interface target"));
                 }
                 let source = pop(&mut stack)?;
                 if source == literal_null() {
                     code.extend(lowering.adapt(module, &[source], &[result.clone()])?);
                 } else {
-                    if !cli_object_reference(module, &source) {
+                    if !cli_object_reference(module, &source) && !types.imported_reference(&source) {
                         return Err(invalid("castclass requires class/interface receiver"));
                     }
                     code.push(if matches!(operation, cil::Operation::IsInstance(_)) {
@@ -4950,7 +4983,7 @@ fn lower_nominal(
                 let byref = receiver == Type::ByRef(Box::new(field_ty.clone()));
                 if receiver != field_ty
                     && !byref
-                    && !local_reference_upcast(module, &receiver, &field_ty)
+                    && !local_reference_upcast(module, types, &receiver, &field_ty)
                 {
                     return Err(invalid("Field token owner differs from receiver"));
                 }

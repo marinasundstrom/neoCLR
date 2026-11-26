@@ -1,0 +1,30 @@
+[
+  {
+    "path": "tests/fixtures/cli-imported-interface-edges/NotInterfaceProvider.dll",
+    "sha256": "db30394b1ae3e59f7b95b168e9a39516704a2f0969b46ff7f4271979e2ff1061"
+  },
+  {
+    "path": "tests/fixtures/cli-imported-interface-edges/RavenInterfaceEdgeConsumer.dll",
+    "sha256": "647e04e9cfba36f61b8b0a50df87cdb39e1023d581c9d21ea1e3753648ecf522"
+  },
+  {
+    "path": "tests/fixtures/cli-imported-interface-edges/InterfaceEdgeConsumer.dll",
+    "sha256": "512572e56d8da581406af3cccee19ebeb22dc12610e0046db291ee74411aad8c"
+  },
+  {
+    "path": "tests/fixtures/cli-imported-interface-edges/InterfaceEdgeProvider.dll",
+    "sha256": "adba3f3a415e1686d87eecc1c6ad7c67d18452893061ac4c5140b61eedfb2e96"
+  },
+  {
+    "path": "../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+    "sha256": "8878d03a71fd40471e702bd51a3eb836662b4b0c3795b3eee067aad7943d7448"
+  },
+  {
+    "path": "tools/metadata/NeoCLR.Metadata.Experimental/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll",
+    "sha256": "beddb429def3344b775e7883a87a437a15dc6beee2caca92cc28db1ca8392769"
+  },
+  {
+    "path": "target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+    "sha256": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1"
+  }
+]

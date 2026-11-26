@@ -13191,3 +13191,21 @@ arguments. The emitted callvirt uses a standard TypeRef-owned HASTHIS MemberRef.
 not add imported static/default interface methods or abstract class calls. Generic
 owners retain their separate constructed-reference path. See the
 [qualification](../docs/validation/cli-imported-interfaces-20261126/README.md).
+
+## Imported interface relationships in extended CLI (2026-11-26)
+
+`TypeBuilder.AddBaseInterface` and `AddInterfaceImplementation` now persist
+nongeneric imported interface contracts through ordinary `InterfaceImpl` rows
+whose target is a `TypeRef`. Complete the external interface contract with
+`AssemblyBuilder.CompleteInterfaceReference` before writing. The snapshot reader
+retains that reference without manufacturing a local interface definition; runtime
+load-set resolution requires the target to be an interface. Duplicate relationships
+and existing bounded-table limits still apply.
+
+`MethodBuilder.CastReference` and `Emit(OpCode.Isinst, SignatureType)` also accept
+nongeneric imported reference types in extended output. They use standard
+`castclass`/`isinst` TypeRef operands and existing runtime identity checks: an invalid
+cast fails, a failed test produces null, and casting null preserves null. Generic
+imported relationship and cast persistence remains incomplete.
+
+See the [authored and Raven sample qualification](../docs/validation/cli-imported-interface-edges-20261126/README.md).

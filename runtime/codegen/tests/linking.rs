@@ -4768,3 +4768,27 @@ fn imported_interface_dispatch_and_null_execute_natively() {
         );
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_interface_relationships_execute_natively() {
+    let provider = include_bytes!(
+        "../../../tests/fixtures/cli-imported-interface-edges/InterfaceEdgeProvider.dll"
+    )
+    .as_slice();
+    for (consumer, entries) in [
+        (include_bytes!("../../../tests/fixtures/cli-imported-interface-edges/InterfaceEdgeConsumer.dll").as_slice(), &["DirectMain", "InheritedMain", "DirectTest", "InheritedTest"][..]),
+        (include_bytes!("../../../tests/fixtures/cli-imported-interface-edges/RavenInterfaceEdgeConsumer.dll").as_slice(), &["ImportedInterfaceEdges.Main", "ImportedInterfaceEdges.Inherited"][..]),
+    ] {
+        // The interface-only provider has no core dependency; the class fixture does.
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(include_bytes!("../../../tests/fixtures/cli-imported-interface-edges/NotInterfaceProvider.dll"));
+        for entry in entries {
+            run_cli_nominal_with_dependencies(consumer, &seed, &core, entry, 42, None, &[provider], &[], None);
+        }
+        if entries[0] == "DirectMain" {
+            for (entry, fault) in [("BadCast", "InvalidCast"), ("NullCast", "NullReference"), ("MissingTest", "NullReference")] {
+                run_cli_nominal_with_dependencies(consumer, &seed, &core, entry, 1, Some(fault), &[provider], &[], None);
+            }
+        }
+    }
+}

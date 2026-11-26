@@ -1,6 +1,6 @@
 # neoCLR platform roadmap
 
-**Foundation-library checkpoint (2026-11-26):** Four complete abstraction libraries reach unsupported imported interface relationships; Localization exposes a nested core Some<T> signature import. A minimal Raven inheritance reproducer identifies imported InterfaceImpl persistence as the next bounded migration task. [Evidence](validation/cli-foundation-libraries-20261126/README.md). These failures do not qualify library execution or default-format readiness.
+**Imported interface relationships (2026-11-26):** Nongeneric imported interface inheritance/implementation now persists through standard InterfaceImpl/TypeRef rows, with imported reference casts. The full-library retry emits Neo.Options.Abstractions; generic imported relationships/casts and nested nominal imports remain open. [Evidence](validation/cli-imported-interface-edges-20261126/README.md). Full-library execution and default-format readiness are not yet qualified.
 
 **Constructed interface imports (2026-11-26):** Existing TypeSpec-owned callvirt now has authored/Raven Echoer<Int32> coverage and open VAR signature assertions. [Evidence](validation/cli-imported-generic-interfaces-20261126/README.md). No encoding or semantic change.
 

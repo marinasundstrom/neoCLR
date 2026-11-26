@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Persist nongeneric imported interface inheritance/implementation with standard
+  InterfaceImpl/TypeRef metadata and support imported reference casts. Validate
+  authored/Raven dispatch and cast/null behavior in both engines, plus dependency
+  kind rejection. Neo.Options.Abstractions now emits; generic imported relationships,
+  generic casts and nested nominal imports remain open migration gaps.
+
 - Audit five full foundation libraries against the extended core: four reach the
   imported interface-relationship gate and Localization reaches a nested nominal
   import. Include imported type identity/arity/nesting in the writer diagnostic

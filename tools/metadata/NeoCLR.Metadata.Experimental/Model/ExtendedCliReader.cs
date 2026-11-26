@@ -682,6 +682,15 @@ public sealed partial class AssemblyDefinition
             {
                 var target = reader.GetInterfaceImplementation(edge).Interface;
                 NativeSignatureTypeRow signature;
+                if (target.Kind == HandleKind.TypeReference)
+                {
+                    int row = MetadataTokens.GetRowNumber((TypeReferenceHandle)target) - 1;
+                    Require(row >= 0 && row < typeReferences.Length && !typeReferences[row].Name.Contains('`') &&
+                        signatures.Count < 256 && seenTargets.Add(target), "invalid/duplicate imported base interface");
+                    signatures.Add(new(null, (uint)MetadataTokens.GetToken(target)));
+                    edgeCount++;
+                    continue;
+                }
                 if (target.Kind == HandleKind.TypeSpecification)
                 {
                     var blob = reader.GetBlobReader(reader.GetTypeSpecification((TypeSpecificationHandle)target).Signature);
@@ -696,7 +705,7 @@ public sealed partial class AssemblyDefinition
                 int index = (int)(signature.TypeToken & 0xffffff) - 2;
                 Require(signature.TypeToken >> 24 == 2 && index >= 0 && index < types.Length &&
                     (types[index].Attributes & 0x20) != 0 && (signature.Arguments is not null || types[index].Arity == 0) &&
-                    bases[i].Count < 256 && seenTargets.Add(target), "invalid/duplicate local base interface");
+                    signatures.Count < 256 && seenTargets.Add(target), "invalid/duplicate local base interface");
                 bases[i].Add(index);
                 signatures.Add(signature);
                 edgeCount++;

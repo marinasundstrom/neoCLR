@@ -1,0 +1,21 @@
+module ImportedInterfaceEdges
+
+public interface LocalReader : Example.Reader { }
+
+public class DirectReader : Example.Reader {
+    func Read() -> int => 42
+}
+
+public class InheritedReader : LocalReader {
+    func Read() -> int => 42
+}
+
+public func Main() -> int {
+    let reader: Example.Reader = DirectReader()
+    return reader.Read()
+}
+
+public func Inherited() -> int {
+    let reader: Example.Reader = InheritedReader()
+    return reader.Read()
+}

@@ -1,0 +1,1 @@
+error NEOMETA003: Native metadata encoding failed: extended reference.cast requires a local class/interface or core Object: System.Collections.Iterable`1<Neo.Configuration.ConfigurationReloadRegistration>.

@@ -473,6 +473,13 @@ public sealed partial class AssemblyBuilder
         for (int i = 0; i < types.Count; i++)
             foreach (var parent in types[i].InterfaceSignatures)
             {
+                if (parent.ImportedType is { } imported)
+                {
+                    if (imported.GenericArity != 0 || ++interfaceEdges > 4096)
+                        throw new InvalidDataException("extended imported interface relationships require a nongeneric contract");
+                    md.AddInterfaceImplementation(MetadataTokens.TypeDefinitionHandle(i + 2), ImportedType(imported));
+                    continue;
+                }
                 var contract = parent.ClassType ?? parent.GenericInstance?.Definition;
                 if (contract is not { IsInterface: true } || !types.Contains(contract) || ++interfaceEdges > 4096)
                     throw new InvalidDataException("extended CLI inheritance requires bounded local interfaces");
@@ -965,6 +972,11 @@ public sealed partial class AssemblyBuilder
                         {
                             RequireObjectScope();
                             code.WriteByte(0x75); code.WriteInt32(0x02000002 + types.IndexOf(testedValue)); break;
+                        }
+                        if (op.Type?.ImportedType is { IsValueType: false, GenericArity: 0 } importedReference)
+                        {
+                            code.WriteByte(op.Op == "reference.test" ? (byte)0x75 : (byte)0x74);
+                            code.WriteInt32(MetadataTokens.GetToken(ImportedType(importedReference))); break;
                         }
                         if (op.Type?.Primitive == PrimitiveType.String)
                         {

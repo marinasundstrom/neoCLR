@@ -6173,3 +6173,75 @@ fn imported_interface_dispatch_and_null_execute() {
         }
     }
 }
+
+#[test]
+fn imported_interface_relationships_execute_and_validate_dependency_kind() {
+    let provider =
+        include_bytes!("fixtures/cli-imported-interface-edges/InterfaceEdgeProvider.dll")
+            .as_slice();
+    for (consumer, entries) in [
+        (
+            include_bytes!("fixtures/cli-imported-interface-edges/InterfaceEdgeConsumer.dll")
+                .as_slice(),
+            &["DirectMain", "InheritedMain", "DirectTest", "InheritedTest"][..],
+        ),
+        (
+            include_bytes!("fixtures/cli-imported-interface-edges/RavenInterfaceEdgeConsumer.dll")
+                .as_slice(),
+            &[
+                "ImportedInterfaceEdges.Main",
+                "ImportedInterfaceEdges.Inherited",
+            ][..],
+        ),
+    ] {
+        // The interface-only provider has no core dependency; the class fixture does.
+        let (_, seed, core, root) = fixture::context(include_bytes!(
+            "fixtures/cli-imported-interface-edges/NotInterfaceProvider.dll"
+        ));
+        let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+        let app = modules.remove(0);
+        modules.push(core);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+        program.verify().unwrap();
+        for entry in entries {
+            assert_eq!(
+                program
+                    .resolve_function(
+                        &neoclr::assembler::parse_function_ref(&format!("{entry}()")).unwrap()
+                    )
+                    .unwrap()
+                    .invoke(vec![], Limits::default())
+                    .unwrap()
+                    .value,
+                Value::Int32(42)
+            );
+        }
+        if entries[0] == "DirectMain" {
+            for (entry, code) in [
+                ("BadCast", neoclr::FaultCode::InvalidCast),
+                ("NullCast", neoclr::FaultCode::NullReference),
+                ("MissingTest", neoclr::FaultCode::NullReference),
+            ] {
+                let fault = program
+                    .resolve_function(
+                        &neoclr::assembler::parse_function_ref(&format!("{entry}()")).unwrap(),
+                    )
+                    .unwrap()
+                    .invoke(vec![], Limits::default())
+                    .unwrap_err();
+                assert_eq!(fault.code, code);
+            }
+        }
+        let wrong =
+            include_bytes!("fixtures/cli-imported-interface-edges/NotInterfaceProvider.dll")
+                .as_slice();
+        let fault = metadata_container::decode_modules(&[consumer, wrong]).unwrap_err();
+        assert!(
+            fault
+                .to_string()
+                .contains("imported base must resolve to an interface"),
+            "{fault}"
+        );
+    }
+}
