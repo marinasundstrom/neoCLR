@@ -12,3 +12,6 @@ dotnet compiler/rvnc.dll neoclr --project samples/metadata-forwarding/owned-base
 See [qualification](../../../docs/validation/cli-owned-bases-20261126/README.md).
 
 The consumer also constructs Reference, exercising the owned Object constructor call.
+
+Reference.Value is initialized through an init-only object initializer using the
+production IsExternalInit marker. Its value feeds the struct/enum result.

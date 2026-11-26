@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Owned init-only modifiers (2026-11-26):** Local IsExternalInit TypeDef modifiers
+are qualified in both engines. Full-core reaches GetCustomAttributesData method
+declaration admission; Raven constructor-context init assignment remains a separate gap.
+[Evidence](validation/cli-owned-init-20261126/README.md).
+
 **Nullable marker declaration (2026-11-26):** The production attribute and explicitly
 source-owned custom attributes are qualified through Raven in both engines. Full-core
 now reaches another self AssemblyRef rejection; full-library/default-format gates stay open.

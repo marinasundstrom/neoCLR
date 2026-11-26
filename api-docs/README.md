@@ -3665,3 +3665,12 @@ the Raven source. Other reference contracts are preserved, not requalified. Full
 reference regeneration retains the previously documented union blocker. The native
 rendered archive predates this type; its exact manual type/member coverage is recorded
 in manual-types.json. No website build or publication is claimed.
+
+### Production init-only marker (2026-11-26)
+
+The source now supplies IsExternalInit, matching the existing selected public static
+reference type and XML entry. `--init-marker-reference <input> <output>` verifies its
+public abstract/sealed flags, Object base and absence of fields/methods, then writes
+the bounded reference snapshot. Full reference regeneration retains the earlier union
+blocker; no unrelated API contracts or native rendered archive are requalified.
+The [runtime API guide](runtime.md#isexternalinit-development) documents the marker.

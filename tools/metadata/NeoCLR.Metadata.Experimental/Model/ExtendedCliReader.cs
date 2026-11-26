@@ -594,7 +594,10 @@ public sealed partial class AssemblyDefinition
             if (blob.ReadByte() == 0x1f)
             {
                 int coded = Compressed(ref blob);
-                Require(allowInit && instance && (coded & 3) == 1 && typeReferences.Any(r => r.Token == 0x01000000u + (uint)(coded >> 2) && r.Namespace == "System.Runtime.CompilerServices" && r.Name == "IsExternalInit"), "unsupported required return modifier");
+                bool marker = (coded & 3) == 1
+                    ? typeReferences.Any(r => r.Token == 0x01000000u + (uint)(coded >> 2) && r.Namespace == "System.Runtime.CompilerServices" && r.Name == "IsExternalInit")
+                    : (coded & 3) == 0 && types.Any(t => t.Token == 0x02000000u + (uint)(coded >> 2) && t.Namespace == "System.Runtime.CompilerServices" && t.Name == "IsExternalInit");
+                Require(allowInit && instance && marker, "unsupported required return modifier");
                 Require(blob.ReadByte() == 1, "init-only setter must return void");
                 blob.Offset--;
                 initSignatures.Add(handle);

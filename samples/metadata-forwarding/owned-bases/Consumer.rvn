@@ -1,6 +1,17 @@
 namespace Example
 
-public class Reference {}
+public class Reference {
+    private var stored: int
+
+    val Value: int {
+        get => stored
+        init { stored = value }
+    }
+
+    init() {
+        stored = 0
+    }
+}
 
 public struct Payload {
     private val stored: int
@@ -17,10 +28,12 @@ public enum Choice {
 }
 
 public func RootValue() -> int {
-    let reference = Reference()
+    let reference = Reference() {
+        Value = 42
+    }
     if reference is null {
         return 0
     }
-    let value = Payload(42)
+    let value = Payload(reference.Value)
     return (int)(Choice)value.Read()
 }

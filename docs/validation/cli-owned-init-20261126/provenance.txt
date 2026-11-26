@@ -1,0 +1,4 @@
+neoCLR baseline fa703eb6b; Raven compiler main 5de0f5cae
+95d1fa15a4dc37cdda69ffe69bdf741df655a83eab28e513804b3026a3762d21  tests/fixtures/cli-owned-bases/OwnedBases.dll
+742f473334cc1a0909c3069cd6c5cc16af3e60622dd451c4963e49cc7fd69860  tests/fixtures/cli-owned-bases/InvalidInitMarker.dll
+dfd3720212f4cbbb6df61b705cff17b83ae3b160b45ae4354069c35151a59302  tests/fixtures/cli-owned-bases/RavenOwnedBases.dll

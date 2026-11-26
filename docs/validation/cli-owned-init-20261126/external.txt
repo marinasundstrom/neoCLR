@@ -1,0 +1,1 @@
+PASS init-only property/modreq snapshots, constructed setter calls, exact CLR control and malformed modifiers

@@ -116,14 +116,14 @@ public sealed partial class AssemblyBuilder
             coreTypes.Add((identity, name), handle);
             return handle;
         }
-        EntityHandle CoreNominalType(string name, AssemblyIdentity identity)
+        EntityHandle CoreNominalType(string name, AssemblyIdentity identity, string ns = "System")
         {
             if (!identity.Equals(Identity)) return CoreType(name, identity);
             var local = types.Select((type, index) => (type, index))
-                .SingleOrDefault(pair => pair.type.Namespace == "System" && pair.type.Name == name &&
+                .SingleOrDefault(pair => pair.type.Namespace == ns && pair.type.Name == name &&
                     pair.type.Definition.DeclaringType is null && pair.type.GenericParameterNames.Count == 0);
             if (local.type is null)
-                throw new InvalidDataException($"missing owned core type: System.{name}");
+                throw new InvalidDataException($"missing owned core type: {ns}.{name}");
             return MetadataTokens.TypeDefinitionHandle(local.index + 2);
         }
         void RequireObjectScope()
@@ -501,7 +501,7 @@ public sealed partial class AssemblyBuilder
             }
             return MetadataTokens.GetToken(member);
         }
-        TypeReferenceHandle initMarker = default;
+        EntityHandle initMarker = default;
         BlobHandle Signature(MethodBuilder method)
         {
             bool contract = method.DeclaringType is { IsInterface: true } && method.IsAbstract;
@@ -517,10 +517,12 @@ public sealed partial class AssemblyBuilder
             {
                 if (initMarker.IsNil)
                 {
-                    initMarker = md.AddTypeReference(CoreScope(CoreLibrary), md.GetOrAddString("System.Runtime.CompilerServices"), md.GetOrAddString("IsExternalInit"));
+                    initMarker = CoreLibrary.Equals(Identity)
+                        ? CoreNominalType("IsExternalInit", CoreLibrary, "System.Runtime.CompilerServices")
+                        : md.AddTypeReference(CoreScope(CoreLibrary), md.GetOrAddString("System.Runtime.CompilerServices"), md.GetOrAddString("IsExternalInit"));
                 }
                 blob.WriteByte(0x1f);
-                blob.WriteCompressedInteger((MetadataTokens.GetRowNumber(initMarker) << 2) | 1);
+                blob.WriteCompressedInteger((MetadataTokens.GetRowNumber(initMarker) << 2) | (initMarker.Kind == HandleKind.TypeReference ? 1 : 0));
             }
             Type(blob, method.Signature.ReturnType, true, allowSelf: contract);
             foreach (var type in method.Signature.ParameterTypes) Type(blob, type, false, allowSelf: contract, allowByReference: true);

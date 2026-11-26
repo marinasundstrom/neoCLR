@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Add the production IsExternalInit marker and persist owned init-only modifiers with
+  TypeDef operands. Both readers retain init-only property metadata and reject incorrect
+  local markers. Preserve external-core encoding and document the Raven constructor-context gap.
+
 - Add the public NullableAttribute compiler marker with scalar/array constructors and
   readonly NullableFlags storage. Preserve array aliasing and .NET usage targets.
   Resolve explicitly source-owned attributes to local constructor MethodDefs; refresh

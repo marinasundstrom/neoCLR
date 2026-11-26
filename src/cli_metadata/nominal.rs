@@ -226,12 +226,15 @@ impl Types {
         }
         c.u8()?;
         let coded = c.compressed()?;
-        let marker = coded
-            .checked_shr(2)
-            .and_then(|r| r.checked_sub(1))
-            .and_then(|r| self.references.get(r));
-        if coded & 3 != 1
-            || !marker.is_some_and(|r| r.name == "System.Runtime.CompilerServices.IsExternalInit")
+        let row = (coded >> 2).checked_sub(1);
+        let marker_name = match coded & 3 {
+            0 => row
+                .and_then(|r| self.definitions.get(r))
+                .map(|d| d.name.as_str()),
+            1 => row.and_then(|r| self.references.get(r)).map(|r| r.name.as_str()),
+            _ => None,
+        };
+        if marker_name != Some("System.Runtime.CompilerServices.IsExternalInit")
             || c.data.get(c.offset) != Some(&1)
         {
             return Err(invalid("unsupported required return modifier"));

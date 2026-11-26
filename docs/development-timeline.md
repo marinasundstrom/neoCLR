@@ -25493,3 +25493,15 @@ reused the focused C# checks and tests from 5f65533a5, without merging the branc
 All three regression cases failed on main before the fix. This correction belongs
 to shared Raven parsing; it does not change the neoCLR visibility contract.
 See [qualification](validation/cli-owned-strings-20261126/README.md).
+
+## 2026-11-26 — Raven discrepancy ownership after metadata migration
+
+The author reaffirmed that, once this task is complete, integration will be handed to
+[Plan Raven branch bootstrapping](codex://threads/01a18ea9-a19d-7bd2-a706-3ee0552107ad),
+and that task will fix Raven compiler discrepancies. The assistant accepted this
+boundary: continue neoCLR metadata/runtime alignment here, record compiler discrepancies
+with repro/evidence, and defer their fixes to the eventual handoff. The newly observed
+RAV0200 for init-only property assignment inside a constructor is one such discrepancy;
+the current metadata test uses supported object-initializer syntax. No handoff has yet
+occurred because full-core/default-format qualification is still incomplete. This
+clarifies discrepancy ownership without changing Raven's unified-main development rule.

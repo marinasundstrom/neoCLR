@@ -15,5 +15,6 @@
     <Compile Include="../enum-foundation/Foundations.rvn" />
     <Compile Include="../enum-foundation/Primitives.rvn" />
     <Compile Include="Consumer.rvn" />
+    <Compile Include="../../../runtime/System.Runtime/src/System.Runtime/System/Runtime/CompilerServices/IsExternalInit.rvn" />
   </ItemGroup>
 </Project>

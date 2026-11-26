@@ -1,0 +1,5 @@
+module System.Runtime.CompilerServices
+
+/// Marks an init-only property setter's required return modifier in metadata.
+/// This compiler marker adds no runtime initialization lock.
+public static class IsExternalInit { }

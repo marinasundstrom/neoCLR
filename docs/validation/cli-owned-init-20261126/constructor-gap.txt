@@ -1,0 +1,1 @@
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/owned-bases/Consumer.rvn(12,9): error RAV0200: 'Value' is read-only and cannot be assigned to.

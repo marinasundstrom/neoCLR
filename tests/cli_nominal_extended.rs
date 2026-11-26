@@ -5646,6 +5646,10 @@ fn source_owned_object_boxing_preserves_root_identity() {
 
 #[test]
 fn implicit_owned_core_bases_preserve_type_semantics() {
+    assert!(metadata_container::decode(include_bytes!(
+        "fixtures/cli-owned-bases/InvalidInitMarker.dll"
+    ))
+    .is_err());
     for (image, namespace) in [
         (
             include_bytes!("fixtures/cli-owned-bases/OwnedBases.dll").as_slice(),
