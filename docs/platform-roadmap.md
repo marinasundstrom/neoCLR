@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Imported constructed calls (2026-11-26):** TypeSpec-owned imported MemberRefs now
+preserve open owner signatures. Authored/Raven static, constructor and direct-instance
+calls pass both engines; Capacity emission advances. Generic fields and broader
+imported dispatch remain open. [Evidence](validation/cli-imported-methods-20261126/README.md).
+
 **Null-flow expectation correction (2026-11-26):** The pre-existing regression
 asserted at decoding instead of definite-initialization verification. Paired tests
 cover verifier rejection and InitLocals-enabled execution without changing semantics.

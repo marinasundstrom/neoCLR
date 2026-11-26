@@ -5871,3 +5871,36 @@ fn malformed_imported_generic_signatures_are_rejected() {
         assert!(metadata_container::decode_modules(&[bad, provider]).is_err());
     }
 }
+
+#[test]
+fn imported_constructed_methods_execute() {
+    let provider = include_bytes!("fixtures/cli-imported-methods/ConstructedProvider.dll").as_slice();
+    for (consumer, prefix) in [
+        (include_bytes!("fixtures/cli-imported-methods/ConstructedConsumer.dll").as_slice(), ""),
+        (include_bytes!("fixtures/cli-imported-methods/RavenConstructedConsumer.dll").as_slice(), "ImportedMethods."),
+    ] {
+        let (_, seed, core, root) = fixture::context(provider);
+        let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+        let app = modules.remove(0);
+        modules.push(core);
+        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+        program.verify().unwrap();
+        for entry in ["Main", "InstanceMain"] {
+            assert_eq!(program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{prefix}{entry}()")).unwrap()).unwrap()
+                .invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+        }
+    }
+}
+
+#[test]
+fn imported_constructed_method_requires_matching_provider_member() {
+    let provider = include_bytes!("fixtures/cli-imported-methods/ConstructedProvider.dll").as_slice();
+    let mut consumer = include_bytes!("fixtures/cli-imported-methods/ConstructedConsumer.dll").to_vec();
+    let name = consumer.windows(9).position(|bytes| bytes == b"Identity\0").unwrap();
+    consumer[name..name + 8].copy_from_slice(b"Missingx");
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut modules = metadata_container::decode_modules(&[&consumer, provider]).unwrap();
+    let app = modules.remove(0);
+    modules.push(core);
+    assert!(LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).is_err());
+}

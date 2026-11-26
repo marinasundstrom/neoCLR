@@ -445,7 +445,7 @@ public sealed partial class AssemblyBuilder
         var specifications = new Dictionary<BlobHandle, TypeSpecificationHandle>();
         int TypeToken(SignatureType type, bool allowSelf = false)
         {
-            if (type.Primitive is null && type.GenericInstance is null && type.TypeParameterIndex is null && type.MethodParameterIndex is null && type.Tuple is null && type.Composition is null && type.ArrayElement is null && type.FunctionSignature is null && type.FunctionReturnOperand is null && type.PointerElement is null)
+            if (type.Primitive is null && type.GenericInstance is null && type.ImportedType is null && type.TypeParameterIndex is null && type.MethodParameterIndex is null && type.Tuple is null && type.Composition is null && type.ArrayElement is null && type.FunctionSignature is null && type.FunctionReturnOperand is null && type.PointerElement is null)
                 throw new InvalidDataException($"extended type token requires a supported scalar, structural type, type parameter or local construction: {type}");
             var blob = new BlobBuilder(); Type(blob, type, false, allowSelf: allowSelf);
             var signature = md.GetOrAddBlob(blob);
@@ -548,9 +548,19 @@ public sealed partial class AssemblyBuilder
         int ConstructedTarget(ConstructedMethodReference reference)
         {
             var definition = reference.Definition;
-            if (!methods.Contains(definition) || reference.MethodArguments.Count != 0)
-                throw new InvalidDataException("extended constructed method requires a local nongeneric method");
-            int owner = TypeToken(definition.DeclaringType!.MakeGenericInstance(reference.DeclaringTypeArguments.ToArray()));
+            if (reference.MethodArguments.Count != 0)
+                throw new InvalidDataException("extended constructed method requires a nongeneric method");
+            SignatureType ownerType;
+            if (methods.Contains(definition))
+                ownerType = definition.DeclaringType!.MakeGenericInstance(reference.DeclaringTypeArguments.ToArray());
+            else
+            {
+                var imported = authoredCallableReferences.Concat(importedReferences.Values).SingleOrDefault(r => ReferenceEquals(r.Target, definition));
+                if (imported?.DeclaringReference is not { } declaring)
+                    throw new InvalidDataException("extended constructed method requires an imported declaration");
+                ownerType = declaring.MakeGenericInstance(reference.DeclaringTypeArguments.ToArray());
+            }
+            int owner = TypeToken(ownerType);
             var key = (definition, owner);
             if (!constructedMethods.TryGetValue(key, out var member))
             {

@@ -2637,6 +2637,38 @@ pub(super) fn collect<'a, 'image>(
                 )));
                 continue;
             }
+            if let Type::Scoped { module: assembly_name, name: owner_name, arguments } = &owner {
+                if arguments.is_empty() || member.name.is_empty() || member.name.contains('.') && member.name != ".ctor" {
+                    return Err(invalid("unsupported imported constructed method name/owner"));
+                }
+                let assembly = types.assemblies.iter().find(|a| &a.name == assembly_name)
+                    .ok_or_else(|| invalid("missing constructed member assembly"))?;
+                let mut signature = Cursor::new(heaps.blob(member.signature)?);
+                let instance = signature.u8()? == 0x20;
+                let count = signature.compressed()?;
+                if count > 256 { return Err(invalid("too many constructed method parameters")); }
+                if types.init_modifier(&mut signature)? {
+                    return Err(invalid("imported constructed init setter is not yet supported"));
+                }
+                let no_result = signature.data.get(signature.offset) == Some(&1);
+                let returns = types.signature_scoped(&mut signature, true, arguments.len())?
+                    .substitute_type_parameters(arguments)?;
+                let mut parameters = Vec::with_capacity(count);
+                for _ in 0..count {
+                    parameters.push(types.parameter_signature(&mut signature, arguments.len(), 0, false)?
+                        .substitute_type_parameters(arguments)?);
+                }
+                signature.end()?;
+                external.push(Some((FunctionRef {
+                    import: Some(crate::metadata::FunctionImport {
+                        module: assembly.name.clone(), revision: assembly.version.clone(),
+                        namespace: String::new(), returns: returns.clone(),
+                    }),
+                    definition: None, name: format!("{owner_name}.{}", member.name),
+                    owner: Some(owner.clone()), instance, generic_arguments: vec![], parameters,
+                }, (!no_result).then_some(returns))));
+                continue;
+            }
             if let Type::Constructed {
                 definition,
                 arguments,
@@ -4057,7 +4089,7 @@ fn lower_nominal(
                         && !matches!(
                             target.owner,
                             Some(Type::Constructed { .. } | Type::Tuple(_))
-                        ))
+                        ) && !(target.import.is_some() && matches!(&target.owner, Some(Type::Scoped { arguments, .. }) if !arguments.is_empty())))
                 {
                     return Err(invalid("newobj requires local constructor"));
                 }
@@ -4587,7 +4619,7 @@ fn lower_nominal(
                             && !matches!(
                                 target.owner,
                                 Some(Type::Constructed { .. } | Type::Tuple(_))
-                            )))
+                            ) && !(target.import.is_some() && matches!(&target.owner, Some(Type::Scoped { arguments, .. }) if !arguments.is_empty()))))
                 {
                     return Err(invalid("newobj requires local constructor"));
                 }

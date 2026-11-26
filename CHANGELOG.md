@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Persist imported constructed-owner method calls as TypeSpec-owned MemberRefs
+  with open signatures. Qualify authored/Raven static, constructor and direct-instance
+  calls in both engines; compiler source and Runtime Contracts are unchanged.
+
 - Correct the null-flow regression test to reject an uninitialized reference local
   during verification, not metadata decoding. Add a paired InitLocals-enabled
   execution case for both engines; runtime and Raven semantics are unchanged.

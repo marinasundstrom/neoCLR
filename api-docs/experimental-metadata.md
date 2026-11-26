@@ -13084,3 +13084,16 @@ Arguments must match the definition arity. Unconstructed generic signature uses 
 conflicting category tags are rejected. Nested imports, constructed type-token
 operations, imported generic fields and member calls are not qualified by this slice.
 See [consumer and validation](../docs/validation/cli-imported-generics-20261126/README.md).
+
+### Imported constructed calls (development, 2026-11-26)
+
+`ImportedMethodReference.MakeConstructedReference` now supports extended CLI output
+for nongeneric static/direct instance methods and class constructors on imported
+top-level generic owners. Existing `Call` and `NewObject` overloads emit TypeSpec-owned
+MemberRefs; the reference signature preserves owner VARs and the constructed owner
+provides substitutions. Authored callable references use the same path.
+
+`ReadExtendedCliAssembly` retains those references and validates owner/signature scope;
+actual provider-member lookup remains a loading/linking step. Constructed generic
+methods, imported virtual/interface dispatch, nested owners and fields remain outside
+this slice. [Example and validation](../docs/validation/cli-imported-methods-20261126/README.md).

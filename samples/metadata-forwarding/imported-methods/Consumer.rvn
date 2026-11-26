@@ -1,0 +1,10 @@
+module ImportedMethods
+
+import Example.*
+
+public func Main() -> int => Operations<int>.Identity(42)
+
+public func InstanceMain() -> int {
+    let operations = Operations<int>()
+    return operations.Echo(42)
+}

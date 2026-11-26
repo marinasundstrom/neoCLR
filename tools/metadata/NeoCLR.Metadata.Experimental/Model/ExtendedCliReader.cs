@@ -1138,6 +1138,14 @@ public sealed partial class AssemblyDefinition
                     var member = reader.GetMemberReference(h);
                     var memberBytes = reader.GetBlobBytes(member.Signature);
                     Require(memberBytes.Length != 0, "empty constructed member signature");
+                    if (construction.TypeToken >> 24 == 1)
+                    {
+                        Require(memberBytes[0] is 0 or 0x20 && !namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)), "unsupported imported constructed member");
+                        var reference = typeReferences[(int)(construction.TypeToken & 0xffffff) - 1];
+                        var signatureRow = Signature(member.Signature, memberBytes[0] == 0x20, typeArity: ReferenceArity(reference.Name), allowInit: true);
+                        members.Add(new((uint)MetadataTokens.GetToken(h), 0x1b000000u + (uint)row, Text(member.Name), memberBytes, NativeSignature: signatureRow));
+                        continue;
+                    }
                     if (memberBytes[0] is 0 or 0x20)
                     {
                         var definition = types[(int)(construction.TypeToken & 0xffffff) - 2];

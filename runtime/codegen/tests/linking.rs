@@ -4500,3 +4500,18 @@ fn initialized_reference_local_after_null_branch_executes_natively() {
     let image = cli_null_flows_fixture::reference_local_image(true);
     extended_reference_host(cli_null_flows_fixture::raw_host(false, true), &[&image]);
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_constructed_methods_execute_natively() {
+    let provider = include_bytes!("../../../tests/fixtures/cli-imported-methods/ConstructedProvider.dll").as_slice();
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+    for (consumer, prefix) in [
+        (include_bytes!("../../../tests/fixtures/cli-imported-methods/ConstructedConsumer.dll").as_slice(), ""),
+        (include_bytes!("../../../tests/fixtures/cli-imported-methods/RavenConstructedConsumer.dll").as_slice(), "ImportedMethods."),
+    ] {
+        for entry in ["Main", "InstanceMain"] {
+            run_cli_nominal_with_dependencies(consumer, &seed, &core, &format!("{prefix}{entry}"), 42, None, &[provider], &[], None);
+        }
+    }
+}
