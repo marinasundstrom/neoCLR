@@ -576,11 +576,10 @@ public sealed partial class AssemblyBuilder
             return md.GetOrAddBlob(blob);
         }
         var constructedMethods = new Dictionary<(MethodBuilder, int), MemberReferenceHandle>();
+        var constructedMethodSpecs = new Dictionary<(MemberReferenceHandle, BlobHandle), MethodSpecificationHandle>();
         int ConstructedTarget(ConstructedMethodReference reference)
         {
             var definition = reference.Definition;
-            if (reference.MethodArguments.Count != 0)
-                throw new InvalidDataException("extended constructed method requires a nongeneric method");
             SignatureType ownerType;
             if (methods.Contains(definition))
                 ownerType = definition.DeclaringType!.MakeGenericInstance(reference.DeclaringTypeArguments.ToArray());
@@ -598,7 +597,17 @@ public sealed partial class AssemblyBuilder
                 member = md.AddMemberReference(MetadataTokens.EntityHandle(owner), md.GetOrAddString(definition.CliName), Signature(definition));
                 constructedMethods.Add(key, member);
             }
-            return MetadataTokens.GetToken(member);
+            if (reference.MethodArguments.Count == 0) return MetadataTokens.GetToken(member);
+            var arguments = new BlobBuilder(); arguments.WriteByte(0x0a);
+            arguments.WriteCompressedInteger(reference.MethodArguments.Count);
+            foreach (var argument in reference.MethodArguments) Type(arguments, argument, false);
+            var specKey = (member, md.GetOrAddBlob(arguments));
+            if (!constructedMethodSpecs.TryGetValue(specKey, out var specification))
+            {
+                specification = md.AddMethodSpecification(member, specKey.Item2);
+                constructedMethodSpecs.Add(specKey, specification);
+            }
+            return MetadataTokens.GetToken(specification);
         }
         int Target(MethodBuilder target)
         {

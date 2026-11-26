@@ -6501,3 +6501,29 @@ fn imported_generic_class_calls_execute() {
         }
     }
 }
+
+#[test]
+fn constructed_generic_method_scopes_execute() {
+    let provider = include_bytes!("fixtures/cli-constructed-generic-methods/ConstructedMethodProvider.dll").as_slice();
+    for invalid in [
+        include_bytes!("fixtures/cli-constructed-generic-methods/MissingMethodSpec.dll").as_slice(),
+        include_bytes!("fixtures/cli-constructed-generic-methods/WrongArity.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode_modules(&[invalid, provider]).is_err());
+    }
+    for (consumer, entries) in [
+        (include_bytes!("fixtures/cli-constructed-generic-methods/ConstructedMethodConsumer.dll").as_slice(), &["Pick", "Choose", "Echo", "Local"][..]),
+        (include_bytes!("fixtures/cli-constructed-generic-methods/RavenConstructedMethods.dll").as_slice(), &["ConstructedGenericMethods.Main"][..]),
+    ] {
+        let (_, seed, core, root) = fixture::context(provider);
+        let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+        let app = modules.remove(0);
+        modules.push(core);
+        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+        program.verify().unwrap();
+        for name in entries {
+            let function = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+            assert_eq!(function.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+        }
+    }
+}

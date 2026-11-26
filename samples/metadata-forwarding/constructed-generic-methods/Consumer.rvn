@@ -1,0 +1,5 @@
+module ConstructedGenericMethods
+
+public func Forward<T, U>(left: T, right: U) -> T => Example.Box<T>.Pick<U>(left, right)
+
+public func Main() -> int => Forward<int, double>(42, 42.5)

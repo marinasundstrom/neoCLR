@@ -19,6 +19,7 @@ public sealed class ImportedConstructedMethodReference
 public sealed partial class ImportedMethodReference
 {
     /// <summary>Binds an imported generic nominal owner and optional method parameters.</summary>
+    /// <remarks>Extended CLI output preserves separate VAR/MVAR scopes using a TypeSpec-owned MemberRef and, for generic methods, MethodSpec.</remarks>
     /// <param name="declaringTypeArguments">Exactly one non-Void consumer-scoped type per owner parameter.</param>
     /// <param name="methodArguments">Exactly one per method parameter; null means none.</param>
     /// <returns>An immutable reference with copied arguments.</returns>

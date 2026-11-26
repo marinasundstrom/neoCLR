@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist generic methods on constructed nominal owners with TypeSpec-owned
+  MemberRef/MethodSpec. Substitute owner and method parameters together to preserve
+  caller generic scopes. Add local/imported class and Raven execution in both
+  engines, raw metadata assertions and malformed-instantiation controls.
+
 - Extend imported generic MethodSpec calls to nongeneric reference classes, including
   static, direct nonvirtual and final virtual methods. Allow null-checking Callvirt
   for imported generic nonvirtual reference methods; retain dispatch and owner checks.

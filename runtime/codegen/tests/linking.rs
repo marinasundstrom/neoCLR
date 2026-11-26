@@ -4950,3 +4950,18 @@ fn imported_generic_class_calls_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn constructed_generic_method_scopes_execute_natively() {
+    let provider = include_bytes!("../../../tests/fixtures/cli-constructed-generic-methods/ConstructedMethodProvider.dll").as_slice();
+    for (consumer, entries) in [
+        (include_bytes!("../../../tests/fixtures/cli-constructed-generic-methods/ConstructedMethodConsumer.dll").as_slice(), &["Pick", "Choose", "Echo", "Local"][..]),
+        (include_bytes!("../../../tests/fixtures/cli-constructed-generic-methods/RavenConstructedMethods.dll").as_slice(), &["ConstructedGenericMethods.Main"][..]),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+        for name in entries {
+            run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 42, None, &[provider], &[], None);
+        }
+    }
+}

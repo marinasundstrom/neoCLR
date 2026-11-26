@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Constructed generic methods (2026-11-27):** Generic methods on constructed class owners now persist with TypeSpec-owned MemberRef/MethodSpec and preserve independent VAR/MVAR scopes. Local/imported and Raven consumers pass both engines. [Evidence](validation/cli-constructed-generic-methods-20261127/README.md). Interface-owner combinations, imported generic value receivers and full-library/default-format gates remain open.
+
 **Imported generic class methods (2026-11-27):** Standard MemberRef/MethodSpec now supports nongeneric reference-class generic calls, including static/direct/final virtual methods. Authored and Raven consumers pass both engines. [Evidence](validation/cli-imported-generic-class-20261127/README.md). Constructed generic method owners and full-library/default-format gates remain open.
 
 **Imported generic interface calls (2026-11-27):** Generic methods on nongeneric interface dependencies now persist with standard MemberRef/MethodSpec and execute in both engines, including Raven forwarding and null controls. [Evidence](validation/cli-imported-generic-interface-20261127/README.md). Constructed-owner/class combinations and full-library/default-format gates remain open.

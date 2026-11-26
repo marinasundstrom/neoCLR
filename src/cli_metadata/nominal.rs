@@ -114,6 +114,7 @@ struct Types {
     // MethodDef or MemberRef token plus caller-scoped instantiation arguments.
     method_specs: Vec<(usize, Vec<Type>)>,
     imported_method_arities: BTreeMap<usize, usize>,
+    constructed_method_arguments: BTreeMap<usize, Vec<Type>>,
     definitions: Vec<Definition>,
     references: Vec<Reference>,
     assemblies: Vec<Assembly>,
@@ -1313,6 +1314,7 @@ pub(super) fn collect<'a, 'image>(
         specifications: vec![],
         method_specs: vec![],
         imported_method_arities: BTreeMap::new(),
+        constructed_method_arguments: BTreeMap::new(),
         imported_values: BTreeMap::new(),
         imported_primitives: BTreeMap::new(),
         imported_enums: HashSet::new(),
@@ -1783,7 +1785,9 @@ pub(super) fn collect<'a, 'image>(
             let global = member.parent & 7 == 5 && convention == 0x10;
             let nominal = member.parent & 7 == 1 && matches!(convention, 0x10 | 0x30)
                 && types.imported_generic_owners.contains(&((member.parent >> 3).wrapping_sub(1)));
-            if !global && !nominal {
+            let constructed = member.parent & 7 == 4 && matches!(convention, 0x10 | 0x30)
+                && matches!(types.value_specification(member.parent >> 3)?, Type::Constructed { .. } | Type::Scoped { .. });
+            if !global && !nominal && !constructed {
                 return Err(invalid("imported MethodSpec requires a generic global or reference-owner MemberRef"));
             }
             let arity = signature.compressed()?;
@@ -2637,11 +2641,20 @@ pub(super) fn collect<'a, 'image>(
         let mut signature = Cursor::new(heaps.blob(member.signature)?);
         let convention = signature.u8()?;
         if member.parent & 7 == 5 && convention == 0x10
-            || member.parent & 7 == 1 && matches!(convention, 0x10 | 0x30)
+            || matches!(member.parent & 7, 1 | 4) && matches!(convention, 0x10 | 0x30)
         {
             let arity = signature.compressed()?;
             if arity == 0 || arity > 32 { return Err(invalid("invalid imported method arity")); }
             types.imported_method_arities.insert(index, arity);
+            if member.parent & 7 == 4 {
+                let owner = types.value_specification(member.parent >> 3)?;
+                match owner {
+                    Type::Constructed { arguments, .. } | Type::Scoped { arguments, .. } => {
+                        types.constructed_method_arguments.insert(index, arguments.clone());
+                    }
+                    _ => return Err(invalid("generic constructed member requires nominal owner")),
+                }
+            }
         }
     }
     // Enum-valued attributes require a real local or explicitly resolved enum declaration.
@@ -2861,7 +2874,7 @@ pub(super) fn collect<'a, 'image>(
             external.push(None);
             continue;
         }
-        if member.parent & 7 == 4 && matches!(heaps.blob(member.signature)?.first(), Some(0 | 0x20))
+        if member.parent & 7 == 4 && matches!(heaps.blob(member.signature)?.first(), Some(0 | 0x10 | 0x20 | 0x30))
         {
             let owner = types.value_specification(member.parent >> 3)?.clone();
             if let Type::Tuple(elements) = &owner {
@@ -2900,19 +2913,22 @@ pub(super) fn collect<'a, 'image>(
                 let assembly = types.assemblies.iter().find(|a| &a.name == assembly_name)
                     .ok_or_else(|| invalid("missing constructed member assembly"))?;
                 let mut signature = Cursor::new(heaps.blob(member.signature)?);
-                let instance = signature.u8()? == 0x20;
+                let convention = signature.u8()?;
+                let instance = convention & 0x20 != 0;
+                let method_arity = if convention & 0x10 != 0 { signature.compressed()? } else { 0 };
+                if method_arity != 0 && member.name == ".ctor" { return Err(invalid("generic constructor")); }
                 let count = signature.compressed()?;
                 if count > 256 { return Err(invalid("too many constructed method parameters")); }
                 if types.init_modifier(&mut signature)? {
                     return Err(invalid("imported constructed init setter is not yet supported"));
                 }
                 let no_result = signature.data.get(signature.offset) == Some(&1);
-                let returns = types.signature_scoped(&mut signature, true, arguments.len())?
-                    .substitute_type_parameters(arguments)?;
+                let returns = types.signature_method(&mut signature, true, arguments.len(), method_arity)?;
+                let returns = if method_arity == 0 { returns.substitute_type_parameters(arguments)? } else { returns };
                 let mut parameters = Vec::with_capacity(count);
                 for _ in 0..count {
-                    parameters.push(types.parameter_signature(&mut signature, arguments.len(), 0, false)?
-                        .substitute_type_parameters(arguments)?);
+                    let parameter = types.parameter_signature(&mut signature, arguments.len(), method_arity, false)?;
+                    parameters.push(if method_arity == 0 { parameter.substitute_type_parameters(arguments)? } else { parameter });
                 }
                 signature.end()?;
                 external.push(Some((FunctionRef {
@@ -2931,20 +2947,23 @@ pub(super) fn collect<'a, 'image>(
             } = &owner
             {
                 let mut signature = Cursor::new(heaps.blob(member.signature)?);
-                let instance = signature.u8()? == 0x20;
+                let convention = signature.u8()?;
+                let instance = convention & 0x20 != 0;
+                let method_arity = if convention & 0x10 != 0 { signature.compressed()? } else { 0 };
+                if method_arity != 0 && member.name == ".ctor" { return Err(invalid("generic constructor")); }
                 let count = signature.compressed()?;
                 if count > 256 {
                     return Err(invalid("too many constructed method parameters"));
                 }
                 let init = types.init_modifier(&mut signature)?;
                 let no_result = signature.data.get(signature.offset) == Some(&1);
-                let returns = types.signature_scoped(&mut signature, true, arguments.len())?;
+                let returns = types.signature_method(&mut signature, true, arguments.len(), method_arity)?;
                 let mut parameters = vec![];
                 for _ in 0..count {
                     parameters.push(types.parameter_signature(
                         &mut signature,
                         arguments.len(),
-                        0,
+                        method_arity,
                         false,
                     )?);
                 }
@@ -2966,7 +2985,7 @@ pub(super) fn collect<'a, 'image>(
                     .filter(|(row, f)| {
                         method_owners[*row] == owner_row
                             && f.name == name
-                            && f.generic_parameters.is_empty()
+                            && f.generic_parameters.len() == method_arity
                             && f.instance == instance
                             && f.parameters == parameters
                             && f.returns == returns
@@ -2992,9 +3011,9 @@ pub(super) fn collect<'a, 'image>(
                 });
                 reference.parameters = parameters
                     .iter()
-                    .map(|p| p.substitute_type_parameters(arguments))
+                    .map(|p| if method_arity == 0 { p.substitute_type_parameters(arguments) } else { Ok(p.clone()) })
                     .collect::<Result<_, _>>()?;
-                let result = returns.substitute_type_parameters(arguments)?;
+                let result = if method_arity == 0 { returns.substitute_type_parameters(arguments)? } else { returns };
                 reference.owner = reference
                     .owner
                     .as_ref()
@@ -4114,16 +4133,20 @@ fn lower_nominal(
                         .substitute_method_parameters(&method_arguments)
                 })
                 .collect::<Result<Vec<_>, Fault>>()?;
+            // Substitute declaration VAR/MVAR together: an owner argument may itself
+            // contain a caller MVAR, which must not be rebound as a callee parameter.
+            let owners = types.constructed_method_arguments.get(&((token as usize & 0xffffff) - 1))
+                .filter(|_| token >> 24 == 10).map(Vec::as_slice);
             reference.parameters = reference
                 .parameters
                 .iter()
-                .map(|t| t.substitute_method_parameters(&arguments))
+                .map(|t| t.substitute_parameters(owners, Some(&arguments)))
                 .collect::<Result<_, _>>()?;
             result = result
-                .map(|t| t.substitute_method_parameters(&arguments))
+                .map(|t| t.substitute_parameters(owners, Some(&arguments)))
                 .transpose()?;
             if let Some(import) = &mut reference.import {
-                import.returns = import.returns.substitute_method_parameters(&arguments)?;
+                import.returns = import.returns.substitute_parameters(owners, Some(&arguments))?;
             }
             reference.generic_arguments = arguments;
         }

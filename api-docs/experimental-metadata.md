@@ -13319,3 +13319,19 @@ HASTHIS/GENERIC (0x30) for instances, then MethodSpec. Runtime admission resolve
 provider's reference declaration and retains exact identity and substituted signature
 checks. Generic methods on constructed owners and imported value receivers remain
 separate migration gaps; nonfinal virtual class import restrictions are unchanged.
+
+### Generic methods on constructed owners (2026-11-27)
+
+`MethodBuilder.MakeConstructedReference(ownerArguments, methodArguments)` and
+`ImportedMethodReference.MakeConstructedReference(ownerArguments, methodArguments)`
+now persist generic methods through the extended writer. The owner is a GENERICINST
+TypeSpec; its MemberRef keeps declaration VAR/MVAR signatures; a MethodSpec carries the
+method instantiation. The existing Call/Callvirt operand APIs retain their dispatch
+checks. Imported generic instance methods require reference owners; imported generic
+value-receiver methods remain a separate gap.
+
+The readers preserve both arities and reject missing/incorrect method instantiation.
+Runtime lowering substitutes owner and method parameters simultaneously: a caller MVAR
+inside an owner argument is not rebound as a callee MVAR. Local and imported class
+static calls, imported instance calls and Raven generic forwarding exercise distinct
+owner/method argument types. No new IL instruction or metadata extension is added.

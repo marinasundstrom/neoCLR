@@ -1197,18 +1197,18 @@ public sealed partial class AssemblyDefinition
                             members.Add(new((uint)MetadataTokens.GetToken(h), 0x1b000000u + (uint)row, Text(member.Name), memberBytes));
                             continue;
                         }
-                        Require(memberBytes[0] is 0 or 0x20 && !namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)), "unsupported imported constructed member");
+                        Require(memberBytes[0] is 0 or 0x10 or 0x20 or 0x30 && !namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)), "unsupported imported constructed member");
                         var reference = typeReferences[(int)(construction.TypeToken & 0xffffff) - 1];
-                        var signatureRow = Signature(member.Signature, memberBytes[0] == 0x20, typeArity: ReferenceArity(reference.Name), allowInit: true);
+                        var signatureRow = Signature(member.Signature, (memberBytes[0] & 0x20) != 0, typeArity: ReferenceArity(reference.Name), allowInit: true, methodNames: ImportedMethodNames(member.Signature, true));
                         members.Add(new((uint)MetadataTokens.GetToken(h), 0x1b000000u + (uint)row, Text(member.Name), memberBytes, NativeSignature: signatureRow));
                         continue;
                     }
-                    if (memberBytes[0] is 0 or 0x20)
+                    if (memberBytes[0] is 0 or 0x10 or 0x20 or 0x30)
                     {
                         var definition = types[(int)(construction.TypeToken & 0xffffff) - 2];
                         var memberName = Text(member.Name);
                         Require(!namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)), "nominal method cannot own namespace relationship");
-                        var signatureRow = Signature(member.Signature, memberBytes[0] == 0x20, typeArity: definition.Arity, allowInit: true);
+                        var signatureRow = Signature(member.Signature, (memberBytes[0] & 0x20) != 0, typeArity: definition.Arity, allowInit: true, methodNames: ImportedMethodNames(member.Signature, true));
                         var candidates = reader.GetTypeDefinition(MetadataTokens.TypeDefinitionHandle((int)(construction.TypeToken & 0xffffff))).GetMethods()
                             .Select(reader.GetMethodDefinition).Where(m => Text(m.Name) == memberName && reader.GetBlobBytes(m.Signature).SequenceEqual(memberBytes)).ToArray();
                         Require(candidates.Length == 1, "constructed method definition/signature mismatch");
