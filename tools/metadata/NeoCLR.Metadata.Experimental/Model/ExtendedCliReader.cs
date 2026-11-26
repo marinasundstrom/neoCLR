@@ -317,8 +317,16 @@ public sealed partial class AssemblyDefinition
             bool localValue = d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil &&
                 reader.GetTypeDefinition((TypeDefinitionHandle)d.BaseType) is var localParent &&
                 Text(localParent.Namespace) == "System" && Text(localParent.Name) == "ValueType";
-            bool enumType = parent is { Namespace: "System", Name: "Enum" };
-            bool value = parent?.Name == "ValueType" || localValue || enumType;
+            bool enumFoundation = Text(d.Namespace) == "System" && typeName == "Enum" && localValue &&
+                ((uint)d.Attributes & ~0x100000u) == 0x81 && d.GetFields().Count == 0 &&
+                parameters.Count == 0 && declaring.IsNil;
+            Require(Text(d.Namespace) != "System" || typeName != "Enum" || enumFoundation,
+                "invalid local Enum foundation");
+            bool localEnum = d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil &&
+                reader.GetTypeDefinition((TypeDefinitionHandle)d.BaseType) is var enumParent &&
+                Text(enumParent.Namespace) == "System" && Text(enumParent.Name) == "Enum";
+            bool enumType = parent is { Namespace: "System", Name: "Enum" } || localEnum;
+            bool value = !enumFoundation && (parent?.Name == "ValueType" || localValue || enumType);
             Require(!memoryView || Text(d.Namespace) == "System" && typeName == view + "`1" &&
                 parameters.Count == 1 && value && !enumType && !contract && declaring.IsNil &&
                 ((uint)d.Attributes & 0x1b8) == 0x108 && d.GetFields().Count == 0 && d.GetInterfaceImplementations().Count == 0 &&
@@ -334,7 +342,7 @@ public sealed partial class AssemblyDefinition
                 (!binding.Reference || d.GetMethods().Count == 0 && d.GetProperties().Count == 0 && d.GetInterfaceImplementations().Count == 0), "invalid primitive declaration");
             Require(contract ? (features & 8) != 0 && (uint)d.Attributes is 0xa0 or 0xa1 && d.BaseType.IsNil &&
                 d.GetFields().Count == 0 && (d.GetMethods().Count == 0 || (features & 64) != 0)
-                : (root || parent is { Namespace: "System", Name: "Object" or "ValueType" or "Enum" or "Attribute" } || d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil) && ((uint)d.Attributes & ~0x10018fu) == 0 && (!value || ((uint)d.Attributes & 0x180) == 0x100), "requires bounded interface or class/struct");
+                : (root || parent is { Namespace: "System", Name: "Object" or "ValueType" or "Enum" or "Attribute" } || d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil) && ((uint)d.Attributes & ~0x10018fu) == 0 && (!value || ((uint)d.Attributes & 0x180) == 0x100), $"requires bounded interface or class/struct: {Text(d.Namespace)}.{typeName} (flags 0x{(uint)d.Attributes:x}, base {d.BaseType.Kind})");
             string simpleName = typeName.Split('`')[0];
             bool reservedStorageName = Text(d.Namespace) == "System" &&
                 (PrimitiveStorageKinds.Values.Any(k => k.ToString() == simpleName) ||

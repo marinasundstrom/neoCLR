@@ -5532,3 +5532,46 @@ fn generic_explicit_interfaces_preserve_constructed_slots() {
         assert!(metadata_container::decode(image).is_err());
     }
 }
+
+#[test]
+fn local_enum_foundation_is_reference_but_concrete_enum_is_value() {
+    assert!(metadata_container::decode(include_bytes!(
+        "fixtures/cli-enum-foundation/InvalidFoundation.dll"
+    ))
+    .is_err());
+    for (image, namespace) in [
+        (
+            include_bytes!("fixtures/cli-enum-foundation/EnumFoundation.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("fixtures/cli-enum-foundation/RavenEnumFoundation.dll").as_slice(),
+            "Example",
+        ),
+    ] {
+        let (app, seed, root) = fixture::owned_root_context(image);
+        let foundation = app.types.iter().find(|t| t.name == "System.Enum").unwrap();
+        let choice = app
+            .types
+            .iter()
+            .find(|t| t.name == "Example.Choice")
+            .unwrap();
+        assert!(
+            foundation.is_reference_type
+                && foundation.is_abstract
+                && foundation.enum_info.is_none()
+        );
+        assert!(!choice.is_reference_type && choice.enum_info.is_some());
+        let host = fixture::owned_root_consumer(&app, namespace);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&host, &seed, &[app], &root).unwrap();
+        program.verify().unwrap();
+        let entry = program
+            .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+            .unwrap();
+        assert_eq!(
+            entry.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}

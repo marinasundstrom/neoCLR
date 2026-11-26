@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "libraries": [
+    {
+      "assemblyName": "RavenSourceEnumFoundation",
+      "sources": [
+        "Primitives.rvn"
+      ],
+      "types": [
+        "System.Void",
+        "System.RuntimeTypeHandle",
+        "System.Boolean",
+        "System.Int32",
+        "System.String",
+        "System.Int64"
+      ]
+    }
+  ],
+  "nativePrimitives": {
+    "System.RuntimeTypeHandle": "RavenSourceEnumFoundation",
+    "System.Boolean": "RavenSourceEnumFoundation",
+    "System.Int32": "RavenSourceEnumFoundation",
+    "System.String": "RavenSourceEnumFoundation",
+    "System.Int64": "RavenSourceEnumFoundation"
+  },
+  "unit": {
+    "assemblyName": "RavenSourceEnumFoundation",
+    "typeName": "System.Void"
+  }
+}

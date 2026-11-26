@@ -19351,3 +19351,18 @@ needed additional fixes on main. Raven sample entries run in both neoCLR engines
 Imported/generic-method mappings and full source-core/default-format qualification
 remain open. Nullable-reference attributes, structural semantics and target ownership
 are unchanged.
+
+## Source-owned Enum foundation (2026-11-26)
+
+The extended readers preserve the local Object → ValueType → Enum foundation chain.
+Enum itself is an abstract, nongeneric, fieldless reference class; concrete enum
+TypeDefs extend it and retain Int32 value__ storage and value-type classification.
+Authored TypeDefinition construction also preserves this distinction when the base
+is supplied immediately (deferred base binding already did so). Readers reject a
+sealed value-shaped Enum foundation. Standard TypeDef Extends tokens and CLI flags
+suffice; there is no new extension or changed enum runtime behavior.
+
+This matches [Type.IsValueType](https://learn.microsoft.com/en-us/dotnet/api/system.type.isvaluetype?view=net-10.0),
+which excludes System.Enum itself. The authored and Raven source-core fixtures
+execute in both engines; full-core emission advances to an MVAR scope validation
+gap. Full-library execution and default-format qualification remain open.

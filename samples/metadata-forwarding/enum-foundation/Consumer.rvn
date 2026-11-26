@@ -1,0 +1,10 @@
+namespace Example
+
+public enum Choice {
+    Answer = 42
+}
+
+public func RootValue() -> int {
+    let value = Choice.Answer
+    return (int)value
+}

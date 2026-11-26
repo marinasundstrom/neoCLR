@@ -82,7 +82,8 @@ public sealed partial class TypeDefinition
         if (@namespace is null || string.IsNullOrEmpty(name) || name == "<Module>" || @namespace.Length + name.Length > 1024 || (name + @namespace).Any(char.IsControl))
             throw new ArgumentException("invalid type name");
         Namespace = @namespace; Name = name; Attributes = attributes; authoredBaseType = baseType; GenericParameterNames = Array.Empty<string>();
-        IsValueType = baseType is { Namespace: "System", Name: "ValueType" or "Enum" };
+        IsValueType = baseType is { Namespace: "System", Name: "ValueType" or "Enum" } &&
+            !(@namespace == "System" && name == "Enum" && baseType is { Namespace: "System", Name: "ValueType" });
         IsEnum = baseType is { Namespace: "System", Name: "Enum" };
         authoredProperties = new DefinitionCollection<PropertyDefinition>([], property =>
         {

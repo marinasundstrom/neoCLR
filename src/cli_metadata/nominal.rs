@@ -1325,8 +1325,9 @@ pub(super) fn collect<'a, 'image>(
         }
         let base = types.resolve(d.base)?;
         let name = match base {
-            Type::Named(name) if name == "System.ValueType" || name == "System.Object" => name,
-            Type::Named(_) if primitive.is_none() => continue,
+            Type::Named(name)
+                if matches!(name.as_str(), "System.ValueType" | "System.Object" | "System.Enum") => name,
+            Type::Named(_) if primitive.is_none() && d.name != "System.Enum" => continue,
             Type::Scoped { name, .. } => name,
             _ => return Err(invalid("nominal profile requires class or core ancestry")),
         };
@@ -1342,7 +1343,16 @@ pub(super) fn collect<'a, 'image>(
         if memory_view.is_some() && name != "System.ValueType" {
             return Err(invalid("memory view requires ValueType ancestry"));
         }
-        if name == "System.ValueType" || name == "System.Enum" {
+        let enum_foundation = d.name == "System.Enum"
+            && name == "System.ValueType"
+            && d.base & 3 == 0
+            && d.flags & !0x100000 == 0x81
+            && d.generic_parameters.is_empty()
+            && d.declaring.is_none();
+        if d.name == "System.Enum" && !enum_foundation {
+            return Err(invalid("invalid local Enum foundation"));
+        }
+        if (name == "System.ValueType" || name == "System.Enum") && !enum_foundation {
             if d.flags & 0x80 != 0 {
                 return Err(invalid("CLI value types cannot be abstract"));
             }
@@ -1356,7 +1366,7 @@ pub(super) fn collect<'a, 'image>(
                 }
                 types.enums[i] = true;
             }
-        } else if name != "System.Object" && name != "System.Attribute" {
+        } else if !enum_foundation && name != "System.Object" && name != "System.Attribute" {
             return Err(invalid("invalid nominal base"));
         }
     }
@@ -1827,15 +1837,15 @@ pub(super) fn collect<'a, 'image>(
         }) {
             return Err(invalid("invalid primitive members"));
         }
-        if matches!(d.name.as_str(), "System.Object" | "System.ValueType")
+        if matches!(d.name.as_str(), "System.Object" | "System.ValueType" | "System.Enum")
             && (!actual_fields.is_empty() || !static_fields.is_empty())
         {
-            return Err(invalid("Object/ValueType foundation must be fieldless"));
+            return Err(invalid("Object/ValueType/Enum foundation must be fieldless"));
         }
         if !d.generic_parameters.is_empty()
             && (primitive.is_some()
                 || types.enums[i]
-                || matches!(d.name.as_str(), "System.Object" | "System.ValueType"))
+                || matches!(d.name.as_str(), "System.Object" | "System.ValueType" | "System.Enum"))
         {
             return Err(invalid("generic intrinsic/enum declaration unsupported"));
         }

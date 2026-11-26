@@ -1,0 +1,1 @@
+Native build output: /tmp/cli-enum-foundation/bin/neoclr/RavenSourceEnumFoundation.dll

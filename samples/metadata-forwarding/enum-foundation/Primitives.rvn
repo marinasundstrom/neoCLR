@@ -1,0 +1,18 @@
+namespace System
+
+// Minimal source-core declarations for this persistence fixture.
+public struct Void {}
+public struct RuntimeTypeHandle {}
+public struct Boolean {
+    private var m_value: bool
+}
+public struct Int32 {
+    private var m_value: int
+}
+public class String {
+    private var m_value: string
+}
+
+public struct Int64 {
+    private var m_value: long
+}

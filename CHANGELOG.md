@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Preserve source-owned System.Enum as an abstract reference foundation over
+  ValueType in authored metadata and both extended CLI readers; classify concrete
+  enums with local Enum bases as value types. Reject malformed foundation shapes.
+  Verify a Raven source-core fixture without an external probe-core dependency.
+
 - Persist explicit implementations of local constructed generic interfaces through
   standard MethodImpl/MemberRef/TypeSpec metadata, including property accessors,
   inherited contracts and multiple slots sharing one body. Both readers validate

@@ -1,0 +1,5 @@
+neoCLR baseline: 1631f1e8ce4a413fb7005f58d96f3383695bf8fe
+Raven compiler: 71da739d870b699764ac5660920c2a91920c3160
+f7c58df2e5b05e49241bb9fef3cc0a6553746bcbda6d2f26c4b1bd279a9c40a3  tests/fixtures/cli-enum-foundation/EnumFoundation.dll
+9f1dae7b9f70a0217db0b089fee67d2899d79b5a4a5b6fe23cb7a9775daef2c6  tests/fixtures/cli-enum-foundation/InvalidFoundation.dll
+cd011159e445c15978fb3ac770f0cdc6ffafbd919a1c62152862468689a7280c  tests/fixtures/cli-enum-foundation/RavenEnumFoundation.dll

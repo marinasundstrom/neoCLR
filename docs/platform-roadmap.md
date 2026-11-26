@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Local Enum foundation (2026-11-26):** Extended metadata now distinguishes the
+reference-class Enum foundation from concrete enum values with local bases. The
+Raven source-core fixture qualifies both engines; full-core emission now reaches
+`MVAR outside method scope`. Full migration remains open.
+[Evidence](validation/cli-enum-foundation-20261126/README.md).
+
 **Constructed explicit interfaces (2026-11-26):** Local generic MethodImpl declarations
 now persist through MemberRef/TypeSpec, including inherited contracts and property
 accessors. Raven and authored fixtures pass both engines; CLR dispatch controls pass.
