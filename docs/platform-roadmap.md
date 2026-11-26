@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Full source-core load and execution (2026-11-26):** The emitted core loads and passes
+typed-stack verification. A Raven array/Math.Max consumer runs against it in both engines.
+Dependent-library migration next reaches generic type-constraint introspection in the
+metadata API. The default-format switch remains gated on those remaining ports.
+[Evidence](validation/cli-full-core-load-20261126/README.md).
+
 **Full source-core decoding (2026-11-26):** Matching-pointer equality now persists through
 extended CLI bodies, removing the Ptr<T>.Equals reader failure. Full System.Runtime
 decoding succeeds; load-set validation, verification, execution, dependent libraries and

@@ -1,0 +1,1 @@
+RavenFullCoreConsumer: typed-stack/control-flow verification passed (2970 IL functions; maximum stack 7; runtime value checks remain)

@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Add repeatable full extended-core qualification: build production sources, import
+  the emitted core into a Raven array/Math.Max consumer, verify the load set and
+  execute in both engines. Record dependent-library constraint-introspection gap;
+  compiler defaults remain unchanged.
+
 - Admit matching-pointer equality and equality branches in extended CLI bodies and
   native value compilation, plus existing ptr.fromint for supported native pointer
   targets. Preserve address semantics without dereferencing. Full System.Runtime
