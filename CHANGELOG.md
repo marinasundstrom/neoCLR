@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Emit imported constructed ldtoken operands as GENERICINST TypeSpec. Preserve class/
+  value category, provider identity and generic arguments, including open forwarding.
+  Add authored handle checks and full-core Raven typeof execution in both engines.
+
 - Support imported generic value methods with managed-address receivers, including
   constructed owners. Emit TypeSpec for imported constructed initialization operands.
   Authored/Raven mutation and generic forwarding pass both engines; passing a value

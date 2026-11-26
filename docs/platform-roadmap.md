@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Imported constructed type tokens (2026-11-27):** ldtoken now uses GENERICINST TypeSpec for imported class/value constructions. Identity tests and full-core Raven typeof checks pass both engines. [Evidence](validation/cli-imported-constructed-tokens-20261127/README.md). Remaining migration combinations and full-library/default-format gates require further audit.
+
 **Imported generic value receivers (2026-11-27):** Generic struct methods preserve managed-address mutation, and constructed-import initialization uses TypeSpec. Authored/Raven consumers and imported-generic regressions pass both engines. [Evidence](validation/cli-generic-value-receivers-20261127/README.md). Constructed-import ldtoken and full-library/default-format gates remain open.
 
 **Constructed generic interface dispatch (2026-11-27):** Existing TypeSpec/MemberRef/MethodSpec support passes local/imported and Raven interface calls in both engines, including null controls. [Evidence](validation/cli-constructed-generic-interfaces-20261127/README.md). No implementation change; imported generic value receivers and full-library/default-format gates remain open.

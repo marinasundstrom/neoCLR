@@ -469,8 +469,7 @@ public sealed partial class AssemblyBuilder
                 return MetadataTokens.GetToken(MetadataTokens.TypeDefinitionHandle(types.IndexOf(definition) + 2));
             if (type.ImportedType is { } imported)
             {
-                if (imported.GenericArity != 0)
-                    throw new InvalidDataException("extended imported constructed type tokens are not yet supported");
+                if (imported.GenericArity != 0) return TypeToken(type);
                 return MetadataTokens.GetToken(ImportedType(imported));
             }
             return TypeToken(type);

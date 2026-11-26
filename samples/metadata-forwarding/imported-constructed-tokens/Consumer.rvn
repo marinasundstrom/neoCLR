@@ -1,0 +1,13 @@
+module ImportedConstructedTokens
+
+public func Main() -> int {
+    let box = typeof(Example.Box<int>)
+    let other = typeof(Example.Box<double>)
+    let cell = typeof(Example.Cell<int>)
+    if !box.Equals(other) && !box.Equals(cell) &&
+        box.GetGenericArgument(0).Equals(typeof(int)) &&
+        box.IsConstructedGenericType && cell.IsValueType {
+        return 42
+    }
+    return 0
+}

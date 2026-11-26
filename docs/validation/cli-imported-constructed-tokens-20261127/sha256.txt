@@ -1,0 +1,7 @@
+e7f14d94c4f440251bc96ec1dd3b6e978e01ea8052d65abc4920ad4d2743bab0  tests/fixtures/cli-imported-constructed-tokens/ConstructedTokenProvider.dll
+d285d338015125cf47a200041684d8a8b73b682b0774cb2c0eaca1db855d0326  tests/fixtures/cli-imported-constructed-tokens/ConstructedTokenConsumer.dll
+af5fa27dcab51900af8561f3a838563b687953c82c4a0736c80ad7b73e8e626d  tests/fixtures/cli-imported-constructed-tokens/MissingTypeSpec.dll
+d3dc1f60b5a404885158e42b832d3b1282f3479f61859d36b90aa249d3ed5548  target/cli-imported-constructed-tokens-20261127/bin/neoclr/RavenConstructedTokens.dll
+d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1  target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll
+8878d03a71fd40471e702bd51a3eb836662b4b0c3795b3eee067aad7943d7448  ../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll
+d2409fa585c3170720bea1f535091835952426baf3ae9a38cf0c0db78983bc5e  tools/metadata/NeoCLR.Metadata.Experimental/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll

@@ -13360,3 +13360,14 @@ constructed initialization operands now use TypeSpec for initobj. Exact provider
 method arity, signature and constraint checks are retained. Authored mutation and
 constructed forwarding, plus Raven mutation, exercise the existing value semantics.
 Runtime type-token emission for imported constructed types remains a separate gap.
+
+### Imported constructed runtime type tokens (2026-11-27)
+
+`LoadTypeToken` accepts imported generic constructions in extended output, including
+class and value types and caller-scoped generic arguments. It emits ldtoken with a
+GENERICINST TypeSpec referring to the exact imported declaration. The resulting runtime
+handle retains definition identity and generic arguments; closed forwarding and direct
+construction identify the same type. Use TypeInfo equality and generic argument APIs
+for identity; DisplayName alone is not a unique constructed-type identifier.
+This closes the earlier constructed-import token writer gap without changing runtime
+introspection semantics or introducing a new encoding.

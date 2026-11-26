@@ -11,6 +11,11 @@ if (args is ["--extended-nominal-constraints", var nominalConstraintOutput]) { E
 if (args is ["--extended-generic-explicit", var genericExplicitOutput]) { ExtendedGenericExplicitChecks.Run(genericExplicitOutput); return 0; }
 if (args is ["--extended-projected-boxing", var projectedBoxingOutput]) { ExtendedProjectedBoxingChecks.Run(projectedBoxingOutput); return 0; }
 if (args is ["--extended-nominal-tokens", var tokenOutput]) { ExtendedNominalTokenChecks.Run(tokenOutput); return 0; }
+if (args is ["--extended-imported-constructed-tokens", var importedConstructedTokensOutput])
+{
+    ExtendedImportedConstructedTokenChecks.Run(importedConstructedTokensOutput);
+    return 0;
+}
 if (args is ["--extended-generic-value-receivers", var genericValueReceiversOutput])
 {
     ExtendedGenericValueReceiverChecks.Run(genericValueReceiversOutput);

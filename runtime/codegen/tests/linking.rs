@@ -4998,3 +4998,12 @@ fn imported_generic_value_receivers_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_constructed_type_tokens_execute_natively() {
+    let provider = include_bytes!("../../../tests/fixtures/cli-imported-constructed-tokens/ConstructedTokenProvider.dll").as_slice();
+    let consumer = include_bytes!("../../../tests/fixtures/cli-imported-constructed-tokens/ConstructedTokenConsumer.dll").as_slice();
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
+}

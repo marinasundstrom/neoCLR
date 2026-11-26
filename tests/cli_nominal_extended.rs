@@ -6579,3 +6579,27 @@ fn imported_generic_value_receivers_execute() {
         }
     }
 }
+
+#[test]
+fn imported_constructed_type_tokens_preserve_identity() {
+    let provider = include_bytes!("fixtures/cli-imported-constructed-tokens/ConstructedTokenProvider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-imported-constructed-tokens/ConstructedTokenConsumer.dll").as_slice();
+    let bad = include_bytes!("fixtures/cli-imported-constructed-tokens/MissingTypeSpec.dll").as_slice();
+    assert!(metadata_container::decode_modules(&[bad, provider]).is_err());
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.remove(0); modules.push(core);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    program.verify().unwrap();
+    let mut identities = Vec::new();
+    for name in ["BoxInt", "BoxDouble", "CellInt", "Closed"] {
+        let function = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+        let Value::RuntimeTypeHandle(descriptor) = function.invoke(vec![], Limits::default()).unwrap().value else { panic!("expected type handle"); };
+        let neoclr::TypeIdentity::Definition { definition, arguments } = &descriptor.identity else { panic!("expected nominal identity"); };
+        assert_eq!(definition.module, "ConstructedTokenProvider");
+        assert_eq!(arguments.len(), 1);
+        if name == "Closed" { assert_eq!(descriptor.identity, identities[0]); }
+        else { assert!(!identities.contains(&descriptor.identity)); }
+        identities.push(descriptor.identity.clone());
+    }
+}
