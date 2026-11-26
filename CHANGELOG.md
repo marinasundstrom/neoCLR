@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Diagnose extended-core interface-property import: CLI final flags are preserved,
+  but Raven currently drops finality in its symbol projection. Record Count/Capacity
+  controls for integration handoff; no compiler or runtime semantics change.
+
 - Materialize empty nominal-bound lists for unconstrained and special-only type
   parameters in extended snapshots. Preserve declared bounds and flags; dependent
   System.Data import now advances to an imported property projection/emission gap.

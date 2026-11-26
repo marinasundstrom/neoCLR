@@ -1,0 +1,18 @@
+target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll
+System.Collections.ArrayList`1
+Property Count type=Int32 getter=get_Count token=0600098A static=False virtual=True abstract=False newslot=True flags=9E6
+Property Capacity type=Int32 getter=get_Capacity token=0600098B static=False virtual=False abstract=False newslot=False flags=886
+Property Item type=!0 getter=get_Item token=0600098C static=False virtual=True abstract=False newslot=True flags=9E6
+Property Item type=!0 getter=get_Item token=0600098E static=False virtual=True abstract=False newslot=True flags=9E6
+Property Item type=!0[] getter=get_Item token=06000990 static=False virtual=True abstract=False newslot=True flags=9E6
+Field data
+Field count
+target/cli-typespec-20261114/bundle/lib/System.Runtime.dll
+System.Collections.ArrayList`1
+Property Count type=Int32 getter=get_Count token=06000953 static=False virtual=False abstract=False newslot=False flags=806
+Property Capacity type=Int32 getter=get_Capacity token=06000954 static=False virtual=False abstract=False newslot=False flags=806
+Property Item type=!0 getter=get_Item token=06000955 static=False virtual=False abstract=False newslot=False flags=806
+Property Item type=!0 getter=get_Item token=06000957 static=False virtual=False abstract=False newslot=False flags=806
+Property Item type=!0[] getter=get_Item token=06000959 static=False virtual=False abstract=False newslot=False flags=806
+Field data
+Field count

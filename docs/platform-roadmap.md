@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Property import diagnosis (2026-11-26):** Count retains its CLI getter and final flag;
+Raven loses finality in symbol projection. Defer that compiler discrepancy to integration.
+Capacity passes lowering and exposes imported nominal signature encoding as the next
+metadata gap. [Evidence](validation/cli-property-import-20261126/README.md).
+
 **Extended constraint views (2026-11-26):** Unconstrained/special-only type parameters
 now expose an empty nominal-bound list. System.Data passes that import gate and reaches
 an ArrayList<T>.Count projection/emission difference between native and extended cores.
