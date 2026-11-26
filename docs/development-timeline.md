@@ -25482,3 +25482,14 @@ CLR control then exposed an additional dispatch error (34 instead of 42); retain
 constructed owner identity corrected it. The generic explicit-interface sample now
 runs in both neoCLR engines. Full-core/default-format migration remains unfinished.
 See [qualification](validation/cli-generic-explicit-20261126/README.md).
+
+## 2026-11-26 — Reusing the porting branch's pattern-boundary fix
+
+During continued metadata migration, the assistant found that Raven's public
+RootValue function emitted as internal after an expression-bodied type test. The
+parser consumed the following public modifier as a pattern designation. Following
+the author's direction to check existing porting fixes, the assistant found and
+reused the focused C# checks and tests from 5f65533a5, without merging the branch.
+All three regression cases failed on main before the fix. This correction belongs
+to shared Raven parsing; it does not change the neoCLR visibility contract.
+See [qualification](validation/cli-owned-strings-20261126/README.md).

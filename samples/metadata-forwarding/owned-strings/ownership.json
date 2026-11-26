@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "libraries": [
+    {
+      "assemblyName": "RavenOwnedStrings",
+      "sources": [
+        "../enum-foundation/Primitives.rvn"
+      ],
+      "types": [
+        "System.Void",
+        "System.RuntimeTypeHandle",
+        "System.Boolean",
+        "System.Int32",
+        "System.String",
+        "System.Int64"
+      ]
+    }
+  ],
+  "nativePrimitives": {
+    "System.RuntimeTypeHandle": "RavenOwnedStrings",
+    "System.Boolean": "RavenOwnedStrings",
+    "System.Int32": "RavenOwnedStrings",
+    "System.String": "RavenOwnedStrings",
+    "System.Int64": "RavenOwnedStrings"
+  },
+  "unit": {
+    "assemblyName": "RavenOwnedStrings",
+    "typeName": "System.Void"
+  }
+}

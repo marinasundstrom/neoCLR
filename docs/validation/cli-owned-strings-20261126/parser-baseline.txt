@@ -1,0 +1,42 @@
+  Raven.CodeAnalysis.Tests -> /Users/robert/Projects/Raven/test/Raven.CodeAnalysis.Tests/bin/Debug/net11.0/Raven.CodeAnalysis.Tests.dll
+  Tool 'dotnet-ilverify' (version '9.0.9') was restored. Available commands: ilverify
+  Tool 'ilspycmd' (version '9.1.0.7988') was restored. Available commands: ilspycmd
+
+  Restore was successful.
+Test run for /Users/robert/Projects/Raven/test/Raven.CodeAnalysis.Tests/bin/Debug/net11.0/Raven.CodeAnalysis.Tests.dll (.NETCoreApp,Version=v11.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:02.47]     Raven.CodeAnalysis.Syntax.Tests.PatternSyntaxParserTests.TypePatternDoesNotCaptureNextMemberModifier(pattern: "int") [FAIL]
+[xUnit.net 00:00:02.47]     Raven.CodeAnalysis.Syntax.Tests.PatternSyntaxParserTests.TypePatternDoesNotCaptureNextMemberModifier(pattern: "(int) -> bool") [FAIL]
+[xUnit.net 00:00:02.47]     Raven.CodeAnalysis.Syntax.Tests.PatternSyntaxParserTests.TypePatternDoesNotCaptureNextMemberModifier(pattern: "int or ulong") [FAIL]
+  Failed Raven.CodeAnalysis.Syntax.Tests.PatternSyntaxParserTests.TypePatternDoesNotCaptureNextMemberModifier(pattern: "int") [42 ms]
+  Error Message:
+   Assert.DoesNotContain() Failure
+Found:    (filter expression)
+In value: Diagnostic[] [error RAV1023: Expected newline between declarations.]
+  Stack Trace:
+     at Raven.CodeAnalysis.Syntax.Tests.PatternSyntaxParserTests.AssertNoErrors(SyntaxTree tree) in /Users/robert/Projects/Raven/test/Raven.CodeAnalysis.Tests/Syntax/PatternSyntaxParserTests.cs:line 667
+   at Raven.CodeAnalysis.Syntax.Tests.PatternSyntaxParserTests.TypePatternDoesNotCaptureNextMemberModifier(String pattern) in /Users/robert/Projects/Raven/test/Raven.CodeAnalysis.Tests/Syntax/PatternSyntaxParserTests.cs:line 28
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+  Failed Raven.CodeAnalysis.Syntax.Tests.PatternSyntaxParserTests.TypePatternDoesNotCaptureNextMemberModifier(pattern: "(int) -> bool") [1 ms]
+  Error Message:
+   Assert.DoesNotContain() Failure
+Found:    (filter expression)
+In value: Diagnostic[] [error RAV1023: Expected newline between declarations.]
+  Stack Trace:
+     at Raven.CodeAnalysis.Syntax.Tests.PatternSyntaxParserTests.AssertNoErrors(SyntaxTree tree) in /Users/robert/Projects/Raven/test/Raven.CodeAnalysis.Tests/Syntax/PatternSyntaxParserTests.cs:line 667
+   at Raven.CodeAnalysis.Syntax.Tests.PatternSyntaxParserTests.TypePatternDoesNotCaptureNextMemberModifier(String pattern) in /Users/robert/Projects/Raven/test/Raven.CodeAnalysis.Tests/Syntax/PatternSyntaxParserTests.cs:line 28
+   at InvokeStub_PatternSyntaxParserTests.TypePatternDoesNotCaptureNextMemberModifier(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Failed Raven.CodeAnalysis.Syntax.Tests.PatternSyntaxParserTests.TypePatternDoesNotCaptureNextMemberModifier(pattern: "int or ulong") [< 1 ms]
+  Error Message:
+   Assert.DoesNotContain() Failure
+Found:    (filter expression)
+In value: Diagnostic[] [error RAV1023: Expected newline between declarations.]
+  Stack Trace:
+     at Raven.CodeAnalysis.Syntax.Tests.PatternSyntaxParserTests.AssertNoErrors(SyntaxTree tree) in /Users/robert/Projects/Raven/test/Raven.CodeAnalysis.Tests/Syntax/PatternSyntaxParserTests.cs:line 667
+   at Raven.CodeAnalysis.Syntax.Tests.PatternSyntaxParserTests.TypePatternDoesNotCaptureNextMemberModifier(String pattern) in /Users/robert/Projects/Raven/test/Raven.CodeAnalysis.Tests/Syntax/PatternSyntaxParserTests.cs:line 28
+   at InvokeStub_PatternSyntaxParserTests.TypePatternDoesNotCaptureNextMemberModifier(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+
+Failed!  - Failed:     3, Passed:     0, Skipped:     0, Total:     3, Duration: 45 ms - Raven.CodeAnalysis.Tests.dll (net11.0)

@@ -4408,3 +4408,44 @@ fn cli_implicit_owned_core_bases_execute_natively() {
         );
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_owned_string_casts_execute_natively() {
+    for (image, namespace) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-owned-strings/OwnedStrings.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-owned-strings/RavenOwnedStrings.dll")
+                .as_slice(),
+            "Example",
+        ),
+    ] {
+        let (root, seed, _) = cli_nominal_extended_fixture::owned_root_context(image);
+        for name in ["RootValue", "Null", "NoMatch", "Mismatch"] {
+            let mut host = cli_nominal_extended_fixture::owned_root_consumer(&root, namespace);
+            let neoclr::metadata::Instruction::Call(call) = &mut host.functions[0].body[0] else {
+                panic!("missing fixture call")
+            };
+            call.name = if namespace.is_empty() {
+                name.into()
+            } else {
+                format!("{namespace}.{name}")
+            };
+            let failure = name == "Mismatch";
+            run_cli_nominal_with_dependencies(
+                &encode(&host),
+                &seed,
+                &root,
+                "Main",
+                if failure { 1 } else { 42 },
+                failure.then_some("InvalidCast"),
+                &[],
+                &[],
+                Some(image),
+            );
+        }
+    }
+}

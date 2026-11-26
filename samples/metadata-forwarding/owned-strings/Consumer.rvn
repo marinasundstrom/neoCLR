@@ -1,0 +1,37 @@
+namespace Example
+
+public class Item {}
+
+public func Cast(value: object) -> string => (string)value
+
+public func Test(value: object) -> bool => value is string
+
+public func RootValue() -> int {
+    if !Test("value") {
+        return 0
+    }
+    if Cast("value") is null {
+        return 0
+    }
+    return 42
+}
+
+public func Null() -> int {
+    let value: object = default
+    if Cast(value) is null {
+        return 42
+    }
+    return 0
+}
+
+public func NoMatch() -> int {
+    if Test(Item()) {
+        return 0
+    }
+    return 42
+}
+
+public func Mismatch() -> int {
+    let text = Cast(Item())
+    return 0
+}

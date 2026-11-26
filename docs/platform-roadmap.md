@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Owned String casts (2026-11-26):** Local String cast/test TypeDef operands are
+qualified with authored/Raven success, null and mismatch cases. Full-core reaches
+another owned Object reference request. Source-core nullable annotations also expose
+a self-reference path; full class-library/default-format qualification remains open.
+[Evidence](validation/cli-owned-strings-20261126/README.md).
+
 **Implicit core ancestry (2026-11-26):** Core-owned implicit Object/ValueType/Enum
 bases persist as TypeDefs without self AssemblyRefs. The source-core Raven consumer
 qualifies class/struct/enum behavior; full-core now reaches the owned String reference

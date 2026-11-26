@@ -5691,3 +5691,47 @@ fn implicit_owned_core_bases_preserve_type_semantics() {
         );
     }
 }
+
+#[test]
+fn owned_string_casts_preserve_null_and_failure_semantics() {
+    for (image, namespace) in [
+        (
+            include_bytes!("fixtures/cli-owned-strings/OwnedStrings.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("fixtures/cli-owned-strings/RavenOwnedStrings.dll").as_slice(),
+            "Example",
+        ),
+    ] {
+        let (app, seed, root) = fixture::owned_root_context(image);
+        for name in ["RootValue", "Null", "NoMatch", "Mismatch"] {
+            let mut host = fixture::owned_root_consumer(&app, namespace);
+            let neoclr::metadata::Instruction::Call(call) = &mut host.functions[0].body[0] else {
+                panic!("missing fixture call")
+            };
+            call.name = if namespace.is_empty() {
+                name.into()
+            } else {
+                format!("{namespace}.{name}")
+            };
+            let program =
+                LoadedProgram::with_modules_and_object_root(&host, &seed, &[app.clone()], &root)
+                    .unwrap();
+            program.verify().unwrap();
+            let entry = program
+                .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+                .unwrap();
+            let result = entry.invoke(vec![], Limits::default());
+            if name == "Mismatch" {
+                assert_eq!(result.unwrap_err().code, neoclr::FaultCode::InvalidCast);
+            } else {
+                assert_eq!(
+                    result.unwrap().value,
+                    Value::Int32(42),
+                    "{namespace}.{name}"
+                );
+            }
+        }
+    }
+}

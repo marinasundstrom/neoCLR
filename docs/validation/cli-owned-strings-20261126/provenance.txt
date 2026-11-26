@@ -1,0 +1,5 @@
+neoCLR baseline: bb807a744bcd27bc86ec3befc7e3bf3cee58f047
+Raven parser source: baseline 98649bdf0 plus focused porting fix 5f65533a5
+f46da907520809cd56ff0575d4759d2d8544dd6b63cab1808eb9df2983899501  tests/fixtures/cli-owned-strings/OwnedStrings.dll
+a068d84770d0e0ee1655aabe5ee624c7b48bd5837db9de299cdf9144c40f2b19  tests/fixtures/cli-owned-strings/RavenOwnedStrings.dll
+Raven validated parser fix committed on main: 6dd8c1529

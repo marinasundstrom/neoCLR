@@ -63,7 +63,7 @@ internal static class ExtendedOwnedBaseChecks
             missing.WriteExtendedCliAssembly();
             throw new Exception("accepted missing owned ValueType");
         }
-        catch (InvalidDataException error) when (error.Message.Contains("missing owned core base: System.ValueType")) { }
+        catch (InvalidDataException error) when (error.Message.Contains("missing owned core type: System.ValueType")) { }
         Console.WriteLine("PASS implicit core ancestry uses owned TypeDefs without AssemblyRefs");
     }
 }

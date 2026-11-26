@@ -55,6 +55,7 @@ internal static class ExtendedNominalChecks
         ExtendedMethodScopedOwnerChecks.Run(Path.Combine(output, "method-scoped-owner"));
         ExtendedOwnedBoxChecks.Run(Path.Combine(output, "owned-boxes"));
         ExtendedOwnedBaseChecks.Run(Path.Combine(output, "owned-bases"));
+        ExtendedOwnedStringChecks.Run(Path.Combine(output, "owned-strings"));
         ExtendedPointerChecks.Run(Path.Combine(output, "pointers"));
         ExtendedNestedGenericChecks.Run(Path.Combine(output, "nested-generics"));
         ExtendedUnitBindingChecks.Run(Path.Combine(output, "unit-binding"));

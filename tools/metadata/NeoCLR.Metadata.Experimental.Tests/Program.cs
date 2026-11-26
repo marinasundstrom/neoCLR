@@ -34,6 +34,7 @@ if (args is ["--extended-generic-initialization", var initializationOutput]) { E
 if (args is ["--extended-generic-declarations", var genericOutput]) { ExtendedGenericDeclarationChecks.Run(genericOutput); return 0; }
 if (args is ["--extended-arithmetic", var arithmeticOutput]) { ExtendedArithmeticChecks.Run(arithmeticOutput); return 0; }
 if (args is ["--extended-literal-fields", var literalOutput]) { ExtendedLiteralFieldChecks.Run(literalOutput); return 0; }
+if (args is ["--extended-owned-strings", var ownedStringsOutput]) { ExtendedOwnedStringChecks.Run(ownedStringsOutput); return 0; }
 if (args is ["--extended-owned-bases", var ownedBasesOutput]) { ExtendedOwnedBaseChecks.Run(ownedBasesOutput); return 0; }
 if (args is ["--extended-owned-box", var ownedBoxOutput]) { ExtendedOwnedBoxChecks.Run(ownedBoxOutput); return 0; }
 if (args is ["--extended-method-scoped-owner", var methodScopedOwnerOutput]) { ExtendedMethodScopedOwnerChecks.Run(methodScopedOwnerOutput); return 0; }

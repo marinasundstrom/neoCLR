@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Encode String castclass/isinst operands with the owned TypeDef in source-core
+  assemblies, retaining TypeRef operands for external cores. Qualify successful and
+  failed tests, null casts and InvalidCast failures with authored and Raven fixtures.
+
 - Persist implicit core ancestry with owned TypeDefs when the output identity is
   the selected core identity. Object, ValueType and Enum bases no longer acquire
   self AssemblyRefs; absent owned foundations reject explicitly. Preserve existing
