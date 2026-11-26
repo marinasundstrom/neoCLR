@@ -4965,3 +4965,21 @@ fn constructed_generic_method_scopes_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn constructed_generic_interface_dispatch_execute_natively() {
+    let provider = include_bytes!("../../../tests/fixtures/cli-constructed-generic-interfaces/ConstructedInterfaceProvider.dll").as_slice();
+    for (consumer, entries) in [
+        (include_bytes!("../../../tests/fixtures/cli-constructed-generic-interfaces/ConstructedInterfaceConsumer.dll").as_slice(), &["Pick", "Choose", "Local"][..]),
+        (include_bytes!("../../../tests/fixtures/cli-constructed-generic-interfaces/RavenConstructedInterfaces.dll").as_slice(), &["ConstructedGenericInterfaces.Main"][..]),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+        if entries.contains(&"Local") {
+            run_cli_nominal_with_dependencies(consumer, &seed, &core, "Null", 1, Some("NullReference"), &[provider], &[], None);
+        }
+        for name in entries {
+            run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 42, None, &[provider], &[], None);
+        }
+    }
+}

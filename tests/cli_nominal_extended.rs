@@ -6527,3 +6527,33 @@ fn constructed_generic_method_scopes_execute() {
         }
     }
 }
+
+#[test]
+fn constructed_generic_interface_dispatch_execute() {
+    let provider = include_bytes!("fixtures/cli-constructed-generic-interfaces/ConstructedInterfaceProvider.dll").as_slice();
+    for invalid in [
+        include_bytes!("fixtures/cli-constructed-generic-interfaces/MissingMethodSpec.dll").as_slice(),
+        include_bytes!("fixtures/cli-constructed-generic-interfaces/WrongArity.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode_modules(&[invalid, provider]).is_err());
+    }
+    for (consumer, entries) in [
+        (include_bytes!("fixtures/cli-constructed-generic-interfaces/ConstructedInterfaceConsumer.dll").as_slice(), &["Pick", "Choose", "Local"][..]),
+        (include_bytes!("fixtures/cli-constructed-generic-interfaces/RavenConstructedInterfaces.dll").as_slice(), &["ConstructedGenericInterfaces.Main"][..]),
+    ] {
+        let (_, seed, core, root) = fixture::context(provider);
+        let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+        let app = modules.remove(0);
+        modules.push(core);
+        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+        program.verify().unwrap();
+        if entries.contains(&"Local") {
+            let function = program.resolve_function(&neoclr::assembler::parse_function_ref("Null()").unwrap()).unwrap();
+            assert_eq!(function.invoke(vec![], Limits::default()).unwrap_err().code, neoclr::FaultCode::NullReference);
+        }
+        for name in entries {
+            let function = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+            assert_eq!(function.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+        }
+    }
+}

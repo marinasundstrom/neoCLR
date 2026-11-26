@@ -1,0 +1,5 @@
+module ConstructedGenericInterfaces
+
+public func Forward<T, U>(box: Example.IBox<T>, left: T, right: U) -> T => box.Pick<U>(left, right)
+
+public func Main() -> int => Forward<int, double>(Create<int>(), 42, 42.5)

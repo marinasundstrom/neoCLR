@@ -13335,3 +13335,13 @@ Runtime lowering substitutes owner and method parameters simultaneously: a calle
 inside an owner argument is not rebound as a callee MVAR. Local and imported class
 static calls, imported instance calls and Raven generic forwarding exercise distinct
 owner/method argument types. No new IL instruction or metadata extension is added.
+
+### Constructed generic interface dispatch qualification (2026-11-27)
+
+The constructed generic method path also covers `IBox<T>.Pick<U>` through the existing
+`CallVirtual(ImportedConstructedMethodReference)` and owned constructed overloads.
+MemberRef retains the constructed interface TypeSpec owner; callvirt references its
+MethodSpec. Owner and method arguments remain separate, including forwarded caller
+parameters and methods returning either scope. Null receivers fail with NullReference.
+This adds executable coverage without changing the public API or persistence format.
+See [qualification](../docs/validation/cli-constructed-generic-interfaces-20261127/README.md).

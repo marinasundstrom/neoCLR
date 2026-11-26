@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Qualify generic methods on constructed interface owners through authored and Raven
+  execution in both engines, including independent owner/method return scopes, null
+  receivers and malformed instantiations. No persistence or semantic change.
+
 - Persist generic methods on constructed nominal owners with TypeSpec-owned
   MemberRef/MethodSpec. Substitute owner and method parameters together to preserve
   caller generic scopes. Add local/imported class and Raven execution in both
