@@ -1,5 +1,12 @@
 # neoCLR platform roadmap
 
+**Generic type tests (2026-11-26):** VAR/MVAR isinst operands preserve existing
+boxing/reference semantics. Raven's portable generic pattern-extraction gap is corrected.
+Full-core emission advances to a System.Void type token; migration remains active.
+The compound generic match/reference-equality repro in the evidence remains an
+unisolated compiler follow-up.
+[Evidence](validation/cli-generic-isinst-20261126/README.md).
+
 **Structural tuple construction (2026-11-26):** NewTuple now persists as standard
 newobj with a structural tuple TypeSpec constructor reference, preserving positional
 and nested values. Full-core emission advances to a generic-parameter reference

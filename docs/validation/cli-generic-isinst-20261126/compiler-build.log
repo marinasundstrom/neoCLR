@@ -1,0 +1,14 @@
+  NeoCLR.Metadata.Experimental -> /Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.Experimental/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll
+  Model unchanged. Skipping generation.
+  Diagnostics unchanged. Skipping generation.
+  Raven.CodeAnalysis -> /Users/robert/Projects/Raven/src/Raven.CodeAnalysis/bin/Debug/net10.0/Raven.CodeAnalysis.dll
+  Raven.CodeAnalysis.NeoClr -> /Users/robert/Projects/Raven/src/Raven.CodeAnalysis.NeoClr/bin/Debug/net10.0/Raven.CodeAnalysis.NeoClr.dll
+  Raven.CodeAnalysis.Console -> /Users/robert/Projects/Raven/src/Raven.CodeAnalysis.Console/bin/Debug/net10.0/Raven.CodeAnalysis.Console.dll
+  RavenDoc -> /Users/robert/Projects/Raven/src/RavenDoc/bin/Debug/net10.0/RavenDoc.dll
+  Raven.Compiler -> /Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:03:58.07

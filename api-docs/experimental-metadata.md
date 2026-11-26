@@ -12813,3 +12813,13 @@ TypeSpec-owned intrinsic constructor. Both readers validate the constructor's
 instance/void/parameter signature. No user constructor or heap identity is added.
 Tuple update/address persistence remains separate. See
 [validation and example](../docs/validation/cli-tuple-construction-20261126/README.md).
+
+## Generic type-test operands (2026-11-26 development)
+
+`Emit(OpCode.Isinst, SignatureType.TypeParameter(index))` and the corresponding
+`MethodParameter(index)` now persist in extended CLI bodies. The operand is a
+standard VAR/MVAR TypeSpec and must name an in-scope parameter. The operation consumes
+an object reference and leaves an object reference, retaining a matching box or
+reference and returning null for mismatch/null input. No value/reference constraint
+is required. Generic Castclass is not enabled by this change; extraction uses
+UnboxAny. See [validation](../docs/validation/cli-generic-isinst-20261126/README.md).

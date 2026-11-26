@@ -1,0 +1,69 @@
+module Example
+
+public func Matches<T>(value: object?) -> bool => value is T
+
+public func Extract<T>(value: object?) -> T {
+    if value is T matched {
+        return matched
+    }
+    return default(T)
+}
+
+public func Extraction() -> int => Extract<int>(42)
+
+public class Owner<TIgnored, T> {
+    static func Matches(value: object?) -> bool => value is T
+}
+
+public class Payload {
+    public var Number: int
+
+    init(number: int) {
+        Number = number
+    }
+}
+
+public func Main() -> int {
+    if Matches<int>(42) {
+        return 42
+    }
+    return 0
+}
+
+public func Reference() -> int {
+    let original = Payload(7)
+    if !Matches<Payload>(original) {
+        return 0
+    }
+    let extracted = Extract<Payload>(original)
+    extracted.Number = 42
+    return original.Number
+}
+
+public func Mismatch() -> int {
+    if Matches<bool>(42) {
+        return 0
+    }
+    return 42
+}
+
+public func Null() -> int {
+    if Matches<Payload>(null) {
+        return 0
+    }
+    return 42
+}
+
+public func OwnerValue() -> int {
+    if Owner<bool, int>.Matches(42) {
+        return 42
+    }
+    return 0
+}
+
+public func OwnerReference() -> int {
+    if Owner<int, Payload>.Matches(Payload(42)) {
+        return 42
+    }
+    return 0
+}

@@ -1,0 +1,10 @@
+{
+  "neoclrBase": "5ad00b95dfd6c4ca04024e4354383a35bbadd034",
+  "ravenCompiler": "b8a16222e4fccc299e655cf887ed1e1c806cdf1a",
+  "sha256": {
+    "tests/fixtures/cli-generic-isinst/InvalidScope.dll": "208b5e6237abe8d8d93b94e63531ffcfc7b9cc446dd922bef6c770cb377e7c5d",
+    "tests/fixtures/cli-generic-isinst/GenericIsinst.dll": "e162e02263646e34e9853d86b272604f048e9731d24d64ed4b3b0299cefdbaf6",
+    "tests/fixtures/cli-generic-isinst/RavenGenericIsinst.dll": "0141b0d91b4a10d4a0cb266b2734ad0797060d5160453624ae2ee5ce26543d40",
+    "samples/metadata-forwarding/generic-isinst/Consumer.rvn": "b9d8cee11ac9ca2af4d072d91ba36f827c3866ef493ca4e54e4e974540c4e24a"
+  }
+}

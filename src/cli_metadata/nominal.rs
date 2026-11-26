@@ -161,9 +161,15 @@ impl Types {
     fn cast_target(&self, token: u32) -> Result<Type, Fault> {
         if token >> 24 == 0x1b {
             let ty = self.value_specification(token as usize & 0xffffff)?;
-            if !matches!(ty, Type::Constructed { .. } | Type::ArrayRef(_)) {
+            if !matches!(
+                ty,
+                Type::Constructed { .. }
+                    | Type::ArrayRef(_)
+                    | Type::TypeParameter(_)
+                    | Type::MethodTypeParameter(_)
+            ) {
                 return Err(invalid(
-                    "cast TypeSpec requires constructed nominal or array type",
+                    "cast TypeSpec requires constructed nominal, array or generic parameter type",
                 ));
             }
             return Ok(ty.clone());
@@ -3868,7 +3874,13 @@ fn lower_nominal(
                 boxing_type(token)?;
                 types.object_type()?;
             }
-            cil::Operation::IsInstance(token) if types.value(&types.cast_target(token)?) => {
+            cil::Operation::IsInstance(token)
+                if types.value(&types.cast_target(token)?)
+                    || matches!(
+                        types.cast_target(token)?,
+                        Type::TypeParameter(_) | Type::MethodTypeParameter(_)
+                    ) =>
+            {
                 boxing_type(token)?;
                 types.object_type()?;
             }
@@ -4065,8 +4077,9 @@ fn lower_nominal(
             }
             operation @ (cil::Operation::CastClass(token) | cil::Operation::IsInstance(token)) => {
                 let ty = types.cast_target(token)?;
-                let value_test =
-                    matches!(operation, cil::Operation::IsInstance(_)) && types.value(&ty);
+                let value_test = matches!(operation, cil::Operation::IsInstance(_))
+                    && (types.value(&ty)
+                        || matches!(ty, Type::TypeParameter(_) | Type::MethodTypeParameter(_)));
                 let result = if value_test {
                     types.object_type()?
                 } else {

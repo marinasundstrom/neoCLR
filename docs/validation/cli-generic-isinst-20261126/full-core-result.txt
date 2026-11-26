@@ -1,0 +1,1 @@
+error NEOMETA003: Native metadata encoding failed: extended type token requires a supported scalar, structural type, type parameter or local construction: System.Void.

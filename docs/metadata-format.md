@@ -215,3 +215,11 @@ The runtime loader validates the entire signature and lowers newobj to the exist
 tuple construction operation; direct call/callvirt to this intrinsic is not admitted.
 There is no nominal tuple TypeDef or user constructor body. See
 [encoding rationale and validation](validation/cli-tuple-construction-20261126/README.md).
+
+### Extended CLI generic isinst (2026-11-26)
+
+An isinst generic operand is a TypeSpec containing VAR or MVAR, validated in its
+method/owner scope. It does not introduce a new signature element or #Nex feature.
+The generic test retains Object storage until specialization; a value match returns
+the original box and a reference match the original reference. Generic castclass
+remains outside this slice. See [validation](validation/cli-generic-isinst-20261126/README.md).

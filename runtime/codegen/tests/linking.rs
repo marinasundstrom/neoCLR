@@ -4179,3 +4179,44 @@ fn cli_tuple_construction_executes_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_generic_isinst_executes_natively() {
+    for (image, names) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-generic-isinst/GenericIsinst.dll")
+                .as_slice(),
+            &["Main", "Null", "Mismatch"][..],
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-generic-isinst/RavenGenericIsinst.dll")
+                .as_slice(),
+            &[
+                "Example.Main",
+                "Example.Extraction",
+                "Example.Reference",
+                "Example.Null",
+                "Example.Mismatch",
+                "Example.OwnerValue",
+                "Example.OwnerReference",
+            ][..],
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        let annotations = encode(&cli_nominal_extended_fixture::nullable_annotation_scope());
+        for name in names {
+            run_cli_nominal_with_dependencies(
+                image,
+                &seed,
+                &core,
+                name,
+                42,
+                None,
+                &[&annotations],
+                &[],
+                None,
+            );
+        }
+    }
+}

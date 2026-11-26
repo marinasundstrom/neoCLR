@@ -687,3 +687,20 @@ pub fn with_array_backing(mut core: Module) -> Module {
     core.assemblies[0].array_backing = Some(id);
     core
 }
+
+/// The bootstrap CLI reference owns nullable annotation markers. They are decoded
+/// as metadata, so this consumer needs its assembly identity but no executable types.
+pub fn nullable_annotation_scope() -> Module {
+    let mut scope =
+        neoclr::assemble(".module NeoCLR.CoreProbe\n.revision 0.0.0.0\n.references ()\n").unwrap();
+    scope.assemblies.clear();
+    scope.assemblies.push(
+        serde_json::from_value(serde_json::json!({
+            "name":"NeoCLR.CoreProbe",
+            "full_name":"NeoCLR.CoreProbe, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+            "modules":["annotation-scope"],"references":[]
+        }))
+        .unwrap(),
+    );
+    scope
+}

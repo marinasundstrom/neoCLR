@@ -833,6 +833,11 @@ public sealed partial class AssemblyBuilder
                         code.WriteInt32(InitializationToken(op.Type!)); break;
                     case "reference.cast":
                     case "reference.test":
+                        if (op.Op == "reference.test" && (op.Type?.TypeParameterIndex is not null || op.Type?.MethodParameterIndex is not null))
+                        {
+                            CoreType("Object", ExternalObjectRoot?.AssemblyIdentity);
+                            code.WriteByte(0x75); code.WriteInt32(TypeToken(op.Type)); break;
+                        }
                         if (op.Op == "reference.test" && op.Type?.ImportedType is { IsValueType: true } importedTest && !enumReferences.Contains(importedTest))
                         {
                             CoreType("Object", ExternalObjectRoot?.AssemblyIdentity);

@@ -3651,3 +3651,6 @@ RavenDoc selection or reference assembly change is required.
 Tuple construction persistence (2026-11-26): the host manual documents existing
 IILGenerator.NewTuple extended output, stack contract and validation. No guest API
 or RavenDoc type-selection change; source/reference fingerprints remain unchanged.
+
+Generic isinst persistence (2026-11-26): host metadata manual updated for existing
+Emit/TypeParameter/MethodParameter APIs; no guest signature or RavenDoc changes.

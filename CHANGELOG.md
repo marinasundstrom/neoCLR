@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Persist generic-parameter isinst operands with standard VAR/MVAR TypeSpecs and
+  validate enclosing generic scope. Matching value boxes retain identity; existing
+  specialization handles reference tests. Raven's generic pattern extraction now
+  uses unbox.any for both value and reference substitutions.
+
 - Persist structural tuple construction as newobj with a tuple-TypeSpec-owned
   intrinsic constructor MemberRef. Both readers validate positional element
   signatures; existing tuple storage and Raven semantics are preserved.

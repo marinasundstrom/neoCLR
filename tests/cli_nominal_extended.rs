@@ -5304,3 +5304,69 @@ fn cli_tuple_construction_rejects_invalid_constructor() {
         .is_err()
     );
 }
+
+#[test]
+fn cli_generic_isinst_preserves_box_identity_and_specialization() {
+    for (image, names) in [
+        (
+            include_bytes!("fixtures/cli-generic-isinst/GenericIsinst.dll").as_slice(),
+            &["Main", "Null", "Mismatch"][..],
+        ),
+        (
+            include_bytes!("fixtures/cli-generic-isinst/RavenGenericIsinst.dll").as_slice(),
+            &[
+                "Example.Main",
+                "Example.Extraction",
+                "Example.Reference",
+                "Example.Null",
+                "Example.Mismatch",
+                "Example.OwnerValue",
+                "Example.OwnerReference",
+            ][..],
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        assert!(
+            app.functions
+                .iter()
+                .flat_map(|f| &f.body)
+                .any(|op| matches!(
+                    op,
+                    neoclr::metadata::Instruction::IsInstance(
+                        neoclr::metadata::Type::MethodTypeParameter(_)
+                            | neoclr::metadata::Type::TypeParameter(_)
+                    )
+                ))
+        );
+        let program = LoadedProgram::with_modules_and_object_root(
+            &app,
+            &seed,
+            &[core, fixture::nullable_annotation_scope()],
+            &root,
+        )
+        .unwrap();
+        program.verify().unwrap();
+        for name in names {
+            let entry = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                entry.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42),
+                "{name}"
+            );
+        }
+    }
+}
+
+#[test]
+fn cli_generic_isinst_rejects_invalid_parameter_scope() {
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-generic-isinst/InvalidScope.dll"
+        ))
+        .is_err()
+    );
+}

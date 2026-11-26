@@ -22,6 +22,10 @@ the same name without becoming the same owner.
 
 ## CLI-authoritative migration in development
 
+Type tests against generic parameters now use standard CLI VAR/MVAR TypeSpecs.
+The runtime retains matching boxed values or references and returns null for a
+failed test, preserving existing generic specialization behavior.
+
 Structural tuple construction now uses `newobj` with the tuple TypeSpec as the
 constructor owner. Nested tuples retain their existing value semantics. The tuple
 signature remains a neoCLR extension, requiring a reader that understands it.
