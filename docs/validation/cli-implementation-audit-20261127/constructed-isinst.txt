@@ -1,0 +1,1 @@
+Confirmed writer gap: extended imported constructed type tests are not yet supported

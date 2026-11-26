@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Re-audit four full implementation-library builds after generic import migration;
+  record remaining compiler admission failures and reproduce the imported constructed
+  value isinst writer gap. Correct stale extended-writer API remarks to match verified
+  import, callback and conversion support; no runtime or format-default change.
+
 - Emit imported constructed ldtoken operands as GENERICINST TypeSpec. Preserve class/
   value category, provider identity and generic arguments, including open forwarding.
   Add authored handle checks and full-core Raven typeof execution in both engines.

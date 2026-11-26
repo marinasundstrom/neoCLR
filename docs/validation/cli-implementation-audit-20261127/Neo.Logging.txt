@@ -1,0 +1,1 @@
+/Users/robert/Projects/neoclr/extensions/Neo.Logging/src/Neo.Logging/Neo/Logging/FileLoggerProvider.rvn(205,59): error NEOMETA001: Native emission does not support invocation virtual func BeginScope<TState>(state: TState) -> Disposable?.

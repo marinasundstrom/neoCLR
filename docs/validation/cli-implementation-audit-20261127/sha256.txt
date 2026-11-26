@@ -1,0 +1,8 @@
+8878d03a71fd40471e702bd51a3eb836662b4b0c3795b3eee067aad7943d7448  ../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll
+53c377b9175a4aa94db67f7769d50d92f8062b519d7053e1e9e375645a7c09e8  ../Raven/src/Raven.Compiler/bin/Debug/net10.0/Raven.CodeAnalysis.NeoClr.dll
+d2409fa585c3170720bea1f535091835952426baf3ae9a38cf0c0db78983bc5e  ../Raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll
+d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1  target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll
+e355f9585b94eda38dd2c98dbe42fd8a5a88dfbf37c10bf602d7f70ab822d3e5  target/cli-nested-foundation-final-20261126/Neo.Configuration.Abstractions/bin/neoclr/Neo.Configuration.Abstractions.dll
+3ffa69fd0df8358ec0c79e23e05297eec172e8a55bb9ff4a7cddd9659fb1191d  target/cli-nested-foundation-final-20261126/Neo.DependencyInjection.Abstractions/bin/neoclr/Neo.DependencyInjection.Abstractions.dll
+a7d9b190098852166c691a03bb2fb5c677e6a103ef0f7bca95f800dea9c3ee1d  target/cli-nested-foundation-final-20261126/Neo.Logging.Abstractions/bin/neoclr/Neo.Logging.Abstractions.dll
+542f087091a53dccdfe9ed44f3084c64b7af19b205fc134f77f20d9cef2a336f  target/cli-nested-foundation-final-20261126/Neo.Options.Abstractions/bin/neoclr/Neo.Options.Abstractions.dll

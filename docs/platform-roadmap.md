@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Implementation re-audit (2026-11-27):** Four full implementation libraries still fail compiler admission before writing; generic-import qualification does not close those gates. A public probe confirms imported constructed value isinst as the next metadata gap. [Evidence](validation/cli-implementation-audit-20261127/README.md).
+
 **Imported constructed type tokens (2026-11-27):** ldtoken now uses GENERICINST TypeSpec for imported class/value constructions. Identity tests and full-core Raven typeof checks pass both engines. [Evidence](validation/cli-imported-constructed-tokens-20261127/README.md). Remaining migration combinations and full-library/default-format gates require further audit.
 
 **Imported generic value receivers (2026-11-27):** Generic struct methods preserve managed-address mutation, and constructed-import initialization uses TypeSpec. Authored/Raven consumers and imported-generic regressions pass both engines. [Evidence](validation/cli-generic-value-receivers-20261127/README.md). Constructed-import ldtoken and full-library/default-format gates remain open.
