@@ -52,6 +52,12 @@ including generic instance and nongeneric static owners. [Evidence](../validatio
 closes the earlier [authoring audit](../validation/cli-field-import-audit-20261126/README.md).
 [Value-owner field reads](../validation/cli-imported-value-fields-20261126/README.md) now qualify too. Broader imported dispatch remains migration work. The dependent-library/default-format gates remain unchanged.
 
+The [dependent-library checkpoint](../validation/cli-dependent-audit-20261126/README.md)
+confirms a second compiler projection/admission case in System.Networking (Dispose).
+The next bounded metadata task is nongeneric imported constructor persistence, exposed
+by allocating CancellationTokenSource without calling Dispose. Compiler discrepancy
+ownership and the full-library/default-format completion gates are unchanged.
+
 ## Historical slice records
 
 2026-11-20 audit finding (fixed 2026-11-21): the native linker only ran static Self specialization

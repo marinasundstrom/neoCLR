@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Recheck full dependent libraries against extended System.Runtime; isolate the Raven
+  Dispose projection/admission discrepancy and a separate nongeneric imported
+  constructor writer gap. Record probes and next migration work without changing semantics.
+
 - Admit extended CLI struct field imports, including generic owners, with the existing
   direct/addressed read contract. Qualify authored and Raven consumers in both engines;
   preserve rejection of uninitialized addressed reads and external value-field writes.

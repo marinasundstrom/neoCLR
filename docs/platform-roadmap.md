@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Dependent-library checkpoint (2026-11-26):** System.Data and System.Networking still expose compiler projection/admission gaps (Count and Dispose). Isolated allocation identifies nongeneric imported constructor persistence as the next metadata task. [Evidence](validation/cli-dependent-audit-20261126/README.md). Full-library/default-format gates remain open.
+
 **Imported value-field reads (2026-11-26):** Ordinary/generic struct field imports now admit extended snapshots, with direct/addressed reads and Raven consumers qualified in both engines. Existing external mutation restrictions remain. [Evidence](validation/cli-imported-value-fields-20261126/README.md).
 
 **Imported field members (2026-11-26):** Reference-class field loads/stores now persist with exact provider resolution. Generic instance and nongeneric static Raven access pass both engines, with negative contract checks. [Evidence](validation/cli-imported-fields-20261126/README.md).

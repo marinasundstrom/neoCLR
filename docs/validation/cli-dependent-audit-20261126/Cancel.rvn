@@ -1,0 +1,7 @@
+module CancellationProbe
+
+import System.Concurrency.*
+
+public func Run(source: CancellationTokenSource) {
+    source.Cancel()
+}
