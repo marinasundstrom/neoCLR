@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Admit final virtual newslot base methods when interfaces are introduced by derived
+  classes, without requiring direct interfaces on the method owner. Qualify inherited
+  interface dispatch with authored/Raven fixtures and CLR controls; preserve existing flags.
+
 - Add the production IsExternalInit marker and persist owned init-only modifiers with
   TypeDef operands. Both readers retain init-only property metadata and reject incorrect
   local markers. Preserve external-core encoding and document the Raven constructor-context gap.

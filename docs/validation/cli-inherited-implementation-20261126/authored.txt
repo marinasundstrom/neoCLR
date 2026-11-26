@@ -1,0 +1,1 @@
+PASS closed class/interface metadata, direct-child facade, mixed extension sections, CLR control and malformed rejection

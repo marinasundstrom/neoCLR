@@ -2033,7 +2033,8 @@ pub(super) fn collect<'a, 'image>(
         let instance = flags & 0x10 == 0;
         let abstract_method = flags & 0x400 != 0;
         let explicit_implementation = explicit_bodies.contains(&i) && flags & !0x80 == 0x161;
-        let implicit_implementation = flags & !0x80 == 0x166 || explicit_implementation;
+        // A base method may implement an interface introduced only by a derived class.
+        let final_virtual_newslot = flags & !0x80 == 0x166 || explicit_implementation;
         if explicit_bodies.contains(&i) && !explicit_implementation {
             return Err(invalid("explicit MethodImpl body requires private final virtual newslot flags"));
         }
@@ -2049,7 +2050,7 @@ pub(super) fn collect<'a, 'image>(
                     || initializer
             } else {
                 flags & !0x1df7 != 0
-                    || (flags & 0x20 != 0 && !implicit_implementation)
+                    || (flags & 0x20 != 0 && !final_virtual_newslot)
                     || (abstract_method
                         && (owner == 0
                             || types.definitions[owner].flags & 0x80 == 0
@@ -2058,8 +2059,8 @@ pub(super) fn collect<'a, 'image>(
                     || (flags & 0x140 != 0
                         && (owner == 0
                             || ctor
-                            || if implicit_implementation {
-                                bases[owner].is_empty()
+                            || if final_virtual_newslot {
+                                false
                             } else {
                                 if types.values[owner] {
                                     flags & !0x80 != 0x46

@@ -14,14 +14,19 @@ internal static class ExtendedClosedHierarchyChecks
         var field = root.AddField("Value", PrimitiveType.Int32, FieldVisibility.Public);
         var initialize = root.AddConstructor([PrimitiveType.Int32], MethodVisibility.Protected);
         initialize.LoadArgument(0); initialize.LoadArgument(1); initialize.StoreField(field); initialize.Return();
+        var read = root.AddInstanceMethod("Read", new(PrimitiveType.Int32, []));
+        read.LoadArgument(0); read.LoadField(field); read.Return();
+        var reader = graph.AddInterface("Example", "Reader");
+        var readSlot = reader.AddInterfaceMethod("Read", new(PrimitiveType.Int32, []));
         var contract = graph.AddClosedInterface("Example", "Contract");
         var branch = graph.AddInterface("Example", "OpenContract"); branch.AddBaseInterface(contract);
         var child = graph.AddClass("Example", "Child", root); child.AddInterfaceImplementation(contract);
+        child.AddInterfaceImplementation(reader);
         var ctor = child.AddConstructor(Array.Empty<PrimitiveType>());
         ctor.LoadArgument(0); ctor.LoadConstant(42); ctor.Call(initialize); ctor.Return();
         var indirect = graph.AddClass("Example", "Indirect"); indirect.AddInterfaceImplementation(branch);
         var main = graph.AddFunction("Main", new(PrimitiveType.Int32, []));
-        main.NewObject(ctor); main.LoadField(field); main.Return();
+        main.NewObject(ctor); main.CallVirtual(readSlot); main.Return();
         // Exercise the preceding optional section together with the new section.
         graph.AddGenericValueType("System", "Memory", ["T"]).SetMemoryView(MemoryViewKind.Memory);
         var image = graph.WriteExtendedCliAssembly();
@@ -48,7 +53,7 @@ internal static class ExtendedClosedHierarchyChecks
         foreach (var (name, offset, value) in new[] {
             ("Duplicate", countOffset + 8, image[countOffset + 4]),
             ("WrongToken", countOffset + 7, (byte)6),
-            ("WrongCategory", countOffset + 4, (byte)5),
+            ("WrongCategory", countOffset + 4, checked((byte)(cli.GetType("Example.Child")!.MetadataToken & 0xffffff))),
             ("MissingFeature", extension + 9, (byte)(image[extension + 9] & ~4)) })
         {
             var bad = (byte[])image.Clone(); bad[offset] = value;

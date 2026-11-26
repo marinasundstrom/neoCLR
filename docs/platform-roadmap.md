@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Inherited interface implementations (2026-11-26):** Both readers admit base methods
+whose interfaces are introduced by derived classes. Authored/Raven dispatch passes
+both engines and CLR control; full-core now reaches MVAR outside method scope.
+[Evidence](validation/cli-inherited-implementation-20261126/README.md).
+
 **Owned init-only modifiers (2026-11-26):** Local IsExternalInit TypeDef modifiers
 are qualified in both engines. Full-core reaches GetCustomAttributesData method
 declaration admission; Raven constructor-context init assignment remains a separate gap.

@@ -876,13 +876,14 @@ public sealed partial class AssemblyDefinition
             bool instance = ((int)m.Attributes & 0x10) == 0;
             bool abstractMethod = ((int)m.Attributes & 0x400) != 0;
             bool explicitImplementation = explicitBodies.Contains(h) && (methodFlags & ~0x80) == 0x161;
-            bool implicitImplementation = (methodFlags & ~0x80) == 0x166 || explicitImplementation;
+            // A base method may implement an interface introduced only by a derived class.
+            bool finalVirtualNewSlot = (methodFlags & ~0x80) == 0x166 || explicitImplementation;
             Require(name.Length != 0 && (!name.Contains('.') || constructor || initializer || explicitImplementation) && ((ushort)m.ImplAttributes is 0 or 0x1000) &&
                 (contract ? !initializer && (features & 64) != 0 && (methodFlags & ~0x90) == 0x546 && m.RelativeVirtualAddress == 0 && !namespaces.ContainsKey(token)
                           : (methodFlags & ~0x1df7) == 0 &&
-                            ((methodFlags & 0x20) == 0 || implicitImplementation) &&
+                            ((methodFlags & 0x20) == 0 || finalVirtualNewSlot) &&
                             (!abstractMethod || (owner != 0 && (types[(int)(owner & 0xffffff) - 2].Attributes & 0x80) != 0 && m.RelativeVirtualAddress == 0 && (methodFlags & ~0x80) is 0x546 or 0x446)) &&
-                            ((methodFlags & 0x140) == 0 || (owner != 0 && !constructor && (implicitImplementation && types[(int)(owner & 0xffffff) - 2].NativeInterfaces!.Length != 0 || (types[(int)(owner & 0xffffff) - 2].IsValueType ? (methodFlags & ~0x80) == 0x46 : (methodFlags & ~0x80) is 0x146 or 0x46 or 0x546 or 0x446)))) && ((methodFlags & 7) is 1 or 3 or 6 || constructor && (methodFlags & 7) == 4) &&
+                            ((methodFlags & 0x140) == 0 || (owner != 0 && !constructor && (finalVirtualNewSlot || (types[(int)(owner & 0xffffff) - 2].IsValueType ? (methodFlags & ~0x80) == 0x46 : (methodFlags & ~0x80) is 0x146 or 0x46 or 0x546 or 0x446)))) && ((methodFlags & 7) is 1 or 3 or 6 || constructor && (methodFlags & 7) == 4) &&
                             (initializer ? owner != 0 && methodFlags is 0x1811 or 0x1891 : constructor ? owner != 0 && (methodFlags & 0x1810) == 0x1800 : (methodFlags & 0x1800) == 0 && (owner != 0 || !instance)) &&
                             (owner == 0 || !namespaces.ContainsKey(token))),
                 $"unsupported function/interface declaration: {name} owner={owner:x} flags={methodFlags:x} RVA={m.RelativeVirtualAddress}");
