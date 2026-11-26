@@ -6120,3 +6120,46 @@ fn raven_constructor_local_initialization_executes() {
         Value::Int32(42)
     );
 }
+
+#[test]
+fn imported_interface_dispatch_and_null_execute() {
+    let provider =
+        include_bytes!("fixtures/cli-imported-interfaces/InterfaceProvider.dll").as_slice();
+    for (consumer, entry, check_null) in [
+        (
+            include_bytes!("fixtures/cli-imported-interfaces/InterfaceConsumer.dll").as_slice(),
+            "Main",
+            true,
+        ),
+        (
+            include_bytes!("fixtures/cli-imported-interfaces/RavenInterfaceConsumer.dll")
+                .as_slice(),
+            "ImportedInterfaces.Main",
+            false,
+        ),
+    ] {
+        let (_, seed, core, root) = fixture::context(provider);
+        let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+        let app = modules.remove(0);
+        modules.push(core);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+        program.verify().unwrap();
+        let invoke = |name: &str| {
+            program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap()
+                .invoke(vec![], Limits::default())
+        };
+        assert_eq!(invoke(entry).unwrap().value, Value::Int32(42));
+        if check_null {
+            assert_eq!(invoke("ClassMain").unwrap().value, Value::Int32(42));
+            assert_eq!(
+                invoke("Null").unwrap_err().code,
+                neoclr::FaultCode::NullReference
+            );
+        }
+    }
+}

@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Persist imported interface instance dispatch using standard callvirt/MemberRef
+  encoding and admit catalog-resolved imported reference owners in the reader.
+  Add authored/Raven dispatch and null-receiver coverage.
+
 - Qualify existing TypeSpec-owned imported generic struct construction and instance
   calls with authored/Raven consumers and open VAR signature assertions; no encoding
   or runtime behavior change.

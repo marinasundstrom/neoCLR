@@ -13180,3 +13180,14 @@ arguments and call `MethodBuilder.NewObject(ImportedMethodReference)`. Standard
 The existing instance/void/special-name validation remains. Interface, abstract,
 direct generic-owner and nested-owner restrictions are unchanged. See the
 [qualification](../docs/validation/cli-imported-value-constructors-20261126/README.md).
+
+### Imported interface dispatch (development, 2026-11-26)
+
+`AssemblyBuilder.WriteExtendedCliAssembly` admits nongeneric imported abstract
+interface instance members. Import the method and pass it to
+`MethodBuilder.CallVirtual(ImportedMethodReference)` after pushing the receiver and
+arguments. The emitted callvirt uses a standard TypeRef-owned HASTHIS MemberRef.
+`Call` rejects the interface contract; a null receiver faults at execution. This does
+not add imported static/default interface methods or abstract class calls. Generic
+owners retain their separate constructed-reference path. See the
+[qualification](../docs/validation/cli-imported-interfaces-20261126/README.md).

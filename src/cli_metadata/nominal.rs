@@ -4756,17 +4756,21 @@ fn lower_nominal(
                 let (target, result) = resolve(t)?;
                 let callable = target.name == "$Function.Invoke"
                     && matches!(target.owner, Some(Type::Function(_)));
+                let imported_reference = target.import.is_some()
+                    && target.owner.as_ref().is_some_and(|owner| types.imported_reference(owner));
                 if !callable
-                    && ((t >> 24 != 6 && !matches!(target.owner, Some(Type::Constructed { .. })))
+                    && ((t >> 24 != 6
+                        && !matches!(target.owner, Some(Type::Constructed { .. }))
+                        && !imported_reference)
                         || !target.instance
                         || target.name.ends_with("..ctor")
                         || !target
                             .owner
                             .as_ref()
-                            .is_some_and(|owner| module.is_object_reference_type(owner)))
+                            .is_some_and(|owner| module.is_object_reference_type(owner) || imported_reference))
                 {
                     return Err(invalid(
-                        "callvirt requires a local class/interface instance or structural Invoke",
+                        "callvirt requires a resolved class/interface instance or structural Invoke",
                     ));
                 }
                 let mut required = vec![target.owner.clone().unwrap()];

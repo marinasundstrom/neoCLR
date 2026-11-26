@@ -1,0 +1,6 @@
+module ImportedInterfaces
+
+public func Main() -> int {
+    let reader = CreateReader()
+    return reader.Read()
+}

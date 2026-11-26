@@ -4692,3 +4692,53 @@ fn selected_core_verification_does_not_reload_bundled_definitions() {
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     native(&dir, 42);
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_interface_dispatch_and_null_execute_natively() {
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-imported-interfaces/InterfaceProvider.dll")
+            .as_slice();
+    for (consumer, entry, expected, fault) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-imported-interfaces/InterfaceConsumer.dll").as_slice(),
+            "ClassMain", 42, None,
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-imported-interfaces/InterfaceConsumer.dll")
+                .as_slice(),
+            "Main",
+            42,
+            None,
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-imported-interfaces/InterfaceConsumer.dll")
+                .as_slice(),
+            "Null",
+            1,
+            Some("NullReference"),
+        ),
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-imported-interfaces/RavenInterfaceConsumer.dll"
+            )
+            .as_slice(),
+            "ImportedInterfaces.Main",
+            42,
+            None,
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+        run_cli_nominal_with_dependencies(
+            consumer,
+            &seed,
+            &core,
+            entry,
+            expected,
+            fault,
+            &[provider],
+            &[],
+            None,
+        );
+    }
+}
