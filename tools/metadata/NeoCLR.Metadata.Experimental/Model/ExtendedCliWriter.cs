@@ -37,6 +37,7 @@ public sealed partial class AssemblyBuilder
     /// Unchecked integer conversion opcodes accept floating operands; runtime truncation, saturation and NaN-to-zero behavior is preserved.
     /// Bodyless global runtime services retain standard InternalCall implementation flags and zero RVA; runtime service binding remains exact.
     /// Existing parameter defaults retain Optional|HasDefault Param flags and Constant rows; caller argument emission and runtime arity are unchanged.
+    /// Type handles use standard ldtoken with local TypeDef (including generic definitions), supported imported TypeRef or structural/constructed/scoped TypeSpec operands. Raw CLI VOID is not a type-token operand.
     /// Canonical System.RuntimeTypeHandle uses binding kind 0x83 and local nominal VALUETYPE signatures; token identity and non-address semantics are unchanged.
     /// Canonical System.Void unit storage uses required binding kind 0x82 and attached nominal VALUETYPE signatures; raw CLI VOID remains no-result. Unit parameters, fields, locals, results and callable components retain inhabited values distinct from literal null.
     /// Canonical fieldless generic memory views retain an explicit required #Nex 0x200 binding; properties retain owner-scoped VAR signatures. Runtime storage/lifetime rules are unchanged.
@@ -429,6 +430,14 @@ public sealed partial class AssemblyBuilder
                 specifications.Add(signature, handle);
             }
             return MetadataTokens.GetToken(handle);
+        }
+        int RuntimeTypeToken(SignatureType type)
+        {
+            if (type.ClassType is { } definition && types.Contains(definition))
+                return MetadataTokens.GetToken(MetadataTokens.TypeDefinitionHandle(types.IndexOf(definition) + 2));
+            if (type.ImportedType is { } imported)
+                return MetadataTokens.GetToken(ImportedType(imported));
+            return TypeToken(type);
         }
         int interfaceEdges = 0;
         for (int i = 0; i < types.Count; i++)
@@ -890,7 +899,7 @@ public sealed partial class AssemblyBuilder
                         features |= 2048;
                         code.WriteByte(op.Op == "value.pack" ? (byte)0xf0 : op.Op == "value.is" ? (byte)0xf1 : (byte)0xf2);
                         code.WriteInt32(InitializationToken(op.Type!)); break;
-                    case "type.token": code.WriteByte(0xd0); code.WriteInt32(TypeToken(op.Type!)); break;
+                    case "type.token": code.WriteByte(0xd0); code.WriteInt32(RuntimeTypeToken(op.Type!)); break;
                     case "add": code.WriteByte(0x58); break;
                     case "subtract": code.WriteByte(0x59); break;
                     case "multiply": code.WriteByte(0x5a); break;

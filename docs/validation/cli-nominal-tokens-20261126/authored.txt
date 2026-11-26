@@ -1,0 +1,1 @@
+PASS nominal ldtoken tables, immutable snapshots, malformed fixtures and CLR control

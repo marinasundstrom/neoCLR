@@ -1,5 +1,18 @@
 # Development conversation record
 
+## 2026-11-26 — Coordinate compiler fixes with the Raven port
+
+- **Author:** Noted that compiler errors encountered during metadata migration might
+  already be fixed by the Raven porting work, and that these changes will be integrated
+  into the porting branch when ready.
+- **Assistant response:** Check the porting work before duplicating a compiler fix;
+  continue the current migration on unified main and defer branch integration.
+- **Current action/outcome:** The nominal-token slice changes the metadata writer and
+  reader, not compiler implementation. No porting-branch merge or cherry-pick has been
+  performed. The earlier compound generic-pattern/equality repro remains open; no
+  claim is made that the port already fixes it.
+
+
 ## 2026-11-21 — Retire checked storage and expose an array factory
 
 - **Author:** Chose “Retire checked storage; use initialized arrays.”

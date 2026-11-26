@@ -12823,3 +12823,18 @@ an object reference and leaves an object reference, retaining a matching box or
 reference and returning null for mismatch/null input. No value/reference constraint
 is required. Generic Castclass is not enabled by this change; extraction uses
 UnboxAny. See [validation](../docs/validation/cli-generic-isinst-20261126/README.md).
+
+## Nominal type tokens (2026-11-26 development)
+
+`MethodILGenerator.LoadTypeToken(SignatureType)` / `Emit(OpCode.Ldtoken, ...)` now
+persist attached nominal declarations as TypeDef operands in `WriteExtendedCliAssembly`.
+Supported nongeneric top-level imports use TypeRef. `LoadTypeDefinitionToken` can
+persist a local generic declaration independently of caller parameters. Structural,
+constructed and parameter operands retain TypeSpec encoding and scope checks.
+
+The result remains RuntimeTypeHandle; no host address or new introspection contract
+is introduced. Canonical nominal System.Void is supported through its existing unit
+binding; raw PrimitiveType.Void remains rejected. Imported generic/nested definition
+tokens remain unsupported in this writer profile. Invalid/nil/missing type rows and
+`<Module>` tokens are rejected by the runtime reader. See the
+[nominal-token evidence](../docs/validation/cli-nominal-tokens-20261126/README.md).

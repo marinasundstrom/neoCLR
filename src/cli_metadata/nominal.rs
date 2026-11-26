@@ -3436,6 +3436,14 @@ fn lower_nominal(
                     .collect::<Vec<_>>(),
             )
     };
+    let runtime_type = |token: u32| -> Result<Type, Fault> {
+        match token >> 24 {
+            0x1b => specification(token),
+            0x02 => types.resolve(((token & 0xffffff) << 2) as usize),
+            0x01 => types.resolve((((token & 0xffffff) << 2) | 1) as usize),
+            _ => Err(invalid("ldtoken requires TypeDef, TypeRef or TypeSpec")),
+        }
+    };
     let initialization_type = |token: u32| -> Result<Type, Fault> {
         if token >> 24 == 0x1b {
             return specification(token);
@@ -3865,7 +3873,7 @@ fn lower_nominal(
                 initialization_type(token)?;
             }
             cil::Operation::LoadTypeToken(token) => {
-                specification(token)?;
+                runtime_type(token)?;
             }
             cil::Operation::LoadObject(token) | cil::Operation::StoreObject(token) => {
                 initialization_type(token)?;
@@ -4104,10 +4112,7 @@ fn lower_nominal(
                 stack.push(result);
             }
             cil::Operation::LoadTypeToken(token) => {
-                if token >> 24 != 0x1b {
-                    return Err(invalid("extended ldtoken requires TypeSpec"));
-                }
-                let ty = specification(token)?;
+                let ty = runtime_type(token)?;
                 stack.push(Type::RuntimeTypeHandle);
                 code.push(Instruction::LoadTypeToken(ty));
             }

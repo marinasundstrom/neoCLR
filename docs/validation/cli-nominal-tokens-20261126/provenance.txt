@@ -1,0 +1,9 @@
+Raven main: b8a16222e4fccc299e655cf887ed1e1c806cdf1a
+neoCLR parent: 78b63aa421b9f68cf289f4fa458fbd8590a32106
+Matching local NeoCLR.Metadata.Experimental build; no Raven implementation changes.
+SHA-256:
+1f17558fa8cbe20176dcefd6c3d023e0e0bb0df62717656e0119912d66ddba71  tests/fixtures/cli-nominal-tokens/MissingReference.dll
+3142a0936995bf9e0bf9ad1d03b8ddbdda7a0084aed158fdd0f707509ea6e2d3  tests/fixtures/cli-nominal-tokens/MissingType.dll
+b0ed9b34f93a58bb7dd34b0691b19dd174eaa995d37b3445594098e493916312  tests/fixtures/cli-nominal-tokens/ModuleToken.dll
+8e1f765e21a201c6680f192f5b030126fecbb1c974c61891c49461335c0d88f4  tests/fixtures/cli-nominal-tokens/NominalTokens.dll
+213f099373629b50afe443ef46c74dc9c13b958be7d88d8b304b61e04efebbdc  tests/fixtures/cli-nominal-tokens/RavenNominalTokens.dll

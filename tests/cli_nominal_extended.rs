@@ -5370,3 +5370,78 @@ fn cli_generic_isinst_rejects_invalid_parameter_scope() {
         .is_err()
     );
 }
+
+#[test]
+fn nominal_type_tokens_preserve_definition_identity() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-nominal-tokens/NominalTokens.dll"
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    let mut identities = Vec::new();
+    for name in [
+        "Unit",
+        "Number",
+        "Class",
+        "Struct",
+        "Imported",
+        "Definition",
+        "Constructed",
+    ] {
+        let value = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap()
+            .invoke(vec![], Limits::default())
+            .unwrap()
+            .value;
+        let Value::RuntimeTypeHandle(descriptor) = value else {
+            panic!("expected type handle")
+        };
+        assert!(matches!(
+            descriptor.identity,
+            neoclr::TypeIdentity::Definition { .. }
+        ));
+        assert!(
+            !identities.contains(&descriptor.identity),
+            "distinct tokens collapsed: {name}"
+        );
+        if name == "Definition" {
+            assert!(matches!(
+                descriptor.generic_arguments[0].identity,
+                neoclr::TypeIdentity::GenericParameter { .. }
+            ));
+        }
+        identities.push(descriptor.identity);
+    }
+}
+
+#[test]
+fn nominal_type_tokens_reject_missing_and_module_rows() {
+    for image in [
+        include_bytes!("fixtures/cli-nominal-tokens/ModuleToken.dll").as_slice(),
+        include_bytes!("fixtures/cli-nominal-tokens/MissingType.dll").as_slice(),
+        include_bytes!("fixtures/cli-nominal-tokens/MissingReference.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+}
+
+#[test]
+fn raven_nominal_type_tokens_execute_typeof() {
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-nominal-tokens/RavenNominalTokens.dll"
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for name in ["Main", "ClassToken", "StructToken", "ConstructedToken"] {
+        let function = program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref(&format!("Example.{name}()")).unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            function.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}

@@ -1,0 +1,1 @@
+error NEOMETA003: Native metadata encoding failed: extended boxing operand requires value storage or a generic parameter: FunctionReflection.Invoke: object.unbox ReturnType<!!0>.

@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Nominal type tokens (2026-11-26):** Standard TypeDef/TypeRef ldtoken complements
+structural TypeSpecs, retaining unit and generic-definition identity. Full-core
+emission advances to unboxing ReturnType<T> in FunctionReflection.Invoke. Whole-core
+execution and default-format migration remain open.
+[Evidence](validation/cli-nominal-tokens-20261126/README.md).
+
 **Generic type tests (2026-11-26):** VAR/MVAR isinst operands preserve existing
 boxing/reference semantics. Raven's portable generic pattern-extraction gap is corrected.
 Full-core emission advances to a System.Void type token; migration remains active.

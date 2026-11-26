@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "libraries": [
+    {
+      "assemblyName": "RavenNominalTokens",
+      "sources": [
+        "samples/metadata-forwarding/nominal-tokens/Handle.rvn"
+      ],
+      "types": [
+        "System.RuntimeTypeHandle",
+        "System.Int32",
+        "System.Void"
+      ]
+    }
+  ],
+  "nativePrimitives": {
+    "System.RuntimeTypeHandle": "RavenNominalTokens",
+    "System.Int32": "RavenNominalTokens"
+  },
+  "typeOf": {
+    "assemblyName": "RavenNominalTokens",
+    "typeInfoTypeName": "Example.Info",
+    "contextTypeName": "Example.Context"
+  },
+  "unit": {
+    "assemblyName": "RavenNominalTokens",
+    "typeName": "System.Void"
+  }
+}

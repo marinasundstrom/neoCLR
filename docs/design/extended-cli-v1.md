@@ -2473,3 +2473,26 @@ C# reader exposes it through the existing MethodDefinition.TypeConstraints facad
 This follows ordinary CLI constraint tables and requires no extension encoding.
 CLR controls verify declarations and argument enforcement. Multiple, imported,
 constructed and structural method bounds remain subsequent persistence gaps.
+
+### Nominal type tokens (2026-11-26)
+
+`ldtoken` (0xD0) now admits local TypeDef and supported imported TypeRef operands,
+complementing existing TypeSpec operands for structural types, scalar signatures,
+constructed generics and scoped parameters. A local open generic definition token
+names the declaration; it does not instantiate the type in the caller's generic scope.
+No opcode, feature bit or signature extension is added. Definition bounds and nil,
+missing and `<Module>` row rejection remain enforced by the runtime reader.
+
+This follows [CLI ldtoken](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.ldtoken?view=net-10.0)
+and ECMA-335 III.4.17. The writer selects the ordinary nominal table, rather than
+forcing nominal declarations through an extended structural expression. C# snapshots
+retain the image; Rust lowering retains existing runtime type identities. Both engines
+continue to use managed RuntimeTypeHandle descriptors, never raw machine addresses.
+Canonical System.Void retains its existing unit binding through a nominal TypeDef;
+raw signature VOID still means no result and remains invalid as a standalone token.
+Imported generic/nested definitions remain outside the writer's current import profile.
+
+[Validation](../validation/cli-nominal-tokens-20261126/README.md) covers nominal,
+unit, generic-definition, constructed and imported handles, invalid tokens, a CLR
+control and Raven typeof expressions. Full-core emission next reaches unboxing a
+function return-type projection; this does not qualify whole-library execution.

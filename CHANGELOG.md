@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Persist nominal ldtoken operands using ordinary TypeDef/TypeRef tokens alongside
+  existing TypeSpecs. Preserve unit System.Void and local generic-definition identity;
+  reject missing and module rows. Add Raven typeof coverage without semantic changes.
+
 - Persist generic-parameter isinst operands with standard VAR/MVAR TypeSpecs and
   validate enclosing generic scope. Matching value boxes retain identity; existing
   specialization handles reference tests. Raven's generic pattern extraction now
