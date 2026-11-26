@@ -6074,3 +6074,36 @@ fn imported_nongeneric_constructors_require_instance_void_signature() {
         );
     }
 }
+
+#[test]
+fn raven_constructor_local_initialization_executes() {
+    let bytes =
+        include_bytes!("fixtures/cli-constructor-locals/RavenConstructorLocals.dll").as_slice();
+    let (app, seed, core, root) = fixture::context(bytes);
+    let constructor = app
+        .functions
+        .iter()
+        .find(|f| f.name.ends_with("Holder..ctor"))
+        .unwrap();
+    assert!(matches!(
+        constructor.body.first(),
+        Some(neoclr::metadata::Instruction::LocalAddress(_))
+    ));
+    assert!(matches!(
+        constructor.body.get(1),
+        Some(neoclr::metadata::Instruction::InitializeObject(_))
+    ));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    assert_eq!(
+        program
+            .resolve_function(
+                &neoclr::assembler::parse_function_ref("ConstructorLocals.Main()").unwrap()
+            )
+            .unwrap()
+            .invoke(vec![], Limits::default())
+            .unwrap()
+            .value,
+        Value::Int32(42)
+    );
+}

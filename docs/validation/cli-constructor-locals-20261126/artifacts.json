@@ -1,0 +1,8 @@
+{
+  "neoclrBaseRevision": "d307e963092a4d9ba270b97c30f8e2c79e05068b",
+  "ravenRevision": "b6e64111ab28bd6ecfbe0c6d20585802a62b7b30",
+  "sha256": {
+    "tests/fixtures/cli-constructor-locals/RavenConstructorLocals.dll": "136985d56cfbf3ebbe7bb0d92961f90a10f92af6883bbae244f69a3ce3397fc5",
+    "samples/metadata-forwarding/constructor-locals/Consumer.rvn": "80e37a1b6b6d17e83e7795bd7a75b31b4426fe20386d64cf792b183c08672d33"
+  }
+}

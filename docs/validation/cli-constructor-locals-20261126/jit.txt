@@ -1,0 +1,1 @@
+neoclr-codegen: Fault: empty or duplicate type name [code=RuntimeError]

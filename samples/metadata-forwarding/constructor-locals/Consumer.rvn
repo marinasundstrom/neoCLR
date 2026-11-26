@@ -1,0 +1,14 @@
+module ConstructorLocals
+
+public class Holder {
+    private var other: Holder? = null
+
+    init() { }
+
+    func Read() -> int => 42
+}
+
+public func Main() -> int {
+    let holder = Holder()
+    return holder.Read()
+}

@@ -4632,3 +4632,23 @@ fn imported_nongeneric_constructors_execute_natively() {
         );
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn raven_constructor_local_initialization_executes_natively() {
+    let app =
+        include_bytes!("../../../tests/fixtures/cli-constructor-locals/RavenConstructorLocals.dll")
+            .as_slice();
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(app);
+    run_cli_nominal_with_dependencies(
+        app,
+        &seed,
+        &core,
+        "ConstructorLocals.Main",
+        42,
+        None,
+        &[],
+        &[],
+        None,
+    );
+}

@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Native constructor initialization (2026-11-26):** Local initialization before the base call is admitted without relaxing receiver/branch checks. Raven passes both engines; the full-core native probe advances to duplicate-type validation. [Evidence](validation/cli-constructor-locals-20261126/README.md).
+
 **Imported constructors (2026-11-26):** Nongeneric reference-class constructors now persist and execute with authored/Raven consumers in both engines. Full-core allocation advances to native local-initialization prefix validation. [Evidence](validation/cli-imported-constructors-20261126/README.md).
 
 **Dependent-library checkpoint (2026-11-26):** System.Data and System.Networking still expose compiler projection/admission gaps (Count and Dispose). Isolated allocation identifies nongeneric imported constructor persistence as the next metadata task. [Evidence](validation/cli-dependent-audit-20261126/README.md). Full-library/default-format gates remain open.

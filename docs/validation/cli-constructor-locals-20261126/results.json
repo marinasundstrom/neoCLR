@@ -1,0 +1,49 @@
+{
+  "commands": [
+    {
+      "engine": "interpreter",
+      "exitCode": 42,
+      "command": [
+        "target/debug/neoclr",
+        "run",
+        "target/cli-imported-constructors-20261126/sample-bin/neoclr/RavenImportedConstructor.dll",
+        "--execution",
+        "interpreter",
+        "--module",
+        "target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+        "--system",
+        "target/cli-full-core-qualification-20261126/Seed.neoil",
+        "--object-root",
+        "target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+        "--show-result"
+      ]
+    },
+    {
+      "engine": "jit",
+      "exitCode": 1,
+      "command": [
+        "target/debug/neoclr",
+        "run",
+        "target/cli-imported-constructors-20261126/sample-bin/neoclr/RavenImportedConstructor.dll",
+        "--execution",
+        "jit",
+        "--module",
+        "target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+        "--system",
+        "target/cli-full-core-qualification-20261126/Seed.neoil",
+        "--object-root",
+        "target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+        "--jit-compiler",
+        "target/debug/neoclr-codegen",
+        "--jit-host",
+        "target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib"
+      ]
+    }
+  ],
+  "sha256": {
+    "target/cli-imported-constructors-20261126/sample-bin/neoclr/RavenImportedConstructor.dll": "8d384a56d271afb98447fbda99fa142e950f0e4202d36de7bb7fa267f844951b",
+    "target/debug/neoclr": "87c4569258b377e07aa5707e123f5c86f5aa56cc8d72badf6e4674c9d96e35c8",
+    "target/debug/neoclr-codegen": "5884783611585e443a7e204004bb8b5ee2dbf6f6668aeb4996353a7a0885db0b",
+    "target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1"
+  }
+}

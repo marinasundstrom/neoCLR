@@ -583,7 +583,6 @@ impl<'a> Profile<'a> {
                         && !(matches!(op, Op::Call(_))
                             && reference_constructor
                             && Some(pc) == base_initializer
-                            && matches!(f.body.first(), Some(Op::Arg(0)))
                             && owner.unwrap().base == c.owner)
                     {
                         return Err(format!("reference constructor calls require newobj.ctor or the single leading base initializer: {} at {pc} calls {}", f.name, c.name).into());
@@ -2545,11 +2544,21 @@ fn leading_base_initializer(
     base: &Type,
     no_result: &dyn Fn(&FunctionRef) -> Option<bool>,
 ) -> Option<usize> {
-    if !matches!(body.first(), Some(Op::Arg(0))) {
+    // CLI InitLocals lowering can initialize local slots before loading the
+    // uninitialized receiver. These pairs neither observe nor expose that receiver.
+    // The typed-stack verifier checks slot bounds and exact initialization types.
+    let mut receiver = 0;
+    while matches!(
+        body.get(receiver..receiver + 2),
+        Some([Op::LocalAddress(_), Op::InitializeObject(_)])
+    ) {
+        receiver += 2;
+    }
+    if !matches!(body.get(receiver), Some(Op::Arg(0))) {
         return None;
     }
     let mut arguments = 0usize;
-    for (pc, op) in body.iter().enumerate().skip(1) {
+    for (pc, op) in body.iter().enumerate().skip(receiver + 1) {
         match op {
             Op::Arg(n) if *n != 0 => arguments += 1,
             Op::Int(_)
@@ -2844,6 +2853,53 @@ ret
         );
     }
 
+    #[test]
+    fn base_initializer_accepts_local_initialization_but_rejects_prefix_escape_and_reentry() {
+        let base = Type::Named("Base".into());
+        let call =
+            Op::Call(neoclr::assembler::parse_function_ref("instance Base::.ctor()").unwrap());
+        let prefix = vec![
+            Op::LocalAddress(0),
+            Op::InitializeObject(Type::Int32),
+            Op::LocalAddress(1),
+            Op::InitializeObject(Type::ArrayRef(Box::new(Type::Int32))),
+            Op::Arg(0),
+            call.clone(),
+        ];
+        assert_eq!(
+            leading_base_initializer(&prefix, &base, &|_| Some(true)),
+            Some(5)
+        );
+        for branch in [
+            Op::Branch(0),
+            Op::BranchTrue(2),
+            Op::BranchFalse(4),
+            Op::Switch(vec![5]),
+        ] {
+            let mut body = prefix.clone();
+            body.push(branch);
+            assert_eq!(
+                leading_base_initializer(&body, &base, &|_| Some(true)),
+                None
+            );
+        }
+        for invalid in [
+            vec![Op::LocalAddress(0)],
+            vec![Op::ArgumentAddress(0), Op::InitializeObject(base.clone())],
+            vec![Op::Arg(0), Op::Store(0)],
+            vec![
+                Op::LocalAddress(0),
+                Op::Call(neoclr::assembler::parse_function_ref("Escape(Int32&)").unwrap()),
+            ],
+        ] {
+            let mut body = invalid;
+            body.extend([Op::Arg(0), call.clone()]);
+            assert_eq!(
+                leading_base_initializer(&body, &base, &|_| Some(true)),
+                None
+            );
+        }
+    }
     #[test]
     fn base_arguments_cannot_pass_uninitialized_receiver_to_helpers() {
         let base = Type::Named("Base".into());

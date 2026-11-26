@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Accept local initialization before native reference-constructor base calls, retaining
+  receiver-escape and branch re-entry checks. A Raven initializer passes both engines;
+  the full-core probe advances to a separately tracked duplicate-type failure.
+
 - Persist imported nongeneric reference-class constructors via ordinary CLI MemberRefs
   and newobj, validating instance/void signatures. Authored/Raven consumers pass both
   engines; full-core allocation advances to a separate native constructor-prefix gap.
