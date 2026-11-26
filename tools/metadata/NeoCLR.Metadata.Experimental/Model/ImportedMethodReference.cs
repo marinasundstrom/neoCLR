@@ -48,7 +48,7 @@ public sealed partial class AssemblyBuilder
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
     /// <exception cref="InvalidDataException">Unsupported signature/owner, conflicting identity or module snapshot, incompatible core contract, or resource limit.</exception>
     /// <remarks>With an explicit native System binding, core String, Int32 and Int64 methods use validated intrinsic receiver signatures. Core Object.GetHashCode requires its exact virtual Int32 slot.
-    /// No core identity is inferred from the host or from primitive signature bytes. Nested public owners are supported; signed dependencies are unsupported. Generic nominal owners must be invariant and unconstrained; instance methods must be nongeneric except generic abstract methods on nongeneric interfaces.
+    /// No core identity is inferred from the host or from primitive signature bytes. Nested public owners are supported; signed dependencies are unsupported. Generic nominal owners must be invariant and unconstrained; generic instance methods require nongeneric reference owners; existing visibility and virtual-slot restrictions still apply.
     /// Nominal signature types must be public top-level unconstrained class/interface/value definitions in the same dependency; native cross-dependency signatures require the explicit-resolver overload; CLI cross-dependency decoding remains unsupported.
     /// Native primitive/nominal-reference/vector assembly-level functions, unconstrained static generic calls with method parameters, and bounded class methods/constructors are imported directly; native snapshots use an image fingerprint instead of a CLI MVID. Global references support native and extended CLI emission. The native dependency must use the same format-5 naming contract as this writer.</remarks>
     public ImportedMethodReference ImportReference(MethodDefinition definition, AssemblyIdentity dependencyCoreLibrary)
@@ -152,7 +152,7 @@ public sealed partial class AssemblyBuilder
             type.IsValueType == (type.Name is "Int32" or "Int64");
         if (type is { GenericArity: > 0, CanImportReference: false })
             throw new InvalidDataException("unsupported imported method owner");
-        if (!definition.IsStatic && (type is null || definition.GenericArity != 0 && (!isInterface || type.GenericArity != 0) ||
+        if (!definition.IsStatic && (type is null || definition.GenericArity != 0 && (type.GenericArity != 0 || type.IsValueType) ||
             definition.Name == ".cctor" || (definition.Attributes & 7) != 6 && !(definition.Name == ".ctor" && (definition.Attributes & 7) == 4 && definition.Module.Assembly.IsNative) ||
             (isInterface ? !isAbstract || !isVirtual : isAbstract || isVirtual && !isFinal && !type.IsValueType && !isObjectToString && !isObjectHash && !isObjectEquals && !nativeOverride)))
             throw new InvalidDataException("unsupported imported instance method contract");

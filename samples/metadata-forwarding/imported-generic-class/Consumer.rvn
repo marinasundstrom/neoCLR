@@ -1,0 +1,5 @@
+module ImportedGenericClass
+
+public func Forward<T>(echo: Example.Echo, value: T) -> T => echo.Apply<T>(value)
+
+public func Main() -> int => Forward<int>(Create(), 42)

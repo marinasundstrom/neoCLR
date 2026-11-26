@@ -6460,3 +6460,44 @@ fn imported_generic_interface_calls_execute() {
         }
     }
 }
+
+#[test]
+fn imported_generic_class_calls_execute() {
+    let provider = include_bytes!("fixtures/cli-imported-generic-class/GenericClassProvider.dll").as_slice();
+    for invalid in [
+        include_bytes!("fixtures/cli-imported-generic-class/MissingMethodSpec.dll").as_slice(),
+        include_bytes!("fixtures/cli-imported-generic-class/WrongArity.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode_modules(&[invalid, provider]).is_err());
+    }
+    for (consumer, entries) in [
+        (include_bytes!("fixtures/cli-imported-generic-class/GenericClassConsumer.dll").as_slice(), &["Main", "Direct", "Static", "DirectCall", "Final"][..]),
+        (include_bytes!("fixtures/cli-imported-generic-class/RavenGenericClass.dll").as_slice(), &["ImportedGenericClass.Main"][..]),
+    ] {
+        let (_, seed, core, root) = fixture::context(provider);
+        let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+        let app = modules.remove(0);
+        modules.push(core);
+        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+        program.verify().unwrap();
+        for name in entries {
+            let function = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+            assert_eq!(function.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+        }
+        if entries.contains(&"Direct") {
+            let function = program.resolve_function(&neoclr::assembler::parse_function_ref("Null()").unwrap()).unwrap();
+            assert_eq!(function.invoke(vec![], Limits::default()).unwrap_err().code, neoclr::FaultCode::NullReference);
+        }
+        if let Some(index) = app.functions.iter().position(|f| f.name == "Direct") {
+            let mut mismatched = app.clone();
+            let target = mismatched.functions[index].body.iter_mut().find_map(|op| match op {
+                neoclr::metadata::Instruction::CallVirtual(target) if target.import.is_some() => Some(target),
+                _ => None,
+            }).unwrap();
+            target.import.as_mut().unwrap().returns = neoclr::metadata::Type::Boolean;
+            if let Ok(program) = LoadedProgram::with_modules_and_object_root(&mismatched, &seed, &modules, &root) {
+                assert!(program.verify().is_err());
+            }
+        }
+    }
+}

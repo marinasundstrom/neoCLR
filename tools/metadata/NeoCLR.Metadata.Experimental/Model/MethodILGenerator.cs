@@ -240,7 +240,10 @@ internal sealed class MethodILGenerator(MethodBuilder bodyBuilder) : IILGenerato
     public void Emit(OpCode opCode, ImportedGenericMethodReference operand)
     {
         ArgumentNullException.ThrowIfNull(operand);
-        if (opCode != (operand.Definition.RequiresVirtualDispatch ? OpCode.Callvirt : OpCode.Call)) throw OperandError(opCode);
+        if (opCode is not (OpCode.Call or OpCode.Callvirt) ||
+            opCode == OpCode.Call && operand.Definition.RequiresVirtualDispatch ||
+            opCode == OpCode.Callvirt && (operand.Definition.IsStatic || operand.Definition.DeclaringReference?.IsValueType != false))
+            throw OperandError(opCode);
         if (!ReferenceEquals(operand.Definition.Owner, Assembly)) throw new ArgumentException("reference belongs to another output builder", nameof(operand));
         foreach (var type in operand.TypeArguments)
             type.ValidateOwner(Assembly, Signature.GenericParameterNames.Count, DeclaringType?.GenericParameterNames.Count ?? 0);

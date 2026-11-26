@@ -648,8 +648,8 @@ public sealed partial class AssemblyBuilder
         int GenericTarget(GenericMethodInstance method)
         {
             int index = Array.IndexOf(methods, method.Definition);
-            if (method.Definition.DeclaringType?.GenericParameterNames.Count > 0 || index < 0 && method.Definition.DeclaringType is { } importedOwner && !importedOwner.IsInterface)
-                throw new InvalidDataException("generic call requires local method, imported global or interface without constructed owner");
+            if (method.Definition.DeclaringType?.GenericParameterNames.Count > 0 || index < 0 && method.Definition.DeclaringType is { } importedOwner && importedOwner.IsValueType)
+                throw new InvalidDataException("generic call requires local method, imported global or reference owner without constructed owner");
             var blob = new BlobBuilder(); blob.WriteByte(0x0a); blob.WriteCompressedInteger(method.TypeArguments.Count);
             foreach (var argument in method.TypeArguments) Type(blob, argument, false);
             var key = (method.Definition, md.GetOrAddBlob(blob));

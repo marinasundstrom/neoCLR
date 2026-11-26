@@ -1263,7 +1263,7 @@ public sealed partial class AssemblyDefinition
                     members.Add(new((uint)MetadataTokens.GetToken(h), reference!.Token, ".ctor", signature));
                     continue;
                 }
-                if (signature.Length != 0 && signature[0] is 0 or 0x20 or 0x30 && !(reference is { Namespace: "System", Name: "Object" or "Attribute" } && Text(constructor.Name) == ".ctor"))
+                if (signature.Length != 0 && signature[0] is 0 or 0x10 or 0x20 or 0x30 && !(reference is { Namespace: "System", Name: "Object" or "Attribute" } && Text(constructor.Name) == ".ctor"))
                 {
                     Require(reference is not null && !namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)) &&
                         Text(constructor.Name).Length != 0 && (!Text(constructor.Name).Contains('.') || Text(constructor.Name) == ".ctor"), "invalid nominal member");

@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Extend imported generic MethodSpec calls to nongeneric reference classes, including
+  static, direct nonvirtual and final virtual methods. Allow null-checking Callvirt
+  for imported generic nonvirtual reference methods; retain dispatch and owner checks.
+  Authored/Raven consumers and generic import regressions pass both engines.
+
 - Support imported generic methods on nongeneric interfaces through standard
   callvirt MemberRef/MethodSpec encoding. Preserve explicit provider validation
   and generic return contracts; verify authored/Raven calls and null receivers

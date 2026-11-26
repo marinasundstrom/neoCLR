@@ -159,10 +159,11 @@ fn resolve_candidates(
             if (target.instance && target.owner.is_none())
                 || (!target.generic_arguments.is_empty() && target.owner.is_some()
                     && !definition.owner.as_ref().and_then(|owner| module.type_definition(owner))
-                        .is_some_and(|owner| owner.representation == crate::metadata::Representation::Interface
+                        .is_some_and(|owner| (owner.is_reference_type
+                            || owner.representation == crate::metadata::Representation::Interface)
                             && owner.generic_parameters.is_empty()))
             {
-                return Err(Fault::new("imports require global, nongeneric nominal or generic interface call contracts"));
+                return Err(Fault::new("imports require global, nongeneric nominal or generic reference-owner call contracts"));
             }
             if identity.module != import.module
                 || identity.revision.as_deref() != Some(import.revision.as_str())

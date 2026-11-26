@@ -122,7 +122,7 @@ struct Types {
     imported_values: BTreeMap<usize, bool>,
     imported_primitives: BTreeMap<usize, Type>,
     imported_enums: HashSet<usize>,
-    imported_interfaces: HashSet<usize>,
+    imported_generic_owners: HashSet<usize>,
     imported_value_storage: HashSet<usize>,
 }
 // Compare a provider's local nominal signatures in the consumer's explicit scope.
@@ -1316,7 +1316,7 @@ pub(super) fn collect<'a, 'image>(
         imported_values: BTreeMap::new(),
         imported_primitives: BTreeMap::new(),
         imported_enums: HashSet::new(),
-        imported_interfaces: HashSet::new(),
+        imported_generic_owners: HashSet::new(),
         imported_value_storage: HashSet::new(),
     };
     let root = &types.definitions[0];
@@ -1330,7 +1330,7 @@ pub(super) fn collect<'a, 'image>(
     if extensions.is_some() {
         for member in &members {
             if member.parent & 7 == 1
-                && matches!(heaps.blob(member.signature)?.first(), Some(0 | 0x20 | 0x30 | 6))
+                && matches!(heaps.blob(member.signature)?.first(), Some(0 | 0x10 | 0x20 | 0x30 | 6))
             {
                 nominal_member_types.insert((member.parent >> 3).wrapping_sub(1));
             }
@@ -1381,10 +1381,9 @@ pub(super) fn collect<'a, 'image>(
                     ));
                 }
                 types.imported_values.insert(index, resolved.is_value_type);
-                if resolved.definition.representation == crate::metadata::Representation::Interface
-                    && resolved.definition.generic_parameters.is_empty()
+                if !resolved.is_value_type && resolved.definition.generic_parameters.is_empty()
                 {
-                    types.imported_interfaces.insert(index);
+                    types.imported_generic_owners.insert(index);
                 }
                 if resolved.definition.enum_info.is_some() {
                     types.imported_enums.insert(index);
@@ -1782,10 +1781,10 @@ pub(super) fn collect<'a, 'image>(
             let mut signature = Cursor::new(heaps.blob(member.signature)?);
             let convention = signature.u8()?;
             let global = member.parent & 7 == 5 && convention == 0x10;
-            let interface = member.parent & 7 == 1 && convention == 0x30
-                && types.imported_interfaces.contains(&((member.parent >> 3).wrapping_sub(1)));
-            if !global && !interface {
-                return Err(invalid("imported MethodSpec requires a generic global or interface MemberRef"));
+            let nominal = member.parent & 7 == 1 && matches!(convention, 0x10 | 0x30)
+                && types.imported_generic_owners.contains(&((member.parent >> 3).wrapping_sub(1)));
+            if !global && !nominal {
+                return Err(invalid("imported MethodSpec requires a generic global or reference-owner MemberRef"));
             }
             let arity = signature.compressed()?;
             if arity == 0 || arity > 32 { return Err(invalid("invalid imported method arity")); }
@@ -2638,7 +2637,7 @@ pub(super) fn collect<'a, 'image>(
         let mut signature = Cursor::new(heaps.blob(member.signature)?);
         let convention = signature.u8()?;
         if member.parent & 7 == 5 && convention == 0x10
-            || member.parent & 7 == 1 && convention == 0x30
+            || member.parent & 7 == 1 && matches!(convention, 0x10 | 0x30)
         {
             let arity = signature.compressed()?;
             if arity == 0 || arity > 32 { return Err(invalid("invalid imported method arity")); }
@@ -3058,7 +3057,7 @@ pub(super) fn collect<'a, 'image>(
         let owner = types.resolve(((member.parent >> 3) << 2) | 1)?;
         if extensions.is_some()
             && !(member.name == ".ctor" && matches!(&owner, Type::Scoped { name, .. } if name == "System.Object" || name == "System.Attribute"))
-            && matches!(heaps.blob(member.signature)?.first(), Some(0 | 0x20 | 0x30))
+            && matches!(heaps.blob(member.signature)?.first(), Some(0 | 0x10 | 0x20 | 0x30))
         {
             let Type::Scoped {
                 module: assembly_name,
@@ -3080,8 +3079,8 @@ pub(super) fn collect<'a, 'image>(
             let convention = sig.u8()?;
             let instance = convention & 0x20 != 0;
             let arity = if convention & 0x10 != 0 {
-                if member.name == ".ctor" || !types.imported_interfaces.contains(&((member.parent >> 3) - 1)) {
-                    return Err(invalid("generic nominal import requires an interface owner"));
+                if member.name == ".ctor" || !types.imported_generic_owners.contains(&((member.parent >> 3) - 1)) {
+                    return Err(invalid("generic nominal import requires a nongeneric reference owner"));
                 }
                 sig.compressed()?
             } else { 0 };

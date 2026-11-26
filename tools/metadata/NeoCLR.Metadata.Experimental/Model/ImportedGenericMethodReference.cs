@@ -43,7 +43,7 @@ public sealed partial class MethodBuilder
     /// <exception cref="InvalidDataException">Instruction limit exceeded; stack validation occurs on write.</exception>
     public void Call(ImportedGenericMethodReference method) => GetILGenerator().Call(method);
     /// <summary>Appends a generic imported call using the raw typed operand API.</summary>
-    /// <param name="opCode">Call only.</param>
+    /// <param name="opCode">Call for static or direct concrete calls; Callvirt for reference receivers, required for virtual imports.</param>
     /// <param name="operand">An instantiation owned by this output.</param>
     /// <exception cref="ArgumentNullException">Reference is null.</exception>
     /// <exception cref="ArgumentException">Wrong opcode, consuming owner or caller generic scope.</exception>

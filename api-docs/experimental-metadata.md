@@ -13304,3 +13304,18 @@ virtual dispatch uses the existing interface implementation contract. A null rec
 fails with NullReference. Generic calls without MethodSpec and invalid instantiation
 arity reject. Generic methods on constructed interface owners and imported classes
 remain separate migration gaps. This adds no opcode, extension tag or format default.
+
+### Imported generic class methods in extended CLI (2026-11-27)
+
+`ImportReference(method, core).MakeGenericInstance(arguments)` also accepts generic
+static methods and public nonvirtual/final instance methods on nongeneric reference
+classes. Emit `Call` for a static or direct nonvirtual call, or `Callvirt` for an
+instance reference call with a null check. Virtual imports continue to require Callvirt;
+static methods cannot use it. The `Emit(OpCode, ImportedGenericMethodReference)` overload
+retains consumer ownership and caller generic-scope validation.
+
+Persistence uses TypeRef-owned MemberRef with GENERIC (0x10) for static methods or
+HASTHIS/GENERIC (0x30) for instances, then MethodSpec. Runtime admission resolves the
+provider's reference declaration and retains exact identity and substituted signature
+checks. Generic methods on constructed owners and imported value receivers remain
+separate migration gaps; nonfinal virtual class import restrictions are unchanged.
