@@ -30,8 +30,14 @@ internal static class ExtendedNominalConstraintChecks
         var image = graph.WriteExtendedCliAssembly();
         var snapshot = AssemblyDefinition.ReadExtendedCliAssembly(image);
         var importing = new AssemblyBuilder(new("InspectBounds", new(1, 0, 0, 0)), graph.CoreLibrary);
+        var context = new NeoCLR.Metadata.Experimental.Introspection.MetadataLoadContext([snapshot]);
         foreach (var (name, boundName) in new[] { ("ClassBound`1", "Root"), ("InterfaceBound`1", "Contract") })
         {
+            var parameter = (NeoCLR.Metadata.Experimental.Introspection.GenericParameterTypeInfo)
+                context.Resolve(snapshot.Identity).GetTypes().Single(t => t.Name == name)
+                    .GetGenericArguments().Single();
+            if (parameter.GetTypeConstraints().Single().DisplayName != "Example." + boundName)
+                throw new Exception("introspection lost the declared nominal constraint");
             var imported = importing.ImportReference(snapshot.MainModule.Types.Single(t => t.Name == name), graph.CoreLibrary);
             if (imported.TypeConstraints[0].ImportedType?.Name != boundName) throw new Exception("loaded nominal bound lost");
         }

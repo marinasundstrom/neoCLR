@@ -1,0 +1,8 @@
+module PropertyProbe
+
+import System.Collections.*
+
+public class Store {
+    private val items = ArrayList<int>()
+    val Count: int => items.Count
+}

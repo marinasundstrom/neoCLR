@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Extended constraint views (2026-11-26):** Unconstrained/special-only type parameters
+now expose an empty nominal-bound list. System.Data passes that import gate and reaches
+an ArrayList<T>.Count projection/emission difference between native and extended cores.
+Dependent-library/default-format qualification remains open.
+[Evidence](validation/cli-empty-type-constraints-20261126/README.md).
+
 **Full source-core load and execution (2026-11-26):** The emitted core loads and passes
 typed-stack verification. A Raven array/Math.Max consumer runs against it in both engines.
 Dependent-library migration next reaches generic type-constraint introspection in the

@@ -13063,3 +13063,13 @@ addresses without dereferencing. Generic-owner pointer signatures remain support
 Mixed pointer targets and ordered pointer comparisons remain unsupported migration
 paths; they do not change the pointer signature or introduce new overload rules.
 See [qualification](../docs/validation/cli-pointer-equality-20261126/README.md).
+
+
+### Extended type-parameter constraint views (development, 2026-11-26)
+
+GenericParameterTypeInfo.GetTypeConstraints() is materialized for supported extended
+CLI type parameters. Unconstrained and special-only parameters return an empty read-only
+list, rather than throwing for an unavailable view. SpecialConstraints retains the
+category flags; declared nominal bounds retain their resolved type identities. This
+does not expand which bounds the extended format accepts.
+[Qualification](../docs/validation/cli-empty-type-constraints-20261126/README.md).

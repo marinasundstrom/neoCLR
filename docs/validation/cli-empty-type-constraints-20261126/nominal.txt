@@ -1,0 +1,1 @@
+PASS local class/interface bounds, CLR controls, exact snapshots and malformed owner/target rejection

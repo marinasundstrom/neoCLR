@@ -1,0 +1,1 @@
+/Users/robert/Projects/neoclr/target/constraint-view-20261126/Property.rvn(7,23): error NEOMETA001: Native emission does not support lowered expression BoundMemberAccessExpression.

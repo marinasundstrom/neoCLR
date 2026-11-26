@@ -1,0 +1,1 @@
+error NEOMETA003: Native metadata encoding failed: extended CLI field PropertyProbe.Store.items requires supported scalar, callable or local nominal storage (flags 0x21).

@@ -36,6 +36,12 @@ internal static class ExtendedGenericDeclarationChecks
                 !type.Methods.Single(m => m.Name == "Echo").TryGetSignature(out var signature) || signature!.ReturnType.TypeParameterIndex != 0)
                 throw new Exception("generic declaration/signature lost");
         }
+        var context = new NeoCLR.Metadata.Experimental.Introspection.MetadataLoadContext([snapshot]);
+        foreach (var type in context.Resolve(snapshot.Identity).GetTypes())
+            foreach (var parameter in type.GetGenericArguments()
+                .OfType<NeoCLR.Metadata.Experimental.Introspection.GenericParameterTypeInfo>())
+                if (parameter.GetTypeConstraints().Count != 0)
+                    throw new Exception("unconstrained parameter must expose an empty bounds list");
         if (!snapshot.WriteExtendedCliAssembly().SequenceEqual(image)) throw new Exception("snapshot changed generic metadata");
         var cli = Assembly.Load(image);
         foreach (var name in new[] { "Identity", "Cell" })

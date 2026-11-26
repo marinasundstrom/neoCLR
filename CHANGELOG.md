@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Materialize empty nominal-bound lists for unconstrained and special-only type
+  parameters in extended snapshots. Preserve declared bounds and flags; dependent
+  System.Data import now advances to an imported property projection/emission gap.
+
 - Add repeatable full extended-core qualification: build production sources, import
   the emitted core into a Raven array/Math.Max consumer, verify the load set and
   execute in both engines. Record dependent-library constraint-introspection gap;

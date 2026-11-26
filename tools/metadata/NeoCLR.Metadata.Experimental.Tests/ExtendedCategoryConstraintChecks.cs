@@ -35,6 +35,16 @@ internal static class ExtendedCategoryConstraintChecks
             if (snapshot.MainModule.Types.Single(t => t.Name == owner.Name).SpecialConstraints[0] != owner.SpecialConstraints[0])
                 throw new Exception("category flags lost");
         if (!snapshot.WriteExtendedCliAssembly().SequenceEqual(image)) throw new Exception("category snapshot changed");
+        var context = new NeoCLR.Metadata.Experimental.Introspection.MetadataLoadContext([snapshot]);
+        foreach (var owner in graph.Types.Where(t => t.GenericParameterNames.Count != 0))
+        {
+            var parameter = (NeoCLR.Metadata.Experimental.Introspection.GenericParameterTypeInfo)
+                context.Resolve(snapshot.Identity).GetTypes().Single(t => t.Name == owner.Name)
+                    .GetGenericArguments().Single();
+            if (parameter.GetTypeConstraints().Count != 0 ||
+                parameter.SpecialConstraints != owner.SpecialConstraints[0])
+                throw new Exception("special-only parameter bounds must be empty, with flags preserved");
+        }
         var cli = Assembly.Load(image);
         foreach (var name in new[] { "ValueOnly", "ReferenceOnly", "Constructible", "ReferenceConstructor" })
             if ((int)cli.ManifestModule.GetMethod(name + "Main")!.Invoke(null, null)! != 42)

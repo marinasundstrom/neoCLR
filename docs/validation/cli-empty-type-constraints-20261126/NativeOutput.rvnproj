@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>NativeOutput</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RavenTargetPlatform>NeoCLR</RavenTargetPlatform>
+    <RavenMetadataFormat>NeoCLR</RavenMetadataFormat>
+    <RavenNeoClrOutputFormat>Native</RavenNeoClrOutputFormat>
+    <RavenNeoClrNativeCoreReference>../cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll</RavenNeoClrNativeCoreReference>
+    <RavenNeoClrRuntimeContracts>../../runtime/System.Runtime/src/System.Runtime/ownership.json</RavenNeoClrRuntimeContracts>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Property.rvn" />
+  </ItemGroup>
+</Project>

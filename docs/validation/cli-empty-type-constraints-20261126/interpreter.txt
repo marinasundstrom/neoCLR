@@ -1,0 +1,67 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on artifact directory
+warning: fields `assembly` and `token` are never read
+    --> src/cli_metadata/nominal.rs:3043:16
+     |
+3042 | pub(super) struct ResolvedDeclaration<'a> {
+     |                   ------------------- fields in this struct
+3043 |     pub(super) assembly: &'a str,
+     |                ^^^^^^^^
+3044 |     pub(super) definition: &'a TypeDef,
+3045 |     pub(super) token: u32,
+     |                ^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `resolve_reference` is never used
+    --> src/cli_metadata/nominal.rs:3123:19
+     |
+3122 | impl Declarations<'_, '_> {
+     | ------------------------- method in this implementation
+3123 |     pub(super) fn resolve_reference<'catalog>(
+     |                   ^^^^^^^^^^^^^^^^^
+
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `normalize_nominal_scopes` is never used
+   --> src/scope.rs:206:15
+    |
+206 | pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib) generated 4 warnings
+warning: constant `IMAGE` is never used
+ --> tests/support/cli_nominal.rs:2:11
+  |
+2 | pub const IMAGE: &[u8] = include_bytes!("../fixtures/cli-authoritative/nominal.dll");
+  |           ^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `imported_grapheme_consumer` is never used
+   --> tests/support/cli_nominal_extended.rs:349:8
+    |
+349 | pub fn imported_grapheme_consumer(app: &Module, namespace: &str) -> Module {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (test "cli_nominal_extended") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.39s
+     Running tests/cli_nominal_extended.rs (target/debug/deps/cli_nominal_extended-16b9317e53881212)
+
+running 8 tests
+test invalid_function_constraints_reject ... ok
+test raven_category_constraints_execute ... ok
+test nominal_type_constraints_preserve_class_and_interface_bounds ... ok
+test raven_nominal_type_constraints_execute ... ok
+test method_nominal_bounds_preserve_constraints_and_execution ... ok
+test function_constraints_preserve_categories_and_execution ... ok
+test cli_method_categories_preserve_constraints_and_execute_raven ... ok
+test category_constraints_preserve_flags_and_reject_invalid_arguments ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 166 filtered out; finished in 1.39s
