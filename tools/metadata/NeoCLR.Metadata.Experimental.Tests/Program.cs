@@ -11,6 +11,7 @@ if (args is ["--extended-nominal-constraints", var nominalConstraintOutput]) { E
 if (args is ["--extended-generic-explicit", var genericExplicitOutput]) { ExtendedGenericExplicitChecks.Run(genericExplicitOutput); return 0; }
 if (args is ["--extended-projected-boxing", var projectedBoxingOutput]) { ExtendedProjectedBoxingChecks.Run(projectedBoxingOutput); return 0; }
 if (args is ["--extended-nominal-tokens", var tokenOutput]) { ExtendedNominalTokenChecks.Run(tokenOutput); return 0; }
+if (args is ["--extended-generic-virtual", var genericVirtualOutput]) { ExtendedGenericVirtualChecks.Run(genericVirtualOutput); return 0; }
 if (args is ["--extended-parameter-attributes", var output]) { ExtendedParameterAttributeChecks.Run(output); return 0; }
 if (args is ["--extended-type-handle", var typeHandleOutput]) { ExtendedTypeHandleBindingChecks.Run(typeHandleOutput); return 0; }
 if (args is ["--extended-unit-binding", var unitBindingOutput]) { ExtendedUnitBindingChecks.Run(unitBindingOutput); return 0; }

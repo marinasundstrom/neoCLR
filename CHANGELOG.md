@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Persist local generic interface calls as standard callvirt/MethodSpec, preserving
+  forwarded MVAR arguments and receiver checks. Verify CLR controls, null faults,
+  malformed static calls and authored/full-core Raven execution in both engines.
+  Logging abstractions now emit.
+
 - Persist ordinary parameter attributes and imported Int32 enum arguments through
   standard CLI rows/signatures, retaining parameter tokens for introspection and
   reflection retention. Validate imported enum providers; add authored and full-core

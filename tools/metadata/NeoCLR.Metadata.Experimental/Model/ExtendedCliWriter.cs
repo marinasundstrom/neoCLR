@@ -33,7 +33,7 @@ public sealed partial class AssemblyBuilder
     /// FunctionType generic categories use required #Nex 0x1000 GenericParam bindings; standard CLI generic flags are unchanged.
     /// Existing Value pack/test/unpack operations use required feature 0x800 and typed extension instructions; Object boxing remains separate.
     /// Terminal Fail diagnostics persist as ldstr/throw with neoCLR terminal semantics; no catchable exceptions are introduced.
-    /// Top-level invariant generic classes/structs retain GenericParam rows and standard reference/value/default-constructor flags and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Local generic interfaces retain CLI variance flags and constructed InterfaceImpl edges. Local unconstrained generic functions and direct instance calls use method GenericParam, MVAR and MethodSpec. Imported generic methods, constructed generic method owners, generic virtual dispatch and method constraints remain outside this slice. One local nongeneric class/interface bound per declaring-type parameter uses GenericParamConstraint. Default initialization uses standard initobj with local nominal TypeDef, supported nominal TypeRef or scoped TypeSpec operands; bare generic definitions and unsupported imported value storage reject.
+    /// Top-level invariant generic classes/structs retain GenericParam rows and standard reference/value/default-constructor flags and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Local generic interfaces retain CLI variance flags and constructed InterfaceImpl edges. Local unconstrained generic functions and direct instance calls use method GenericParam, MVAR and MethodSpec. Local generic interface calls on nongeneric owners use callvirt MethodSpec, including forwarded MVAR arguments. Imported generic methods, constructed generic method owners and broader class-generic virtual authoring remain outside this slice. One local nongeneric class/interface bound per declaring-type parameter uses GenericParamConstraint. Default initialization uses standard initobj with local nominal TypeDef, supported nominal TypeRef or scoped TypeSpec operands; bare generic definitions and unsupported imported value storage reject.
     /// Unchecked integer conversion opcodes accept floating operands; runtime truncation, saturation and NaN-to-zero behavior is preserved.
     /// Bodyless global runtime services retain standard InternalCall implementation flags and zero RVA; runtime service binding remains exact.
     /// Existing parameter defaults retain Optional|HasDefault Param flags and Constant rows; caller argument emission and runtime arity are unchanged.
@@ -1044,7 +1044,9 @@ public sealed partial class AssemblyBuilder
                         code.WriteByte(op.Op == "reference.test" ? (byte)0x75 : (byte)0x74); code.WriteInt32(0x02000002 + types.IndexOf(castType)); break;
                     case "call.virtual": code.WriteByte(0x6f); code.WriteInt32(Target(op.Target!)); break;
                     case "call.generic":
-                        code.WriteByte(0x28); code.WriteInt32(GenericTarget(op.GenericTarget!)); break;
+                    case "call.virtual.generic":
+                        code.WriteByte(op.Op == "call.generic" ? (byte)0x28 : (byte)0x6f);
+                        code.WriteInt32(GenericTarget(op.GenericTarget!)); break;
                     case "call": code.WriteByte(0x28); code.WriteInt32(Target(op.Target!)); break;
                     case "array.length": code.WriteByte(0x8e); break;
                     case "array.new":

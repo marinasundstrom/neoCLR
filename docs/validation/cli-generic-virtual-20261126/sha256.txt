@@ -1,0 +1,6 @@
+0d6339144325cff58f43d5328a4f6976868b6021a48888a902caaff7955fa72a  tests/fixtures/cli-generic-virtual/StaticCallvirt.dll
+6cb9d865b7ffbcaab0c7753ed7a3f7c73151cf9174c72e4905525dbe8e3698ab  tests/fixtures/cli-generic-virtual/GenericVirtual.dll
+7782eb96826ee753a1923bd23b0b8f7372d143194849963f0dd1b70a95b59734  target/cli-generic-virtual-20261126/bin/neoclr/RavenGenericVirtual.dll
+d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1  target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll
+0c1f7241511d847e3f40de1b883d518ad4137d0cb64e06637bdb4ff3963ea924  tools/metadata/NeoCLR.Metadata.Experimental/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll
+8878d03a71fd40471e702bd51a3eb836662b4b0c3795b3eee067aad7943d7448  ../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll

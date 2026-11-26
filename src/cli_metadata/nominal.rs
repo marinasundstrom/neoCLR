@@ -4858,7 +4858,7 @@ fn lower_nominal(
                 let imported_reference = target.import.is_some()
                     && target.owner.as_ref().is_some_and(|owner| types.imported_reference(owner));
                 if !callable
-                    && ((t >> 24 != 6
+                    && ((!matches!(t >> 24, 6 | 0x2b)
                         && !matches!(target.owner, Some(Type::Constructed { .. }))
                         && !imported_reference)
                         || !target.instance

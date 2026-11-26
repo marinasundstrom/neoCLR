@@ -31,11 +31,18 @@ compiler integration gaps. Preserve target ownership and existing semantics.
 
 ## Current checkpoint — 2026-11-26
 
-Ordinary parameter attributes/imported enum arguments now preserve introspection and retention contracts; DI abstractions emit ([evidence](../validation/cli-parameter-attributes-20261126/README.md)). Logging generic virtual calls remain the next known emission blocker. Full-library execution/default-format gates remain open.
+Local generic interface calls now persist via callvirt/MethodSpec and pass CLR controls,
+interpreter/native tests and a full-core Raven consumer
+([evidence](../validation/cli-generic-virtual-20261126/README.md)). Logging abstractions
+now emit. Together with the preceding qualified slices, Configuration, Options,
+Localization, DI and Logging abstraction projects have emitted successfully. This does
+not establish full implementation-library builds or runtime consumer coverage.
 
-Imported RuntimeTypeHandle signatures and full-core Raven typeof are qualified in both engines ([evidence](../validation/cli-imported-handles-20261126/README.md)). Localization abstractions now emit; DI next reaches parameter attributes. Full-library execution and default-format selection remain open.
-
-Explicit parameter-array markers on Raven indexer getters are now qualified in both engines. See [evidence](../validation/cli-indexer-attributes-20261126/README.md). Full Localization remains blocked by RuntimeTypeHandle admission.
+The preceding parameter-attribute and imported-handle blockers are resolved:
+[parameter arrays](../validation/cli-indexer-attributes-20261126/README.md),
+[imported handles](../validation/cli-imported-handles-20261126/README.md), and
+[ordinary parameter attributes/imported enums](../validation/cli-parameter-attributes-20261126/README.md).
+Full dependent-library build/execution and default-format gates remain open.
 
 The original November 20 inventory is superseded by this checkpoint. The dated
 entries below remain historical evidence, not current unsupported-feature lists.

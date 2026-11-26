@@ -6367,3 +6367,18 @@ fn ordinary_parameter_attributes_preserve_imported_enums() {
         Value::Int32(42)
     );
 }
+
+#[test]
+fn generic_virtual_methodspec_preserves_dispatch() {
+    assert!(metadata_container::decode(include_bytes!("fixtures/cli-generic-virtual/StaticCallvirt.dll")).is_err());
+    let image = include_bytes!("fixtures/cli-generic-virtual/GenericVirtual.dll");
+    let (app, seed, core, root) = fixture::context(image);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for name in ["Main", "Direct"] {
+        let function = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+        assert_eq!(function.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    }
+    let function = program.resolve_function(&neoclr::assembler::parse_function_ref("Null()").unwrap()).unwrap();
+    assert_eq!(function.invoke(vec![], Limits::default()).unwrap_err().code, neoclr::FaultCode::NullReference);
+}

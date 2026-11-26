@@ -1,0 +1,13 @@
+module GenericVirtualSample
+
+public interface Echo {
+    func Apply<T>(value: T) -> T
+}
+
+public class Identity : Echo {
+    func Apply<T>(value: T) -> T => value
+}
+
+public func Forward<T>(echo: Echo, value: T) -> T => echo.Apply<T>(value)
+
+public func Main() -> int => Forward<int>(Identity(), 42)

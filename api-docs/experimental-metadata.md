@@ -12570,7 +12570,7 @@ MVAR carries parameter ordinals, and MethodSpec carries instantiations.
 `AssemblyDefinition.ReadExtendedCliAssembly()` retains `MethodDefinition.GenericArity`
 and `TryGetSignature` generic parameter names; unchanged snapshots round-trip exactly.
 Malformed generic metadata throws `InvalidDataException`. Imported generic methods,
-constructed generic method owners, generic virtual dispatch and method constraints remain outside this bounded profile. No new public
+constructed generic method owners and broader class-generic virtual authoring remain outside this bounded profile. As of 2026-11-26, local generic interface methods on nongeneric owners support Emit(OpCode.Callvirt, method.MakeGenericInstance(arguments)); standard MethodSpec instantiations preserve forwarded caller MVAR arguments. Existing receiver validation and null-reference behavior remain unchanged. No new public
 API or new extension bit. [Executable sample and validation](../docs/validation/cli-generic-methods-20261121/README.md).
 
 ## Extended CLI terminal failure (development, 2026-11-21)

@@ -4890,3 +4890,12 @@ fn ordinary_parameter_attributes_execute_natively() {
         consumer, &seed, &core, "Main", 42, None, &[provider], &[], None,
     );
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn generic_virtual_methodspec_executes_natively() {
+    let image = include_bytes!("../../../tests/fixtures/cli-generic-virtual/GenericVirtual.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    for name in ["Main", "Direct"] { run_cli_nominal(image, &seed, &core, name); }
+    run_cli_nominal_outcome(image, &seed, &core, "Null", 1, Some("NullReference"));
+}
