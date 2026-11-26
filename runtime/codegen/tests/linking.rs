@@ -4574,14 +4574,18 @@ fn imported_value_field_reads_execute_natively() {
                 "../../../tests/fixtures/cli-imported-value-fields/ValueFieldConsumer.dll"
             )
             .as_slice(),
-            &["Main", "Addressed", "Generic"][..],
+            &["Main", "Addressed", "Generic", "ReadMethod"][..],
         ),
         (
             include_bytes!(
                 "../../../tests/fixtures/cli-imported-value-fields/RavenValueFieldConsumer.dll"
             )
             .as_slice(),
-            &["ImportedValueFields.Main", "ImportedValueFields.Generic"][..],
+            &[
+                "ImportedValueFields.Main",
+                "ImportedValueFields.Generic",
+                "ImportedValueFields.ReadMethod",
+            ][..],
         ),
     ] {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);

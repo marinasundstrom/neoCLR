@@ -1,0 +1,7 @@
+{
+  "tests/fixtures/cli-imported-value-fields/ValueFieldProvider.dll": "06e232ea9811952a724dd18a417b83d4e92f1fe82ebf1f2d935939fd50badfe6",
+  "tests/fixtures/cli-imported-value-fields/RavenValueFieldConsumer.dll": "6924d6acde8cb85f138cde20f288d8e63ce53fc7d367d69c338175e8b1e6d3c7",
+  "tests/fixtures/cli-imported-value-fields/ValueFieldConsumer.dll": "db3947d7106cacc2979aaac09b121bcdfc8b077204a2016f7c99b3cef9250427",
+  "../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll": "8878d03a71fd40471e702bd51a3eb836662b4b0c3795b3eee067aad7943d7448",
+  "../Raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll": "3e6587dfb8eaca1611cb8a58f3517d1776d42d2c7767194a003eb4a6e0673b48"
+}

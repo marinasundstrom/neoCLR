@@ -14,6 +14,10 @@ internal static class ExtendedImportedValueFieldChecks
         ctor.LoadArgument(1);
         ctor.StoreField(field);
         ctor.Return();
+        var read = value.AddInstanceMethod("Read", new(PrimitiveType.Int32, []));
+        read.LoadArgument(0);
+        read.LoadField(field);
+        read.Return();
         var create = provider.AddFunction("Create", new(value, []));
         create.LoadConstant(42);
         create.NewObject(ctor);
@@ -51,6 +55,15 @@ internal static class ExtendedImportedValueFieldChecks
         constructed.Call(genericFactory);
         constructed.LoadField(generic);
         constructed.Return();
+        var importedRead = consumer.ImportReference(snapshot.MainModule.Types.Single(t => t.Name == "Number").Methods.Single(m => m.Name == "Read"), core);
+        var call = consumer.AddFunction("ReadMethod", new(PrimitiveType.Int32, []));
+        var receiver = call.DeclareLocal(factory.Signature.ReturnType);
+        call.Call(factory);
+        call.StoreLocal(receiver);
+        call.LoadLocalAddress(receiver);
+        call.Call(importedRead);
+        call.Return();
+        consumer.EntryPoint = call;
         var bytes = consumer.WriteExtendedCliAssembly();
         if (!AssemblyDefinition.ReadExtendedCliAssembly(bytes).WriteExtendedCliAssembly().SequenceEqual(bytes)) throw new Exception("value field snapshot changed");
         File.WriteAllBytes(Path.Combine(output, "ValueFieldProvider.dll"), providerBytes);
@@ -72,6 +85,22 @@ internal static class ExtendedImportedValueFieldChecks
                 if (!error.Message.Contains(expected)) throw;
             }
         }
-        Console.WriteLine("PASS imported struct and generic struct field reads, addressed receiver and snapshot");
+        var invalidCall = new AssemblyBuilder(new("InvalidValueCall", new(1, 0, 0, 0)), core);
+        var invalidFactory = invalidCall.ImportReference(snapshot.MainModule.Functions.Single(m => m.Name == "Create"), core);
+        var invalidRead = invalidCall.ImportReference(snapshot.MainModule.Types.Single(t => t.Name == "Number").Methods.Single(m => m.Name == "Read"), core);
+        var invalidBody = invalidCall.AddFunction("Invalid", new(PrimitiveType.Int32, []));
+        invalidBody.Call(invalidFactory);
+        invalidBody.Call(invalidRead);
+        invalidBody.Return();
+        try
+        {
+            invalidCall.WriteExtendedCliAssembly();
+            throw new Exception("value receiver admitted without a managed address");
+        }
+        catch (InvalidDataException error)
+        {
+            if (!error.Message.Contains("ref call requires initialized storage of the exact type")) throw;
+        }
+        Console.WriteLine("PASS imported struct and generic struct field reads, managed-receiver instance call and snapshot");
     }
 }

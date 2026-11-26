@@ -1,0 +1,24 @@
+{
+  "command": [
+    "target/debug/neoclr",
+    "run",
+    "target/cli-imported-value-methods-20261126/ValueFieldConsumer.dll",
+    "--module",
+    "target/cli-imported-value-methods-20261126/ValueFieldProvider.dll",
+    "--module",
+    "target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+    "--system",
+    "target/cli-full-core-qualification-20261126/Seed.neoil",
+    "--object-root",
+    "target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+    "--execution",
+    "jit",
+    "--jit-compiler",
+    "target/debug/neoclr-codegen",
+    "--jit-host",
+    "target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib"
+  ],
+  "code": 42,
+  "stdout": "",
+  "stderr": ""
+}

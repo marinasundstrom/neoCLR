@@ -13158,3 +13158,15 @@ Core Object/Attribute base-call handling is unchanged. Imported value-receiver
 constructors remain outside this profile. The [tested sample and limitations](../docs/validation/cli-imported-constructors-20261126/README.md)
 distinguish the passing separate-provider consumer from the production-core native
 constructor-prefix gap.
+
+### Imported struct instance calls (development, 2026-11-26)
+
+`AssemblyBuilder.WriteExtendedCliAssembly` now admits nongeneric imported concrete
+struct instance methods. `ImportReference(MethodDefinition, AssemblyIdentity)` retains
+`RequiresManagedReceiver`; pass an initialized local address to `MethodBuilder.Call`.
+The writer emits a TypeRef-owned MemberRef with HASTHIS and standard `call`. No
+MethodDef or body is copied from the provider. The existing verifier rejects a value
+passed instead of the required managed address. Imported value constructors, nested
+owners and interface dispatch are not added by this slice. Constructed generic calls
+retain their separately documented profile. See the
+[qualification](../docs/validation/cli-imported-value-methods-20261126/README.md).

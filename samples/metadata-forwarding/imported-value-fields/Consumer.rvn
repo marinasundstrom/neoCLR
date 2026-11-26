@@ -9,3 +9,8 @@ public func Generic() -> int {
     let cell = CreateCell()
     return cell.Item
 }
+
+public func ReadMethod() -> int {
+    let number = Create()
+    return number.Read()
+}

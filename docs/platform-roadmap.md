@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Imported struct calls (2026-11-26):** The extended writer now admits nongeneric concrete struct instance calls with initialized managed receivers. [Qualification](validation/cli-imported-value-methods-20261126/README.md). Value constructors and remaining imported operation combinations are separate migration work.
+
 **Selected-core verification (2026-11-26):** Native verification no longer reintroduces bundled System into the selected core. The full-core Raven cancellation probe now executes natively. [Evidence](validation/cli-native-type-identity-20261126/README.md). Full-library/default-format gates remain open.
 
 **Native constructor initialization (2026-11-26):** Local initialization before the base call is admitted without relaxing receiver/branch checks. Raven passes both engines; the full-core native probe advances to duplicate-type validation. [Evidence](validation/cli-constructor-locals-20261126/README.md).
