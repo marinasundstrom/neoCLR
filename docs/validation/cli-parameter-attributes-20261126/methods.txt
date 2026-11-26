@@ -1,0 +1,1 @@
+PASS method attribute ownership, payload, immutable snapshot and CLR inspection/execution

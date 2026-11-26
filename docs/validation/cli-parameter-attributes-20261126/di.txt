@@ -1,0 +1,1 @@
+Native build output: /Users/robert/Projects/neoclr/target/cli-nested-foundation-final-20261126/Neo.DependencyInjection.Abstractions/bin/neoclr/Neo.DependencyInjection.Abstractions.dll

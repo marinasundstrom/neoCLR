@@ -28,7 +28,7 @@ fn string(c: &mut Cursor<'_>) -> Result<Option<String>, Fault> {
 fn value(c: &mut Cursor<'_>, ty: &Type) -> Result<AttributeArgument, Fault> {
     Ok(match ty {
         Type::String => AttributeArgument::String(string(c)?),
-        Type::Int32 | Type::Named(_) => AttributeArgument::Int32(c.u32()? as i32),
+        Type::Int32 | Type::Named(_) | Type::Scoped { .. } => AttributeArgument::Int32(c.u32()? as i32),
         Type::Boolean => match c.u8()? {
             0 => AttributeArgument::Boolean(false),
             1 => AttributeArgument::Boolean(true),

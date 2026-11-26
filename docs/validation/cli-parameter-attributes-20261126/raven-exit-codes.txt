@@ -1,0 +1,2 @@
+Raven full-core interpreter: exit42, Int32(42)
+Raven full-core native: exit42

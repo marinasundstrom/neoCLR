@@ -119,6 +119,7 @@ struct Types {
     enums: Vec<bool>,
     imported_values: BTreeMap<usize, bool>,
     imported_primitives: BTreeMap<usize, Type>,
+    imported_enums: HashSet<usize>,
     imported_value_storage: HashSet<usize>,
 }
 // Compare a provider's local nominal signatures in the consumer's explicit scope.
@@ -967,9 +968,15 @@ pub(super) fn collect<'a, 'image>(
             } else {
                 let member_index = (constructor >> 3) - 1;
                 let member = &members[member_index];
-                parameter_marker_members.insert(member_index);
                 &references[(member.parent >> 3) - 1].name
             };
+            if matches!(
+                marker_name.as_str(),
+                "System.ParamArrayAttribute" | "System.Runtime.CompilerServices.NullableAttribute"
+            ) && constructor & 7 == 3
+            {
+                parameter_marker_members.insert((constructor >> 3) - 1);
+            }
             if marker_name == "System.ParamArrayAttribute" {
                 if heaps.blob(signature)? != [0x20, 0, 1]
                     || heaps.blob(blob)? != [1, 0, 0, 0]
@@ -980,7 +987,11 @@ pub(super) fn collect<'a, 'image>(
                 continue;
             }
             if marker_name != "System.Runtime.CompilerServices.NullableAttribute" {
-                return Err(invalid("unsupported parameter attribute"));
+                if parameter_rows[(parent >> 5) - 1].0 == 0 {
+                    return Err(invalid("ordinary return attributes outside profile"));
+                }
+                attributes.push((parent, constructor, blob, signature));
+                continue;
             }
             let row = (parent >> 5) - 1;
             let annotation = super::attributes::nullable(
@@ -1301,6 +1312,7 @@ pub(super) fn collect<'a, 'image>(
         method_specs: vec![],
         imported_values: BTreeMap::new(),
         imported_primitives: BTreeMap::new(),
+        imported_enums: HashSet::new(),
         imported_value_storage: HashSet::new(),
     };
     let root = &types.definitions[0];
@@ -1365,6 +1377,9 @@ pub(super) fn collect<'a, 'image>(
                     ));
                 }
                 types.imported_values.insert(index, resolved.is_value_type);
+                if resolved.definition.enum_info.is_some() {
+                    types.imported_enums.insert(index);
+                }
                 // Only the explicitly supplied provider's validated binding establishes
                 // intrinsic handle storage; a matching TypeRef name is insufficient.
                 if resolved.storage == Some(&Type::RuntimeTypeHandle) {
@@ -2594,16 +2609,16 @@ pub(super) fn collect<'a, 'image>(
             .property_tokens
             .push(0x17000001 + index as u32);
     }
-    // Attribute enum signatures must identify an admitted local enum, not merely a value type.
+    // Enum-valued attributes require a real local or explicitly resolved enum declaration.
     let attribute_enum = |coded: usize| {
-        if coded & 3 != 0
-            || !types
-                .enums
-                .get((coded >> 2).wrapping_sub(1))
-                .copied()
-                .unwrap_or(false)
-        {
-            return Err(invalid("attribute parameter requires a local Int32 enum"));
+        let row = (coded >> 2).wrapping_sub(1);
+        let valid = match coded & 3 {
+            0 => types.enums.get(row).copied().unwrap_or(false),
+            1 => types.imported_enums.contains(&row),
+            _ => false,
+        };
+        if !valid {
+            return Err(invalid("attribute parameter requires an admitted Int32 enum"));
         }
         types.resolve(coded)
     };
@@ -3117,8 +3132,12 @@ pub(super) fn collect<'a, 'image>(
                 .0
                 .clone()
         };
-        let attribute = super::attributes::decode(constructor, data)?;
-        let target = if parent == 46 {
+        let mut attribute = super::attributes::decode(constructor, data)?;
+        let target = if parent & 31 == 4 {
+            let row = (parent >> 5) - 1;
+            attribute.target_token = Some(0x08000001 + row as u32);
+            &mut module.functions[parameter_owners[row]].custom_attributes
+        } else if parent == 46 {
             &mut module.assemblies[0].custom_attributes
         } else if parent & 31 == 0 {
             &mut module.functions[(parent >> 5) - 1].custom_attributes

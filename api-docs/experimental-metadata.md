@@ -12729,9 +12729,8 @@ As of 2026-11-26, GetParameterCustomAttributes(position) can also author the
 selected core System.ParamArrayAttribute with its empty constructor/payload.
 The extended writer emits one marker when this agrees with SetParameterArray.
 Duplicate explicit markers, foreign marker identities, nonempty payloads and
-nonfinal/nonvector parameters reject with InvalidDataException. Other explicit
-parameter attributes remain outside this writer profile; dedicated nullable
-annotations keep their existing support. This admits Raven parameter-array indexers
+nonfinal/nonvector parameters reject with InvalidDataException. Ordinary parameter attributes with primitive or admitted Int32 enum fixed arguments
+are also supported (2026-11-26); dedicated nullable annotations keep their existing support. This admits Raven parameter-array indexers
 without changing expansion or execution semantics.
 
 ### Unconstrained boxing operands (2026-11-21)
@@ -13250,3 +13249,23 @@ access, signature and layout restrictions. Extended output uses ordinary scoped
 MemberRefs; loading validates the actual dependency's declarations.
 
 See [authored/Raven validation and limits](../docs/validation/cli-imported-nested-20261126/README.md).
+
+### Ordinary parameter attributes and imported enum arguments (2026-11-26)
+
+MethodDefinition.GetParameterCustomAttributes(position) now persists ordinary attributes
+through extended CLI Param/CustomAttribute rows. Positions exclude the receiver.
+Loaded lists and fixed/named argument views remain read-only; inspection never executes
+constructors. Primitive String/Int32/Boolean fixed arguments and supported named data
+reuse method/type attribute encoding. Fixed enum arguments preserve a local enum or
+an explicit imported Int32 enum TypeRef in the constructor signature and Int32 blob data.
+CreateEnumReference/ImportReference retain the authoring identity; execution requires
+the supplied provider's actual enum declaration. Missing providers and nonenum substitutes
+reject. Snapshot inspection preserves the external enum reference without resolving it;
+validation against a dependency occurs when linking, not by guessing from its name.
+
+Parameter tokens remain attached to their owning method for runtime introspection and
+existing reflection-retention analysis, including DynamicallyAccessedMembersAttribute.
+ParamArrayAttribute and dedicated nullable markers retain their separate validated paths.
+Ordinary return, field/property and generic-parameter attributes, attribute arrays and
+Type-valued fixed arguments remain outside this extended writer slice. Existing native
+format support is unchanged.

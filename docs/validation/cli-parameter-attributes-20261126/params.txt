@@ -1,0 +1,1 @@
+PASS explicit/dedicated parameter-array authoring, duplicate/scope/shape rejection, reader view, snapshot and CLR controls

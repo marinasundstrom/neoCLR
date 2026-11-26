@@ -44,7 +44,7 @@ public sealed partial class AssemblyBuilder
     /// Canonical fieldless generic memory views retain an explicit required #Nex 0x200 binding; properties retain owner-scoped VAR signatures. Runtime storage/lifetime rules are unchanged.
     /// Nominal Int32/Single/Double literals retain static literal Field/Constant rows and exact floating bits without storage.
     /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Imported/wider enums remain unsupported.
-    /// Supported assembly/module/TypeDef/MethodDef custom attributes retain primitive fixed/named data and local Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
+    /// Supported assembly/module/TypeDef/MethodDef/ordinary Param custom attributes retain primitive fixed/named data and local or explicitly imported Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
     /// Source-owned baseless Object roots and protected instance constructors retain explicit host root selection.
     /// Static classes retain Abstract|Sealed. Default ancestry and implicit base constructors retain a selected external Object root; nullable/init markers add only their required core assembly scope.
     /// Nominal interface implementations and class-reference interface calls are supported. Interface declarations and inherited bases must be local; bodyless methods and constructed base-interface arguments may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
@@ -133,16 +133,13 @@ public sealed partial class AssemblyBuilder
             if (ExternalObjectRoot is null && types.Any(type => type.IsNativeObjectRoot)) return;
             CoreType("Object", ExternalObjectRoot?.AssemblyIdentity);
         }
-        foreach (var (attribute, target) in Definition.CustomAttributes.Select(a => (a, 0x20000001))
-            .Concat(Definition.MainModule.CustomAttributes.Select(a => (a, 0x00000001)))
-            .Concat(types.SelectMany((t, i) => t.Definition.CustomAttributes.Select(a => (a, 0x02000002 + i))))
-            .Concat(methods.SelectMany((m, i) => m.Definition.CustomAttributes.Select(a => (a, 0x06000001 + i)))))
+        void WriteAttribute(CustomAttributeDefinition attribute, int target)
         {
             attribute.ValidateContract(Definition.MainModule);
             var type = attribute.AttributeType;
             if (attribute.GetArguments().Any(a => a.Type.Primitive is not (PrimitiveType.String or PrimitiveType.Int32 or PrimitiveType.Boolean) &&
-                (a.Type.ClassType is not { IsEnum: true } enumType || !types.Contains(enumType))))
-                throw new InvalidDataException("extended attributes require primitive or local Int32 enum arguments");
+                !IsEnumSignature(a.Type)))
+                throw new InvalidDataException("extended attributes require primitive or admitted Int32 enum arguments");
             if (type.ExplicitScope is not { } scope || scope.Equals(Identity))
             {
                 var expected = new MethodSignature(PrimitiveType.Void, attribute.GetArguments().Select(a => a.Type));
@@ -152,7 +149,7 @@ public sealed partial class AssemblyBuilder
                 int index = Array.IndexOf(methods, localConstructor);
                 if (index < 0) throw new InvalidDataException("attribute constructor must belong to the output assembly");
                 md.AddCustomAttribute(MetadataTokens.EntityHandle(target), MetadataTokens.MethodDefinitionHandle(index + 1), md.GetOrAddBlob(attribute.GetValue()));
-                continue;
+                return;
             }
             if (!assemblies.TryGetValue(scope, out var assembly))
             {
@@ -170,6 +167,11 @@ public sealed partial class AssemblyBuilder
             var constructor = md.AddMemberReference(owner, md.GetOrAddString(".ctor"), md.GetOrAddBlob(signature));
             md.AddCustomAttribute(MetadataTokens.EntityHandle(target), constructor, md.GetOrAddBlob(attribute.GetValue()));
         }
+        foreach (var (attribute, target) in Definition.CustomAttributes.Select(a => (a, 0x20000001))
+            .Concat(Definition.MainModule.CustomAttributes.Select(a => (a, 0x00000001)))
+            .Concat(types.SelectMany((t, i) => t.Definition.CustomAttributes.Select(a => (a, 0x02000002 + i))))
+            .Concat(methods.SelectMany((m, i) => m.Definition.CustomAttributes.Select(a => (a, 0x06000001 + i)))))
+            WriteAttribute(attribute, target);
         int firstTypeMethod = functions.Count + 1;
         var namespaces = new List<(int Token, string Namespace)>();
         if (assemblyConstants.Count != 0) features |= 128;
@@ -729,10 +731,11 @@ public sealed partial class AssemblyBuilder
             int? position = method.Definition.ParameterArrayIndex;
             foreach (var (index, attributes) in method.Definition.ParameterAttributes)
             {
-                if (attributes.Count == 0) continue;
-                if (attributes.Count != 1)
+                var markers = attributes.Where(a => a.AttributeType.Namespace == "System" && a.AttributeType.Name == "ParamArrayAttribute").ToArray();
+                if (markers.Length == 0) continue;
+                if (markers.Length != 1)
                     throw new InvalidDataException("extended parameter attributes require one canonical ParamArrayAttribute");
-                var attribute = attributes[0];
+                var attribute = markers[0];
                 var type = attribute.AttributeType;
                 if (type.Namespace != "System" || type.Name != "ParamArrayAttribute" ||
                     !(type.ExplicitScope ?? type.Module.Assembly.Identity).Equals(CoreLibrary) ||
@@ -753,6 +756,7 @@ public sealed partial class AssemblyBuilder
             var positions = method.Definition.ParameterNames.Keys
                 .Concat(method.Definition.NullableAnnotations.Keys)
                 .Concat(method.Definition.ParameterDefaults.Keys)
+                .Concat(method.Definition.ParameterAttributes.Where(p => p.Value.Count != 0).Select(p => p.Key))
                 .Concat(method.Signature.OutParameters)
                 .Concat(parameterArrayPosition is { } arrayIndex ? new[] { arrayIndex } : Array.Empty<int>());
             foreach (int position in positions.Distinct().Order())
@@ -761,6 +765,9 @@ public sealed partial class AssemblyBuilder
                 bool hasDefault = method.Definition.ParameterDefaults.TryGetValue(position, out var defaultValue);
                 var parameter = md.AddParameter((hasDefault ? ParameterAttributes.Optional | ParameterAttributes.HasDefault : 0) | (method.Signature.OutParameters.Contains(position) ? ParameterAttributes.Out : 0), md.GetOrAddString(method.Definition.ParameterNames.GetValueOrDefault(position, "")), position + 1);
                 if (hasDefault) md.AddConstant(parameter, defaultValue!.Value);
+                foreach (var attribute in position < 0 ? Array.Empty<CustomAttributeDefinition>() : method.Definition.GetParameterCustomAttributes(position))
+                    if (attribute.AttributeType.Namespace != "System" || attribute.AttributeType.Name != "ParamArrayAttribute")
+                        WriteAttribute(attribute, MetadataTokens.GetToken(parameter));
                 if (parameterArrayPosition == position)
                 {
                     if (parameterArrayConstructor.IsNil)

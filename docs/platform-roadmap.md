@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Parameter attributes (2026-11-26):** Ordinary Param custom attributes and imported Int32 enum arguments now persist with exact parameter ownership and provider validation. Authored and full-core Raven retention consumers pass both engines; DI abstractions emit. [Evidence](validation/cli-parameter-attributes-20261126/README.md). Logging generic virtual calls and full-library/default-format gates remain open.
+
 **Imported runtime handles (2026-11-26):** Selected-core RuntimeTypeHandle signatures use standard VALUETYPE TypeRefs and explicit provider binding resolution. Authored forwarding and Raven typeof against full core pass both engines. [Evidence](validation/cli-imported-handles-20261126/README.md). Localization abstractions emit; DI advances to parameter attributes. Full-library/default-format gates remain open.
 
 **Explicit parameter-array markers (2026-11-26):** Raven indexer markers now persist through standard Param/CustomAttribute rows; authored controls and Raven consumers pass both engines. [Evidence](validation/cli-indexer-attributes-20261126/README.md). Localization still encounters RuntimeTypeHandle admission; full-library/default-format gates remain open.

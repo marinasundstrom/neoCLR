@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Persist ordinary parameter attributes and imported Int32 enum arguments through
+  standard CLI rows/signatures, retaining parameter tokens for introspection and
+  reflection retention. Validate imported enum providers; add authored and full-core
+  Raven coverage in both engines. DI abstractions now emit.
+
 - Persist imported RuntimeTypeHandle signatures with standard scoped VALUETYPE
   TypeRefs and resolve storage from explicit provider bindings. Qualify authored
   cross-assembly forwarding and Raven typeof against full extended core in both

@@ -1,0 +1,7 @@
+96433669090ac4b4d4aa762a804be5176a99013971616a5640d3858ab8597cb9  tests/fixtures/cli-parameter-attributes/ParameterAttributeConsumer.dll
+b4608dd4e970d9b4ab0748321d9f3fd82b5475729a0523f6a5dec05a6f24f7ca  tests/fixtures/cli-parameter-attributes/ParameterAttributeProvider.dll
+2042ad30713981466397a17705305603f5f86990b0f52fab6874700385606005  tests/fixtures/cli-parameter-attributes/NonEnumProvider.dll
+6519aadd373a703915f7acb88f5b752f67da55a9ad8bff38d7212c6bc633a4c4  target/cli-parameter-attributes-20261126/bin/neoclr/RavenParameterAttributes.dll
+d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1  target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll
+244079302fe9c632fb670af0e28ea771d1d7adec37c44b03ea4ca79c92d9cf69  tools/metadata/NeoCLR.Metadata.Experimental/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll
+8878d03a71fd40471e702bd51a3eb836662b4b0c3795b3eee067aad7943d7448  ../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll

@@ -1,0 +1,12 @@
+module ParameterAttributes
+
+import System.Introspection.*
+import System.Diagnostics.CodeAnalysis.*
+
+public class Service { }
+
+public func RequireConstructors([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] type: TypeInfo) -> int {
+    return 42
+}
+
+public func Main() -> int => RequireConstructors(typeof(Service))

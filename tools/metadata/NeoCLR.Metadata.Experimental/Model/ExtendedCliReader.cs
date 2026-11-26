@@ -197,6 +197,7 @@ public sealed partial class AssemblyDefinition
         Require(reader.CustomAttributes.Count <= 512, "too many custom attributes");
         var parameterArrays = new HashSet<ParameterHandle>();
         var nullableParameters = new Dictionary<ParameterHandle, NullableAnnotation>();
+        var ordinaryParameterAttributes = new HashSet<CustomAttributeHandle>();
         foreach (var handle in reader.CustomAttributes)
         {
             var attribute = reader.GetCustomAttribute(handle);
@@ -238,7 +239,12 @@ public sealed partial class AssemblyDefinition
                         parameterArrays.Add((ParameterHandle)attribute.Parent), "invalid/duplicate parameter-array marker");
                     continue;
                 }
-                Require(markerNamespace == "System.Runtime.CompilerServices" && markerName == "NullableAttribute", "unsupported parameter attribute");
+                if (markerNamespace != "System.Runtime.CompilerServices" || markerName != "NullableAttribute")
+                {
+                    Require(reader.GetParameter((ParameterHandle)attribute.Parent).SequenceNumber > 0, "ordinary return attributes outside profile");
+                    ordinaryParameterAttributes.Add(handle);
+                    continue;
+                }
                 bool uniform = signature.AsSpan().SequenceEqual(new byte[] { 0x20, 1, 1, 5 });
                 Require(uniform || signature.AsSpan().SequenceEqual(new byte[] { 0x20, 1, 1, 0x1d, 5 }), "invalid nullable constructor");
                 var payload = reader.GetBlobReader(attribute.Value);
@@ -1399,7 +1405,7 @@ public sealed partial class AssemblyDefinition
             }
         }
         int attributeBytes = 0;
-        var attributes = reader.CustomAttributes.Where(h => reader.GetCustomAttribute(h).Parent.Kind != HandleKind.Parameter).Select(h =>
+        var attributes = reader.CustomAttributes.Where(h => reader.GetCustomAttribute(h).Parent.Kind != HandleKind.Parameter || ordinaryParameterAttributes.Contains(h)).Select(h =>
         {
             var attribute = reader.GetCustomAttribute(h);
             var constructorSignature = attribute.Constructor.Kind == HandleKind.MethodDefinition
@@ -1412,7 +1418,7 @@ public sealed partial class AssemblyDefinition
             if (attribute.Constructor.Kind == HandleKind.MethodDefinition)
                 Require(!value.AttributeType.Resolve().IsValueType, "attribute constructor requires a reference class");
             Require(value.GetArguments().All(a => a.Type.Primitive is PrimitiveType.String or PrimitiveType.Int32 or PrimitiveType.Boolean ||
-                a.Type.ReferencedType is { ExplicitScope: null } enumReference && enumReference.Resolve().IsEnum), "unsupported attribute arguments");
+                a.Type.ReferencedType is { } enumReference && (enumReference.ResolutionScopeToken >> 24 == 0x23 || enumReference.Resolve().IsEnum)), "unsupported attribute arguments");
             _ = value.GetNamedArguments();
             return (Target: attribute.Parent.Kind, Token: (uint)MetadataTokens.GetToken(attribute.Parent), Value: value);
         }).ToArray();
@@ -1429,6 +1435,15 @@ public sealed partial class AssemblyDefinition
             Require(group.Count() <= 256, "too many attributes on owner");
             result.MainModule.GetMethodDefinition(group.Key)!.SetLoadedAttributes(group.Select(a => a.Value).ToArray());
         }
+        foreach (var methodHandle in reader.MethodDefinitions)
+            foreach (var parameterHandle in reader.GetMethodDefinition(methodHandle).GetParameters())
+            {
+                var values = attributes.Where(a => a.Target == HandleKind.Parameter && a.Token == (uint)MetadataTokens.GetToken(parameterHandle)).Select(a => a.Value).ToArray();
+                Require(values.Length <= 256, "too many attributes on parameter");
+                if (values.Length != 0)
+                    result.MainModule.GetMethodDefinition((uint)MetadataTokens.GetToken(methodHandle))!.SetLoadedParameterAttributes(
+                        reader.GetParameter(parameterHandle).SequenceNumber - 1, values);
+            }
         result.SetLoadedAttributes(assemblyAttributes);
         result.MainModule.SetLoadedAttributes(moduleAttributes);
         result.MainModule.SetConstants(constants);
