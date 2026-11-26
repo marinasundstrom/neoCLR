@@ -5445,3 +5445,50 @@ fn raven_nominal_type_tokens_execute_typeof() {
         );
     }
 }
+
+#[test]
+fn projected_boxing_preserves_specialized_value_and_reference_semantics() {
+    for (image, prefix) in [
+        (
+            include_bytes!("fixtures/cli-projected-boxing/ProjectedBoxing.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("fixtures/cli-projected-boxing/RavenProjectedBoxing.dll").as_slice(),
+            "Example.",
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core.clone()], &root)
+                .unwrap();
+        program.verify().unwrap();
+        for name in ["Main", "Owner", "Reference", "Null", "Mismatch"] {
+            let function = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{prefix}{name}()")).unwrap(),
+                )
+                .unwrap();
+            let result = function.invoke(vec![], Limits::default());
+            if name == "Mismatch" {
+                assert_eq!(result.unwrap_err().code, neoclr::FaultCode::InvalidCast);
+            } else {
+                assert_eq!(result.unwrap().value, Value::Int32(42), "{prefix}{name}");
+            }
+        }
+        let mut invalid = app.clone();
+        invalid
+            .functions
+            .iter_mut()
+            .find(|f| f.name.ends_with("Roundtrip"))
+            .unwrap()
+            .generic_constraints
+            .clear();
+        let error =
+            match LoadedProgram::with_modules_and_object_root(&invalid, &seed, &[core], &root) {
+                Ok(program) => program.verify().unwrap_err(),
+                Err(error) => error,
+            };
+        assert!(error.message.contains("function-constrained"), "{error}");
+    }
+}

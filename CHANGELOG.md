@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Persist box/unbox.any operands for scoped function-result projections using existing
+  TypeSpecs. Preserve specialized value/reference behavior and constraint validation;
+  qualify Raven projection locals and boxing through the matching compiler fix.
+
 - Persist nominal ldtoken operands using ordinary TypeDef/TypeRef tokens alongside
   existing TypeSpecs. Preserve unit System.Void and local generic-definition identity;
   reject missing and module rows. Add Raven typeof coverage without semantic changes.

@@ -1,0 +1,2 @@
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/projected-boxing/Consumer.rvn(19,35): warning RAV0403: The '!' operator treats the operand as non-null
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/projected-boxing/Consumer.rvn(38,39): warning RAV0403: The '!' operator treats the operand as non-null

@@ -11,6 +11,11 @@
   reader, not compiler implementation. No porting-branch merge or cherry-pick has been
   performed. The earlier compound generic-pattern/equality repro remains open; no
   claim is made that the port already fixes it.
+- **Follow-up outcome:** During projected-boxing work, inspection of porting branch
+  56632bd18 found the same projection-local and object-conversion admission gaps as
+  main. The matching compiler and metadata fixes were validated with focused tests
+  and Raven in both engines; no porting merge was performed. See
+  [evidence](validation/cli-projected-boxing-20261126/README.md).
 
 
 ## 2026-11-21 — Retire checked storage and expose an array factory

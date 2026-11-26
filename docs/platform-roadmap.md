@@ -1,5 +1,12 @@
 # neoCLR platform roadmap
 
+**Function-result boxing (2026-11-26):** box/unbox.any operands can retain existing
+ReturnType<T> TypeSpecs. Raven projection locals and object conversions use existing
+capability contracts. Full source-core emission now reaches generic-interface MethodImpl;
+complete execution/default-format qualification remains open. Scalar isinst from the
+sample is also an observed persistence follow-up.
+[Evidence](validation/cli-projected-boxing-20261126/README.md).
+
 **Nominal type tokens (2026-11-26):** Standard TypeDef/TypeRef ldtoken complements
 structural TypeSpecs, retaining unit and generic-definition identity. Full-core
 emission advances to unboxing ReturnType<T> in FunctionReflection.Invoke. Whole-core

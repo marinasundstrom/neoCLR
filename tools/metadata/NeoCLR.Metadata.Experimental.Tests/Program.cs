@@ -7,6 +7,7 @@ using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition
 if (args is ["--extended-generic-interfaces", var genericInterfaceOutput]) { ExtendedGenericInterfaceChecks.Run(genericInterfaceOutput); return 0; }
 if (args is ["--extended-system-namespace", var systemNamespaceOutput]) { ExtendedSystemNamespaceChecks.Run(systemNamespaceOutput); return 0; }
 if (args is ["--extended-nominal-constraints", var nominalConstraintOutput]) { ExtendedNominalConstraintChecks.Run(nominalConstraintOutput); return 0; }
+if (args is ["--extended-projected-boxing", var projectedBoxingOutput]) { ExtendedProjectedBoxingChecks.Run(projectedBoxingOutput); return 0; }
 if (args is ["--extended-nominal-tokens", var tokenOutput]) { ExtendedNominalTokenChecks.Run(tokenOutput); return 0; }
 if (args is ["--extended-type-handle", var typeHandleOutput]) { ExtendedTypeHandleBindingChecks.Run(typeHandleOutput); return 0; }
 if (args is ["--extended-unit-binding", var unitBindingOutput]) { ExtendedUnitBindingChecks.Run(unitBindingOutput); return 0; }

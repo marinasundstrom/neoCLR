@@ -1,0 +1,29 @@
+  Raven.CodeAnalysis.Tests -> /Users/robert/Projects/Raven/test/Raven.CodeAnalysis.Tests/bin/Debug/net11.0/Raven.CodeAnalysis.Tests.dll
+  Tool 'dotnet-ilverify' (version '9.0.9') was restored. Available commands: ilverify
+  Tool 'ilspycmd' (version '9.1.0.7988') was restored. Available commands: ilspycmd
+
+  Restore was successful.
+Test run for /Users/robert/Projects/Raven/test/Raven.CodeAnalysis.Tests/bin/Debug/net11.0/Raven.CodeAnalysis.Tests.dll (.NETCoreApp,Version=v11.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:04.49]     Raven.CodeAnalysis.Tests.CodeGen.PortableProjectionBodyTests.FunctionReturnProjectionCanBeStoredInLocal(annotation: "") [FAIL]
+[xUnit.net 00:00:04.68]     Raven.CodeAnalysis.Tests.CodeGen.PortableProjectionBodyTests.FunctionReturnProjectionCanBeStoredInLocal(annotation: ": ReturnType<T>") [FAIL]
+  Failed Raven.CodeAnalysis.Tests.CodeGen.PortableProjectionBodyTests.FunctionReturnProjectionCanBeStoredInLocal(annotation: "") [1 s]
+  Error Message:
+   target does not support local type ReturnType
+Expected: True
+Actual:   False
+  Stack Trace:
+     at Raven.CodeAnalysis.Tests.CodeGen.PortableProjectionBodyTests.FunctionReturnProjectionCanBeStoredInLocal(String annotation) in /Users/robert/Projects/Raven/test/Raven.CodeAnalysis.Tests/CodeGen/PortableProjectionBodyTests.cs:line 34
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+  Failed Raven.CodeAnalysis.Tests.CodeGen.PortableProjectionBodyTests.FunctionReturnProjectionCanBeStoredInLocal(annotation: ": ReturnType<T>") [193 ms]
+  Error Message:
+   target does not support local type ReturnType
+Expected: True
+Actual:   False
+  Stack Trace:
+     at Raven.CodeAnalysis.Tests.CodeGen.PortableProjectionBodyTests.FunctionReturnProjectionCanBeStoredInLocal(String annotation) in /Users/robert/Projects/Raven/test/Raven.CodeAnalysis.Tests/CodeGen/PortableProjectionBodyTests.cs:line 34
+   at InvokeStub_PortableProjectionBodyTests.FunctionReturnProjectionCanBeStoredInLocal(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+
+Failed!  - Failed:     2, Passed:     0, Skipped:     0, Total:     2, Duration: 1 s - Raven.CodeAnalysis.Tests.dll (net11.0)

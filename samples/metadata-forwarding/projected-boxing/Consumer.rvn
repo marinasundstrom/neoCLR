@@ -1,0 +1,38 @@
+module Example
+
+public func Roundtrip<T>(value: object?) -> object? where T: func {
+    let result = (ReturnType<T>)value
+    return result
+}
+
+public class Projector<T> where T: func {
+    static func Extract(value: object) -> ReturnType<T> => (ReturnType<T>)value
+}
+
+public class Payload {
+    var Number: int
+    init(number: int) {
+        Number = number
+    }
+}
+
+public func Main() -> int => (int)Roundtrip<() -> int>(42)!
+public func Owner() -> int => Projector<() -> int>.Extract(42)
+
+public func Reference() -> int {
+    let original = Payload(1)
+    if Roundtrip<() -> Payload>(original) is Payload restored {
+        restored.Number = 42
+        return original.Number
+    }
+    return 0
+}
+
+public func Null() -> int {
+    if Roundtrip<() -> Payload>(null) == null {
+        return 42
+    }
+    return 0
+}
+
+public func Mismatch() -> int => (int)Roundtrip<() -> bool>(42)!

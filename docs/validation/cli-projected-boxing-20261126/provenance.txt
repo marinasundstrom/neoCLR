@@ -1,0 +1,7 @@
+Raven main: b926810d8d58eae0ad146605bfbb5022c96d63d1
+neoCLR parent: 1afd9a097b4a8fa26b8320a67efae71e84cab3d4
+Porting branch inspected: 56632bd189136163a45ddee05e3ef4762645cf4d
+Matching local metadata project; net10.0 Raven driver; net11.0 focused compiler tests.
+SHA-256:
+230e839672cfcbfd36c6ae77b4c8d924e6f5bdce35a10683a52841760937b1c2  tests/fixtures/cli-projected-boxing/ProjectedBoxing.dll
+e759335b2ed3d49347e95bbea6c5eaf5b407b2b35bf754bc69e406373929cde8  tests/fixtures/cli-projected-boxing/RavenProjectedBoxing.dll

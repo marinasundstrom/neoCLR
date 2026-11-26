@@ -49,6 +49,7 @@ internal static class ExtendedNominalChecks
         ExtendedNominalConstraintChecks.Run(Path.Combine(output, "nominal-constraints"));
         ExtendedTypeHandleBindingChecks.Run(Path.Combine(output, "type-handle"));
         ExtendedNominalTokenChecks.Run(Path.Combine(output, "nominal-tokens"));
+        ExtendedProjectedBoxingChecks.Run(Path.Combine(output, "projected-boxing"));
         ExtendedPointerChecks.Run(Path.Combine(output, "pointers"));
         ExtendedNestedGenericChecks.Run(Path.Combine(output, "nested-generics"));
         ExtendedUnitBindingChecks.Run(Path.Combine(output, "unit-binding"));

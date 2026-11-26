@@ -2496,3 +2496,22 @@ Imported generic/nested definitions remain outside the writer's current import p
 unit, generic-definition, constructed and imported handles, invalid tokens, a CLR
 control and Raven typeof expressions. Full-core emission next reaches unboxing a
 function return-type projection; this does not qualify whole-library execution.
+
+### Function-result boxing operands (2026-11-26)
+
+Standard box (0x8C) and unbox.any (0xA5) admit the existing function-result TypeSpec,
+whose 0x55 expression refers to scoped VAR/MVAR and requires #Nex 0x2000. No new
+feature flag or opcode. Function-category constraints and scope validation remain
+mandatory. Both engines resolve the projection through existing specialization
+before applying their normal concrete-type boxing rules.
+
+This extends the same principle as [.NET generic unbox.any](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.unbox_any?view=net-10.0):
+the resolved operand determines value extraction or reference casting. neoCLR's
+structural return-type expression is the deliberate extension; an ordinary CLR
+cannot interpret that TypeSpec. Existing terminal failures, not catchable exceptions,
+report mismatches. This slice changes persistence admission, not runtime semantics.
+
+[Evidence](../validation/cli-projected-boxing-20261126/README.md) covers method and owner
+projections, scalar roundtrips, reference aliasing, nulls, mismatches and constraint
+rejection. Raven projection locals and boxing admission were corrected under existing
+capability checks; no Runtime Contract setting was added.

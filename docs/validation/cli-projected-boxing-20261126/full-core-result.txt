@@ -1,0 +1,1 @@
+error NEOMETA003: Native metadata encoding failed: extended MethodImpl requires local nongeneric interface declaration.

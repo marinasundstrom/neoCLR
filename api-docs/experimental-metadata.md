@@ -12838,3 +12838,16 @@ binding; raw PrimitiveType.Void remains rejected. Imported generic/nested defini
 tokens remain unsupported in this writer profile. Invalid/nil/missing type rows and
 `<Module>` tokens are rejected by the runtime reader. See the
 [nominal-token evidence](../docs/validation/cli-nominal-tokens-20261126/README.md).
+
+## Function-result boxing operands (2026-11-26 development)
+
+`MethodILGenerator.Emit(OpCode.Box, SignatureType.FunctionReturn(...))` and
+`Emit(OpCode.UnboxAny, ...)` now persist through `WriteExtendedCliAssembly` using the
+existing extended TypeSpec. The projection must name an in-scope type/method parameter
+with the existing function constraint. Specialization resolves its result type before
+execution. Existing value-copy, reference identity/null and mismatch behavior applies;
+borrowed or otherwise non-boxable concrete types remain subject to runtime validation.
+
+This does not make structural projection blobs readable by an unmodified CLR and does
+not add a public API or change a Runtime Contract switch. See
+[validation](../docs/validation/cli-projected-boxing-20261126/README.md).

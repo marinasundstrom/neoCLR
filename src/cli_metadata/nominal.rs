@@ -3550,8 +3550,11 @@ fn lower_nominal(
             return storage_type(token);
         }
         let ty = specification(token)?;
-        let generic_parameter = matches!(ty, Type::TypeParameter(_) | Type::MethodTypeParameter(_));
-        if !generic_parameter
+        let deferred_type = matches!(
+            ty,
+            Type::TypeParameter(_) | Type::MethodTypeParameter(_) | Type::FunctionReturn(_)
+        );
+        if !deferred_type
             && !types.value(&ty)
             && !matches!(
                 ty,
@@ -3571,7 +3574,7 @@ fn lower_nominal(
             )
         {
             return Err(invalid(
-                "boxing operand requires value storage or a generic parameter",
+                "boxing operand requires value storage, a generic parameter or a function result projection",
             ));
         }
         Ok(ty)

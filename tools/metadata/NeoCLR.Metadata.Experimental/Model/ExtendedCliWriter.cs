@@ -16,7 +16,7 @@ public sealed partial class AssemblyBuilder
     /// Nongeneric nominal static imports retain ordinary TypeRef-owned MemberRefs and exact dependency/signature checks; direct reference-instance imports retain HASTHIS. Imported constructors/value receivers, generic owners and nested owners remain unsupported.
     /// Core or explicitly selected external Object signatures use CLI OBJECT and one explicit System.Object TypeRef; casts and boxing retain that root scope. Other nongeneric top-level nominal signatures retain scoped CLASS/VALUETYPE tokens; execution requires explicit dependency-set admission.
     /// Reference isinst supports local classes/interfaces, core Object and intrinsic String; local and imported ordinary struct/explicit Character targets retain boxed Object results; other imported enum/primitive and structural targets remain unsupported.
-    /// Local value types support standard box/unbox.any, retaining value-copy semantics and explicit Object scope.
+    /// Local value types support standard box/unbox.any, retaining value-copy semantics and explicit Object scope. Scoped function-result projections use the existing extended TypeSpec and specialize before execution.
     /// Static global callback binding uses ldnull/ldftn/newobj; invocation uses callvirt with TypeSpec-owned members.
     /// Standard starg persists typed argument-slot replacement. Explicit runtime String owners admit existing intrinsic constructors and receiver-slot initialization.
     /// Array bodies persist standard newarr, typed ldelem/stelem and scalar element TypeSpecs, with I4 lengths/indices. Other array opcodes remain outside this bounded profile.
@@ -832,11 +832,11 @@ public sealed partial class AssemblyBuilder
                         code.WriteInt32(FieldToken(op.Field, op.ConstructedField)); break;
                     case "object.box":
                     case "object.unbox":
-                        bool genericParameter = op.Type!.MethodParameterIndex is not null || op.Type.TypeParameterIndex is not null;
-                        if (!genericParameter && op.Type.ClassType is not { IsValueType: true } && op.Type.GenericInstance?.Definition.IsValueType != true &&
+                        bool deferredType = op.Type!.MethodParameterIndex is not null || op.Type.TypeParameterIndex is not null || op.Type.FunctionReturnOperand is not null;
+                        if (!deferredType && op.Type.ClassType is not { IsValueType: true } && op.Type.GenericInstance?.Definition.IsValueType != true &&
                             !(op.Type.ImportedType is { IsValueType: true } importedBox && !enumReferences.Contains(importedBox)) &&
                             op.Type.Primitive is not (PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or PrimitiveType.Single or PrimitiveType.Double))
-                            throw new InvalidDataException($"extended boxing operand requires value storage or a generic parameter: {method.DeclaringType?.Name}.{method.Name}: {op.Op} {op.Type}");
+                            throw new InvalidDataException($"extended boxing operand requires value storage, a generic parameter or a function result projection: {method.DeclaringType?.Name}.{method.Name}: {op.Op} {op.Type}");
                         CoreType("Object", ExternalObjectRoot?.AssemblyIdentity);
                         code.WriteByte(op.Op == "object.box" ? (byte)0x8c : (byte)0xa5);
                         code.WriteInt32(InitializationToken(op.Type!)); break;
