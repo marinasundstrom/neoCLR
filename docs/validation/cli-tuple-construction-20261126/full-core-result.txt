@@ -1,0 +1,1 @@
+error NEOMETA003: Native metadata encoding failed: extended reference.test requires a local class/interface or core Object: !1.

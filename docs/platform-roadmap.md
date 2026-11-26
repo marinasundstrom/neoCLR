@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Structural tuple construction (2026-11-26):** NewTuple now persists as standard
+newobj with a structural tuple TypeSpec constructor reference, preserving positional
+and nested values. Full-core emission advances to a generic-parameter reference
+test (`!1`); migration/default-format qualification remains open.
+[Evidence](validation/cli-tuple-construction-20261126/README.md).
+
 **Array casts in extended CLI (2026-11-26):** Standard isinst/castclass array
 TypeSpecs preserve existing identity, null and invariant-element behavior. Full-core
 emission advances to tuple.new; complete library/default-format qualification remains

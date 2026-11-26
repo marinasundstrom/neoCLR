@@ -102,6 +102,7 @@ if (args is ["--static-interface-helpers"]) { StaticInterfaceHelperChecks.Run();
 
 if (args is ["--extended-method-bounds", var methodBoundOutput]) { ExtendedMethodBoundChecks.Run(methodBoundOutput); return 0; }
 if (args is ["--extended-function-returns", var functionReturnOutput]) { ExtendedFunctionReturnChecks.Run(functionReturnOutput); return 0; }
+if (args is ["--extended-tuple-construction", var tupleConstructionOutput]) { ExtendedTupleConstructionChecks.Run(tupleConstructionOutput); return 0; }
 if (args is ["--extended-array-casts", var arrayCastOutput]) { ExtendedArrayCastChecks.Run(arrayCastOutput); return 0; }
 if (args is ["--extended-constructed-isinst", var constructedIsinstOutput]) { ExtendedConstructedIsinstChecks.Run(constructedIsinstOutput); return 0; }
 if (args is ["--extended-function-constraints", var functionConstraintOutput]) { ExtendedFunctionConstraintChecks.Run(functionConstraintOutput); return 0; }

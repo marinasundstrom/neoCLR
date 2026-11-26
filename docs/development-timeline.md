@@ -25440,3 +25440,16 @@ these were corrected. The existing documented mutable-array invariance decision
 was preserved, rather than inferred to be a new covariance requirement. Full-core
 emission advances to tuple construction; full migration remains open.
 See [array-cast validation](validation/cli-array-casts-20261126/README.md).
+
+### 2026-11-26 — Tuple construction: instruction versus TypeSpec
+
+**Author:** Suggested that structural tuple construction might need a special
+instruction. **Assistant:** Explained the distinction between the existing internal
+tuple operation and persisted IL, proposing newobj with a TypeSpec-owned intrinsic
+constructor to preserve positional value construction without implying allocation.
+Compared it with a dedicated opcode, which would require an additional decoder and
+tooling extension. **Author decision:** “OK, using the typespec would work and be
+better”. **Action:** Implemented that encoding in writer and readers and exercised
+named/nested Raven tuples in both engines. The constructor signature is checked;
+no nominal tuple carrier is introduced. Full-core reaches generic-parameter isinst,
+and migration remains open. [Evidence](validation/cli-tuple-construction-20261126/README.md).

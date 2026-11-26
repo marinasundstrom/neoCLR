@@ -598,6 +598,22 @@ public sealed partial class AssemblyBuilder
             tupleFields.Add((type, index), token);
             return token;
         }
+        var tupleConstructors = new Dictionary<SignatureType, int>();
+        int TupleConstructor(SignatureType type)
+        {
+            if (tupleConstructors.TryGetValue(type, out var token)) return token;
+            var tuple = type.Tuple ?? throw new InvalidDataException("tuple constructor requires tuple owner");
+            var signature = new BlobBuilder();
+            signature.WriteByte(0x20); // HASTHIS, default calling convention
+            signature.WriteCompressedInteger(tuple.ElementTypes.Count);
+            signature.WriteByte(1); // void
+            foreach (var element in tuple.ElementTypes) Type(signature, element, false);
+            token = MetadataTokens.GetToken(md.AddMemberReference(
+                MetadataTokens.TypeSpecificationHandle(TypeToken(type) & 0xffffff),
+                md.GetOrAddString(".ctor"), md.GetOrAddBlob(signature)));
+            tupleConstructors.Add(type, token);
+            return token;
+        }
         var bodies = new BlobBuilder();
         var encoder = new MethodBodyStreamEncoder(bodies);
         int bodyBytes = 0;
@@ -735,6 +751,8 @@ public sealed partial class AssemblyBuilder
                         code.WriteByte(op.Op == "object.load" ? (byte)0x71 : (byte)0x81);
                         code.WriteInt32(InitializationToken(op.Type!));
                         break;
+                    case "tuple.new":
+                        code.WriteByte(0x73); code.WriteInt32(TupleConstructor(op.Type!)); break;
                     case "tuple.load":
                         code.WriteByte(0x7b);
                         code.WriteInt32(TupleField(op.Type!, op.Value));

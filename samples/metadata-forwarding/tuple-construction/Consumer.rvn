@@ -1,0 +1,16 @@
+module Example
+
+public func Read(value: (left: int, right: int)) -> int => value.right
+
+public func Main() -> int {
+    let value = (left: 7, right: 42)
+    return Read(value)
+}
+
+public func Nested() -> int {
+    let value = (enabled: true, pair: (left: 7, right: 42))
+    if value.enabled {
+        return Read(value.pair)
+    }
+    return 0
+}

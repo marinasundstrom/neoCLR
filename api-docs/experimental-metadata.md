@@ -12802,3 +12802,14 @@ allocation; Castclass reports terminal InvalidCast. Both preserve null. Exact
 array matches preserve allocation identity, including jagged arrays. Existing
 mutable-array invariance is unchanged; this does not enable CLR array covariance.
 See [validation](../docs/validation/cli-array-casts-20261126/README.md).
+
+## Tuple construction in extended bodies (2026-11-26 development)
+
+`IILGenerator.NewTuple(SignatureType type)` now persists in extended CLI bodies.
+The supplied type must be an experimental tuple signature; push each element in
+positional order before calling NewTuple. It consumes those elements and pushes
+one tuple value, including nested tuple values. The writer emits newobj with a
+TypeSpec-owned intrinsic constructor. Both readers validate the constructor's
+instance/void/parameter signature. No user constructor or heap identity is added.
+Tuple update/address persistence remains separate. See
+[validation and example](../docs/validation/cli-tuple-construction-20261126/README.md).

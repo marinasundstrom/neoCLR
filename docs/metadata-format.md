@@ -205,3 +205,13 @@ Array isinst/castclass operands use TypeSpec tokens containing standard SZARRAY
 signatures, recursively for jagged arrays. No #Nex feature or signature extension
 is required. Runtime type checks retain existing exact-element identity and
 mutable-array invariance. See [validation](validation/cli-array-casts-20261126/README.md).
+
+### Extended CLI tuple construction (2026-11-26)
+
+NewTuple writes newobj (0x73) with a MemberRef whose parent is the structural tuple
+TypeSpec. Its intrinsic .ctor signature is HASTHIS/default, void return, and the
+ordered element types as parameters. No additional #Nex bit or opcode is added.
+The runtime loader validates the entire signature and lowers newobj to the existing
+tuple construction operation; direct call/callvirt to this intrinsic is not admitted.
+There is no nominal tuple TypeDef or user constructor body. See
+[encoding rationale and validation](validation/cli-tuple-construction-20261126/README.md).

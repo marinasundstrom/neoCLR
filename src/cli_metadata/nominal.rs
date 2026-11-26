@@ -2572,6 +2572,35 @@ pub(super) fn collect<'a, 'image>(
         if member.parent & 7 == 4 && matches!(heaps.blob(member.signature)?.first(), Some(0 | 0x20))
         {
             let owner = types.value_specification(member.parent >> 3)?.clone();
+            if let Type::Tuple(elements) = &owner {
+                let mut signature = Cursor::new(heaps.blob(member.signature)?);
+                if member.name != ".ctor"
+                    || signature.u8()? != 0x20
+                    || signature.compressed()? != elements.len()
+                    || signature.u8()? != 1
+                {
+                    return Err(invalid("invalid tuple constructor signature"));
+                }
+                for element in elements.iter() {
+                    if types.signature_scoped(&mut signature, false, 32)? != *element {
+                        return Err(invalid("tuple constructor parameter mismatch"));
+                    }
+                }
+                signature.end()?;
+                external.push(Some((
+                    FunctionRef {
+                        import: None,
+                        definition: None,
+                        name: "$Tuple..ctor".into(),
+                        owner: Some(owner.clone()),
+                        instance: true,
+                        generic_arguments: vec![],
+                        parameters: elements.iter().cloned().collect(),
+                    },
+                    None,
+                )));
+                continue;
+            }
             if let Type::Constructed {
                 definition,
                 arguments,
@@ -3875,7 +3904,11 @@ fn lower_nominal(
                 }
                 let (target, _) = resolve(t)?;
                 if matches!(ins.operation, cil::Operation::Construct(_))
-                    && (t >> 24 != 6 && !matches!(target.owner, Some(Type::Constructed { .. })))
+                    && (t >> 24 != 6
+                        && !matches!(
+                            target.owner,
+                            Some(Type::Constructed { .. } | Type::Tuple(_))
+                        ))
                 {
                     return Err(invalid("newobj requires local constructor"));
                 }
@@ -4394,6 +4427,9 @@ fn lower_nominal(
             cil::Operation::Call(t) | cil::Operation::Construct(t) => {
                 let construct = matches!(ins.operation, cil::Operation::Construct(_));
                 let (target, result) = resolve(t)?;
+                if !construct && matches!(target.owner, Some(Type::Tuple(_))) {
+                    return Err(invalid("tuple constructor requires newobj"));
+                }
                 if matches!(target.owner, Some(Type::Function(_))) {
                     return Err(invalid("invalid callable construction/call"));
                 }
@@ -4401,7 +4437,10 @@ fn lower_nominal(
                     && (!target.instance
                         || !target.name.ends_with("..ctor")
                         || (t >> 24 != 6
-                            && !matches!(target.owner, Some(Type::Constructed { .. }))))
+                            && !matches!(
+                                target.owner,
+                                Some(Type::Constructed { .. } | Type::Tuple(_))
+                            )))
                 {
                     return Err(invalid("newobj requires local constructor"));
                 }
@@ -4440,8 +4479,13 @@ fn lower_nominal(
                     expect(module, &mut stack, ty)?;
                 }
                 if construct {
-                    stack.push(target.owner.clone().unwrap());
-                    code.push(Instruction::Construct(target));
+                    let owner = target.owner.clone().unwrap();
+                    stack.push(owner.clone());
+                    if matches!(owner, Type::Tuple(_)) {
+                        code.push(Instruction::New(owner));
+                    } else {
+                        code.push(Instruction::Construct(target));
+                    }
                 } else {
                     if target.instance {
                         let owner = target.owner.as_ref().unwrap();

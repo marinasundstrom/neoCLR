@@ -4155,3 +4155,27 @@ fn cli_array_casts_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cli_tuple_construction_executes_natively() {
+    for (image, names) in [
+        (
+            include_bytes!("../../../tests/fixtures/cli-tuple-construction/TupleConstruction.dll")
+                .as_slice(),
+            &["Main", "Nested"][..],
+        ),
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-tuple-construction/RavenTupleConstruction.dll"
+            )
+            .as_slice(),
+            &["Example.Main", "Example.Nested"][..],
+        ),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for name in names {
+            run_cli_nominal(image, &seed, &core, name);
+        }
+    }
+}

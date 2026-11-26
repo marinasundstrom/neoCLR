@@ -5248,3 +5248,59 @@ fn cli_array_casts_preserve_identity_and_shape() {
         }
     }
 }
+
+#[test]
+fn cli_tuple_construction_preserves_order_and_nesting() {
+    for (image, names) in [
+        (
+            include_bytes!("fixtures/cli-tuple-construction/TupleConstruction.dll").as_slice(),
+            &["Main", "Nested"][..],
+        ),
+        (
+            include_bytes!("fixtures/cli-tuple-construction/RavenTupleConstruction.dll").as_slice(),
+            &["Example.Main", "Example.Nested"][..],
+        ),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        assert!(
+            app.functions
+                .iter()
+                .flat_map(|f| &f.body)
+                .any(|op| matches!(
+                    op,
+                    neoclr::metadata::Instruction::New(neoclr::metadata::Type::Tuple(_))
+                ))
+        );
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for name in names {
+            let entry = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                entry.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42),
+                "{name}"
+            );
+        }
+    }
+}
+
+#[test]
+fn cli_tuple_construction_rejects_invalid_constructor() {
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-tuple-construction/InvalidCall.dll"
+        ))
+        .is_err()
+    );
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-tuple-construction/InvalidConstructor.dll"
+        ))
+        .is_err()
+    );
+}

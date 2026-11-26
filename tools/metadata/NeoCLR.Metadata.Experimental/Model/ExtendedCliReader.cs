@@ -1024,6 +1024,27 @@ public sealed partial class AssemblyDefinition
                 {
                     var field = reader.GetMemberReference(h);
                     var tupleFieldName = Text(field.Name);
+                    if (tupleFieldName == ".ctor")
+                    {
+                        var tupleSignature = reader.GetBlobReader(reader.GetTypeSpecification(MetadataTokens.TypeSpecificationHandle(row)).Signature);
+                        tupleSignature.ReadByte();
+                        int tupleArity = Compressed(ref tupleSignature);
+                        var expected = new BlobBuilder();
+                        expected.WriteByte(0x20); expected.WriteCompressedInteger(tupleArity); expected.WriteByte(1);
+                        var tupleOwnerBytes = reader.GetBlobBytes(reader.GetTypeSpecification(MetadataTokens.TypeSpecificationHandle(row)).Signature);
+                        for (int element = 0; element < tupleArity; element++)
+                        {
+                            tupleSignature.ReadBytes(Compressed(ref tupleSignature));
+                            int start = tupleSignature.Offset;
+                            _ = Type(ref tupleSignature, false, typeArity: 32);
+                            expected.WriteBytes(tupleOwnerBytes.Skip(start).Take(tupleSignature.Offset - start).ToArray());
+                        }
+                        var tupleConstructorBytes = reader.GetBlobBytes(field.Signature);
+                        Require(tupleConstructorBytes.SequenceEqual(expected.ToArray()) && !namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)),
+                            "tuple constructor signature mismatch");
+                        members.Add(new((uint)MetadataTokens.GetToken(h), 0x1b000000u + (uint)row, tupleFieldName, tupleConstructorBytes));
+                        continue;
+                    }
                     int tuplePosition = 0;
                     Require(tupleFieldName.StartsWith("Item", StringComparison.Ordinal) &&
                         int.TryParse(tupleFieldName.AsSpan(4), out tuplePosition) && tuplePosition > 0 &&

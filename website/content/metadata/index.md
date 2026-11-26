@@ -22,6 +22,10 @@ the same name without becoming the same owner.
 
 ## CLI-authoritative migration in development
 
+Structural tuple construction now uses `newobj` with the tuple TypeSpec as the
+constructor owner. Nested tuples retain their existing value semantics. The tuple
+signature remains a neoCLR extension, requiring a reader that understands it.
+
 Array type tests and casts now use standard CLI instructions with array TypeSpec
 operands, including jagged arrays. Existing mutable-array invariance remains;
 this does not enable CLR reference-array covariance.

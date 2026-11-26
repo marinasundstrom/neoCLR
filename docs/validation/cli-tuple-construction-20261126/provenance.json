@@ -1,0 +1,11 @@
+{
+  "neoclrBase": "a968f07baec9787e2fa02b0d8386bda001888a61",
+  "ravenBase": "f072b9bf94cb88016038faae3ebfe661c68120aa",
+  "sha256": {
+    "tests/fixtures/cli-tuple-construction/TupleConstruction.dll": "719c7758c2fef95c02a8608001d13f9d37dfd2e6e4f99b919a7f614c07757286",
+    "tests/fixtures/cli-tuple-construction/InvalidCall.dll": "c0ebf7e308c766c6e573a7fbb2d77f703c52ebf5f3698f1f3d28b13eb9ef779a",
+    "tests/fixtures/cli-tuple-construction/RavenTupleConstruction.dll": "247f8793628bf146421504be3509d25454656b5d4a95061cc4f2dccf4df0b12e",
+    "tests/fixtures/cli-tuple-construction/InvalidConstructor.dll": "8f903130cdf54715812b93ab09078276a53767d1208c10a95319a9e11c17e25b",
+    "samples/metadata-forwarding/tuple-construction/Consumer.rvn": "667b5d0c1a28e9982267b4ae78e5b01c021b7165ecc5eb378264a4372dfb6c43"
+  }
+}

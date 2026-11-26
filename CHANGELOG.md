@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Persist structural tuple construction as newobj with a tuple-TypeSpec-owned
+  intrinsic constructor MemberRef. Both readers validate positional element
+  signatures; existing tuple storage and Raven semantics are preserved.
+
 - Persist array `isinst` and `castclass` operands as standard SZARRAY TypeSpecs in
   extended CLI bodies. Preserve existing array identity, null behavior and mutable
   invariance; add authored CLR controls and Raven array-pattern coverage. Retain

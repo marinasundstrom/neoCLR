@@ -3647,3 +3647,7 @@ guest signatures/rendered snapshots are unchanged.
 Array cast persistence (2026-11-26): the host metadata manual covers array operands
 for existing Isinst/Castclass authoring. Guest API signatures are unchanged; no
 RavenDoc selection or reference assembly change is required.
+
+Tuple construction persistence (2026-11-26): the host manual documents existing
+IILGenerator.NewTuple extended output, stack contract and validation. No guest API
+or RavenDoc type-selection change; source/reference fingerprints remain unchanged.
