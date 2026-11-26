@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Qualify existing TypeSpec-owned imported generic struct construction and instance
+  calls with authored/Raven consumers and open VAR signature assertions; no encoding
+  or runtime behavior change.
+
 - Admit imported nongeneric struct constructors in extended CLI using standard
   newobj and existing constructor validation; add authored and Raven construction
   consumers without changing value semantics.

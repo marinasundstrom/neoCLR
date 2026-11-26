@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Constructed imported structs (2026-11-26):** Existing TypeSpec-owned constructor/method references now have authored/Raven coverage for Cell<Int32>, with an open VAR signature assertion. [Evidence](validation/cli-imported-generic-values-20261126/README.md). No encoding or semantic change.
+
 **Imported struct constructors (2026-11-26):** The writer now admits nongeneric concrete struct construction with standard newobj and existing value semantics. [Qualification](validation/cli-imported-value-constructors-20261126/README.md). Remaining import combinations and full-library/default-format gates stay open.
 
 **Imported struct calls (2026-11-26):** The extended writer now admits nongeneric concrete struct instance calls with initialized managed receivers. [Qualification](validation/cli-imported-value-methods-20261126/README.md). Value constructors and remaining imported operation combinations are separate migration work.

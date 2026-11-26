@@ -1,4 +1,7 @@
 using NeoCLR.Metadata.Experimental.Model;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
+using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
 internal static class ExtendedImportedValueFieldChecks
 {
@@ -29,6 +32,10 @@ internal static class ExtendedImportedValueFieldChecks
         cellCtor.LoadArgument(1);
         cellCtor.StoreField(item);
         cellCtor.Return();
+        var cellRead = cell.AddInstanceMethod("Read", new(SignatureType.TypeParameter(0), []));
+        cellRead.LoadArgument(0);
+        cellRead.LoadField(item);
+        cellRead.Return();
         var createCell = provider.AddFunction("CreateCell", new(cell.MakeGenericInstance(PrimitiveType.Int32), []));
         createCell.LoadConstant(42);
         createCell.NewObject(cellCtor.MakeConstructedReference([PrimitiveType.Int32]));
@@ -69,8 +76,26 @@ internal static class ExtendedImportedValueFieldChecks
         construct.NewObject(importedConstructor);
         construct.LoadField(imported);
         construct.Return();
-        consumer.EntryPoint = construct;
+        var genericConstructor = consumer.ImportReference(snapshot.MainModule.Types.Single(t => t.Name == "Cell`1").Methods.Single(m => m.Name == ".ctor"), core)
+            .MakeConstructedReference([PrimitiveType.Int32]);
+        var genericRead = consumer.ImportReference(snapshot.MainModule.Types.Single(t => t.Name == "Cell`1").Methods.Single(m => m.Name == "Read"), core)
+            .MakeConstructedReference([PrimitiveType.Int32]);
+        var genericCall = consumer.AddFunction("GenericConstructAndRead", new(PrimitiveType.Int32, []));
+        var genericLocal = genericCall.DeclareLocal(genericFactory.Signature.ReturnType);
+        genericCall.LoadConstant(42);
+        genericCall.NewObject(genericConstructor);
+        genericCall.StoreLocal(genericLocal);
+        genericCall.LoadLocalAddress(genericLocal);
+        genericCall.Call(genericRead);
+        genericCall.Return();
+        consumer.EntryPoint = genericCall;
         var bytes = consumer.WriteExtendedCliAssembly();
+        using var pe = new PEReader(new MemoryStream(bytes));
+        var metadata = pe.GetMetadataReader();
+        var genericReadMember = metadata.MemberReferences.Select(metadata.GetMemberReference)
+            .Single(m => metadata.GetString(m.Name) == "Read" && m.Parent.Kind == HandleKind.TypeSpecification);
+        if (!metadata.GetBlobBytes(genericReadMember.Signature).SequenceEqual(new byte[] { 0x20, 0, 0x13, 0 }))
+            throw new Exception("generic struct method must retain its open VAR return signature");
         if (!AssemblyDefinition.ReadExtendedCliAssembly(bytes).WriteExtendedCliAssembly().SequenceEqual(bytes)) throw new Exception("value field snapshot changed");
         File.WriteAllBytes(Path.Combine(output, "ValueFieldProvider.dll"), providerBytes);
         File.WriteAllBytes(Path.Combine(output, "ValueFieldConsumer.dll"), bytes);

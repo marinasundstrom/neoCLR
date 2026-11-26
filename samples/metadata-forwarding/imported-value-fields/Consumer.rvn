@@ -19,3 +19,8 @@ public func Construct() -> int {
     let number = Example.Number(42)
     return number.Value
 }
+
+public func GenericConstructAndRead() -> int {
+    let cell = Example.Cell<int>(42)
+    return cell.Read()
+}

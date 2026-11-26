@@ -4574,7 +4574,14 @@ fn imported_value_field_reads_execute_natively() {
                 "../../../tests/fixtures/cli-imported-value-fields/ValueFieldConsumer.dll"
             )
             .as_slice(),
-            &["Main", "Addressed", "Generic", "ReadMethod", "Construct"][..],
+            &[
+                "Main",
+                "Addressed",
+                "Generic",
+                "ReadMethod",
+                "Construct",
+                "GenericConstructAndRead",
+            ][..],
         ),
         (
             include_bytes!(
@@ -4586,6 +4593,7 @@ fn imported_value_field_reads_execute_natively() {
                 "ImportedValueFields.Generic",
                 "ImportedValueFields.ReadMethod",
                 "ImportedValueFields.Construct",
+                "ImportedValueFields.GenericConstructAndRead",
             ][..],
         ),
     ] {
