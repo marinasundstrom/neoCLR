@@ -1,0 +1,11 @@
+{
+  "command": [
+    "/Users/robert/.dotnet/dotnet",
+    "../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+    "neoclr",
+    "--project",
+    "target/cli-foundation-libraries-20261126/Neo.Localization.Abstractions/Neo.Localization.Abstractions.rvnproj"
+  ],
+  "exitCode": 1,
+  "expectedFailure": true
+}

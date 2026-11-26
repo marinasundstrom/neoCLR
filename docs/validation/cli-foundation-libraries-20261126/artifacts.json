@@ -1,0 +1,10 @@
+{
+  "scope": "Artifacts at the final Localization diagnostic validation; the five initial builds preceded the diagnostic-only writer edit.",
+  "neoclrBase": "cfa83b98fcabdba2c410bdcab45ba388569a9f6f",
+  "ravenBase": "759b9b19b43679234fd949b568323c6245f2e426",
+  "sha256": {
+    "target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1",
+    "../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll": "8878d03a71fd40471e702bd51a3eb836662b4b0c3795b3eee067aad7943d7448",
+    "../Raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll": "8e78760df4d79d44db67077da2b46aad77bd25eaefa2283affc1feb2279dc84f"
+  }
+}

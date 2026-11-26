@@ -73,7 +73,7 @@ public sealed partial class AssemblyBuilder
             var identity = type.AssemblyIdentity;
             if (identity.Name == Identity.Name || identity.Culture.Length != 0 || identity.Flags != 0 ||
                 type.GenericArity > 32 || type.DeclaringType is not null)
-                throw new InvalidDataException("unsupported extended nominal signature import");
+                throw new InvalidDataException($"unsupported extended nominal signature import: {identity.Name}:{type}, arity={type.GenericArity}, nested={type.DeclaringType is not null}");
             if (Equals(type, ExternalObjectRoot) ||
                 (identity.Equals(CoreLibrary) && type.Namespace == "System" && type.Name == "Object" && !type.IsValueType))
                 return CoreType("Object", identity);

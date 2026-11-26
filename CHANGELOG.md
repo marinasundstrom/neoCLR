@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-26
 
+- Audit five full foundation libraries against the extended core: four reach the
+  imported interface-relationship gate and Localization reaches a nested nominal
+  import. Include imported type identity/arity/nesting in the writer diagnostic
+  and retain a minimal Raven interface-inheritance reproducer.
+
 - Qualify constructed imported interface invocation with authored/Raven consumers,
   null-receiver checks and open VAR MemberRef signature assertions; no encoding
   or runtime behavior change.

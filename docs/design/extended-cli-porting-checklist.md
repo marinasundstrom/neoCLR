@@ -63,6 +63,13 @@ reloading bundled System during native projection verification; the
 the full-core cancellation probe execute natively. Compiler discrepancy ownership
 and the full-library/default-format completion gates are unchanged.
 
+The [foundation-library checkpoint](../validation/cli-foundation-libraries-20261126/README.md)
+identifies imported interface declaration relationships as the next shared persistence
+blocker for four complete abstraction libraries. Localization separately reaches a
+nested core Some<T> import. Imported invocation qualification does not establish
+imported InterfaceImpl/nominal nesting support. These are metadata migration tasks;
+the compiler Count/Dispose discrepancies retain their separate integration ownership.
+
 ## Historical slice records
 
 2026-11-20 audit finding (fixed 2026-11-21): the native linker only ran static Self specialization

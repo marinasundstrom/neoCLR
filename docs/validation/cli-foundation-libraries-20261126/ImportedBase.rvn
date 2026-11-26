@@ -1,0 +1,5 @@
+module ImportedBaseProbe
+
+import System.*
+
+public interface Child : Disposable { }
