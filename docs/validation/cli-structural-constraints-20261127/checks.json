@@ -1,0 +1,9 @@
+{
+  "authoring": "structural constraint TypeSpec targets and exact snapshots passed; malformed nil/special categories rejected",
+  "runtimeConstraintTests": 14,
+  "nativeSpecializationTests": 1,
+  "nativeLinkingTests": 1,
+  "priorScalarUnionAuthoring": "passed",
+  "priorIntersectionAuthoring": "passed after stale helper expectation fix 9b262b423",
+  "apiSnapshot": "passed"
+}

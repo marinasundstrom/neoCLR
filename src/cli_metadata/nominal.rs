@@ -1350,6 +1350,7 @@ pub(super) fn collect<'a, 'image>(
             || match bound & 3 {
                 0 => bound >> 2 < 2 || bound >> 2 > definitions.len(),
                 1 => bound >> 2 == 0 || bound >> 2 > rows[1],
+                2 => bound >> 2 == 0 || bound >> 2 > rows[27],
                 _ => true,
             }
         {
@@ -1790,8 +1791,13 @@ pub(super) fn collect<'a, 'image>(
             }
         }
     }
+    let mut structural_bounds = Vec::new();
     let mut class_bound_parameters = HashSet::new();
     for (parameter_token, target) in nominal_bounds {
+        if target & 3 == 2 {
+            structural_bounds.push((parameter_token, target >> 2));
+            continue;
+        }
         let (bound_type, interface) = if target & 3 == 0 {
             let index = (target >> 2) - 1;
             let bound = &types.definitions[index];
@@ -1883,6 +1889,44 @@ pub(super) fn collect<'a, 'image>(
         }
         signature.end()?;
         types.specifications.push(ty);
+    }
+    for (parameter_token, specification) in structural_bounds {
+        let bound = types.specifications[specification - 1].clone();
+        fn reference_parts(ty: &Type, types: &Types) -> bool {
+            match ty {
+                Type::Union(parts) | Type::Intersection(parts) => {
+                    parts.iter().all(|p| reference_parts(p, types))
+                }
+                Type::Named(name) => types.definitions.iter().enumerate().any(|(i, d)| {
+                    &d.name == name
+                        && !types.values[i]
+                        && d.generic_parameters.is_empty()
+                        && d.flags & 0x180 != 0x180
+                }),
+                _ => false,
+            }
+        }
+        if !matches!(bound, Type::Union(_) | Type::Intersection(_)) || !reference_parts(&bound, &types) {
+            return Err(invalid(
+                "structural method constraint requires closed reference union/intersection",
+            ));
+        }
+        let method = methods
+            .iter_mut()
+            .find(|m| m.generic_tokens.contains(&parameter_token))
+            .ok_or_else(|| invalid("structural constraint requires method parameter"))?;
+        let parameter = method.generic_tokens.iter()
+            .position(|t| *t == parameter_token).unwrap() as u16;
+        if method.generic_constraints.iter().any(|c| {
+            c.parameter == parameter
+                && !matches!(c.kind, crate::metadata::ConstraintKind::TypeBound(_))
+        }) {
+            return Err(invalid("structural constraint conflicts with special constraint"));
+        }
+        method.generic_constraints.push(crate::metadata::GenericConstraint {
+            parameter,
+            kind: crate::metadata::ConstraintKind::TypeBound(bound),
+        });
     }
     let mut inherited_fields = vec![0; types.definitions.len()];
     for (i, d) in types.definitions.iter().enumerate().skip(1) {

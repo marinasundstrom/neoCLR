@@ -68,6 +68,10 @@ fn check_method_constraints(
                 neoclr::native_metadata::validate_method_constraint(module, argument, bound)
                     .map_err(|error| format!("method {} class bound: {error}", function.name))?;
             }
+            bound @ neoclr::metadata::ConstraintKind::TypeBound(Type::Union(_) | Type::Intersection(_)) => {
+                neoclr::native_metadata::validate_method_constraint(module, argument, bound)
+                    .map_err(|error| format!("method {} structural bound: {error}", function.name))?;
+            }
             _ => return Err("unsupported generic method constraint".into()),
         }
     }
@@ -2495,6 +2499,25 @@ ret
                 .to_string()
                 .contains("constraint")
         );
+    }
+
+    #[test]
+    fn structural_method_bounds_validate_before_specialization() {
+        use neoclr::metadata::{ConstraintKind, GenericConstraint, Type};
+        let source = neoclr::assemble(".module Bounds\n.type class Base\n.end\n.type class Child\n.extends Base\n.end\n.type class Other\n.end\n.function Answer<T>() -> Int32\nldc.i4 42\nret\n.end").unwrap();
+        let base = Type::Named("Base".into());
+        let child = Type::Named("Child".into());
+        let other = Type::Named("Other".into());
+        for (bound, accepted, rejected) in [
+            (Type::Union(vec![base.clone(), other.clone()]), base.clone(), Type::Int32),
+            (Type::Intersection(vec![base.clone(), child.clone()]), child, base),
+        ] {
+            let mut method = source.functions[0].clone();
+            method.generic_constraints = vec![GenericConstraint { parameter: 0, kind: ConstraintKind::TypeBound(bound) }];
+            super::check_method_constraints(&source, &method, &[accepted]).unwrap();
+            assert!(super::check_method_constraints(&source, &method, &[rejected]).is_err());
+            assert!(super::check_method_constraints(&source, &method, &[Type::MethodTypeParameter(0)]).is_err());
+        }
     }
 
     #[test]

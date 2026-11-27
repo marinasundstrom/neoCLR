@@ -7610,3 +7610,33 @@ fn multiple_nominal_constraints_reject_conflicting_and_unsatisfied_bounds() {
     };
     assert!(!accepted, "class argument missing both interface bounds was admitted");
 }
+
+#[test]
+fn structural_method_constraints_preserve_union_and_intersection_requirements() {
+    for image in [include_bytes!("fixtures/cli-structural-constraints/Union.dll").as_slice(),
+                  include_bytes!("fixtures/cli-structural-constraints/Intersection.dll").as_slice()] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+    }
+    for image in [include_bytes!("fixtures/cli-structural-constraints/UnionViolated.dll").as_slice(),
+                  include_bytes!("fixtures/cli-structural-constraints/IntersectionViolated.dll").as_slice()] {
+        let (app, seed, core, root) = fixture::context(image);
+        let accepted = match LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root) {
+            Ok(program) => program.verify().is_ok(),
+            Err(_) => false,
+        };
+        assert!(!accepted, "unrelated argument satisfied structural constraint");
+    }
+}
+
+#[test]
+fn structural_method_constraints_reject_nil_targets_and_special_categories() {
+    for image in [include_bytes!("fixtures/cli-structural-constraints/UnionNil.dll").as_slice(),
+                  include_bytes!("fixtures/cli-structural-constraints/IntersectionNil.dll").as_slice(),
+                  include_bytes!("fixtures/cli-structural-constraints/UnionSpecial.dll").as_slice(),
+                  include_bytes!("fixtures/cli-structural-constraints/IntersectionSpecial.dll").as_slice()] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+}

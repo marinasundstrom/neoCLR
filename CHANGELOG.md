@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist closed local reference union/intersection method bounds through GenericParamConstraint TypeSpecs, preserving structural identity. Extend native specialization to validate these bounds through the existing runtime checker; add authoring, malformed-input and direct Raven both-engine coverage. Imported/constructed structural bounds remain unqualified.
+
 - Correct the older extended-intersection test to verify static interface helper preservation and exact snapshots. Static helper support already exists; rejecting the helper was a stale expectation, not a runtime requirement.
 
 - Persist multiple nominal method bounds with repeated GenericParamConstraint owners and distinct targets. Reject duplicate/conflicting bounds and unsatisfied arguments; qualify .NET and both-engine execution plus a Raven importing caller. Correct the formerly invalid shared-owner fixture; retain Raven structural conjunction persistence as a separate gap.

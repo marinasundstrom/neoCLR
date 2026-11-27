@@ -9097,7 +9097,7 @@ compatibility, invalid bounds/ordinals/duplicates and unsupported consumer gates
 
 `MethodBuilder.AddExperimentalStructuralConstraint(int parameterIndex,
 ReferenceCompositionKind kind, params SignatureType[] constituents)` adds a
-native-only closed bound to a method parameter. The zero-based ordinal must exist;
+closed bound to a method parameter. The zero-based ordinal must exist;
 constituents are normalized using the assembly composition factory and must retain
 at least two distinct constituents. Local reference
 classes/interfaces and closed local generic reference constructions are admitted.
@@ -9107,7 +9107,7 @@ definition snapshots proving they are extendable reference types. Open operands,
 value operands and final classes written in intersections reject. Null constituent arrays throw `ArgumentNullException`; invalid
 ordinals, duplicates, foreign/unsupported operands or a combined constraint count
 above 128 throw `ArgumentException`. Native output uses `GenericConstraint.TypeBound`;
-CLI output remains unavailable. `MethodDefinition.TypeConstraints` includes authored
+Ordinary CLI output remains unavailable. Extended CLI output supports closed local nongeneric reference union/intersection bounds using GenericParamConstraint TypeSpec targets (2026-11-27 development); imported, constructed and mixed nested shapes remain unqualified in this persistence path. `MethodDefinition.TypeConstraints` includes authored
 bounds, while the nominal-interface query rejects methods containing these bounds.
 
 `MakeGenericInstance` checks structural bounds, and calls are rechecked on emission
@@ -14132,3 +14132,25 @@ class requirement. Compiler source, Runtime Contracts and output defaults are un
 Full-library/default-format/handoff gates remain open.
 
 See [validation](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/cli-multiple-constraints-20261127/README.md).
+
+
+### Extended structural method bounds (2026-11-27 development)
+
+`AssemblyBuilder.WriteExtendedCliAssembly()` preserves the supported structural
+method bounds as standard GenericParamConstraint rows whose Constraint is a TypeSpec.
+The TypeSpec uses the existing union/intersection signature extension and feature bit;
+no synthetic type definition, carrier or new constraint table is introduced.
+`MethodDefinition.TypeConstraints` retains the composition kind and constituent types.
+Both readers reject nil targets, non-composition constraint TypeSpecs, non-reference
+constituents and combinations with special parameter categories. Intersection reference
+classes must permit subclassing. Open, imported, constructed and mixed nested structural
+constraint shapes remain outside this qualified slice; ordinary nominal bounds retain
+separate rows and their existing semantics.
+
+The Rust host `native_metadata::validate_method_constraint(module, concrete, constraint)`
+also accepts closed structural bounds, validates their shape and checks conformance
+using the runtime constraint implementation before native specialization erases generic
+parameters. Symbolic arguments remain unsupported. This host-only Rust API and the C#
+metadata API are documented here rather than included in guest RavenDoc selection.
+
+See [Raven and both-engine evidence](../docs/validation/cli-structural-constraints-20261127/README.md).

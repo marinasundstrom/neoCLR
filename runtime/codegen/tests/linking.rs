@@ -5543,3 +5543,13 @@ fn multiple_nominal_method_constraints_preserve_all_requirements() {
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
     run_cli_nominal(image, &seed, &core, "Main");
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn structural_method_constraints_preserve_union_and_intersection_requirements() {
+    for image in [include_bytes!("../../../tests/fixtures/cli-structural-constraints/Union.dll").as_slice(),
+                  include_bytes!("../../../tests/fixtures/cli-structural-constraints/Intersection.dll").as_slice()] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal(image, &seed, &core, "Main");
+    }
+}

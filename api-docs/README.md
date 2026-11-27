@@ -3680,3 +3680,5 @@ XML contract document CreateMethodReference.isInitOnly, its validation, internin
 binary rebuild requirement and executable examples. This host library continues to
 use the linked manual reference rather than RavenDoc's guest type selection; no new
 guest API or renderer exclusion is introduced. Source/reference fingerprints pass.
+
+The extended structural-constraint persistence and Rust specialization validator are covered in the [manual host reference](experimental-metadata.md#extended-structural-method-bounds-2026-11-27-development). They do not change guest reference selection.

@@ -442,6 +442,8 @@ public sealed partial class AssemblyDefinition
         Require(types.Select(t => (t.DeclaringToken, t.Namespace, t.Name)).Distinct().Count() == types.Length, "duplicate nominal name");
         Require(reader.GetTableRowCount(TableIndex.GenericParamConstraint) <= 4096, "generic constraint table limit");
         var methodBounds = new Dictionary<MethodDefinitionHandle, List<MethodConstraintRow>>();
+        var structuralBounds = new List<(MethodDefinitionHandle Owner, int Parameter, int Specification)>();
+        var methodStructuralBounds = new Dictionary<MethodDefinitionHandle, List<StructuralMethodConstraintRow>>();
         int previousConstraintOwner = 0;
         var constraintTargets = new HashSet<(int Parameter, uint Target)>();
         var classBoundParameters = new HashSet<int>();
@@ -456,6 +458,16 @@ public sealed partial class AssemblyDefinition
             Require(parameter.Parent.Kind is HandleKind.TypeDefinition or HandleKind.MethodDefinition, "invalid constraint parent");
             int owner = MetadataTokens.GetRowNumber(parameter.Parent) - 2;
             uint boundToken = (uint)MetadataTokens.GetToken(bound.Type);
+            if (bound.Type.Kind == HandleKind.TypeSpecification)
+            {
+                int specification = MetadataTokens.GetRowNumber(bound.Type);
+                Require(parameter.Parent.Kind == HandleKind.MethodDefinition && specification > 0 &&
+                    specification <= reader.GetTableRowCount(TableIndex.TypeSpec) && ((int)parameter.Attributes & 0x1c) == 0 &&
+                    !functionConstraints.Contains(0x2a000000u + (uint)parameterRow),
+                    "structural constraint requires method parameter without special constraints");
+                structuralBounds.Add(((MethodDefinitionHandle)parameter.Parent, parameter.Index, specification));
+                continue;
+            }
             if (bound.Type.Kind == HandleKind.TypeDefinition)
             {
                 int target = MetadataTokens.GetRowNumber(bound.Type) - 2;
@@ -609,9 +621,9 @@ public sealed partial class AssemblyDefinition
                 int count = Compressed(ref blob); Require(count is >= 2 and <= 256, "invalid intersection arity");
                 var parts = new NativeSignatureTypeRow[count];
                 for (int i = 0; i < count; i++) parts[i] = Type(ref blob, false, depth + 1, allowSelf, typeArity, methodArity);
-                bool Valid(NativeSignatureTypeRow part) => part.TypeToken != 0 && (types[(int)(part.TypeToken & 0xffffff) - 2].Attributes & 0x20) != 0 ||
+                bool Valid(NativeSignatureTypeRow part) => part.TypeToken >> 24 == 2 && !types[(int)(part.TypeToken & 0xffffff) - 2].IsValueType && (types[(int)(part.TypeToken & 0xffffff) - 2].Attributes & 0x100) == 0 ||
                     part.CompositionKind == ReferenceCompositionKind.Intersection && part.Constituents!.All(Valid);
-                Require(parts.All(Valid), "requires interface intersection alternatives");
+                Require(parts.All(Valid), "requires extensible local reference intersection alternatives");
                 return new(null, 0, CompositionKind: ReferenceCompositionKind.Intersection, Constituents: parts);
             }
             if (tag == 2) return new(PrimitiveType.Boolean, 0);
@@ -622,6 +634,7 @@ public sealed partial class AssemblyDefinition
                 var parts = new NativeSignatureTypeRow[count];
                 for (int i = 0; i < count; i++) parts[i] = Type(ref blob, false, depth + 1, allowSelf, typeArity, methodArity);
                 bool Valid(NativeSignatureTypeRow part) => part.Primitive is PrimitiveType.Int32 or PrimitiveType.Boolean ||
+                    part.TypeToken >> 24 == 2 && !types[(int)(part.TypeToken & 0xffffff) - 2].IsValueType && (types[(int)(part.TypeToken & 0xffffff) - 2].Attributes & 0x180) != 0x180 ||
                     part.CompositionKind == ReferenceCompositionKind.Union && part.Constituents!.All(Valid);
                 Require(parts.All(Valid), "unsupported union alternative");
                 return new(null, 0, CompositionKind: ReferenceCompositionKind.Union, Constituents: parts);
@@ -716,6 +729,18 @@ public sealed partial class AssemblyDefinition
             var blob = reader.GetBlobReader(handle);
             specifications.Add(Type(ref blob, false, allowSelf: bytes[0] == 0x15, typeArity: bytes[0] is 0x0f or 0x13 or 0x15 or 0x53 or 0x55 ? 32 : 0, methodArity: bytes[0] is 0x15 or 0x1e or 0x53 or 0x55 ? 32 : 0));
             Require(blob.RemainingBytes == 0, "trailing TypeSpec bytes");
+        }
+        foreach (var pending in structuralBounds)
+        {
+            var shape = specifications[pending.Specification - 1];
+            Require(shape.CompositionKind is not null, "structural constraint requires union/intersection TypeSpec");
+            bool ReferencePart(NativeSignatureTypeRow part) => part.CompositionKind is not null
+                ? part.Constituents!.All(ReferencePart)
+                : part.TypeToken >> 24 == 2 && !types[(int)(part.TypeToken & 0xffffff) - 2].IsValueType && (types[(int)(part.TypeToken & 0xffffff) - 2].Attributes & 0x180) != 0x180;
+            Require(ReferencePart(shape), "structural method constraint requires closed reference constituents");
+            if (!methodStructuralBounds.TryGetValue(pending.Owner, out var bounds))
+                methodStructuralBounds.Add(pending.Owner, bounds = []);
+            bounds.Add(new(pending.Parameter, shape));
         }
         for (int i = 0; i < types.Length; i++)
         {
@@ -1131,7 +1156,7 @@ public sealed partial class AssemblyDefinition
                 }
                 signature = signature with { FunctionType = function, InteropObjectType = boxed };
             }
-            return new MethodRow(token, owner, name, (ushort)m.Attributes, (ushort)m.ImplAttributes, signature.GenericNames?.Length ?? 0, [], false, outParameters.ToArray(), signature, namespaces.GetValueOrDefault(token, ""), ParameterArrayIndex: parameterArray, ParameterNames: parameterNames, ParameterDefaults: parameterDefaults, NullableAnnotations: annotations, ExceptionRegions: exceptionRegions, SpecialConstraints: methodCategories.GetValueOrDefault(h), InterfaceConstraints: methodBounds.GetValueOrDefault(h)?.ToArray());
+            return new MethodRow(token, owner, name, (ushort)m.Attributes, (ushort)m.ImplAttributes, signature.GenericNames?.Length ?? 0, [], false, outParameters.ToArray(), signature, namespaces.GetValueOrDefault(token, ""), ParameterArrayIndex: parameterArray, ParameterNames: parameterNames, ParameterDefaults: parameterDefaults, NullableAnnotations: annotations, ExceptionRegions: exceptionRegions, SpecialConstraints: methodCategories.GetValueOrDefault(h), InterfaceConstraints: methodBounds.GetValueOrDefault(h)?.ToArray(), StructuralConstraints: methodStructuralBounds.GetValueOrDefault(h)?.ToArray());
         }).ToArray();
         Require(reader.GetTableRowCount(TableIndex.Constant) == constants.Count + nominalConstants + parameterConstantCount, "orphan or unsupported constant row");
         Require(reader.GetTableRowCount(TableIndex.MethodSpec) <= 4096, "MethodSpec limit");

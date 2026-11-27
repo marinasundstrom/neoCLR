@@ -924,7 +924,7 @@ pub fn interface_view(module: &Module, source: &Type, target: &Type) -> Result<T
     crate::variance::implemented_view(module, source, target)
 }
 
-/// Validate a closed method category or nominal class bound using ordinary runtime constraints.
+/// Validate a closed method category, nominal class or structural bound using ordinary runtime constraints.
 /// Requires linked type metadata; native specialization must not erase an open proof.
 pub fn validate_method_constraint(
     module: &Module,
@@ -942,7 +942,18 @@ pub fn validate_method_constraint(
     } else {
         false
     };
+    let supported_structural = if let ConstraintKind::TypeBound(bound) = constraint {
+        if crate::compositions::is_compound(bound) && !crate::constraints::symbolic(bound) {
+            crate::compositions::validate(module, bound)?;
+            true
+        } else {
+            false
+        }
+    } else {
+        false
+    };
     if !(supported_class
+        || supported_structural
         || matches!(
             constraint,
             ConstraintKind::ReferenceType

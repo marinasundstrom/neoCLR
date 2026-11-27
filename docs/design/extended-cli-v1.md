@@ -3050,3 +3050,25 @@ is unchanged. Checked conversions, constrained calls, pointer casts and tuple st
 remain inventoried follow-up; full-library/default-format/handoff gates remain open.
 
 See [validation](../validation/cli-checked-arithmetic-20261127/README.md).
+
+
+## Closed structural method constraints (2026-11-27 development)
+
+For the qualified local nongeneric reference profile, GenericParamConstraint (0x2c)
+retains its ECMA-335 layout. Owner indexes the method-owned GenericParam; Constraint
+uses the TypeDefOrRef coded index with tag 2, `(typeSpecRow << 2) | 2`. The referenced
+TypeSpec blob is an existing union (0x51; required #Nex feature 0x04) or intersection
+(0x52; feature 0x08) signature, followed by the compressed constituent count and
+constituent type signatures. Nominal leaves use CLASS plus TypeDefOrRef as usual.
+No new table, token kind, opcode or extension flag is allocated.
+
+Resolution waits until TypeSpecs have been decoded. The facade and runtime retain a
+structural TypeBound, rather than flattening its alternatives into nominal rows.
+Union requires any alternative; intersection requires all constituents. Bounds must
+have closed local reference leaves and cannot combine with special category/function
+constraints. Intersection classes must permit subclassing. Imported/constructed,
+open and mixed nested constraint profiles remain unqualified; these are migration
+gaps, not newly defined language restrictions. Ordinary .NET readers can inspect the
+standard table envelope but cannot interpret the structural signature extensions.
+
+[API, Raven and both-engine evidence](../validation/cli-structural-constraints-20261127/README.md).
