@@ -332,13 +332,14 @@ impl Types {
                 Type::Constructed { .. }
                     | Type::Scoped { .. }
                     | Type::ArrayRef(_)
+                    | Type::Function(_)
                     | Type::Union(_)
                     | Type::Intersection(_)
                     | Type::TypeParameter(_)
                     | Type::MethodTypeParameter(_)
             ) {
                 return Err(invalid(
-                    "cast TypeSpec requires constructed nominal, array, composition or generic parameter type",
+                    "cast TypeSpec requires constructed nominal, array, function, composition or generic parameter type",
                 ));
             }
             return Ok(ty.clone());
@@ -5635,11 +5636,11 @@ fn lower_nominal(
             | cil::Operation::LessUnsigned
             | cil::Operation::GreaterUnsigned) => {
                 let ty = pop(&mut stack)?;
-                if ty == literal_null() && matches!(stack.last(), Some(Type::Union(_)))
+                if ty == literal_null() && matches!(stack.last(), Some(Type::Union(_) | Type::Function(_)))
                     && matches!(operation, cil::Operation::Equal | cil::Operation::GreaterUnsigned)
                 {
-                    // Union storage may include boxed alternatives. Null testing does
-                    // not imply that arbitrary union values admit reference equality.
+                    // Preserve the native null-test operation for structural storage.
+                    // This does not admit general union reference equality.
                     pop(&mut stack)?;
                     code.extend([Instruction::Pop, Instruction::ReferenceIsNull]);
                     if matches!(operation, cil::Operation::GreaterUnsigned) {

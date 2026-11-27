@@ -21132,3 +21132,15 @@ configuration and explicit ExtendedCli selection remain unchanged. The C# writer
 Rust reader own this mapping; it needs no temporary nominal wrapper or new opcode.
 Direct Raven widening and API-authored narrowing/null/failure controls qualify this
 bounded migration, not arbitrary compiler structural conversions.
+
+## Structural function cast operands (2026-11-27)
+
+Existing Object-to-function casts and tests now persist through `castclass`/`isinst`
+with the existing function TypeSpec. The C# writer and Rust reader own this mapping;
+there is no temporary nominal delegate wrapper, extra opcode or new runtime behavior.
+Exact function-signature matching, invocation, nulls and terminal InvalidCast are
+preserved. API-authored Native/ExtendedCli controls qualify both engines; Raven's
+Object-to-function pattern consumer also runs on both engines and .NET. Runtime
+Contract configuration, compiler source and format defaults are unchanged.
+See [validation](validation/cli-function-casts-20261127/README.md). Functions inside
+union signatures and broader callable profiles remain separate qualifications.

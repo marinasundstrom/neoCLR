@@ -1,0 +1,23 @@
+{
+  "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll": "ec3416753ba856dd03434b2aa50d9c968a20b7f1a555bd4976ac53d031912b56",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll": "5dbc9323bdc41e3ac493a12938f6207cb3c4cebba088c710c835d51120c61098",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll": "645670a6095dec62935d3b6b261689fc643b6633d002774079aac9b9b5a47bcd",
+  "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1",
+  "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil": "b3de629ea4ba552863c8df2a94a8787ae1505a49da4e890dacc23e49c75dbbbd",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr": "9a009d4f3dfbfc2c6c058186b958461931d85e4d1bbee6f6be441aa5e7e865be",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen": "8584ffa12e13b906bb4fee6e86b612cb7bb18e47903749cb56f24a100303fedd",
+  "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib": "20230b41e189333579a3705b6fa30bd37e3828367139633afe02e448d9050958",
+  "/Users/robert/Projects/neoclr/target/cli-function-casts-20261127/bin/neoclr/Consumer.dll": "d6a84785f7dda370f0212d5323eec95b845fc8402f374029d1e1d1c656367a6e",
+  "/Users/robert/Projects/neoclr/target/cli-function-casts-20261127/authored/Cast.dll": "d84899b6dc4da06396bdc07aecd902794689c033cc227dfbf5404961b334bea5",
+  "/Users/robert/Projects/neoclr/target/cli-function-casts-20261127/authored/Cast.neox": "2ccf506a130b6f90a95dd15514d742cb936fe686c745e4cfb20290951566d1b3",
+  "/Users/robert/Projects/neoclr/target/cli-function-casts-20261127/authored/Test.dll": "78af22b97a67f8dc53670f1b53e69ee1c7c4c37b5e8af14434ad99b6e40e8e34",
+  "/Users/robert/Projects/neoclr/target/cli-function-casts-20261127/authored/Test.neox": "cfd712b107110fe807f53687faec870c74abc5696266a146e1d8e3d75c1c810c",
+  "/Users/robert/Projects/neoclr/target/cli-function-casts-20261127/authored/Mismatch.dll": "d58fe8fae6567759cac9055c4a6b89ba96df63700b3edcd9288de567fd3b3b2c",
+  "/Users/robert/Projects/neoclr/target/cli-function-casts-20261127/authored/Mismatch.neox": "051aaa67fa6642236862043bd8fd0d487f2ceab7e93f1b27128188eeb12569c9",
+  "/Users/robert/Projects/neoclr/target/cli-function-casts-20261127/authored/NullCast.dll": "84b96bdfeaa32845722536fd9ccd3f6019f27d2693b6c4b3045931cadccb46d2",
+  "/Users/robert/Projects/neoclr/target/cli-function-casts-20261127/authored/NullCast.neox": "ca4affccca2bdbd5b791105ddc65cc0c680f6172df620aae07f1c265fcc0421a",
+  "/Users/robert/Projects/neoclr/target/cli-function-casts-20261127/authored/NullTest.dll": "310ae40e474ede6ebac02422e3ae0813ebbb9f8bf5e3d2e493821230c15a9753",
+  "/Users/robert/Projects/neoclr/target/cli-function-casts-20261127/authored/NullTest.neox": "fa74a5ffff7eecc53428a60f123247d86a0741d9f2f96563461c9119cb7cc7db",
+  "/Users/robert/Projects/neoclr/target/cli-function-casts-20261127/authored/FailedCast.dll": "9915383e47c58e87a577a6f756ffa98d2dbe50e685899232ff5ce9ae83e178b9",
+  "/Users/robert/Projects/neoclr/target/cli-function-casts-20261127/authored/FailedCast.neox": "c36fa7d7ba7113ea2a4af4575ddf845d87be64790777b0494e7080eff5ece5d7"
+}

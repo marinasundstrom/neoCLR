@@ -22,6 +22,10 @@ the same name without becoming the same owner.
 
 ## CLI-authoritative migration in development
 
+Object-to-function casts and type tests now use structural function TypeSpecs with
+ordinary CLI instructions. Raven can pattern-bind an Object-held function and invoke
+it in both execution engines; signature mismatch and null behavior remain unchanged.
+
 Structural union/intersection casts and type tests now use ordinary CLI `castclass`
 and `isinst` instructions with structural TypeSpec operands. Null behavior and
 neoCLR's terminal cast failure remain unchanged. Raven union widening and authored

@@ -14218,3 +14218,13 @@ and null stays null. Failed casts retain terminal failure. `ReferenceIsNull` on 
 union persists through the canonical literal-null comparison; general union equality
 is not added. No new public API or nominal structural carrier is introduced.
 See [authored and Raven validation](../docs/validation/cli-composition-casts-20261127/README.md).
+
+## Function cast persistence (development, 2026-11-27)
+
+`CastReference(SignatureType.Function(...))` and `Emit(OpCode.Isinst, functionType)`
+now persist in extended CLI bodies using the existing function TypeSpec, within the
+supported by-value callable signature profile. Object-to-function casts/tests retain
+exact signature matching, null preservation and terminal cast failure; successful
+results remain invocable through `InvokeFunction`. The existing Native authoring
+contract is unchanged. This does not add function alternatives to extended unions.
+See [validation](../docs/validation/cli-function-casts-20261127/README.md).

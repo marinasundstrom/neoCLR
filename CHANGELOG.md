@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist Object-to-structural-function casts/tests with standard CLI castclass/isinst function TypeSpec operands. Preserve signature matching, invocation, nulls and terminal failure; qualify Native/ExtendedCli controls and Raven pattern binding in both engines plus .NET. No compiler source or format-default change.
+
 - Persist structural union/intersection cast and test operands through ordinary CLI castclass/isinst TypeSpec tokens. Preserve null checks, conformance and terminal cast failure; add native/extended authored controls and Raven widening coverage in both engines. No language, Runtime Contract or format-default change.
 
 - Preserve closed mixed union/intersection grouping in extended TypeSpecs without flattening across operators. Verify native/extended API-authored execution in both engines, malformed nested scalars and incomplete arguments. Record Raven source/import rejections as unresolved compiler gaps; no mixed Raven support claim.

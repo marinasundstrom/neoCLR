@@ -7789,11 +7789,13 @@ fn composition_casts_preserve_native_success_null_and_failure_behavior() {
 }
 
 #[test]
-fn composition_literal_null_cgt_un_inverts_the_null_test() {
+fn structural_literal_null_cgt_un_inverts_the_null_test() {
     for original in [
         include_bytes!("fixtures/cli-composition-casts/Test.dll").as_slice(),
         include_bytes!("fixtures/cli-composition-casts/Mismatch.dll").as_slice(),
         include_bytes!("fixtures/cli-composition-casts/NullCast.dll").as_slice(),
+        include_bytes!("fixtures/cli-function-casts/Mismatch.dll").as_slice(),
+        include_bytes!("fixtures/cli-function-casts/NullCast.dll").as_slice(),
     ] {
         let mut image = original.to_vec();
         let offsets: Vec<_> = image.windows(3).enumerate()
@@ -7804,5 +7806,27 @@ fn composition_literal_null_cgt_un_inverts_the_null_test() {
         let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
         assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(0));
+    }
+}
+
+#[test]
+fn function_casts_preserve_signature_checks_nulls_and_invocation() {
+    for (image, fails) in [
+        (include_bytes!("fixtures/cli-function-casts/Cast.dll").as_slice(), false),
+        (include_bytes!("fixtures/cli-function-casts/Test.dll").as_slice(), false),
+        (include_bytes!("fixtures/cli-function-casts/Mismatch.dll").as_slice(), false),
+        (include_bytes!("fixtures/cli-function-casts/NullCast.dll").as_slice(), false),
+        (include_bytes!("fixtures/cli-function-casts/NullTest.dll").as_slice(), false),
+        (include_bytes!("fixtures/cli-function-casts/FailedCast.dll").as_slice(), true),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let result = program.run(Limits::default());
+        if fails {
+            assert_eq!(result.unwrap_err().code, neoclr::FaultCode::InvalidCast);
+        } else {
+            assert_eq!(result.unwrap().value, Value::Int32(42));
+        }
     }
 }

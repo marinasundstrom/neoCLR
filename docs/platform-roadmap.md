@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Function cast operands (2026-11-27):** Object-to-function casts/tests now use existing function TypeSpecs in ordinary CLI instructions. Native/extended controls and Raven pattern binding qualify both engines, with a .NET source control. [Evidence](validation/cli-function-casts-20261127/README.md). Broader callable profiles and full-platform/default-format/handoff gates remain open.
+
 **Structural reference casts (2026-11-27):** Union/intersection cast/test operands now use standard CLI instructions and structural TypeSpecs. Native/extended authored controls and Raven widening qualify both engines; null and terminal failure semantics are preserved. [Evidence](validation/cli-composition-casts-20261127/README.md). Full-platform/default-format/handoff gates remain open.
 
 **Mixed structural grouping (2026-11-27):** Native API-authored mixed union/intersection bounds now preserve recursive TypeSpec grouping and match native-format execution in both engines. Raven source/import probes still reject these forms; the compiler gaps are explicit. [Evidence](validation/cli-mixed-structural-20261127/README.md). Open/nominal constructed bounds and full-platform gates remain open.

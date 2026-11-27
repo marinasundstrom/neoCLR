@@ -3695,3 +3695,7 @@ checks and preserved terminal cast failure. This host-only persistence expansion
 adds no guest public signatures; RavenDoc reference assembly/fingerprints remain
 unchanged and the snapshot check passes. Validation is recorded in
 `docs/validation/cli-composition-casts-20261127`.
+
+2026-11-27: The manual host metadata reference covers existing structural-function
+CastReference/Isinst operands in extended bodies. No guest API or signature changes;
+RavenDoc fingerprints remain unchanged. Evidence: `docs/validation/cli-function-casts-20261127`.
