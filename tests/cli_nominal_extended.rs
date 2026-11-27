@@ -7540,3 +7540,28 @@ fn extended_tuple_stores_require_an_addressed_receiver() {
     let error = metadata_container::decode(&invalid).unwrap_err();
     assert!(error.to_string().contains("requires addressed receiver"), "{error}");
 }
+
+#[test]
+fn extended_pointer_casts_preserve_address_values() {
+    for (image, prefix) in [
+        (include_bytes!("fixtures/cli-pointer-casts/PointerCasts.dll").as_slice(), ""),
+        (include_bytes!("fixtures/cli-pointer-casts/RavenPointerCasts.dll").as_slice(), "PointerCasts."),
+    ] {
+        let (library, seed, core, root) = fixture::context(image);
+        let host = pointer_equality_fixture::caller(&library, prefix, "Equal");
+        let program = LoadedProgram::with_modules_and_object_root(&host, &seed, &[core, library], &root).unwrap();
+        program.verify().unwrap();
+        assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+    }
+}
+
+#[test]
+fn extended_pointer_casts_do_not_fabricate_pointers_from_integers() {
+    let image = include_bytes!("fixtures/cli-pointer-casts/PointerCasts.dll");
+    let sequence = [0xfe, 9, 0, 0, 0xe0];
+    let offset = image.windows(sequence.len()).position(|bytes| bytes == sequence).unwrap();
+    let mut invalid = image.to_vec();
+    invalid[offset..offset + 4].copy_from_slice(&[0x16, 0, 0, 0]);
+    let error = metadata_container::decode(&invalid).unwrap_err();
+    assert!(error.to_string().contains("evaluation stack type mismatch"), "{error}");
+}

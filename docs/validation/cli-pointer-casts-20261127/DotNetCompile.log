@@ -1,0 +1,5 @@
+<unknown>(1,1): warning RAV1917: Unsafe mode is enabled
+
+samples/metadata-forwarding/pointer-casts/Consumer.rvn(4,9): warning RAV9006: 'Pointer' needs an initial value. Set it in an initializer or on every normal constructor path.
+
+Build succeeded with 2 warning(s) in 1,5s

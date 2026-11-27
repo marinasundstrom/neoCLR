@@ -1581,7 +1581,7 @@ impl<'a> Profile<'a> {
                 }
                 Op::Load(n) | Op::Store(n) | Op::LocalAddress(n) if *n < self.locals[i].len() => (),
                 _ if crate::checked_conversion::spec(op).is_some() => (),
-                Op::PointerFromInt(target) if crate::scalar_abi::pointer_target(target) => (),
+                Op::PointerFromInt(target) | Op::PointerCast(target) if crate::scalar_abi::pointer_target(target) => (),
                 Op::Int(_)
                 | Op::Int64(_)
                 | Op::Float64 { .. }
@@ -2488,6 +2488,12 @@ impl<'a> Profile<'a> {
                     }
                     take(&mut stack, &t)?;
                     stack.push(t);
+                }
+                Op::PointerCast(target) if crate::scalar_abi::pointer_target(target) => {
+                    if !matches!(pop(&mut stack)?, Ty::RawPointer(_)) {
+                        return Err(fail(pc, "pointer cast requires a raw pointer"));
+                    }
+                    stack.push(Ty::RawPointer(target.clone()));
                 }
                 Op::PointerFromInt(target) if crate::scalar_abi::pointer_target(target) => {
                     take(&mut stack, &Ty::Size)?;

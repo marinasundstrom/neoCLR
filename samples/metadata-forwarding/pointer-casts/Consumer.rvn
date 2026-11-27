@@ -1,0 +1,19 @@
+module PointerCasts
+
+public struct Cell {
+    val Pointer: *int
+}
+
+public unsafe func Equal(left: *int, right: *int) -> bool {
+    let bytes = (*byte)left
+    let restored = (*int)bytes
+    return restored == right
+}
+
+public unsafe func Main() -> int {
+    let cell = default(Cell)
+    if Equal(cell.Pointer, cell.Pointer) {
+        return 42
+    }
+    return 1
+}

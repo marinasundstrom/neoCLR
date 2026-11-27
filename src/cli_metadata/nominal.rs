@@ -4340,6 +4340,7 @@ impl StackLowering<'_> {
         for (a, r) in actual.iter().zip(required) {
             if *a != stack_type(module, self.types, r)
                 && !reference_upcast(module, self.types, a, r)
+                && !matches!((a, r), (Type::Ptr(_), Type::Ptr(_)))
                 && !(*a == literal_null() && *r != literal_null() && object_operand(module, self.types, r))
             {
                 return Err(invalid(format!(
@@ -4353,6 +4354,7 @@ impl StackLowering<'_> {
             *a == literal_null() && a != r
                 || is_enum(module, self.types, r)
                 || matches!(r, Type::Single | Type::UIntPtr)
+                || a != r && matches!((a, r), (Type::Ptr(_), Type::Ptr(_)))
         }) else {
             return Ok(vec![]);
         };
@@ -4371,6 +4373,9 @@ impl StackLowering<'_> {
                 // its destination storage type without a runtime object cast.
                 code.push(Instruction::Pop);
                 code.push(Instruction::Load(self.slot(usize::MAX, r.clone())?));
+            }
+            if a != r && let (Type::Ptr(_), Type::Ptr(target)) = (a, r) {
+                code.push(Instruction::PointerCast((**target).clone()));
             }
             if is_enum(module, self.types, r) {
                 code.push(Instruction::New(r.clone()));
@@ -5397,6 +5402,10 @@ fn lower_nominal(
                     code.push(Instruction::ConvertNativeInt);
                 }
             }
+            cil::Operation::ConvertNativeUInt if matches!(stack.last(), Some(Type::Ptr(_))) => {
+                // Preserve the address and tracking until a destination signature
+                // supplies the pointee type. No dereference or integer fabrication.
+            }
             operation @ (cil::Operation::ConvertInt64
             | cil::Operation::ConvertUInt64
             | cil::Operation::ConvertInt32
@@ -5407,10 +5416,7 @@ fn lower_nominal(
             | cil::Operation::ConvertUInt16
             | cil::Operation::ConvertNativeInt
             | cil::Operation::ConvertNativeUInt) => {
-                if !matches!(
-                    pop(&mut stack)?,
-                    Type::Int32 | Type::Int64 | Type::IntPtr | Type::Double
-                ) {
+                if !matches!(pop(&mut stack)?, Type::Int32 | Type::Int64 | Type::IntPtr | Type::Double) {
                     return Err(invalid(
                         "integer conversion requires I4, I8, native int or F",
                     ));

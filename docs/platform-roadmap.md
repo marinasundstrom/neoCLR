@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Pointer casts (2026-11-27):** Standard conv.u/typed-local persistence and existing native PointerCast execution now pass .NET, authored and Raven address controls. [Evidence](validation/cli-pointer-casts-20261127/README.md). Active direct writer cases are mapped; full-library/default-format/handoff and broader type combinations remain unqualified.
+
 **Tuple stores (2026-11-27):** Structural tuple value updates persist with standard local/address/field instructions. Native/extended copy and nested-value controls pass both engines; Raven tuple assignment returns 42 on .NET and both neoCLR engines. [Evidence](validation/cli-tuple-stores-20261127/README.md). Pointer casts and full-platform gates remain open.
 
 **Constrained interface calls (2026-11-27):** Standard constrained-prefix persistence now lowers to existing CallSelf semantics. Mutation/copy, static generic/Self and direct Raven value/reference consumers pass both engines. [Evidence](validation/cli-constrained-20261127/README.md). Pointer casts, tuple stores and full-platform gates remain open.

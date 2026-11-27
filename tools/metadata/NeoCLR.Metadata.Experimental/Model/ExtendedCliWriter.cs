@@ -37,6 +37,7 @@ public sealed partial class AssemblyBuilder
     /// FunctionType generic categories use required #Nex 0x1000 GenericParam bindings; standard CLI generic flags are unchanged.
     /// Existing Value pack/test/unpack operations use required feature 0x800 and typed extension instructions; Object boxing remains separate.
     /// Terminal Fail diagnostics persist as ldstr/throw with neoCLR terminal semantics; no catchable exceptions are introduced.
+    /// Unmanaged pointer casts use conv.u and a private typed local; the existing runtime pointer cast preserves address bits without dereferencing.
     /// Tuple value updates spill copies to private locals and use standard ldloca/stfld/ldloc; structural field MemberRefs retain TypeSpec owners and the updated tuple remains the result.
     /// Existing constrained interface calls use constrained. plus call/callvirt and retain the explicit implementing-type token; managed receiver and Self substitution semantics are unchanged.
     /// Top-level invariant generic classes/structs retain GenericParam rows and standard reference/value/default-constructor flags and owner-scoped VAR fields, parameters, returns and locals. Local GENERICINST signatures and field/method MemberRefs are supported, including constructed newobj/call/callvirt. Local generic interfaces retain CLI variance flags and constructed InterfaceImpl edges. Local unconstrained generic functions and direct instance calls use method GenericParam, MVAR and MethodSpec. Local generic interface calls on nongeneric owners use callvirt MethodSpec, including forwarded MVAR arguments. Imported generic globals use MemberRef-owned MethodSpec with existing namespace imports. Imported class/interface/value generic methods and constructed generic method owners use ordinary MemberRef/MethodSpec composition; value receivers retain managed addresses. Existing virtual-slot and declaration admission limits still apply. One local nongeneric class/interface bound per declaring-type parameter uses GenericParamConstraint. Default initialization uses standard initobj with local nominal TypeDef, supported nominal TypeRef or scoped TypeSpec operands; bare generic definitions and unsupported imported value storage reject.
@@ -900,6 +901,7 @@ public sealed partial class AssemblyBuilder
                 code.WriteByte(0x28); code.WriteInt32(MetadataTokens.GetToken(constructor));
             }
             var persistedLocals = method.Locals.Select(local => local.SignatureType).ToList();
+            var pointerCastLocals = new Dictionary<SignatureType, int>();
             var tupleStoreLocals = new Dictionary<(SignatureType, int), (int Tuple, int Element)>();
             var branches = new List<(int Operand, int Label, int Base)>();
             var labels = new Dictionary<int, int>();
@@ -955,6 +957,18 @@ public sealed partial class AssemblyBuilder
                         break;
                     case "tuple.new":
                         code.WriteByte(0x73); code.WriteInt32(TupleConstructor(op.Type!)); break;
+                    case "pointer.cast":
+                        if (!pointerCastLocals.TryGetValue(op.Type!, out var pointerLocal))
+                        {
+                            if (persistedLocals.Count >= 4096) throw new InvalidDataException("pointer cast local budget exceeded");
+                            pointerLocal = persistedLocals.Count;
+                            persistedLocals.Add(op.Type!);
+                            pointerCastLocals.Add(op.Type!, pointerLocal);
+                        }
+                        code.WriteByte(0xe0);
+                        code.WriteByte(0xfe); code.WriteByte(0x0e); code.WriteUInt16((ushort)pointerLocal);
+                        code.WriteByte(0xfe); code.WriteByte(0x0c); code.WriteUInt16((ushort)pointerLocal);
+                        break;
                     case "tuple.store":
                         var tupleKey = (op.Type!, op.Value);
                         if (!tupleStoreLocals.TryGetValue(tupleKey, out var temporary))

@@ -5513,3 +5513,16 @@ fn extended_tuple_stores_preserve_copies_and_nested_values() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_pointer_casts_preserve_address_values() {
+    for (image, prefix) in [
+        (include_bytes!("../../../tests/fixtures/cli-pointer-casts/PointerCasts.dll").as_slice(), ""),
+        (include_bytes!("../../../tests/fixtures/cli-pointer-casts/RavenPointerCasts.dll").as_slice(), "PointerCasts."),
+    ] {
+        let (library, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        let host = encode(&pointer_equality_fixture::caller(&library, prefix, "Equal"));
+        run_cli_nominal_with_dependencies(&host, &seed, &core, "PointerHostMain", 42, None, &[image], &[], None);
+    }
+}
