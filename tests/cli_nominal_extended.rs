@@ -7738,3 +7738,26 @@ fn constructed_structural_bounds_preserve_invariant_arguments() {
     };
     assert!(error.to_string().contains("constraint"), "{error}");
 }
+
+#[test]
+fn mixed_structural_constraints_preserve_grouping_and_conformance() {
+    for image in [include_bytes!("fixtures/cli-mixed-structural-constraints/MixedContracts.dll").as_slice(),
+                  include_bytes!("fixtures/cli-mixed-structural-constraints/MixedContracts.neox").as_slice()] {
+        let (mut app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-mixed-structural-constraints/MixedContracts.dll"));
+        if !image.starts_with(b"MZ") { app = metadata_container::decode_envelope(image).unwrap(); }
+        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+    }
+    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-mixed-structural-constraints/Violated.dll"));
+    let error = match LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root) {
+        Ok(program) => program.verify().unwrap_err(),
+        Err(error) => error,
+    };
+    assert!(error.to_string().contains("constraint"), "{error}");
+}
+
+#[test]
+fn mixed_structural_constraints_reject_scalars_nested_under_intersection() {
+    assert!(metadata_container::decode(include_bytes!("fixtures/cli-mixed-structural-constraints/ScalarIntersection.dll")).is_err());
+}

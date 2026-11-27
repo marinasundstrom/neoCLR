@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Preserve closed mixed union/intersection grouping in extended TypeSpecs without flattening across operators. Verify native/extended API-authored execution in both engines, malformed nested scalars and incomplete arguments. Record Raven source/import rejections as unresolved compiler gaps; no mixed Raven support claim.
+
 - Persist closed local/imported reference constructions within structural method-bound TypeSpecs using standard GENERICINST leaves. Retain exact type arguments and dependency checks; validate invariant mismatch rejection, authored controls and Raven local/importing/forwarding consumers on both engines, plus a .NET local control. Open and nominal constructed-bound paths remain unqualified.
 
 - Persist closed imported reference constituents in structural method-bound TypeSpecs using scoped TypeRefs. Preserve facade identities and dependency validation, including unused sealed intersection bounds; qualify authored and Raven direct/forwarding consumers in both engines. Constructed/open structural bounds remain unqualified.

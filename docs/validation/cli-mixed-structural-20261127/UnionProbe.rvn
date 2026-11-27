@@ -1,0 +1,7 @@
+module MixedUnion
+public interface First { }
+public interface Second { }
+public open class Root { }
+public class RightOnly : Second { }
+public func Read<T>() -> int where T: (Root & First) | Second => 42
+public func Main() -> int => Read<RightOnly>()

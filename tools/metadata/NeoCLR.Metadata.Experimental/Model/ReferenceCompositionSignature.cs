@@ -64,7 +64,7 @@ public sealed partial class AssemblyBuilder
     /// <param name="types">Two to 256 output-owned constituents; copied and normalized.</param>
     /// <returns>The structural signature, or the surviving constituent after duplicate normalization.</returns>
     /// <exception cref="ArgumentException">A constituent is foreign, unsupported, a bare generic parameter, or a final intersection bound.</exception>
-    /// <remarks>Native-only; CLI projection remains disabled. Union value alternatives use explicit boxing; intersections exclude values. Scoped parameters inside nominal generic constituents are checked at use sites. String references and function alternatives are admitted in unions with recursively checked signatures; function intersection bounds and pointer alternatives are not admitted.</remarks>
+    /// <remarks>Native and supported extended CLI profiles; ordinary CLI projection remains disabled. Union value alternatives use explicit boxing; intersections exclude values. Scoped parameters inside nominal generic constituents are checked at use sites. String references and function alternatives are admitted in unions with recursively checked signatures; function intersection bounds and pointer alternatives are not admitted.</remarks>
     public SignatureType CreateExperimentalReferenceComposition(ReferenceCompositionKind kind, params SignatureType[] types)
     {
         ArgumentNullException.ThrowIfNull(types);

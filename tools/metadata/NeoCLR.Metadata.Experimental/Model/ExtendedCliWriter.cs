@@ -424,7 +424,7 @@ public sealed partial class AssemblyBuilder
             if (type.Composition is { Kind: ReferenceCompositionKind.Intersection } intersection)
             {
                 if (intersection.Constituents.Count is < 2 or > 256 ||
-                    intersection.Constituents.Any(t => !ClosedReference(t)))
+                    intersection.Constituents.Any(t => !CompositionAlternative(t, intersection: true)))
                     throw new InvalidDataException("extended intersection requires closed nominal reference types");
                 features |= 8;
                 blob.WriteByte(0x52); blob.WriteCompressedInteger(intersection.Constituents.Count);
@@ -451,7 +451,7 @@ public sealed partial class AssemblyBuilder
             if (type.Composition is { Kind: ReferenceCompositionKind.Union } union)
             {
                 if (union.Constituents.Count is < 2 or > 256) throw new InvalidDataException("union arity outside profile");
-                if (union.Constituents.Any(t => t.Primitive is not (PrimitiveType.Int32 or PrimitiveType.Boolean) && !ClosedReference(t)))
+                if (union.Constituents.Any(t => !CompositionAlternative(t, intersection: false)))
                     throw new InvalidDataException("extended union profile requires Int32/Boolean or closed nominal reference alternatives");
                 features |= 4;
                 blob.WriteByte(0x51); blob.WriteCompressedInteger(union.Constituents.Count);
@@ -478,6 +478,11 @@ public sealed partial class AssemblyBuilder
                 Type(blob, tuple.ElementTypes[i], false, depth + 1, allowSelf);
             }
         }
+        bool CompositionAlternative(SignatureType type, bool intersection) =>
+            type.Composition is { } nested
+                ? nested.Constituents.All(t => CompositionAlternative(t, intersection || nested.Kind == ReferenceCompositionKind.Intersection))
+                : !intersection && type.Primitive is PrimitiveType.Int32 or PrimitiveType.Boolean || ClosedReference(type);
+
         bool ClosedReference(SignatureType type)
         {
             bool reference = type.ClassType is { IsValueType: false, IsStatic: false, GenericParameterNames.Count: 0 } local && types.Contains(local)

@@ -3095,3 +3095,14 @@ normal roles. No new token/tag/feature bit is assigned. The existing structural
 constraint checker enforces the complete instantiated bound; generic argument identity
 is not erased. Open structural bound TypeSpecs remain outside this persistence slice.
 [Evidence](../validation/cli-constructed-structural-20261127/README.md).
+
+
+### Mixed closed composition groups (2026-11-27)
+
+Union/intersection TypeSpec constituent signatures may recursively use the other
+composition tag. Counts and nesting limits remain unchanged; different operators
+retain separate nodes, while the existing same-kind normalization is unchanged.
+An intersection's reference/extension-eligibility requirement applies recursively
+through any nested union. No new token, table, feature bit or opcode is allocated.
+This qualifies native API persistence, not Raven's currently rejected mixed source/
+import forms. [Evidence and compiler gaps](../validation/cli-mixed-structural-20261127/README.md).

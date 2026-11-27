@@ -1,0 +1,1 @@
+/Users/robert/Projects/neoclr/docs/validation/cli-mixed-structural-20261127/SourceProbe.rvn(6,47): error RAV0364: Intersection constraints currently require interfaces and at most one distinct class bound, without a struct constraint

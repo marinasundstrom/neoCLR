@@ -1,0 +1,12 @@
+{
+  "authoring": "passed mixed grouping, snapshots, incomplete arguments and nested scalar rejection",
+  "runtimeMixedTests": 2,
+  "nativeLinkingTests": 1,
+  "fullCoreNativeExtendedBothEngines": 4,
+  "priorScalarUnionAuthoring": "passed",
+  "priorIntersectionAuthoring": "passed",
+  "ravenSource": "RAV0364",
+  "ravenOppositeSource": "RAV0103",
+  "ravenImport": "IntersectionTypeSymbol rejects union constituent",
+  "apiSnapshot": "passed"
+}

@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Mixed structural grouping (2026-11-27):** Native API-authored mixed union/intersection bounds now preserve recursive TypeSpec grouping and match native-format execution in both engines. Raven source/import probes still reject these forms; the compiler gaps are explicit. [Evidence](validation/cli-mixed-structural-20261127/README.md). Open/nominal constructed bounds and full-platform gates remain open.
+
 **Constructed structural bounds (2026-11-27):** Closed reference GENERICINST constituents now persist inside union/intersection constraint TypeSpecs. Local/imported/forwarding Raven consumers pass both engines, with invariant argument rejection. [Evidence](validation/cli-constructed-structural-20261127/README.md). Open/mixed structural and nominal constructed-bound paths plus full-platform gates remain open.
 
 **Imported structural bounds (2026-11-27):** Scoped TypeRef constituents now persist through union/intersection constraint TypeSpecs, with dependency validation and Raven direct/forwarding consumers in both engines. [Evidence](validation/cli-structural-imports-20261127/README.md). Constructed/open structural shapes and full-platform gates remain open.

@@ -3686,3 +3686,5 @@ The extended structural-constraint persistence and Rust specialization validator
 Scoped imported structural bounds remain host-only C# APIs with [manual coverage](experimental-metadata.md#imported-extended-structural-bounds-2026-11-27-development); guest RavenDoc selection is unchanged.
 
 Closed constructed structural bounds use existing host-only C# APIs and have [manual reference coverage](experimental-metadata.md#constructed-extended-structural-bounds-2026-11-27-development); guest reference selection is unchanged.
+
+Mixed composition persistence uses existing host-only C# APIs and has [manual coverage](experimental-metadata.md#mixed-extended-structural-bounds-2026-11-27-development), explicitly separating the remaining Raven source/import gaps. Guest reference selection is unchanged.

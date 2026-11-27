@@ -14191,3 +14191,19 @@ Open structural constituents still reject extended writing with InvalidDataExcep
 this slice validates the closed profile and does not establish a permanent restriction
 on native structural semantics. Nominal constructed-bound authoring/persistence paths
 remain separately unqualified. [Evidence](../docs/validation/cli-constructed-structural-20261127/README.md).
+
+
+### Mixed extended structural bounds (2026-11-27 development)
+
+`CreateExperimentalReferenceComposition`, `AddExperimentalStructuralConstraint` and
+`WriteExtendedCliAssembly` preserve closed groups containing the opposite composition
+kind. `ReadExtendedCliAssembly`/`MethodDefinition.TypeConstraints` retain nested
+`Composition` descriptors. Different kinds are not flattened or distributed; existing
+same-kind normalization continues. Intersections require eligible reference leaves
+recursively, including underneath unions. Scalar-containing nested intersections
+reject during authoring and extended reading. Resource/ownership/closed-scope limits
+are unchanged.
+
+This is a host metadata persistence capability. Raven currently rejects the retained
+mixed-source and importing probes, so this is not documented as end-to-end Raven
+support. [Evidence and exact compiler gaps](../docs/validation/cli-mixed-structural-20261127/README.md).
