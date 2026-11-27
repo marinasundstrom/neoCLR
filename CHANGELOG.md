@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Admit jagged-array signatures in authored method references, matching recursive namespace-function signatures. Retain nested ownership and generic-scope checks and existing CLI array semantics.
+
 - Record an open-tuple boundary audit: substitution support does not imply executable admission. Both Native engine modes reject symbolic tuple elements; discard provisional metadata changes and retain the existing closed-tuple contract for this migration.
 
 - Admit closed tuple signatures in authored function references and imported generic free functions. Preserve method scope, explicit tuple admission and dependency validation; retain the open-tuple-element limit and existing runtime semantics.

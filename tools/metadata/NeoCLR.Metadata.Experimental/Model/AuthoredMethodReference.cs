@@ -21,7 +21,7 @@ public sealed partial class AssemblyBuilder
     /// <summary>Authors a public member, class virtual slot, bounded value override or abstract interface method reference without a reader definition.</summary>
     /// <param name="declaringType">Output-owned class/value/interface definition, not a construction.</param>
     /// <param name="name">Simple member name, or .ctor for a constructor.</param>
-    /// <param name="signature">Primitive, scoped parameter, external nominal construction, native union, vector or bounded function signature; Self is admitted only for an interface contract.</param>
+    /// <param name="signature">Primitive, scoped parameter, external nominal construction, native union, recursive vector or bounded function signature; Self is admitted only for an interface contract.</param>
     /// <param name="isStatic">Whether the member has no receiver. Constructors must be instance members.</param>
     /// <param name="isOverride">Reuse an inherited class slot with isVirtual; value overrides support Object.ToString/GetHashCode/Equals.</param>
     /// <param name="nativePrimitive">Explicit canonical numeric or String owner representation, or null for an ordinary owner.</param>
@@ -162,7 +162,7 @@ public sealed partial class AssemblyBuilder
             type.Primitive is { } primitive ? primitive != PrimitiveType.Void || result :
             type.ImportedType is { } nominal ? nominal.TypeArguments.All(t => Supported(t, false)) :
             type.MethodParameterIndex is not null || type.TypeParameterIndex is not null ||
-            type.ArrayElement is { ArrayElement: null } element && Supported(element, false);
+            type.ArrayElement is { } element && Supported(element, false);
     }
 
     private GenericMethodTypeConstraint[] ValidateAuthoredInterfaceBounds(MethodSignature signature,

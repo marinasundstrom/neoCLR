@@ -14303,3 +14303,12 @@ restriction. Specialization uses the existing `MakeGenericInstance` contract. Ex
 tuple admission, ownership, dependency/core/digest and ordinary-import rejection remain;
 this does not add open tuple elements or admit instance-method tuple imports.
 See [validation](../docs/validation/cli-authored-tuple-imports-20261127/README.md).
+
+### Authored jagged-array method references (development, 2026-11-27)
+
+`CreateMethodReference` admits recursively nested vector signatures, including scoped
+method/type parameters and nominal elements at the leaf. `MakeGenericInstance` retains
+each array level. This supersedes the single-level vector admission restriction;
+foreign elements and parameters outside the declaring type/method scope still reject.
+Member category, visibility, dispatch and dependency validation remain unchanged.
+See [validation](../docs/validation/cli-jagged-method-imports-20261127/README.md).

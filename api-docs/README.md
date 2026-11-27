@@ -3726,3 +3726,6 @@ the earlier generic union import gap was in this facade and is resolved.
 
 The manual metadata reference covers authored tuple function references and generic
 free-function tuple imports; open tuple elements remain a documented API limit.
+
+The manual metadata reference covers recursive vector admission in authored method
+references, including jagged generic specialization and scope/ownership validation.

@@ -1,0 +1,7 @@
+import JaggedMethodProvider.*
+
+public func Main() -> int {
+    let values: int[][] = [[40, 2]]
+    let result = Echoer.Echo<int>(values)
+    return result[0][0] + result[0][1]
+}

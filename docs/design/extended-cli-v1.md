@@ -3229,3 +3229,13 @@ generic-call encoding carry these signatures without new runtime semantics or op
 See [validation](../validation/cli-authored-tuple-imports-20261127/README.md).
 Compiler source, Runtime Contracts and output defaults remain unchanged; full-library,
 default-format and handoff gates remain open.
+
+## Jagged-array method references (2026-11-27)
+
+Authored method-reference admission now recursively accepts vector elements, matching
+namespace-function references. This removes the stale single-level array restriction
+for signatures such as `Echo<T>(T[][])`. Generic scope and ownership remain recursively
+validated. Existing SZARRAY/MemberRef/MethodSpec encoding and array runtime semantics
+are unchanged; no Raven compiler source, Runtime Contract or default-format changes.
+See [validation](../validation/cli-jagged-method-imports-20261127/README.md).
+Full-library/default-format/handoff gates remain open.

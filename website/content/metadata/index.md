@@ -848,3 +848,6 @@ closing the generic import gap described above through the existing metadata fac
 Development metadata APIs also support closed tuples crossing generic namespace-level
 function calls, using existing tuple TypeSpecs and generic specialization. Open tuple
 elements remain outside this qualification.
+
+Development authored method references retain jagged-array signatures through ordinary
+CLI array and generic-call encoding, matching namespace-function array imports.

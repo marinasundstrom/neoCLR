@@ -1444,3 +1444,13 @@ Native verification rejects symbolic tuple elements in both engine modes. The ex
 metadata admission patch was discarded; preserve the closed-tuple runtime contract.
 See [evidence](../validation/cli-scoped-tuples-20261127/README.md). Substitution tests alone
 do not qualify execution or authorize semantic expansion during persistence migration.
+
+## Jagged-array method references (2026-11-27)
+
+Authored method-reference admission now recursively accepts vector elements, matching
+namespace-function references. This removes the stale single-level array restriction
+for signatures such as `Echo<T>(T[][])`. Generic scope and ownership remain recursively
+validated. Existing SZARRAY/MemberRef/MethodSpec encoding and array runtime semantics
+are unchanged; no Raven compiler source, Runtime Contract or default-format changes.
+See [validation](../validation/cli-jagged-method-imports-20261127/README.md).
+Full-library/default-format/handoff gates remain open.
