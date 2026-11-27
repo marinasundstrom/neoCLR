@@ -1,0 +1,10 @@
+{
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll": "5dbc9323bdc41e3ac493a12938f6207cb3c4cebba088c710c835d51120c61098",
+  "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll": "ec3416753ba856dd03434b2aa50d9c968a20b7f1a555bd4976ac53d031912b56",
+  "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr": "318a48d3f4103bd094f67b37247ccc6ca17a0f4962985d29a40f0d3acf3910b7",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen": "7e8bb47f9d71acf1e5f7265276f630786d8deeb0d57cc494db29d7527623259f",
+  "/Users/robert/Projects/neoclr/target/cli-external-base-audit-20261127/Native/bin/neoclr/ExternalBase.dll": "414c1f2b5dad433398d320e8d175218759521339c86acbc9f4b18baaf450c946",
+  "/Users/robert/Projects/neoclr/target/cli-external-base-audit-20261127/Native/bin/neoclr/ExternalBaseConsumer.dll": "b3d620765976b4cd53d59cc048d6b0ae546d59016b33a6a39b2653bbf5cdd31e",
+  "/Users/robert/Projects/neoclr/target/cli-external-base-audit-20261127/ExtendedCli/bin/neoclr/ExternalBase.dll": "0409d7f22cd8c1aa4fb0dd9ce4dd760dfd76a0c082e67dddfd289e56e4a55a87"
+}

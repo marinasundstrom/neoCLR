@@ -1,0 +1,8 @@
+module ExternalBaseConsumer
+
+class Derived : ExternalBase.Base {
+    init() : base(40) { }
+    func Answer() -> int => Read() + 2
+}
+
+public func Main() -> int => Derived().Answer()

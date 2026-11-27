@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**External class-base audit (2026-11-27):** A two-assembly Raven inheritance consumer passes Native format in both engines, but ExtendedCli writing rejects its imported base. Coordinated TypeDef.Extends/TypeRef authoring, reading and inherited-layout support is the next confirmed persistence task. [Evidence](validation/cli-external-base-audit-20261127/README.md). Full-library/default-format gates remain open.
+
 **Full-core array API (2026-11-27):** Direct Raven execution now qualifies initialized allocation, empty arrays, bound-callback iteration and iterator calls in both engines. [Evidence](validation/cli-array-api-20261127/README.md). Complete dependent-library and default-format gates remain open.
 
 **Native stack authoring (2026-11-27):** The host API now normalizes IntPtr/UIntPtr stack values and raw ldlen while preserving storage signatures. .NET, both-engine and Raven checks pass. [Evidence](validation/cli-native-stack-20261127/README.md). Full-library/default-format gates remain open.

@@ -1,0 +1,50 @@
+[
+  {
+    "format": "Native",
+    "name": "ExternalBase",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-external-base-audit-20261127/Native/ExternalBase.rvnproj"
+    ],
+    "exitCode": 0
+  },
+  {
+    "format": "Native",
+    "name": "ExternalBaseConsumer",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-external-base-audit-20261127/Native/ExternalBaseConsumer.rvnproj"
+    ],
+    "exitCode": 0
+  },
+  {
+    "format": "ExtendedCli",
+    "name": "ExternalBase",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-external-base-audit-20261127/ExtendedCli/ExternalBase.rvnproj"
+    ],
+    "exitCode": 0
+  },
+  {
+    "format": "ExtendedCli",
+    "name": "ExternalBaseConsumer",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-external-base-audit-20261127/ExtendedCli/ExternalBaseConsumer.rvnproj"
+    ],
+    "exitCode": 1
+  }
+]
