@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Checked arithmetic (2026-11-27):** Extended CLI now persists all six .ovf/.ovf.un arithmetic instructions through existing runtime semantics. The .NET/interpreter/native matrix and direct Raven success/overflow probes qualify the slice. Native-sized Raven operator admission remains a compiler gap. [Evidence](validation/cli-checked-arithmetic-20261127/README.md). Checked conversions are the next inventoried persistence family.
+
 **Operation migration audit (2026-11-27):** Checked arithmetic is a reproduced persistence gap: direct Raven native execution passes both engines; extended writing rejects add.checked. The source inventory also identifies checked conversions, constrained calls, pointer casts and tuple stores for audit/porting. Retired array reserve is excluded from restoration. [Evidence and next actions](validation/cli-operation-audit-20261127/README.md).
 
 **Static interface properties (2026-11-27):** The extended writer recognizes SpecialName on associated helper accessors. .NET reflection and API-authored/direct Raven getter consumers pass both engines. [Evidence](validation/cli-static-interface-property-20261127/README.md). Full-library/default-format/handoff gates remain open.

@@ -12,6 +12,7 @@ public sealed partial class AssemblyBuilder
     /// <returns>Owned PE bytes with authoritative CLI bodies and required #Nex relationships.</returns>
     /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
     /// Supports nongeneric SByte/Byte/Int16/UInt16/Int32/UInt32/Int64/UInt64/IntPtr/UIntPtr/Single/Double/Boolean/String/tuple/scalar-union/interface-intersection/vector-array/structural-callable/unmanaged-pointer signatures, argument loads, typed local loads/stores, constants, standard #US/ldstr literals, calls and returns.
+    /// Checked add/subtract/multiply use standard .ovf/.ovf.un opcodes for matching I4, I8 and native-integer evaluation categories; neoCLR overflow remains terminal ArithmeticOverflow.
     /// Narrow integer storage signatures retain CLI I4 stack behavior; conv.i1/u1/i2/u2/i4 use standard opcodes. Integer conversion admission accepts I4/I8/native integer inputs. Int64/UInt64 storage uses I8 stack values, ldc.i8 and standard signed/unsigned operations; conv.i/conv.u retain native width and share the CLI native stack category; floating conversion admission follows the documented unchecked conversion rules below.
     /// Nominal static imports retain ordinary TypeRef-owned MemberRefs and exact dependency/signature checks; reference/value instance imports retain HASTHIS. Reference/value constructors, abstract interface instance imports, public static interface helpers (including associated property accessors), nongeneric abstract-class slots and nested owners are supported. Constructed generic owners use TypeSpec-owned MemberRefs; generic methods use MethodSpec with separate owner/method parameter scopes.
     /// Core or explicitly selected external Object signatures use CLI OBJECT and one explicit System.Object TypeRef; casts and boxing retain that root scope. Other nongeneric top-level nominal signatures retain scoped CLASS/VALUETYPE tokens; execution requires explicit dependency-set admission.
@@ -1105,6 +1106,12 @@ public sealed partial class AssemblyBuilder
                         code.WriteByte(op.Op == "value.pack" ? (byte)0xf0 : op.Op == "value.is" ? (byte)0xf1 : (byte)0xf2);
                         code.WriteInt32(InitializationToken(op.Type!)); break;
                     case "type.token": code.WriteByte(0xd0); code.WriteInt32(RuntimeTypeToken(op.Type!)); break;
+                    case "add.checked": code.WriteByte(0xd6); break;
+                    case "add.checked.unsigned": code.WriteByte(0xd7); break;
+                    case "multiply.checked": code.WriteByte(0xd8); break;
+                    case "multiply.checked.unsigned": code.WriteByte(0xd9); break;
+                    case "subtract.checked": code.WriteByte(0xda); break;
+                    case "subtract.checked.unsigned": code.WriteByte(0xdb); break;
                     case "add": code.WriteByte(0x58); break;
                     case "subtract": code.WriteByte(0x59); break;
                     case "multiply": code.WriteByte(0x5a); break;

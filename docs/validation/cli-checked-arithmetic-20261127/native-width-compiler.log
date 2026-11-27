@@ -1,0 +1,33 @@
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(19,64): error RAV0024: '+' is not supported for 'IntPtr' and 'IntPtr'.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(20,69): error RAV0024: '-' is not supported for 'IntPtr' and 'IntPtr'.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(21,69): error RAV0024: '*' is not supported for 'IntPtr' and 'IntPtr'.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(23,68): error RAV0024: '+' is not supported for 'UIntPtr' and 'UIntPtr'.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(24,73): error RAV0024: '-' is not supported for 'UIntPtr' and 'UIntPtr'.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(25,73): error RAV0024: '*' is not supported for 'UIntPtr' and 'UIntPtr'.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(28,16): info RAV1508: Explicit cast from 'int' to 'int' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(28,25): info RAV1508: Explicit cast from 'int' to 'int' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(28,36): info RAV1508: Explicit cast from 'int' to 'int' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(31,21): info RAV1508: Explicit cast from 'int' to 'int' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(31,30): info RAV1508: Explicit cast from 'int' to 'int' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(31,41): info RAV1508: Explicit cast from 'int' to 'int' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(34,21): info RAV1508: Explicit cast from 'int' to 'int' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(34,29): info RAV1508: Explicit cast from 'int' to 'int' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(34,40): info RAV1508: Explicit cast from 'int' to 'int' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(46,17): info RAV1508: Explicit cast from 'int' to 'long' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(46,27): info RAV1508: Explicit cast from 'int' to 'long' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(46,39): info RAV1508: Explicit cast from 'int' to 'long' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(49,22): info RAV1508: Explicit cast from 'int' to 'long' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(49,32): info RAV1508: Explicit cast from 'int' to 'long' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(49,44): info RAV1508: Explicit cast from 'int' to 'long' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(52,22): info RAV1508: Explicit cast from 'int' to 'long' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(52,31): info RAV1508: Explicit cast from 'int' to 'long' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(52,43): info RAV1508: Explicit cast from 'int' to 'long' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(64,17): info RAV1508: Explicit cast from 'int' to 'IntPtr' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(64,27): info RAV1508: Explicit cast from 'int' to 'IntPtr' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(64,39): info RAV1508: Explicit cast from 'int' to 'IntPtr' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(67,22): info RAV1508: Explicit cast from 'int' to 'IntPtr' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(67,32): info RAV1508: Explicit cast from 'int' to 'IntPtr' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(67,44): info RAV1508: Explicit cast from 'int' to 'IntPtr' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(70,22): info RAV1508: Explicit cast from 'int' to 'IntPtr' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(70,31): info RAV1508: Explicit cast from 'int' to 'IntPtr' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-arithmetic-20261127/NativeWidthProbe.rvn(70,43): info RAV1508: Explicit cast from 'int' to 'IntPtr' is unnecessary because an implicit conversion exists.

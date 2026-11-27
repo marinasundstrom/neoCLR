@@ -718,6 +718,7 @@ if (args is ["--checked-conversions"] or ["--checked-conversions", _])
     return 0;
 }
 
+if (args is ["--extended-checked-arithmetic", var checkedOutput]) { CheckedArithmeticChecks.Run(checkedOutput, extended: true); return 0; }
 if (args is ["--checked-arithmetic"] or ["--checked-arithmetic", _])
 {
     CheckedArithmeticChecks.Run(args.Length == 2 ? args[1] : null);

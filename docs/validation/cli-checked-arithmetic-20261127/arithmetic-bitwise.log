@@ -1,0 +1,59 @@
+warning: field `assembly` is never read
+    --> src/cli_metadata/nominal.rs:3768:16
+     |
+3767 | pub(super) struct ResolvedDeclaration<'a> {
+     |                   ------------------- field in this struct
+3768 |     pub(super) assembly: &'a str,
+     |                ^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `resolve_reference` is never used
+    --> src/cli_metadata/nominal.rs:4007:19
+     |
+4006 | impl Declarations<'_, '_> {
+     | ------------------------- method in this implementation
+4007 |     pub(super) fn resolve_reference<'catalog>(
+     |                   ^^^^^^^^^^^^^^^^^
+
+warning: method `encode` is never used
+  --> src/cli_metadata/type_names.rs:34:12
+   |
+14 | impl SerializedTypeName {
+   | ----------------------- method in this implementation
+...
+34 |     pub fn encode(&self) -> String {
+   |            ^^^^^^
+
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `normalize_nominal_scopes` is never used
+   --> src/scope.rs:206:15
+    |
+206 | pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib) generated 5 warnings
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.58s
+     Running tests/cli_extended_arithmetic.rs (target/debug/deps/cli_extended_arithmetic-ae32ac24eae7e352)
+
+running 2 tests
+test arithmetic_rejects_wrong_types_underflow_and_unsupported_opcodes ... ok
+test raven_int32_arithmetic_preserves_order_and_wraps ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.50s
+
+     Running tests/cli_extended_bitwise.rs (target/debug/deps/cli_extended_bitwise-76bba38f0e1d730e)
+
+running 4 tests
+test complement_accepts_boolean_storage_as_int32_stack_operands ... ok
+test bitwise_rejects_mixed_types_underflow_and_unsupported_opcodes ... ok
+test raven_int32_bitwise_preserves_all_bits ... ok
+test raven_boolean_bitwise_truth_tables ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.59s

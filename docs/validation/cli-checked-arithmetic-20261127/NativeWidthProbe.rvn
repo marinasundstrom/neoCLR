@@ -1,0 +1,83 @@
+module CheckedArithmetic
+
+func Add_int(left: int, right: int) -> int => checked(left + right)
+func Subtract_int(left: int, right: int) -> int => checked(left - right)
+func Multiply_int(left: int, right: int) -> int => checked(left * right)
+
+func Add_uint(left: uint, right: uint) -> uint => checked(left + right)
+func Subtract_uint(left: uint, right: uint) -> uint => checked(left - right)
+func Multiply_uint(left: uint, right: uint) -> uint => checked(left * right)
+
+func Add_long(left: long, right: long) -> long => checked(left + right)
+func Subtract_long(left: long, right: long) -> long => checked(left - right)
+func Multiply_long(left: long, right: long) -> long => checked(left * right)
+
+func Add_ulong(left: ulong, right: ulong) -> ulong => checked(left + right)
+func Subtract_ulong(left: ulong, right: ulong) -> ulong => checked(left - right)
+func Multiply_ulong(left: ulong, right: ulong) -> ulong => checked(left * right)
+
+func Add_nint(left: nint, right: nint) -> nint => checked(left + right)
+func Subtract_nint(left: nint, right: nint) -> nint => checked(left - right)
+func Multiply_nint(left: nint, right: nint) -> nint => checked(left * right)
+
+func Add_nuint(left: nuint, right: nuint) -> nuint => checked(left + right)
+func Subtract_nuint(left: nuint, right: nuint) -> nuint => checked(left - right)
+func Multiply_nuint(left: nuint, right: nuint) -> nuint => checked(left * right)
+
+public func Main() -> int {
+    if Add_int((int)40, (int)2) != (int)42 {
+        return 1
+    }
+    if Subtract_int((int)44, (int)2) != (int)42 {
+        return 1
+    }
+    if Multiply_int((int)6, (int)7) != (int)42 {
+        return 1
+    }
+    if Add_uint((uint)40, (uint)2) != (uint)42 {
+        return 1
+    }
+    if Subtract_uint((uint)44, (uint)2) != (uint)42 {
+        return 1
+    }
+    if Multiply_uint((uint)6, (uint)7) != (uint)42 {
+        return 1
+    }
+    if Add_long((long)40, (long)2) != (long)42 {
+        return 1
+    }
+    if Subtract_long((long)44, (long)2) != (long)42 {
+        return 1
+    }
+    if Multiply_long((long)6, (long)7) != (long)42 {
+        return 1
+    }
+    if Add_ulong((ulong)40, (ulong)2) != (ulong)42 {
+        return 1
+    }
+    if Subtract_ulong((ulong)44, (ulong)2) != (ulong)42 {
+        return 1
+    }
+    if Multiply_ulong((ulong)6, (ulong)7) != (ulong)42 {
+        return 1
+    }
+    if Add_nint((nint)40, (nint)2) != (nint)42 {
+        return 1
+    }
+    if Subtract_nint((nint)44, (nint)2) != (nint)42 {
+        return 1
+    }
+    if Multiply_nint((nint)6, (nint)7) != (nint)42 {
+        return 1
+    }
+    if Add_nuint((nuint)40, (nuint)2) != (nuint)42 {
+        return 1
+    }
+    if Subtract_nuint((nuint)44, (nuint)2) != (nuint)42 {
+        return 1
+    }
+    if Multiply_nuint((nuint)6, (nuint)7) != (nuint)42 {
+        return 1
+    }
+    return 42
+}

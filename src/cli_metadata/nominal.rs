@@ -5402,6 +5402,12 @@ fn lower_nominal(
                 });
             }
             operation @ (cil::Operation::Add
+            | cil::Operation::AddChecked
+            | cil::Operation::AddCheckedUnsigned
+            | cil::Operation::MultiplyChecked
+            | cil::Operation::MultiplyCheckedUnsigned
+            | cil::Operation::SubtractChecked
+            | cil::Operation::SubtractCheckedUnsigned
             | cil::Operation::Subtract
             | cil::Operation::Multiply
             | cil::Operation::Negate
@@ -5416,6 +5422,12 @@ fn lower_nominal(
                 let integer_only = matches!(
                     operation,
                     cil::Operation::BitNot
+                        | cil::Operation::AddChecked
+                        | cil::Operation::AddCheckedUnsigned
+                        | cil::Operation::MultiplyChecked
+                        | cil::Operation::MultiplyCheckedUnsigned
+                        | cil::Operation::SubtractChecked
+                        | cil::Operation::SubtractCheckedUnsigned
                         | cil::Operation::DivideUnsigned
                         | cil::Operation::RemainderUnsigned
                 );
@@ -5430,6 +5442,12 @@ fn lower_nominal(
                 }
                 stack.push(ty);
                 code.push(match operation {
+                    cil::Operation::AddChecked => Instruction::AddChecked,
+                    cil::Operation::AddCheckedUnsigned => Instruction::AddCheckedUnsigned,
+                    cil::Operation::MultiplyChecked => Instruction::MulChecked,
+                    cil::Operation::MultiplyCheckedUnsigned => Instruction::MulCheckedUnsigned,
+                    cil::Operation::SubtractChecked => Instruction::SubChecked,
+                    cil::Operation::SubtractCheckedUnsigned => Instruction::SubCheckedUnsigned,
                     cil::Operation::Add => Instruction::Add,
                     cil::Operation::Subtract => Instruction::Sub,
                     cil::Operation::Multiply => Instruction::Mul,

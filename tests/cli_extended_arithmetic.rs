@@ -23,7 +23,7 @@ fn raven_int32_arithmetic_preserves_order_and_wraps() {
 }
 
 #[test]
-fn arithmetic_rejects_wrong_types_underflow_and_checked_opcodes() {
+fn arithmetic_rejects_wrong_types_underflow_and_unsupported_opcodes() {
     // Locate the emitted method sequence, independently of PE file offsets.
     let sequence = [0xfe, 9, 0, 0, 0xfe, 9, 1, 0, 0x58, 0x2a];
     let positions: Vec<_> = fixture::CONSUMER
@@ -33,7 +33,7 @@ fn arithmetic_rejects_wrong_types_underflow_and_checked_opcodes() {
         .collect();
     assert_eq!(positions.len(), 1);
     let at = positions[0];
-    for opcode in [0xd6, 0x77] {
+    for opcode in [0x24, 0x77] {
         let mut bad = fixture::CONSUMER.to_vec();
         bad[at + 8] = opcode;
         assert!(metadata_container::decode(&bad).is_err());

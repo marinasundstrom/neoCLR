@@ -101,6 +101,18 @@ pub enum Operation {
     Subtract,
     /// Standard CIL mul (0x5a).
     Multiply,
+    /// Checked CIL arithmetic (0xd6); signedness follows the opcode.
+    AddChecked,
+    /// Checked CIL arithmetic (0xd7); signedness follows the opcode.
+    AddCheckedUnsigned,
+    /// Checked CIL arithmetic (0xd8); signedness follows the opcode.
+    MultiplyChecked,
+    /// Checked CIL arithmetic (0xd9); signedness follows the opcode.
+    MultiplyCheckedUnsigned,
+    /// Checked CIL arithmetic (0xda); signedness follows the opcode.
+    SubtractChecked,
+    /// Checked CIL arithmetic (0xdb); signedness follows the opcode.
+    SubtractCheckedUnsigned,
     /// Standard CIL neg (0x65), without checked overflow.
     Negate,
     /// Standard CIL and (0x5f).
@@ -370,6 +382,12 @@ pub(crate) fn decode_extended(
             }
             0x5b => Operation::Divide,
             0x5d => Operation::Remainder,
+            0xd6 => Operation::AddChecked,
+            0xd7 => Operation::AddCheckedUnsigned,
+            0xd8 => Operation::MultiplyChecked,
+            0xd9 => Operation::MultiplyCheckedUnsigned,
+            0xda => Operation::SubtractChecked,
+            0xdb => Operation::SubtractCheckedUnsigned,
             0x58 => Operation::Add,
             0x59 => Operation::Subtract,
             0x5a => Operation::Multiply,

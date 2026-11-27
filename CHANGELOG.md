@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist checked add/subtract/multiply and unsigned variants with standard CLI opcodes, preserving integer widths and terminal ArithmeticOverflow. Add .NET parity matrices, loader rejection checks and Raven success/overflow samples; retain native-sized Raven operator admission as a separate compiler gap.
+
 - Correct stale decoder tests: accept the already-supported MethodSpec token on ldftn, and stop using supported div.un as an invalid opcode in arithmetic/bitwise fixtures. No parser or runtime behavior changes.
 
 - Audit native/extended operation coverage and reproduce missing checked-add persistence with Raven native execution in both engines. Record remaining operation families and prioritize checked arithmetic; no implementation or default-format change.

@@ -201,7 +201,7 @@ fn constructor_and_field_operands_preserve_standard_tokens() {
 }
 
 #[test]
-fn ordinary_arithmetic_decodes_but_checked_arithmetic_remains_outside_profile() {
+fn ordinary_and_checked_arithmetic_decode_standard_opcodes() {
     use neoclr::cil::{Operation, decode};
     let operations: Vec<_> = decode(&[0x58, 0x59, 0x5a, 0x65])
         .unwrap()
@@ -217,9 +217,11 @@ fn ordinary_arithmetic_decodes_but_checked_arithmetic_remains_outside_profile() 
             Operation::Negate
         ]
     );
-    for opcode in [0xd6, 0xd8, 0xda] {
-        assert!(decode(&[opcode]).is_err());
-    }
+    let checked: Vec<_> = decode(&[0xd6, 0xd7, 0xd8, 0xd9, 0xda, 0xdb]).unwrap()
+        .into_iter().map(|i| i.operation).collect();
+    assert_eq!(checked, vec![Operation::AddChecked, Operation::AddCheckedUnsigned,
+        Operation::MultiplyChecked, Operation::MultiplyCheckedUnsigned,
+        Operation::SubtractChecked, Operation::SubtractCheckedUnsigned]);
 }
 
 #[test]

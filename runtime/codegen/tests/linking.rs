@@ -5424,3 +5424,19 @@ fn static_interface_helpers_execute_natively() {
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_checked_arithmetic_executes_natively() {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/cli-checked-arithmetic");
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../tests/fixtures/cli-checked-arithmetic/cases.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let image = fs::read(folder.join(format!("{name}.dll"))).unwrap();
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(&image);
+        let overflow = case["overflow"].as_bool().unwrap();
+        eprintln!("checked arithmetic case: {name}");
+        run_cli_nominal_outcome(&image, &seed, &core, "Main", if overflow { 1 } else { 42 },
+            overflow.then_some("ArithmeticOverflow"));
+    }
+}

@@ -1,0 +1,10 @@
+{
+  "command": [
+    "/Users/robert/.dotnet/dotnet",
+    "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+    "neoclr",
+    "--project",
+    "/Users/robert/Projects/neoclr/target/cli-checked-arithmetic-20261127/NativeWidthProbe.rvnproj"
+  ],
+  "exitCode": 1
+}

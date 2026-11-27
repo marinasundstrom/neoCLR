@@ -39,7 +39,7 @@ internal static class CheckedArithmeticChecks
         }
     }
 
-    private static AssemblyBuilder Create(Case test)
+    private static AssemblyBuilder Create(Case test, bool extended = false)
     {
         var host = typeof(object).Assembly.GetName();
         var core = new AssemblyIdentity(host.Name!, host.Version!, host.CultureName ?? "", Convert.ToHexString(host.GetPublicKeyToken() ?? []));
@@ -47,7 +47,8 @@ internal static class CheckedArithmeticChecks
         var owner = graph.AddType("", "Arithmetic");
         var operation = owner.AddMethod("Evaluate", new(test.Type, [test.Type, test.Type]));
         operation.LoadArgument(0); operation.LoadArgument(1); operation.Emit(test.Op); operation.Return();
-        var main = owner.AddMethod("Main", new(PrimitiveType.Int32, []));
+        var main = extended ? graph.AddFunction("Main", new(PrimitiveType.Int32, []))
+            : owner.AddMethod("Main", new(PrimitiveType.Int32, []));
         Constant(main, test.Type, test.Left); Constant(main, test.Type, test.Right);
         main.Call(operation);
         if (test.Expected is { } expected)
@@ -76,7 +77,7 @@ internal static class CheckedArithmeticChecks
         if (type == PrimitiveType.UIntPtr) method.Emit(OpCode.Conv_U);
     }
 
-    internal static void Run(string? output = null)
+    internal static void Run(string? output = null, bool extended = false)
     {
         if (output is not null)
         {
@@ -86,7 +87,7 @@ internal static class CheckedArithmeticChecks
         var manifest = new List<object>();
         foreach (var test in Cases())
         {
-            var graph = Create(test);
+            var graph = Create(test, extended);
             var image = graph.Write();
             var loaded = Assembly.Load(image);
             try
@@ -95,14 +96,17 @@ internal static class CheckedArithmeticChecks
                 if (test.Expected is null || !Equals(value, 42)) throw new Exception(test.Name + ": expected overflow or 42, got " + value);
             }
             catch (TargetInvocationException error) when (test.Expected is null && error.InnerException is OverflowException) { }
-            var native = RuntimeAssemblyContainer.WriteBinary(graph.WriteNativeAssembly(), graph.CoreLibrary);
+            var native = extended ? graph.WriteExtendedCliAssembly()
+                : RuntimeAssemblyContainer.WriteBinary(graph.WriteNativeAssembly(), graph.CoreLibrary);
+            if (extended && !AssemblyDefinition.ReadExtendedCliAssembly(native).WriteExtendedCliAssembly().SequenceEqual(native))
+                throw new Exception(test.Name + ": extended snapshot differs");
             if (output is not null) File.WriteAllBytes(Path.Combine(output, test.Name + ".dll"), native);
             manifest.Add(new { name = test.Name, overflow = test.Expected is null });
         }
         foreach (var op in new[] { OpCode.Add_Ovf, OpCode.Sub_Ovf, OpCode.Mul_Ovf,
                      OpCode.Add_Ovf_Un, OpCode.Sub_Ovf_Un, OpCode.Mul_Ovf_Un })
         {
-            var graph = Create(new("Invalid", PrimitiveType.Int32, op, 1, 2, 3));
+            var graph = Create(new("Invalid", PrimitiveType.Int32, op, 1, 2, 3), extended: true);
             var method = graph.EntryPoint!;
             foreach (var invalid in new[] { "empty", "one", "mixed", "float", "string" })
             {
@@ -112,14 +116,27 @@ internal static class CheckedArithmeticChecks
                 if (invalid == "float") { method.GetILGenerator().Emit(OpCode.Ldc_R8, 1.0); method.GetILGenerator().Emit(OpCode.Ldc_R8, 2.0); }
                 if (invalid == "string") { method.Emit(OpCode.Ldstr, "a"); method.Emit(OpCode.Ldstr, "b"); }
                 method.Emit(op); method.Emit(OpCode.Pop); method.LoadConstant(0); method.Return();
-                foreach (var write in new Func<byte[]>[] { graph.Write, graph.WriteNativeAssembly })
+                foreach (var write in new Func<byte[]>[] { graph.Write, graph.WriteNativeAssembly, graph.WriteExtendedCliAssembly })
                 {
                     try { write(); throw new Exception(op + ": accepted " + invalid); }
                     catch (InvalidDataException) { }
                 }
             }
         }
+        if (extended && output is not null)
+        {
+            var graph = new AssemblyBuilder(new("InvalidCheckedFloat", new(1, 0, 0, 0)), new("System.Runtime", new(1, 0, 0, 0)));
+            var method = graph.AddFunction("Evaluate", new(PrimitiveType.Double, [PrimitiveType.Double, PrimitiveType.Double]));
+            method.LoadArgument(0); method.LoadArgument(1); method.Emit(OpCode.Add); method.Return();
+            var image = graph.WriteExtendedCliAssembly();
+            byte[] sequence = [0xfe, 9, 0, 0, 0xfe, 9, 1, 0, 0x58, 0x2a];
+            var offsets = Enumerable.Range(0, image.Length - sequence.Length + 1)
+                .Where(i => image.AsSpan(i, sequence.Length).SequenceEqual(sequence)).ToArray();
+            if (offsets.Length != 1) throw new Exception("checked float mutation requires one body");
+            image[offsets[0] + 8] = 0xd6;
+            File.WriteAllBytes(Path.Combine(output, "InvalidFloat.dll"), image);
+        }
         if (output is not null) File.WriteAllText(Path.Combine(output, "cases.json"), JsonSerializer.Serialize(manifest));
-        Console.WriteLine($"PASS checked arithmetic: {manifest.Count} CLI executions and native images; invalid stack categories rejected");
+        Console.WriteLine($"PASS checked arithmetic: {manifest.Count} CLI executions and requested-format images; invalid stack categories rejected");
     }
 }

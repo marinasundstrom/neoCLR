@@ -751,6 +751,12 @@ fn lower(
                     .ok_or_else(|| error("local index out of range"))? = true;
                 (1, 0, Some(Instruction::Store(index as usize)))
             }
+            cil::Operation::AddChecked => (2, 1, Some(Instruction::AddChecked)),
+            cil::Operation::AddCheckedUnsigned => (2, 1, Some(Instruction::AddCheckedUnsigned)),
+            cil::Operation::MultiplyChecked => (2, 1, Some(Instruction::MulChecked)),
+            cil::Operation::MultiplyCheckedUnsigned => (2, 1, Some(Instruction::MulCheckedUnsigned)),
+            cil::Operation::SubtractChecked => (2, 1, Some(Instruction::SubChecked)),
+            cil::Operation::SubtractCheckedUnsigned => (2, 1, Some(Instruction::SubCheckedUnsigned)),
             cil::Operation::Add => (2, 1, Some(Instruction::Add)),
             cil::Operation::Subtract => (2, 1, Some(Instruction::Sub)),
             cil::Operation::Multiply => (2, 1, Some(Instruction::Mul)),

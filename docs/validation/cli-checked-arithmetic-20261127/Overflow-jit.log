@@ -1,0 +1,3 @@
+ArithmeticOverflow: Arithmetic overflow
+   at CheckedOverflow.Add [instruction 2]
+   at CheckedOverflow.Main [instruction 1]

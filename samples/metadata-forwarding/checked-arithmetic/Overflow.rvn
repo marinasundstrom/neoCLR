@@ -1,0 +1,5 @@
+module CheckedOverflow
+
+func Add(value: int) -> int => checked(value + 1)
+
+public func Main() -> int => Add(2147483647)
