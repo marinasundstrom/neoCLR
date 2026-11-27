@@ -6,12 +6,18 @@ using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition
 internal static class ExtendedNarrowCompactArrayChecks
 {
     internal static void Run(string output)
+        => Run(output, [PrimitiveType.SByte, PrimitiveType.Byte, PrimitiveType.Int16, PrimitiveType.UInt16]);
+
+    internal static void RunBoolean(string output)
+        => Run(output, [PrimitiveType.Boolean]);
+
+    private static void Run(string output, PrimitiveType[] elements)
     {
         Directory.CreateDirectory(output);
-        foreach (var element in new[] { PrimitiveType.SByte, PrimitiveType.Byte, PrimitiveType.Int16, PrimitiveType.UInt16 })
+        foreach (var element in elements)
         foreach (bool signed in new[] { false, true })
         {
-            bool small = element is PrimitiveType.SByte or PrimitiveType.Byte;
+            bool small = element is PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Boolean;
             byte load = small ? (signed ? (byte)0x90 : (byte)0x91) : (signed ? (byte)0x92 : (byte)0x93);
             byte store = small ? (byte)0x9c : (byte)0x9d;
             var name = element + (signed ? "Signed" : "Unsigned");
@@ -24,6 +30,7 @@ internal static class ExtendedNarrowCompactArrayChecks
             main.StoreLocal(array);
             main.LoadConstant(1);
             int[] values = [int.MinValue, -65537, -1, 0, 127, 128, 255, 256, 32767, 32768, 65535, 65536, int.MaxValue];
+            if (element == PrimitiveType.Boolean) values = [.. values, 2, 257, 511];
             foreach (int value in values)
             {
                 main.LoadLocal(array);
@@ -65,6 +72,6 @@ internal static class ExtendedNarrowCompactArrayChecks
             }
             File.WriteAllBytes(Path.Combine(output, name + ".dll"), image);
         }
-        Console.WriteLine("PASS eight compact narrow array controls, signed/unsigned extension, truncation, faults and snapshots");
+        Console.WriteLine("PASS compact narrow array controls, signed/unsigned extension, truncation, faults and snapshots");
     }
 }

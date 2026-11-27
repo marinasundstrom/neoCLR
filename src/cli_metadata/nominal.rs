@@ -4965,7 +4965,7 @@ fn lower_nominal(
                     return Err(invalid("compact array operation requires an array reference"));
                 };
                 let compatible = match storage {
-                    Type::SByte | Type::Byte => matches!(element, Type::SByte | Type::Byte),
+                    Type::SByte | Type::Byte => matches!(element, Type::SByte | Type::Byte | Type::Boolean),
                     Type::Int16 | Type::UInt16 => matches!(element, Type::Int16 | Type::UInt16),
                     Type::Int32 => matches!(element, Type::Int32 | Type::UInt32) || is_enum(module, types, &element),
                     Type::Int64 => matches!(element, Type::Int64 | Type::UInt64),

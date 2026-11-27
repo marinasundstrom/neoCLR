@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Compact Boolean arrays (2026-11-27):** Boolean arrays now accept standard byte element instructions, retaining noncanonical bytes and opcode-selected extension. .NET controls, both engines and a normalized Raven sample pass. [Evidence](validation/cli-boolean-compact-arrays-20261127/README.md). Full-library/default-format gates remain open.
+
 **Compact reference arrays (2026-11-27):** Standard reference element instructions pass .NET controls, both engines and a normalized Raven string-array sample. Covariance and dynamically checked incompatible stores remain gaps; full-library/default-format gates stay open. [Evidence](validation/cli-reference-compact-arrays-20261127/README.md).
 
 **Compact native/U4 arrays (2026-11-27):** Native-integer element operations and unsigned I4 loads pass both-engine controls and a normalized Raven nint-array probe. Pointer arrays, reference forms, remaining aliases and full-library/default-format gates remain open. [Evidence](validation/cli-native-compact-arrays-20261127/README.md).

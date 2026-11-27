@@ -1,0 +1,3 @@
+Observed RavenNormalized.dll process exits:
+interpreter: 42; output => Int32(42)
+jit: 42; no output

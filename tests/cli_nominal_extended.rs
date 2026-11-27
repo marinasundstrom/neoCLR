@@ -7225,3 +7225,21 @@ fn compact_reference_array_operations_reject_scalar_storage() {
     ]).unwrap_err();
     assert!(error.to_string().contains("reference array operation requires reference element storage"), "{error}");
 }
+
+#[test]
+fn compact_boolean_arrays_preserve_noncanonical_bytes() {
+    for image in [
+        include_bytes!("fixtures/cli-boolean-compact-arrays/BooleanSigned.dll").as_slice(),
+        include_bytes!("fixtures/cli-boolean-compact-arrays/BooleanUnsigned.dll").as_slice(),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let method = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
+        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+        for (name, code) in [("Bounds", neoclr::FaultCode::IndexOutOfRange), ("Null", neoclr::FaultCode::NullReference)] {
+            let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+            assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
+        }
+    }
+}

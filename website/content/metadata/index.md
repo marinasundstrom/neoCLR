@@ -764,3 +764,7 @@ Compact reference loads/stores now reuse the existing typed array contract. Clas
 Object, string and jagged fixtures pass both engines, as does a normalized Raven
 string-array sample. Covariance and runtime-checked incompatible stores remain
 unqualified alignment gaps; writer defaults are unchanged.
+
+Compact byte-array operations also accept Boolean storage, preserving noncanonical
+bytes and signed/unsigned load extension. .NET controls, both engines and a normalized
+Raven bool-array sample pass. This does not change Raven's Boolean source semantics.

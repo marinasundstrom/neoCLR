@@ -5305,3 +5305,18 @@ fn compact_reference_arrays_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn compact_boolean_arrays_execute_natively() {
+    for image in [
+        include_bytes!("../../../tests/fixtures/cli-boolean-compact-arrays/BooleanSigned.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-boolean-compact-arrays/BooleanUnsigned.dll").as_slice(),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 42, None, &[], &[], None);
+        for (name, code) in [("Bounds", "IndexOutOfRange"), ("Null", "NullReference")] {
+            run_cli_nominal_with_dependencies(image, &seed, &core, name, 1, Some(code), &[], &[], None);
+        }
+    }
+}

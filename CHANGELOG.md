@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Admit Boolean arrays for compact byte element instructions, preserving byte truncation and noncanonical values. Verify signed/unsigned loads, faults and normalized Raven bool-array execution in both engines; compiler semantics and writer defaults unchanged.
+
 - Read compact reference-array instructions using existing typed storage contracts. Verify class/Object/string/jagged arrays, null/bounds faults, scalar rejection and normalized Raven string-array execution in both engines. Covariance and dynamic incompatible-store checks remain gaps; writer defaults unchanged.
 
 - Read compact native-integer array operations and ldelem.u4 with existing stack/storage semantics. Verify high bits, unsigned widening, faults and normalized Raven nint-array code in both engines on the 64-bit host; writer defaults unchanged.
