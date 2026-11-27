@@ -1,0 +1,21 @@
+public struct Payload<T> {
+    val Value: T
+    init(value: T) {
+        Value = value
+    }
+}
+
+public func Echo<T>(value: Payload<T> | int) -> Payload<T> | int => value
+
+public class Holder<T> {
+    static func Echo(value: Payload<T> | int) -> Payload<T> | int => value
+}
+
+public func Main() -> int {
+    let choice: Payload<int> | int = Payload<int>(42)
+    let result = Holder<int>.Echo(Echo<int>(choice))
+    if result is Payload<int> restored {
+        return restored.Value
+    }
+    return 0
+}

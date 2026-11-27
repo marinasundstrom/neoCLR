@@ -307,7 +307,7 @@ public sealed partial class AssemblyBuilder
                         if (bound.Bound.Composition is not null)
                         {
                             bool ReferenceBound(SignatureType part) => part.Composition is { } group
-                                ? group.Constituents.All(ReferenceBound) : ClosedNominal(part);
+                                ? group.Constituents.All(ReferenceBound) : NominalAlternative(part);
                             if (!ReferenceBound(bound.Bound))
                                 throw new InvalidDataException("structural method constraint requires closed nominal reference constituents");
                             md.AddGenericParameterConstraint(handle, MetadataTokens.EntityHandle(TypeToken(bound.Bound)));
@@ -456,7 +456,7 @@ public sealed partial class AssemblyBuilder
             {
                 if (union.Constituents.Count is < 2 or > 256) throw new InvalidDataException("union arity outside profile");
                 if (union.Constituents.Any(t => !CompositionAlternative(t, intersection: false)))
-                    throw new InvalidDataException("extended union profile requires primitive, scoped function or closed nominal alternatives");
+                    throw new InvalidDataException("extended union profile requires primitive, scoped function or nominal alternatives");
                 features |= 4;
                 blob.WriteByte(0x51); blob.WriteCompressedInteger(union.Constituents.Count);
                 foreach (var part in union.Constituents) Type(blob, part, false, depth + 1, allowSelf);
@@ -488,18 +488,18 @@ public sealed partial class AssemblyBuilder
                 : !intersection && (type.Primitive is PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or
                     PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or
                     PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or
-                    PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String || type.FunctionSignature is not null) || ClosedNominal(type, allowValue: !intersection);
+                    PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String || type.FunctionSignature is not null) || NominalAlternative(type, allowValue: !intersection, allowOpen: !intersection);
 
-        bool ClosedNominal(SignatureType type, bool allowValue = false)
+        bool NominalAlternative(SignatureType type, bool allowValue = false, bool allowOpen = false)
         {
             bool nominal = type.ClassType is { IsStatic: false, GenericParameterNames.Count: 0 } local && types.Contains(local) && (allowValue || !local.IsValueType)
                 || type.GenericInstance is { Definition.IsStatic: false } instance && types.Contains(instance.Definition) && (allowValue || !instance.Definition.IsValueType)
                 || type.ImportedType is { } imported && (allowValue || !imported.IsValueType) && imported.GenericArity == imported.TypeArguments.Count && ReferenceEquals(imported.Owner, this);
             if (nominal)
             {
-                try { type.ValidateOwner(this); } // Closed: no VAR/MVAR or Self scope.
+                try { type.ValidateOwner(this, allowOpen ? 32 : 0, allowOpen ? 32 : 0); } // Actual owner arity is checked at declaration/use sites.
                 catch (ArgumentException error)
-                { throw new InvalidDataException("extended composition requires closed nominal constituents", error); }
+                { throw new InvalidDataException(allowOpen ? "extended composition requires valid nominal constituents" : "extended composition requires closed nominal constituents", error); }
             }
             return nominal;
         }

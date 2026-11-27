@@ -1,0 +1,10 @@
+import ValueUnionProvider.*
+
+public func Main() -> int {
+    let choice: Payload<int> | int = Payload<int>(42)
+    let result = Echo<int>(choice)
+    if result is Payload<int> restored {
+        return restored.Value
+    }
+    return 0
+}

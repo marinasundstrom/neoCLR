@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist scoped nominal generic alternatives in extended union signatures, locals and casts using existing CLI VAR/MVAR encodings. Retain owner-scope validation, closed intersection/bound restrictions and existing runtime semantics; track generic importing-function admission separately.
+
 - Persist closed nominal value alternatives in extended union TypeSpecs with standard VALUETYPE/GENERICINST encoding. Resolve ancestry before constructed-union validation without weakening ownership checks. Local and cross-assembly Raven struct consumers pass both formats/engines, plus a local .NET control; enum signature coverage does not imply enum-union runtime support.
 
 - Persist scoped function alternatives inside extended union signatures and TypeSpecs using existing VAR/MVAR encodings. Preserve generic locals, cast operands and method specialization; reject out-of-scope parameters and retain closed nominal/bound restrictions. Qualify authored and Raven method/type-generic consumers in both formats and engines, with a matching Raven .NET control.

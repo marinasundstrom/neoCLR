@@ -3193,3 +3193,15 @@ Local and importing Raven struct consumers execute in both formats and both engi
 the local .NET control passes. Host enum-signature snapshots are inspection coverage,
 not qualification of enum-union execution. See [evidence](../validation/cli-value-unions-20261127/README.md).
 Broader open/value profiles and full-library/default-format/handoff gates remain open.
+
+## Scoped nominal union alternatives (2026-11-27)
+
+Extended CLI now retains VAR/MVAR arguments in nominal GENERICINST union alternatives,
+including value types. This removes a closed-only persistence restriction while keeping
+Object/ValueType ancestry, runtime union representation and Raven semantics unchanged.
+Actual owner scopes still validate; intersections and structural method bounds remain
+closed-reference-only. Bare parameter alternatives are not newly admitted. The C#
+metadata reader/writer owns the mapping; no new tags, carriers, instructions, compiler
+source, Runtime Contracts or output defaults are introduced. Generic imported-function
+admission remains a separate compiler gap. See [validation](../validation/cli-open-nominal-unions-20261127/README.md).
+Full-library/default-format/handoff gates remain open.

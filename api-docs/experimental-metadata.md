@@ -14272,3 +14272,13 @@ Intersections and structural method bounds still require eligible reference cons
 Enum signature snapshots are supported, but do not establish enum-union runtime support;
 the executable qualification here covers structs. No Object/ValueType ancestry is removed.
 See [sample and limits](../samples/metadata-forwarding/value-unions/README.md).
+
+### Scoped nominal alternatives (development, 2026-11-27)
+
+`CreateExperimentalReferenceComposition(Union, ...)` also persists nominal generic
+constructions containing `MethodParameter` or `TypeParameter` arguments. The enclosing
+method/type supplies their scope, including union locals and cast operands. Unscoped
+and out-of-range parameters reject. Exact extended snapshots retain the arguments.
+This supersedes the closed-nominal union restriction above; intersections and structural
+method bounds retain their closed-reference requirements. Bare generic parameters are
+not admitted as alternatives. See [validation](../docs/validation/cli-open-nominal-unions-20261127/README.md).

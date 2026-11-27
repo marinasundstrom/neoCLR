@@ -1,0 +1,17 @@
+{
+  "/Users/robert/Projects/neoclr/samples/metadata-forwarding/open-nominal-unions/Consumer.rvn": "fb090d0ee0d5037e651df98fe9dc9785246db993b236ca1172ceca7777eb3124",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll": "5dbc9323bdc41e3ac493a12938f6207cb3c4cebba088c710c835d51120c61098",
+  "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1",
+  "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll": "ec3416753ba856dd03434b2aa50d9c968a20b7f1a555bd4976ac53d031912b56",
+  "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil": "b3de629ea4ba552863c8df2a94a8787ae1505a49da4e890dacc23e49c75dbbbd",
+  "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib": "20230b41e189333579a3705b6fa30bd37e3828367139633afe02e448d9050958",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr": "dfb5d69754c36f1be5865272a8278689cce6ba03656293dff2b01cd13edf4fbb",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen": "1b07e078d6af96740224a01c0fbed6b0502ce13c185534400c80c454127ff9eb",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll": "715385b5c16f071d6bda2811b821094ec8cbeac0a1673873e808fb929af00d6d",
+  "/Users/robert/Projects/neoclr/target/cli-open-nominal-unions-20261127/Native/bin/neoclr/Consumer.dll": "171d828e332c202016baea9ac630d34b2a53f54840f385fef6bd6016a77fb3f3",
+  "/Users/robert/Projects/neoclr/target/cli-open-nominal-unions-20261127/ExtendedCli/bin/neoclr/Consumer.dll": "e2a4aa6da53e3bb722582668305815eb67c3d17e8f35613873f794998e49ef24",
+  "/Users/robert/Projects/neoclr/target/cli-open-nominal-unions-20261127/Provider.rvn": "0bad56cd28242d404012d2bcf98ae53d0facfb35d36551147ca719a8a27b9892",
+  "/Users/robert/Projects/neoclr/samples/metadata-forwarding/open-nominal-unions/Importer.rvn": "cf326b4a3efc51f0f93ec503bd09cdd8286ef447d8c088f0a063d21d52f20949",
+  "/Users/robert/Projects/Raven/src/Raven.Core/bin/Debug/net10.0/Raven.Core.dll": "3bc677ae09517c480eec95aca259c25882734db58d07e57ebf90709457c69477",
+  "/Users/robert/Projects/neoclr/target/cli-open-nominal-unions-20261127/DotNet.dll": "9a54aecf4770b5d501964b0f8ce7e4ea7aa5ef63e17c6b6576beca6e0fce3474"
+}

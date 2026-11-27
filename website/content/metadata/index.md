@@ -837,3 +837,7 @@ engines; this replaces the earlier closed-function-only persistence restriction.
 In development, closed struct alternatives retain nominal value identity in extended
 union signatures. Local and importing Raven consumers pass both execution engines;
 metadata inspection coverage for enums does not yet qualify enum-union execution.
+
+Development extended union signatures also retain generic parameters inside nominal
+alternatives such as `Payload<T> | int`. Generic importing functions remain a separate
+compiler admission gap; this does not complete the broader migration.

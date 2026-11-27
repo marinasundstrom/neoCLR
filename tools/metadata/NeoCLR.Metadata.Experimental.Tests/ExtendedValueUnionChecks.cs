@@ -1,3 +1,6 @@
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
+using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
@@ -41,7 +44,50 @@ internal static class ExtendedValueUnionChecks
             bound.LoadConstant(0); bound.Return();
             Reject(() => graph.WriteExtendedCliAssembly());
         }
-        Console.WriteLine("PASS local/imported struct, constructed value and enum union signatures; unchanged intersection/bound rejection");
+        foreach (var valueType in new[] { false, true })
+        {
+            var graph = new AssemblyBuilder(new("OpenNominalUnion" + valueType, new(1, 0, 0, 0)), core);
+            var definition = valueType ? graph.AddGenericValueType("Example", "Payload", ["T"])
+                : graph.AddGenericClass("Example", "Payload", ["T"]);
+            var payload = definition.MakeGenericInstance(SignatureType.MethodParameter(0));
+            var union = graph.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Union, payload, PrimitiveType.Int32);
+            var echo = graph.AddFunction("Echo", new(union, [union], ["T"]));
+            var local = echo.DeclareLocal(union);
+            echo.LoadArgument(0); echo.StoreLocal(local); echo.LoadLocal(local);
+            echo.CastReference(union); echo.Return();
+            var typeUnion = graph.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Union,
+                definition.MakeGenericInstance(SignatureType.TypeParameter(0)), PrimitiveType.Int32);
+            var typeEcho = definition.AddMethod("EchoType", new(typeUnion, [typeUnion]));
+            typeEcho.LoadArgument(0); typeEcho.Return();
+            var image = graph.WriteExtendedCliAssembly();
+            var snapshot = AssemblyDefinition.ReadExtendedCliAssembly(image);
+            if (!snapshot.WriteExtendedCliAssembly().SequenceEqual(image))
+                throw new Exception("open nominal union snapshot lost");
+            Reject(() => graph.AddFunction("Unscoped", new(union, [union])));
+            using var pe = new PEReader(new MemoryStream(image));
+            var md = pe.GetMetadataReader();
+            var handle = md.GetMethodDefinition(md.MethodDefinitions.Single(h => md.GetString(md.GetMethodDefinition(h).Name) == "Echo")).Signature;
+            var bytes = md.GetBlobBytes(handle);
+            var parameterOffset = Array.FindIndex(bytes, b => b == 0x1e);
+            if (parameterOffset < 0 || bytes[parameterOffset + 1] != 0)
+                throw new Exception("missing scoped nominal argument");
+            var offset = pe.PEHeaders.MetadataStartOffset
+                + md.GetHeapMetadataOffset(HeapIndex.Blob)
+                + MetadataTokens.GetHeapOffset(handle);
+            if (image[offset] >= 128) throw new Exception("unexpected signature length");
+            var invalid = image.ToArray();
+            invalid[offset + 1 + parameterOffset + 1] = 1;
+            Reject(() => AssemblyDefinition.ReadExtendedCliAssembly(invalid));
+            if (!valueType)
+            {
+                var contract = graph.AddInterface("Example", "Contract");
+                var bound = graph.AddFunction("Constrained", new(PrimitiveType.Int32, [], ["T"]));
+                bound.AddExperimentalStructuralConstraint(0, ReferenceCompositionKind.Union, payload, contract);
+                bound.LoadConstant(0); bound.Return();
+                Reject(() => graph.WriteExtendedCliAssembly());
+            }
+        }
+        Console.WriteLine("PASS local/imported value unions, scoped nominal alternatives, invalid scope and unchanged intersection/bound rejection");
     }
 
     private static void Reject(Action action)
