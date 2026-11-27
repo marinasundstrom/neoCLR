@@ -5253,3 +5253,23 @@ fn compact_wide_arrays_execute_natively() {
         }
     }
 }
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn compact_narrow_arrays_execute_natively() {
+    for image in [
+        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/SByteUnsigned.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/SByteSigned.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/ByteUnsigned.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/ByteSigned.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/Int16Unsigned.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/Int16Signed.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/UInt16Unsigned.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/UInt16Signed.dll").as_slice(),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 42, None, &[], &[], None);
+        for (name, code) in [("Bounds", "IndexOutOfRange"), ("Null", "NullReference")] {
+            run_cli_nominal_with_dependencies(image, &seed, &core, name, 1, Some(code), &[], &[], None);
+        }
+    }
+}

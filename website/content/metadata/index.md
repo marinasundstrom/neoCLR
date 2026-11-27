@@ -752,3 +752,7 @@ outside this qualification.
 
 Compact I8, R4 and R8 array operations also retain existing 64-bit integer and
 Single/Double storage behavior, with both-engine and normalized Raven validation.
+
+Compact byte and 16-bit integer operations preserve truncation and opcode-selected
+signed/unsigned extension. Byte-array Raven code is validated through compact-opcode
+normalization in both engines; Boolean/Char aliases remain separately unqualified.

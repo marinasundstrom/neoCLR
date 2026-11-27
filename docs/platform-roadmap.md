@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Compact narrow arrays (2026-11-27):** Signed/unsigned 8-bit and 16-bit loads and truncating stores now retain array storage identity. Both-engine controls and a normalized Raven byte-array program qualify the slice; Boolean/Char and other compact forms remain open. [Evidence](validation/cli-narrow-compact-arrays-20261127/README.md).
+
 **Compact I8/floating arrays (2026-11-27):** Standard I8/R4/R8 array operations now use existing storage and stack semantics. Both-engine controls and a normalized Raven Double-array program pass; remaining compact forms and full-library/default-format gates remain open. [Evidence](validation/cli-wide-compact-arrays-20261127/README.md).
 
 **Compact I4 array instructions (2026-11-27):** Standard ldelem.i4/stelem.i4 now preserve Int32/UInt32/enum storage through the extended reader. Controlled Raven opcode normalization qualifies compatibility; writer defaults and remaining compact forms remain unchanged. [Evidence](validation/cli-compact-arrays-20261127/README.md).

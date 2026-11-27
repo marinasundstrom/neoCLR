@@ -1,0 +1,10 @@
+module NarrowCompactArrays
+
+public func Main() -> int {
+    let values: byte[] = [(byte)0, (byte)42]
+    values[0] = (byte)255
+    if values[0] != 255 {
+        return 0
+    }
+    return values[1]
+}

@@ -45,6 +45,12 @@ pub enum Operation {
     LoadArrayInt32,
     /// CLI stelem.i4; the array supplies its storage identity.
     StoreArrayInt32,
+    LoadArrayInt8,
+    LoadArrayUInt8,
+    StoreArrayInt8,
+    LoadArrayInt16,
+    LoadArrayUInt16,
+    StoreArrayInt16,
     LoadArrayInt64,
     StoreArrayInt64,
     LoadArraySingle,
@@ -272,6 +278,12 @@ pub(crate) fn decode_extended(
             0xd1 => Operation::ConvertUInt16,
             0x8d => Operation::NewArray(u32::from_le_bytes(read(4)?.try_into().unwrap())),
             0x8e => Operation::ArrayLength,
+            0x90 => Operation::LoadArrayInt8,
+            0x91 => Operation::LoadArrayUInt8,
+            0x92 => Operation::LoadArrayInt16,
+            0x93 => Operation::LoadArrayUInt16,
+            0x9c => Operation::StoreArrayInt8,
+            0x9d => Operation::StoreArrayInt16,
             0x94 => Operation::LoadArrayInt32,
             0x9e => Operation::StoreArrayInt32,
             0x96 => Operation::LoadArrayInt64,
@@ -571,6 +583,19 @@ mod array_token_tests {
             (0x96, Operation::LoadArrayInt64), (0x9f, Operation::StoreArrayInt64),
             (0x98, Operation::LoadArraySingle), (0xa0, Operation::StoreArraySingle),
             (0x99, Operation::LoadArrayDouble), (0xa1, Operation::StoreArrayDouble),
+        ] {
+            let instructions = decode(&[opcode, 0x2a]).unwrap();
+            assert_eq!(instructions[0].operation, expected);
+            assert_eq!(instructions[1].offset, 1);
+        }
+    }
+
+    #[test]
+    fn compact_narrow_array_operations_have_no_token_operand() {
+        for (opcode, expected) in [
+            (0x90, Operation::LoadArrayInt8), (0x91, Operation::LoadArrayUInt8),
+            (0x92, Operation::LoadArrayInt16), (0x93, Operation::LoadArrayUInt16),
+            (0x9c, Operation::StoreArrayInt8), (0x9d, Operation::StoreArrayInt16),
         ] {
             let instructions = decode(&[opcode, 0x2a]).unwrap();
             assert_eq!(instructions[0].operation, expected);

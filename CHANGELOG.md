@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Read compact 8-bit/16-bit integer array operations with opcode-selected sign extension and existing store truncation. Validate all eight signed/unsigned combinations, boundaries, faults and normalized Raven byte-array code in both engines; writer defaults unchanged.
+
 - Read compact I8/R4/R8 array load/store instructions with existing integer/floating stack semantics. Qualify Int64/UInt64 extremes, Single/Double, NaN/infinities, null/bounds and normalized Raven Double-array code in both engines; preserve writer defaults.
 
 - Read standard compact ldelem.i4/stelem.i4 in extended CLI while retaining Int32/UInt32/enum array storage identity. Verify .NET controls, faults, width rejection and a normalized Raven program in both engines; writer emission remains token-bearing.

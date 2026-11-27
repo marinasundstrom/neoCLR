@@ -4928,10 +4928,18 @@ fn lower_nominal(
                 stack.push(Type::IntPtr);
             }
             operation @ (cil::Operation::LoadArrayInt32 | cil::Operation::StoreArrayInt32
+                | cil::Operation::LoadArrayInt8 | cil::Operation::LoadArrayUInt8 | cil::Operation::StoreArrayInt8
+                | cil::Operation::LoadArrayInt16 | cil::Operation::LoadArrayUInt16 | cil::Operation::StoreArrayInt16
                 | cil::Operation::LoadArrayInt64 | cil::Operation::StoreArrayInt64
                 | cil::Operation::LoadArraySingle | cil::Operation::StoreArraySingle
                 | cil::Operation::LoadArrayDouble | cil::Operation::StoreArrayDouble) => {
                 let (store, storage) = match operation {
+                    cil::Operation::LoadArrayInt8 => (false, Type::SByte),
+                    cil::Operation::LoadArrayUInt8 => (false, Type::Byte),
+                    cil::Operation::StoreArrayInt8 => (true, Type::SByte),
+                    cil::Operation::LoadArrayInt16 => (false, Type::Int16),
+                    cil::Operation::LoadArrayUInt16 => (false, Type::UInt16),
+                    cil::Operation::StoreArrayInt16 => (true, Type::Int16),
                     cil::Operation::LoadArrayInt32 => (false, Type::Int32),
                     cil::Operation::StoreArrayInt32 => (true, Type::Int32),
                     cil::Operation::LoadArrayInt64 => (false, Type::Int64),
@@ -4954,6 +4962,8 @@ fn lower_nominal(
                     return Err(invalid("compact array operation requires an array reference"));
                 };
                 let compatible = match storage {
+                    Type::SByte | Type::Byte => matches!(element, Type::SByte | Type::Byte),
+                    Type::Int16 | Type::UInt16 => matches!(element, Type::Int16 | Type::UInt16),
                     Type::Int32 => matches!(element, Type::Int32 | Type::UInt32) || is_enum(module, types, &element),
                     Type::Int64 => matches!(element, Type::Int64 | Type::UInt64),
                     _ => element == storage,
@@ -4975,6 +4985,15 @@ fn lower_nominal(
                 } else {
                     code.push(Instruction::ArrayElement(element.clone()));
                     load_stack_value(module, types, &element, &mut code);
+                    // Compact loads choose extension independently of the array's
+                    // signed/unsigned storage identity. Stores truncate in storage.
+                    match storage {
+                        Type::SByte => code.push(Instruction::ConvertInt8),
+                        Type::Byte => code.push(Instruction::ConvertUInt8),
+                        Type::Int16 => code.push(Instruction::ConvertInt16),
+                        Type::UInt16 => code.push(Instruction::ConvertUInt16),
+                        _ => {}
+                    }
                     stack.push(stack_type(module, types, &element));
                 }
             }

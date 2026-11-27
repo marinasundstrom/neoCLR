@@ -1,0 +1,1 @@
+PASS eight compact narrow array controls, signed/unsigned extension, truncation, faults and snapshots
