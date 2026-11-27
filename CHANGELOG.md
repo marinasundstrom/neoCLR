@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Qualify inherited generic-interface dispatch through an imported class base with direct Raven execution in both engines and existing .NET controls. Recheck four full implementation libraries: all still fail compiler admission; retain fresh diagnostics without claiming earlier errors fixed. No implementation or format-default change.
+
 - Preserve imported constructed class bases with scoped CLI TypeSpec Extends and declaring-type argument origins. Validate provider ancestry/kind/arity and inherited field prefixes while retaining generic base signatures. Verify .NET, invalid providers and direct Raven inheritance in both engines; compiler and format defaults unchanged.
 
 - Preserve local constructed class bases using CLI TypeSpec Extends. Validate declaration-scoped arguments and cycles; retain generic storage, inherited field offsets and override dispatch, including same-name types of different arities. Verify .NET and Raven in both engines; constructed external ancestry remains open.

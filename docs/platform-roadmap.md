@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Library gate recheck (2026-11-27):** Inherited generic-interface dispatch now passes a direct Raven consumer in both engines. Fresh Configuration/DI/Logging/Options builds still fail compiler admission; changed first diagnostics do not establish earlier fixes. [Consumer](validation/cli-inherited-generic-interface-20261127/README.md), [library evidence](validation/cli-library-checkpoint-20261127/README.md). Full-library/default-format/handoff gates remain incomplete.
+
 **Imported constructed bases (2026-11-27):** Scoped TypeSpec Extends now retains external generic ancestry and provider-owned layout. .NET, both-engine and direct Raven controls pass, including forwarded argument origins and overrides. [Evidence](validation/cli-imported-constructed-base-20261127/README.md). Full-library/default-format and handoff gates remain open.
 
 **Local constructed bases (2026-11-27):** Generic local ancestry now persists through TypeSpec Extends with scoped arguments and inherited layout. .NET, both-engine and Raven checks qualify this prerequisite for external generic ancestry. [Evidence](validation/cli-constructed-base-20261127/README.md). External constructed ancestry and full-library/default-format gates remain open.

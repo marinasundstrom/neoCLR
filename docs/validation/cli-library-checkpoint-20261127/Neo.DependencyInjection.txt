@@ -1,0 +1,1 @@
+/Users/robert/Projects/neoclr/extensions/Neo.DependencyInjection/src/Neo.DependencyInjection/Neo/DependencyInjection/Services.rvn(105,48): error NEOMETA001: Native emission does not support lowered expression BoundMemberAccessExpression.

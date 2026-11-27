@@ -1,0 +1,15 @@
+module GenericBase
+
+public interface Reader<T> {
+    func Read() -> T
+}
+
+public open class Base<T> : Reader<T> {
+    private var value: T
+
+    init(value: T) {
+        self.value = value
+    }
+
+    virtual func Read() -> T => value
+}

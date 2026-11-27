@@ -1,0 +1,10 @@
+{
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll": "5dbc9323bdc41e3ac493a12938f6207cb3c4cebba088c710c835d51120c61098",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll": "678855c23535aac90adff7d40c89d0bb8178bb8c52c2b11d6693b5d1b8a8e297",
+  "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1",
+  "/Users/robert/Projects/neoclr/target/cli-nested-foundation-final-20261126/Neo.Logging.Abstractions/bin/neoclr/Neo.Logging.Abstractions.dll": "a7d9b190098852166c691a03bb2fb5c677e6a103ef0f7bca95f800dea9c3ee1d",
+  "/Users/robert/Projects/neoclr/target/cli-nested-foundation-final-20261126/Neo.Localization.Abstractions/bin/neoclr/Neo.Localization.Abstractions.dll": "ba242a93724c1209c6993e30277cbc447eccf3af638a77cf8578f7aacc754ffd",
+  "/Users/robert/Projects/neoclr/target/cli-nested-foundation-final-20261126/Neo.DependencyInjection.Abstractions/bin/neoclr/Neo.DependencyInjection.Abstractions.dll": "3ffa69fd0df8358ec0c79e23e05297eec172e8a55bb9ff4a7cddd9659fb1191d",
+  "/Users/robert/Projects/neoclr/target/cli-nested-foundation-final-20261126/Neo.Configuration.Abstractions/bin/neoclr/Neo.Configuration.Abstractions.dll": "e355f9585b94eda38dd2c98dbe42fd8a5a88dfbf37c10bf602d7f70ab822d3e5",
+  "/Users/robert/Projects/neoclr/target/cli-nested-foundation-final-20261126/Neo.Options.Abstractions/bin/neoclr/Neo.Options.Abstractions.dll": "542f087091a53dccdfe9ed44f3084c64b7af19b205fc134f77f20d9cef2a336f"
+}
