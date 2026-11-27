@@ -1,0 +1,3 @@
+Command: target/debug/neoclr run target/cli-native-stack-20261127/bin/neoclr/RavenNativeStack.dll --module target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll --system target/cli-full-core-qualification-20261126/Seed.neoil --object-root target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll --execution interpreter --show-result
+=> Int32(42)
+Exit: 42

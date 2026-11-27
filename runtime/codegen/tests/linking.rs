@@ -5371,3 +5371,11 @@ fn native_array_lengths_execute_without_truncation() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn raw_native_stack_flows_execute_natively() {
+    let image = include_bytes!("../../../tests/fixtures/cli-native-stack/Consumer.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 42, None, &[], &[], None);
+}

@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Native stack authoring (2026-11-27):** The host API now normalizes IntPtr/UIntPtr stack values and raw ldlen while preserving storage signatures. .NET, both-engine and Raven checks pass. [Evidence](validation/cli-native-stack-20261127/README.md). Full-library/default-format gates remain open.
+
 **Native allocation lengths (2026-11-27):** Newarr accepts native counts through metadata and both engines, validating full width before the existing allocator ABI. .NET controls and a Raven-provider harness qualify the slice. [Evidence](validation/cli-native-lengths-20261127/README.md). Existing allocation limits and full-library/default-format gates remain.
 
 **Array fault ordering (2026-11-27):** Null receivers now take precedence over negative indices in the interpreter, matching .NET controls/native execution. Both-engine and Raven checks qualify the correction. [Evidence](validation/cli-array-fault-order-20261127/README.md). Full-library/default-format gates remain open.

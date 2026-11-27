@@ -1,0 +1,9 @@
+module NativeStack
+
+func Count(values: int[]) -> nuint => (nuint)values.Length
+
+public func Main() -> int {
+    let values: int[] = [0, 42]
+    let count = Count(values)
+    return (int)count + 40
+}

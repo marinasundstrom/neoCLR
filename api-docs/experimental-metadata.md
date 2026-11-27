@@ -2734,9 +2734,10 @@ Exact element identity is checked at write time (InvalidDataException); bounds a
 negative lengths fault at execution. New arrays of reference elements contain null
 references until initialized. The current API does not expose null literals.
 
-Operand-free Emit(OpCode.Ldlen) consumes an array and pushes native unsigned length,
-which the bounded flow checker admits into NewArray/newarr, Conv_I4, duplication or discard. Returning
-it as Int32 without conversion rejects. LoadArrayLength appends ldlen/conv.i4, checks
+Operand-free Emit(OpCode.Ldlen) consumes an array and pushes a native-integer evaluation
+value. IntPtr and UIntPtr share that stack category while retaining distinct storage
+signatures. Native locals, calls, returns, array allocation and indices can consume it
+directly. Returning it as Int32 without conversion rejects. LoadArrayLength appends ldlen/conv.i4, checks
 the instruction limit before appending either, and produces Int32. CLI uses standard
 newarr/ldelem/stelem type tokens and ldlen; native uses the corresponding typed operations.
 One scalar primitive TypeRef is cached per output kind. No nested arrays, spans,
@@ -13789,3 +13790,20 @@ handoff qualification remain open. The Raven driver hash matches the prior libra
 audit, so those unchanged failing builds were not repeated in this slice.
 
 See [evidence](../docs/validation/cli-native-lengths-20261127/README.md).
+
+## Native stack authoring normalization (2026-11-27)
+
+The metadata body validator now uses one native-integer evaluation category for
+IntPtr and UIntPtr, matching the existing runtime reader. Raw ldlen uses that category
+instead of a special marker. It can feed array indices/addresses, native locals,
+arguments and returns without an artificial conversion. Declared storage signatures
+retain their signed/unsigned identity; returning a native value as Int32 still needs
+conversion. The obsolete conv.i4-only length diagnostic is removed.
+
+.NET and both-engine controls cover raw length flows and signed/unsigned calls with
+all high bits set, while reflection checks retain IntPtr/UIntPtr signatures. A Raven
+nuint-returning count consumer executes in both engines. No runtime opcode, compiler
+source, Runtime Contract or output-format change. Mixed-width arithmetic and broader
+full-library/default-format qualification are not established by this slice.
+
+See [evidence](../docs/validation/cli-native-stack-20261127/README.md).

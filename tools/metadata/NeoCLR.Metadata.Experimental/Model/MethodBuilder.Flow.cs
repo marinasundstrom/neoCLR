@@ -41,13 +41,13 @@ public sealed partial class MethodBuilder
         => Instructions.Select((instruction, index) => (instruction, index)).Where(p => p.instruction.Op == "label")
             .ToDictionary(p => p.instruction.Value, p => p.index);
 
-    private readonly record struct BodyValueType(PrimitiveType Primitive, TypeBuilder? Class = null, SignatureType? ArrayElement = null, bool NativeLength = false, int? MethodParameter = null, int? AddressedLocal = null, int? TypeParameter = null, GenericTypeInstance? GenericInstance = null, ImportedTypeReference? ImportedType = null, SignatureType? ByReferenceElement = null, int? AddressedParameter = null, bool ConstructionReceiver = false, FunctionSignature? Function = null, SignatureType? PointerElement = null, ReferenceCompositionSignature? Composition = null, TupleSignature? Tuple = null, SignatureType? FunctionReturn = null)
+    private readonly record struct BodyValueType(PrimitiveType Primitive, TypeBuilder? Class = null, SignatureType? ArrayElement = null, int? MethodParameter = null, int? AddressedLocal = null, int? TypeParameter = null, GenericTypeInstance? GenericInstance = null, ImportedTypeReference? ImportedType = null, SignatureType? ByReferenceElement = null, int? AddressedParameter = null, bool ConstructionReceiver = false, FunctionSignature? Function = null, SignatureType? PointerElement = null, ReferenceCompositionSignature? Composition = null, TupleSignature? Tuple = null, SignatureType? FunctionReturn = null)
     {
         internal SignatureType? ReferenceSignature => ByReferenceElement is not null || AddressedLocal is not null || AddressedParameter is not null ? null
             : Class is { } owner ? owner : GenericInstance is { } generic ? generic
             : ImportedType is { } imported ? imported : ArrayElement is { } element ? SignatureType.ArrayOf(element) : null;
         internal static BodyValueType Receiver(TypeBuilder owner) => owner.IsValueType ? SignatureType.ByReference(owner.OpenSignature) : owner.OpenSignature;
-        public static implicit operator BodyValueType(PrimitiveType type) => new(type switch { PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.UInt32 => PrimitiveType.Int32, PrimitiveType.UInt64 => PrimitiveType.Int64, PrimitiveType.Single => PrimitiveType.Double, _ => type });
+        public static implicit operator BodyValueType(PrimitiveType type) => new(type switch { PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.UInt32 => PrimitiveType.Int32, PrimitiveType.UInt64 => PrimitiveType.Int64, PrimitiveType.Single => PrimitiveType.Double, PrimitiveType.UIntPtr => PrimitiveType.IntPtr, _ => type });
         public static implicit operator BodyValueType(SignatureType type) => type.FunctionReturnOperand is not null ? new(PrimitiveType.Void, FunctionReturn: type) : type.Tuple is { } tuple ? new(PrimitiveType.Void, Tuple: tuple) : type.Composition is { } composition ? new(PrimitiveType.Void, Composition: composition) : type.ClassType?.NativePrimitive == PrimitiveType.Void ? new(PrimitiveType.Void) : type.ClassType?.NativePrimitive == PrimitiveType.Value || type.ImportedType is { } erased && NativeImportBinding.IsErasedValue(erased) ? new(PrimitiveType.Value) : type.PointerElement is { } pointer ? new(PrimitiveType.Void, PointerElement: pointer) : type.FunctionSignature is { } function ? new(PrimitiveType.Void, Function: function) : type.ByReferenceElement is { } target ? new(PrimitiveType.Void, ByReferenceElement: target) : type.ImportedType is { } imported ? new(PrimitiveType.Void, ImportedType: imported) : type.GenericInstance is { } instance ? new(PrimitiveType.Void, GenericInstance: instance) : type.TypeParameterIndex is { } ordinal ? new(PrimitiveType.Void, TypeParameter: ordinal) : type.MethodParameterIndex is { } index ? new(PrimitiveType.Void, MethodParameter: index) : type.ArrayElement is { } element ? new(PrimitiveType.Void, ArrayElement: element) : type.ClassType is { } c ? new(PrimitiveType.Void, c) : (BodyValueType)type.Primitive!.Value;
     }
     private BodyValueType ArgumentType(int index)
@@ -242,7 +242,7 @@ public sealed partial class MethodBuilder
                     Pop(instruction.Type);
                     stack.Add(instruction.Op == "tuple.load" ? tupleElement : instruction.Type); break;
                 case "array.new":
-                    if (stack.Count == 0 || !stack[^1].NativeLength && stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr))
+                    if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr))
                         throw new InvalidDataException("array length requires Int32 or native integer");
                     stack.RemoveAt(stack.Count - 1);
                     stack.Add(SignatureType.ArrayOf(instruction.Type!)); break;
@@ -261,7 +261,7 @@ public sealed partial class MethodBuilder
                     break;
                 case "array.length":
                     if (stack.Count == 0 || stack[^1].ArrayElement is null) throw new InvalidDataException("array length requires a vector");
-                    stack[^1] = new(PrimitiveType.Void, NativeLength: true); break;
+                    stack[^1] = PrimitiveType.IntPtr; break;
                 case "new.constructed":
                     var constructor = instruction.ConstructedTarget!;
                     for (int i = constructor.Signature.ParameterTypes.Count - 1; i >= 0; i--) Pop(constructor.Signature.ParameterTypes[i]);
@@ -333,8 +333,8 @@ public sealed partial class MethodBuilder
                 case "convertByte":
                 case "convert32":
                 case "convert64":
-                    if (stack.Count == 0 || (stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or PrimitiveType.Single or PrimitiveType.Double) && !(instruction.Op == "convert32" && stack[^1].NativeLength)))
-                        throw new InvalidDataException("numeric conversion requires an integer or floating value; array length is supported only by conv.i4");
+                    if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or PrimitiveType.Single or PrimitiveType.Double))
+                        throw new InvalidDataException("numeric conversion requires an integer or floating value");
                     stack[^1] = instruction.Op switch { "convertIntPtr" => PrimitiveType.IntPtr, "convertUIntPtr" => PrimitiveType.UIntPtr, "convertSingle" => PrimitiveType.Single, "convertDouble" => PrimitiveType.Double, "convert64" or "convertUInt64" => PrimitiveType.Int64, _ => PrimitiveType.Int32 }; break;
                 case "convertUnsignedDouble":
                     if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.Int64))

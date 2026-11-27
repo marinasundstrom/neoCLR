@@ -785,3 +785,7 @@ Native-sized counts, including direct ldlen results, are accepted by newarr in t
 metadata API and both engines. Full-width validation precedes the existing allocator
 ABI. Array size limits and terminal diagnostics are preserved; the public Array<T>.Create
 parameter remains Int32.
+
+The metadata body validator treats raw ldlen results as ordinary native-integer stack
+values. Native signed/unsigned locals, calls and returns share this evaluation category
+while their declared signatures remain distinct. No synthetic length marker is needed.

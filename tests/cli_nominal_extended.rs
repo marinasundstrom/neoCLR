@@ -7304,3 +7304,12 @@ fn native_array_lengths_preserve_high_bits() {
         }
     }
 }
+
+#[test]
+fn raw_native_stack_flows_preserve_storage_signatures() {
+    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-native-stack/Consumer.dll"));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    let method = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
+    assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+}
