@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Fix imported reference upcasts during CLI stack verification using explicit dependency ancestry. Qualify transitive conversion, invalid downcast rejection and inherited Raven introspection calls in both engines.
+
 - Persist nominal, constructed, primitive and vector type-valued attributes in extended CLI with explicit scope/catalog resolution. Qualify C# inspection, CLR controls and authored/Raven consumers in both engines; structural constants remain pending.
 
 - Add an internal bounded serialized type-name codec with .NET-generated syntax

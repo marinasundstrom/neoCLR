@@ -107,6 +107,11 @@ fn qualified(namespace: String, name: String) -> Result<String, Fault> {
         format!("{namespace}.{name}")
     })
 }
+struct ReferenceAncestry {
+    base: Option<Type>,
+    interfaces: Vec<Type>,
+}
+
 struct Types {
     primitives: BTreeMap<u32, (Type, bool)>,
     features: u32,
@@ -121,6 +126,7 @@ struct Types {
     values: Vec<bool>,
     enums: Vec<bool>,
     imported_values: BTreeMap<usize, bool>,
+    imported_ancestry: BTreeMap<(String, String, usize), ReferenceAncestry>,
     imported_primitives: BTreeMap<usize, Type>,
     imported_enums: HashSet<usize>,
     imported_generic_owners: HashSet<usize>,
@@ -1404,11 +1410,44 @@ pub(super) fn collect<'a, 'image>(
         imported_method_arities: BTreeMap::new(),
         constructed_method_arguments: BTreeMap::new(),
         imported_values: BTreeMap::new(),
+        imported_ancestry: BTreeMap::new(),
         imported_primitives: BTreeMap::new(),
         imported_enums: HashSet::new(),
         imported_generic_owners: HashSet::new(),
         imported_value_storage: HashSet::new(),
     };
+    // The catalog is declaration-only and exact-scope validated. Keep only
+    // reference ancestry, not provider fields, bodies or executable metadata.
+    if let Some(catalog) = catalog {
+        for provider in catalog.providers.values() {
+            let scope = &provider.module.name;
+            for (index, definition) in provider.module.types.iter().enumerate() {
+                if provider.types.values[index + 1] {
+                    continue;
+                }
+                let key = (
+                    scope.clone(),
+                    definition.name.clone(),
+                    definition.generic_parameters.len(),
+                );
+                let ancestry = ReferenceAncestry {
+                    base: definition
+                        .base
+                        .as_ref()
+                        .map(|t| exported_field_type(t, scope))
+                        .transpose()?,
+                    interfaces: definition
+                        .implements
+                        .iter()
+                        .map(|t| exported_field_type(t, scope))
+                        .collect::<Result<_, _>>()?,
+                };
+                if types.imported_ancestry.insert(key, ancestry).is_some() {
+                    return Err(invalid("ambiguous dependency reference ancestry"));
+                }
+            }
+        }
+    }
     let root = &types.definitions[0];
     if root.name != "<Module>" || root.flags != 0 || root.base != 0 {
         return Err(invalid("invalid module pseudo-type"));
@@ -3816,11 +3855,12 @@ fn null_storage() -> Type {
     Type::ArrayRef(Box::new(Type::Int32))
 }
 // Persistence validation runs before the selected external core is linked. Walk
-// only already-validated local class/interface edges, without requiring the core's body.
-fn local_reference_upcast(module: &Module, types: &Types, source: &Type, target: &Type) -> bool {
-    local_reference_upcast_at(module, types, source, target, 0)
+// already-validated local and explicit catalog class/interface edges, without
+// requiring provider bodies.
+fn reference_upcast(module: &Module, types: &Types, source: &Type, target: &Type) -> bool {
+    reference_upcast_at(module, types, source, target, 0)
 }
-fn local_reference_upcast_at(
+fn reference_upcast_at(
     module: &Module,
     types: &Types,
     source: &Type,
@@ -3861,10 +3901,10 @@ fn local_reference_upcast_at(
                             left == right
                                 || match d.generic_variance.get(i) {
                                     Some(crate::metadata::Variance::Covariant) => {
-                                        local_reference_upcast_at(module, types, left, right, depth + 1)
+                                        reference_upcast_at(module, types, left, right, depth + 1)
                                     }
                                     Some(crate::metadata::Variance::Contravariant) => {
-                                        local_reference_upcast_at(module, types, right, left, depth + 1)
+                                        reference_upcast_at(module, types, right, left, depth + 1)
                                     }
                                     _ => false,
                                 }
@@ -3874,16 +3914,32 @@ fn local_reference_upcast_at(
                 return true;
             }
         }
+        if seen.len() >= 4096 {
+            return false;
+        }
         if !seen.insert((current.clone(), implementing.clone())) {
             continue;
         }
-        if let Some(definition) = module.type_definition(&current) {
-            if let Some(parent) = &definition.base {
+        let ancestry = match &current {
+            Type::Scoped {
+                module,
+                name,
+                arguments,
+            } => types
+                .imported_ancestry
+                .get(&(module.clone(), name.clone(), arguments.len()))
+                .map(|d| (&d.base, d.interfaces.as_slice())),
+            _ => module
+                .type_definition(&current)
+                .map(|d| (&d.base, d.implements.as_slice())),
+        };
+        if let Some((base, interfaces)) = ancestry {
+            if let Some(parent) = base {
                 if let Ok(parent) = parent.substitute_type_parameters(current.generic_arguments()) {
                     pending.push((parent.clone(), parent));
                 }
             }
-            pending.extend(definition.implements.iter().filter_map(|t| {
+            pending.extend(interfaces.iter().filter_map(|t| {
                 t.substitute_type_parameters(current.generic_arguments())
                     .and_then(|t| t.substitute_self(&implementing))
                     .ok()
@@ -3924,7 +3980,7 @@ impl StackLowering<'_> {
         }
         for (a, r) in actual.iter().zip(required) {
             if *a != stack_type(module, r)
-                && !local_reference_upcast(module, self.types, a, r)
+                && !reference_upcast(module, self.types, a, r)
                 && !(*a == literal_null() && *r != literal_null() && object_operand(module, self.types, r))
             {
                 return Err(invalid(format!(
@@ -5252,7 +5308,7 @@ fn lower_nominal(
                 let byref = receiver == Type::ByRef(Box::new(field_ty.clone()));
                 if receiver != field_ty
                     && !byref
-                    && !local_reference_upcast(module, types, &receiver, &field_ty)
+                    && !reference_upcast(module, types, &receiver, &field_ty)
                 {
                     return Err(invalid("Field token owner differs from receiver"));
                 }

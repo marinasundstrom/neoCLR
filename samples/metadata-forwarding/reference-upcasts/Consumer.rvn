@@ -1,0 +1,32 @@
+module TypeValues
+
+import System.*
+import System.Introspection.*
+
+public class TypeMarkerAttribute : Attribute {
+    init(type: TypeInfo) { }
+}
+
+public class Service { }
+
+[TypeMarker(typeof(Service[]))]
+public class Annotated { }
+
+[TypeMarker(typeof(int[]))]
+public class PrimitiveAnnotated { }
+
+public func Matches(type: TypeInfo, expected: TypeInfo) -> bool {
+    if type is NominalTypeInfo nominal {
+        let argument = nominal.GetCustomAttributesData()[0].GetConstructorArguments()[0]
+        if argument.Value is TypeInfo represented {
+            return represented.Equals(expected)
+        }
+    }
+    return false
+}
+
+public func Main() -> int => if Matches(typeof(Annotated), typeof(Service[])) && Matches(typeof(PrimitiveAnnotated), typeof(int[])) {
+    42
+} else {
+    0
+}

@@ -1,6 +1,6 @@
 # neoCLR platform roadmap
 
-**Nominal attribute payloads (2026-11-27):** Standard serialized type constants now pass C# inspection, CLR controls and authored/Raven consumers in both engines. [Evidence](validation/cli-type-values-20261127/README.md). Structural constants, imported ancestry verification and full-library/default-format gates remain open.
+**Nominal attribute payloads (2026-11-27):** Standard serialized type constants now pass C# inspection, CLR controls and authored/Raven consumers in both engines. [Evidence](validation/cli-type-values-20261127/README.md). Imported ancestry verification is now fixed and qualified in both engines ([evidence](validation/cli-reference-upcasts-20261127/README.md)). Structural constants and full-library/default-format gates remain open.
 
 
 **Type-name codec foundation (2026-11-27):** Internal syntax parsing/encoding matches twelve .NET TypeName projections and rejects malformed/bounded inputs. [Evidence](validation/cli-type-name-codec-20261127/README.md). Attribute payload integration and full-library/default-format gates remain open.

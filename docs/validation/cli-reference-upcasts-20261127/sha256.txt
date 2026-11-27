@@ -1,0 +1,5 @@
+97eb5eb94a7b6b9067c5aeb75ce8069cca8f8f3875b381080dc71da8b9933538  tests/fixtures/cli-reference-upcasts/Provider.dll
+904f3a8f4e74d19155dc600f4e7c077446e6694f9bb5fb99ebbe782e43ae896a  tests/fixtures/cli-reference-upcasts/InvalidDowncast.dll
+0e011a7f424635cb8072499963163a45938abde9b9aafdc436570def9580b149  tests/fixtures/cli-reference-upcasts/Consumer.dll
+0bc3fb17947bdce70cf2687ceed6ffd081dd3bd49b3c74d13be939ec398b9790  target/cli-reference-upcasts-20261127/bin/neoclr/RavenTypeValues.dll
+d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1  target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll
