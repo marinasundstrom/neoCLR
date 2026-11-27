@@ -501,20 +501,20 @@ public sealed partial class AssemblyDefinition
             && (type.Constituents is null || type.Constituents.All(ClosedShape))
             && (type.Function is null || type.Function.Parameters.Append(type.Function.Result).All(ClosedShape));
 
-        bool ClosedReference(NativeSignatureTypeRow part, bool intersection = false)
+        bool ClosedNominal(NativeSignatureTypeRow part, bool intersection = false, bool allowValue = false)
         {
             if (!ClosedShape(part)) return false;
             int arity = part.Arguments?.Length ?? 0;
             if (part.TypeToken >> 24 == 1)
             {
                 var reference = typeReferences[(int)(part.TypeToken & 0xffffff) - 1];
-                // CLASS decoding records the expected category. Provider resolution and
+                // CLASS/VALUETYPE decoding records the category. Provider resolution and
                 // executable validation check the imported definition, including sealing.
-                return reference.ExpectedValueType == false && ReferenceArity(reference.Name) == arity;
+                return (reference.ExpectedValueType == false || allowValue && reference.ExpectedValueType == true) && ReferenceArity(reference.Name) == arity;
             }
             if (part.TypeToken >> 24 != 2) return false;
             var local = types[(int)(part.TypeToken & 0xffffff) - 2];
-            return !local.IsValueType && local.Arity == arity && (local.Attributes & 0x180) != 0x180
+            return (allowValue || !local.IsValueType) && local.Arity == arity && (local.Attributes & 0x180) != 0x180
                 && (!intersection || (local.Attributes & 0x100) == 0);
         }
 
@@ -646,7 +646,7 @@ public sealed partial class AssemblyDefinition
                 int count = Compressed(ref blob); Require(count is >= 2 and <= 256, "invalid intersection arity");
                 var parts = new NativeSignatureTypeRow[count];
                 for (int i = 0; i < count; i++) parts[i] = Type(ref blob, false, depth + 1, allowSelf, typeArity, methodArity);
-                bool Valid(NativeSignatureTypeRow part) => ClosedReference(part, intersection: true) ||
+                bool Valid(NativeSignatureTypeRow part) => ClosedNominal(part, intersection: true) ||
                     part.CompositionKind is not null && part.Constituents!.All(Valid);
                 Require(parts.All(Valid), "requires extensible reference intersection alternatives");
                 return new(null, 0, CompositionKind: ReferenceCompositionKind.Intersection, Constituents: parts);
@@ -662,7 +662,7 @@ public sealed partial class AssemblyDefinition
                     PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or
                     PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or
                     PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String ||
-                    part.Function is not null || ClosedReference(part) ||
+                    part.Function is not null || ClosedNominal(part, allowValue: true) ||
                     part.CompositionKind is not null && part.Constituents!.All(Valid);
                 Require(parts.All(Valid), "unsupported union alternative");
                 return new(null, 0, CompositionKind: ReferenceCompositionKind.Union, Constituents: parts);
@@ -764,7 +764,7 @@ public sealed partial class AssemblyDefinition
             Require(shape.CompositionKind is not null, "structural constraint requires union/intersection TypeSpec");
             bool ReferencePart(NativeSignatureTypeRow part) => part.CompositionKind is not null
                 ? part.Constituents!.All(ReferencePart)
-                : ClosedReference(part);
+                : ClosedNominal(part);
             Require(ReferencePart(shape), "structural method constraint requires closed reference constituents");
             if (!methodStructuralBounds.TryGetValue(pending.Owner, out var bounds))
                 methodStructuralBounds.Add(pending.Owner, bounds = []);

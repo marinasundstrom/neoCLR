@@ -833,3 +833,7 @@ the broader format migration or resolve Raven's separate .NET native-integer IL 
 In development, function alternatives in unions also retain enclosing method/type
 generic parameters. Authored locals/casts and Raven generic forwarding execute in both
 engines; this replaces the earlier closed-function-only persistence restriction.
+
+In development, closed struct alternatives retain nominal value identity in extended
+union signatures. Local and importing Raven consumers pass both execution engines;
+metadata inspection coverage for enums does not yet qualify enum-union execution.

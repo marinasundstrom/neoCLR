@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Nominal value unions (2026-11-27):** Closed struct alternatives now persist in extended TypeSpecs, with ancestry resolved before constructed-union validation. Local/importing Raven consumers pass both formats/engines and the local .NET control passes. [Evidence](validation/cli-value-unions-20261127/README.md). Enum execution and broader/full-platform gates remain unqualified.
+
 **Generic function unions (2026-11-27):** Scoped VAR/MVAR function alternatives now persist in extended union signatures and body TypeSpecs. Raven method/type-generic consumers and authored locals/casts qualify both engines/formats; .NET and invalid-scope controls pass. [Evidence](validation/cli-open-function-unions-20261127/README.md). Broader open compositions and full-platform gates remain open.
 
 **Primitive union payloads (2026-11-27):** All 14 supported primitive/String kinds now persist and execute through union patterns in both formats/engines. Exact native identities survive widening; the separate Raven .NET native-integer emission discrepancy remains documented. [Evidence](validation/cli-primitive-unions-20261127/README.md). Full-platform gates remain open.

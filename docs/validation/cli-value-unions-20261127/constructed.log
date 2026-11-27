@@ -1,0 +1,82 @@
+warning: field `assembly` is never read
+    --> src/cli_metadata/nominal.rs:3855:16
+     |
+3854 | pub(super) struct ResolvedDeclaration<'a> {
+     |                   ------------------- field in this struct
+3855 |     pub(super) assembly: &'a str,
+     |                ^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `resolve_reference` is never used
+    --> src/cli_metadata/nominal.rs:4094:19
+     |
+4093 | impl Declarations<'_, '_> {
+     | ------------------------- method in this implementation
+4094 |     pub(super) fn resolve_reference<'catalog>(
+     |                   ^^^^^^^^^^^^^^^^^
+
+warning: method `encode` is never used
+  --> src/cli_metadata/type_names.rs:34:12
+   |
+14 | impl SerializedTypeName {
+   | ----------------------- method in this implementation
+...
+34 |     pub fn encode(&self) -> String {
+   |            ^^^^^^
+
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `normalize_nominal_scopes` is never used
+   --> src/scope.rs:206:15
+    |
+206 | pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib) generated 5 warnings
+warning: constant `IMAGE` is never used
+ --> tests/support/cli_nominal.rs:2:11
+  |
+2 | pub const IMAGE: &[u8] = include_bytes!("../fixtures/cli-authoritative/nominal.dll");
+  |           ^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `imported_grapheme_consumer` is never used
+   --> tests/support/cli_nominal_extended.rs:351:8
+    |
+351 | pub fn imported_grapheme_consumer(app: &Module, namespace: &str) -> Module {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (test "cli_nominal_extended") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s
+     Running tests/cli_nominal_extended.rs (target/debug/deps/cli_nominal_extended-8a5236b979aa1c75)
+
+running 21 tests
+test constructed_structural_constraints_reject_value_type_providers ... ok
+test constructed_structural_bounds_preserve_invariant_arguments ... ok
+test constructed_class_bases_preserve_generic_storage_and_dispatch ... ok
+test constructed_structural_intersection_rejects_sealed_dependency_even_when_unused ... ok
+test array_constructed_members_execute ... ok
+test constructed_generic_field_storage_executes ... ok
+test constructed_generic_method_scopes_execute ... ok
+test constructed_generic_interface_dispatch_execute ... ok
+test imported_constructed_class_bases_preserve_provider_layout ... ok
+test constructed_value_isinst_preserves_box_identity_and_type_arguments ... ok
+test constructed_structural_method_constraints_preserve_provider_identity ... ok
+test imported_constructed_method_requires_matching_provider_member ... ok
+test generic_explicit_interfaces_preserve_constructed_slots ... ok
+test constructed_generic_calls_execute_raven_code ... ok
+test imported_constructed_type_tokens_preserve_identity ... ok
+test imported_constructed_methods_execute ... ok
+test imported_constructed_value_isinst_preserves_box_identity ... ok
+test self_in_constructed_interface_edges_preserves_implementation ... ok
+test nominal_value_unions_bind_constructed_ancestry_before_validation ... ok
+test method_scoped_constructed_owner_executes ... ok
+test generic_field_members_read_and_write_constructed_owners ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 244 filtered out; finished in 3.83s

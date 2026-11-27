@@ -1,0 +1,15 @@
+import ValueUnionProvider.*
+
+public func Main() -> int {
+    if Plain() != 42 {
+        return 0
+    }
+    let result = Echo(Payload<int>(42))
+    if result is Payload<long> wrong {
+        return 0
+    }
+    if result is Payload<int> restored {
+        return restored.Value
+    }
+    return 0
+}

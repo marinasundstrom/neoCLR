@@ -1,0 +1,1 @@
+PASS local/imported struct, constructed value and enum union signatures; unchanged intersection/bound rejection

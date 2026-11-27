@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist closed nominal value alternatives in extended union TypeSpecs with standard VALUETYPE/GENERICINST encoding. Resolve ancestry before constructed-union validation without weakening ownership checks. Local and cross-assembly Raven struct consumers pass both formats/engines, plus a local .NET control; enum signature coverage does not imply enum-union runtime support.
+
 - Persist scoped function alternatives inside extended union signatures and TypeSpecs using existing VAR/MVAR encodings. Preserve generic locals, cast operands and method specialization; reject out-of-scope parameters and retain closed nominal/bound restrictions. Qualify authored and Raven method/type-generic consumers in both formats and engines, with a matching Raven .NET control.
 
 - Persist all supported primitive/String union alternatives and primitive isinst tests in extended CLI metadata. Preserve union unboxing and null-test lowering; extend native integer payloads with exact alternative identity across banked widening and CLI-compatible narrow stacks. All 14 Raven cases pass both formats/engines; retain the Raven .NET native-integer emission discrepancy separately.

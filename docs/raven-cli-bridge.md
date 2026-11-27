@@ -21206,3 +21206,18 @@ Contract or default-format change. Authored Native/ExtendedCli controls and a Ra
 method/type-generic sample qualify both engines; the same Raven source runs on .NET.
 See [evidence](validation/cli-open-function-unions-20261127/README.md). Broader open
 structural shapes and full-library/default-format/handoff gates remain open.
+
+## Nominal value union alternatives (2026-11-27)
+
+Closed nominal values now use ordinary VALUETYPE/GENERICINST leaves inside extended
+union TypeSpecs, preserving local/imported identity and exact arguments. Intersections
+and structural method bounds remain reference-only. The C# metadata reader/writer owns
+the signature mapping; the shared linker binds ancestry before validating constructed
+union constituents against its context. Invalid base ownership still rejects, and the
+Object/ValueType hierarchy remains intact. No extra tags, carriers, opcodes, Runtime
+Contract changes or default-format changes are introduced.
+
+Local and importing Raven struct consumers execute in both formats and both engines;
+the local .NET control passes. Host enum-signature snapshots are inspection coverage,
+not qualification of enum-union execution. See [evidence](validation/cli-value-unions-20261127/README.md).
+Broader open/value profiles and full-library/default-format/handoff gates remain open.

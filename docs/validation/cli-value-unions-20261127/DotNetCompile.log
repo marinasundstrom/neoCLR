@@ -1,0 +1,3 @@
+samples/metadata-forwarding/value-unions/Consumer.rvn(13,32): warning RAV9027: Value 'wrong' is never used.
+
+Build succeeded with 1 warning(s) in 2,0s

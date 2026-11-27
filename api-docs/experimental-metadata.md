@@ -14261,3 +14261,14 @@ This replaces the earlier closed-function-only restriction; nominal constituents
 structural method bounds keep their existing closed-reference requirements. Function
 intersection constituents and bare generic union alternatives remain outside the API.
 See [tested examples](../samples/metadata-forwarding/open-function-unions/README.md).
+
+### Nominal value alternatives (development, 2026-11-27)
+
+`CreateExperimentalReferenceComposition(Union, ...)` can persist closed owned/imported
+value types and closed value-type constructions through ExtendedCli. Snapshots retain
+nominal category and generic arguments; imported forwarders preserve those identities.
+The encoding uses ordinary VALUETYPE/GENERICINST signature leaves under the union tag.
+Intersections and structural method bounds still require eligible reference constituents.
+Enum signature snapshots are supported, but do not establish enum-union runtime support;
+the executable qualification here covers structs. No Object/ValueType ancestry is removed.
+See [sample and limits](../samples/metadata-forwarding/value-unions/README.md).

@@ -3713,3 +3713,7 @@ remain unchanged and the snapshot check passes.
 The 2026-11-27 scoped-function-union slice extends existing composition/signature
 behavior without adding public signatures. The manual reference describes enclosing
 VAR/MVAR scope and unchanged nominal/bound limits; RavenDoc fingerprints remain unchanged.
+
+The 2026-11-27 nominal-value-union slice extends existing composition persistence,
+with no public signature additions. Its manual reference distinguishes struct execution
+from enum signature inspection; RavenDoc fingerprints remain unchanged.

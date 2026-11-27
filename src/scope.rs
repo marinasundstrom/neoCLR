@@ -212,6 +212,34 @@ fn normalize_module_profile(
     source: &Module,
     preserve_array_views: bool,
 ) -> Result<Module, Fault> {
+    // Constructed composition validation walks the context's inherited types.
+    // Bind that ancestry first, rather than observing the source image's scoped
+    // bases while another declaration is being normalized. Keep the caller's
+    // context immutable and avoid cloning it when ancestry is already bound.
+    let ancestry = context.types.iter().map(|definition| {
+        let base = definition.base.as_ref()
+            .map(|ty| normalize_type_profile(context, ty, preserve_array_views)).transpose()?;
+        let implements = definition.implements.iter()
+            .map(|ty| normalize_type_profile(context, ty, preserve_array_views))
+            .collect::<Result<Vec<_>, Fault>>()?;
+        Ok((base, implements))
+    }).collect::<Result<Vec<_>, Fault>>()?;
+    let changed = context.types.iter().zip(&ancestry)
+        .any(|(definition, (base, implements))| &definition.base != base || &definition.implements != implements);
+    let prepared;
+    let context = if changed {
+        prepared = {
+            let mut bound = context.clone();
+            for (definition, (base, implements)) in bound.types.iter_mut().zip(ancestry) {
+                definition.base = base;
+                definition.implements = implements;
+            }
+            bound
+        };
+        &prepared
+    } else {
+        context
+    };
     let mut result = source.clone();
     for assembly in &mut result.assemblies {
         for values in assembly.module_custom_attributes.values_mut() {

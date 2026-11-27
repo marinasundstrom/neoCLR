@@ -7869,3 +7869,18 @@ fn function_union_signatures_preserve_generic_scope_and_reject_invalid_indices()
     assert_eq!(echo.parameters, [echo.returns.clone()]);
     assert!(metadata_container::decode(include_bytes!("fixtures/cli-open-function-unions/InvalidOpenScope.dll")).is_err());
 }
+
+#[test]
+fn nominal_value_unions_bind_constructed_ancestry_before_validation() {
+    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-value-unions/Raven.dll"));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+    let (mut invalid, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-value-unions/Raven.dll"));
+    let payload = invalid.types.iter_mut().find(|t| t.name == "Payload").unwrap();
+    let Some(neoclr::metadata::Type::Scoped { module, .. }) = &mut payload.base else {
+        panic!("fixture must retain a scoped ValueType base");
+    };
+    *module = "WrongOwner".into();
+    assert!(LoadedProgram::with_modules_and_object_root(&invalid, &seed, &[core], &root).is_err());
+}

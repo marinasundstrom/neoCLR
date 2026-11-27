@@ -1,0 +1,42 @@
+public struct Payload<T> {
+    val Value: T
+    init(value: T) {
+        Value = value
+    }
+}
+
+public func Echo(value: Payload<int> | Payload<long> | int) -> Payload<int> | Payload<long> | int => value
+
+public func Generic() -> int {
+    let choice: Payload<int> | Payload<long> | int = Payload<int>(42)
+    let result = Echo(choice)
+    if result is Payload<long> wrong {
+        return 0
+    }
+    if result is Payload<int> restored {
+        return restored.Value
+    }
+    return 0
+}
+
+public struct Point {
+    val Value: int
+    init(value: int) {
+        Value = value
+    }
+}
+
+public func Plain() -> int {
+    let choice: Point | int = Point(42)
+    if choice is Point restored {
+        return restored.Value
+    }
+    return 0
+}
+
+public func Main() -> int {
+    if Plain() != 42 {
+        return 0
+    }
+    return Generic()
+}
