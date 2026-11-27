@@ -4,6 +4,7 @@ internal static class AuthoredFunctionReferenceChecks
 {
     internal static void Run()
     {
+        CheckNestedFunctions();
         var core = new AssemblyIdentity("Core", new Version(1, 0, 0, 0));
         var dependency = new AssemblyIdentity("Library", new Version(1, 0, 0, 0));
         var app = new AssemblyBuilder(new("App", new Version(1, 0, 0, 0)), core);
@@ -223,6 +224,37 @@ internal static class AuthoredFunctionReferenceChecks
         var write = app.AddFunction("WriteReadOnly", new MethodSignature(PrimitiveType.Void, [item, PrimitiveType.Int32]));
         write.LoadArgument(0); write.LoadArgument(1); write.StoreField(readonlyField); write.Return();
         Reject<InvalidDataException>(() => app.WriteNativeAssembly());
+    }
+    private static void CheckNestedFunctions()
+    {
+        var core = new AssemblyIdentity("Core", new(1, 0, 0, 0));
+        var dependency = new AssemblyIdentity("NestedProvider", new(1, 0, 0, 0));
+        var hash = new string('a', 64);
+        foreach (var valueType in new[] { false, true })
+        {
+            var app = new AssemblyBuilder(new("NestedConsumer" + valueType, new(1, 0, 0, 0)), core);
+            var outer = app.CreateTypeReference(dependency, core, hash, "Example", "Envelope");
+            var nested = app.CreateNestedTypeReference(outer, "Item`1", 1, valueType);
+            var open = nested.MakeGenericInstance(SignatureType.MethodParameter(0));
+            var signature = new MethodSignature(open, [open], ["T"]);
+            var reference = app.CreateFunctionReference(dependency, core, hash, "Example", "Echo", signature);
+            if (!ReferenceEquals(reference, app.CreateFunctionReference(dependency, core, hash, "Example", "Echo", signature)))
+                throw new Exception("nested function reference interning lost");
+            var closed = reference.MakeGenericInstance(PrimitiveType.Int32);
+            var forward = app.AddFunction("Forward", closed.Signature);
+            forward.LoadArgument(0); forward.Call(closed); forward.Return();
+            Reject<ArgumentException>(() => app.CreateFunctionReference(dependency, core, hash, "Example", "Unscoped", new(open, [open])));
+            var foreign = new AssemblyBuilder(new("Foreign", new(1, 0, 0, 0)), core);
+            Reject<ArgumentException>(() => foreign.CreateFunctionReference(dependency, core, hash, "Example", "Foreign", signature));
+            _ = app.WriteNativeAssembly();
+            var image = app.WriteExtendedCliAssembly();
+            var snapshot = AssemblyDefinition.ReadExtendedCliAssembly(image);
+            if (!snapshot.WriteExtendedCliAssembly().SequenceEqual(image) ||
+                !snapshot.MainModule.Functions.Single().TryGetSignature(out var retained) ||
+                retained!.ReturnType.ReferencedGenericInstance?.Definition is not { } nestedReference ||
+                nestedReference.Module.TypeReferences.SingleOrDefault(t => t.MetadataToken == nestedReference.ResolutionScopeToken)?.Name != "Envelope")
+                throw new Exception("nested function signature identity lost");
+        }
     }
     private static void Reject<T>(Action action) where T : Exception
     {

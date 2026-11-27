@@ -854,3 +854,6 @@ CLI array and generic-call encoding, matching namespace-function array imports.
 
 Development authored field references also preserve jagged arrays, including generic
 owner substitution, through standard CLI array signatures.
+
+Development authored namespace-function references retain nested nominal signatures
+through CLI TypeRef declaring scopes, including nested generic struct forwarding.

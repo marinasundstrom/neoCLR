@@ -1,0 +1,15 @@
+public class Envelope {
+    struct Item<T> {
+        val Value: T
+        init(value: T) {
+            Value = value
+        }
+    }
+}
+
+public func Echo<T>(item: Envelope.Item<T>) -> Envelope.Item<T> => item
+
+public func Main() -> int {
+    let item = Echo<int>(Envelope.Item<int>(42))
+    return item.Value
+}

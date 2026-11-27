@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Admit nested nominal types in authored function signatures, preserving CLI declaring scopes, generic arguments and existing ownership/dependency checks. Retain the separate Raven nested generic class declaration limitation.
+
 - Admit jagged-array field signatures in the metadata facade, preserving generic owner substitution, scope/ownership validation and standard CLI array encoding.
 
 - Admit jagged-array signatures in authored method references, matching recursive namespace-function signatures. Retain nested ownership and generic-scope checks and existing CLI array semantics.

@@ -5102,14 +5102,13 @@ for the truth and completeness of the contract and for supplying the matching ru
 artifact. No image loading, accessibility checking or dependency verification occurs.
 
 Supported signatures contain Int32, Int64, Boolean, String, a Void result, method-owned
-generic parameters, output-owned external top-level nominal signatures (reference and value types, including
+generic parameters, output-owned external nominal signatures (top-level or nested reference and value types, including
 closed/open constructions), and recursively nested single-dimensional vectors of supported
 non-Void elements. Jagged vectors retain each array level; element scope and output
 ownership are checked recursively.
 Construction arguments are checked recursively, including method-parameter scope and
 output ownership. Method parameters may be managed references, with output positions
-provided through MethodSignature.OutParameters. Nested types and owner parameters are
-rejected. The caller must supply the nominal declaration facts; this does not import
+provided through MethodSignature.OutParameters. Owner parameters are rejected; nested nominal references retain their declaring scopes. The caller must supply the nominal declaration facts; this does not import
 inheritance or interface conversion information. Function names
 and namespaces obey the existing authored declaration rules. A required null argument
 throws ArgumentNullException; malformed digests, names/namespaces or parameter scope
@@ -14321,3 +14320,12 @@ retaining every array level. Method parameters, out-of-scope owner parameters an
 nested nominal elements still reject. Existing field ownership, identity, ordinal,
 static/instance and readonly rules remain unchanged. This supersedes the single-vector
 admission restriction. See [validation](../docs/validation/cli-jagged-field-imports-20261127/README.md).
+
+### Nested nominal function references (development, 2026-11-27)
+
+`CreateFunctionReference` accepts output-owned nested nominal references, including
+nested generic constructions and their use inside supported signature wrappers. This
+supersedes the top-level-only nominal restriction. Declaring-type identity, exact generic
+arguments and method parameter scope are retained. Dependency/core/digest, interning,
+conflict and foreign-owner validation are unchanged. See
+[validation](../docs/validation/cli-nested-function-imports-20261127/README.md).

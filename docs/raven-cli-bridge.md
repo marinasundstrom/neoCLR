@@ -21276,3 +21276,14 @@ parameter scope, slot/name and storage rules remain unchanged. Existing CLI SZAR
 field MemberRef encoding retains the runtime array contract; no compiler source, Runtime
 Contract, default-format or backend change is introduced. See
 [validation](validation/cli-jagged-field-imports-20261127/README.md). Full-platform gates remain open.
+
+## Nested nominal function references (2026-11-27)
+
+Authored free-function references now accept nested nominal signatures, matching method
+reference admission. Existing TypeRef scopes preserve the declaring chain and ordinary
+GENERICINST/MethodSpec retain arguments and calls. Ownership, generic scope and dependency
+checks remain. No compiler source, Runtime Contract, output default or runtime semantic
+changes are introduced. Raven nested-struct local/importing consumers are the execution
+qualification; a nested generic class source probe retains a separate compiler admission
+failure. See [evidence](validation/cli-nested-function-imports-20261127/README.md).
+Full-platform gates remain open.

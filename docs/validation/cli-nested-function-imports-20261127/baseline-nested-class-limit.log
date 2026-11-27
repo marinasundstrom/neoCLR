@@ -1,0 +1,1 @@
+/Users/robert/Projects/neoclr/target/cli-nested-function-imports-20261127/Consumer.rvn(2,5): error NEOMETA001: Native emission does not support supported public/internal static classes, root classes or unconstrained value types: class Item<T>.

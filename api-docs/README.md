@@ -3732,3 +3732,6 @@ references, including jagged generic specialization and scope/ownership validati
 
 The manual metadata reference covers recursive vector storage in authored field
 references, preserving constructed-owner substitution and scope/ownership checks.
+
+The manual metadata reference covers nested nominal types in authored function
+signatures, with declaring-chain identity and generic-scope validation.

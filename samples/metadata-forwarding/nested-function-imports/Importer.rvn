@@ -1,0 +1,6 @@
+import NestedProvider.*
+
+public func Main() -> int {
+    let item = Echo<int>(Envelope.Item<int>(42))
+    return item.Value
+}

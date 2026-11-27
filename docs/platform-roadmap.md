@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Nested function imports (2026-11-27):** Authored free-function signatures now admit nested nominal constructions with existing declaring-chain identity. [Evidence and compiler limit](validation/cli-nested-function-imports-20261127/README.md). Full-platform gates remain open.
+
 **Jagged field imports (2026-11-27):** Authored field references now admit recursive vectors with existing owner substitution and validation. [Evidence](validation/cli-jagged-field-imports-20261127/README.md). Full-platform gates remain open.
 
 **Jagged method imports (2026-11-27):** Authored method references now admit recursive vectors, closing the cross-assembly generic jagged-array signature gap without runtime changes. [Evidence](validation/cli-jagged-method-imports-20261127/README.md). Full-platform gates remain open.
