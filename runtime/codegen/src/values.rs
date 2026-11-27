@@ -52,7 +52,7 @@ use profile::{Profile, Ty};
 fn lanes(p: &Profile<'_>, t: &Ty) -> Vec<ir::Type> {
     match t {
         Ty::Tuple(parts) => parts.iter().flat_map(|t| lanes(p, t)).collect(),
-        Ty::ValueUnion(parts) => std::iter::once(types::I32)
+        Ty::ValueUnion(parts, _) => std::iter::once(types::I32)
             .chain(parts.iter().flat_map(|t| lanes(p, t)))
             .collect(),
         Ty::PendingUnionScalar(t) => lanes(p, &p.ty(t).expect("admitted union payload")),
@@ -83,7 +83,7 @@ fn widen_union(
         || matches!(
             (source, target),
             (Ty::ScalarUnion(_), Ty::ScalarUnion(_))
-                | (Ty::MixedUnion(_), Ty::MixedUnion(_))
+                | (Ty::MixedUnion(_, _), Ty::MixedUnion(_, _))
                 | (Ty::ReferenceUnion(_), Ty::ReferenceUnion(_))
         )
     {
@@ -95,14 +95,10 @@ fn widen_union(
     let mut offset = 1;
     for (index, part) in from.iter().enumerate() {
         let reference = matches!(part, Ty::Reference(_) | Ty::Interface(_));
-        let scalar_tag = match part {
-            Ty::Int => 1,
-            Ty::Wide => 2,
-            Ty::Bool => 3,
-            _ => 4,
-        };
+        let identity = p.union_signatures(source).map(|types| &types[index]);
+        let scalar_tag = identity.and_then(crate::scalar_unions::tag).unwrap_or(4);
         let (active, payload) = match source {
-            Ty::ValueUnion(_) => {
+            Ty::ValueUnion(_, _) => {
                 let active = b.ins().icmp_imm(IntCC::Equal, values[0], index as i64 + 1);
                 let payload = values[offset..offset + p.lanes(part)].to_vec();
                 offset += p.lanes(part);
@@ -112,10 +108,10 @@ fn widen_union(
                 b.ins().icmp_imm(IntCC::NotEqual, values[0], 0),
                 vec![values[0]],
             ),
-            Ty::ScalarUnion(_) | Ty::MixedUnion(_) => {
+            Ty::ScalarUnion(_) | Ty::MixedUnion(_, _) => {
                 let active = b.ins().icmp_imm(IntCC::Equal, values[0], scalar_tag);
                 let bits = values[if reference { 2 } else { 1 }];
-                let payload = if matches!(part, Ty::Int | Ty::Bool) {
+                let payload = if lanes(p, part) == [types::I32] {
                     b.ins().ireduce(types::I32, bits)
                 } else {
                     bits
@@ -125,16 +121,20 @@ fn widen_union(
             _ => unreachable!(),
         };
         let (tag, destination, payload) = match target {
-            Ty::ValueUnion(_) => {
+            Ty::ValueUnion(_, _) => {
                 // Reference alternatives share the first bank. Nominal checks
                 // inspect the referenced object's identity, not this private tag.
                 let index = to
                     .iter()
-                    .position(|candidate| {
+                    .enumerate()
+                    .position(|(candidate_index, candidate)| {
                         if reference {
                             matches!(candidate, Ty::Reference(_) | Ty::Interface(_))
                         } else {
-                            candidate == part
+                            match (identity, p.union_signatures(target)) {
+                                (Some(original), Some(types)) => types[candidate_index] == *original,
+                                _ => candidate == part,
+                            }
                         }
                     })
                     .expect("included alternative");
@@ -144,8 +144,8 @@ fn widen_union(
                     payload,
                 )
             }
-            Ty::ScalarUnion(_) | Ty::MixedUnion(_) => {
-                let bits = if matches!(part, Ty::Int | Ty::Bool) {
+            Ty::ScalarUnion(_) | Ty::MixedUnion(_, _) => {
+                let bits = if b.func.dfg.value_type(payload[0]) == types::I32 {
                     b.ins().uextend(types::I64, payload[0])
                 } else {
                     payload[0]
@@ -4786,9 +4786,12 @@ fn compile_with_driver<M: Module>(
                             // Identity unboxing preserves the default/null union, matching
                             // the interpreter; extracting a concrete value still faults.
                         }
-                        Op::BoxValue(_) => {
-                            // The adjacent admitted union cast consumes this scalar;
-                            // no Object box exists or escapes in the native program.
+                        Op::BoxValue(t) => {
+                            // Preserve declared narrow storage before the adjacent union
+                            // cast; no Object box exists or escapes in this path.
+                            let ty = p.ty(t)?;
+                            let values = stack.split_off(stack.len() - p.lanes(&ty));
+                            stack.extend(normalize(&mut b, &p, &ty, &values));
                         }
                         Op::CastClass(target)
                             if crate::scalar_unions::inline(input, target)
@@ -4798,7 +4801,7 @@ fn compile_with_driver<M: Module>(
                             stack.extend(widen_union(&p, &mut b, top(), &p.ty(target)?, values));
                         }
                         Op::CastClass(target)
-                            if matches!(p.ty(target)?, Ty::ValueUnion(_))
+                            if matches!(p.ty(target)?, Ty::ValueUnion(_, _))
                                 && (matches!(
                                     top(),
                                     Ty::PendingUnionScalar(_) | Ty::Callable(_) | Ty::Literal
@@ -4812,13 +4815,17 @@ fn compile_with_driver<M: Module>(
                                     Ty::PendingUnionScalar(t) => p.ty(t)?,
                                     other => other.clone(),
                                 };
-                                let Ty::ValueUnion(parts) = p.ty(target)? else {
+                                let Ty::ValueUnion(parts, identities) = p.ty(target)? else {
                                     unreachable!()
                                 };
                                 let payload = stack.split_off(stack.len() - p.lanes(&payload_type));
                                 let active = parts
                                     .iter()
-                                    .position(|part| *part == payload_type)
+                                    .enumerate()
+                                    .position(|(index, part)| match top() {
+                                        Ty::PendingUnionScalar(original) => identities[index] == *original,
+                                        _ => *part == payload_type,
+                                    })
                                     .expect("admitted exact payload");
                                 let tag = b.ins().iconst(types::I32, active as i64 + 1);
                                 let tag = if matches!(payload_type, Ty::Callable(_) | Ty::Literal) {
@@ -4847,13 +4854,13 @@ fn compile_with_driver<M: Module>(
                         | Op::CastClass(
                             target @ (neoclr::metadata::Type::Function(_)
                             | neoclr::metadata::Type::String),
-                        ) if matches!(top(), Ty::ValueUnion(_)) => {
-                            let Ty::ValueUnion(parts) = top() else {
+                        ) if matches!(top(), Ty::ValueUnion(_, _)) => {
+                            let Ty::ValueUnion(parts, _) = top() else {
                                 unreachable!()
                             };
                             let values = stack.split_off(stack.len() - p.lanes(top()));
-                            let target_type = p.ty(target)?;
-                            let active = parts.iter().position(|part| *part == target_type);
+                            let identities = p.union_signatures(top()).expect("union identities");
+                            let active = identities.iter().position(|part| part == target);
                             let expected = active.map_or(-1, |i| i as i64 + 1);
                             let matched = b.ins().icmp_imm(IntCC::Equal, values[0], expected);
                             let null = b.ins().iconst(types::I64, 0);
@@ -4877,17 +4884,18 @@ fn compile_with_driver<M: Module>(
                             stack.push(b.ins().select(matched, payload, null));
                         }
                         Op::IsInstance(target) | Op::UnboxAny(target)
-                            if matches!(top(), Ty::ValueUnion(_))
+                            if matches!(top(), Ty::ValueUnion(_, _))
                                 && (crate::scalar_unions::tag(target).is_some()
                                     || crate::scalar_unions::bank_scalar(target)
                                     || crate::scalar_unions::record(input, target)) =>
                         {
-                            let Ty::ValueUnion(parts) = top() else {
+                            let Ty::ValueUnion(parts, _) = top() else {
                                 unreachable!()
                             };
                             let values = stack.split_off(stack.len() - p.lanes(top()));
                             let target_type = p.ty(target)?;
-                            let active = parts.iter().position(|part| *part == target_type);
+                            let identities = p.union_signatures(top()).expect("union identities");
+                            let active = identities.iter().position(|part| part == target);
                             let expected = active.map_or(-1, |i| i as i64 + 1);
                             if matches!(op, Op::IsInstance(_)) {
                                 let matched = b.ins().icmp_imm(IntCC::Equal, values[0], expected);
@@ -4936,13 +4944,13 @@ fn compile_with_driver<M: Module>(
                                     crate::scalar_unions::tag(scalar).unwrap(),
                                 ));
                                 stack.push(payload);
-                                if matches!(p.ty(target)?, Ty::MixedUnion(_)) {
+                                if matches!(p.ty(target)?, Ty::MixedUnion(_, _)) {
                                     stack.push(b.ins().iconst(types::I64, 0));
                                 }
                             }
                         }
                         Op::IsInstance(target) if crate::scalar_unions::tag(target).is_some() => {
-                            if matches!(top(), Ty::MixedUnion(_)) {
+                            if matches!(top(), Ty::MixedUnion(_, _)) {
                                 pop(&mut stack);
                             }
                             pop(&mut stack); // Numeric payload is not needed for the test.
@@ -4955,7 +4963,7 @@ fn compile_with_driver<M: Module>(
                             stack.push(b.ins().uextend(types::I32, matched));
                         }
                         Op::UnboxAny(target) => {
-                            if matches!(top(), Ty::MixedUnion(_)) {
+                            if matches!(top(), Ty::MixedUnion(_, _)) {
                                 pop(&mut stack);
                             }
                             let payload = pop(&mut stack);
@@ -4970,14 +4978,14 @@ fn compile_with_driver<M: Module>(
                             );
                             let cast_status = b.ins().iconst(types::I32, 11);
                             return_if_detailed(&mut b, mismatch, cast_status, site.as_ref());
-                            stack.push(if *target == neoclr::metadata::Type::Int64 {
+                            stack.push(if matches!(target, neoclr::metadata::Type::Int64 | neoclr::metadata::Type::UInt64 | neoclr::metadata::Type::IntPtr | neoclr::metadata::Type::UIntPtr) {
                                 payload
                             } else {
                                 b.ins().ireduce(types::I32, payload)
                             });
                         }
                         Op::IsInstance(target) | Op::CastClass(target) => {
-                            let (value, record_tag) = if let Ty::ValueUnion(parts) = top() {
+                            let (value, record_tag) = if let Ty::ValueUnion(parts, _) = top() {
                                 let values = stack.split_off(stack.len() - p.lanes(top()));
                                 let mut reference = b.ins().iconst(types::I64, 0);
                                 let mut offset = 1;
@@ -4991,7 +4999,7 @@ fn compile_with_driver<M: Module>(
                             } else {
                                 (pop(&mut stack), None)
                             };
-                            let source_tag = if matches!(top(), Ty::MixedUnion(_)) {
+                            let source_tag = if matches!(top(), Ty::MixedUnion(_, _)) {
                                 pop(&mut stack); // Scalar bits never become an object address.
                                 Some(pop(&mut stack))
                             } else {
@@ -5092,14 +5100,14 @@ fn compile_with_driver<M: Module>(
                                 let status = b.ins().iconst(types::I32, 11);
                                 return_if_detailed(&mut b, invalid, status, site.as_ref());
                             }
-                            if matches!(target_ty, Ty::MixedUnion(_)) {
+                            if matches!(target_ty, Ty::MixedUnion(_, _)) {
                                 let present = b.ins().icmp_imm(IntCC::NotEqual, result, 0);
                                 let reference_tag = b.ins().iconst(types::I32, 4);
                                 let null_tag = b.ins().iconst(types::I32, 0);
                                 stack.push(b.ins().select(present, reference_tag, null_tag));
                                 stack.push(b.ins().iconst(types::I64, 0));
                             }
-                            if let Ty::ValueUnion(parts) = &target_ty {
+                            if let Ty::ValueUnion(parts, _) = &target_ty {
                                 // All reference alternatives share the first reference bank;
                                 // nominal membership is checked against the actual object.
                                 let active = parts
@@ -5126,13 +5134,13 @@ fn compile_with_driver<M: Module>(
                             }
                         }
                         Op::ReferenceIsNull => {
-                            if matches!(top(), Ty::ValueUnion(_)) {
+                            if matches!(top(), Ty::ValueUnion(_, _)) {
                                 stack.truncate(stack.len() - p.lanes(top()) + 1);
                             }
-                            if matches!(top(), Ty::MixedUnion(_)) {
+                            if matches!(top(), Ty::MixedUnion(_, _)) {
                                 pop(&mut stack);
                             }
-                            if matches!(top(), Ty::ScalarUnion(_) | Ty::MixedUnion(_)) {
+                            if matches!(top(), Ty::ScalarUnion(_) | Ty::MixedUnion(_, _)) {
                                 pop(&mut stack);
                             }
                             let value = pop(&mut stack);

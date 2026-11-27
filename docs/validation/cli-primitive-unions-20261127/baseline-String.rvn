@@ -1,0 +1,7 @@
+public func Main() -> int {
+    let choice: string | int = "hello"
+    if choice is string restored {
+        return 42
+    }
+    return 0
+}

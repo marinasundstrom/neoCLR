@@ -1,0 +1,386 @@
+.module PrimitiveUnionIdentity
+.type class abstract System.Object
+.end
+.function Calculate(Int32 mode) -> Int32
+.local union<UInt32,Int32> compact0
+.local union<Double,Int32,UInt32,String> bank0
+.local union<UInt64,Int64> compact1
+.local union<Double,Int64,UInt64,String> bank1
+.local union<IntPtr,UIntPtr> compact2
+.local union<Double,UIntPtr,IntPtr,String> bank2
+.local union<UIntPtr,IntPtr> compact3
+.local union<Double,IntPtr,UIntPtr,String> bank3
+.local union<Byte,SByte> compact4
+.local union<Double,SByte,Byte,String> bank4
+.local union<SByte,Byte> compact5
+.local union<Double,Byte,SByte,String> bank5
+.local union<Int16,UInt16> compact6
+.local union<Double,UInt16,Int16,String> bank6
+.local union<UInt16,Int16> compact7
+.local union<Double,Int16,UInt16,String> bank7
+ldc.i4 -1
+conv.u4
+box UInt32
+castclass union<UInt32,Int32>
+stloc compact0
+ldloc compact0
+isinst Int32
+ref.isnull
+brfalse Bad
+ldloc compact0
+castclass union<Double,Int32,UInt32,String>
+stloc bank0
+ldloc bank0
+isinst Int32
+ref.isnull
+brfalse Bad
+ldloc bank0
+isinst UInt32
+ref.isnull
+brtrue Bad
+ldloc bank0
+unbox.any UInt32
+ldc.i4 -1
+conv.u4
+ceq
+brfalse Bad
+ldc.i4 -1
+conv.u4
+box UInt32
+castclass union<Double,Int32,UInt32,String>
+stloc bank0
+ldloc bank0
+isinst Int32
+ref.isnull
+brfalse Bad
+ldloc bank0
+isinst UInt32
+ref.isnull
+brtrue Bad
+ldloc bank0
+unbox.any UInt32
+ldc.i4 -1
+conv.u4
+ceq
+brfalse Bad
+ldc.i8 -1
+conv.u8
+box UInt64
+castclass union<UInt64,Int64>
+stloc compact1
+ldloc compact1
+isinst Int64
+ref.isnull
+brfalse Bad
+ldloc compact1
+castclass union<Double,Int64,UInt64,String>
+stloc bank1
+ldloc bank1
+isinst Int64
+ref.isnull
+brfalse Bad
+ldloc bank1
+isinst UInt64
+ref.isnull
+brtrue Bad
+ldloc bank1
+unbox.any UInt64
+ldc.i8 -1
+conv.u8
+ceq
+brfalse Bad
+ldc.i8 -1
+conv.u8
+box UInt64
+castclass union<Double,Int64,UInt64,String>
+stloc bank1
+ldloc bank1
+isinst Int64
+ref.isnull
+brfalse Bad
+ldloc bank1
+isinst UInt64
+ref.isnull
+brtrue Bad
+ldloc bank1
+unbox.any UInt64
+ldc.i8 -1
+conv.u8
+ceq
+brfalse Bad
+ldc.i4 -42
+conv.i
+box IntPtr
+castclass union<IntPtr,UIntPtr>
+stloc compact2
+ldloc compact2
+isinst UIntPtr
+ref.isnull
+brfalse Bad
+ldloc compact2
+castclass union<Double,UIntPtr,IntPtr,String>
+stloc bank2
+ldloc bank2
+isinst UIntPtr
+ref.isnull
+brfalse Bad
+ldloc bank2
+isinst IntPtr
+ref.isnull
+brtrue Bad
+ldloc bank2
+unbox.any IntPtr
+ldc.i4 -42
+conv.i
+ceq
+brfalse Bad
+ldc.i4 -42
+conv.i
+box IntPtr
+castclass union<Double,UIntPtr,IntPtr,String>
+stloc bank2
+ldloc bank2
+isinst UIntPtr
+ref.isnull
+brfalse Bad
+ldloc bank2
+isinst IntPtr
+ref.isnull
+brtrue Bad
+ldloc bank2
+unbox.any IntPtr
+ldc.i4 -42
+conv.i
+ceq
+brfalse Bad
+ldc.i4 42
+conv.u
+box UIntPtr
+castclass union<UIntPtr,IntPtr>
+stloc compact3
+ldloc compact3
+isinst IntPtr
+ref.isnull
+brfalse Bad
+ldloc compact3
+castclass union<Double,IntPtr,UIntPtr,String>
+stloc bank3
+ldloc bank3
+isinst IntPtr
+ref.isnull
+brfalse Bad
+ldloc bank3
+isinst UIntPtr
+ref.isnull
+brtrue Bad
+ldloc bank3
+unbox.any UIntPtr
+ldc.i4 42
+conv.u
+ceq
+brfalse Bad
+ldc.i4 42
+conv.u
+box UIntPtr
+castclass union<Double,IntPtr,UIntPtr,String>
+stloc bank3
+ldloc bank3
+isinst IntPtr
+ref.isnull
+brfalse Bad
+ldloc bank3
+isinst UIntPtr
+ref.isnull
+brtrue Bad
+ldloc bank3
+unbox.any UIntPtr
+ldc.i4 42
+conv.u
+ceq
+brfalse Bad
+ldc.i4 242
+conv.u1
+box Byte
+castclass union<Byte,SByte>
+stloc compact4
+ldloc compact4
+isinst SByte
+ref.isnull
+brfalse Bad
+ldloc compact4
+castclass union<Double,SByte,Byte,String>
+stloc bank4
+ldloc bank4
+isinst SByte
+ref.isnull
+brfalse Bad
+ldloc bank4
+isinst Byte
+ref.isnull
+brtrue Bad
+ldloc bank4
+unbox.any Byte
+ldc.i4 242
+conv.u1
+ceq
+brfalse Bad
+ldc.i4 242
+conv.u1
+box Byte
+castclass union<Double,SByte,Byte,String>
+stloc bank4
+ldloc bank4
+isinst SByte
+ref.isnull
+brfalse Bad
+ldloc bank4
+isinst Byte
+ref.isnull
+brtrue Bad
+ldloc bank4
+unbox.any Byte
+ldc.i4 242
+conv.u1
+ceq
+brfalse Bad
+ldc.i4 -42
+conv.i1
+box SByte
+castclass union<SByte,Byte>
+stloc compact5
+ldloc compact5
+isinst Byte
+ref.isnull
+brfalse Bad
+ldloc compact5
+castclass union<Double,Byte,SByte,String>
+stloc bank5
+ldloc bank5
+isinst Byte
+ref.isnull
+brfalse Bad
+ldloc bank5
+isinst SByte
+ref.isnull
+brtrue Bad
+ldloc bank5
+unbox.any SByte
+ldc.i4 -42
+conv.i1
+ceq
+brfalse Bad
+ldc.i4 -42
+conv.i1
+box SByte
+castclass union<Double,Byte,SByte,String>
+stloc bank5
+ldloc bank5
+isinst Byte
+ref.isnull
+brfalse Bad
+ldloc bank5
+isinst SByte
+ref.isnull
+brtrue Bad
+ldloc bank5
+unbox.any SByte
+ldc.i4 -42
+conv.i1
+ceq
+brfalse Bad
+ldc.i4 -30000
+conv.i2
+box Int16
+castclass union<Int16,UInt16>
+stloc compact6
+ldloc compact6
+isinst UInt16
+ref.isnull
+brfalse Bad
+ldloc compact6
+castclass union<Double,UInt16,Int16,String>
+stloc bank6
+ldloc bank6
+isinst UInt16
+ref.isnull
+brfalse Bad
+ldloc bank6
+isinst Int16
+ref.isnull
+brtrue Bad
+ldloc bank6
+unbox.any Int16
+ldc.i4 -30000
+conv.i2
+ceq
+brfalse Bad
+ldc.i4 -30000
+conv.i2
+box Int16
+castclass union<Double,UInt16,Int16,String>
+stloc bank6
+ldloc bank6
+isinst UInt16
+ref.isnull
+brfalse Bad
+ldloc bank6
+isinst Int16
+ref.isnull
+brtrue Bad
+ldloc bank6
+unbox.any Int16
+ldc.i4 -30000
+conv.i2
+ceq
+brfalse Bad
+ldc.i4 60000
+conv.u2
+box UInt16
+castclass union<UInt16,Int16>
+stloc compact7
+ldloc compact7
+isinst Int16
+ref.isnull
+brfalse Bad
+ldloc compact7
+castclass union<Double,Int16,UInt16,String>
+stloc bank7
+ldloc bank7
+isinst Int16
+ref.isnull
+brfalse Bad
+ldloc bank7
+isinst UInt16
+ref.isnull
+brtrue Bad
+ldloc bank7
+unbox.any UInt16
+ldc.i4 60000
+conv.u2
+ceq
+brfalse Bad
+ldc.i4 60000
+conv.u2
+box UInt16
+castclass union<Double,Int16,UInt16,String>
+stloc bank7
+ldloc bank7
+isinst Int16
+ref.isnull
+brfalse Bad
+ldloc bank7
+isinst UInt16
+ref.isnull
+brtrue Bad
+ldloc bank7
+unbox.any UInt16
+ldc.i4 60000
+conv.u2
+ceq
+brfalse Bad
+ldc.i4 42
+ret
+Bad:
+ldc.i4 0
+ret
+.end

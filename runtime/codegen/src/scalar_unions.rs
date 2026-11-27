@@ -7,6 +7,15 @@ pub(crate) fn tag(ty: &Type) -> Option<i64> {
         Type::Int32 => Some(1),
         Type::Int64 => Some(2),
         Type::Boolean => Some(3),
+        // Tag 4 is reserved for the separate mixed-reference slot.
+        Type::SByte => Some(5),
+        Type::Byte => Some(6),
+        Type::Int16 => Some(7),
+        Type::UInt16 => Some(8),
+        Type::UInt32 => Some(9),
+        Type::UInt64 => Some(10),
+        Type::IntPtr => Some(11),
+        Type::UIntPtr => Some(12),
         _ => None,
     }
 }
@@ -35,7 +44,7 @@ pub(crate) fn record(module: &Module, ty: &Type) -> bool {
 
 // Records and callable descriptors use disjoint, independently traced payload regions.
 pub(crate) fn payloads(module: &Module, ty: &Type) -> bool {
-    matches!(ty, Type::Union(parts) if parts.iter().any(|t| record(module, t) || bank_scalar(t) || matches!(t, Type::Function(_) | Type::String))
+    matches!(ty, Type::Union(parts) if parts.iter().any(|t| tag(t).is_some_and(|tag| tag >= 5) || record(module, t) || bank_scalar(t) || matches!(t, Type::Function(_) | Type::String))
         && parts.iter().all(|t| tag(t).is_some() || record(module, t) || bank_scalar(t) || matches!(t, Type::Function(_) | Type::String)
             || module.type_definition(t).is_some_and(|d| d.is_reference_type || d.representation == Representation::Interface)))
 }
@@ -74,4 +83,12 @@ pub(crate) fn query(module: &Module, f: &Function, pc: usize) -> bool {
         Op::CastClass(t) | Op::UnboxAny(t) => inline(module, t),
         _ => false,
     }
+}
+
+// Extended CLI null tests retain a private, initialized null-local load/pop pair
+// for instruction-boundary mapping. It cannot observe or consume the test result.
+pub(crate) fn followed_by_null_test(f: &Function, pc: usize) -> bool {
+    matches!(f.body.get(pc + 1), Some(Op::ReferenceIsNull))
+        || matches!(f.body.get(pc + 1..pc + 4),
+            Some([Op::Load(_), Op::Pop, Op::ReferenceIsNull]))
 }

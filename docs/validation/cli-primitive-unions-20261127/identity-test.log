@@ -1,0 +1,37 @@
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+warning: field `assembly` is never read
+    --> src/cli_metadata/nominal.rs:3855:16
+     |
+3854 | pub(super) struct ResolvedDeclaration<'a> {
+     |                   ------------------- field in this struct
+3855 |     pub(super) assembly: &'a str,
+     |                ^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `resolve_reference` is never used
+    --> src/cli_metadata/nominal.rs:4094:19
+     |
+4093 | impl Declarations<'_, '_> {
+     | ------------------------- method in this implementation
+4094 |     pub(super) fn resolve_reference<'catalog>(
+     |                   ^^^^^^^^^^^^^^^^^
+
+warning: method `encode` is never used
+  --> src/cli_metadata/type_names.rs:34:12
+   |
+14 | impl SerializedTypeName {
+   | ----------------------- method in this implementation
+...
+34 |     pub fn encode(&self) -> String {
+   |            ^^^^^^
+
+   Compiling neoclr-codegen v0.0.0 (/Users/robert/Projects/neoclr/runtime/codegen)
+warning: `neoclr` (lib) generated 3 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 17.97s
+     Running tests/console.rs (target/debug/deps/console-d2f2dcc9fc032267)
+
+running 1 test
+test primitive_union_payloads_preserve_exact_identity_when_widening ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 193 filtered out; finished in 2.41s

@@ -48,7 +48,7 @@ fn slots(p: &Profile<'_>, ty: &Ty) -> Vec<Slot> {
         Ty::Interface(i) => Trace::Interface(*i),
         Ty::Intersection(_) => Trace::Intersection,
         Ty::ReferenceUnion(_) => Trace::UnionReferencePayload,
-        Ty::MixedUnion(_) => {
+        Ty::MixedUnion(_, _) => {
             return vec![Slot {
                 lane: 2,
                 trace: Trace::UnionReferencePayload,
@@ -66,12 +66,12 @@ fn slots(p: &Profile<'_>, ty: &Ty) -> Vec<Slot> {
                 trace: Trace::ErasedPayload { tag_lane: 0 },
             }];
         }
-        Ty::Tuple(parts) | Ty::ValueUnion(parts) => {
+        Ty::Tuple(parts) | Ty::ValueUnion(parts, _) => {
             let mut result = vec![];
-            let mut offset = usize::from(matches!(ty, Ty::ValueUnion(_)));
+            let mut offset = usize::from(matches!(ty, Ty::ValueUnion(_, _)));
             for part in parts {
                 let mut part_slots = slots(p, part);
-                if matches!(ty, Ty::ValueUnion(_))
+                if matches!(ty, Ty::ValueUnion(_, _))
                     && matches!(part, Ty::Reference(_) | Ty::Interface(_))
                 {
                     part_slots = vec![Slot {

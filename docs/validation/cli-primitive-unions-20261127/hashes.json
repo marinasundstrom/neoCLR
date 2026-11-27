@@ -1,0 +1,17 @@
+{
+  "/Users/robert/Projects/neoclr/samples/metadata-forwarding/primitive-unions/Consumer.rvn": "e17fdc99853303a42d5967871f9513838174b3f2e7e9d68df5e4808876b46ba4",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll": "5dbc9323bdc41e3ac493a12938f6207cb3c4cebba088c710c835d51120c61098",
+  "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1",
+  "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll": "ec3416753ba856dd03434b2aa50d9c968a20b7f1a555bd4976ac53d031912b56",
+  "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil": "b3de629ea4ba552863c8df2a94a8787ae1505a49da4e890dacc23e49c75dbbbd",
+  "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib": "20230b41e189333579a3705b6fa30bd37e3828367139633afe02e448d9050958",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr": "498ed85f549d84d248505b1c9e0505deb43232eb4495a8332e6738cbd26a4580",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen": "bf5e12ab964539aa034df005302eb283da98846fdf824c2cd3feacb3ecc1773c",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll": "8ba391ca4ca2b2684ec9a4cd82abb455a6765ecb5e7f8f7bae48a01e0d33f8dd",
+  "/Users/robert/Projects/neoclr/target/cli-primitive-unions-20261127/Native/bin/neoclr/Consumer.dll": "e0c80b5d17e9f955a168226e3eccb294076f486d8f2645a3bfab018653ad713a",
+  "/Users/robert/Projects/neoclr/target/cli-primitive-unions-20261127/ExtendedCli/bin/neoclr/Consumer.dll": "5ff757a56a78d0c21add51885e9736f70bb17ccb0ea4c2b38443290dc077b3fc",
+  "/Users/robert/Projects/Raven/src/Raven.Core/bin/Debug/net10.0/Raven.Core.dll": "3bc677ae09517c480eec95aca259c25882734db58d07e57ebf90709457c69477",
+  "/Users/robert/Projects/neoclr/target/cli-primitive-unions-20261127/DotNet.dll": "ffaf07f4a6ec581a34ec71dbf9a496c77fae39b4bef894269efed7f81e99972f",
+  "/Users/robert/Projects/neoclr/target/cli-primitive-unions-20261127/DotNetSubset.rvn": "3eb3b2bbb5bbe87e3b1eb4581615aff8255a6ed37ee3d735f3c28ec70c25fed3",
+  "/Users/robert/Projects/neoclr/target/cli-primitive-unions-20261127/DotNetSubset.dll": "7e0c58e6f26ab69c7125834c975f62dc33d015a43d1a1d46d8cc067a0de86fa8"
+}

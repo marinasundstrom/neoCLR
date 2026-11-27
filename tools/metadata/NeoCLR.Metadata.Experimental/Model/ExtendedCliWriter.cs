@@ -456,7 +456,7 @@ public sealed partial class AssemblyBuilder
             {
                 if (union.Constituents.Count is < 2 or > 256) throw new InvalidDataException("union arity outside profile");
                 if (union.Constituents.Any(t => !CompositionAlternative(t, intersection: false)))
-                    throw new InvalidDataException("extended union profile requires Int32/Boolean, closed function or nominal reference alternatives");
+                    throw new InvalidDataException("extended union profile requires primitive, closed function or nominal reference alternatives");
                 features |= 4;
                 blob.WriteByte(0x51); blob.WriteCompressedInteger(union.Constituents.Count);
                 foreach (var part in union.Constituents) Type(blob, part, false, depth + 1, allowSelf);
@@ -485,7 +485,10 @@ public sealed partial class AssemblyBuilder
         bool CompositionAlternative(SignatureType type, bool intersection) =>
             type.Composition is { } nested
                 ? nested.Constituents.All(t => CompositionAlternative(t, intersection || nested.Kind == ReferenceCompositionKind.Intersection))
-                : !intersection && (type.Primitive is PrimitiveType.Int32 or PrimitiveType.Boolean || ClosedCallable(type)) || ClosedReference(type);
+                : !intersection && (type.Primitive is PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or
+                    PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or
+                    PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or
+                    PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String || ClosedCallable(type)) || ClosedReference(type);
 
         bool ClosedCallable(SignatureType type)
         {
@@ -1133,6 +1136,14 @@ public sealed partial class AssemblyBuilder
                         code.WriteInt32(InitializationToken(op.Type!)); break;
                     case "reference.cast":
                     case "reference.test":
+                        if (op.Op == "reference.test" && op.Type?.Primitive is
+                            PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or
+                            PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Int64 or
+                            PrimitiveType.UInt64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or PrimitiveType.Single or PrimitiveType.Double)
+                        {
+                            RequireObjectScope();
+                            code.WriteByte(0x75); code.WriteInt32(InitializationToken(op.Type)); break;
+                        }
                         if (op.Op == "reference.test" && (op.Type?.TypeParameterIndex is not null || op.Type?.MethodParameterIndex is not null))
                         {
                             RequireObjectScope();

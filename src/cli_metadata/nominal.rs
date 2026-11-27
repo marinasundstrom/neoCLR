@@ -329,7 +329,10 @@ impl Types {
             let ty = self.value_specification(token as usize & 0xffffff)?;
             if !matches!(
                 ty,
-                Type::Constructed { .. }
+                Type::Boolean | Type::SByte | Type::Byte | Type::Int16 | Type::UInt16
+                    | Type::Int32 | Type::UInt32 | Type::Int64 | Type::UInt64
+                    | Type::IntPtr | Type::UIntPtr | Type::Single | Type::Double
+                    | Type::Constructed { .. }
                     | Type::Scoped { .. }
                     | Type::ArrayRef(_)
                     | Type::Function(_)
@@ -339,7 +342,7 @@ impl Types {
                     | Type::MethodTypeParameter(_)
             ) {
                 return Err(invalid(
-                    "cast TypeSpec requires constructed nominal, array, function, composition or generic parameter type",
+                    "cast TypeSpec requires scalar, constructed nominal, array, function, composition or generic parameter type",
                 ));
             }
             return Ok(ty.clone());
@@ -755,7 +758,9 @@ impl Types {
         })
     }
     fn value(&self, ty: &Type) -> bool {
-        *ty == Type::Int32
+        matches!(ty, Type::Boolean | Type::SByte | Type::Byte | Type::Int16 | Type::UInt16
+            | Type::Int32 | Type::UInt32 | Type::Int64 | Type::UInt64
+            | Type::IntPtr | Type::UIntPtr | Type::Single | Type::Double)
             || self.imported_values.iter().any(|(index, value)| {
                 *value
                     && self
@@ -5361,8 +5366,8 @@ fn lower_nominal(
             cil::Operation::UnboxAny(token) => {
                 let ty = boxing_type(token)?;
                 let source = pop(&mut stack)?;
-                if !object_operand(module, types, &source) {
-                    return Err(invalid("unbox.any requires object reference"));
+                if !object_operand(module, types, &source) && !matches!(source, Type::Union(_)) {
+                    return Err(invalid("unbox.any requires object reference or union storage"));
                 }
                 if source == literal_null() {
                     code.extend(lowering.adapt(module, &[source], &[types.object_type()?])?);
@@ -5633,10 +5638,11 @@ fn lower_nominal(
             | cil::Operation::LessUnsigned
             | cil::Operation::GreaterUnsigned) => {
                 let ty = pop(&mut stack)?;
-                if ty == literal_null() && matches!(stack.last(), Some(Type::Union(_) | Type::Function(_)))
+                if ty == literal_null() && stack.last().is_some_and(|left|
+                    matches!(left, Type::Union(_)) || object_operand(module, types, left))
                     && matches!(operation, cil::Operation::Equal | cil::Operation::GreaterUnsigned)
                 {
-                    // Preserve the native null-test operation for structural storage.
+                    // Preserve native null tests, including the boxed result of isinst.
                     // This does not admit general union reference equality.
                     pop(&mut stack)?;
                     code.extend([Instruction::Pop, Instruction::ReferenceIsNull]);

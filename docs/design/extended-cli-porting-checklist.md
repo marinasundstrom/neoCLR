@@ -1355,3 +1355,19 @@ Structural method constraints still require closed nominal reference constituent
 expanding ordinary union signatures does not expand that constraint contract.
 See [validation](../validation/cli-function-unions-20261127/README.md). Full-platform,
 default-format and handoff gates remain open.
+
+## Primitive union payloads (2026-11-27)
+
+Extended union TypeSpecs now compose all 14 supported primitive/String signatures.
+Standard isinst/unbox.any and literal-null comparisons preserve the existing native
+union pattern/extraction contract. Native payloads now retain exact signed/unsigned
+and native-integer identity across compact/banked layouts, including widening;
+Boolean/narrow extraction follows CLI Int32 stack semantics. No language, Runtime
+Contract, nullable-reference, feature-bit or default-format changes.
+
+The Raven sample passes Native/ExtendedCli in both engines. Host snapshots/imports,
+exact-identity execution and GC/union regressions pass. The full .NET control fails
+in Raven's Test_nint IL; a separately compiled subset excluding native-integer calls
+passes. Compiler source is unchanged; that discrepancy remains for integration.
+See [evidence](../validation/cli-primitive-unions-20261127/README.md). Full-platform,
+default-format and handoff gates remain open.

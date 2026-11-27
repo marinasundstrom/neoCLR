@@ -1,0 +1,46 @@
+warning: field `assembly` is never read
+    --> src/cli_metadata/nominal.rs:3855:16
+     |
+3854 | pub(super) struct ResolvedDeclaration<'a> {
+     |                   ------------------- field in this struct
+3855 |     pub(super) assembly: &'a str,
+     |                ^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `resolve_reference` is never used
+    --> src/cli_metadata/nominal.rs:4094:19
+     |
+4093 | impl Declarations<'_, '_> {
+     | ------------------------- method in this implementation
+4094 |     pub(super) fn resolve_reference<'catalog>(
+     |                   ^^^^^^^^^^^^^^^^^
+
+warning: method `encode` is never used
+  --> src/cli_metadata/type_names.rs:34:12
+   |
+14 | impl SerializedTypeName {
+   | ----------------------- method in this implementation
+...
+34 |     pub fn encode(&self) -> String {
+   |            ^^^^^^
+
+warning: `neoclr` (lib) generated 3 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s
+     Running tests/console.rs (target/debug/deps/console-d2f2dcc9fc032267)
+
+running 12 tests
+test primitive_union_payloads_preserve_exact_identity_when_widening ... ok
+test structural_record_union_preserves_embedded_reference_identity ... ok
+test structural_record_union_reference_alternatives_use_nominal_conformance ... ok
+test structural_union_record_fields_retain_callable_receivers ... ok
+test structural_record_union_accepts_direct_reference_alternatives ... ok
+test structural_mixed_union_keeps_numeric_bits_separate_from_references ... ok
+test structural_string_union_payload_survives_native_collection ... ok
+test structural_union_reserved_arrays_retain_callable_receivers ... ok
+test structural_union_widening_preserves_collector_roots ... ok
+test structural_union_reference_payloads_accept_either_nominal_bound ... ok
+test structural_union_roots_survive_native_collection_and_unwind ... ok
+test structural_callable_union_roots_survive_native_collection ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 182 filtered out; finished in 13.42s

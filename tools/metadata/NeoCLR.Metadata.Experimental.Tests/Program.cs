@@ -4,6 +4,7 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--extended-primitive-unions"]) { ExtendedPrimitiveUnionChecks.Run(); return 0; }
 if (args is ["--extended-function-unions", var functionUnionOutput]) { ExtendedFunctionUnionChecks.Run(functionUnionOutput); return 0; }
 if (args is ["--extended-function-unions", var functionUnionOutputWithCore, var functionUnionCore]) { ExtendedFunctionUnionChecks.Run(functionUnionOutputWithCore, functionUnionCore); return 0; }
 if (args is ["--extended-function-casts", var functionCastOutput]) { ExtendedFunctionCastChecks.Run(functionCastOutput); return 0; }

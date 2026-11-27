@@ -1,0 +1,2 @@
+Native build output: /Users/robert/Projects/neoclr/target/cli-primitive-unions-20261127/Native/bin/neoclr/Consumer.dll
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/primitive-unions/Consumer.rvn(130,23): info RAV1508: Explicit cast from 'int' to 'IntPtr' is unnecessary because an implicit conversion exists.

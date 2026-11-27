@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist all supported primitive/String union alternatives and primitive isinst tests in extended CLI metadata. Preserve union unboxing and null-test lowering; extend native integer payloads with exact alternative identity across banked widening and CLI-compatible narrow stacks. All 14 Raven cases pass both formats/engines; retain the Raven .NET native-integer emission discrepancy separately.
+
 - Persist closed function alternatives in extended union signatures using existing TypeSpec tags. Preserve imports, nested function results, receiver capture and narrowing; materialize literal null in destination union storage for native execution. Verify authored and Raven consumers in both engines plus .NET. Keep open functions/intersections and callable structural bounds outside the current profile, rejecting unsupported bounds before writing.
 
 - Close native-codegen callable equality gaps: reference equality compares binding identity; value equality compares closed targets and retained receivers, preserving null handling. Test copied/separate bindings, generic targets, class receivers and Raven ReferenceEquals in both engines/formats plus .NET. Direct Raven function operators remain a documented compiler-admission gap.

@@ -1,0 +1,203 @@
+func Echo_bool(value: bool | int) -> bool | int => value
+
+func Test_bool() -> int {
+    let value: bool = true
+    let choice: bool | int = value
+    let result = Echo_bool(choice)
+    if result is bool restored {
+        if restored == value {
+            return 1
+        }
+    }
+    return 0
+}
+
+func Echo_sbyte(value: sbyte | int) -> sbyte | int => value
+
+func Test_sbyte() -> int {
+    let value: sbyte = (sbyte)(-42)
+    let choice: sbyte | int = value
+    let result = Echo_sbyte(choice)
+    if result is sbyte restored {
+        if restored == value {
+            return 1
+        }
+    }
+    return 0
+}
+
+func Echo_byte(value: byte | int) -> byte | int => value
+
+func Test_byte() -> int {
+    let value: byte = (byte)242
+    let choice: byte | int = value
+    let result = Echo_byte(choice)
+    if result is byte restored {
+        if restored == value {
+            return 1
+        }
+    }
+    return 0
+}
+
+func Echo_short(value: short | int) -> short | int => value
+
+func Test_short() -> int {
+    let value: short = (short)(-30000)
+    let choice: short | int = value
+    let result = Echo_short(choice)
+    if result is short restored {
+        if restored == value {
+            return 1
+        }
+    }
+    return 0
+}
+
+func Echo_ushort(value: ushort | int) -> ushort | int => value
+
+func Test_ushort() -> int {
+    let value: ushort = (ushort)60000
+    let choice: ushort | int = value
+    let result = Echo_ushort(choice)
+    if result is ushort restored {
+        if restored == value {
+            return 1
+        }
+    }
+    return 0
+}
+
+func Echo_int(value: int | bool) -> int | bool => value
+
+func Test_int() -> int {
+    let value: int = -2000000000
+    let choice: int | bool = value
+    let result = Echo_int(choice)
+    if result is int restored {
+        if restored == value {
+            return 1
+        }
+    }
+    return 0
+}
+
+func Echo_uint(value: uint | int) -> uint | int => value
+
+func Test_uint() -> int {
+    let value: uint = (uint)4000000000
+    let choice: uint | int = value
+    let result = Echo_uint(choice)
+    if result is uint restored {
+        if restored == value {
+            return 1
+        }
+    }
+    return 0
+}
+
+func Echo_long(value: long | int) -> long | int => value
+
+func Test_long() -> int {
+    let value: long = -5000000000
+    let choice: long | int = value
+    let result = Echo_long(choice)
+    if result is long restored {
+        if restored == value {
+            return 1
+        }
+    }
+    return 0
+}
+
+func Echo_ulong(value: ulong | int) -> ulong | int => value
+
+func Test_ulong() -> int {
+    let value: ulong = (ulong)10000000000
+    let choice: ulong | int = value
+    let result = Echo_ulong(choice)
+    if result is ulong restored {
+        if restored == value {
+            return 1
+        }
+    }
+    return 0
+}
+
+func Echo_nint(value: nint | int) -> nint | int => value
+
+func Test_nint() -> int {
+    let value: nint = (nint)(-42)
+    let choice: nint | int = value
+    let result = Echo_nint(choice)
+    if result is nint restored {
+        if restored == value {
+            return 1
+        }
+    }
+    return 0
+}
+
+func Echo_nuint(value: nuint | int) -> nuint | int => value
+
+func Test_nuint() -> int {
+    let value: nuint = (nuint)42
+    let choice: nuint | int = value
+    let result = Echo_nuint(choice)
+    if result is nuint restored {
+        if restored == value {
+            return 1
+        }
+    }
+    return 0
+}
+
+func Echo_float(value: float | int) -> float | int => value
+
+func Test_float() -> int {
+    let value: float = (float)42.5
+    let choice: float | int = value
+    let result = Echo_float(choice)
+    if result is float restored {
+        if restored == value {
+            return 1
+        }
+    }
+    return 0
+}
+
+func Echo_double(value: double | int) -> double | int => value
+
+func Test_double() -> int {
+    let value: double = 42.5
+    let choice: double | int = value
+    let result = Echo_double(choice)
+    if result is double restored {
+        if restored == value {
+            return 1
+        }
+    }
+    return 0
+}
+
+func Echo_string(value: string | int) -> string | int => value
+
+func Test_string() -> int {
+    let value: string = "héllo"
+    let choice: string | int = value
+    let result = Echo_string(choice)
+    if result is string restored {
+        if restored == value {
+            return 1
+        }
+    }
+    return 0
+}
+
+public func Main() -> int {
+    let passed = Test_bool() + Test_sbyte() + Test_byte() + Test_short() + Test_ushort() + Test_int() + Test_uint() + Test_long() + Test_ulong() + Test_nint() + Test_nuint() + Test_float() + Test_double() + Test_string()
+    if passed == 14 {
+        return 42
+    }
+    return 0
+}

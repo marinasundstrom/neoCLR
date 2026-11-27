@@ -657,7 +657,10 @@ public sealed partial class AssemblyDefinition
                 int count = Compressed(ref blob); Require(count is >= 2 and <= 256, "invalid union arity");
                 var parts = new NativeSignatureTypeRow[count];
                 for (int i = 0; i < count; i++) parts[i] = Type(ref blob, false, depth + 1, allowSelf, typeArity, methodArity);
-                bool Valid(NativeSignatureTypeRow part) => part.Primitive is PrimitiveType.Int32 or PrimitiveType.Boolean ||
+                bool Valid(NativeSignatureTypeRow part) => part.Primitive is PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or
+                    PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or
+                    PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or
+                    PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String ||
                     part.Function is not null && ClosedShape(part) || ClosedReference(part) ||
                     part.CompositionKind is not null && part.Constituents!.All(Valid);
                 Require(parts.All(Valid), "unsupported union alternative");

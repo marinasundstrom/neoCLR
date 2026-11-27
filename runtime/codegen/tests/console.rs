@@ -13694,3 +13694,10 @@ fn callable_equality_distinguishes_identity_targets_receivers_and_nulls() {
         &["--compile-system", "--reference-arena", "--native-gc"], false);
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn primitive_union_payloads_preserve_exact_identity_when_widening() {
+    let source = include_str!("fixtures/primitive-unions/Identity.neoil");
+    verify_reference_views_with_arena(source, None);
+}

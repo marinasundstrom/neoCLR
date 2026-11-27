@@ -14239,3 +14239,13 @@ Intersections still reject function alternatives. Open functions and callable
 structural method bounds remain unsupported by this extended profile. The Native
 contract, public API signatures and runtime representation are unchanged.
 See [validation](../docs/validation/cli-function-unions-20261127/README.md).
+
+### Primitive composition persistence (development, 2026-11-27)
+
+`CreateExperimentalReferenceComposition(Union, ...)` persists Boolean, signed/unsigned
+8/16/32/64-bit integers, IntPtr/UIntPtr, Single/Double and String through ExtendedCli.
+`MethodBuilder` primitive `Isinst` operations use CLI value-test semantics; successful
+value tests retain an Object view until extraction. Union imports and snapshots retain
+exact primitive kinds. Void, RuntimeTypeHandle and erased Value are not admitted as
+primitive alternatives; intersection and structural-constraint restrictions are unchanged.
+See [execution and limits](../docs/validation/cli-primitive-unions-20261127/README.md).

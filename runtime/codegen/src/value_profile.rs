@@ -23,8 +23,8 @@ pub(super) enum Ty {
     Intersection(Vec<Ty>),
     ReferenceUnion(Vec<Ty>),
     ScalarUnion(Vec<Type>),
-    ValueUnion(Vec<Ty>), // Discriminator plus disjoint, zeroed inactive payload regions.
-    MixedUnion(Vec<Ty>), // Tag, numeric bits, and a separate nullable reference slot.
+    ValueUnion(Vec<Ty>, Vec<Type>), // Discriminator plus disjoint, zeroed inactive payload regions.
+    MixedUnion(Vec<Ty>, Vec<Type>), // Tag, numeric bits, and a separate nullable reference slot.
     PendingUnionScalar(Type),
     ScalarUnionTest, // Ephemeral non-null discriminator, consumed only by ref.isnull.
     ByteArray,
@@ -107,7 +107,7 @@ impl<'a> Profile<'a> {
         fn owned(p: &Profile<'_>, ty: &Ty) -> bool {
             match ty {
                 Ty::Address(_) | Ty::ByteMemory(_) => false,
-                Ty::Tuple(parts) | Ty::ValueUnion(parts) => parts.iter().all(|t| owned(p, t)),
+                Ty::Tuple(parts) | Ty::ValueUnion(parts, _) => parts.iter().all(|t| owned(p, t)),
                 Ty::Record(i) => p.input.types[*i]
                     .fields
                     .iter()
@@ -336,7 +336,7 @@ impl<'a> Profile<'a> {
                 ) -> Result<(), Error> {
                     match ty {
                         Ty::Record(child) => layout(p, *child, states)?,
-                        Ty::Tuple(parts) | Ty::ValueUnion(parts) => {
+                        Ty::Tuple(parts) | Ty::ValueUnion(parts, _) => {
                             for part in parts {
                                 dependencies(p, part, states)?;
                             }
@@ -346,7 +346,7 @@ impl<'a> Profile<'a> {
                     Ok(())
                 }
                 dependencies(p, &ty, states)?;
-                if matches!(ty, Ty::ValueUnion(_)) && p.lanes(&ty) > crate::limits::INLINE_LANES {
+                if matches!(ty, Ty::ValueUnion(_, _)) && p.lanes(&ty) > crate::limits::INLINE_LANES {
                     return Err("value union exceeds flattened inline lane limit".into());
                 }
                 p.layouts[i].push(width);
@@ -727,14 +727,24 @@ impl<'a> Profile<'a> {
                     .map(|t| self.ty(t).expect("scalar alternative"))
                     .collect(),
             ),
-            Ty::MixedUnion(parts) | Ty::ValueUnion(parts) | Ty::ReferenceUnion(parts) => {
+            Ty::MixedUnion(parts, _) | Ty::ValueUnion(parts, _) | Ty::ReferenceUnion(parts) => {
                 Some(parts.clone())
             }
             _ => None,
         }
     }
 
+    pub fn union_signatures<'t>(&self, ty: &'t Ty) -> Option<&'t [Type]> {
+        match ty {
+            Ty::ScalarUnion(types) | Ty::ValueUnion(_, types) | Ty::MixedUnion(_, types) => Some(types),
+            _ => None,
+        }
+    }
+
     pub fn widens_union(&self, source: &Ty, target: &Ty) -> bool {
+        if let (Some(from), Some(to)) = (self.union_signatures(source), self.union_signatures(target)) {
+            return from.iter().all(|part| to.contains(part));
+        }
         match (self.union_parts(source), self.union_parts(target)) {
             (Some(from), Some(to)) => from.iter().all(|part| to.contains(part)),
             _ => false,
@@ -756,17 +766,19 @@ impl<'a> Profile<'a> {
                 Ty::ScalarUnion(parts.clone())
             }
             Type::Union(parts) if crate::scalar_unions::payloads(self.input, t) => {
+                let identities = parts.clone();
                 let parts = parts
                     .iter()
                     .map(|t| self.ty(t))
                     .collect::<Result<Vec<_>, _>>()?;
-                let ty = Ty::ValueUnion(parts);
+                let ty = Ty::ValueUnion(parts, identities);
                 if self.lanes(&ty) > crate::limits::INLINE_LANES {
                     return Err("value union exceeds flattened inline lane limit".into());
                 }
                 ty
             }
             Type::Union(parts) if self.references => {
+                let identities = parts.clone();
                 let parts = parts
                     .iter()
                     .map(|t| self.ty(t))
@@ -785,7 +797,7 @@ impl<'a> Profile<'a> {
                     })
                     && crate::scalar_unions::inline(self.input, t)
                 {
-                    return Ok(Ty::MixedUnion(parts));
+                    return Ok(Ty::MixedUnion(parts, identities));
                 }
                 if !parts
                     .iter()
@@ -923,7 +935,7 @@ impl<'a> Profile<'a> {
             Ty::Short => vec![Some((16, true))],
             Ty::UShort => vec![Some((16, false))],
             Ty::Tuple(parts) => parts.iter().flat_map(|t| self.narrow_lanes(t)).collect(),
-            Ty::ValueUnion(parts) => std::iter::once(None)
+            Ty::ValueUnion(parts, _) => std::iter::once(None)
                 .chain(parts.iter().flat_map(|t| self.narrow_lanes(t)))
                 .collect(),
             Ty::Record(i) if !self.input.types[*i].fields.is_empty() => self.input.types[*i]
@@ -938,8 +950,8 @@ impl<'a> Profile<'a> {
         match t {
             Ty::ByteMemory(_) => vec![true, false, false],
             Ty::Erased | Ty::ScalarUnion(_) => vec![false, true],
-            Ty::MixedUnion(_) => vec![false, true, true],
-            Ty::ValueUnion(parts) => std::iter::once(false)
+            Ty::MixedUnion(_, _) => vec![false, true, true],
+            Ty::ValueUnion(parts, _) => std::iter::once(false)
                 .chain(parts.iter().flat_map(|t| self.pointer_lanes(t)))
                 .collect(),
             Ty::PendingUnionScalar(t) => {
@@ -983,8 +995,8 @@ impl<'a> Profile<'a> {
             Ty::PendingUnionScalar(t) => self.lanes(&self.ty(t).expect("admitted union payload")),
             Ty::Tuple(parts) => parts.iter().map(|t| self.lanes(t)).sum(),
             Ty::Erased | Ty::ScalarUnion(_) => 2,
-            Ty::MixedUnion(_) => 3,
-            Ty::ValueUnion(parts) => 1 + parts.iter().map(|t| self.lanes(t)).sum::<usize>(),
+            Ty::MixedUnion(_, _) => 3,
+            Ty::ValueUnion(parts, _) => 1 + parts.iter().map(|t| self.lanes(t)).sum::<usize>(),
             _ => 1,
         }
     }
@@ -1097,7 +1109,7 @@ impl<'a> Profile<'a> {
     pub fn cast_targets(&self, target: &Ty) -> Vec<usize> {
         match target {
             Ty::Callable(_) => vec![], // Descriptor identity is checked separately from nominal tags.
-            Ty::MixedUnion(parts) | Ty::ValueUnion(parts) => {
+            Ty::MixedUnion(parts, _) | Ty::ValueUnion(parts, _) => {
                 self.cast_targets(&Ty::ReferenceUnion(parts.clone()))
             }
             Ty::ReferenceUnion(_) => self
@@ -1766,7 +1778,7 @@ impl<'a> Profile<'a> {
                     if crate::scalar_unions::inline(self.input, t) =>
                 {
                     let source = pop(&mut stack)?;
-                    if matches!(self.ty(t)?, Ty::MixedUnion(_) | Ty::ValueUnion(_))
+                    if matches!(self.ty(t)?, Ty::MixedUnion(_, _) | Ty::ValueUnion(_, _))
                         && self.is_object_base(&source)
                     {
                         return Err(fail(
@@ -1801,7 +1813,7 @@ impl<'a> Profile<'a> {
                             && parts
                                 .iter()
                                 .any(|part| self.ty(part).ok().as_ref() == Some(&source)))
-                        && !(matches!(self.ty(t)?, Ty::MixedUnion(_) | Ty::ValueUnion(_))
+                        && !(matches!(self.ty(t)?, Ty::MixedUnion(_, _) | Ty::ValueUnion(_, _))
                             && matches!(source, Ty::Reference(_) | Ty::Interface(_))
                             && parts.iter().any(|part| {
                                 self.input.type_definition(part).is_some_and(|d| {
@@ -1827,7 +1839,7 @@ impl<'a> Profile<'a> {
                         ));
                     }
                     if matches!(op, Op::IsInstance(_)) {
-                        if !matches!(f.body.get(pc + 1), Some(Op::ReferenceIsNull)) {
+                        if !crate::scalar_unions::followed_by_null_test(f, pc) {
                             return Err(fail(
                                 pc,
                                 "value union identity test requires immediate null test",
@@ -1845,7 +1857,7 @@ impl<'a> Profile<'a> {
                 {
                     if (crate::scalar_unions::record(self.input, t)
                         || crate::scalar_unions::bank_scalar(t))
-                        && !matches!(stack.last(), Some(Ty::ValueUnion(_)))
+                        && !matches!(stack.last(), Some(Ty::ValueUnion(_, _)))
                     {
                         return Err(fail(
                             pc,
@@ -1854,8 +1866,8 @@ impl<'a> Profile<'a> {
                     }
                     if !matches!(
                         pop(&mut stack)?,
-                        Ty::ScalarUnion(_) | Ty::MixedUnion(_) | Ty::ValueUnion(_)
-                    ) || !matches!(f.body.get(pc + 1), Some(Op::ReferenceIsNull))
+                        Ty::ScalarUnion(_) | Ty::MixedUnion(_, _) | Ty::ValueUnion(_, _)
+                    ) || !crate::scalar_unions::followed_by_null_test(f, pc)
                     {
                         return Err(fail(
                             pc,
@@ -1867,7 +1879,7 @@ impl<'a> Profile<'a> {
                 Op::UnboxAny(t) => {
                     if (crate::scalar_unions::record(self.input, t)
                         || crate::scalar_unions::bank_scalar(t))
-                        && !matches!(stack.last(), Some(Ty::ValueUnion(_)))
+                        && !matches!(stack.last(), Some(Ty::ValueUnion(_, _)))
                     {
                         return Err(fail(
                             pc,
@@ -1876,11 +1888,11 @@ impl<'a> Profile<'a> {
                     }
                     if !matches!(
                         pop(&mut stack)?,
-                        Ty::ScalarUnion(_) | Ty::MixedUnion(_) | Ty::ValueUnion(_)
+                        Ty::ScalarUnion(_) | Ty::MixedUnion(_, _) | Ty::ValueUnion(_, _)
                     ) {
                         return Err(fail(pc, "inline union extraction requires a scalar union"));
                     }
-                    stack.push(self.ty(t)?);
+                    stack.push(Self::stack_type(&self.ty(t)?));
                 }
                 Op::Int(_) => stack.push(Ty::Int),
                 Op::Int64(_) => stack.push(Ty::Wide),
@@ -2021,7 +2033,7 @@ impl<'a> Profile<'a> {
                 Op::IsInstance(Type::String) | Op::CastClass(Type::String) => {
                     let source = pop(&mut stack)?;
                     if source != Ty::Literal
-                        && !matches!(source, Ty::ValueUnion(_))
+                        && !matches!(source, Ty::ValueUnion(_, _))
                         && !(self.references
                             && matches!(
                                 source,
@@ -2042,20 +2054,20 @@ impl<'a> Profile<'a> {
                     stack.push(Ty::Literal);
                 }
                 Op::IsInstance(t @ Type::Function(_)) | Op::CastClass(t @ Type::Function(_))
-                    if matches!(stack.last(), Some(Ty::ValueUnion(_))) =>
+                    if matches!(stack.last(), Some(Ty::ValueUnion(_, _))) =>
                 {
                     pop(&mut stack)?;
                     stack.push(self.ty(t)?);
                 }
                 Op::IsInstance(t) | Op::CastClass(t) => {
-                    if matches!(op, Op::IsInstance(_)) && matches!(self.ty(t)?, Ty::ValueUnion(_)) {
+                    if matches!(op, Op::IsInstance(_)) && matches!(self.ty(t)?, Ty::ValueUnion(_, _)) {
                         return Err(fail(
                             pc,
                             "value union target tests require structural result lowering",
                         ));
                     }
                     let source = pop(&mut stack)?;
-                    if let Ty::MixedUnion(parts) | Ty::ValueUnion(parts) = &source {
+                    if let Ty::MixedUnion(parts, _) | Ty::ValueUnion(parts, _) = &source {
                         let needs_box = self.is_object_base(&self.ty(t)?)
                             || parts
                                 .iter()
@@ -2079,7 +2091,7 @@ impl<'a> Profile<'a> {
                             ));
                         }
                     }
-                    if matches!(source, Ty::MixedUnion(_) | Ty::ValueUnion(_))
+                    if matches!(source, Ty::MixedUnion(_, _) | Ty::ValueUnion(_, _))
                         && !matches!(self.ty(t)?, Ty::Reference(_) | Ty::Interface(_))
                     {
                         return Err(fail(
@@ -2089,8 +2101,8 @@ impl<'a> Profile<'a> {
                     }
                     if !(matches!(
                         source,
-                        Ty::ValueUnion(_)
-                            | Ty::MixedUnion(_)
+                        Ty::ValueUnion(_, _)
+                            | Ty::MixedUnion(_, _)
                             | Ty::Reference(_)
                             | Ty::Interface(_)
                             | Ty::Intersection(_)
@@ -2110,8 +2122,8 @@ impl<'a> Profile<'a> {
                     if !matches!(
                         pop(&mut stack)?,
                         Ty::ScalarUnion(_)
-                            | Ty::ValueUnion(_)
-                            | Ty::MixedUnion(_)
+                            | Ty::ValueUnion(_, _)
+                            | Ty::MixedUnion(_, _)
                             | Ty::ScalarUnionTest
                             | Ty::ScalarArray(_)
                             | Ty::ReferenceArray(_)

@@ -1,0 +1,3 @@
+target/cli-primitive-unions-20261127/DotNetSubset.rvn(130,23): info RAV1508: Explicit cast from 'int' to 'IntPtr' is unnecessary because an implicit conversion exists.
+
+Build succeeded in 2,8s

@@ -1,0 +1,80 @@
+[
+  {
+    "name": "OpenFunction",
+    "format": "Native",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-union-profile-audit-20261127/OpenFunction/Native/Consumer.rvnproj"
+    ],
+    "exitCode": 0,
+    "output": "Native build output: /Users/robert/Projects/neoclr/target/cli-union-profile-audit-20261127/OpenFunction/Native/bin/neoclr/Consumer.dll"
+  },
+  {
+    "name": "OpenFunction",
+    "format": "ExtendedCli",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-union-profile-audit-20261127/OpenFunction/ExtendedCli/Consumer.rvnproj"
+    ],
+    "exitCode": 1,
+    "output": "error NEOMETA003: Native metadata encoding failed: extended union requires closed function alternatives."
+  },
+  {
+    "name": "WideScalar",
+    "format": "Native",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-union-profile-audit-20261127/WideScalar/Native/Consumer.rvnproj"
+    ],
+    "exitCode": 0,
+    "output": "Native build output: /Users/robert/Projects/neoclr/target/cli-union-profile-audit-20261127/WideScalar/Native/bin/neoclr/Consumer.dll"
+  },
+  {
+    "name": "WideScalar",
+    "format": "ExtendedCli",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-union-profile-audit-20261127/WideScalar/ExtendedCli/Consumer.rvnproj"
+    ],
+    "exitCode": 1,
+    "output": "error NEOMETA003: Native metadata encoding failed: extended union profile requires Int32/Boolean, closed function or nominal reference alternatives."
+  },
+  {
+    "name": "String",
+    "format": "Native",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-union-profile-audit-20261127/String/Native/Consumer.rvnproj"
+    ],
+    "exitCode": 0,
+    "output": "Native build output: /Users/robert/Projects/neoclr/target/cli-union-profile-audit-20261127/String/Native/bin/neoclr/Consumer.dll"
+  },
+  {
+    "name": "String",
+    "format": "ExtendedCli",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-union-profile-audit-20261127/String/ExtendedCli/Consumer.rvnproj"
+    ],
+    "exitCode": 1,
+    "output": "error NEOMETA003: Native metadata encoding failed: extended union profile requires Int32/Boolean, closed function or nominal reference alternatives."
+  }
+]

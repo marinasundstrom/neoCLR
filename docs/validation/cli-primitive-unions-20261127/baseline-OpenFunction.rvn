@@ -1,0 +1,11 @@
+public func Echo<T>(value: ((T) -> T) | int) -> ((T) -> T) | int => value
+public func Identity(value: int) -> int => value
+public func Main() -> int {
+    let callback: (int) -> int = Identity
+    let choice: ((int) -> int) | int = callback
+    let result = Echo<int>(choice)
+    if result is (int) -> int restored {
+        return restored(42)
+    }
+    return 0
+}

@@ -3704,3 +3704,8 @@ RavenDoc fingerprints remain unchanged. Evidence: `docs/validation/cli-function-
 union signatures, imports and snapshots, with open/intersection/constraint limits.
 No guest signatures changed; RavenDoc fingerprints remain unchanged. Evidence:
 `docs/validation/cli-function-unions-20261127`.
+
+The 2026-11-27 primitive union slice extends existing composition/Isinst behavior,
+without adding signatures. The manual experimental metadata reference documents the
+admitted primitive kinds and separate constraint limitations; RavenDoc fingerprints
+remain unchanged and the snapshot check passes.

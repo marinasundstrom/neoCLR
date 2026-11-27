@@ -824,3 +824,8 @@ Development extended CLI now also preserves imported constructed class bases thr
 scoped TypeSpec Extends. Provider-owned generic storage and overrides pass .NET and
 both-engine controls, including a direct two-assembly Raven sample. Complete library
 and default-format qualification remain ongoing.
+
+In development, extended union signatures preserve all supported primitive and String
+alternatives. Raven round-trips pass in both execution engines, including exact signed/
+unsigned distinctions during native widening. This qualification does not complete
+the broader format migration or resolve Raven's separate .NET native-integer IL gap.
