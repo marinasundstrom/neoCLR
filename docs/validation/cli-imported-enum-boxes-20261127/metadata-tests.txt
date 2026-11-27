@@ -1,0 +1,2 @@
+CLR cross-enum unbox result: 42 (neoCLR expects InvalidCast)
+PASS imported enum boxes, type tests, null/mismatch controls and snapshots

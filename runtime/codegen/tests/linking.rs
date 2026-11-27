@@ -5179,3 +5179,17 @@ fn imported_enum_storage_executes_natively() {
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_enum_boxes_execute_natively() {
+    let provider = include_bytes!("../../../tests/fixtures/cli-imported-enum-boxes/Provider.dll").as_slice();
+    let consumer = include_bytes!("../../../tests/fixtures/cli-imported-enum-boxes/Consumer.dll").as_slice();
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+    for name in ["Main", "TypeTests"] {
+        run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 42, None, &[provider], &[], None);
+    }
+    for (name, code) in [("Mismatch", "InvalidCast"), ("Null", "NullReference"), ("OtherUnbox", "InvalidCast")] {
+        run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 1, Some(code), &[provider], &[], None);
+    }
+}

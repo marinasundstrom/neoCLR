@@ -65,6 +65,7 @@ if (args is ["--extended-internal-owners", var internalOwnersOutput]) { Extended
 if (args is ["--extended-unit-boxes", var unitBoxesOutput]) { ExtendedUnitBoxChecks.Run(unitBoxesOutput); return 0; }
 if (args is ["--extended-imported-init-raven", var initProvider, var initHarness]) { ExtendedImportedInitChecks.RunRaven(initProvider, initHarness); return 0; }
 if (args is ["--authored-init-raven", var symbolInitProvider, var symbolInitOutput]) { AuthoredInitReferenceChecks.RunRaven(symbolInitProvider, symbolInitOutput); return 0; }
+if (args is ["--extended-imported-enum-boxes", var enumBoxOutput]) { ExtendedImportedEnumBoxChecks.Run(enumBoxOutput); return 0; }
 if (args is ["--extended-imported-enum-storage", var enumStorageOutput]) { ExtendedImportedEnumStorageChecks.Run(enumStorageOutput); return 0; }
 if (args is ["--extended-imported-enums", var importedEnumOutput]) { ExtendedImportedEnumChecks.Run(importedEnumOutput); return 0; }
 if (args is ["--authored-init-references", var authoredInitOutput]) { AuthoredInitReferenceChecks.Run(authoredInitOutput); return 0; }

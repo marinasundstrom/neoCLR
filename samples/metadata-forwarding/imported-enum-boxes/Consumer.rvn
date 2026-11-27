@@ -1,0 +1,12 @@
+module ImportedEnumBoxes
+
+import System.*
+
+public func Main() -> int {
+    let value = (StringComparison)42
+    let boxed: object = value
+    if boxed is StringComparison restored {
+        return (int)restored
+    }
+    return 0
+}

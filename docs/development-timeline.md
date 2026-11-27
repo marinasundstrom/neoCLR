@@ -25531,3 +25531,13 @@ without fabricated definitions or globally stable tokens. Nominal constituent me
 retain their real declarations. No new encoding or introspection API was requested or
 implemented as a result of this exchange. The generic Invoke scope fix illustrates the
 existing approach.
+
+## 2026-11-27 — Imported enum boxing comparison
+
+During the author-directed extended-CLI migration, the assistant tested imported enum
+boxing against stock .NET. The same authored assembly accepts cross-enum unboxing on
+.NET when both enums have Int32 storage; neoCLR's existing nominal contract rejects it.
+The assistant preserved that runtime behavior in this persistence slice and recorded
+it as an open alignment question, not an author-approved new divergence. No new user
+decision on enum-unboxing equivalence is available. Focused evidence is recorded in
+[the imported-enum boxing validation](validation/cli-imported-enum-boxes-20261127/README.md).

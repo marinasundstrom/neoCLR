@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Support imported Int32 enum box/unbox.any/isinst with standard scoped TypeRef operands and retain unbox-only type operands during native selection. Materialize String Object views before boxed-value queries. Cover snapshots, .NET controls, both engines and a Raven pattern consumer; preserve neoCLR exact enum-unboxing identity and document the .NET cross-enum difference.
+
 - Admit provider-validated imported Int32 enum storage for initobj/ldobj/stobj. Preserve zero initialization, undefined values, copy isolation and exact managed-address identity; verify .NET and both neoCLR engines, including Raven ref flows.
 
 - Support imported Int32 enum conversions in extended CLI using standard I4 stack semantics and provider-classified nominal storage/calls. Verify .NET and both neoCLR engines, including Raven, undefined/boundary values and wrong-category/scope controls. Other imported enum operations remain outside this slice.

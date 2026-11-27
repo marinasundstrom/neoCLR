@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Imported enum boxing (2026-11-27):** Standard TypeRef boxing and type-test operands now preserve existing enum identity. .NET cross-enum unboxing differs and remains an explicit alignment gap; full-library/default-format/handoff gates remain open. [Evidence](validation/cli-imported-enum-boxes-20261127/README.md).
+
 **Imported enum managed storage (2026-11-27):** Default initialization and typed managed reads/writes now pass .NET, both engines and Raven ref/copy checks. Exact enum-address identity is enforced. Boxing and other combinations remain unqualified. [Evidence](validation/cli-imported-enum-storage-20261127/README.md).
 
 **Imported enum conversion (2026-11-27):** Imported Int32 enum conversions and nominal local/call flows now pass .NET, both engines and a full-core Raven consumer. Other enum operation combinations and full-library/default-format/handoff gates remain open. [Evidence](validation/cli-imported-enums-20261127/README.md).

@@ -13560,3 +13560,23 @@ copied values are independent. Managed references remain nominally exact: a refe
 to another enum (or to Int32) is not interchangeable merely because storage widths
 match. No API signature changes. See [storage validation and Raven sample](../docs/validation/cli-imported-enum-storage-20261127/README.md).
 Imported enum boxing and remaining operation combinations are separately unqualified.
+
+## Imported enum boxing (2026-11-27)
+
+Explicit imported Int32 enum references now persist box, unbox.any and isinst using
+standard scoped TypeRef operands. Provider classification and existing nominal enum
+storage remain authoritative; no opcode, extension feature, Runtime Contract or
+compiler emission change is needed. C# snapshots and stock .NET controls cover exact
+type tests, identity, null and unrelated-value failures. Focused engine tests and a
+full-core Raven pattern consumer qualify the corresponding neoCLR paths.
+
+A deliberate existing semantic difference remains visible: .NET unbox.any accepts
+a box of another enum with the same underlying type, whereas neoCLR requires exact
+enum identity and returns InvalidCast. This slice preserves that documented behavior;
+it does not claim complete .NET enum-unboxing alignment. Wider enum storage, remaining
+operation combinations, full-library compiler blockers and default-format/handoff
+qualification remain open. See [evidence](../docs/validation/cli-imported-enum-boxes-20261127/README.md).
+
+Native selection also retains types used only by unbox.any; CLI string operands
+receive their Object reference view before boxed-value queries. Negative tests compile
+each entry independently, including consumers with no matching box producer.

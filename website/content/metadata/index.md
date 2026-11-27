@@ -734,3 +734,7 @@ yet qualify every imported enum boxing or storage operation.
 Imported Int32 enums also support default initialization and typed managed-address
 reads/writes. Raven ref and copy flows run in both engines, retaining nominal address
 identity even when enum underlying types match.
+
+Imported Int32 enum boxing and type tests now use ordinary CLI instructions and
+scoped type references. neoCLR retains exact enum identity when unboxing, unlike
+.NET's allowance for another enum with the same underlying type.

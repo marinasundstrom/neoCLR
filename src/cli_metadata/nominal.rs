@@ -4988,6 +4988,10 @@ fn lower_nominal(
                 }
                 if source == literal_null() {
                     code.extend(lowering.adapt(module, &[source], &[types.object_type()?])?);
+                } else if source == Type::String {
+                    // Native String storage needs its Object reference view before
+                    // the exact boxed-value query; this never boxes the string.
+                    code.push(Instruction::CastClass(types.object_type()?));
                 }
                 code.push(Instruction::UnboxAny(ty.clone()));
                 stack.push(stack_type(module, types, &ty));

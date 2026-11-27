@@ -1014,6 +1014,7 @@ fn retained_types(
             | Op::LoadTypeToken(t)
             | Op::UnpackValue(t)
             | Op::BoxValue(t)
+            | Op::UnboxAny(t)
             | Op::IsInstance(t)
             | Op::CastClass(t)
             | Op::NewArray(t)

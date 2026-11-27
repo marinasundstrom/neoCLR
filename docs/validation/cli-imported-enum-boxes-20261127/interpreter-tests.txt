@@ -1,0 +1,278 @@
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+warning: field `assembly` is never read
+    --> src/cli_metadata/nominal.rs:3699:16
+     |
+3698 | pub(super) struct ResolvedDeclaration<'a> {
+     |                   ------------------- field in this struct
+3699 |     pub(super) assembly: &'a str,
+     |                ^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `resolve_reference` is never used
+    --> src/cli_metadata/nominal.rs:3861:19
+     |
+3860 | impl Declarations<'_, '_> {
+     | ------------------------- method in this implementation
+3861 |     pub(super) fn resolve_reference<'catalog>(
+     |                   ^^^^^^^^^^^^^^^^^
+
+warning: method `encode` is never used
+  --> src/cli_metadata/type_names.rs:34:12
+   |
+14 | impl SerializedTypeName {
+   | ----------------------- method in this implementation
+...
+34 |     pub fn encode(&self) -> String {
+   |            ^^^^^^
+
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `normalize_nominal_scopes` is never used
+   --> src/scope.rs:206:15
+    |
+206 | pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib) generated 5 warnings
+warning: constant `IMAGE` is never used
+ --> tests/support/cli_nominal.rs:2:11
+  |
+2 | pub const IMAGE: &[u8] = include_bytes!("../fixtures/cli-authoritative/nominal.dll");
+  |           ^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `imported_grapheme_consumer` is never used
+   --> tests/support/cli_nominal_extended.rs:351:8
+    |
+351 | pub fn imported_grapheme_consumer(app: &Module, namespace: &str) -> Module {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (test "cli_nominal_extended") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.73s
+     Running tests/cli_nominal_extended.rs (target/debug/deps/cli_nominal_extended-8a5236b979aa1c75)
+
+running 216 tests
+test array_backing_metadata_rejects_invalid_selection_and_storage ... ok
+test array_fields_preserve_storage_and_aliasing ... ok
+test array_instructions_preserve_defaults_and_bounds ... ok
+test array_constructed_members_execute ... ok
+test abstract_contracts_reject_construction_and_direct_calls ... ok
+test carrier_fields_truncate_bytes_and_copy_nested_values ... ok
+test callable_fields_preserve_generic_owner_scope ... ok
+test argument_stores_preserve_long_and_short_cli_forms ... ok
+test cli_duplicate_explicit_interface_mapping_is_rejected ... ok
+test cli_array_length_rejects_scalars_and_faults_on_literal_null ... ok
+test cli_array_length_preserves_native_stack_and_raven_int32_results ... ok
+test cli_generic_isinst_rejects_invalid_parameter_scope ... ok
+test authored_and_raven_imported_values_execute ... ok
+test cli_bound_methods_execute ... ok
+test cli_explicit_interface_methods_dispatch ... ok
+test cli_out_parameters_preserve_assignment_and_generic_storage ... ok
+test cli_parameter_array_return_marker_is_rejected ... ok
+test category_constraints_preserve_flags_and_reject_invalid_arguments ... ok
+test cli_method_categories_reject_invalid_flags_and_violated_instantiations ... ok
+test cli_parameter_defaults_reject_malformed_rows_and_values ... ok
+test cli_out_parameters_reject_invalid_return_and_uninitialized_ref_input ... ok
+test cli_method_categories_preserve_constraints_and_execute_raven ... ok
+test cli_property_signature_must_match_accessors ... ok
+test cli_array_casts_preserve_identity_and_shape ... ok
+test cli_parameter_defaults_preserve_scalar_bits_text_and_explicit_null ... ok
+test cli_tuple_construction_rejects_invalid_constructor ... ok
+test cli_tuple_field_invalid_position_is_rejected ... ok
+test cli_properties_preserve_accessors_and_execute ... ok
+test cli_to_float_conversions_roundtrip ... ok
+test cli_tuple_construction_preserves_order_and_nesting ... ok
+test cli_generic_isinst_preserves_box_identity_and_specialization ... ok
+test cli_virtual_binding_rejects_partial_and_direct_virtual_sequences ... ok
+test cli_tuple_reads_roundtrip ... ok
+test constant_only_extended_library_preserves_values_without_runtime_storage ... ok
+test cli_unconstrained_generic_boxes_preserve_exact_type ... ok
+test cli_value_constrained_generic_boxes_preserve_exact_type ... ok
+test cli_virtual_binding_checks_null_before_invocation ... ok
+test assembly_attributes_preserve_friend_access_without_promoting_module_annotations ... ok
+test cli_strings_preserve_unicode_empty_values_and_typed_flows ... ok
+test constructed_generic_field_storage_executes ... ok
+test core_object_signatures_execute ... ok
+test cli_parameter_arrays_execute_and_import ... ok
+test constructed_generic_method_scopes_execute ... ok
+test dependent_arities_preserve_source_transport_metadata ... ok
+test constructed_generic_interface_dispatch_execute ... ok
+test external_method_attributes_retain_constructor_identity ... ok
+test constructed_value_isinst_preserves_box_identity_and_type_arguments ... ok
+test constructed_generic_calls_execute_raven_code ... ok
+test floating_arithmetic_preserves_cli_categories_and_boundaries ... ok
+test dependent_method_signatures_preserve_public_shape_and_boxed_body ... ok
+test enum_attribute_arguments_preserve_nominal_identity_and_underlying_payload ... ok
+test enum_storage_preserves_nominal_values_and_cli_stack_categories ... ok
+test extended_cli_nominal_types_execute_with_selected_core_ancestry ... ok
+test floating_integer_conversions_preserve_runtime_saturation ... ok
+test function_constraints_preserve_categories_and_execution ... ok
+test generic_interface_inheritance_dispatches_closed_slots ... ok
+test function_return_projections_specialize_and_execute ... ok
+test generic_method_specs_preserve_forwarding_and_locals ... ok
+test generic_explicit_interfaces_preserve_constructed_slots ... ok
+test generic_parameter_attributes_preserve_imported_enums ... ok
+test generic_pointer_storage_and_signature_flow_executes ... ok
+test generic_virtual_methodspec_preserves_dispatch ... ok
+test generic_struct_field_storage_executes_instance_method ... ok
+test imported_constructed_method_requires_matching_provider_member ... ok
+test implicit_owned_core_bases_preserve_type_semantics ... ok
+test generic_method_structural_arguments_roundtrip ... ok
+test imported_constructed_type_tokens_preserve_identity ... ok
+test imported_enum_addresses_preserve_identity_and_copy_semantics ... ok
+test closed_hierarchies_preserve_family_and_assembly_boundaries ... ok
+test imported_constructed_methods_execute ... ok
+test imported_constructed_value_isinst_preserves_box_identity ... ok
+test imported_field_members_reject_changed_provider_contracts ... ok
+test grapheme_storage_retains_utf8_values_and_managed_address_flows ... ok
+test imported_enum_boxes_preserve_nominal_identity ... ok
+test imported_enums_preserve_nominal_storage_and_cli_i4_stack ... ok
+test imported_field_members_execute ... ok
+test imported_generic_class_calls_execute ... ok
+test imported_grapheme_boxing_uses_selected_external_object_root ... ok
+test imported_generic_interface_calls_execute ... ok
+test imported_generic_global_calls_execute ... ok
+test imported_init_setters_preserve_required_modifiers ... ok
+test imported_instance_calls_preserve_string_receiver ... ok
+test imported_generic_value_receivers_execute ... ok
+test imported_grapheme_preserves_provider_and_utf8_storage ... ok
+test imported_generic_class_and_struct_signatures_resolve ... ok
+test imported_nominal_field_storage_executes ... ok
+test imported_nongeneric_constructors_require_instance_void_signature ... ok
+test imported_nested_types_preserve_scopes_and_execute ... ok
+test imported_interface_dispatch_and_null_execute ... ok
+test imported_interface_relationships_execute_and_validate_dependency_kind ... ok
+test imported_reference_upcasts_follow_transitive_ancestry ... ok
+test imported_runtime_type_handles_execute ... ok
+test imported_nongeneric_constructors_execute ... ok
+test imported_unit_binding_preserves_values_and_requires_scoped_provider ... ok
+test internal_call_binding_still_rejects_unknown_services ... ok
+test imported_value_field_reads_execute ... ok
+test generic_initobj_resets_scalar_and_structural_storage ... ok
+test invalid_attribute_owner_constructor_and_blob_are_rejected ... ok
+test invalid_enum_declarations_reject_before_execution ... ok
+test invalid_function_constraints_reject ... ok
+test invalid_grapheme_storage_bindings_reject_before_execution ... ok
+test invalid_method_attribute_parents_reject ... ok
+test invalid_method_nominal_bound_rows_reject ... ok
+test invalid_nested_ownership_rejects_before_execution ... ok
+test invalid_string_binding_records_reject ... ok
+test imported_value_pe_set_resolves_before_execution ... ok
+test init_setter_modifiers_preserve_property_contracts ... ok
+test internal_owners_keep_assembly_identity_and_source_names ... ok
+test malformed_cli_property_relationships_reject ... ok
+test malformed_cli_user_strings_reject_before_execution ... ok
+test malformed_function_return_projections_reject ... ok
+test malformed_generic_interface_metadata_is_rejected ... ok
+test malformed_generic_method_metadata_rejects ... ok
+test malformed_imported_generic_signatures_are_rejected ... ok
+test malformed_local_attribute_constructor_tokens_are_rejected ... ok
+test malformed_pointer_signatures_are_rejected ... ok
+test malformed_primitive_bindings_reject ... ok
+test malformed_source_owned_root_flags_reject_during_decode ... ok
+test internal_call_declarations_bind_existing_runtime_services ... ok
+test local_attribute_methoddef_preserves_data_and_executes_explicit_construction ... ok
+test local_enum_foundation_is_reference_but_concrete_enum_is_value ... ok
+test memory_view_declarations_and_generic_properties_execute ... ok
+test narrow_conversion_rejects_noninteger_stack_inputs ... ok
+test local_value_boxes_roundtrip_without_aliasing ... ok
+test method_attributes_retain_data_without_executing_constructors ... ok
+test imported_struct_boxes_execute_with_provider_storage ... ok
+test method_nominal_bounds_preserve_constraints_and_execution ... ok
+test new_and_abstract_value_slots_reject_before_execution ... ok
+test nested_generic_ownership_preserves_explicit_scopes_and_identity ... ok
+test generic_field_members_read_and_write_constructed_owners ... ok
+test nominal_metadata_rejects_inconsistent_storage_and_signature_flags ... ok
+test narrow_integer_signatures_and_conversions_use_cli_stack_semantics ... ok
+test generic_declarations_preserve_formal_types_and_execute_closed_owners ... ok
+test native_integer_signatures_storage_and_conversions ... ok
+test nominal_literal_fields_preserve_scalar_bits_without_storage ... ok
+test nominal_type_tokens_reject_missing_and_module_rows ... ok
+test non_enum_attribute_parameter_tokens_are_rejected ... ok
+test method_scoped_constructed_owner_executes ... ok
+test nullable_annotations_reject_malformed_payloads ... ok
+test nested_types_preserve_lexical_identity_and_execute ... ok
+test nominal_initobj_preserves_cli_defaults ... ok
+test nominal_type_tokens_preserve_definition_identity ... ok
+test nominal_type_constraints_preserve_class_and_interface_bounds ... ok
+test nullable_annotations_preserve_raven_import_and_null_execution ... ok
+test nullable_annotations_retain_scalar_vector_and_return_metadata ... ok
+test nominal_static_imports_retain_owner_and_return_contract ... ok
+test ordinary_field_attributes_preserve_imported_enums ... ok
+test ordinary_parameter_attributes_preserve_imported_enums ... ok
+test ordinary_return_attributes_preserve_imported_enums ... ok
+test ordinary_property_attributes_preserve_imported_enums ... ok
+test persisted_class_downcast_preserves_invalid_cast_failure ... ok
+test persisted_callvirt_checks_null_before_entering_constant_body ... ok
+test primitive_binding_preserves_local_value_type_foundation ... ok
+test primitive_kind_bindings_are_explicit_and_unique ... ok
+test ordinary_system_namespaces_preserve_nominal_identity ... ok
+test raven_array_factory_initializes_slots_and_preserves_identity ... ok
+test primitive_reference_requires_exactly_one_owner ... ok
+test nominal_tuple_forwarding_preserves_reference_identity_and_struct_contents ... ok
+test raven_category_constraints_execute ... ok
+test projected_boxing_preserves_specialized_value_and_reference_semantics ... ok
+test primitive_storage_binding_executes_existing_scalar_methods ... ok
+test raven_constructor_local_initialization_executes ... ok
+test raven_consumed_unit_call_materializes_value ... ok
+test raven_generic_method_forwarding_executes ... ok
+test raven_floating_arithmetic_executes ... ok
+test raven_generic_interface_variance_dispatches ... ok
+test raven_imported_instance_calls_preserve_string_receiver ... ok
+test raven_imports_extended_module_constants_and_inlines_without_runtime_storage ... ok
+test raven_imports_literal_fields_with_floating_special_values ... ok
+test raven_nominal_type_constraints_execute ... ok
+test raven_nested_generic_value_type_executes ... ok
+test raven_parameter_defaults_survive_artifact_only_import ... ok
+test raven_nominal_type_tokens_execute_typeof ... ok
+test raven_out_parameters_survive_artifact_only_import ... ok
+test raven_static_class_preserves_selected_object_root_and_nullable_calls ... ok
+test raven_unconstrained_generic_boxes_roundtrip ... ok
+test raven_value_constrained_generic_boxes_roundtrip ... ok
+test raven_pointer_storage_and_signature_flow_executes ... ok
+test raven_string_constructor_retains_intrinsic_receiver_storage ... ok
+test recursive_inline_carrier_storage_rejects_before_execution ... ok
+test raven_static_storage_keeps_closed_owners_independent ... ok
+test raven_type_handle_binding_executes_typeof_contract ... ok
+test raven_physical_module_attributes_preserve_arguments_without_execution ... ok
+test runtime_type_handle_binding_preserves_token_storage ... ok
+test self_interface_edge_requires_interface_owner ... ok
+test self_interface_spec_cannot_own_executable_member ... ok
+test reference_type_tests_execute ... ok
+test self_property_requires_interface_owner ... ok
+test self_in_constructed_interface_edges_preserves_implementation ... ok
+test static_class_admission_does_not_admit_abstract_value_types ... ok
+test scalar_fields_preserve_cli_storage_conversions ... ok
+test owned_string_casts_preserve_null_and_failure_semantics ... ok
+test readonly_fields_retain_constructor_initialization_and_reject_later_stores ... ok
+test pointer_equality_and_branches_preserve_address_semantics ... ok
+test terminal_failure_rejects_nonstring_and_nonempty_stack_encodings ... ok
+test source_owned_object_boxing_preserves_root_identity ... ok
+test type_attribute_owner_mutations_validate_target_rows ... ok
+test source_owned_object_root_preserves_explicit_host_selection ... ok
+test structural_attribute_constants_preserve_typespec_shapes ... ok
+test symbol_authored_init_setters_preserve_required_modifiers ... ok
+test typed_struct_storage_rejects_invalid_type_tokens ... ok
+test string_binding_preserves_reference_ancestry_and_receiver ... ok
+test raven_value_operations_preserve_scalar_and_structural_payloads ... ok
+test unsupported_scalar_field_signatures_reject ... ok
+test type_valued_attributes_preserve_nominal_shapes ... ok
+test static_storage_initializers_preserve_cli_contracts ... ok
+test unit_binding_keeps_values_distinct_from_no_result_and_null ... ok
+test wide_integer_admission_rejects_mixed_widths_and_non_integer_shift_counts ... ok
+test unit_boxes_preserve_value_and_exact_type_checks ... ok
+test value_operations_preserve_generic_exact_type_storage ... ok
+test terminal_failures_preserve_diagnostics_and_caller_termination ... ok
+test type_attributes_preserve_ownership_and_data_without_constructor_execution ... ok
+test typed_struct_storage_copies_without_aliasing ... ok
+test value_overrides_preserve_slots_and_managed_receivers ... ok
+test value_binding_preserves_erased_storage ... ok
+test wide_integer_storage_and_cli_i8_operations ... ok
+
+test result: ok. 216 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.04s

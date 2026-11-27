@@ -7050,3 +7050,23 @@ fn imported_enum_addresses_preserve_identity_and_copy_semantics() {
     let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
     assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
 }
+
+#[test]
+fn imported_enum_boxes_preserve_nominal_identity() {
+    let provider = include_bytes!("fixtures/cli-imported-enum-boxes/Provider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-imported-enum-boxes/Consumer.dll").as_slice();
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.remove(0);
+    modules.push(core);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    program.verify().unwrap();
+    for name in ["Main", "TypeTests"] {
+        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    }
+    for (name, code) in [("Mismatch", neoclr::FaultCode::InvalidCast), ("Null", neoclr::FaultCode::NullReference), ("OtherUnbox", neoclr::FaultCode::InvalidCast)] {
+        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+        assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
+    }
+}
