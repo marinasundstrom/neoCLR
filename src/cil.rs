@@ -206,7 +206,13 @@ pub enum Operation {
     LoadFunction(u32),
     /// Standard ldvirtftn: resolves an instance dispatch target and checks the receiver.
     LoadVirtualFunction(u32),
-    /// Standard callvirt, currently admitted for structural callable Invoke.
+    /// Atomic constrained. prefix and its call/callvirt, preserving prefix boundaries.
+    ConstrainedCall {
+        implementing_type: u32,
+        method: u32,
+        instance: bool,
+    },
+    /// Standard callvirt for supported nominal and structural callable targets.
     CallVirtual(u32),
     Construct(u32),
     LoadStaticField(u32),
@@ -537,6 +543,21 @@ pub(crate) fn decode_extended(
             }
             0x7a => Operation::Throw,
             0xfe => match read(1)?[0] {
+                0x16 => {
+                    let implementing_type = u32::from_le_bytes(read(4)?.try_into().unwrap());
+                    if !matches!(implementing_type >> 24, 1 | 2 | 0x1b) || implementing_type & 0xffffff == 0 {
+                        return Err(error("constrained. requires a non-nil type token"));
+                    }
+                    let call = read(1)?[0];
+                    if !matches!(call, 0x28 | 0x6f) {
+                        return Err(error("constrained. requires adjacent call or callvirt"));
+                    }
+                    let method = u32::from_le_bytes(read(4)?.try_into().unwrap());
+                    if !matches!(method >> 24, 6 | 10 | 0x2b) || method & 0xffffff == 0 {
+                        return Err(error("constrained. requires a non-nil method token"));
+                    }
+                    Operation::ConstrainedCall { implementing_type, method, instance: call == 0x6f }
+                }
                 0x15 => {
                     let token = u32::from_le_bytes(read(4)?.try_into().unwrap());
                     if !matches!(token >> 24, 0x01 | 0x02 | 0x1b) || token & 0xffffff == 0 {

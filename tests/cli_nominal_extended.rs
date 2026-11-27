@@ -7485,3 +7485,29 @@ fn extended_checked_conversions_reject_reference_operands_and_underflow() {
     invalid[offsets[0]] = 0; // No operand remains for conv.ovf.i4.
     assert!(metadata_container::decode(&invalid).is_err());
 }
+
+#[test]
+fn extended_constrained_calls_preserve_value_mutation_and_copies() {
+    for image in [include_bytes!("fixtures/cli-constrained/Authored.dll").as_slice(),
+                  include_bytes!("fixtures/cli-constrained/Convenience.dll").as_slice(),
+                  include_bytes!("fixtures/cli-constrained/Static.dll").as_slice(),
+                  include_bytes!("fixtures/cli-constrained/Self.dll").as_slice()] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+    }
+}
+
+#[test]
+fn extended_constrained_calls_reject_target_mode_mismatch() {
+    let image = include_bytes!("fixtures/cli-constrained/Authored.dll");
+    let offsets: Vec<_> = image.windows(7).enumerate()
+        .filter_map(|(i, bytes)| (bytes[..2] == [0xfe, 0x16] && bytes[6] == 0x6f).then_some(i))
+        .collect();
+    assert_eq!(offsets.len(), 3);
+    let mut invalid = image.to_vec();
+    invalid[offsets[0] + 6] = 0x28;
+    let error = metadata_container::decode(&invalid).unwrap_err();
+    assert!(error.to_string().contains("constrained call target mode mismatch"), "{error}");
+}

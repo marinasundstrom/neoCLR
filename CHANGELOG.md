@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist existing constrained interface calls with the standard CLI constrained prefix and explicit implementing-type token. Preserve managed receiver mutation, copy independence, generic dispatch and owner-bound Self; add .NET controls, malformed-prefix checks and both-engine Raven value/reference validation.
+
 - Persist all twenty checked integer conversion opcodes in extended CLI, preserving CLI stack widths and existing terminal overflow behavior. Add 852 .NET/interpreter/native parity cases and Raven success/overflow samples in both engines; record floating-to-native Raven source admission as a compiler gap.
 
 - Correct a stale attribute-owner test: valid Field row 1 now round-trips as supported; a nil Field token remains rejected. Add a focused type-attribute test entry point; no metadata implementation change.

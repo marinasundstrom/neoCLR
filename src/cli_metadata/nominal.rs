@@ -4076,7 +4076,8 @@ impl Declarations<'_, '_> {
                     | cil::Operation::CallVirtual(t)
                     | cil::Operation::Construct(t)
                     | cil::Operation::LoadFunction(t)
-                    | cil::Operation::LoadVirtualFunction(t) => t,
+                    | cil::Operation::LoadVirtualFunction(t)
+                    | cil::Operation::ConstrainedCall { method: t, .. } => t,
                     _ => continue,
                 };
                 if token >> 24 == 10
@@ -4927,6 +4928,13 @@ fn lower_nominal(
             | cil::Operation::InitializeObject(token) => {
                 initialization_type(token)?;
             }
+            cil::Operation::ConstrainedCall { implementing_type, method, instance } => {
+                runtime_type(implementing_type)?;
+                let (target, _) = resolve(method)?;
+                if target.instance != instance || target.owner.is_none() || target.name.ends_with("..ctor") {
+                    return Err(invalid("constrained call target mode mismatch"));
+                }
+            }
             cil::Operation::LoadTypeToken(token) => {
                 runtime_type(token)?;
             }
@@ -5678,6 +5686,27 @@ fn lower_nominal(
             cil::Operation::Pop => {
                 pop(&mut stack)?;
                 code.push(Instruction::Pop);
+            }
+            cil::Operation::ConstrainedCall { implementing_type, method, instance } => {
+                let self_type = runtime_type(implementing_type)?;
+                let (target, result) = resolve(method)?;
+                if target.instance != instance || target.owner.is_none() || target.name.ends_with("..ctor") {
+                    return Err(invalid("constrained call target mode mismatch"));
+                }
+                let mut required = Vec::new();
+                if instance {
+                    required.push(Type::ByRef(Box::new(self_type.clone())));
+                }
+                for parameter in &target.parameters {
+                    required.push(parameter.substitute_self(&self_type)?);
+                }
+                lowering.consume(module, &mut stack, &required, &mut code)?;
+                code.push(Instruction::CallSelf { borrowed: instance, self_type: self_type.clone(), target });
+                if let Some(result) = result {
+                    let result = result.substitute_self(&self_type)?;
+                    stack.push(stack_type(module, types, &result));
+                    load_stack_value(module, types, &result, &mut code);
+                }
             }
             cil::Operation::CallVirtual(t) => {
                 let (target, result) = resolve(t)?;

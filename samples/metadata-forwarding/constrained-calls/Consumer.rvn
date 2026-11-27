@@ -1,0 +1,24 @@
+module ConstrainedCalls
+
+public interface Reads {
+    func Read() -> int
+}
+
+public struct Answer : Reads {
+    func Read() -> int => 42
+}
+
+public func Read<T>(value: T) -> int where T: Reads {
+    return value.Read()
+}
+
+public class ReferenceAnswer : Reads {
+    func Read() -> int => 42
+}
+
+public func Main() -> int {
+    if Read<ReferenceAnswer>(ReferenceAnswer()) != 42 {
+        return 1
+    }
+    return Read<Answer>(Answer())
+}

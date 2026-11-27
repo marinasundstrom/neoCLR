@@ -4,6 +4,7 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--extended-constrained", var constrainedOutput]) { ExtendedConstrainedChecks.Run(constrainedOutput); return 0; }
 if (args is ["--extended-type-attributes", var typeAttributeOutput]) { Directory.CreateDirectory(typeAttributeOutput); ExtendedTypeAttributeChecks.Run(typeAttributeOutput); return 0; }
 if (args is ["--extended-array-members", var arrayMembersOutput]) { ExtendedArrayMemberChecks.Run(arrayMembersOutput); return 0; }
 if (args is ["--extended-generic-interfaces", var genericInterfaceOutput]) { ExtendedGenericInterfaceChecks.Run(genericInterfaceOutput); return 0; }

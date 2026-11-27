@@ -1,6 +1,6 @@
 # Native-to-extended operation inventory — 2026-11-27
 
-Historical checkpoint: the checked arithmetic gap below is now [closed](../cli-checked-arithmetic-20261127/README.md). The retained runner expects the pre-fix writer rejection and must use the audited revision to reproduce that failure; it is not a current regression runner. Checked conversions are also now [closed](../cli-checked-conversions-20261127/README.md). The current inventory has four unmatched direct cases: constrained calls, pointer casts, tuple stores and retired array reserve.
+Historical checkpoint: the checked arithmetic gap below is now [closed](../cli-checked-arithmetic-20261127/README.md). The retained runner expects the pre-fix writer rejection and must use the audited revision to reproduce that failure; it is not a current regression runner. Checked conversions are also now [closed](../cli-checked-conversions-20261127/README.md). [Constrained interface calls](../cli-constrained-20261127/README.md) now have direct persistence too. The current inventory has three unmatched direct cases: pointer casts, tuple stores and retired array reserve; this is not proof of complete constraint-combination support.
 
 The migration is not closeable from the recent nominal/helper qualifications alone.
 A source comparison identifies 115 operation names handled by NativeAssemblyWriter's

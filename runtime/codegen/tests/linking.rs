@@ -5483,3 +5483,15 @@ fn extended_checked_conversion_single() { check_extended_conversion_source("Sing
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn extended_checked_conversion_double() { check_extended_conversion_source("Double"); }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_constrained_calls_preserve_value_mutation_and_copies() {
+    for image in [include_bytes!("../../../tests/fixtures/cli-constrained/Authored.dll").as_slice(),
+                  include_bytes!("../../../tests/fixtures/cli-constrained/Convenience.dll").as_slice(),
+                  include_bytes!("../../../tests/fixtures/cli-constrained/Static.dll").as_slice(),
+                  include_bytes!("../../../tests/fixtures/cli-constrained/Self.dll").as_slice()] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal_outcome(image, &seed, &core, "Main", 42, None);
+    }
+}

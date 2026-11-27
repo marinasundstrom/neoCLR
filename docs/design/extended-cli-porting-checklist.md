@@ -35,7 +35,7 @@ compiler integration gaps. Preserve target ownership and existing semantics.
 
 ## Remaining operation-family audit (2026-11-27)
 
-**Update:** [Checked arithmetic is qualified](../validation/cli-checked-arithmetic-20261127/README.md); checked conversions are next. The audit narrative below preserves the pre-fix finding.
+**Update:** [Checked arithmetic is qualified](../validation/cli-checked-arithmetic-20261127/README.md); [checked conversions](../validation/cli-checked-conversions-20261127/README.md) and [constrained interface calls](../validation/cli-constrained-20261127/README.md) are also qualified. Pointer casts and tuple stores remain direct writer gaps. The audit narrative below preserves the pre-fix finding.
 
 A source comparison finds 30 of the native writer's 115 named operation cases absent
 from direct extended emission: six checked arithmetic operations, twenty checked
@@ -1022,3 +1022,31 @@ Retired array reserve is not restored. Full-library, default-format and handoff 
 remain open.
 
 [Evidence](../validation/cli-checked-conversions-20261127/README.md).
+
+## Constrained interface-call persistence (2026-11-27)
+
+Existing `CallConstrained` authoring now persists as standard `constrained.` (FE16)
+with a TypeDef/TypeRef/TypeSpec operand, followed by static `call` or instance
+`callvirt`. Constructed targets retain MemberRef composition. The CIL reader exposes
+an atomic `Operation::ConstrainedCall { implementing_type, method, instance }` and
+rejects truncation, nil/wrong token categories, separated prefixes and branches into
+the call interior. Nominal loading checks target mode and stack operands, substitutes
+owner-bound Self, and emits existing `CallSelf`; normal runtime verification enforces
+interface conformance and bounded generic dispatch. No new extension flag or dispatch
+policy is introduced. MethodSpec/TypeSpec representation and Runtime Contracts remain
+unchanged. The legacy nonnominal CLI reader does not acquire nominal dispatch support.
+
+Qualification covers local interface/value receiver mutation and copy independence,
+static generic dispatch, and static owner-bound Self through a generic method. Ordinary
+.NET executes the comparable nominal cases; Self retains neoCLR's existing extension.
+Exact extended snapshots and interpreter/native backend execution pass. A Raven generic
+consumer runs both value and reference implementations against full extended core in
+interpreter and JIT. Compiler source and target defaults are unchanged.
+
+This ports the existing explicit implementing-type interface contract; it does not
+claim broader CLR Object-method/boxing fallbacks or qualify every imported/constructed
+constraint combination. Existing writer/declaration limits remain gaps for subsequent
+migration. Pointer casts, tuple stores and full-library/default-format/handoff gates
+remain open. Retired checked-array reserve stays retired.
+
+See [validation](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/cli-constrained-20261127/README.md).

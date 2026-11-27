@@ -5,13 +5,15 @@ using NeoCLR.Metadata.Experimental.Introspection;
 
 internal static class ConstrainedInterfaceChecks
 {
-    internal static void Run()
+    internal static void Run() => Run(null);
+
+    internal static void Run(string? output)
     {
-        RunCase(authored: true);
-        RunCase(authored: false);
+        RunCase(authored: true, output);
+        RunCase(authored: false, output);
     }
 
-    private static void RunCase(bool authored)
+    private static void RunCase(bool authored, string? output)
     {
         var core = new AssemblyIdentity("System.Private.CoreLib", typeof(object).Assembly.GetName().Version!, "", "7cec85d7bea7798e");
         var graph = new AssemblyBuilder(new("ConstrainedValue", new Version(1, 0, 0, 0)), core);
@@ -74,6 +76,14 @@ internal static class ConstrainedInterfaceChecks
         if (!ReferenceEquals(views.Single(t => t.Name == "Counter"), views.Single(t => t.Name == "ValueCounter").GetInterfaces().Single()))
             throw new Exception("value interface view lost canonical identity");
         if (Environment.GetEnvironmentVariable("NEOCLR_CONSTRAINED_ARTIFACT") is { } path) File.WriteAllBytes(path, native);
+        if (output is not null)
+        {
+            Directory.CreateDirectory(output);
+            var extended = graph.WriteExtendedCliAssembly();
+            if (!AssemblyDefinition.ReadExtendedCliAssembly(extended).WriteExtendedCliAssembly().SequenceEqual(extended))
+                throw new Exception("constrained extended snapshot differs");
+            File.WriteAllBytes(Path.Combine(output, authored ? "Authored.dll" : "Convenience.dll"), extended);
+        }
         main.ClearBody();
         var wrong = il.DeclareLocal(PrimitiveType.Int32);
         il.LoadConstant(42); il.StoreLocal(wrong); il.LoadLocalAddress(wrong); il.CallConstrained(value, next); il.Return();

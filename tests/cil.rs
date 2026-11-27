@@ -617,3 +617,29 @@ fn checked_conversion_opcodes_preserve_target_and_source_signedness() {
     assert_eq!(decode(&[0x8a]).unwrap()[0].operation, Operation::CheckedNativeIntUnsigned);
     assert_eq!(decode(&[0x8b]).unwrap()[0].operation, Operation::CheckedNativeUIntUnsigned);
 }
+
+#[test]
+fn constrained_calls_preserve_atomic_prefix_boundaries() {
+    for opcode in [0x28, 0x6f] {
+        let bytes = [0xfe, 0x16, 1, 0, 0, 0x1b, opcode, 1, 0, 0, 6, 0x2a];
+        let body = decode(&bytes).unwrap();
+        assert_eq!(body[0].operation, Op::ConstrainedCall {
+            implementing_type: 0x1b000001, method: 0x06000001, instance: opcode == 0x6f,
+        });
+        assert_eq!(body[1].offset, 11);
+        let mut branch = vec![0x2b, 6]; // Targets call inside prefix, not its start.
+        branch.extend_from_slice(&bytes);
+        assert!(decode(&branch).is_err());
+
+        for end in 1..11 { assert!(decode(&bytes[..end]).is_err()); }
+        let mut invalid = bytes;
+        invalid[6] = 0; // A prefix cannot be separated from its call.
+        assert!(decode(&invalid).is_err());
+        invalid = bytes;
+        invalid[2] = 0; // Nil implementing type.
+        assert!(decode(&invalid).is_err());
+        invalid = bytes;
+        invalid[7] = 0; // Nil target.
+        assert!(decode(&invalid).is_err());
+    }
+}
