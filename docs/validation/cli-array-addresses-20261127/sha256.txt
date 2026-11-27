@@ -1,0 +1,4 @@
+f9e77cbdfd1fdc2d3cd49b7f45ccd7749a6194f88aca7b0cae40441322d8e0a2  tests/fixtures/cli-array-addresses/Provider.dll
+ba0b6b167c27062a71628176d054691c33d1cae99273bfe5ebe4d2fb4dc0f72d  tests/fixtures/cli-array-addresses/Consumer.dll
+356e772b3476345c83b65fcb00cc20ec40380396d9b03826ef428cad40dfa413  target/cli-array-addresses-20261127/RavenHarness.dll
+7ec091e7868c6d524f9daefefecb5e28b390b9e456008cda59bebeeab42bc03b  target/cli-array-addresses-20261127/bin/neoclr/RavenArrayAddressProvider.dll

@@ -1,0 +1,13 @@
+module ArrayAddresses
+
+import System.*
+
+public func Write(ref value: StringComparison, replacement: StringComparison) {
+    value = replacement
+}
+
+public func Main() -> int {
+    let values = Array<StringComparison>.Create(1)
+    Write(ref values[0], (StringComparison)42)
+    return (int)values[0]
+}

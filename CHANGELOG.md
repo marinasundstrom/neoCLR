@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist standard ldelema in extended CLI and lower exact typed array-element addresses. Add native initialized scalar/Int32-enum address support with null/bounds checks; verify .NET and both engines. Record Raven element-address emission gap separately from the passing Raven ref-provider harness.
+
 - Support native initialized Int32 enum arrays using pointer-free storage while retaining nominal identity. Qualify imported arrays with .NET snapshot/execution controls, both neoCLR engines and Raven Array<T> code. Cover initialized reads, undefined values, typed stores and null/bounds faults; no metadata encoding or guest semantic changes.
 
 - Support imported Int32 enum box/unbox.any/isinst with standard scoped TypeRef operands and retain unbox-only type operands during native selection. Materialize String Object views before boxed-value queries. Cover snapshots, .NET controls, both engines and a Raven pattern consumer; preserve neoCLR exact enum-unboxing identity and document the .NET cross-enum difference.

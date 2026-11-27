@@ -1671,6 +1671,8 @@ impl<'a> Profile<'a> {
                 | Op::ArrayElement(t)
                 | Op::StoreArrayElement(t)
                     if self.references && crate::selection::scalar_array_element(t) => {}
+                Op::ArrayAddress(t)
+                    if self.references && crate::selection::primitive_array_storage(self.input, t) => {}
                 Op::NewArray(Type::String | Type::Char)
                 | Op::ReserveArray(Type::String | Type::Char)
                 | Op::ArrayElement(Type::String | Type::Char)
@@ -2183,6 +2185,13 @@ impl<'a> Profile<'a> {
                     take(&mut stack, &Ty::Int)?;
                     take(&mut stack, &self.ty(&Type::ArrayRef(Box::new(t.clone())))?)?;
                     stack.push(Self::stack_type(&self.ty(t)?));
+                }
+                Op::ArrayAddress(t)
+                    if crate::selection::primitive_array_storage(self.input, t) =>
+                {
+                    take(&mut stack, &Ty::Int)?;
+                    take(&mut stack, &self.ty(&Type::ArrayRef(Box::new(t.clone())))?)?;
+                    stack.push(self.ty(t)?.address());
                 }
                 Op::StoreArrayElement(t)
                     if matches!(

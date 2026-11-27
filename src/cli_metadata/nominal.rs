@@ -4762,6 +4762,7 @@ fn lower_nominal(
         match ins.operation {
             cil::Operation::NewArray(token)
             | cil::Operation::LoadArrayElement(token)
+            | cil::Operation::ArrayAddress(token)
             | cil::Operation::StoreArrayElement(token) => {
                 initialization_type(token)?;
             }
@@ -4925,6 +4926,17 @@ fn lower_nominal(
                 // Runtime storage is UIntPtr; CLI uses the common native-int stack category.
                 code.push(Instruction::ConvertNativeInt);
                 stack.push(Type::IntPtr);
+            }
+            cil::Operation::ArrayAddress(token) => {
+                let element = initialization_type(token)?;
+                lowering.consume(
+                    module,
+                    &mut stack,
+                    &[Type::ArrayRef(Box::new(element.clone())), Type::Int32],
+                    &mut code,
+                )?;
+                stack.push(Type::ByRef(Box::new(element.clone())));
+                code.push(Instruction::ArrayAddress(element));
             }
             operation @ (cil::Operation::LoadArrayElement(_)
             | cil::Operation::StoreArrayElement(_)) => {

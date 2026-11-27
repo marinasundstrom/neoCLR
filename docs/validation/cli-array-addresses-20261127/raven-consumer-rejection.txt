@@ -1,0 +1,1 @@
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/array-addresses/Consumer.rvn(9,27): error NEOMETA001: Native emission does not support only owned locals or ref/out parameter addresses: BoundAddressOfExpression ().

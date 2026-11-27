@@ -41,6 +41,8 @@ pub enum Operation {
     ArrayLength,
     /// Standard typed CLI ldelem.
     LoadArrayElement(u32),
+    /// Standard CLI ldelema with an exact element type token.
+    ArrayAddress(u32),
     /// Standard typed CLI stelem.
     StoreArrayElement(u32),
     InitializeObject(u32),
@@ -260,6 +262,7 @@ pub(crate) fn decode_extended(
             0xd1 => Operation::ConvertUInt16,
             0x8d => Operation::NewArray(u32::from_le_bytes(read(4)?.try_into().unwrap())),
             0x8e => Operation::ArrayLength,
+            0x8f => Operation::ArrayAddress(u32::from_le_bytes(read(4)?.try_into().unwrap())),
             0xa3 => Operation::LoadArrayElement(u32::from_le_bytes(read(4)?.try_into().unwrap())),
             0xa4 => Operation::StoreArrayElement(u32::from_le_bytes(read(4)?.try_into().unwrap())),
             0x71 => Operation::LoadObject(u32::from_le_bytes(read(4)?.try_into().unwrap())),
@@ -540,6 +543,7 @@ mod array_token_tests {
     fn array_instructions_require_complete_token_operands() {
         for (opcode, expected) in [
             (0x8d, Operation::NewArray(0x1b000001)),
+            (0x8f, Operation::ArrayAddress(0x1b000001)),
             (0xa3, Operation::LoadArrayElement(0x1b000001)),
             (0xa4, Operation::StoreArrayElement(0x1b000001)),
         ] {

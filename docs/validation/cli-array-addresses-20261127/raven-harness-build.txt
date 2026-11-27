@@ -1,0 +1,1 @@
+PASS Raven ref-provider array-address harness emission

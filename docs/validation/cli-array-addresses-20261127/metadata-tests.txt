@@ -1,0 +1,1 @@
+PASS array addresses, ref writes, zero initialization, null/bounds and snapshots

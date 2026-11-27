@@ -5523,6 +5523,26 @@ fn compile_with_driver<M: Module>(
                             null_reference(&mut b, array, site.as_ref());
                             stack.push(b.ins().load(types::I64, MemFlags::new(), array, 8));
                         }
+                        Op::ArrayAddress(t)
+                            if crate::selection::primitive_array_storage(input, t) =>
+                        {
+                            let index = pop(&mut stack);
+                            let array = pop(&mut stack);
+                            null_reference(&mut b, array, site.as_ref());
+                            let length = b.ins().load(types::I32, MemFlags::new(), array, 8);
+                            let outside = b.ins().icmp(
+                                IntCC::UnsignedGreaterThanOrEqual,
+                                index,
+                                length,
+                            );
+                            let status = b.ins().iconst(types::I32, 8);
+                            return_if_detailed(&mut b, outside, status, site.as_ref());
+                            let index = b.ins().uextend(types::I64, index);
+                            let offset = b.ins().imul_imm(index, 8);
+                            let data = b.ins().iadd_imm(array, 24);
+                            let address = b.ins().iadd(data, offset);
+                            stack.push(address);
+                        }
                         Op::ArrayElement(t) | Op::StoreArrayElement(t)
                             if matches!(
                                 t,

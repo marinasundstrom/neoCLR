@@ -741,3 +741,7 @@ scoped type references. neoCLR retains exact enum identity when unboxing, unlike
 
 Imported Int32 enum arrays have also passed initialization, element read/write and
 null/bounds checks, with a Raven Array<T> consumer running in both engines.
+
+Extended metadata also preserves typed managed element addresses with standard
+ldelema. Native scalar/Int32-enum address flows are tested; Raven's direct ref-element
+emission remains an integration gap.

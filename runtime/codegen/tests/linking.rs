@@ -5206,3 +5206,16 @@ fn imported_enum_arrays_execute_natively() {
         run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 1, Some(code), &[provider], &[], None);
     }
 }
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn array_addresses_execute_natively() {
+    let provider = include_bytes!("../../../tests/fixtures/cli-array-addresses/Provider.dll").as_slice();
+    let consumer = include_bytes!("../../../tests/fixtures/cli-array-addresses/Consumer.dll").as_slice();
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+    for name in ["Main", "Scalar"] {
+        run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 42, None, &[provider], &[], None);
+    }
+    for (name, code) in [("Bounds", "IndexOutOfRange"), ("Null", "NullReference")] {
+        run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 1, Some(code), &[provider], &[], None);
+    }
+}

@@ -1,0 +1,5 @@
+module ArrayAddressProvider
+
+public func Write(ref value: int) {
+    value = 42
+}
