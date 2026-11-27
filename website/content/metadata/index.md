@@ -707,3 +707,7 @@ boxed implementations preserve their existing runtime contracts. A tested Raven
 forwarding sample executes in both engines. Imported library execution remains an
 open qualification gate; this does not claim general dependent-call support.
 See the [metadata API reference](/docs/experimental-metadata/) for the current scope.
+
+Imported unit types now retain their explicit provider binding for value signatures
+and default initialization. A full-core Raven unit sample runs in both engines.
+Imported unit-valued function calls remain a separate open linker gap.

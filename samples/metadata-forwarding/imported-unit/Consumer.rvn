@@ -1,0 +1,14 @@
+module ImportedUnit
+
+import System.*
+
+public func Echo(value: unit) -> unit => value
+
+public func Main() -> int {
+    let value = Echo(Echo(()))
+    Echo(value)
+    if !typeof(unit).Equals(typeof(unit)) {
+        return 0
+    }
+    return 42
+}

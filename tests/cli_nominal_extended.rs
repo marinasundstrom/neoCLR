@@ -6852,3 +6852,27 @@ fn dependent_method_signatures_preserve_public_shape_and_boxed_body() {
         }
     }
 }
+
+#[test]
+fn imported_unit_binding_preserves_values_and_requires_scoped_provider() {
+    let provider = include_bytes!("fixtures/cli-unit-binding/UnitBinding.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-unit-binding/ImportedUnit.dll").as_slice();
+    let bad = include_bytes!("fixtures/cli-unit-binding/ImportedUnitWrongCategory.dll").as_slice();
+    assert!(metadata_container::decode(consumer).is_err());
+    assert!(metadata_container::decode_modules(&[bad, provider]).is_err());
+    let mut wrong_scope = consumer.to_vec();
+    let offset = wrong_scope.windows(12).position(|b| b == b"UnitBinding\0").unwrap();
+    wrong_scope[offset..offset + 11].copy_from_slice(b"UnitMissing");
+    assert!(metadata_container::decode_modules(&[&wrong_scope, provider]).is_err());
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.remove(0);
+    let echo = app.functions.iter().find(|f| f.name == "ImportedEcho").unwrap();
+    assert_eq!(echo.returns, neoclr::metadata::Type::Void);
+    assert!(!echo.no_result);
+    modules.push(core);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    program.verify().unwrap();
+    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("ImportedMain()").unwrap()).unwrap();
+    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+}

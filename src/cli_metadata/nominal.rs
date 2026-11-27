@@ -1503,11 +1503,11 @@ pub(super) fn collect<'a, 'image>(
                 }
                 if resolved
                     .storage
-                    .is_some_and(|storage| !matches!(storage, Type::String | Type::Char | Type::RuntimeTypeHandle))
+                    .is_some_and(|storage| !matches!(storage, Type::String | Type::Char | Type::RuntimeTypeHandle | Type::Void))
                 {
-                    return Err(invalid(
-                        "imported primitive storage requires binding admission",
-                    ));
+                    return Err(invalid(format!(
+                        "imported primitive storage requires binding admission: {}", r.full_name
+                    )));
                 }
                 types.imported_values.insert(index, resolved.is_value_type);
                 if resolved.definition.generic_parameters.is_empty()
@@ -1518,9 +1518,12 @@ pub(super) fn collect<'a, 'image>(
                     types.imported_enums.insert(index);
                 }
                 // Only the explicitly supplied provider's validated binding establishes
-                // intrinsic handle storage; a matching TypeRef name is insufficient.
-                if resolved.storage == Some(&Type::RuntimeTypeHandle) {
-                    types.imported_primitives.insert(index, Type::RuntimeTypeHandle);
+                // intrinsic handle/unit storage; a matching TypeRef name is insufficient.
+                if let Some(storage @ (Type::RuntimeTypeHandle | Type::Void)) = resolved.storage {
+                    types.imported_primitives.insert(index, storage.clone());
+                    if *storage == Type::Void {
+                        types.imported_value_storage.insert(index);
+                    }
                 }
                 if resolved.is_value_type
                     && resolved.definition.enum_info.is_none()

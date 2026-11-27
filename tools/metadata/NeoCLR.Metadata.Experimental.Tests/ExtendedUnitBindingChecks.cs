@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyBuilder = NeoCLR.Metadata.Experimental.Model.AssemblyBuilder;
@@ -64,6 +65,34 @@ internal static class ExtendedUnitBindingChecks
         }
         catch (InvalidDataException) { }
         File.WriteAllBytes(Path.Combine(output, "BadEntry.dll"), badEntry);
+        var consumer = new AssemblyBuilder(new("ImportedUnit", new(1, 0, 0, 0)), graph.CoreLibrary);
+        var importedUnit = consumer.ImportReference(view.MainModule.Types.Single(t => t.Name == "Void"), graph.CoreLibrary);
+        var importedEcho = consumer.AddFunction("ImportedEcho", new(importedUnit, [importedUnit]));
+        importedEcho.LoadArgument(0);
+        importedEcho.Return();
+        var importedMain = consumer.AddFunction("ImportedMain", new(PrimitiveType.Int32, []));
+        importedMain.LoadDefault(importedUnit);
+        importedMain.Call(importedEcho);
+        importedMain.Emit(OpCode.Pop);
+        importedMain.LoadConstant(42);
+        importedMain.Return();
+        var importedImage = consumer.WriteExtendedCliAssembly();
+        if (!AssemblyDefinition.ReadExtendedCliAssembly(importedImage).WriteExtendedCliAssembly().SequenceEqual(importedImage))
+            throw new Exception("imported unit snapshot changed");
+        File.WriteAllBytes(Path.Combine(output, "ImportedUnit.dll"), importedImage);
+        using var importedPe = new PEReader(new MemoryStream(importedImage));
+        var importedMetadata = importedPe.GetMetadataReader();
+        var echoHandle = importedMetadata.MethodDefinitions.Single(h => importedMetadata.GetString(importedMetadata.GetMethodDefinition(h).Name) == "ImportedEcho");
+        var echoSignature = importedMetadata.GetMethodDefinition(echoHandle).Signature;
+        var signatureBytes = importedMetadata.GetBlobBytes(echoSignature);
+        if (signatureBytes.Length != 6 || signatureBytes[2] != 0x11 || signatureBytes[4] != 0x11)
+            throw new Exception("imported unit must use VALUETYPE signatures");
+        int signatureOffset = importedPe.PEHeaders.MetadataStartOffset + importedMetadata.GetHeapMetadataOffset(System.Reflection.Metadata.Ecma335.HeapIndex.Blob)
+            + System.Reflection.Metadata.Ecma335.MetadataTokens.GetHeapOffset(echoSignature) + 1;
+        var wrongCategory = importedImage.ToArray();
+        wrongCategory[signatureOffset + 2] = 0x12;
+        wrongCategory[signatureOffset + 4] = 0x12;
+        File.WriteAllBytes(Path.Combine(output, "ImportedUnitWrongCategory.dll"), wrongCategory);
         Console.WriteLine("PASS unit binding, value/no-result distinction, exact snapshot and CLR nominal control");
     }
 }

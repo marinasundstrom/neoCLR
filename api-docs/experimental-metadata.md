@@ -12433,6 +12433,13 @@ The required #Nex primitive binding uses kind `0x82`; signatures use ordinary
 Literal null is not a unit value and cannot satisfy a unit return or storage slot.
 See [the authored and Raven validation](../docs/validation/cli-unit-binding-20261121/README.md).
 
+Imported attached unit types now resolve through the selected provider's explicit
+binding, including default initialization and local value signatures. Wrong assembly
+identity or CLASS category rejects. Imported unit-valued function calls remain an
+open linker gap; this qualification does not include them. See the
+[imported unit validation](../docs/validation/cli-imported-unit-20261127/README.md).
+
+
 ## Extended category constraints (development, 2026-11-21)
 
 `TypeBuilder.SetSpecialConstraints(int, TypeParameterConstraints)` now persists

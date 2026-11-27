@@ -2865,3 +2865,12 @@ and older neoCLR readers reject the feature. Native format 6 and existing adapte
 the execution model, with no new instruction or changed Raven semantics.
 
 [Validation and full-library checkpoint](../validation/cli-dependent-signatures-20261127/README.md).
+
+## Imported unit storage (2026-11-27)
+
+The selected dependency's explicit 0x82 binding now resolves imported System.Void
+VALUETYPE references to inhabited unit storage, including initobj. Raw CLI VOID
+remains no-result. No new encoding is needed. Name-only inference is forbidden;
+assembly identity and value/reference category validation remain mandatory.
+Imported unit-valued call results still need a distinct no-result discriminator in
+the native FunctionImport contract. [Evidence](../validation/cli-imported-unit-20261127/README.md).
