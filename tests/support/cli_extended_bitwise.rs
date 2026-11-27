@@ -27,6 +27,7 @@ pub fn host(name: &str, arguments: &[i32]) -> Module {
         neoclr::assembler::parse_function_ref(&format!("Example.Bitwise.{name}({parameters})"))
             .unwrap();
     target.import = Some(FunctionImport {
+        no_result: None,
         module: "Bitwise".into(),
         revision: "1.0.0.0".into(),
         namespace: "Example.Bitwise".into(),
@@ -52,6 +53,7 @@ pub fn boolean_host(name: &str, left: bool, right: bool) -> Module {
         neoclr::assembler::parse_function_ref(&format!("Example.Bitwise.{name}(Boolean,Boolean)"))
             .unwrap();
     target.import = Some(FunctionImport {
+        no_result: None,
         module: "Bitwise".into(),
         revision: "1.0.0.0".into(),
         namespace: "Example.Bitwise".into(),

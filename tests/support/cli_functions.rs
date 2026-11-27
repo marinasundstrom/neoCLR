@@ -25,6 +25,7 @@ pub fn host(nested: bool) -> Module {
                 if target.name == "External" {
                     target.name = format!("Example.FunctionConsumer.{name}");
                     target.import = Some(FunctionImport {
+                        no_result: None,
                         module: "Consumer".into(),
                         revision: "1.0.0.0".into(),
                         namespace: "Example.FunctionConsumer".into(),

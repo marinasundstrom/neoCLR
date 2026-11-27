@@ -9,6 +9,7 @@ pub fn tuple_caller(library: &Module, prefix: &str) -> Module {
         neoclr::assembler::parse_function_ref(&format!("{prefix}TupleForward(tuple<Int32,Int32>)"))
             .unwrap();
     target.import = Some(FunctionImport {
+        no_result: None,
         module: library.name.clone(),
         revision: library.revision.clone().unwrap(),
         namespace: prefix.trim_end_matches('.').into(),

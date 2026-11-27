@@ -60,6 +60,7 @@ ret
     )
     .unwrap();
     target.import = Some(FunctionImport {
+        no_result: None,
         module: "IntersectionLibrary".into(),
         revision: "1.0.0.0".into(),
         namespace: "Example.Views".into(),

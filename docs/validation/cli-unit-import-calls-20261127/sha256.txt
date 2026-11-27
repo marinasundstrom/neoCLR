@@ -1,0 +1,6 @@
+ab5ffcae5fce35f191a29344514dec768b440539a326817607b89b980d3004e6  tests/fixtures/cli-unit-binding/UnitBinding.dll
+3f1f2b6c510579aa6bbe4e1c068b15de7ecb70ac74b98352fd248600d5b850a4  tests/fixtures/cli-unit-binding/ImportedUnit.dll
+1480685c80acf4ec999aaf8f6fa7b92720a6702da304324ddedd2e626723cf34  tests/fixtures/cli-unit-binding/ImportedUnitWrongCategory.dll
+34b32b615fec315b49b3592b7fad86a846c145f37ae76ff78ff2ba8985525edc  target/cli-unit-import-calls-20261127/bin/neoclr/RavenUnitProvider.dll
+b85101edf81de13a05246ae19b563dafbd726568cb1fe6c631d0bfe2b2f74275  target/cli-unit-import-calls-20261127/bin/neoclr/RavenUnitImportCalls.dll
+d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1  target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll

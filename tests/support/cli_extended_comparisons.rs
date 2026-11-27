@@ -33,6 +33,7 @@ pub fn host(image: &[u8], name: &str, arguments: &[i32]) -> Module {
         neoclr::assembler::parse_function_ref(&format!("Example.Comparisons.{name}({parameters})"))
             .unwrap();
     target.import = Some(FunctionImport {
+        no_result: None,
         module: "Comparisons".into(),
         revision: "1.0.0.0".into(),
         namespace: "Example.Comparisons".into(),
@@ -77,6 +78,7 @@ pub fn host(image: &[u8], name: &str, arguments: &[i32]) -> Module {
         if let Instruction::Call(target) = &mut host.functions[0].body[arguments.len()] {
             target.name = function.name.clone();
             target.import = Some(FunctionImport {
+                no_result: None,
                 module: module.name,
                 revision,
                 namespace: function.namespace.clone(),

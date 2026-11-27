@@ -164,6 +164,7 @@ pub fn string_consumer(app: &Module) -> Module {
             generic_arguments: vec![],
             parameters: vec![],
             import: Some(neoclr::metadata::FunctionImport {
+                no_result: None,
                 module: app.name.clone(),
                 revision: app.revision.clone().unwrap(),
                 namespace: "".into(),
@@ -229,6 +230,7 @@ pub fn grapheme_consumer(app: &Module, namespace: &str) -> Module {
             format!("{namespace}.GraphemeCopy")
         };
         call.import = Some(neoclr::metadata::FunctionImport {
+            no_result: None,
             module: app.name.clone(),
             revision: app.revision.clone().unwrap(),
             namespace: namespace.into(),
@@ -394,6 +396,7 @@ pub fn generic_declaration_host(app: &Module, owner: &str, tuple: bool, arity: u
         generic_arguments: vec![],
         parameters: vec![ty.clone()],
         import: Some(FunctionImport {
+            no_result: None,
             module: app.name.clone(),
             revision: app.revision.clone().unwrap(),
             namespace: String::new(),
@@ -431,6 +434,7 @@ pub fn generic_storage_host(app: &Module) -> Module {
                 target.definition = None;
                 target.owner = Some(owner.clone());
                 target.import = Some(FunctionImport {
+                    no_result: None,
                     module: app.name.clone(),
                     revision: app.revision.clone().unwrap(),
                     namespace: String::new(),
@@ -605,6 +609,7 @@ pub fn generic_call_tuple_host(app: &Module) -> Module {
     for op in &mut host.functions[0].body {
         if let I::Call(target) = op {
             target.import = Some(FunctionImport {
+                no_result: None,
                 module: app.name.clone(),
                 revision: app.revision.clone().unwrap(),
                 namespace: "Example".into(),

@@ -1,0 +1,10 @@
+module UnitImportCalls
+
+import UnitImports.*
+
+public func Main() -> int {
+    let value = Identity<unit>(())
+    Identity<unit>(value)
+    NoResult()
+    return 42
+}

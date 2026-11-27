@@ -71,9 +71,15 @@ internal static class ExtendedUnitBindingChecks
         importedEcho.LoadArgument(0);
         importedEcho.Return();
         var importedMain = consumer.AddFunction("ImportedMain", new(PrimitiveType.Int32, []));
+        var importedValue = consumer.ImportReference(view.MainModule.Functions.Single(m => m.Name == "Unit"), graph.CoreLibrary);
+        importedMain.Call(importedValue);
+        importedMain.Call(importedEcho);
+        importedMain.Emit(OpCode.Pop);
         importedMain.LoadDefault(importedUnit);
         importedMain.Call(importedEcho);
         importedMain.Emit(OpCode.Pop);
+        var importedNoResult = consumer.ImportReference(view.MainModule.Functions.Single(m => m.Name == "NoResult"), graph.CoreLibrary);
+        importedMain.Call(importedNoResult);
         importedMain.LoadConstant(42);
         importedMain.Return();
         var importedImage = consumer.WriteExtendedCliAssembly();

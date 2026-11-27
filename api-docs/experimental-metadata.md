@@ -12435,8 +12435,9 @@ See [the authored and Raven validation](../docs/validation/cli-unit-binding-2026
 
 Imported attached unit types now resolve through the selected provider's explicit
 binding, including default initialization and local value signatures. Wrong assembly
-identity or CLASS category rejects. Imported unit-valued function calls remain an
-open linker gap; this qualification does not include them. See the
+identity or CLASS category rejects. Imported unit-valued function calls now preserve
+an explicit result-shape discriminator through linking and generic substitution.
+See the [imported call validation](../docs/validation/cli-unit-import-calls-20261127/README.md) and the
 [imported unit validation](../docs/validation/cli-imported-unit-20261127/README.md).
 
 

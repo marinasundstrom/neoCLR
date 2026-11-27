@@ -2874,3 +2874,14 @@ remains no-result. No new encoding is needed. Name-only inference is forbidden;
 assembly identity and value/reference category validation remain mandatory.
 Imported unit-valued call results still need a distinct no-result discriminator in
 the native FunctionImport contract. [Evidence](../validation/cli-imported-unit-20261127/README.md).
+
+## Imported result-shape preservation (2026-11-27)
+
+All imported MemberRef paths now preserve raw CLI VOID versus a value result through
+optional native FunctionImport.no_result. Newly decoded imports always set the flag;
+legacy native imports without it infer no-result only from Void. The linker validates
+the explicit discriminator after generic substitution, including T instantiated with
+unit. The CLI image is unchanged. Native consumers using strict older schemas reject
+the additional field; Rust struct-literal authors must supply it. This closes the
+unit-valued import gap above without changing overload identity or Raven semantics.
+[Validation](../validation/cli-unit-import-calls-20261127/README.md).

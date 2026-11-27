@@ -2896,6 +2896,7 @@ pub(super) fn collect<'a, 'image>(
             external.push(Some((
                 FunctionRef {
                     import: Some(crate::metadata::FunctionImport {
+                        no_result: Some(no_result),
                         module: a.name.clone(),
                         revision: a.version.clone(),
                         namespace,
@@ -3121,6 +3122,7 @@ pub(super) fn collect<'a, 'image>(
                 signature.end()?;
                 external.push(Some((FunctionRef {
                     import: Some(crate::metadata::FunctionImport {
+                        no_result: Some(no_result),
                         module: assembly.name.clone(), revision: assembly.version.clone(),
                         namespace: String::new(), returns: returns.clone(),
                     }),
@@ -3311,6 +3313,7 @@ pub(super) fn collect<'a, 'image>(
             external.push(Some((
                 FunctionRef {
                     import: Some(crate::metadata::FunctionImport {
+                        no_result: Some(no_result),
                         module: assembly.name.clone(),
                         revision: assembly.version.clone(),
                         namespace: String::new(),

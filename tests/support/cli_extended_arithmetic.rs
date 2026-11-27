@@ -25,6 +25,7 @@ pub fn host(name: &str, arguments: &[i32]) -> Module {
         neoclr::assembler::parse_function_ref(&format!("Example.Arithmetic.{name}({parameters})"))
             .unwrap();
     target.import = Some(FunctionImport {
+        no_result: None,
         module: "Arithmetic".into(),
         revision: "1.0.0.0".into(),
         namespace: "Example.Arithmetic".into(),

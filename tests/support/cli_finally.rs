@@ -25,6 +25,7 @@ pub fn host(name: &str, input: i32) -> Module {
         neoclr::assembler::parse_function_ref(&format!("Example.FinallyConsumer.Use{name}(Int32)"))
             .unwrap();
     target.import = Some(FunctionImport {
+        no_result: None,
         module: "Consumer".into(),
         revision: "1.0.0.0".into(),
         namespace: "Example.FinallyConsumer".into(),

@@ -11,6 +11,7 @@ pub fn caller(library: &Module, prefix: &str, name: &str) -> Module {
     let mut host = neoclr::assemble(&source).unwrap();
     let target = FunctionRef {
         import: Some(FunctionImport {
+            no_result: None,
             module: library.name.clone(),
             revision: library.revision.clone().unwrap(),
             namespace: prefix.trim_end_matches('.').into(),

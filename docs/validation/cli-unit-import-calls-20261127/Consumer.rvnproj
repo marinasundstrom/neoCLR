@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>RavenUnitImportCalls</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RavenTargetPlatform>NeoCLR</RavenTargetPlatform>
+    <RavenMetadataFormat>NeoCLR</RavenMetadataFormat>
+    <RavenNeoClrOutputFormat>ExtendedCli</RavenNeoClrOutputFormat>
+    <RavenNeoClrNativeCoreReference>/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll</RavenNeoClrNativeCoreReference>
+    <RavenNeoClrRuntimeContracts>/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/ownership.json</RavenNeoClrRuntimeContracts>
+    <RavenNeoClrAsyncLibrary>System.Runtime</RavenNeoClrAsyncLibrary>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="/Users/robert/Projects/neoclr/samples/metadata-forwarding/unit-import-calls/Consumer.rvn" />
+  <Reference Include="RavenUnitProvider"><HintPath>/Users/robert/Projects/neoclr/target/cli-unit-import-calls-20261127/bin/neoclr/RavenUnitProvider.dll</HintPath></Reference></ItemGroup>
+</Project>

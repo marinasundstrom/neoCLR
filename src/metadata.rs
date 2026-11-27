@@ -807,6 +807,9 @@ impl Function {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FunctionImport {
+    /// Explicit result shape. Absent only in legacy imports, where Void meant no result.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub no_result: Option<bool>,
     pub module: String,
     pub revision: String,
     pub namespace: String,

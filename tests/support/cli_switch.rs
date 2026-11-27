@@ -45,6 +45,7 @@ pub fn host(image: &[u8], name: &str, input: i32) -> Module {
         neoclr::assembler::parse_function_ref(&format!("Example.SwitchConsumer.{name}(Int32)"))
             .unwrap();
     target.import = Some(FunctionImport {
+        no_result: None,
         module: "Consumer".into(),
         revision: "1.0.0.0".into(),
         namespace: "Example.SwitchConsumer".into(),
@@ -65,6 +66,7 @@ pub fn host(image: &[u8], name: &str, input: i32) -> Module {
         let revision = module.revision.clone().unwrap();
         target.name = function.name.clone();
         target.import = Some(FunctionImport {
+            no_result: None,
             module: module.name.clone(),
             revision: revision.clone(),
             namespace: function.namespace.clone(),

@@ -15,6 +15,7 @@ pub fn wrapper(boolean: bool) -> Module {
         neoclr::assembler::parse_function_ref("Example.App.ForwardUnion(union<Boolean,Int32>)")
             .unwrap();
     target.import = Some(FunctionImport {
+        no_result: None,
         module: "UnionConsumer".into(),
         revision: "1.0.0.0".into(),
         namespace: "Example.App".into(),

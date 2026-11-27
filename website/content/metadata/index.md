@@ -710,4 +710,5 @@ See the [metadata API reference](/docs/experimental-metadata/) for the current s
 
 Imported unit types now retain their explicit provider binding for value signatures
 and default initialization. A full-core Raven unit sample runs in both engines.
-Imported unit-valued function calls remain a separate open linker gap.
+Imported unit-valued calls also retain their result shape, including a tested
+cross-assembly Raven Identity<unit> call.

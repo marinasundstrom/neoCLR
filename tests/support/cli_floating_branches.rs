@@ -40,6 +40,7 @@ pub fn host(image: &[u8], name: &str, arguments: &[f64]) -> Module {
         neoclr::assembler::parse_function_ref(&format!("Example.Branches.{name}({parameters})"))
             .unwrap();
     target.import = Some(FunctionImport {
+        no_result: None,
         module: "Branches".into(),
         revision: "1.0.0.0".into(),
         namespace: "Example.Branches".into(),
@@ -80,6 +81,7 @@ pub fn host(image: &[u8], name: &str, arguments: &[f64]) -> Module {
         if let Instruction::Call(target) = &mut host.functions[0].body[arguments.len()] {
             target.name = function.name.clone();
             target.import = Some(FunctionImport {
+                no_result: None,
                 module: module.name,
                 revision,
                 namespace: function.namespace.clone(),

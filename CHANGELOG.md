@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Preserve imported result shape independently of runtime Void, fixing cross-assembly unit-valued and generic unit calls. Add optional native FunctionImport.no_result with legacy absent-field behavior; Rust literal authors must supply the field, and older strict native readers reject new explicit imports. Verify authored/Raven consumers in both engines.
+
 - Resolve imported unit storage from explicit provider bindings, including default initialization. Verify authored/Raven value flows in both engines; retain scoped/category rejection. Correct the Signals diagnosis and track remaining imported-call and duplicate-type gaps.
 
 - Persist dependent method public signatures and boxed implementations using required extended CLI feature `0x10000`. Qualify authored/Raven local typed calls in both engines and reject malformed relationships/ABI/calls. Full Signals sources now emit; imported execution still needs TypeSpec-owner dependency admission.

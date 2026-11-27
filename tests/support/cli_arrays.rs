@@ -58,6 +58,7 @@ pub fn host(jagged: bool, raven: bool) -> Module {
     let mut target =
         neoclr::assembler::parse_function_ref(&format!("{prefix}{name}({parameter})")).unwrap();
     target.import = Some(FunctionImport {
+        no_result: None,
         module: assembly.into(),
         revision: "1.0.0.0".into(),
         namespace: namespace.into(),

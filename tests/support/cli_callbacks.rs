@@ -17,6 +17,7 @@ pub fn host_for(assembly: &str, namespace: &str, name: &str) -> Module {
             if let neoclr::metadata::Instruction::Call(target) = op {
                 target.name = format!("{namespace}.{name}");
                 target.import = Some(FunctionImport {
+                    no_result: None,
                     module: assembly.into(),
                     revision: "1.0.0.0".into(),
                     namespace: namespace.into(),

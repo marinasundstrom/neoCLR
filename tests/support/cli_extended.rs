@@ -18,6 +18,7 @@ pub fn wrapper() -> Module {
     )
     .unwrap();
     target.import = Some(FunctionImport {
+        no_result: None,
         module: "TupleConsumer".into(),
         revision: "1.0.0.0".into(),
         namespace: "Example.App".into(),

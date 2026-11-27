@@ -219,7 +219,7 @@ fn resolve_candidates(
         // contract. Compare after owner substitution, retaining exact identity checks above.
         if target.import.as_ref().is_some_and(|import| {
             candidate.returns != import.returns
-                || candidate.no_result != (import.returns == Type::Void)
+                || candidate.no_result != import.no_result.unwrap_or(import.returns == Type::Void)
         }) {
             continue;
         }

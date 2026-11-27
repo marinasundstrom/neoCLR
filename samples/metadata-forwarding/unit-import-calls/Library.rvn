@@ -1,0 +1,5 @@
+module UnitImports
+
+public func Identity<T>(value: T) -> T => value
+
+public func NoResult() -> unit { }

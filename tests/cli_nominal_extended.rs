@@ -348,6 +348,7 @@ fn assembly_attributes_preserve_friend_access_without_promoting_module_annotatio
                     generic_arguments: vec![],
                     parameters: vec![],
                     import: Some(neoclr::metadata::FunctionImport {
+                        no_result: None,
                         module: app.name.clone(),
                         revision: app.revision.clone().unwrap(),
                         namespace: namespace.into(),
@@ -6871,6 +6872,28 @@ fn imported_unit_binding_preserves_values_and_requires_scoped_provider() {
     assert_eq!(echo.returns, neoclr::metadata::Type::Void);
     assert!(!echo.no_result);
     modules.push(core);
+    let serialized = serde_json::to_vec(&app).unwrap();
+    let app: neoclr::metadata::Module = serde_json::from_slice(&serialized).unwrap();
+    let mut wrong_result = app.clone();
+    let import = wrong_result.functions.iter_mut().flat_map(|f| &mut f.body).find_map(|instruction| {
+        if let neoclr::metadata::Instruction::Call(target) = instruction {
+            target.import.as_mut().filter(|import| import.module == "UnitBinding")
+        } else { None }
+    }).unwrap();
+    assert_eq!(import.returns, neoclr::metadata::Type::Void);
+    assert_eq!(import.no_result, Some(false));
+    import.no_result = Some(true);
+    assert!(LoadedProgram::with_modules_and_object_root(&wrong_result, &seed, &modules, &root).is_err());
+    let mut legacy = app.clone();
+    let legacy_import = legacy.functions.iter_mut().flat_map(|f| &mut f.body).find_map(|instruction| {
+        if let neoclr::metadata::Instruction::Call(target) = instruction {
+            if target.name == "NoResult" { return target.import.as_mut(); }
+        }
+        None
+    }).unwrap();
+    assert_eq!(legacy_import.no_result, Some(true));
+    legacy_import.no_result = None;
+    LoadedProgram::with_modules_and_object_root(&legacy, &seed, &modules, &root).unwrap().verify().unwrap();
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
     let main = program.resolve_function(&neoclr::assembler::parse_function_ref("ImportedMain()").unwrap()).unwrap();

@@ -11,6 +11,7 @@ pub fn host(answer: bool) -> Module {
     if answer {
         let mut target = neoclr::assembler::parse_function_ref("Example.App.Answer()").unwrap();
         target.import = Some(FunctionImport {
+            no_result: None,
             module: "TupleConsumer".into(),
             revision: "1.0.0.0".into(),
             namespace: "Example.App".into(),
