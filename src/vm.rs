@@ -458,7 +458,10 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
             return Err(Fault::new("duplicate type definition identity"));
         }
         if def.name.is_empty() || !names.insert((&def.name, def.generic_parameters.len())) {
-            return Err(Fault::new("empty or duplicate type name"));
+            return Err(Fault::new(format!(
+                "empty or duplicate type name: {} (arity {}, identity {:?})",
+                def.name, def.generic_parameters.len(), def.definition
+            )));
         }
         if def.is_reference_type
             && def.name == "System.Array"

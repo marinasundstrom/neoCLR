@@ -712,3 +712,8 @@ Imported unit types now retain their explicit provider binding for value signatu
 and default initialization. A full-core Raven unit sample runs in both engines.
 Imported unit-valued calls also retain their result shape, including a tested
 cross-assembly Raven Identity<unit> call.
+
+Internal types emitted independently by different assemblies now keep distinct
+execution identities while introspection retains their source names. A two-assembly
+Raven callback sample passes both engines. Complete Signals passes in the interpreter;
+native unit boxing remains open.

@@ -1,0 +1,9 @@
+module InternalCallbacks
+
+import CallbackLibrary.*
+
+public func Main() -> int {
+    let callback: () -> unit = () => { }
+    callback()
+    return Probe() + 22
+}

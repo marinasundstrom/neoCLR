@@ -5109,3 +5109,12 @@ fn imported_unit_binding_executes_natively() {
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     run_cli_nominal_with_dependencies(consumer, &seed, &core, "ImportedMain", 42, None, &[provider], &[], None);
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn internal_owners_execute_natively() {
+    let provider = include_bytes!("../../../tests/fixtures/cli-internal-owners/InternalProvider.dll").as_slice();
+    let consumer = include_bytes!("../../../tests/fixtures/cli-internal-owners/InternalConsumer.dll").as_slice();
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
+}

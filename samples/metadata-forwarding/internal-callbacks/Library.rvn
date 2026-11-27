@@ -1,0 +1,7 @@
+module CallbackLibrary
+
+public func Probe() -> int {
+    let callback: () -> unit = () => { }
+    callback()
+    return 20
+}

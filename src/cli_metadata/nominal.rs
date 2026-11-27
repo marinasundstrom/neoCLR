@@ -12,6 +12,7 @@ struct Definition {
     declaring: Option<usize>,
     namespace_empty: bool,
     full_name: String,
+    source_name: String,
     flags: u32,
     name: String,
     base: usize,
@@ -885,6 +886,7 @@ pub(super) fn collect<'a, 'image>(
             declaring: None,
             namespace_empty: ns.is_empty(),
             full_name: String::new(),
+            source_name: String::new(),
             flags,
             name: {
                 let simple = name.split_once('`').map_or(name.as_str(), |(head, _)| head);
@@ -1390,6 +1392,31 @@ pub(super) fn collect<'a, 'image>(
             name.rsplit_once('`').unwrap().0.to_owned()
         };
         definition.full_name = full_name;
+        definition.source_name = definition.name.clone();
+    }
+    // Internal CLI declarations are assembly-owned even when their source names
+    // coincide. Keep private execution keys separate from reflection origins.
+    // Public names and explicit runtime bindings retain their existing keys.
+    let private_prefix = {
+        use sha2::{Digest, Sha256};
+        format!("NeoCli_{:x}.", Sha256::digest(a.full.as_bytes()))
+    };
+    let mut private_roots = HashSet::new();
+    for (index, definition) in definitions.iter().enumerate().skip(1) {
+        if definition.declaring.is_none() && definition.flags & 7 == 0
+            && !extensions.as_ref().is_some_and(|e|
+                e.primitives.contains_key(&(0x02000001 + index as u32)) ||
+                e.memory_views.contains_key(&(0x02000001 + index as u32)))
+        {
+            private_roots.insert(index);
+        }
+    }
+    for index in 1..definitions.len() {
+        let mut root = index;
+        while let Some(parent) = definitions[root].declaring { root = parent; }
+        if private_roots.contains(&root) {
+            definitions[index].name = format!("{private_prefix}{}", definitions[index].name);
+        }
     }
     let trailing = &c.data[c.offset..];
     if trailing.len() > 4 || trailing.iter().any(|v| *v != 0) {
@@ -1599,11 +1626,12 @@ pub(super) fn collect<'a, 'image>(
         }) {
             return Err(invalid("primitive binding disagrees with declaration"));
         }
-        if !type_names.insert((&d.name, d.generic_parameters.len()))
-            || (d.name.starts_with("System.")
-                && (!matches!(Type::from_name(&d.name), Type::Named(_))
+        let source_name = d.source_name.as_str();
+        if !type_names.insert((&d.source_name, d.generic_parameters.len()))
+            || (source_name.starts_with("System.")
+                && (!matches!(Type::from_name(source_name), Type::Named(_))
                     || matches!(
-                        d.name.as_str(),
+                        source_name,
                         "System.Object"
                             | "System.ValueType"
                             | "System.Memory"
@@ -1665,7 +1693,7 @@ pub(super) fn collect<'a, 'image>(
             && d.flags & !0x100000 == 0x81
             && d.generic_parameters.is_empty()
             && d.declaring.is_none();
-        if d.name == "System.Enum" && !enum_foundation {
+        if source_name == "System.Enum" && !enum_foundation {
             return Err(invalid("invalid local Enum foundation"));
         }
         if (name == "System.ValueType" || name == "System.Enum") && !enum_foundation {
@@ -1726,7 +1754,7 @@ pub(super) fn collect<'a, 'image>(
             .skip(1)
             .filter(|d| d.declaring.is_none())
         {
-            let namespace = definition.name.rsplit_once('.').map_or("", |(ns, _)| ns);
+            let namespace = definition.full_name.rsplit_once('.').map_or("", |(ns, _)| ns);
             if !manifest.names.iter().any(|name| name == namespace) {
                 return Err(invalid("missing declaration module owner"));
             }
@@ -2019,7 +2047,7 @@ pub(super) fn collect<'a, 'image>(
             &a,
             &physical,
             if d.generic_parameters.is_empty() {
-                d.name.clone()
+                d.source_name.clone()
             } else {
                 d.full_name.clone()
             },
@@ -2521,6 +2549,8 @@ pub(super) fn collect<'a, 'image>(
         o.full_name = Some(
             if owner != 0 && !types.definitions[owner].generic_parameters.is_empty() {
                 format!("{}.{}", types.definitions[owner].full_name, m.name)
+            } else if owner != 0 {
+                format!("{}.{}", types.definitions[owner].source_name, m.name)
             } else {
                 name.clone()
             },

@@ -13477,3 +13477,12 @@ remain unqualified. Typed local MemberRefs are checked against the materialized 
 shape. Existing native materialization and boxed adapters supply execution in both
 engines. Older readers reject the required feature. See
 [validation](../docs/validation/cli-dependent-signatures-20261127/README.md).
+
+## Internal owner identity during execution (development, 2026-11-27)
+
+`WriteExtendedCliAssembly` and `ReadExtendedCliAssembly` retain source names and
+ordinary CLI ownership for internal types and their nested declarations. Runtime
+loading uses assembly-qualified internal execution keys, preserving source
+introspection names and distinct TypeDef identities. Do not depend on execution-key
+spelling. Public same-name assembly types remain outside this qualified lookup scope.
+See [internal owner validation](../docs/validation/cli-internal-owners-20261127/README.md).

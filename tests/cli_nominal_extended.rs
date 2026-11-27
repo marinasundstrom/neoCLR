@@ -6899,3 +6899,35 @@ fn imported_unit_binding_preserves_values_and_requires_scoped_provider() {
     let main = program.resolve_function(&neoclr::assembler::parse_function_ref("ImportedMain()").unwrap()).unwrap();
     assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
 }
+
+#[test]
+fn internal_owners_keep_assembly_identity_and_source_names() {
+    let provider = include_bytes!("fixtures/cli-internal-owners/InternalProvider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-internal-owners/InternalConsumer.dll").as_slice();
+    assert!(metadata_container::decode(include_bytes!("fixtures/cli-internal-owners/InvalidDuplicate.dll")).is_err());
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.remove(0);
+    let local = &app.types[0];
+    let external = &modules[0].types[0];
+    assert_ne!(local.name, external.name);
+    assert_ne!(local.origin.as_ref().unwrap().assembly, external.origin.as_ref().unwrap().assembly);
+    for ty in [local, external] {
+        assert_eq!(ty.origin.as_ref().unwrap().name, "Example.Helper");
+        assert_eq!(ty.origin.as_ref().unwrap().full_name.as_deref(), Some("Example.Helper"));
+    }
+    let nested = app.types.iter().find(|ty| ty.origin.as_ref().unwrap().name == "Example.Helper.Nested").unwrap();
+    assert!(nested.declaring_type.is_some());
+    let nested_type = neoclr::metadata::Type::Named(nested.name.clone());
+    let local_type = neoclr::metadata::Type::Named(local.name.clone());
+    let external_type = neoclr::metadata::Type::Named(external.name.clone());
+    modules.push(core);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    program.verify().unwrap();
+    assert_ne!(program.resolve_type_identity(&local_type).unwrap(), program.resolve_type_identity(&external_type).unwrap());
+    assert_eq!(program.describe_type(&local_type).unwrap().name, "Example.Helper");
+    assert_eq!(program.describe_type(&external_type).unwrap().name, "Example.Helper");
+    assert_eq!(program.describe_type(&nested_type).unwrap().name, "Example.Helper.Nested");
+    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
+    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+}

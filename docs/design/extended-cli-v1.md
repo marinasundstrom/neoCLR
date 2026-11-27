@@ -2885,3 +2885,14 @@ unit. The CLI image is unchanged. Native consumers using strict older schemas re
 the additional field; Rust struct-literal authors must supply it. This closes the
 unit-valued import gap above without changing overload identity or Raven semantics.
 [Validation](../validation/cli-unit-import-calls-20261127/README.md).
+
+## Internal nominal execution keys (2026-11-27)
+
+The image continues to use ordinary TypeDef names, visibility, nested ownership and
+assembly identity. On loading, non-intrinsic internal top-level declarations and
+their descendants receive an assembly-derived execution prefix. Original source
+names stay in metadata origins; logical-module ownership and reserved-name/duplicate
+checks use source names. This carries the existing native writer's identity separation
+into CLI loading without another stream or token kind. Prefix spelling is private
+and not a persistence contract. Public same-name assembly types remain a lookup gap,
+not a new neoCLR identity rule. [Validation](../validation/cli-internal-owners-20261127/README.md).
