@@ -30,7 +30,7 @@ public sealed partial class AssemblyBuilder
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character/Int32 enums support ldobj/stobj through typed managed references; other imported primitive storage remains unsupported. Imported Int32 enums also support initobj with provider-scoped nominal identity.
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
     /// Explicit parameter/return nullable annotations retain standard NullableAttribute scalar/vector payloads without changing signatures.
-    /// Method generic parameters preserve one local or assembly-scoped imported nongeneric class/interface bound in standard GenericParamConstraint rows.
+    /// Method generic parameters preserve local or assembly-scoped imported nongeneric class/interface bounds in standard GenericParamConstraint rows; one class and distinct interface bounds may share a parameter.
     /// Local and imported constructed value isinst operands use standard TypeSpecs and preserve boxed identity/null behavior.
     /// Open ReturnType&lt;T&gt; projections use signature tag 0x55 under required #Nex feature 0x2000 and retain generic scope.
     /// Dependent method signatures use required #Nex 0x10000 MethodDef/TypeSpec relationships, preserving abstract declarations and Object(Object[]) implementations. Materialized owner calls use typed MemberRefs; open dependent call sites remain outside the bounded profile.
@@ -302,7 +302,6 @@ public sealed partial class AssemblyBuilder
                 if (owner.Method is { } boundMethod)
                 {
                     var bounds = boundMethod.Definition.TypeConstraints.Where(c => c.ParameterIndex == parameter).ToArray();
-                    if (bounds.Length > 1) throw new InvalidDataException("extended method parameter supports one nominal bound");
                     foreach (var bound in bounds)
                     {
                         if (bound.Bound.ImportedType is { IsValueType: false, GenericArity: 0 } importedBound)

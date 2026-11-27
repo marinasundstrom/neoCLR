@@ -1,0 +1,5 @@
+import Example.*
+
+module MultipleConstraints
+
+public func Main() -> int => Check<Leaf>()

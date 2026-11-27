@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Multiple nominal bounds (2026-11-27):** Repeated GenericParamConstraint owners with distinct targets now preserve all nominal method requirements. .NET and both-engine controls pass, including a Raven importing caller. [Evidence](validation/cli-multiple-constraints-20261127/README.md). Raven source conjunctions require the still-missing structural TypeSpec constraint mapping; full-platform gates remain open.
+
 **Imported method bounds (2026-11-27):** Nongeneric imported class/interface constraints now use standard GenericParamConstraint TypeRef targets, with dependency-category validation. [Evidence](validation/cli-imported-constraints-20261127/README.md). Multiple/constructed/structural bounds and full-library/default-format/handoff gates remain open.
 
 **Full-library recheck (2026-11-27):** After operation persistence, all four implementation-library builds still fail compiler admission. [Fresh evidence](validation/cli-library-operations-20261127/README.md). Preserve compiler integration ownership; imported nominal constraints remain a concrete metadata follow-up. Full-library/default-format/handoff gates remain open.

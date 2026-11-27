@@ -4,6 +4,8 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--extended-multiple-constraints", var multipleProviderOutput, var multipleCore]) { ExtendedMultipleConstraintChecks.Run(multipleProviderOutput, multipleCore); return 0; }
+if (args is ["--extended-multiple-constraints", var multipleConstraintOutput]) { ExtendedMultipleConstraintChecks.Run(multipleConstraintOutput); return 0; }
 if (args is ["--extended-imported-constraints", var importedConstraintOutput]) { ExtendedImportedConstraintChecks.Run(importedConstraintOutput); return 0; }
 if (args is ["--extended-pointer-casts", var pointerCastOutput]) { ExtendedPointerCastChecks.Run(pointerCastOutput); return 0; }
 if (args is ["--extended-tuple-stores", var tupleStoreOutput]) { ExtendedTupleStoreChecks.Run(tupleStoreOutput); return 0; }

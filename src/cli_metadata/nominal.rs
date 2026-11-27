@@ -1338,13 +1338,15 @@ pub(super) fn collect<'a, 'image>(
     }
     let mut nominal_bounds = Vec::new();
     let mut previous_constraint_owner = 0;
+    let mut constraint_targets = HashSet::new();
     for _ in 0..rows[44] {
         let owner = c.u16()? as usize;
         let bound = c.u16()? as usize;
         if extensions.is_none()
             || owner == 0
             || owner > rows[42]
-            || owner <= previous_constraint_owner
+            || owner < previous_constraint_owner
+            || !constraint_targets.insert((owner, bound))
             || match bound & 3 {
                 0 => bound >> 2 < 2 || bound >> 2 > definitions.len(),
                 1 => bound >> 2 == 0 || bound >> 2 > rows[1],
@@ -1788,6 +1790,7 @@ pub(super) fn collect<'a, 'image>(
             }
         }
     }
+    let mut class_bound_parameters = HashSet::new();
     for (parameter_token, target) in nominal_bounds {
         let (bound_type, interface) = if target & 3 == 0 {
             let index = (target >> 2) - 1;
@@ -1815,6 +1818,9 @@ pub(super) fn collect<'a, 'image>(
             types.imported_values.insert(index, false);
             (types.resolve(target)?, interface)
         };
+        if interface == Some(false) && !class_bound_parameters.insert(parameter_token) {
+            return Err(invalid("multiple class bounds"));
+        }
         let (tokens, constraints) = if let Some(method) = methods
             .iter_mut()
             .find(|m| m.generic_tokens.contains(&parameter_token))

@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist multiple nominal method bounds with repeated GenericParamConstraint owners and distinct targets. Reject duplicate/conflicting bounds and unsatisfied arguments; qualify .NET and both-engine execution plus a Raven importing caller. Correct the formerly invalid shared-owner fixture; retain Raven structural conjunction persistence as a separate gap.
+
 - Persist single imported nongeneric class/interface method constraints through standard GenericParamConstraint TypeRefs. Preserve scoped facade identities and reject missing/value-type providers; add .NET controls and both-engine authored/Raven cross-assembly validation. Broader constraint shapes remain unqualified.
 
 - Recheck complete Configuration/DI/Logging/Options compilation after operation persistence; record four remaining compiler-admission failures and current artifact hashes. Identify imported nominal constraints as a remaining metadata guard limitation; no compiler behavior, format-default or handoff change.

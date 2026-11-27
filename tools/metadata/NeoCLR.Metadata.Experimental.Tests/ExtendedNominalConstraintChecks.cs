@@ -57,6 +57,7 @@ internal static class ExtendedNominalConstraintChecks
         foreach (var (name, position, value) in new[] { ("WrongOwner", 0, (byte)0), ("WrongTarget", 2, (byte)4), ("DuplicateOwner", 4, (byte)1), ("Violated", 2, (byte)20) })
         {
             var bad = (byte[])image.Clone(); bad[offset + position] = value;
+            if (name == "DuplicateOwner") bad[offset + 6] = bad[offset + 2]; // Repeat the bound, not merely its valid shared owner.
             if (name != "Violated")
             {
                 try { AssemblyDefinition.ReadExtendedCliAssembly(bad); throw new Exception("malformed bound admitted"); }

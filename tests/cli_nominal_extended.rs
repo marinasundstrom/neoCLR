@@ -7590,3 +7590,23 @@ fn imported_nominal_constraints_reject_value_type_providers() {
     assert!(error.to_string().contains("requires nongeneric reference constraint"), "{error}");
     assert!(metadata_container::decode_modules(&[consumer]).is_err());
 }
+
+#[test]
+fn multiple_nominal_method_constraints_preserve_all_requirements() {
+    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-multiple-constraints/MultipleBounds.dll"));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+    assert!(metadata_container::decode(include_bytes!("fixtures/cli-multiple-constraints/DuplicateBound.dll")).is_err());
+}
+
+#[test]
+fn multiple_nominal_constraints_reject_conflicting_and_unsatisfied_bounds() {
+    assert!(metadata_container::decode(include_bytes!("fixtures/cli-multiple-constraints/MultipleClasses.dll")).is_err());
+    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-multiple-constraints/Violated.dll"));
+    let accepted = match LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root) {
+        Ok(program) => program.verify().is_ok(),
+        Err(_) => false,
+    };
+    assert!(!accepted, "class argument missing both interface bounds was admitted");
+}

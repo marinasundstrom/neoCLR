@@ -443,13 +443,14 @@ public sealed partial class AssemblyDefinition
         Require(reader.GetTableRowCount(TableIndex.GenericParamConstraint) <= 4096, "generic constraint table limit");
         var methodBounds = new Dictionary<MethodDefinitionHandle, List<MethodConstraintRow>>();
         int previousConstraintOwner = 0;
-        var constrainedParameters = new HashSet<int>();
+        var constraintTargets = new HashSet<(int Parameter, uint Target)>();
+        var classBoundParameters = new HashSet<int>();
         for (int row = 1; row <= reader.GetTableRowCount(TableIndex.GenericParamConstraint); row++)
         {
             var bound = reader.GetGenericParameterConstraint(MetadataTokens.GenericParameterConstraintHandle(row));
             int parameterRow = MetadataTokens.GetRowNumber(bound.Parameter);
             Require(parameterRow > 0 && parameterRow <= reader.GetTableRowCount(TableIndex.GenericParam) &&
-                parameterRow >= previousConstraintOwner && constrainedParameters.Add(parameterRow), "invalid/duplicate constraint owner");
+                parameterRow >= previousConstraintOwner && constraintTargets.Add((parameterRow, (uint)MetadataTokens.GetToken(bound.Type))), "invalid/duplicate constraint");
             previousConstraintOwner = parameterRow;
             var parameter = reader.GetGenericParameter(bound.Parameter);
             Require(parameter.Parent.Kind is HandleKind.TypeDefinition or HandleKind.MethodDefinition, "invalid constraint parent");
@@ -461,6 +462,7 @@ public sealed partial class AssemblyDefinition
                 Require(target >= 0 && target < types.Length &&
                     !types[target].IsValueType && types[target].Arity == 0 && (types[target].Attributes & 0x180) != 0x180 &&
                     (((int)parameter.Attributes & 8) == 0 || (types[target].Attributes & 0x20) != 0), "requires nongeneric class/interface bound");
+                Require((types[target].Attributes & 0x20) != 0 || classBoundParameters.Add(parameterRow), "multiple class bounds");
             }
             else
             {
