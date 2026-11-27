@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist nongeneric imported class bases with scoped CLI Extends. Validate provider ancestry and inherited storage prefixes; reject missing/sealed/interface/value bases. Verify .NET, transitive storage/override controls and direct Raven inheritance in both engines; constructed ancestry and format defaults remain unchanged.
+
 - Identify imported class bases as a remaining extended CLI persistence gap: the same two-assembly Raven program passes Native execution in both engines but fails ExtendedCli writing. Record .NET controls and the required writer/reader/layout work; no behavior change.
 
 - Qualify full-core Array<T> initialized allocation, Empty, bound-callback iteration and iterator disposal with a direct Raven consumer in both engines. No runtime, compiler or format-default change.

@@ -22,6 +22,7 @@ public sealed partial class AssemblyBuilder
     /// Array bodies persist standard newarr, typed ldelem/stelem and ldelema, including imported Int32 enum TypeRefs and scalar element TypeSpecs, with I4 lengths/indices. Managed element addresses retain exact element types; readonly prefixes remain outside this bounded profile.
     /// Method pointers remain confined to validated callback-construction sequences; arbitrary escaping method pointers remain unsupported.
     /// Local classes/structs retain CLI initonly instance fields and support scalar, callable and local nominal fields, including constructed generic and vector-array fields with owner-scoped arguments, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
+    /// Nongeneric imported class bases use scoped TypeRef Extends with explicit base contracts; provider-owned layout, constructor chaining and virtual overrides are validated during dependency loading. Constructed external ancestry remains outside this profile.
     /// Instance fields may store structural function values, including owner-scoped VAR components; callable TypeSpecs and Invoke MemberRefs retain caller-scope validation.
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters retain required IsExternalInit return modifiers; property attributes retain standard CustomAttribute ownership.
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character/Int32 enums support ldobj/stobj through typed managed references; other imported primitive storage remains unsupported. Imported Int32 enums also support initobj with provider-scoped nominal identity.
@@ -201,8 +202,8 @@ public sealed partial class AssemblyBuilder
         {
             type.ValidateMemoryView();
             var d = type.Definition;
-            bool supportedCoreBase = type.ExternalBase is { Namespace: "System", Name: "Object" or "Attribute" } coreBase &&
-                (coreBase.AssemblyIdentity.Equals(CoreLibrary) || Equals(coreBase, ExternalObjectRoot)) && ExternalClassFieldCount(coreBase) == 0;
+            bool supportedExternalBase = type.ExternalBase is { GenericArity: 0 } externalBase &&
+                HasClassBaseContract(externalBase);
             bool unsupportedGeneric = type.GenericParameterNames.Count != 0 &&
                 (type.IsEnum || type.NativePrimitive is not null ||
                  type.NativeGrapheme || type.SpecialConstraints.Values.Any(flags => !TypeBuilder.ValidSpecialConstraintFlags(flags)));
@@ -211,7 +212,7 @@ public sealed partial class AssemblyBuilder
                 type.NativePrimitive == PrimitiveType.String && (d.IsNativePrimitiveReference || type.HasExplicitClassBase && type.LocalBase is not { IsNativeObjectRoot: true } && type.ExternalBase is not { Namespace: "System", Name: "Object" }) ||
                 (type.IsInterface ? d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
                     d.Fields.Count != 0 || type.Methods.Any(m => !m.IsAbstract)
-                : (type.HasExplicitClassBase && !supportedCoreBase && (type.LocalBase is null || type.LocalBase.IsValueType || type.LocalBase.IsInterface || !types.Contains(type.LocalBase))) ||
+                : (type.HasExplicitClassBase && !supportedExternalBase && (type.LocalBase is null || type.LocalBase.IsValueType || type.LocalBase.IsInterface || !types.Contains(type.LocalBase))) ||
                     (d.Attributes & ~0x10018fu) != 0 || type.Methods.Any(m => (m.IsAbstract && !type.IsAbstract) || (m.IsVirtual && (type.IsValueType ? (m.Definition.Attributes & ~0x80u) != 0x46 : (m.Definition.Attributes & ~(type.Properties.Any(p => p.GetMethod == m || p.SetMethod == m) ? 0x880u : 0x80u)) is not (0x146 or 0x46 or 0x546 or 0x446))))))
             {
                 var reasons = new List<string>();
@@ -225,7 +226,8 @@ public sealed partial class AssemblyBuilder
                 throw new InvalidDataException($"extended CLI type {type.Namespace}.{type.Name} is outside the supported nominal profile: {string.Join("; ", reasons)} (flags 0x{d.Attributes:x})");
             }
             EntityHandle baseType = type.IsInterface || type.IsNativeObjectRoot ? default : type.LocalBase is { } parentClass
-                ? MetadataTokens.TypeDefinitionHandle(types.IndexOf(parentClass) + 2) : CoreNominalType(type.IsEnum ? "Enum" : type.IsValueType ? "ValueType" : type.ExternalBase?.Name ?? "Object",
+                ? MetadataTokens.TypeDefinitionHandle(types.IndexOf(parentClass) + 2) : type.ExternalBase is { } importedBase
+                ? ImportedType(importedBase) : CoreNominalType(type.IsEnum ? "Enum" : type.IsValueType ? "ValueType" : type.ExternalBase?.Name ?? "Object",
                 !type.IsValueType && type.ExternalBase is null && ExternalObjectRoot is { } selectedRoot ? selectedRoot.AssemblyIdentity :
                 d.BaseType?.ExplicitScope ?? throw new InvalidDataException("extended CLI requires assembly-scoped core ancestry"));
             md.AddTypeDefinition((TypeAttributes)d.Attributes, md.GetOrAddString(type.Namespace), md.GetOrAddString(type.Name),

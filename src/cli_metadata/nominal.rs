@@ -1513,6 +1513,11 @@ pub(super) fn collect<'a, 'image>(
             }
         }
     }
+    for definition in types.definitions.iter().skip(1) {
+        if definition.base & 3 == 1 {
+            nominal_member_types.insert((definition.base >> 2).wrapping_sub(1));
+        }
+    }
     for (scope, _, _) in &raw_references {
         if scope & 3 == 3 { nominal_member_types.insert((scope >> 2) - 1); }
     }
@@ -1581,6 +1586,25 @@ pub(super) fn collect<'a, 'image>(
         {
             return Err(invalid(format!("unsupported external type in nominal profile: {}", r.full_name)));
         }
+    }
+    let mut imported_base_fields = BTreeMap::new();
+    for definition in types.definitions.iter().skip(1) {
+        if definition.base & 3 != 1 {
+            continue;
+        }
+        let index = (definition.base >> 2).wrapping_sub(1);
+        let reference = types.references.get(index)
+            .ok_or_else(|| invalid("invalid class base reference"))?;
+        if matches!(reference.name.as_str(), "System.Object" | "System.ValueType" | "System.Enum" | "System.Attribute") {
+            continue;
+        }
+        if reference.arity != 0 {
+            return Err(invalid("imported generic base requires constructed signature"));
+        }
+        let catalog = catalog.ok_or_else(|| invalid("imported class base requires dependency declarations"))?;
+        let assembly = &types.assemblies[reference.scope].full;
+        let count = catalog.class_base_fields(assembly, &reference.full_name, &mut HashSet::new())?;
+        imported_base_fields.insert(definition.base, count);
     }
     let mut type_names = HashSet::new();
     for (i, d) in types.definitions.iter().enumerate().skip(1) {
@@ -1669,6 +1693,9 @@ pub(super) fn collect<'a, 'image>(
             return Err(invalid("generic base requires constructed signature"));
         }
         let base = types.resolve(d.base)?;
+        if imported_base_fields.contains_key(&d.base) && primitive.is_none() && memory_view.is_none() {
+            continue;
+        }
         let name = match base {
             Type::Named(name)
                 if matches!(name.as_str(), "System.ValueType" | "System.Object" | "System.Enum") => name,
@@ -1744,6 +1771,7 @@ pub(super) fn collect<'a, 'image>(
             inherited_fields[i] += range.iter().filter(|f| f.flags & 0x10 == 0).count();
             parent = base.base;
         }
+        inherited_fields[i] += imported_base_fields.get(&parent).copied().unwrap_or(0);
     }
     if let Some(manifest) = extensions
         .as_ref()
@@ -3725,6 +3753,52 @@ impl<'catalog, 'pe, 'image> DeclarationCatalog<'catalog, 'pe, 'image> {
         Ok(Self {
             providers: identities,
         })
+    }
+
+    // Layout stays provider-owned. Count its declared instance fields through
+    // exact metadata ancestry so local field operands use the linked prefix.
+    fn class_base_fields(
+        &self,
+        assembly: &str,
+        name: &str,
+        seen: &mut HashSet<(String, String)>,
+    ) -> Result<usize, Fault> {
+        if seen.len() >= 63 || !seen.insert((assembly.to_owned(), name.to_owned())) {
+            return Err(invalid("cyclic/deep imported class ancestry"));
+        }
+        let resolved = self.resolve(assembly, name)?;
+        let definition = resolved.definition;
+        if resolved.is_value_type
+            || definition.is_sealed
+            || definition.representation == crate::metadata::Representation::Interface
+            || !definition.generic_parameters.is_empty()
+        {
+            return Err(invalid("imported base must be a nonsealed nongeneric reference class"));
+        }
+        let provider = self.providers[assembly];
+        let row = &provider.types.definitions[(resolved.token & 0xffffff) as usize - 1];
+        let count = definition.fields.len();
+        let inherited = match row.base & 3 {
+            _ if row.base == 0 => 0,
+            0 => {
+                let parent = provider.types.definitions.get((row.base >> 2).wrapping_sub(1))
+                    .ok_or_else(|| invalid("invalid dependency base"))?;
+                self.class_base_fields(assembly, &parent.full_name, seen)?
+            }
+            1 => {
+                let parent = provider.types.references.get((row.base >> 2).wrapping_sub(1))
+                    .ok_or_else(|| invalid("invalid dependency base reference"))?;
+                // Canonical roots have no instance fields and are validated by
+                // the selected object-root contract during ordinary linking.
+                if parent.name == "System.Object" {
+                    0
+                } else {
+                    self.class_base_fields(&provider.types.assemblies[parent.scope].full, &parent.full_name, seen)?
+                }
+            }
+            _ => return Err(invalid("constructed imported ancestry outside profile")),
+        };
+        count.checked_add(inherited).ok_or_else(|| invalid("inherited field count overflow"))
     }
 
     pub(super) fn resolve(

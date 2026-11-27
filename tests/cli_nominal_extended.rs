@@ -7313,3 +7313,27 @@ fn raw_native_stack_flows_preserve_storage_signatures() {
     let method = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
     assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
 }
+
+#[test]
+fn imported_class_bases_preserve_storage_and_dispatch() {
+    let provider = include_bytes!("fixtures/cli-external-bases/Provider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-external-bases/Consumer.dll").as_slice();
+    let missing = metadata_container::decode_modules(&[consumer]).unwrap_err();
+    assert!(missing.to_string().contains("missing exact dependency assembly"), "{missing}");
+    for invalid in [
+        include_bytes!("fixtures/cli-external-bases/SealedProvider.dll").as_slice(),
+        include_bytes!("fixtures/cli-external-bases/InterfaceProvider.dll").as_slice(),
+        include_bytes!("fixtures/cli-external-bases/ValueProvider.dll").as_slice(),
+    ] {
+        let error = metadata_container::decode_modules(&[consumer, invalid]).unwrap_err();
+        assert!(error.to_string().contains("imported base must be a nonsealed nongeneric reference class"), "{error}");
+    }
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.remove(0);
+    modules.push(core);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    program.verify().unwrap();
+    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
+    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+}

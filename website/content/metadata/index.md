@@ -789,3 +789,8 @@ parameter remains Int32.
 The metadata body validator treats raw ldlen results as ordinary native-integer stack
 values. Native signed/unsigned locals, calls and returns share this evaluation category
 while their declared signatures remain distinct. No synthetic length marker is needed.
+
+Development extended CLI now preserves nongeneric imported class bases through standard
+scoped Extends metadata. Provider-owned storage, base construction and virtual overrides
+are qualified with a two-assembly Raven sample in both engines. Constructed external
+ancestry and complete library/default-format qualification remain ongoing.

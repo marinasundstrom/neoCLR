@@ -1,0 +1,16 @@
+module ExternalBaseConsumer
+
+class Derived : ExternalBase.Base {
+    private var extra: int
+
+    init() : base(40) {
+        extra = 2
+    }
+
+    override func Read() -> int => base.Read() + extra
+}
+
+public func Main() -> int {
+    let value: ExternalBase.Base = Derived()
+    return value.Read()
+}

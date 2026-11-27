@@ -1,0 +1,11 @@
+module ExternalBase
+
+public open class Base {
+    private var value: int
+
+    init(value: int) {
+        self.value = value
+    }
+
+    virtual func Read() -> int => value
+}

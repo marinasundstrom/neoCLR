@@ -2906,3 +2906,24 @@ distinct references. No-result signatures never supply a value to this operation
 The ordinary CLI fieldless-value control and interpreter agree on these mechanics;
 neoCLR's inhabited System.Void remains its existing deliberate unit contract.
 [Validation](../validation/cli-unit-boxes-20261127/README.md).
+
+### Imported nongeneric class bases — 2026-11-27
+
+The earlier external-base restriction is lifted for nongeneric reference classes.
+TypeDef.Extends carries the provider's TypeRef, whose AssemblyRef retains ordinary
+assembly identity. This uses standard CLI metadata without an additional #Nex flag.
+The authoring API requires its existing explicit class-base contract. The inspecting
+reader preserves the reference without inventing a local definition; declaration-set
+loading validates the resolved provider before executable lowering.
+
+Inherited layout remains provider-owned. The loader counts instance fields across
+validated nongeneric ancestors to place local derived field operands after the base
+prefix. It does not duplicate those fields in the derived TypeDef. Missing, sealed,
+value and interface bases reject. Existing construction, virtual-slot, accessibility
+and Object-root checks still apply. Dependency ancestry walking is cycle checked and
+bounded; constructed ancestry remains a separate migration gap.
+
+The [validation](../validation/cli-external-bases-20261127/README.md) includes .NET
+controls, a transitive provider layout with private fields and an override, and direct
+Raven two-assembly execution against full core in both engines. Native semantics,
+Runtime Contract configuration and format-default selection are unchanged.

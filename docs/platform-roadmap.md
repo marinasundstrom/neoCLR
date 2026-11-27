@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Imported class bases (2026-11-27):** Nongeneric external inheritance now uses scoped CLI Extends with provider-owned field layout. .NET, authored and direct Raven checks qualify constructor/override behavior in both engines. [Evidence](validation/cli-external-bases-20261127/README.md). Constructed ancestry and full-library/default-format gates remain open.
+
 **External class-base audit (2026-11-27):** A two-assembly Raven inheritance consumer passes Native format in both engines, but ExtendedCli writing rejects its imported base. Coordinated TypeDef.Extends/TypeRef authoring, reading and inherited-layout support is the next confirmed persistence task. [Evidence](validation/cli-external-base-audit-20261127/README.md). Full-library/default-format gates remain open.
 
 **Full-core array API (2026-11-27):** Direct Raven execution now qualifies initialized allocation, empty arrays, bound-callback iteration and iterator calls in both engines. [Evidence](validation/cli-array-api-20261127/README.md). Complete dependent-library and default-format gates remain open.
