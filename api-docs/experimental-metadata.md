@@ -13509,7 +13509,33 @@ ReadExtendedCliAssembly now admits standard required IsExternalInit return modif
 on nongeneric imported methods as well as constructed-owner imports. ImportReference
 from a property setter definition preserves the marker. Standalone inspection retains
 encoding; the runtime load-set validates direct setter agreement against provider
-properties. Missing/extra modifiers reject. Symbol-only CreateMethodReference does
-not yet expose init-only authoring; use the definition-based API where available.
+properties. Missing/extra modifiers reject. Symbol-only CreateMethodReference now exposes isInitOnly as described below;
+definition-based ImportReference preserves it automatically.
 General required modifiers and inherited-owner aliases are not qualified by this slice.
 See [validation and migration limits](../docs/validation/cli-imported-init-20261127/README.md).
+
+## Symbol-authored init-only members (development, 2026-11-27)
+
+`AssemblyBuilder.CreateMethodReference(..., bool isInitOnly = false)` now accepts an
+init-only setter fact without reopening dependency metadata. The returned imported
+method reference emits the standard required IsExternalInit return modifier when true.
+The flag defaults to false and is part of reference consistency: equivalent calls
+return the same interned reference; conflicting flags throw InvalidDataException.
+
+True requires an instance, non-constructor, non-dependent method with no generic method
+parameters, a no-result Void return, and one or more non-byref parameters. Invalid
+shapes throw ArgumentException. Generic owners are supported; instance-call and provider
+validation behavior is unchanged. This does not create runtime construction restrictions.
+
+```csharp
+var setter = output.CreateMethodReference(owner, "set_Value",
+    new MethodSignature(PrimitiveType.Void, [SignatureType.TypeParameter(0)]),
+    isInitOnly: true);
+body.Call(setter.MakeConstructedReference([PrimitiveType.Int32]));
+```
+
+The example assumes the receiver and value are already on the stack. See
+[symbol-authored validation](../docs/validation/cli-symbol-init-20261127/README.md)
+for complete executable fixtures and a Raven-provider harness. Existing source calls
+remain valid, but this experimental host signature change requires binary consumers
+to rebuild. Raven emitter flag propagation is still pending integration.

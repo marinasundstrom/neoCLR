@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Add optional isInitOnly to symbol-authored CreateMethodReference, with setter validation, standard modifier emission and conflicting-contract rejection. Verify .NET and both neoCLR engines. Rebuild binary host API consumers; Raven emitter flag propagation remains integration work.
+
 - Admit direct imported init-only setters for generic/nongeneric owners and validate provider modifier agreement. Add C# nongeneric inspection support and authored/.NET/two-engine coverage. Previously accepted Raven imports missing IsExternalInit now reject; symbol-only API/compiler propagation remains integration work.
 
 - Audit imported init-only setters: confirm authored .NET/snapshot behavior, neoCLR reader rejection in both engines, and Raven consumer omission of the required modifier despite successful execution. Record the next admission/validation work; no executable behavior changes.

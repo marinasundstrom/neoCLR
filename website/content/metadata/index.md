@@ -721,6 +721,7 @@ Raven callback forwarding is also qualified.
 
 Direct imported init-only setters now preserve the standard IsExternalInit modifier
 for generic and nongeneric owners, with provider agreement checked during loading.
-The symbol-only Raven import path still needs modifier propagation; malformed imports
+The symbol-only authoring API now accepts an init-only flag. Raven’s emitter still
+needs to propagate that fact; malformed imports
 are rejected rather than treated as ordinary setters. See the metadata API reference
 for the qualified scope.

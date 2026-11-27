@@ -64,6 +64,8 @@ if (args is ["--extended-type-handle", var typeHandleOutput]) { ExtendedTypeHand
 if (args is ["--extended-internal-owners", var internalOwnersOutput]) { ExtendedInternalOwnerChecks.Run(internalOwnersOutput); return 0; }
 if (args is ["--extended-unit-boxes", var unitBoxesOutput]) { ExtendedUnitBoxChecks.Run(unitBoxesOutput); return 0; }
 if (args is ["--extended-imported-init-raven", var initProvider, var initHarness]) { ExtendedImportedInitChecks.RunRaven(initProvider, initHarness); return 0; }
+if (args is ["--authored-init-raven", var symbolInitProvider, var symbolInitOutput]) { AuthoredInitReferenceChecks.RunRaven(symbolInitProvider, symbolInitOutput); return 0; }
+if (args is ["--authored-init-references", var authoredInitOutput]) { AuthoredInitReferenceChecks.Run(authoredInitOutput); return 0; }
 if (args is ["--extended-imported-init", var importedInitOutput]) { ExtendedImportedInitChecks.Run(importedInitOutput); return 0; }
 if (args is ["--extended-dependent-arities", var dependentAritiesOutput]) { ExtendedDependentArityChecks.Run(dependentAritiesOutput); return 0; }
 if (args is ["--extended-unit-binding", var unitBindingOutput]) { ExtendedUnitBindingChecks.Run(unitBindingOutput); return 0; }

@@ -31,6 +31,7 @@ public sealed partial class AssemblyBuilder
     /// <param name="isAbstract">True for a bodyless new class slot, including on a generic owner; requires isVirtual.</param>
     /// <param name="interfaceBounds">Optional method parameter bounds, limited to output-owned nongeneric nominal interface references. Requires a static generic method or a nonvirtual generic instance method on a reference class.</param>
     /// <param name="functionParameters">Method parameter ordinals constrained to native structural function values. Copied; incompatible with nominal bounds on the same parameter. Native output only.</param>
+    /// <param name="isInitOnly">True for an instance setter with a no-result Void return, at least one value parameter and no method type parameters. Emits the standard required IsExternalInit return modifier.</param>
     /// <returns>An interned output-owned method contract. Construct generic owners before calling.</returns>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
     /// <exception cref="ArgumentException">Invalid owner, name, constructor or signature scope.</exception>
@@ -38,10 +39,11 @@ public sealed partial class AssemblyBuilder
     /// <exception cref="InvalidOperationException">A new method is added after interface completion.</exception>
     /// <remarks>The caller supplies resolved class member semantics, an abstract interface contract, or an explicit static interface helper. No dependency is loaded or verified.
     /// Authored interfaces use abstract contracts unless isInterfaceHelper is true; instance contracts may have unconstrained method parameters. Virtual/interface instance contracts use virtual dispatch; static contracts have no receiver. Writable ref/out parameters are supported; byref constructors and generic class virtual and static interface methods are unsupported. Ordinary nonvirtual generic instance methods are supported. Value/nested owners retain managed receiver and physical scope semantics.
+    /// Init-only is a signature modifier, not a runtime construction barrier. Equal references are interned; conflicting init-only flags reject.
     /// Dependency identity, core and artifact checks are established by the declaring type reference.</remarks>
     public ImportedMethodReference CreateMethodReference(ImportedTypeReference declaringType, string name,
-        MethodSignature signature, bool isStatic = false, bool isOverride = false, PrimitiveType? nativePrimitive = null, MethodVisibility visibility = MethodVisibility.Public, bool isVirtual = false, bool isAbstract = false, IReadOnlyList<GenericMethodTypeConstraint>? interfaceBounds = null, IReadOnlyList<int>? functionParameters = null, bool isInterfaceHelper = false)
-        => CreateMethodReferenceCore(declaringType, name, signature, isStatic, isOverride, nativePrimitive, false, visibility, isVirtual, isAbstract, interfaceBounds, functionParameters, isInterfaceHelper);
+        MethodSignature signature, bool isStatic = false, bool isOverride = false, PrimitiveType? nativePrimitive = null, MethodVisibility visibility = MethodVisibility.Public, bool isVirtual = false, bool isAbstract = false, IReadOnlyList<GenericMethodTypeConstraint>? interfaceBounds = null, IReadOnlyList<int>? functionParameters = null, bool isInterfaceHelper = false, bool isInitOnly = false)
+        => CreateMethodReferenceCore(declaringType, name, signature, isStatic, isOverride, nativePrimitive, false, visibility, isVirtual, isAbstract, interfaceBounds, functionParameters, isInterfaceHelper, isInitOnly);
 
     /// <summary>Authors a virtual ToString, GetHashCode or Equals reference on the explicitly selected external Object root.</summary>
     /// <remarks>No dependency is loaded. The host supplies the selected root; runtime linking validates its actual slot. Use Callvirt, not Call.</remarks>
@@ -58,11 +60,15 @@ public sealed partial class AssemblyBuilder
     }
 
     private ImportedMethodReference CreateMethodReferenceCore(ImportedTypeReference declaringType, string name,
-        MethodSignature signature, bool isStatic, bool isOverride, PrimitiveType? nativePrimitive, bool isObjectSlot, MethodVisibility visibility = MethodVisibility.Public, bool isVirtual = false, bool isAbstract = false, IReadOnlyList<GenericMethodTypeConstraint>? interfaceBounds = null, IReadOnlyList<int>? functionParameters = null, bool isInterfaceHelper = false)
+        MethodSignature signature, bool isStatic, bool isOverride, PrimitiveType? nativePrimitive, bool isObjectSlot, MethodVisibility visibility = MethodVisibility.Public, bool isVirtual = false, bool isAbstract = false, IReadOnlyList<GenericMethodTypeConstraint>? interfaceBounds = null, IReadOnlyList<int>? functionParameters = null, bool isInterfaceHelper = false, bool isInitOnly = false)
     {
         ArgumentNullException.ThrowIfNull(declaringType);
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(signature);
+        if (isInitOnly && (isStatic || isObjectSlot || name is ".ctor" or ".cctor" || signature.IsDependent ||
+            !signature.NoResult || signature.ReturnType != PrimitiveType.Void || signature.GenericParameterNames.Count != 0 ||
+            signature.ParameterTypes.Count == 0 || signature.ParameterTypes.Any(t => t.ByReferenceElement is not null)))
+            throw new ArgumentException("init-only reference requires an ordinary instance setter signature", nameof(isInitOnly));
         var bounds = ValidateAuthoredInterfaceBounds(signature, interfaceBounds);
         var functions = functionParameters?.Order().ToArray() ?? [];
         if (functions.Distinct().Count() != functions.Length || functions.Any(index => index < 0 || index >= signature.GenericParameterNames.Count || bounds.Any(bound => bound.ParameterIndex == index)))
@@ -111,7 +117,7 @@ public sealed partial class AssemblyBuilder
             if (!Equals(existing.DeclaringReference, declaringType) || existing.Name != name ||
                 existing.Signature.GenericParameterNames.Count != signature.GenericParameterNames.Count ||
                 (existing.Signature.IsDependent || signature.IsDependent ? existing.Signature.FunctionType != signature.FunctionType : !existing.Signature.ParameterTypes.SequenceEqual(signature.ParameterTypes))) continue;
-            if (!existing.Target.Definition.SpecialConstraints.OrderBy(pair => pair.Key).SequenceEqual(functions.Select(index => new KeyValuePair<int, TypeParameterConstraints>(index, TypeParameterConstraints.FunctionType))) || !existing.Target.Definition.TypeConstraints.SequenceEqual(bounds) || existing.Target.Visibility != visibility || existing.Target.NativeImportObjectSlot != isObjectSlot || existing.Target.DeclaringType?.NativePrimitive != nativePrimitive || existing.Target.NativeValueOverride != isOverride || existing.Target.IsAbstract != (isAbstract || interfaceContract) || (existing.Target.IsVirtual != (isVirtual || interfaceContract)) || existing.IsStatic != isStatic || !existing.Signature.Matches(signature))
+            if (existing.Target.IsInitOnlySetter != isInitOnly || !existing.Target.Definition.SpecialConstraints.OrderBy(pair => pair.Key).SequenceEqual(functions.Select(index => new KeyValuePair<int, TypeParameterConstraints>(index, TypeParameterConstraints.FunctionType))) || !existing.Target.Definition.TypeConstraints.SequenceEqual(bounds) || existing.Target.Visibility != visibility || existing.Target.NativeImportObjectSlot != isObjectSlot || existing.Target.DeclaringType?.NativePrimitive != nativePrimitive || existing.Target.NativeValueOverride != isOverride || existing.Target.IsAbstract != (isAbstract || interfaceContract) || (existing.Target.IsVirtual != (isVirtual || interfaceContract)) || existing.IsStatic != isStatic || !existing.Signature.Matches(signature))
                 throw new InvalidDataException("conflicting method contract");
             return existing;
         }
@@ -134,6 +140,7 @@ public sealed partial class AssemblyBuilder
             ? new MethodBuilder(graph.Graph, new MethodDefinition(name, (ushort)(6 | 0x40 | (isStatic ? 0x10 : 0) | (isOverride ? 0 : 0x100) | (isAbstract || interfaceContract ? 0x400 : 0)), signature), owner)
             : new MethodBuilder(graph.Graph, owner, name, signature, visibility: visibility, isStatic: isStatic))
         { DeclaringReference = declaringType, RequiresVirtualDispatch = (isObjectSlot || isInterface || isVirtual || isOverride && !declaringType.IsValueType) && !isStatic };
+        reference.Target.IsInitOnlySetter = isInitOnly;
         reference.Target.ConstraintOwner = this;
         reference.Target.Definition.AuthoredTypeConstraints.AddRange(bounds);
         foreach (var index in functions) reference.Target.SetSpecialConstraints(index, TypeParameterConstraints.FunctionType);

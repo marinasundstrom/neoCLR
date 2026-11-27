@@ -3674,3 +3674,9 @@ public abstract/sealed flags, Object base and absence of fields/methods, then wr
 the bounded reference snapshot. Full reference regeneration retains the earlier union
 blocker; no unrelated API contracts or native rendered archive are requalified.
 The [runtime API guide](runtime.md#isexternalinit-development) documents the marker.
+
+Symbol-authored init-only references (2026-11-27): the host C# metadata manual and
+XML contract document CreateMethodReference.isInitOnly, its validation, interning,
+binary rebuild requirement and executable examples. This host library continues to
+use the linked manual reference rather than RavenDoc's guest type selection; no new
+guest API or renderer exclusion is introduced. Source/reference fingerprints pass.

@@ -1,0 +1,10 @@
+module ImportedInitConsumer
+
+import ImportedInitLibrary.*
+
+public func Main() -> int {
+    let settings = Settings<int>(0) {
+        Value = 42
+    }
+    return settings.Value
+}

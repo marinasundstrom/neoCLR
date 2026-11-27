@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Symbol-authored init references (2026-11-27):** The metadata API now accepts and validates init-only facts, including interning conflicts. Authored and Raven-provider harnesses pass both engines. Raven emitter flag propagation remains integration work; binary consumers must rebuild. [Evidence](validation/cli-symbol-init-20261127/README.md).
+
 **Imported init-setter admission (2026-11-27):** Direct generic/nongeneric imports now validate required-modifier agreement; authored and Raven-provider harnesses pass both engines. Raven’s symbol-only import omission now rejects and remains an API/compiler integration gap. [Evidence](validation/cli-imported-init-20261127/README.md).
 
 **Imported init-setter audit (2026-11-27):** Standard authored imports pass C# snapshots and .NET execution but hit a shared neoCLR reader rejection. Raven execution passes with a missing required modifier, exposing a separate emission discrepancy. Exact modifier admission/validation is the next confirmed migration gap. [Evidence](validation/cli-imported-init-audit-20261127/README.md).

@@ -1,0 +1,7 @@
+1a8aa7326817e72e3fe1608b9f52d7923bfb4e110e0bc1059dcaca9a6b5d6d4a  tests/fixtures/cli-symbol-init/Provider.dll
+ac9155a43218bb85fb0b2c5366f4ca723bae8d049375bc51f71cec54702df550  tests/fixtures/cli-symbol-init/SymbolConsumer.dll
+c22a971098be0026b605f10d4de3420ff4f79480ae608273d8648ca13ddae8e5  target/cli-symbol-init-20261127/SymbolRavenInitHarness.dll
+6686ab8974c3d907062ed94afe858ff01ad37cbc51228c125b1598c02afef6aa  target/cli-imported-init-audit-20261127/bin/neoclr/ImportedInitLibrary.dll
+a3247de5e8cc4d35a64f8cc8055b428ba89c169774a257c917d381635eb777da  target/cli-imported-init-audit-20261127/bin/neoclr/ImportedInitConsumer.dll
+d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1  target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll
+5dbc9323bdc41e3ac493a12938f6207cb3c4cebba088c710c835d51120c61098  ../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll

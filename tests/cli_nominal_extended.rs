@@ -6997,3 +6997,19 @@ fn imported_init_setters_preserve_required_modifiers() {
         assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
     }
 }
+
+#[test]
+fn symbol_authored_init_setters_preserve_required_modifiers() {
+    let provider = include_bytes!("fixtures/cli-symbol-init/Provider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-symbol-init/SymbolConsumer.dll").as_slice();
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.remove(0);
+    modules.push(core);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    program.verify().unwrap();
+    for name in ["PlainMain", "GenericMain"] {
+        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    }
+}
