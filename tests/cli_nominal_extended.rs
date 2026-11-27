@@ -7856,3 +7856,16 @@ fn function_union_signatures_preserve_nested_values_receivers_and_narrowing() {
     }
     assert!(metadata_container::decode(include_bytes!("fixtures/cli-function-unions/InvalidIntersection.dll")).is_err());
 }
+
+#[test]
+fn function_union_signatures_preserve_generic_scope_and_reject_invalid_indices() {
+    use neoclr::metadata::Type;
+    let module = metadata_container::decode(include_bytes!("fixtures/cli-open-function-unions/OpenSignature.dll")).unwrap();
+    let echo = module.functions.iter().find(|f| f.name == "Echo").unwrap();
+    let Type::Union(parts) = &echo.returns else { panic!("expected union"); };
+    assert!(parts.iter().any(|part| matches!(part, Type::Function(shape)
+        if shape.returns == Type::MethodTypeParameter(0)
+            && shape.parameters == [Type::MethodTypeParameter(0)])));
+    assert_eq!(echo.parameters, [echo.returns.clone()]);
+    assert!(metadata_container::decode(include_bytes!("fixtures/cli-open-function-unions/InvalidOpenScope.dll")).is_err());
+}

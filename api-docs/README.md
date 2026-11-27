@@ -3709,3 +3709,7 @@ The 2026-11-27 primitive union slice extends existing composition/Isinst behavio
 without adding signatures. The manual experimental metadata reference documents the
 admitted primitive kinds and separate constraint limitations; RavenDoc fingerprints
 remain unchanged and the snapshot check passes.
+
+The 2026-11-27 scoped-function-union slice extends existing composition/signature
+behavior without adding public signatures. The manual reference describes enclosing
+VAR/MVAR scope and unchanged nominal/bound limits; RavenDoc fingerprints remain unchanged.

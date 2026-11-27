@@ -14249,3 +14249,15 @@ value tests retain an Object view until extraction. Union imports and snapshots 
 exact primitive kinds. Void, RuntimeTypeHandle and erased Value are not admitted as
 primitive alternatives; intersection and structural-constraint restrictions are unchanged.
 See [execution and limits](../docs/validation/cli-primitive-unions-20261127/README.md).
+
+### Scoped function alternatives (development, 2026-11-27)
+
+Function alternatives supplied to `CreateExperimentalReferenceComposition(Union, ...)`
+may contain `SignatureType.MethodParameter` or `TypeParameter` references. Their scope
+belongs to the enclosing method or declaring type, including locals and cast operands;
+function signatures do not introduce a second generic scope. Declaration validation
+rejects missing/out-of-range owners. ExtendedCli snapshots and TypeSpecs preserve scope.
+This replaces the earlier closed-function-only restriction; nominal constituents and
+structural method bounds keep their existing closed-reference requirements. Function
+intersection constituents and bare generic union alternatives remain outside the API.
+See [tested examples](../samples/metadata-forwarding/open-function-unions/README.md).

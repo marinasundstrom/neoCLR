@@ -100,9 +100,47 @@ internal static class ExtendedFunctionUnionChecks
         var openShape = SignatureType.Function(new(parameter, [parameter]));
         var openUnion = open.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Union, openShape, PrimitiveType.Int32);
         var method = open.AddFunction("Echo", new(openUnion, [openUnion], ["T"]));
-        method.LoadArgument(0); method.Return();
-        Reject(() => open.WriteExtendedCliAssembly());
-        Console.WriteLine("PASS closed function unions, nested results, exact snapshots and intersection/constraint/open-profile rejection");
+        var savedOpen = method.DeclareLocal(openUnion);
+        method.LoadArgument(0); method.StoreLocal(savedOpen); method.LoadLocal(savedOpen);
+        method.CastReference(openUnion); method.Return();
+        var closedShape = SignatureType.Function(new(PrimitiveType.Int32, [PrimitiveType.Int32]));
+        var closedUnion = open.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Union, closedShape, PrimitiveType.Int32);
+        var identity = open.AddFunction("Identity", new(PrimitiveType.Int32, [PrimitiveType.Int32]));
+        identity.LoadArgument(0); identity.Return();
+        var entry = open.AddFunction("Main", new(PrimitiveType.Int32, []));
+        entry.BindFunction(closedShape, identity); entry.CastReference(closedUnion);
+        entry.Call(method.MakeGenericInstance(PrimitiveType.Int32));
+        entry.CastReference(closedShape); entry.LoadConstant(42); entry.InvokeFunction(closedShape); entry.Return();
+        open.EntryPoint = entry;
+        File.WriteAllBytes(Path.Combine(output, "OpenSignature.neox"), NeoCLR.Metadata.Experimental.NativeModuleContainer.WriteBinary(open.WriteNativeAssembly()));
+        var openImage = open.WriteExtendedCliAssembly();
+        var openSnapshot = AssemblyDefinition.ReadExtendedCliAssembly(openImage);
+        var openMethod = openSnapshot.MainModule.Functions.Single(f => f.Name == "Echo");
+        if (!openMethod.TryGetSignature(out var openSignature) ||
+            openSignature!.ReturnType.Composition!.Constituents.Single(t => t.FunctionSignature is not null)
+                .FunctionSignature is not { ReturnType.MethodParameterIndex: 0 } openFunction ||
+            openFunction.ParameterTypes.Single().MethodParameterIndex != 0 ||
+            !openSnapshot.WriteExtendedCliAssembly().SequenceEqual(openImage))
+            throw new Exception("open function union scope or snapshot lost");
+        using (var pe = new PEReader(new MemoryStream(openImage)))
+        {
+            var md = pe.GetMetadataReader();
+            var signature = md.GetMethodDefinition(md.MethodDefinitions.Single(h => md.GetString(md.GetMethodDefinition(h).Name) == "Echo")).Signature;
+            var bytes = md.GetBlobBytes(signature);
+            var parameterOffset = Array.FindIndex(bytes, b => b == 0x1e);
+            if (parameterOffset < 0 || bytes[parameterOffset + 1] != 0)
+                throw new Exception("missing scoped function parameter");
+            var offset = pe.PEHeaders.MetadataStartOffset + md.GetHeapMetadataOffset(HeapIndex.Blob)
+                + MetadataTokens.GetHeapOffset(signature);
+            if (openImage[offset] >= 128) throw new Exception("unexpected scoped signature length");
+            var invalid = openImage.ToArray();
+            invalid[offset + 1 + parameterOffset + 1] = 1; // MVAR1 outside the sole T parameter.
+            Reject(() => AssemblyDefinition.ReadExtendedCliAssembly(invalid));
+            File.WriteAllBytes(Path.Combine(output, "InvalidOpenScope.dll"), invalid);
+        }
+        File.WriteAllBytes(Path.Combine(output, "OpenSignature.dll"), openImage);
+        Reject(() => open.AddFunction("InvalidScope", new(openUnion, [openUnion])));
+        Console.WriteLine("PASS function unions, nested results, scoped generics, exact snapshots and intersection/constraint rejection");
     }
 
     private static void Reject(Action action)

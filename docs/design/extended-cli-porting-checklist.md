@@ -1371,3 +1371,18 @@ in Raven's Test_nint IL; a separately compiled subset excluding native-integer c
 passes. Compiler source is unchanged; that discrepancy remains for integration.
 See [evidence](../validation/cli-primitive-unions-20261127/README.md). Full-platform,
 default-format and handoff gates remain open.
+
+## Generic function union alternatives (2026-11-27)
+
+Function alternatives inside union signatures/TypeSpecs can now retain method or
+declaring-type VAR/MVAR scope. This supersedes the earlier closed-function-only
+persistence restriction. The C# reader/writer and Rust reader share the mapping;
+actual declaration/use scopes still reject invalid indices. Generic locals, casts,
+method specialization and invocation preserve native behavior. Nominal constituents
+and structural method bounds retain their closed-reference restrictions.
+
+No new metadata tag, feature bit, carrier, instruction, compiler source, Runtime
+Contract or default-format change. Authored Native/ExtendedCli controls and a Raven
+method/type-generic sample qualify both engines; the same Raven source runs on .NET.
+See [evidence](../validation/cli-open-function-unions-20261127/README.md). Broader open
+structural shapes and full-library/default-format/handoff gates remain open.

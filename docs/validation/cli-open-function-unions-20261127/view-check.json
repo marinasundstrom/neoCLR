@@ -1,0 +1,13 @@
+{
+  "command": [
+    "dotnet",
+    "run",
+    "--project",
+    "tools/metadata/NeoCLR.Metadata.Experimental.Tests",
+    "--",
+    "--extended-function-unions",
+    "target/cli-open-function-unions-20261127/view-check"
+  ],
+  "exitCode": 0,
+  "toolSha256": "a111ea0aa8a718ff7dd05f8cf7d3758ce361ddecc70236a5d9b5003c70acc7c5"
+}

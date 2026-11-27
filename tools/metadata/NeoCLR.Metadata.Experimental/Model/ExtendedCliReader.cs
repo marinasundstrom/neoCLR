@@ -493,8 +493,17 @@ public sealed partial class AssemblyDefinition
             else
                 types[owner] = types[owner] with { NativeTypeConstraints = [.. types[owner].NativeTypeConstraints ?? [], new MethodConstraintRow(parameter.Index, boundToken)] };
         }
+        bool ClosedShape(NativeSignatureTypeRow type) => type.MethodParameter is null && type.TypeParameter is null && !type.IsSelf
+            && (type.Element is null || ClosedShape(type.Element))
+            && (type.FunctionReturn is null || ClosedShape(type.FunctionReturn))
+            && (type.Arguments is null || type.Arguments.All(ClosedShape))
+            && (type.TupleElements is null || type.TupleElements.All(ClosedShape))
+            && (type.Constituents is null || type.Constituents.All(ClosedShape))
+            && (type.Function is null || type.Function.Parameters.Append(type.Function.Result).All(ClosedShape));
+
         bool ClosedReference(NativeSignatureTypeRow part, bool intersection = false)
         {
+            if (!ClosedShape(part)) return false;
             int arity = part.Arguments?.Length ?? 0;
             if (part.TypeToken >> 24 == 1)
             {
@@ -508,14 +517,6 @@ public sealed partial class AssemblyDefinition
             return !local.IsValueType && local.Arity == arity && (local.Attributes & 0x180) != 0x180
                 && (!intersection || (local.Attributes & 0x100) == 0);
         }
-
-        bool ClosedShape(NativeSignatureTypeRow type) => type.MethodParameter is null && type.TypeParameter is null && !type.IsSelf
-            && (type.Element is null || ClosedShape(type.Element))
-            && (type.FunctionReturn is null || ClosedShape(type.FunctionReturn))
-            && (type.Arguments is null || type.Arguments.All(ClosedShape))
-            && (type.TupleElements is null || type.TupleElements.All(ClosedShape))
-            && (type.Constituents is null || type.Constituents.All(ClosedShape))
-            && (type.Function is null || type.Function.Parameters.Append(type.Function.Result).All(ClosedShape));
 
         int Compressed(ref BlobReader blob)
         {
@@ -661,7 +662,7 @@ public sealed partial class AssemblyDefinition
                     PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or
                     PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or
                     PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String ||
-                    part.Function is not null && ClosedShape(part) || ClosedReference(part) ||
+                    part.Function is not null || ClosedReference(part) ||
                     part.CompositionKind is not null && part.Constituents!.All(Valid);
                 Require(parts.All(Valid), "unsupported union alternative");
                 return new(null, 0, CompositionKind: ReferenceCompositionKind.Union, Constituents: parts);
@@ -754,7 +755,7 @@ public sealed partial class AssemblyDefinition
             Require(bytes.Length > 0 && (bytes[0] is 2 or >= 4 and <= 14 or 0x0f or 0x13 or 0x15 or 0x18 or 0x19 or 0x1d or 0x1e or >= 0x50 and <= 0x53 or 0x55) && specificationBlobs.Add(Convert.ToHexString(bytes)),
                 "TypeSpec requires a unique supported scalar, structural, VAR/MVAR or GENERICINST signature");
             var blob = reader.GetBlobReader(handle);
-            specifications.Add(Type(ref blob, false, allowSelf: bytes[0] == 0x15, typeArity: bytes[0] is 0x0f or 0x13 or 0x15 or 0x53 or 0x55 ? 32 : 0, methodArity: bytes[0] is 0x15 or 0x1e or 0x53 or 0x55 ? 32 : 0));
+            specifications.Add(Type(ref blob, false, allowSelf: bytes[0] == 0x15, typeArity: bytes[0] is 0x0f or 0x13 or 0x15 or 0x51 or 0x53 or 0x55 ? 32 : 0, methodArity: bytes[0] is 0x15 or 0x1e or 0x51 or 0x53 or 0x55 ? 32 : 0));
             Require(blob.RemainingBytes == 0, "trailing TypeSpec bytes");
         }
         foreach (var pending in structuralBounds)

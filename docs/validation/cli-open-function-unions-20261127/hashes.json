@@ -1,0 +1,17 @@
+{
+  "/Users/robert/Projects/neoclr/samples/metadata-forwarding/open-function-unions/Consumer.rvn": "0264dda5cc297f47737dd32e1d0e10fb319059846ff890824f979e250896bbb5",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll": "5dbc9323bdc41e3ac493a12938f6207cb3c4cebba088c710c835d51120c61098",
+  "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1",
+  "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll": "ec3416753ba856dd03434b2aa50d9c968a20b7f1a555bd4976ac53d031912b56",
+  "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil": "b3de629ea4ba552863c8df2a94a8787ae1505a49da4e890dacc23e49c75dbbbd",
+  "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib": "20230b41e189333579a3705b6fa30bd37e3828367139633afe02e448d9050958",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr": "4545306700fe5c0bb75255b6c1e7681273ea6597054f4c341f38bd91d3a2568e",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen": "be86592e420b6e79d5fe9b356c331b5bb426bbea490cd3b2e829b5ed96480327",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll": "e6b7b8052abb90ad9f4e8931b602ee4d8266b5362160281df9860138f165cb2e",
+  "/Users/robert/Projects/neoclr/target/cli-open-function-unions-20261127/Native/bin/neoclr/Consumer.dll": "cbe46d477eef5d1a3dde5bb8b6adc440679948b3910518a36f1b9c0cab69acc7",
+  "/Users/robert/Projects/neoclr/target/cli-open-function-unions-20261127/ExtendedCli/bin/neoclr/Consumer.dll": "5cd67690138703fdfb249ef2878a8a0170986223d728f495c62b682ecfd1bee8",
+  "/Users/robert/Projects/neoclr/target/cli-open-function-unions-20261127/authored/OpenSignature.dll": "46862307d19fc30b3a157d6b10424d6e9536a8239540be3de07a5385633fcc1d",
+  "/Users/robert/Projects/neoclr/target/cli-open-function-unions-20261127/authored/OpenSignature.neox": "facf18deee69265a8f1040e88c7b8dd4ef1f3c98018ed1e22b5d712b3e379608",
+  "/Users/robert/Projects/Raven/src/Raven.Core/bin/Debug/net10.0/Raven.Core.dll": "3bc677ae09517c480eec95aca259c25882734db58d07e57ebf90709457c69477",
+  "/Users/robert/Projects/neoclr/target/cli-open-function-unions-20261127/DotNet.dll": "e135eb0be18b2084aa52a563034aba705d5879b56e85b2be5a58bd00887bba1f"
+}

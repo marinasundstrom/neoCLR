@@ -829,3 +829,7 @@ In development, extended union signatures preserve all supported primitive and S
 alternatives. Raven round-trips pass in both execution engines, including exact signed/
 unsigned distinctions during native widening. This qualification does not complete
 the broader format migration or resolve Raven's separate .NET native-integer IL gap.
+
+In development, function alternatives in unions also retain enclosing method/type
+generic parameters. Authored locals/casts and Raven generic forwarding execute in both
+engines; this replaces the earlier closed-function-only persistence restriction.

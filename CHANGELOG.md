@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist scoped function alternatives inside extended union signatures and TypeSpecs using existing VAR/MVAR encodings. Preserve generic locals, cast operands and method specialization; reject out-of-scope parameters and retain closed nominal/bound restrictions. Qualify authored and Raven method/type-generic consumers in both formats and engines, with a matching Raven .NET control.
+
 - Persist all supported primitive/String union alternatives and primitive isinst tests in extended CLI metadata. Preserve union unboxing and null-test lowering; extend native integer payloads with exact alternative identity across banked widening and CLI-compatible narrow stacks. All 14 Raven cases pass both formats/engines; retain the Raven .NET native-integer emission discrepancy separately.
 
 - Persist closed function alternatives in extended union signatures using existing TypeSpec tags. Preserve imports, nested function results, receiver capture and narrowing; materialize literal null in destination union storage for native execution. Verify authored and Raven consumers in both engines plus .NET. Keep open functions/intersections and callable structural bounds outside the current profile, rejecting unsupported bounds before writing.
