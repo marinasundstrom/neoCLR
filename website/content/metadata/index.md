@@ -756,3 +756,6 @@ Single/Double storage behavior, with both-engine and normalized Raven validation
 Compact byte and 16-bit integer operations preserve truncation and opcode-selected
 signed/unsigned extension. Byte-array Raven code is validated through compact-opcode
 normalization in both engines; Boolean/Char aliases remain separately unqualified.
+
+Compact native-sized integer array operations and unsigned 32-bit loads are also
+qualified, including values beyond 32 bits in a normalized Raven nint-array probe.

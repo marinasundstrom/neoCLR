@@ -4931,6 +4931,7 @@ fn lower_nominal(
                 | cil::Operation::LoadArrayInt8 | cil::Operation::LoadArrayUInt8 | cil::Operation::StoreArrayInt8
                 | cil::Operation::LoadArrayInt16 | cil::Operation::LoadArrayUInt16 | cil::Operation::StoreArrayInt16
                 | cil::Operation::LoadArrayInt64 | cil::Operation::StoreArrayInt64
+                | cil::Operation::LoadArrayNativeInt | cil::Operation::StoreArrayNativeInt
                 | cil::Operation::LoadArraySingle | cil::Operation::StoreArraySingle
                 | cil::Operation::LoadArrayDouble | cil::Operation::StoreArrayDouble) => {
                 let (store, storage) = match operation {
@@ -4942,6 +4943,8 @@ fn lower_nominal(
                     cil::Operation::StoreArrayInt16 => (true, Type::Int16),
                     cil::Operation::LoadArrayInt32 => (false, Type::Int32),
                     cil::Operation::StoreArrayInt32 => (true, Type::Int32),
+                    cil::Operation::LoadArrayNativeInt => (false, Type::IntPtr),
+                    cil::Operation::StoreArrayNativeInt => (true, Type::IntPtr),
                     cil::Operation::LoadArrayInt64 => (false, Type::Int64),
                     cil::Operation::StoreArrayInt64 => (true, Type::Int64),
                     cil::Operation::LoadArraySingle => (false, Type::Single),
@@ -4966,6 +4969,7 @@ fn lower_nominal(
                     Type::Int16 | Type::UInt16 => matches!(element, Type::Int16 | Type::UInt16),
                     Type::Int32 => matches!(element, Type::Int32 | Type::UInt32) || is_enum(module, types, &element),
                     Type::Int64 => matches!(element, Type::Int64 | Type::UInt64),
+                    Type::IntPtr => matches!(element, Type::IntPtr | Type::UIntPtr),
                     _ => element == storage,
                 };
                 if !compatible {

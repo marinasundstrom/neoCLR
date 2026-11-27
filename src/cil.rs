@@ -41,7 +41,7 @@ pub enum Operation {
     ArrayLength,
     /// Standard typed CLI ldelem.
     LoadArrayElement(u32),
-    /// CLI ldelem.i4; the array supplies its storage identity.
+    /// CLI ldelem.i4/u4 share I4 stack bits; the array supplies storage identity.
     LoadArrayInt32,
     /// CLI stelem.i4; the array supplies its storage identity.
     StoreArrayInt32,
@@ -51,6 +51,8 @@ pub enum Operation {
     LoadArrayInt16,
     LoadArrayUInt16,
     StoreArrayInt16,
+    LoadArrayNativeInt,
+    StoreArrayNativeInt,
     LoadArrayInt64,
     StoreArrayInt64,
     LoadArraySingle,
@@ -284,7 +286,9 @@ pub(crate) fn decode_extended(
             0x93 => Operation::LoadArrayUInt16,
             0x9c => Operation::StoreArrayInt8,
             0x9d => Operation::StoreArrayInt16,
-            0x94 => Operation::LoadArrayInt32,
+            0x94 | 0x95 => Operation::LoadArrayInt32,
+            0x97 => Operation::LoadArrayNativeInt,
+            0x9b => Operation::StoreArrayNativeInt,
             0x9e => Operation::StoreArrayInt32,
             0x96 => Operation::LoadArrayInt64,
             0x9f => Operation::StoreArrayInt64,
@@ -596,6 +600,19 @@ mod array_token_tests {
             (0x90, Operation::LoadArrayInt8), (0x91, Operation::LoadArrayUInt8),
             (0x92, Operation::LoadArrayInt16), (0x93, Operation::LoadArrayUInt16),
             (0x9c, Operation::StoreArrayInt8), (0x9d, Operation::StoreArrayInt16),
+        ] {
+            let instructions = decode(&[opcode, 0x2a]).unwrap();
+            assert_eq!(instructions[0].operation, expected);
+            assert_eq!(instructions[1].offset, 1);
+        }
+    }
+
+    #[test]
+    fn native_and_u4_array_operations_have_no_token_operand() {
+        for (opcode, expected) in [
+            (0x95, Operation::LoadArrayInt32),
+            (0x97, Operation::LoadArrayNativeInt),
+            (0x9b, Operation::StoreArrayNativeInt),
         ] {
             let instructions = decode(&[opcode, 0x2a]).unwrap();
             assert_eq!(instructions[0].operation, expected);

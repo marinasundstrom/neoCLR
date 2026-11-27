@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Compact native/U4 arrays (2026-11-27):** Native-integer element operations and unsigned I4 loads pass both-engine controls and a normalized Raven nint-array probe. Pointer arrays, reference forms, remaining aliases and full-library/default-format gates remain open. [Evidence](validation/cli-native-compact-arrays-20261127/README.md).
+
 **Compact narrow arrays (2026-11-27):** Signed/unsigned 8-bit and 16-bit loads and truncating stores now retain array storage identity. Both-engine controls and a normalized Raven byte-array program qualify the slice; Boolean/Char and other compact forms remain open. [Evidence](validation/cli-narrow-compact-arrays-20261127/README.md).
 
 **Compact I8/floating arrays (2026-11-27):** Standard I8/R4/R8 array operations now use existing storage and stack semantics. Both-engine controls and a normalized Raven Double-array program pass; remaining compact forms and full-library/default-format gates remain open. [Evidence](validation/cli-wide-compact-arrays-20261127/README.md).

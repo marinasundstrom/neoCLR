@@ -1,0 +1,8 @@
+module NativeCompactArrays
+
+public func Main() -> int {
+    let values: nint[] = [0, (nint)4294967338L]
+    values[0] = values[1]
+    let value: long = values[0]
+    return (int)(value - 4294967296L)
+}

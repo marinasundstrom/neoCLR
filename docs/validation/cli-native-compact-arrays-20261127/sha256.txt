@@ -1,0 +1,4 @@
+624e03fcbc7b07d65aed3e53b312a7175effb606ab27bfa2fec713007b1f70a7  target/cli-native-compact-arrays-20261127/RavenNormalized.dll
+b88532aad22d68d9ce2e6d8d1b1b9545a7929518b81d8a24bcb26461fd4ead96  tests/fixtures/cli-native-compact-arrays/IntPtr.dll
+22646a6edba91cf1c89520e9e108f3f91633d256acb5d8eab924d3956b9c2ee0  tests/fixtures/cli-native-compact-arrays/UInt32.dll
+f2997aa337ac5f7208fb9adf4ec46b26be3282030377d9c12d14bf8c8fd26a0a  tests/fixtures/cli-native-compact-arrays/UIntPtr.dll

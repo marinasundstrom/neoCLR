@@ -69,6 +69,8 @@ if (args is ["--array-address-raven", var addressProvider, var addressHarness]) 
 if (args is ["--compact-array-raven", var compactInput, var compactOutput]) { ExtendedCompactArrayChecks.RewriteRaven(compactInput, compactOutput); return 0; }
 if (args is ["--compact-double-array-raven", var doubleInput, var doubleOutput]) { ExtendedCompactArrayChecks.RewriteRaven(doubleInput, doubleOutput, 0x99, 0xa1); return 0; }
 if (args is ["--compact-byte-array-raven", var byteInput, var byteOutput]) { ExtendedCompactArrayChecks.RewriteRaven(byteInput, byteOutput, 0x91, 0x9c); return 0; }
+if (args is ["--compact-native-array-raven", var nativeInput, var nativeOutput]) { ExtendedCompactArrayChecks.RewriteRaven(nativeInput, nativeOutput, 0x97, 0x9b); return 0; }
+if (args is ["--extended-native-compact-arrays", var nativeCompactOutput]) { ExtendedNativeCompactArrayChecks.Run(nativeCompactOutput); return 0; }
 if (args is ["--extended-narrow-compact-arrays", var narrowCompactOutput]) { ExtendedNarrowCompactArrayChecks.Run(narrowCompactOutput); return 0; }
 if (args is ["--extended-wide-compact-arrays", var wideCompactOutput]) { ExtendedWideCompactArrayChecks.Run(wideCompactOutput); return 0; }
 if (args is ["--extended-compact-arrays", var compactArrayOutput]) { ExtendedCompactArrayChecks.Run(compactArrayOutput); return 0; }
