@@ -5092,3 +5092,11 @@ fn structural_attribute_constants_execute_natively() {
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
     run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 42, None, &[], &[], None);
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn dependent_method_signatures_execute_natively() {
+    let image = include_bytes!("../../../tests/fixtures/cli-dependent-signatures/Consumer.dll").as_slice();
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 42, None, &[], &[], None);
+}

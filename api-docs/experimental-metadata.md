@@ -13454,9 +13454,18 @@ and [validation](../docs/validation/cli-generic-parameter-attributes-20261127/RE
 
 ## Extended CLI dependent method admission (development, 2026-11-27)
 
-`WriteExtendedCliAssembly()` still cannot persist a `MethodSignature` whose entire
-`FunctionType` is a generic parameter. It now throws `InvalidDataException` naming
-the unsupported method before querying unresolved `ParameterTypes`/`ReturnType` views.
-This does not affect ordinary function-shaped fields/parameters or supported
-`ReturnType<T>` projections. Native persistence and generic materialization remain
-supported. Full Neo.Signals emission awaits the public-signature/boxed-ABI mapping.
+`WriteExtendedCliAssembly()` now persists dependent `MethodSignature.FunctionType`
+expressions through required #Nex feature 0x10000. `FromFunctionType` abstract declarations
+keep an ordinary void/no-parameters physical signature; `InteropFunction` bodies keep
+the selected `Object(Object[])` signature. Readers restore the public `FunctionType`
+and `InteropObjectType`; unresolved public parameter/result queries still throw until
+materialized. Neither physical placeholder is exposed as the public method signature.
+
+The expression must be a function-constrained owner or method parameter in scope.
+Constructors, initializers, positional metadata and invalid transport shapes reject.
+The tested executable slice uses owner-constrained boxed instance methods and closed
+owner calls; open dependent call sites and method-generic invocation combinations
+remain unqualified. Typed local MemberRefs are checked against the materialized public
+shape. Existing native materialization and boxed adapters supply execution in both
+engines. Older readers reject the required feature. See
+[validation](../docs/validation/cli-dependent-signatures-20261127/README.md).

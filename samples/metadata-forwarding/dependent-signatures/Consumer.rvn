@@ -1,0 +1,21 @@
+module DependentSignatures
+
+import System.*
+import System.Runtime.Reflection.*
+
+public class Forwarder<T> where T: func {
+    private val target: T
+
+    init(target: T) {
+        self.target = target
+    }
+
+    func Invoke: T with args {
+        return FunctionReflection.Invoke<T>(target, args)
+    }
+}
+
+public func Main() -> int {
+    let forwarder = Forwarder<(int) -> int>(value => value + 2)
+    return forwarder.Invoke(40)
+}

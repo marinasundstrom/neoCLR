@@ -698,3 +698,12 @@ MVAR TypeSpec metadata. Generic typeof retains its method scope and runtime type
 The development extended format also carries neoCLR's existing Value pack/test/unpack
 operations with an explicit required feature. These preserve exact nominal/structural
 payload types and remain separate from ordinary Object boxing.
+
+### Dependent function signatures (development)
+
+Extended CLI now retains a function-constrained method signature through a required
+`#Nex` relationship between its MethodDef and TypeSpec. Abstract declarations and
+boxed implementations preserve their existing runtime contracts. A tested Raven
+forwarding sample executes in both engines. Imported library execution remains an
+open qualification gate; this does not claim general dependent-call support.
+See the [metadata API reference](/docs/experimental-metadata/) for the current scope.

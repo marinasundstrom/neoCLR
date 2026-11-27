@@ -38,8 +38,10 @@ subscription-only property. See [its README](../../extensions/Neo.Signals/README
   channels, operators and schedulers remain separate proposed library work.
 - Initial argument marshalling covers exact scalar boxes and compatible references;
   ref/out, arbitrary value aggregates and rich signature constraints remain gaps.
-  CLI executable export and neoIL text export of the new signature forms remain
-  unsupported. Use native metadata and a matching toolchain.
+  Extended CLI now preserves abstract/boxed signatures and qualifies closed local owner
+  calls in both engines (2026-11-27); imported Signals execution and open dependent calls
+  remain unqualified. See [evidence](../validation/cli-dependent-signatures-20261127/README.md).
+  neoIL text export remains unsupported.
 
 The remainder preserves the original design discussion; proposed broader APIs and
 alternatives below do not expand this implemented profile.

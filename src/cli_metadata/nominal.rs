@@ -1548,7 +1548,7 @@ pub(super) fn collect<'a, 'image>(
                 && !nominal_member_types.contains(&index)
                 && !types.imported_values.contains_key(&index)
         {
-            return Err(invalid("unsupported external type in nominal profile"));
+            return Err(invalid(format!("unsupported external type in nominal profile: {}", r.full_name)));
         }
     }
     let mut type_names = HashSet::new();
@@ -1975,7 +1975,7 @@ pub(super) fn collect<'a, 'image>(
             }),
             constants: vec![],
         }],
-        format: if types.features & 8192 != 0 { 6 } else { 5 },
+        format: if types.features & (8192 | 65536) != 0 { 6 } else { 5 },
         name: a.name.clone(),
         revision: Some(a.version.clone()),
         references: Some(
@@ -2594,10 +2594,61 @@ pub(super) fn collect<'a, 'image>(
             }
         }
         o.generic_parameter_tokens = m.generic_tokens.clone();
+        let mut function_type = None;
+        let mut boxed_arguments = None;
+        if let Some((token, boxed)) = extensions
+            .as_ref()
+            .and_then(|e| e.dependent_signatures.get(&(0x06000001 + i as u32)))
+        {
+            if m.name == ".ctor"
+                || m.name == ".cctor"
+                || m.impl_flags == 0x1000
+                || abstract_method == *boxed
+                || parameter_owners.contains(&i)
+            {
+                return Err(invalid(
+                    "dependent method requires unannotated abstract declaration or boxed implementation",
+                ));
+            }
+            let ty = &types.specifications[(token & 0xffffff) as usize - 1];
+            let constrained = match ty {
+                Type::TypeParameter(index) if owner != 0 => types.definitions[owner]
+                    .generic_constraints
+                    .iter()
+                    .any(|c| {
+                        c.parameter == *index && c.kind == crate::metadata::ConstraintKind::FunctionType
+                    }),
+                Type::MethodTypeParameter(index) => m.generic_constraints.iter().any(|c| {
+                    c.parameter == *index && c.kind == crate::metadata::ConstraintKind::FunctionType
+                }),
+                _ => false,
+            };
+            if !constrained {
+                return Err(invalid(
+                    "dependent signature requires function-constrained parameter",
+                ));
+            }
+            if *boxed {
+                if no_result
+                    || returns != types.object_type()?
+                    || parameters != [Type::ArrayRef(Box::new(returns.clone()))]
+                {
+                    return Err(invalid(
+                        "dependent implementation requires Object(Object[]) transport",
+                    ));
+                }
+                boxed_arguments = Some(returns.clone());
+            } else if !no_result || !parameters.is_empty() {
+                return Err(invalid(
+                    "abstract dependent transport requires void/no parameters",
+                ));
+            }
+            function_type = Some(ty.clone());
+        }
         module.functions.push(Function {
             native_interface_slot: None,
-            function_type: None,
-            boxed_arguments: None,
+            function_type,
+            boxed_arguments,
             value_default_slot: None,
             namespace,
             sequence_points: vec![],
@@ -3121,9 +3172,12 @@ pub(super) fn collect<'a, 'image>(
                             && f.name == name
                             && f.generic_parameters.len() == method_arity
                             && f.instance == instance
-                            && f.parameters == parameters
-                            && f.returns == returns
-                            && f.no_result == no_result
+                            && if let Some(function) = &f.function_type {
+                                function.substitute_type_parameters(arguments).is_ok_and(|ty|
+                                    matches!(ty, Type::Function(shape) if shape.parameters == parameters && shape.returns == returns && shape.no_result == no_result))
+                            } else {
+                                f.parameters == parameters && f.returns == returns && f.no_result == no_result
+                            }
                     })
                     .map(|(i, _)| i)
                     .collect::<Vec<_>>();

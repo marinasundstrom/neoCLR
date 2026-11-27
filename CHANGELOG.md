@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
-- Audit full Neo.Signals emission and identify whole dependent method signatures as a remaining persistence gap. Report this unsupported extended profile explicitly instead of querying unresolved parameter/result views; native materialization remains unchanged.
+- Persist dependent method public signatures and boxed implementations using required extended CLI feature `0x10000`. Qualify authored/Raven local typed calls in both engines and reject malformed relationships/ABI/calls. Full Signals sources now emit; imported execution still needs TypeSpec-owner dependency admission.
 
 - Correct an outdated attribute-owner negative test: Field row 1 is supported since field-attribute migration. Assert retained Field ownership/data while preserving rejection checks for invalid rows; no runtime behavior changes.
 

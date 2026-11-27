@@ -6826,3 +6826,29 @@ fn structural_attribute_constants_preserve_typespec_shapes() {
     let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
     assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
 }
+
+#[test]
+fn dependent_method_signatures_preserve_public_shape_and_boxed_body() {
+    for image in [
+        include_bytes!("fixtures/cli-dependent-signatures/InvalidMethod.dll").as_slice(),
+        include_bytes!("fixtures/cli-dependent-signatures/InvalidType.dll").as_slice(),
+        include_bytes!("fixtures/cli-dependent-signatures/InvalidMode.dll").as_slice(),
+        include_bytes!("fixtures/cli-dependent-signatures/WrongAbi.dll").as_slice(),
+        include_bytes!("fixtures/cli-dependent-signatures/WrongCall.dll").as_slice(),
+        include_bytes!("fixtures/cli-dependent-signatures/MissingFeature.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode(image).is_err());
+    }
+    for image in [include_bytes!("fixtures/cli-dependent-signatures/Abstract.dll").as_slice(), include_bytes!("fixtures/cli-dependent-signatures/Consumer.dll").as_slice()] {
+        let (app, seed, core, root) = fixture::context(image);
+        let method = app.functions.iter().find(|f| f.name.ends_with(".Invoke")).unwrap();
+        assert_eq!(method.function_type, Some(neoclr::metadata::Type::TypeParameter(0)));
+        assert_eq!(method.boxed_arguments.is_some(), !method.is_abstract);
+        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        if !method.is_abstract {
+            let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
+            assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+        }
+    }
+}

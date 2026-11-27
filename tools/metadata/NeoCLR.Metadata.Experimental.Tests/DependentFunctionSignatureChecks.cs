@@ -12,33 +12,37 @@ internal static class DependentFunctionSignatureChecks
         var signature = MethodSignature.FromFunctionType(SignatureType.TypeParameter(0));
         owner.SetAbstractClass();
         var method = owner.AddAbstractMethod("Invoke", signature);
-        try
+        var extended = graph.WriteExtendedCliAssembly();
+        if (Environment.GetEnvironmentVariable("NEOCLR_DEPENDENT_OUTPUT") is { } output)
         {
-            graph.WriteExtendedCliAssembly();
-            throw new Exception("dependent extended signature unexpectedly admitted");
+            Directory.CreateDirectory(output);
+            File.WriteAllBytes(Path.Combine(output, "Abstract.dll"), extended);
         }
-        catch (InvalidDataException error) when (error.Message.Contains("extended CLI dependent method signatures are not yet supported") && error.Message.Contains("Forwarder`1.Invoke")) { }
-        var snapshot = AssemblyDefinition.ReadNativeAssembly(NativeModuleContainer.WriteLibraryBinary(graph));
-        var context = new MetadataLoadContext([snapshot]);
-        var definition = context.Resolve(graph.Identity).GetTypes().Single(t => t.Name == "Forwarder`1");
-        var open = definition.GetMethods().Single();
-        if (open.FunctionType is not GenericParameterTypeInfo { SpecialConstraints: TypeParameterConstraints.FunctionType })
-            throw new Exception("open method lost its constrained function parameter");
-        Expect<InvalidOperationException>(() => open.GetParameters());
-        Expect<InvalidOperationException>(() => _ = open.ReturnType);
-        foreach (var shape in new[] {
-            SignatureType.Function(new(PrimitiveType.Int32, Array.Empty<SignatureType>())),
-            SignatureType.Function(new(PrimitiveType.Int32, [PrimitiveType.Int32])),
-            SignatureType.Function(new(PrimitiveType.Void, [PrimitiveType.Int32, PrimitiveType.Boolean])) })
+        foreach (var snapshot in new[] {
+            AssemblyDefinition.ReadNativeAssembly(NativeModuleContainer.WriteLibraryBinary(graph)),
+            AssemblyDefinition.ReadExtendedCliAssembly(extended) })
         {
-            var closed = definition.MakeGenericType(context.ResolveSignature(shape)).GetMethods().Single();
-            if (closed.FunctionType is not FunctionTypeInfo function ||
-                closed.GetParameters().Count != shape.FunctionSignature!.ParameterTypes.Count ||
-                !ReferenceEquals(closed.ReturnType, function.ReturnType))
-                throw new Exception("closed method did not materialize its full signature");
-            var reference = method.MakeConstructedReference([shape]);
-            if (reference.Signature.ParameterTypes.Count != shape.FunctionSignature.ParameterTypes.Count)
-                throw new Exception("constructed reference retained open arity");
+            var context = new MetadataLoadContext([snapshot]);
+            var definition = context.Resolve(graph.Identity).GetTypes().Single(t => t.Name == "Forwarder`1");
+            var open = definition.GetMethods().Single();
+            if (open.FunctionType is not GenericParameterTypeInfo { SpecialConstraints: TypeParameterConstraints.FunctionType })
+                throw new Exception("open method lost its constrained function parameter");
+            Expect<InvalidOperationException>(() => open.GetParameters());
+            Expect<InvalidOperationException>(() => _ = open.ReturnType);
+            foreach (var shape in new[] {
+                SignatureType.Function(new(PrimitiveType.Int32, Array.Empty<SignatureType>())),
+                SignatureType.Function(new(PrimitiveType.Int32, [PrimitiveType.Int32])),
+                SignatureType.Function(new(PrimitiveType.Void, [PrimitiveType.Int32, PrimitiveType.Boolean])) })
+            {
+                var closed = definition.MakeGenericType(context.ResolveSignature(shape)).GetMethods().Single();
+                if (closed.FunctionType is not FunctionTypeInfo function ||
+                    closed.GetParameters().Count != shape.FunctionSignature!.ParameterTypes.Count ||
+                    !ReferenceEquals(closed.ReturnType, function.ReturnType))
+                    throw new Exception("closed method did not materialize its full signature");
+                var reference = method.MakeConstructedReference([shape]);
+                if (reference.Signature.ParameterTypes.Count != shape.FunctionSignature.ParameterTypes.Count)
+                    throw new Exception("constructed reference retained open arity");
+            }
         }
         var projectedGraph = new AssemblyBuilder(new("ProjectedResults", new(1, 0, 0, 0)), new("System.Runtime", new(10, 0, 0, 0)));
         var projector = projectedGraph.AddGenericClass("Example", "Projector", ["T"]);

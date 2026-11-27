@@ -30,7 +30,7 @@ public sealed partial class AssemblyBuilder
     /// Method generic parameters preserve one local nongeneric class/interface bound in standard GenericParamConstraint rows.
     /// Local and imported constructed value isinst operands use standard TypeSpecs and preserve boxed identity/null behavior.
     /// Open ReturnType&lt;T&gt; projections use signature tag 0x55 under required #Nex feature 0x2000 and retain generic scope.
-    /// Whole dependent method signatures remain unsupported and reject explicitly before unresolved parameter/result views are queried.
+    /// Dependent method signatures use required #Nex 0x10000 MethodDef/TypeSpec relationships, preserving abstract declarations and Object(Object[]) implementations. Materialized owner calls use typed MemberRefs; open dependent call sites remain outside the bounded profile.
     /// FunctionType generic categories use required #Nex 0x1000 GenericParam bindings; standard CLI generic flags are unchanged.
     /// Existing Value pack/test/unpack operations use required feature 0x800 and typed extension instructions; Object boxing remains separate.
     /// Terminal Fail diagnostics persist as ldstr/throw with neoCLR terminal semantics; no catchable exceptions are introduced.
@@ -55,8 +55,6 @@ public sealed partial class AssemblyBuilder
     public byte[] WriteExtendedCliAssembly()
     {
         var methods = ValidateGraph();
-        if (methods.FirstOrDefault(m => m.Signature.IsDependent) is { } dependent)
-            throw new InvalidDataException($"extended CLI dependent method signatures are not yet supported: {dependent.DeclaringType?.Namespace}.{dependent.DeclaringType?.Name}.{dependent.Name}");
         var declarationModules = Definition.DeclaredModuleNames is null ? null : Definition.GetModules().Select(m => m.Name).ToArray();
         if (methods.Length == 0 && assemblyConstants.Count == 0 && types.Count == 0)
             throw new InvalidDataException("extended CLI requires declarations");
@@ -65,6 +63,7 @@ public sealed partial class AssemblyBuilder
 
         var md = new MetadataBuilder();
         var specifications = new Dictionary<BlobHandle, TypeSpecificationHandle>();
+        var dependentSignatures = new List<(int Method, int Type, int Boxed)>();
 
         md.AddModule(0, md.GetOrAddString(Identity.Name + ".dll"), md.GetOrAddGuid(mvid), default, default);
         md.AddAssembly(md.GetOrAddString(Identity.Name), Identity.Version, default, default, 0, AssemblyHashAlgorithm.None);
@@ -561,10 +560,18 @@ public sealed partial class AssemblyBuilder
         EntityHandle initMarker = default;
         BlobHandle Signature(MethodBuilder method)
         {
+            var physical = method.Signature.TransportSignature;
+            if (method.Signature.IsDependent)
+            {
+                if (method.IsConstructor || method.IsTypeInitializer || method.IsAbstract != (method.Signature.InteropObjectType is null))
+                    throw new InvalidDataException("dependent signature requires abstract declaration or boxed implementation");
+                features |= 65536;
+                dependentSignatures.Add((0x06000001 + Array.IndexOf(methods, method), TypeToken(method.Signature.FunctionType), method.Signature.InteropObjectType is null ? 0 : 1));
+            }
             bool contract = method.DeclaringType is { IsInterface: true } && method.IsAbstract;
             if ((!contract && method.DeclaringType is null && !method.IsStatic) || method.Signature.GenericParameterNames.Count > 32 ||
-                method.Signature.IsDependent || method.ParameterCount > 256 ||
-                (method.Name.Contains('.') && !method.IsConstructor && !method.IsTypeInitializer && method.Definition.ExplicitInterfaceImplementations.Count == 0) || (method.Signature.ReturnType.Primitive == PrimitiveType.Void && !method.Signature.NoResult)) throw new InvalidDataException($"extended CLI requires supported globals, nominal methods or bodyless interface contracts: {method.DeclaringType?.Namespace}.{method.DeclaringType?.Name}.{method.Name} (dependent={method.Signature.IsDependent}, out={method.Signature.OutParameters.Count}, parameters={method.ParameterCount}, noResult={method.Signature.NoResult})");
+                method.ParameterCount > 256 ||
+                (method.Name.Contains('.') && !method.IsConstructor && !method.IsTypeInitializer && method.Definition.ExplicitInterfaceImplementations.Count == 0) || (physical.ReturnType.Primitive == PrimitiveType.Void && !physical.NoResult)) throw new InvalidDataException($"extended CLI requires supported globals, nominal methods or bodyless interface contracts: {method.DeclaringType?.Namespace}.{method.DeclaringType?.Name}.{method.Name} (dependent={method.Signature.IsDependent}, out={physical.OutParameters.Count}, parameters={method.ParameterCount}, noResult={physical.NoResult})");
             var blob = new BlobBuilder();
             int arity = method.Signature.GenericParameterNames.Count;
             blob.WriteByte((byte)((method.IsStatic ? 0 : 0x20) | (arity == 0 ? 0 : 0x10)));
@@ -581,8 +588,8 @@ public sealed partial class AssemblyBuilder
                 blob.WriteByte(0x1f);
                 blob.WriteCompressedInteger((MetadataTokens.GetRowNumber(initMarker) << 2) | (initMarker.Kind == HandleKind.TypeReference ? 1 : 0));
             }
-            Type(blob, method.Signature.ReturnType, true, allowSelf: contract);
-            foreach (var type in method.Signature.ParameterTypes) Type(blob, type, false, allowSelf: contract, allowByReference: true);
+            Type(blob, physical.ReturnType, true, allowSelf: contract);
+            foreach (var type in physical.ParameterTypes) Type(blob, type, false, allowSelf: contract, allowByReference: true);
             return md.GetOrAddBlob(blob);
         }
         var constructedMethods = new Dictionary<(MethodBuilder, int), MemberReferenceHandle>();
@@ -604,7 +611,21 @@ public sealed partial class AssemblyBuilder
             var key = (definition, owner);
             if (!constructedMethods.TryGetValue(key, out var member))
             {
-                member = md.AddMemberReference(MetadataTokens.EntityHandle(owner), md.GetOrAddString(definition.CliName), Signature(definition));
+                BlobHandle memberSignature;
+                if (definition.Signature.IsDependent)
+                {
+                    var materialized = reference.Signature;
+                    if (materialized.IsDependent || definition.Signature.GenericParameterNames.Count != 0)
+                        throw new InvalidDataException("dependent member requires a materialized owner signature");
+                    var shape = new BlobBuilder();
+                    shape.WriteByte((byte)(definition.IsStatic ? 0 : 0x20));
+                    shape.WriteCompressedInteger(materialized.ParameterTypes.Count);
+                    Type(shape, materialized.ReturnType, true);
+                    foreach (var parameter in materialized.ParameterTypes) Type(shape, parameter, false, allowByReference: true);
+                    memberSignature = md.GetOrAddBlob(shape);
+                }
+                else memberSignature = Signature(definition);
+                member = md.AddMemberReference(MetadataTokens.EntityHandle(owner), md.GetOrAddString(definition.CliName), memberSignature);
                 constructedMethods.Add(key, member);
             }
             if (reference.MethodArguments.Count == 0) return MetadataTokens.GetToken(member);
@@ -776,13 +797,13 @@ public sealed partial class AssemblyBuilder
                 .Concat(method.Definition.ParameterDefaults.Keys)
                 .Concat(method.Definition.ParameterAttributes.Where(p => p.Value.Count != 0).Select(p => p.Key))
                 .Concat(method.Definition.ReturnCustomAttributes.Count != 0 ? new[] { -1 } : Array.Empty<int>())
-                .Concat(method.Signature.OutParameters)
+                .Concat(method.Signature.TransportSignature.OutParameters)
                 .Concat(parameterArrayPosition is { } arrayIndex ? new[] { arrayIndex } : Array.Empty<int>());
             foreach (int position in positions.Distinct().Order())
             {
                 if (++parameterCount > 4096) throw new InvalidDataException("Param table limit exceeded");
                 bool hasDefault = method.Definition.ParameterDefaults.TryGetValue(position, out var defaultValue);
-                var parameter = md.AddParameter((hasDefault ? ParameterAttributes.Optional | ParameterAttributes.HasDefault : 0) | (method.Signature.OutParameters.Contains(position) ? ParameterAttributes.Out : 0), md.GetOrAddString(method.Definition.ParameterNames.GetValueOrDefault(position, "")), position + 1);
+                var parameter = md.AddParameter((hasDefault ? ParameterAttributes.Optional | ParameterAttributes.HasDefault : 0) | (method.Signature.TransportSignature.OutParameters.Contains(position) ? ParameterAttributes.Out : 0), md.GetOrAddString(method.Definition.ParameterNames.GetValueOrDefault(position, "")), position + 1);
                 if (hasDefault) md.AddConstant(parameter, defaultValue!.Value);
                 foreach (var attribute in position < 0 ? method.Definition.ReturnCustomAttributes : method.Definition.GetParameterCustomAttributes(position))
                     if (position < 0 || attribute.AttributeType.Namespace != "System" || attribute.AttributeType.Name != "ParamArrayAttribute")
@@ -1246,6 +1267,14 @@ public sealed partial class AssemblyBuilder
         }
         if (arrayBacking is not null)
             extension.WriteInt32(0x02000002 + types.IndexOf(arrayBacking));
+        if (dependentSignatures.Count != 0)
+        {
+            extension.WriteInt32(dependentSignatures.Count);
+            foreach (var dependentEntry in dependentSignatures)
+            {
+                extension.WriteInt32(dependentEntry.Method); extension.WriteInt32(dependentEntry.Type); extension.WriteInt32(dependentEntry.Boxed);
+            }
+        }
         var result = ExtendedCliContainer.Attach(image, extension.ToArray());
         _ = AssemblyDefinition.ReadExtendedCliAssembly(result);
         return result;

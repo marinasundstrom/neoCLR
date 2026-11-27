@@ -2826,3 +2826,42 @@ No duplicate structural signature grammar, nominal carrier or additional metadat
 is introduced. No Raven semantic or ordinary .NET-target changes.
 
 Evidence: [structural attribute validation](../validation/cli-structural-attributes-20261127/README.md).
+
+## Dependent method signature relationships (2026-11-27)
+
+Required feature `0x10000` adds a final #Nex section after all existing optional sections.
+The known mask becomes `0x1FFFF`. Its layout is:
+
+```text
+count              UInt32 (1..4096)
+records[count]:
+    method         UInt32 (non-nil local MethodDef token; unique)
+    functionType   UInt32 (non-nil TypeSpec token)
+    implementation UInt32 (0 = abstract; 1 = boxed implementation)
+```
+
+The TypeSpec contains VAR or MVAR bound to a function-constrained parameter in the
+method's owner/method scope. Ordinary GenericParam rows plus existing `0x1000` function
+category relationships retain that proof. Mode 0 requires an abstract declaration with
+physical VOID/no parameters. Mode 1 requires a body and exact Object(Object[]) transport;
+the result's scoped Object identity is reused for the array element. No positional
+Param annotations, constructors or type initializers are admitted on dependent methods.
+Invalid scope, missing category, token/row, duplicate relationship or transport mismatch
+rejects. This profile initially qualifies owner-constrained instance implementations.
+
+The relationship is authoritative for the public signature. Physical signatures are
+implementation/placeholder metadata only; readers restore the existing dependent
+signature API instead of reporting an arity-zero or boxed public method. Closed local
+calls use ordinary TypeSpec-owned MemberRefs with the materialized signature; readers
+validate it against the projected public shape, not the boxed signature. Open dependent
+call sites and method-generic invocation combinations remain unqualified.
+
+Unlike ordinary CLI generics, neoCLR permits a type parameter to supply the entire
+method parameter/result list. Keeping only a boxed CLI signature would lose that
+existing contract. This required relationship preserves ordinary rows, IL bodies and
+scope checks without introducing a nominal delegate carrier. The cost is reader support;
+stock CLR cannot infer the public method or execute the typed call from this transport,
+and older neoCLR readers reject the feature. Native format 6 and existing adapters remain
+the execution model, with no new instruction or changed Raven semantics.
+
+[Validation and full-library checkpoint](../validation/cli-dependent-signatures-20261127/README.md).

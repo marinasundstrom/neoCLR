@@ -1,5 +1,8 @@
 # neoCLR platform roadmap
 
+**Dependent signature checkpoint (2026-11-27):** Public function signatures and boxed implementations now round-trip through extended CLI; local authored/Raven calls pass both engines. Complete Signals sources emit, but imported Signals execution exposes TypeSpec-owner dependency admission as the next gap. [Evidence](validation/cli-dependent-signatures-20261127/README.md).
+
+
 **Next library-driven persistence gap (2026-11-27):** Full Neo.Signals compilation isolates whole dependent method signatures and their boxed implementation ABI. The rejection diagnostic is corrected; persistence/execution support remains next. [Evidence](validation/cli-signals-library-20261127/README.md).
 
 

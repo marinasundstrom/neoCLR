@@ -236,6 +236,7 @@ if (args is ["--authored-method-bounds"]) { AuthoredMethodBoundChecks.Run(); ret
 
 if (args is ["--external-constructed-bases"]) { ExternalConstructedBaseChecks.Run(); return 0; }
 
+if (args is ["--extended-dependent-body", var dependentBodyOutput]) { ExtendedDependentBodyChecks.Run(dependentBodyOutput); return 0; }
 if (args is ["--dependent-function-signatures"]) { DependentFunctionSignatureChecks.Run(); return 0; }
 if (args is ["--function-kind-constraint"]) { FunctionKindConstraintChecks.Run(); return 0; }
 

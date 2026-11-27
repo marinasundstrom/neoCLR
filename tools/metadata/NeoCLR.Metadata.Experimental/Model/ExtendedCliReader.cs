@@ -93,7 +93,7 @@ public sealed partial class AssemblyDefinition
         var ext = streams["#Nex"];
         int position = ext.Start;
         Require(ext.Length >= 16 && metadata.AsSpan(position, 4).SequenceEqual("NXMD"u8) && U16(position + 4) == 1 &&
-            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~65535u) == 0, "unsupported extension version/features");
+            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~131071u) == 0, "unsupported extension version/features");
         uint features = U32(position + 8);
         int count = checked((int)U32(position + 12)); position += 16;
         Require(count <= 8192 && ext.Length >= 16 + count * 8, "invalid extension length");
@@ -190,6 +190,20 @@ public sealed partial class AssemblyDefinition
                 (arrayBackingToken & 0xffffff) <= reader.TypeDefinitions.Count &&
                 !primitiveBindings.ContainsKey(arrayBackingToken) && !memoryViews.ContainsKey(arrayBackingToken),
                 "invalid array backing token");
+        }
+        var dependentSignatures = new Dictionary<uint, (uint Type, uint Boxed)>();
+        if ((features & 65536) != 0)
+        {
+            Require(position + 4 <= ext.Start + ext.Length, "missing dependent signature count");
+            uint dependentCount = U32(position); position += 4;
+            Require(dependentCount is > 0 and <= 4096 && position + dependentCount * 12 <= ext.Start + ext.Length, "invalid dependent signature count");
+            for (uint i = 0; i < dependentCount; i++, position += 12)
+            {
+                uint method = U32(position), type = U32(position + 4), boxed = U32(position + 8);
+                Require(method >> 24 == 6 && (method & 0xffffff) > 0 && (method & 0xffffff) <= reader.MethodDefinitions.Count &&
+                    type >> 24 == 0x1b && (type & 0xffffff) > 0 && (type & 0xffffff) <= reader.GetTableRowCount(TableIndex.TypeSpec) &&
+                    boxed <= 1 && dependentSignatures.TryAdd(method, (type, boxed)), "invalid/duplicate dependent signature relationship");
+            }
         }
         Require(position == ext.Start + ext.Length, "trailing extension bytes");
         Require(reader.TypeReferences.Count <= 4096 && reader.FieldDefinitions.Count <= 4096, "nominal table limit");
@@ -1057,6 +1071,28 @@ public sealed partial class AssemblyDefinition
                     "parameter-array requires final by-value vector");
                 parameterArray = index;
             }
+            if (dependentSignatures.TryGetValue(token, out var dependent))
+            {
+                Require(!constructor && !initializer && !internalCall && m.GetParameters().Count == 0 && (dependent.Boxed == 0) == abstractMethod,
+                    "dependent method requires unannotated abstract declaration or boxed implementation");
+                var expression = reader.GetBlobReader(reader.GetTypeSpecification(MetadataTokens.TypeSpecificationHandle((int)(dependent.Type & 0xffffff))).Signature);
+                var function = Type(ref expression, false, typeArity: owner == 0 ? 0 : types[(int)(owner & 0xffffff) - 2].Arity, methodArity: signature.GenericNames?.Length ?? 0);
+                bool constrained = function.TypeParameter is { } ti && owner != 0 && types[(int)(owner & 0xffffff) - 2].NativeSpecialConstraints?.GetValueOrDefault(ti) == TypeParameterConstraints.FunctionType ||
+                    function.MethodParameter is { } mi && methodCategories.GetValueOrDefault(h)?.GetValueOrDefault(mi) == TypeParameterConstraints.FunctionType;
+                Require(expression.RemainingBytes == 0 && constrained, "dependent signature requires function-constrained parameter");
+                NativeSignatureTypeRow? boxed = null;
+                if (dependent.Boxed == 0)
+                    Require(signature.Result.Primitive == PrimitiveType.Void && signature.Parameters.Length == 0, "abstract dependent transport requires void/no parameters");
+                else
+                {
+                    boxed = signature.Result;
+                    bool objectType = types.Any(t => t.Token == boxed.TypeToken && t.Namespace == "System" && t.Name == "Object") ||
+                        typeReferences.Any(t => t.Token == boxed.TypeToken && t.Namespace == "System" && t.Name == "Object");
+                    Require(objectType && signature.Parameters.Length == 1 && signature.Parameters[0].Element == boxed && !signature.Parameters[0].IsByReference && !signature.Parameters[0].IsPointer,
+                        "dependent implementation requires Object(Object[]) transport");
+                }
+                signature = signature with { FunctionType = function, InteropObjectType = boxed };
+            }
             return new MethodRow(token, owner, name, (ushort)m.Attributes, (ushort)m.ImplAttributes, signature.GenericNames?.Length ?? 0, [], false, outParameters.ToArray(), signature, namespaces.GetValueOrDefault(token, ""), ParameterArrayIndex: parameterArray, ParameterNames: parameterNames, ParameterDefaults: parameterDefaults, NullableAnnotations: annotations, ExceptionRegions: exceptionRegions, SpecialConstraints: methodCategories.GetValueOrDefault(h), InterfaceConstraints: methodBounds.GetValueOrDefault(h)?.ToArray());
         }).ToArray();
         Require(reader.GetTableRowCount(TableIndex.Constant) == constants.Count + nominalConstants + parameterConstantCount, "orphan or unsupported constant row");
@@ -1125,6 +1161,7 @@ public sealed partial class AssemblyDefinition
             maps == reader.GetTableRowCount(TableIndex.PropertyMap) && semantics == reader.GetTableRowCount(TableIndex.MethodSemantics), "orphan property relationships");
         int memberOffset = reader.GetTableMetadataOffset(TableIndex.MemberRef), memberSize = reader.GetTableRowSize(TableIndex.MemberRef);
         var members = new List<MemberReferenceRow>();
+        var dependentMemberChecks = new List<(uint Owner, string Name, bool Instance, NativeSignatureTypeRow[] Arguments, NativeMethodSignatureRow Signature)>();
         foreach (var h in reader.MemberReferences)
         {
             int index = MetadataTokens.GetRowNumber(h) - 1;
@@ -1214,8 +1251,11 @@ public sealed partial class AssemblyDefinition
                         Require(!namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)), "nominal method cannot own namespace relationship");
                         var signatureRow = Signature(member.Signature, (memberBytes[0] & 0x20) != 0, typeArity: definition.Arity, allowInit: true, methodNames: ImportedMethodNames(member.Signature, true));
                         var candidates = reader.GetTypeDefinition(MetadataTokens.TypeDefinitionHandle((int)(construction.TypeToken & 0xffffff))).GetMethods()
+                            .Where(m => !dependentSignatures.ContainsKey((uint)MetadataTokens.GetToken(m)))
                             .Select(reader.GetMethodDefinition).Where(m => Text(m.Name) == memberName && reader.GetBlobBytes(m.Signature).SequenceEqual(memberBytes)).ToArray();
-                        Require(candidates.Length == 1, "constructed method definition/signature mismatch");
+                        if (candidates.Length == 0 && rows.Any(m => m.DeclaringToken == construction.TypeToken && m.Name == memberName && m.NativeSignature?.FunctionType is not null))
+                            dependentMemberChecks.Add((construction.TypeToken, memberName, (memberBytes[0] & 0x20) != 0, construction.Arguments!, signatureRow));
+                        else Require(candidates.Length == 1, "constructed method definition/signature mismatch");
                         members.Add(new((uint)MetadataTokens.GetToken(h), 0x1b000000u + (uint)row, memberName, memberBytes, NativeSignature: signatureRow));
                         continue;
                     }
@@ -1353,6 +1393,16 @@ public sealed partial class AssemblyDefinition
                 } : null
             };
         }
+        foreach (var check in dependentMemberChecks)
+        {
+            var requested = check.Signature.Materialize(result.MainModule);
+            var matches = rows.Where(m => m.DeclaringToken == check.Owner && m.Name == check.Name &&
+                ((m.Attributes & 0x10) == 0) == check.Instance && m.NativeSignature?.FunctionType is not null)
+                .Count(m => Project(m.NativeSignature!.FunctionType!, check.Arguments).Materialize(result.MainModule).FunctionSignature is { } shape &&
+                    shape.Signature.Matches(requested));
+            Require(matches == 1, "constructed dependent method definition/signature mismatch");
+        }
+
         bool Implements(TypeDefinitionHandle owner, SignatureType contract)
         {
             var pending = new Stack<NativeSignatureTypeRow>();

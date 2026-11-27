@@ -3,6 +3,7 @@ use super::*;
 
 pub(super) struct Extensions {
     pub(super) features: u32,
+    pub(super) dependent_signatures: BTreeMap<u32, (u32, bool)>,
     pub(super) array_backing: Option<u32>,
     pub(super) declaration_modules: Option<crate::metadata_origin::DeclarationModules>,
     pub(super) primitives: BTreeMap<u32, (Type, bool)>,
@@ -20,7 +21,7 @@ impl Extensions {
             ));
         }
         let features = c.u32()?;
-        if features & 3 != 3 || features & !65535 != 0 {
+        if features & 3 != 3 || features & !131071 != 0 {
             return Err(invalid("unsupported required extension features"));
         }
         let count = c.u32()? as usize;
@@ -194,9 +195,37 @@ impl Extensions {
         } else {
             None
         };
+        let mut dependent_signatures = BTreeMap::new();
+        if features & 65536 != 0 {
+            let count = c.u32()?;
+            if count == 0 || count > 4096 {
+                return Err(invalid("invalid dependent signature count"));
+            }
+            for _ in 0..count {
+                let method = c.u32()?;
+                let ty = c.u32()?;
+                let boxed = c.u32()?;
+                if method >> 24 != 6
+                    || method & 0xffffff == 0
+                    || (method & 0xffffff) as usize > rows[6]
+                    || ty >> 24 != 0x1b
+                    || ty & 0xffffff == 0
+                    || (ty & 0xffffff) as usize > rows[27]
+                    || boxed > 1
+                    || dependent_signatures
+                        .insert(method, (ty, boxed == 1))
+                        .is_some()
+                {
+                    return Err(invalid(
+                        "invalid/duplicate dependent signature relationship",
+                    ));
+                }
+            }
+        }
         c.end()?;
         Ok(Self {
             features,
+            dependent_signatures,
             array_backing,
             declaration_modules,
             namespaces,
