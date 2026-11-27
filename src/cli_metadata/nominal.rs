@@ -5337,6 +5337,58 @@ fn lower_nominal(
                 }
                 stack.push(Type::Double);
             }
+            operation @ (cil::Operation::CheckedInt8
+            | cil::Operation::CheckedUInt8
+            | cil::Operation::CheckedInt16
+            | cil::Operation::CheckedUInt16
+            | cil::Operation::CheckedInt32
+            | cil::Operation::CheckedUInt32
+            | cil::Operation::CheckedInt64
+            | cil::Operation::CheckedUInt64
+            | cil::Operation::CheckedNativeInt
+            | cil::Operation::CheckedNativeUInt
+            | cil::Operation::CheckedInt8Unsigned
+            | cil::Operation::CheckedUInt8Unsigned
+            | cil::Operation::CheckedInt16Unsigned
+            | cil::Operation::CheckedUInt16Unsigned
+            | cil::Operation::CheckedInt32Unsigned
+            | cil::Operation::CheckedUInt32Unsigned
+            | cil::Operation::CheckedInt64Unsigned
+            | cil::Operation::CheckedUInt64Unsigned
+            | cil::Operation::CheckedNativeIntUnsigned
+            | cil::Operation::CheckedNativeUIntUnsigned) => {
+                if !matches!(pop(&mut stack)?, Type::Int32 | Type::Int64 | Type::IntPtr | Type::Double) {
+                    return Err(invalid("checked conversion requires I4, I8, native int or F"));
+                }
+                let (result, instruction) = match operation {
+                    cil::Operation::CheckedInt8 => (Type::Int32, Instruction::CheckedInt8),
+                    cil::Operation::CheckedUInt8 => (Type::Int32, Instruction::CheckedUInt8),
+                    cil::Operation::CheckedInt16 => (Type::Int32, Instruction::CheckedInt16),
+                    cil::Operation::CheckedUInt16 => (Type::Int32, Instruction::CheckedUInt16),
+                    cil::Operation::CheckedInt32 => (Type::Int32, Instruction::CheckedInt32),
+                    cil::Operation::CheckedUInt32 => (Type::Int32, Instruction::CheckedUInt32),
+                    cil::Operation::CheckedInt64 => (Type::Int64, Instruction::CheckedInt64),
+                    cil::Operation::CheckedUInt64 => (Type::Int64, Instruction::CheckedUInt64),
+                    cil::Operation::CheckedNativeInt => (Type::IntPtr, Instruction::CheckedNativeInt),
+                    cil::Operation::CheckedNativeUInt => (Type::IntPtr, Instruction::CheckedNativeUInt),
+                    cil::Operation::CheckedInt8Unsigned => (Type::Int32, Instruction::CheckedInt8Unsigned),
+                    cil::Operation::CheckedUInt8Unsigned => (Type::Int32, Instruction::CheckedUInt8Unsigned),
+                    cil::Operation::CheckedInt16Unsigned => (Type::Int32, Instruction::CheckedInt16Unsigned),
+                    cil::Operation::CheckedUInt16Unsigned => (Type::Int32, Instruction::CheckedUInt16Unsigned),
+                    cil::Operation::CheckedInt32Unsigned => (Type::Int32, Instruction::CheckedInt32Unsigned),
+                    cil::Operation::CheckedUInt32Unsigned => (Type::Int32, Instruction::CheckedUInt32Unsigned),
+                    cil::Operation::CheckedInt64Unsigned => (Type::Int64, Instruction::CheckedInt64Unsigned),
+                    cil::Operation::CheckedUInt64Unsigned => (Type::Int64, Instruction::CheckedUInt64Unsigned),
+                    cil::Operation::CheckedNativeIntUnsigned => (Type::IntPtr, Instruction::CheckedNativeIntUnsigned),
+                    cil::Operation::CheckedNativeUIntUnsigned => (Type::IntPtr, Instruction::CheckedNativeUIntUnsigned),
+                    _ => unreachable!(),
+                };
+                stack.push(result);
+                code.push(instruction);
+                if matches!(operation, cil::Operation::CheckedNativeUInt | cil::Operation::CheckedNativeUIntUnsigned) {
+                    code.push(Instruction::ConvertNativeInt);
+                }
+            }
             operation @ (cil::Operation::ConvertInt64
             | cil::Operation::ConvertUInt64
             | cil::Operation::ConvertInt32

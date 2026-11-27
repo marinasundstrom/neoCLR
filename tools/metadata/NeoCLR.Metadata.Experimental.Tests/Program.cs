@@ -713,6 +713,7 @@ if (args.Length == 3 && args[0] == "--indexer-integration")
     return 0;
 }
 
+if (args is ["--extended-checked-conversions", var conversionOutput]) { CheckedConversionChecks.Run(conversionOutput, extended: true); return 0; }
 if (args is ["--checked-conversions"] or ["--checked-conversions", _])
 {
     CheckedConversionChecks.Run(args.Length == 2 ? args[1] : null);

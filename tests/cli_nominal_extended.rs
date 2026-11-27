@@ -7449,3 +7449,39 @@ fn extended_checked_arithmetic_rejects_floating_operands_and_underflow() {
     bad[offsets[0]..offsets[0] + 4].fill(0);
     assert!(metadata_container::decode(&bad).is_err());
 }
+
+#[test]
+fn extended_checked_conversions_preserve_results_and_overflow() {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/cli-checked-conversions");
+    let cases: serde_json::Value = serde_json::from_str(include_str!("fixtures/cli-checked-conversions/cases.json")).unwrap();
+    assert_eq!(cases.as_array().unwrap().len(), 852);
+    for case in cases.as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let image = std::fs::read(folder.join(format!("{name}.dll"))).unwrap();
+        let (app, seed, core, root) = fixture::context(&image);
+        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let result = program.run(Limits::default());
+        if case["overflow"].as_bool().unwrap() {
+            let error = result.unwrap_err();
+            assert!(error.to_string().contains("ArithmeticOverflow"), "{name}: {error}");
+        } else {
+            assert_eq!(result.unwrap().value, Value::Int32(42), "{name}");
+        }
+    }
+}
+
+#[test]
+fn extended_checked_conversions_reject_reference_operands_and_underflow() {
+    let image = include_bytes!("fixtures/cli-checked-conversions/Conv_Ovf_I4-Int32-0.dll");
+    let sequence = [0x20, 0, 0, 0, 0, 0xb7];
+    let offsets: Vec<_> = image.windows(sequence.len()).enumerate()
+        .filter_map(|(i, bytes)| (bytes == sequence).then_some(i)).collect();
+    assert_eq!(offsets.len(), 1);
+    let mut invalid = image.to_vec();
+    invalid[offsets[0]] = 0x14; // ldnull, followed by four nops.
+    let error = metadata_container::decode(&invalid).unwrap_err();
+    assert!(error.to_string().contains("checked conversion requires"), "{error}");
+    invalid[offsets[0]] = 0; // No operand remains for conv.ovf.i4.
+    assert!(metadata_container::decode(&invalid).is_err());
+}

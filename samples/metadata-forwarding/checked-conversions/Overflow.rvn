@@ -1,0 +1,5 @@
+module CheckedConversionOverflow
+
+func Narrow(value: int) -> byte => checked((byte)value)
+
+public func Main() -> int => Narrow(256)

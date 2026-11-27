@@ -1,0 +1,2 @@
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-conversions-20261127/FloatingNativeProbe.rvn(3,49): error RAV1503: Cannot convert from 'double' to 'IntPtr'
+/Users/robert/Projects/neoclr/docs/validation/cli-checked-conversions-20261127/FloatingNativeProbe.rvn(4,52): error RAV1503: Cannot convert from 'double' to 'UIntPtr'

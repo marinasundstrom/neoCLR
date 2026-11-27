@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist all twenty checked integer conversion opcodes in extended CLI, preserving CLI stack widths and existing terminal overflow behavior. Add 852 .NET/interpreter/native parity cases and Raven success/overflow samples in both engines; record floating-to-native Raven source admission as a compiler gap.
+
 - Correct a stale attribute-owner test: valid Field row 1 now round-trips as supported; a nil Field token remains rejected. Add a focused type-attribute test entry point; no metadata implementation change.
 
 - Persist checked add/subtract/multiply and unsigned variants with standard CLI opcodes, preserving integer widths and terminal ArithmeticOverflow. Add .NET parity matrices, loader rejection checks and Raven success/overflow samples; retain native-sized Raven operator admission as a separate compiler gap.

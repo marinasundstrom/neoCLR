@@ -1,0 +1,119 @@
+module CheckedConversions
+
+func To_sbyte_Signed(value: long) -> sbyte => checked((sbyte)value)
+func To_sbyte_Unsigned(value: ulong) -> sbyte => checked((sbyte)value)
+func To_sbyte_Floating(value: double) -> sbyte => checked((sbyte)value)
+
+func To_byte_Signed(value: long) -> byte => checked((byte)value)
+func To_byte_Unsigned(value: ulong) -> byte => checked((byte)value)
+func To_byte_Floating(value: double) -> byte => checked((byte)value)
+
+func To_short_Signed(value: long) -> short => checked((short)value)
+func To_short_Unsigned(value: ulong) -> short => checked((short)value)
+func To_short_Floating(value: double) -> short => checked((short)value)
+
+func To_ushort_Signed(value: long) -> ushort => checked((ushort)value)
+func To_ushort_Unsigned(value: ulong) -> ushort => checked((ushort)value)
+func To_ushort_Floating(value: double) -> ushort => checked((ushort)value)
+
+func To_int_Signed(value: long) -> int => checked((int)value)
+func To_int_Unsigned(value: ulong) -> int => checked((int)value)
+func To_int_Floating(value: double) -> int => checked((int)value)
+
+func To_uint_Signed(value: long) -> uint => checked((uint)value)
+func To_uint_Unsigned(value: ulong) -> uint => checked((uint)value)
+func To_uint_Floating(value: double) -> uint => checked((uint)value)
+
+func To_long_Unsigned(value: ulong) -> long => checked((long)value)
+func To_long_Floating(value: double) -> long => checked((long)value)
+
+func To_ulong_Signed(value: long) -> ulong => checked((ulong)value)
+func To_ulong_Floating(value: double) -> ulong => checked((ulong)value)
+
+func To_nint_Signed(value: long) -> nint => checked((nint)value)
+func To_nint_Unsigned(value: ulong) -> nint => checked((nint)value)
+
+func To_nuint_Signed(value: long) -> nuint => checked((nuint)value)
+func To_nuint_Unsigned(value: ulong) -> nuint => checked((nuint)value)
+
+public func Main() -> int {
+    if To_sbyte_Signed(42) != 42 {
+        return 1
+    }
+    if To_sbyte_Unsigned((ulong)42) != 42 {
+        return 1
+    }
+    if To_sbyte_Floating(42.75) != 42 {
+        return 1
+    }
+    if To_byte_Signed(42) != 42 {
+        return 1
+    }
+    if To_byte_Unsigned((ulong)42) != 42 {
+        return 1
+    }
+    if To_byte_Floating(42.75) != 42 {
+        return 1
+    }
+    if To_short_Signed(42) != 42 {
+        return 1
+    }
+    if To_short_Unsigned((ulong)42) != 42 {
+        return 1
+    }
+    if To_short_Floating(42.75) != 42 {
+        return 1
+    }
+    if To_ushort_Signed(42) != 42 {
+        return 1
+    }
+    if To_ushort_Unsigned((ulong)42) != 42 {
+        return 1
+    }
+    if To_ushort_Floating(42.75) != 42 {
+        return 1
+    }
+    if To_int_Signed(42) != 42 {
+        return 1
+    }
+    if To_int_Unsigned((ulong)42) != 42 {
+        return 1
+    }
+    if To_int_Floating(42.75) != 42 {
+        return 1
+    }
+    if To_uint_Signed(42) != 42 {
+        return 1
+    }
+    if To_uint_Unsigned((ulong)42) != 42 {
+        return 1
+    }
+    if To_uint_Floating(42.75) != 42 {
+        return 1
+    }
+    if To_long_Unsigned((ulong)42) != 42 {
+        return 1
+    }
+    if To_long_Floating(42.75) != 42 {
+        return 1
+    }
+    if To_ulong_Signed(42) != (ulong)42 {
+        return 1
+    }
+    if To_ulong_Floating(42.75) != (ulong)42 {
+        return 1
+    }
+    if (long)To_nint_Signed(42) != 42 {
+        return 1
+    }
+    if (long)To_nint_Unsigned((ulong)42) != 42 {
+        return 1
+    }
+    if (long)To_nuint_Signed(42) != 42 {
+        return 1
+    }
+    if (long)To_nuint_Unsigned((ulong)42) != 42 {
+        return 1
+    }
+    return 42
+}

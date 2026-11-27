@@ -592,3 +592,28 @@ fn floating_conversion_opcodes_decode() {
         ]
     );
 }
+
+#[test]
+fn checked_conversion_opcodes_preserve_target_and_source_signedness() {
+    use neoclr::cil::{Operation, decode};
+    assert_eq!(decode(&[0xb3]).unwrap()[0].operation, Operation::CheckedInt8);
+    assert_eq!(decode(&[0xb4]).unwrap()[0].operation, Operation::CheckedUInt8);
+    assert_eq!(decode(&[0xb5]).unwrap()[0].operation, Operation::CheckedInt16);
+    assert_eq!(decode(&[0xb6]).unwrap()[0].operation, Operation::CheckedUInt16);
+    assert_eq!(decode(&[0xb7]).unwrap()[0].operation, Operation::CheckedInt32);
+    assert_eq!(decode(&[0xb8]).unwrap()[0].operation, Operation::CheckedUInt32);
+    assert_eq!(decode(&[0xb9]).unwrap()[0].operation, Operation::CheckedInt64);
+    assert_eq!(decode(&[0xba]).unwrap()[0].operation, Operation::CheckedUInt64);
+    assert_eq!(decode(&[0xd4]).unwrap()[0].operation, Operation::CheckedNativeInt);
+    assert_eq!(decode(&[0xd5]).unwrap()[0].operation, Operation::CheckedNativeUInt);
+    assert_eq!(decode(&[0x82]).unwrap()[0].operation, Operation::CheckedInt8Unsigned);
+    assert_eq!(decode(&[0x86]).unwrap()[0].operation, Operation::CheckedUInt8Unsigned);
+    assert_eq!(decode(&[0x83]).unwrap()[0].operation, Operation::CheckedInt16Unsigned);
+    assert_eq!(decode(&[0x87]).unwrap()[0].operation, Operation::CheckedUInt16Unsigned);
+    assert_eq!(decode(&[0x84]).unwrap()[0].operation, Operation::CheckedInt32Unsigned);
+    assert_eq!(decode(&[0x88]).unwrap()[0].operation, Operation::CheckedUInt32Unsigned);
+    assert_eq!(decode(&[0x85]).unwrap()[0].operation, Operation::CheckedInt64Unsigned);
+    assert_eq!(decode(&[0x89]).unwrap()[0].operation, Operation::CheckedUInt64Unsigned);
+    assert_eq!(decode(&[0x8a]).unwrap()[0].operation, Operation::CheckedNativeIntUnsigned);
+    assert_eq!(decode(&[0x8b]).unwrap()[0].operation, Operation::CheckedNativeUIntUnsigned);
+}

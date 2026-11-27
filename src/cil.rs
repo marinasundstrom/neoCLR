@@ -77,6 +77,47 @@ pub enum Operation {
     ConvertFloat64,
     ConvertFloatUnsigned,
     ConvertNativeInt,
+    /// Standard checked integer conversion (0xb3).
+    CheckedInt8,
+    /// Standard checked integer conversion (0xb4).
+    CheckedUInt8,
+    /// Standard checked integer conversion (0xb5).
+    CheckedInt16,
+    /// Standard checked integer conversion (0xb6).
+    CheckedUInt16,
+    /// Standard checked integer conversion (0xb7).
+    CheckedInt32,
+    /// Standard checked integer conversion (0xb8).
+    CheckedUInt32,
+    /// Standard checked integer conversion (0xb9).
+    CheckedInt64,
+    /// Standard checked integer conversion (0xba).
+    CheckedUInt64,
+    /// Standard checked integer conversion (0xd4).
+    CheckedNativeInt,
+    /// Standard checked integer conversion (0xd5).
+    CheckedNativeUInt,
+    /// Standard checked integer conversion (0x82).
+    CheckedInt8Unsigned,
+    /// Standard checked integer conversion (0x86).
+    CheckedUInt8Unsigned,
+    /// Standard checked integer conversion (0x83).
+    CheckedInt16Unsigned,
+    /// Standard checked integer conversion (0x87).
+    CheckedUInt16Unsigned,
+    /// Standard checked integer conversion (0x84).
+    CheckedInt32Unsigned,
+    /// Standard checked integer conversion (0x88).
+    CheckedUInt32Unsigned,
+    /// Standard checked integer conversion (0x85).
+    CheckedInt64Unsigned,
+    /// Standard checked integer conversion (0x89).
+    CheckedUInt64Unsigned,
+    /// Standard checked integer conversion (0x8a).
+    CheckedNativeIntUnsigned,
+    /// Standard checked integer conversion (0x8b).
+    CheckedNativeUIntUnsigned,
+
     ConvertNativeUInt,
     ConvertInt64,
     ConvertUInt64,
@@ -279,6 +320,26 @@ pub(crate) fn decode_extended(
             0x6b => Operation::ConvertFloat32,
             0x6c => Operation::ConvertFloat64,
             0x76 => Operation::ConvertFloatUnsigned,
+            0xb3 => Operation::CheckedInt8,
+            0xb4 => Operation::CheckedUInt8,
+            0xb5 => Operation::CheckedInt16,
+            0xb6 => Operation::CheckedUInt16,
+            0xb7 => Operation::CheckedInt32,
+            0xb8 => Operation::CheckedUInt32,
+            0xb9 => Operation::CheckedInt64,
+            0xba => Operation::CheckedUInt64,
+            0xd4 => Operation::CheckedNativeInt,
+            0xd5 => Operation::CheckedNativeUInt,
+            0x82 => Operation::CheckedInt8Unsigned,
+            0x86 => Operation::CheckedUInt8Unsigned,
+            0x83 => Operation::CheckedInt16Unsigned,
+            0x87 => Operation::CheckedUInt16Unsigned,
+            0x84 => Operation::CheckedInt32Unsigned,
+            0x88 => Operation::CheckedUInt32Unsigned,
+            0x85 => Operation::CheckedInt64Unsigned,
+            0x89 => Operation::CheckedUInt64Unsigned,
+            0x8a => Operation::CheckedNativeIntUnsigned,
+            0x8b => Operation::CheckedNativeUIntUnsigned,
             0xd3 => Operation::ConvertNativeInt,
             0xe0 => Operation::ConvertNativeUInt,
             0x6a => Operation::ConvertInt64,

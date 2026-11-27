@@ -1,0 +1,4 @@
+module FloatingNativeProbe
+
+func ToSigned(value: double) -> nint => checked((nint)value)
+func ToUnsigned(value: double) -> nuint => checked((nuint)value)

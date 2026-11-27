@@ -1,0 +1,3 @@
+ArithmeticOverflow: Arithmetic overflow
+   at CheckedConversionOverflow.Narrow [instruction 1]
+   at CheckedConversionOverflow.Main [instruction 1]

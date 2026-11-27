@@ -1,0 +1,3 @@
+Native build output: /Users/robert/Projects/neoclr/target/cli-checked-conversions-20261127/bin/neoclr/Success.dll
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/checked-conversions/Success.rvn(106,8): info RAV1508: Explicit cast from 'IntPtr' to 'long' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/checked-conversions/Success.rvn(109,8): info RAV1508: Explicit cast from 'IntPtr' to 'long' is unnecessary because an implicit conversion exists.

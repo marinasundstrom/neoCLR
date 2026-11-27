@@ -66,7 +66,7 @@ internal static class CheckedConversionChecks
             new(host.Name!, host.Version!, host.CultureName ?? "", Convert.ToHexString(host.GetPublicKeyToken() ?? [])));
     }
 
-    internal static void Run(string? output = null)
+    internal static void Run(string? output = null, bool extended = false)
     {
         if (output is not null)
         {
@@ -78,7 +78,8 @@ internal static class CheckedConversionChecks
         {
             var graph = Graph();
             var owner = graph.AddType("", "Conversions");
-            var main = owner.AddMethod("Main", new(PrimitiveType.Int32, []));
+            var main = extended ? graph.AddFunction("Main", new(PrimitiveType.Int32, []))
+                : owner.AddMethod("Main", new(PrimitiveType.Int32, []));
             if (test.Source == PrimitiveType.Int32) main.LoadConstant((int)(long)test.Value);
             else if (test.Source == PrimitiveType.Single) main.GetILGenerator().Emit(OpCode.Ldc_R4, (float)(double)test.Value);
             else if (test.Source == PrimitiveType.Double) main.GetILGenerator().Emit(OpCode.Ldc_R8, (double)test.Value);
@@ -108,7 +109,9 @@ internal static class CheckedConversionChecks
                     throw new Exception(test.Name + ": expected overflow or 42, got " + actual);
             }
             catch (TargetInvocationException e) when (test.Expected is null && e.InnerException is OverflowException) { }
-            var image = RuntimeAssemblyContainer.WriteBinary(graph);
+            var image = extended ? graph.WriteExtendedCliAssembly() : RuntimeAssemblyContainer.WriteBinary(graph);
+            if (extended && !AssemblyDefinition.ReadExtendedCliAssembly(image).WriteExtendedCliAssembly().SequenceEqual(image))
+                throw new Exception(test.Name + ": extended snapshot differs");
             if (output is not null) File.WriteAllBytes(Path.Combine(output, test.Name + ".dll"), image);
             manifest.Add(new { name = test.Name, overflow = test.Expected is null });
         }
@@ -117,11 +120,11 @@ internal static class CheckedConversionChecks
             foreach (var invalid in new[] { "empty", "string" })
             {
                 var graph = Graph();
-                var main = graph.AddType("", "Invalid").AddMethod("Main", new(PrimitiveType.Int32, []));
+                var main = graph.AddFunction("Main", new(PrimitiveType.Int32, []));
                 if (invalid == "string") main.Emit(OpCode.Ldstr, "invalid");
                 main.Emit(op); main.Emit(OpCode.Pop); main.LoadConstant(0); main.Return();
                 graph.EntryPoint = main;
-                foreach (var write in new Func<byte[]>[] { graph.Write, graph.WriteNativeAssembly })
+                foreach (var write in new Func<byte[]>[] { graph.Write, graph.WriteNativeAssembly, graph.WriteExtendedCliAssembly })
                 {
                     try { write(); throw new Exception(op + ": accepted " + invalid); }
                     catch (InvalidDataException) { }
@@ -129,6 +132,6 @@ internal static class CheckedConversionChecks
             }
         }
         if (output is not null) File.WriteAllText(Path.Combine(output, "cases.json"), JsonSerializer.Serialize(manifest));
-        Console.WriteLine($"PASS checked conversions: {manifest.Count} CLI executions and native images; invalid stacks rejected");
+        Console.WriteLine($"PASS checked conversions: {manifest.Count} CLI executions and requested-format images; invalid stacks rejected");
     }
 }
