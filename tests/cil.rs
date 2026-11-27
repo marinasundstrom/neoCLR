@@ -464,7 +464,10 @@ fn callable_instructions_preserve_standard_tokens() {
         decode(&[0x6f, 1, 0, 0, 0x2b]).unwrap()[0].operation,
         Op::CallVirtual(0x2b000001)
     );
-    assert!(decode(&[0xfe, 6, 1, 0, 0, 0x2b]).is_err());
+    assert_eq!(
+        decode(&[0xfe, 6, 1, 0, 0, 0x2b]).unwrap()[0].operation,
+        Op::LoadFunction(0x2b000001)
+    );
     assert_eq!(decode(&[0x7a]).unwrap()[0].operation, Op::Throw);
 }
 
