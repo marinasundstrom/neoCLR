@@ -1,5 +1,9 @@
 # Scoped nominal union alternatives (2026-11-27)
 
+**Follow-up:** The import rejection was traced to neoCLR metadata facade admission and
+[fixed separately](../cli-authored-union-imports-20261127/README.md). The runner here
+retains pre-fix expectations as historical evidence; use the follow-up runner now.
+
 The baseline Native Raven `Payload<T> | int` consumer returned 42 in both engines;
 ExtendedCli rejected writing because it required closed nominal constituents.
 This slice removes that persistence gap without changing existing type semantics.

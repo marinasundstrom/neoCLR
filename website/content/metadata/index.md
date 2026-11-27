@@ -841,3 +841,6 @@ metadata inspection coverage for enums does not yet qualify enum-union execution
 Development extended union signatures also retain generic parameters inside nominal
 alternatives such as `Payload<T> | int`. Generic importing functions remain a separate
 compiler admission gap; this does not complete the broader migration.
+
+Development authored namespace-level function references now admit union signatures,
+closing the generic import gap described above through the existing metadata facade.

@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Authored union imports (2026-11-27):** The generic importing-function gap was traced to the metadata facade and fixed through recursive union admission. [Evidence](validation/cli-authored-union-imports-20261127/README.md). Broader platform gates remain open.
+
 **Scoped nominal unions (2026-11-27):** Extended persistence now admits generic nominal arguments inside union TypeSpecs, preserving existing scopes and runtime semantics. [Evidence and remaining import gap](validation/cli-open-nominal-unions-20261127/README.md). Full-platform gates remain open.
 
 **Nominal value unions (2026-11-27):** Closed struct alternatives now persist in extended TypeSpecs, with ancestry resolved before constructed-union validation. Local/importing Raven consumers pass both formats/engines and the local .NET control passes. [Evidence](validation/cli-value-unions-20261127/README.md). Enum execution and broader/full-platform gates remain unqualified.

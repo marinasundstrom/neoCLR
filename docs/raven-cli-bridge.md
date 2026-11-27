@@ -21233,3 +21233,14 @@ metadata reader/writer owns the mapping; no new tags, carriers, instructions, co
 source, Runtime Contracts or output defaults are introduced. Generic imported-function
 admission remains a separate compiler gap. See [validation](validation/cli-open-nominal-unions-20261127/README.md).
 Full-library/default-format/handoff gates remain open.
+
+## Authored union function imports (2026-11-27)
+
+`CreateFunctionReference` now admits recursive union signatures, preserving existing
+storage admission, ownership, digest/core and method-scope validation. This closes the
+generic cross-assembly rejection previously attributed to compiler admission: tracing
+the diagnostic located the gap in neoCLR's metadata facade. No Raven compiler-source,
+Runtime Contract, default-format, instruction or runtime representation change is made.
+Existing structural TypeSpecs and CLI generic-call mappings carry the contract.
+See [evidence](validation/cli-authored-union-imports-20261127/README.md). Full-library,
+format-default and final handoff gates remain open.

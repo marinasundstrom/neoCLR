@@ -87,6 +87,25 @@ internal static class ExtendedValueUnionChecks
                 Reject(() => graph.WriteExtendedCliAssembly());
             }
         }
+        var output = new AssemblyBuilder(new("AuthoredUnionCaller", new(1, 0, 0, 0)), core);
+        var dependency = new AssemblyIdentity("UnionProvider", new(1, 0, 0, 0));
+        var digest = new string('a', 64);
+        var importedPayload = output.CreateValueTypeReference(dependency, core, digest, "Example", "Payload`1", 1);
+        var openPayload = importedPayload.MakeGenericInstance(SignatureType.MethodParameter(0));
+        var authoredUnion = output.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Union, openPayload, PrimitiveType.Int32);
+        var authoredSignature = new MethodSignature(authoredUnion, [authoredUnion], ["T"]);
+        var authoredReference = output.CreateFunctionReference(dependency, core, digest, "Example", "Echo", authoredSignature);
+        if (!ReferenceEquals(authoredReference, output.CreateFunctionReference(dependency, core, digest, "Example", "Echo", authoredSignature)))
+            throw new Exception("authored union function reference not interned");
+        Reject(() => output.CreateFunctionReference(dependency, core, digest, "Example", "Invalid", new(authoredUnion, [authoredUnion])));
+        var closedUnion = output.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Union,
+            importedPayload.MakeGenericInstance(PrimitiveType.Int32), PrimitiveType.Int32);
+        var forwarder = output.AddFunction("Forward", new(closedUnion, [closedUnion]));
+        forwarder.LoadArgument(0); forwarder.Call(authoredReference.MakeGenericInstance(PrimitiveType.Int32)); forwarder.Return();
+        _ = output.WriteNativeAssembly();
+        var authoredImage = output.WriteExtendedCliAssembly();
+        if (!AssemblyDefinition.ReadExtendedCliAssembly(authoredImage).WriteExtendedCliAssembly().SequenceEqual(authoredImage))
+            throw new Exception("authored union call snapshot lost");
         Console.WriteLine("PASS local/imported value unions, scoped nominal alternatives, invalid scope and unchanged intersection/bound rejection");
     }
 

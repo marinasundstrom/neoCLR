@@ -14282,3 +14282,13 @@ and out-of-range parameters reject. Exact extended snapshots retain the argument
 This supersedes the closed-nominal union restriction above; intersections and structural
 method bounds retain their closed-reference requirements. Bare generic parameters are
 not admitted as alternatives. See [validation](../docs/validation/cli-open-nominal-unions-20261127/README.md).
+
+### Authored union function references (development, 2026-11-27)
+
+`AssemblyBuilder.CreateFunctionReference` accepts union signatures recursively, including
+nominal constructions with method-generic arguments. This matches union admission for
+`CreateMethodReference`. Callers must supply output-owned admitted structural shapes;
+missing/out-of-range generic scopes reject. Dependency/core/digest, interning and
+conflicting-contract rules remain unchanged. Generic specialization can then emit calls
+through Native or ExtendedCli. This resolves the preceding importing-function gap.
+See [validation](../docs/validation/cli-authored-union-imports-20261127/README.md).
