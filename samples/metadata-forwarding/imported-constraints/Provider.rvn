@@ -1,0 +1,5 @@
+module ConstraintProvider
+
+public interface Contract { }
+public class Root { }
+public struct Item : Contract { }

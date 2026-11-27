@@ -5526,3 +5526,12 @@ fn extended_pointer_casts_preserve_address_values() {
         run_cli_nominal_with_dependencies(&host, &seed, &core, "PointerHostMain", 42, None, &[image], &[], None);
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_nominal_method_constraints_preserve_provider_identity() {
+    let provider = include_bytes!("../../../tests/fixtures/cli-imported-constraints/BoundProvider.dll");
+    let consumer = include_bytes!("../../../tests/fixtures/cli-imported-constraints/BoundConsumer.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
+}

@@ -7565,3 +7565,28 @@ fn extended_pointer_casts_do_not_fabricate_pointers_from_integers() {
     let error = metadata_container::decode(&invalid).unwrap_err();
     assert!(error.to_string().contains("evaluation stack type mismatch"), "{error}");
 }
+
+#[test]
+fn imported_nominal_method_constraints_preserve_provider_identity() {
+    let provider = include_bytes!("fixtures/cli-imported-constraints/BoundProvider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-imported-constraints/BoundConsumer.dll").as_slice();
+    for images in [[consumer, provider], [provider, consumer]] {
+        let modules = metadata_container::decode_modules(&images).unwrap();
+        let app = modules.iter().find(|m| m.name == "BoundConsumer").unwrap();
+        let (_, seed, core, root) = fixture::context(provider);
+        let mut dependencies = modules.iter().filter(|m| m.name != "BoundConsumer").cloned().collect::<Vec<_>>();
+        dependencies.push(core);
+        let program = LoadedProgram::with_modules_and_object_root(app, &seed, &dependencies, &root).unwrap();
+        program.verify().unwrap();
+        assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+    }
+}
+
+#[test]
+fn imported_nominal_constraints_reject_value_type_providers() {
+    let consumer = include_bytes!("fixtures/cli-imported-constraints/BoundConsumer.dll").as_slice();
+    let provider = include_bytes!("fixtures/cli-imported-constraints/ValueProvider.dll").as_slice();
+    let error = metadata_container::decode_modules(&[consumer, provider]).unwrap_err();
+    assert!(error.to_string().contains("requires nongeneric reference constraint"), "{error}");
+    assert!(metadata_container::decode_modules(&[consumer]).is_err());
+}

@@ -1345,9 +1345,11 @@ pub(super) fn collect<'a, 'image>(
             || owner == 0
             || owner > rows[42]
             || owner <= previous_constraint_owner
-            || bound & 3 != 0
-            || bound >> 2 < 2
-            || bound >> 2 > definitions.len()
+            || match bound & 3 {
+                0 => bound >> 2 < 2 || bound >> 2 > definitions.len(),
+                1 => bound >> 2 == 0 || bound >> 2 > rows[1],
+                _ => true,
+            }
         {
             return Err(invalid(
                 "invalid/duplicate generic constraint owner or target",
@@ -1362,7 +1364,7 @@ pub(super) fn collect<'a, 'image>(
             ));
         }
         previous_constraint_owner = owner;
-        nominal_bounds.push((0x2a000000 + owner as u32, (bound >> 2) - 1));
+        nominal_bounds.push((0x2a000000 + owner as u32, bound));
     }
     for d in &definitions {
         let count = d.generic_parameters.len();
@@ -1787,15 +1789,32 @@ pub(super) fn collect<'a, 'image>(
         }
     }
     for (parameter_token, target) in nominal_bounds {
-        let bound = &types.definitions[target];
-        if types.values[target]
-            || !bound.generic_parameters.is_empty()
-            || bound.flags & 0x180 == 0x180
-        {
-            return Err(invalid("requires local nongeneric class/interface bound"));
-        }
-        let name = bound.name.clone();
-        let interface = bound.flags & 0x20 != 0;
+        let (bound_type, interface) = if target & 3 == 0 {
+            let index = (target >> 2) - 1;
+            let bound = &types.definitions[index];
+            if types.values[index] || !bound.generic_parameters.is_empty() || bound.flags & 0x180 == 0x180 {
+                return Err(invalid("requires nongeneric class/interface bound"));
+            }
+            (Type::Named(bound.name.clone()), Some(bound.flags & 0x20 != 0))
+        } else {
+            let index = (target >> 2) - 1;
+            let reference = &types.references[index];
+            if reference.arity != 0 || types.imported_values.get(&index) == Some(&true) {
+                return Err(invalid("requires nongeneric reference constraint"));
+            }
+            let interface = if let Some(catalog) = catalog {
+                let assembly = &types.assemblies[reference.scope];
+                let resolved = catalog.resolve(&assembly.full, &reference.full_name)?;
+                let provider = catalog.providers[assembly.full.as_str()];
+                let row = &provider.types.definitions[(resolved.token & 0xffffff) as usize - 1];
+                if resolved.is_value_type || !resolved.definition.generic_parameters.is_empty() || row.flags & 0x180 == 0x180 {
+                    return Err(invalid("imported constraint must resolve to a nongeneric class/interface"));
+                }
+                Some(resolved.definition.representation == crate::metadata::Representation::Interface)
+            } else { None };
+            types.imported_values.insert(index, false);
+            (types.resolve(target)?, interface)
+        };
         let (tokens, constraints) = if let Some(method) = methods
             .iter_mut()
             .find(|m| m.generic_tokens.contains(&parameter_token))
@@ -1810,7 +1829,7 @@ pub(super) fn collect<'a, 'image>(
             (&owner.generic_tokens, &mut owner.generic_constraints)
         };
         let parameter = tokens.iter().position(|t| *t == parameter_token).unwrap() as u16;
-        if !interface
+        if interface == Some(false)
             && constraints.iter().any(|c| {
                 c.parameter == parameter
                     && matches!(c.kind, crate::metadata::ConstraintKind::ValueType)
@@ -1820,7 +1839,7 @@ pub(super) fn collect<'a, 'image>(
         }
         constraints.push(crate::metadata::GenericConstraint {
             parameter,
-            kind: crate::metadata::ConstraintKind::TypeBound(Type::Named(name)),
+            kind: crate::metadata::ConstraintKind::TypeBound(bound_type),
         });
     }
     let mut seen_specs = HashSet::new();

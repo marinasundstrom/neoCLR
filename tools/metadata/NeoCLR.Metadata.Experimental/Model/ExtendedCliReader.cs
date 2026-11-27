@@ -454,18 +454,30 @@ public sealed partial class AssemblyDefinition
             var parameter = reader.GetGenericParameter(bound.Parameter);
             Require(parameter.Parent.Kind is HandleKind.TypeDefinition or HandleKind.MethodDefinition, "invalid constraint parent");
             int owner = MetadataTokens.GetRowNumber(parameter.Parent) - 2;
-            int target = MetadataTokens.GetRowNumber(bound.Type) - 2;
-            Require(bound.Type.Kind == HandleKind.TypeDefinition && target >= 0 && target < types.Length &&
-                !types[target].IsValueType && types[target].Arity == 0 && (types[target].Attributes & 0x180) != 0x180 &&
-                (((int)parameter.Attributes & 8) == 0 || (types[target].Attributes & 0x20) != 0), "requires local nongeneric class/interface bound");
+            uint boundToken = (uint)MetadataTokens.GetToken(bound.Type);
+            if (bound.Type.Kind == HandleKind.TypeDefinition)
+            {
+                int target = MetadataTokens.GetRowNumber(bound.Type) - 2;
+                Require(target >= 0 && target < types.Length &&
+                    !types[target].IsValueType && types[target].Arity == 0 && (types[target].Attributes & 0x180) != 0x180 &&
+                    (((int)parameter.Attributes & 8) == 0 || (types[target].Attributes & 0x20) != 0), "requires nongeneric class/interface bound");
+            }
+            else
+            {
+                var reference = typeReferences.SingleOrDefault(t => t.Token == boundToken);
+                Require(bound.Type.Kind == HandleKind.TypeReference && reference is not null &&
+                    !reference.Name.Contains('`') && reference.ExpectedValueType != true,
+                    "requires nongeneric nominal constraint reference");
+                typeReferences[System.Array.IndexOf(typeReferences, reference!)] = reference! with { ExpectedValueType = false };
+            }
             if (parameter.Parent.Kind == HandleKind.MethodDefinition)
             {
                 var methodOwner = (MethodDefinitionHandle)parameter.Parent;
                 if (!methodBounds.TryGetValue(methodOwner, out var bounds)) methodBounds.Add(methodOwner, bounds = []);
-                bounds.Add(new MethodConstraintRow(parameter.Index, types[target].Token));
+                bounds.Add(new MethodConstraintRow(parameter.Index, boundToken));
             }
             else
-                types[owner] = types[owner] with { NativeTypeConstraints = [.. types[owner].NativeTypeConstraints ?? [], new MethodConstraintRow(parameter.Index, types[target].Token)] };
+                types[owner] = types[owner] with { NativeTypeConstraints = [.. types[owner].NativeTypeConstraints ?? [], new MethodConstraintRow(parameter.Index, boundToken)] };
         }
         int Compressed(ref BlobReader blob)
         {

@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist single imported nongeneric class/interface method constraints through standard GenericParamConstraint TypeRefs. Preserve scoped facade identities and reject missing/value-type providers; add .NET controls and both-engine authored/Raven cross-assembly validation. Broader constraint shapes remain unqualified.
+
 - Recheck complete Configuration/DI/Logging/Options compilation after operation persistence; record four remaining compiler-admission failures and current artifact hashes. Identify imported nominal constraints as a remaining metadata guard limitation; no compiler behavior, format-default or handoff change.
 
 - Persist unmanaged pointer casts with standard conv.u and typed locals; preserve existing pointer representation at typed boundaries. Fill native raw-pointer PointerCast admission/emission and validate zero/nonzero address round trips with .NET, authored and Raven consumers in both engines; general pointer/integer interchange remains outside this slice.

@@ -1,0 +1,5 @@
+Unhandled exception. System.IO.InvalidDataException: extended method constraint requires local nongeneric class/interface
+   at NeoCLR.Metadata.Experimental.Model.AssemblyBuilder.WriteExtendedCliAssembly() in /Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.Experimental/Model/ExtendedCliWriter.cs:line 309
+   at ExtendedImportedConstraintChecks.Run(String output) in /Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.Experimental.Tests/ExtendedImportedConstraintChecks.cs:line 30
+   at Program.<Main>$(String[] args) in /Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.Experimental.Tests/Program.cs:line 7
+   at Program.<Main>(String[] args)

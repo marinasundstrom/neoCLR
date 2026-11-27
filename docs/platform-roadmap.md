@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Imported method bounds (2026-11-27):** Nongeneric imported class/interface constraints now use standard GenericParamConstraint TypeRef targets, with dependency-category validation. [Evidence](validation/cli-imported-constraints-20261127/README.md). Multiple/constructed/structural bounds and full-library/default-format/handoff gates remain open.
+
 **Full-library recheck (2026-11-27):** After operation persistence, all four implementation-library builds still fail compiler admission. [Fresh evidence](validation/cli-library-operations-20261127/README.md). Preserve compiler integration ownership; imported nominal constraints remain a concrete metadata follow-up. Full-library/default-format/handoff gates remain open.
 
 **Pointer casts (2026-11-27):** Standard conv.u/typed-local persistence and existing native PointerCast execution now pass .NET, authored and Raven address controls. [Evidence](validation/cli-pointer-casts-20261127/README.md). Active direct writer cases are mapped; full-library/default-format/handoff and broader type combinations remain unqualified.
