@@ -851,3 +851,6 @@ elements remain outside this qualification.
 
 Development authored method references retain jagged-array signatures through ordinary
 CLI array and generic-call encoding, matching namespace-function array imports.
+
+Development authored field references also preserve jagged arrays, including generic
+owner substitution, through standard CLI array signatures.

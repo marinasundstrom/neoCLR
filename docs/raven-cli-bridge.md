@@ -21267,3 +21267,12 @@ validated. Existing SZARRAY/MemberRef/MethodSpec encoding and array runtime sema
 are unchanged; no Raven compiler source, Runtime Contract or default-format changes.
 See [validation](validation/cli-jagged-method-imports-20261127/README.md).
 Full-library/default-format/handoff gates remain open.
+
+## Jagged-array field references (2026-11-27)
+
+`CreateFieldReference` now admits recursive vector signatures, matching function/method
+references. Generic owner substitution already traverses each level. Ownership, owner
+parameter scope, slot/name and storage rules remain unchanged. Existing CLI SZARRAY and
+field MemberRef encoding retains the runtime array contract; no compiler source, Runtime
+Contract, default-format or backend change is introduced. See
+[validation](validation/cli-jagged-field-imports-20261127/README.md). Full-platform gates remain open.

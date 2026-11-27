@@ -1,0 +1,14 @@
+public class Holder<T> {
+    public field Values: T[][]
+
+    init(values: T[][]) {
+        Values = values
+    }
+}
+
+public func Main() -> int {
+    let values: int[][] = [[40, 2]]
+    let holder = Holder<int>(values)
+    let result = holder.Values
+    return result[0][0] + result[0][1]
+}

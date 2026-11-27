@@ -14312,3 +14312,12 @@ each array level. This supersedes the single-level vector admission restriction;
 foreign elements and parameters outside the declaring type/method scope still reject.
 Member category, visibility, dispatch and dependency validation remain unchanged.
 See [validation](../docs/validation/cli-jagged-method-imports-20261127/README.md).
+
+### Authored jagged-array fields (development, 2026-11-27)
+
+`CreateFieldReference` admits recursively nested vector storage signatures. Owner type
+parameters can appear at the leaf and `MakeConstructedReference` substitutes them while
+retaining every array level. Method parameters, out-of-scope owner parameters and foreign
+nested nominal elements still reject. Existing field ownership, identity, ordinal,
+static/instance and readonly rules remain unchanged. This supersedes the single-vector
+admission restriction. See [validation](../docs/validation/cli-jagged-field-imports-20261127/README.md).

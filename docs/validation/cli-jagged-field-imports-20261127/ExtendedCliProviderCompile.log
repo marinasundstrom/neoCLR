@@ -1,0 +1,2 @@
+Native build output: /Users/robert/Projects/neoclr/target/cli-jagged-field-imports-20261127/ExtendedCliProvider/bin/neoclr/Provider.dll
+/Users/robert/Projects/neoclr/target/cli-jagged-field-imports-20261127/Provider.rvn(4,5): warning RAV0908: Modifier 'public' is redundant because type members are public by default.

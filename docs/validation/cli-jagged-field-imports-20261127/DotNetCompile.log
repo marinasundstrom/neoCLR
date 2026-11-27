@@ -1,0 +1,3 @@
+samples/metadata-forwarding/jagged-field-imports/Consumer.rvn(2,5): warning RAV0908: Modifier 'public' is redundant because type members are public by default.
+
+Build succeeded with 1 warning(s) in 1,9s

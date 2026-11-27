@@ -3729,3 +3729,6 @@ free-function tuple imports; open tuple elements remain a documented API limit.
 
 The manual metadata reference covers recursive vector admission in authored method
 references, including jagged generic specialization and scope/ownership validation.
+
+The manual metadata reference covers recursive vector storage in authored field
+references, preserving constructed-owner substitution and scope/ownership checks.

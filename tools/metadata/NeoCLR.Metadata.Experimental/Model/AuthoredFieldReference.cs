@@ -6,7 +6,7 @@ public sealed partial class AssemblyBuilder
     /// <summary>Authors a native instance-field contract from explicit semantic and layout values.</summary>
     /// <param name="declaringType">Owned reference-class or value-type definition, including a nested definition, not a construction.</param>
     /// <param name="name">Nonempty metadata field name.</param>
-    /// <param name="fieldType">Primitive, scoped owner parameter, external nominal construction or single-vector storage type.</param>
+    /// <param name="fieldType">Primitive, scoped owner parameter, external nominal construction or recursive vector storage type.</param>
     /// <param name="instanceStorageOrdinal">Zero-based native field slot in the selected declaring artifact, including private fields.</param>
     /// <param name="isStatic">Select a static storage ordinal instead of an instance ordinal.</param>
     /// <param name="isReadOnly">Whether external stores are forbidden.</param>
@@ -41,6 +41,6 @@ public sealed partial class AssemblyBuilder
             type.TypeParameterIndex is not null ||
             type.ImportedType is { IsValueType: false, DeclaringType: null } imported &&
             imported.TypeArguments.Count == imported.GenericArity && imported.TypeArguments.All(Supported) ||
-            type.ArrayElement is { ArrayElement: null } element && Supported(element);
+            type.ArrayElement is { } element && Supported(element);
     }
 }

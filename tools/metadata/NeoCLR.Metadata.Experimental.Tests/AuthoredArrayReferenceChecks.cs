@@ -41,6 +41,21 @@ internal static class AuthoredArrayReferenceChecks
         var methodImage = output.WriteExtendedCliAssembly();
         if (!AssemblyDefinition.ReadExtendedCliAssembly(methodImage).WriteExtendedCliAssembly().SequenceEqual(methodImage))
             throw new Exception("jagged method signature snapshot lost");
+        var holder = output.CreateTypeReference(dependency, core, hash, "Example", "Holder`1", 1);
+        var fieldType = SignatureType.ArrayOf(SignatureType.ArrayOf(SignatureType.TypeParameter(0)));
+        var field = output.CreateFieldReference(holder, "Values", fieldType, 0);
+        if (!ReferenceEquals(field, output.CreateFieldReference(holder, "Values", fieldType, 0)))
+            throw new Exception("jagged field reference interning lost");
+        var closedField = field.MakeConstructedReference(PrimitiveType.Int32);
+        var readField = output.AddFunction("ReadField", new MethodSignature(type, [holder.MakeGenericInstance(PrimitiveType.Int32)]));
+        readField.LoadArgument(0); readField.LoadField(closedField); readField.Return();
+        Reject<ArgumentException>(() => output.CreateFieldReference(owner, "OutOfScope", fieldType, 0));
+        Reject<ArgumentException>(() => output.CreateFieldReference(holder, "MethodScope", methodArray, 1));
+        Reject<ArgumentException>(() => output.CreateFieldReference(holder, "Foreign", SignatureType.ArrayOf(SignatureType.ArrayOf(nominal)), 1));
+        _ = output.WriteNativeAssembly();
+        var fieldImage = output.WriteExtendedCliAssembly();
+        if (!AssemblyDefinition.ReadExtendedCliAssembly(fieldImage).WriteExtendedCliAssembly().SequenceEqual(fieldImage))
+            throw new Exception("jagged field signature snapshot lost");
         Reject<ArgumentException>(() => SignatureType.ArrayOf(PrimitiveType.Void));
         Console.WriteLine("PASS authored jagged references, interning, native/extended round-trip and nested scope/ownership checks");
     }

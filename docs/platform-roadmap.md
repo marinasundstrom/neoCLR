@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Jagged field imports (2026-11-27):** Authored field references now admit recursive vectors with existing owner substitution and validation. [Evidence](validation/cli-jagged-field-imports-20261127/README.md). Full-platform gates remain open.
+
 **Jagged method imports (2026-11-27):** Authored method references now admit recursive vectors, closing the cross-assembly generic jagged-array signature gap without runtime changes. [Evidence](validation/cli-jagged-method-imports-20261127/README.md). Full-platform gates remain open.
 
 **Open tuple boundary audit (2026-11-27):** Both Native engine modes reject symbolic tuple elements despite substitution support. Provisional metadata changes were discarded; this is deferred semantic work, not a persistence-only gap. [Evidence](validation/cli-scoped-tuples-20261127/README.md).
