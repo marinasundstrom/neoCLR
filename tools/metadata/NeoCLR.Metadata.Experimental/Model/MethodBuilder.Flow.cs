@@ -242,6 +242,10 @@ public sealed partial class MethodBuilder
                     Pop(instruction.Type);
                     stack.Add(instruction.Op == "tuple.load" ? tupleElement : instruction.Type); break;
                 case "array.new":
+                    if (stack.Count == 0 || !stack[^1].NativeLength && stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr))
+                        throw new InvalidDataException("array length requires Int32 or native integer");
+                    stack.RemoveAt(stack.Count - 1);
+                    stack.Add(SignatureType.ArrayOf(instruction.Type!)); break;
                 case "array.reserve":
                     Pop(PrimitiveType.Int32); stack.Add(SignatureType.ArrayOf(instruction.Type!)); break;
                 case "array.load":

@@ -780,3 +780,8 @@ reference consumers without adding a metadata dependency or changing literal ide
 Array fault ordering now agrees between both engines: a null receiver takes precedence
 over an invalid index. Non-null arrays retain index-range faults. This is a terminal
 diagnostic correction, with no change to Raven source or the exception-free model.
+
+Native-sized counts, including direct ldlen results, are accepted by newarr in the
+metadata API and both engines. Full-width validation precedes the existing allocator
+ABI. Array size limits and terminal diagnostics are preserved; the public Array<T>.Create
+parameter remains Int32.

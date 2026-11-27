@@ -1,0 +1,9 @@
+Byte.Negative: CLR OverflowException
+Byte.High: CLR OverflowException
+Int32.Negative: CLR OverflowException
+Int32.High: CLR OverflowException
+String.Negative: CLR OverflowException
+String.High: CLR OverflowException
+Jagged.Negative: CLR OverflowException
+Jagged.High: CLR OverflowException
+PASS native allocation lengths, direct ldlen, zero/one and snapshots

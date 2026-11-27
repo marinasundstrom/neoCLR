@@ -21,7 +21,7 @@ public sealed partial class MethodBuilder
     /// <remarks>CLI uses castclass; native uses castclass and its verifier/runtime conversion contract. This does not box values.</remarks>
     public void CastReference(SignatureType target) => GetILGenerator().CastReference(target);
 
-    /// <summary>Consumes an Int32 length and creates a default-initialized reference vector.</summary>
+    /// <summary>Consumes an Int32 or native integer length and creates a default-initialized reference vector.</summary>
     /// <param name="elementType">Supported scalar element; see Emit(OpCode, SignatureType).</param>
     public void NewArray(SignatureType elementType) => GetILGenerator().NewArray(elementType);
     /// <summary>Consumes an Int32 length and reserves checked uninitialized vector elements.</summary>

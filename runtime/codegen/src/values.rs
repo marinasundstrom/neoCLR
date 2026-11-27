@@ -163,6 +163,25 @@ fn widen_union(
     result
 }
 
+// Native counts must be checked before calling the existing Int32-length ABI.
+// Preserve current terminal diagnostics: negative => runtime error, too large => array limit.
+fn array_count(
+    b: &mut FunctionBuilder<'_>,
+    count: ir::Value,
+    site: Option<&crate::fault_details::Site>,
+) -> ir::Value {
+    if b.func.dfg.value_type(count) != types::I64 {
+        return count;
+    }
+    let negative = b.ins().icmp_imm(IntCC::SignedLessThan, count, 0);
+    let status = b.ins().iconst(types::I32, 3);
+    return_if_detailed(b, negative, status, site);
+    let too_large = b.ins().icmp_imm(IntCC::UnsignedGreaterThan, count, i32::MAX as i64);
+    let status = b.ins().iconst(types::I32, 7);
+    return_if_detailed(b, too_large, status, site);
+    b.ins().ireduce(types::I32, count)
+}
+
 fn zero(b: &mut FunctionBuilder<'_>, ty: ir::Type) -> ir::Value {
     if ty == types::F64 {
         b.ins().f64const(0.0)
@@ -5366,6 +5385,7 @@ fn compile_with_driver<M: Module>(
                             if crate::selection::primitive_array_storage(input, t) =>
                         {
                             let count = pop(&mut stack);
+                            let count = array_count(&mut b, count, site.as_ref());
                             let arena = b.ins().iadd_imm(fault_context.unwrap(), 1048);
                             let output = b.ins().stack_addr(types::I64, call_result, 0);
                             let reserved = b
@@ -5394,6 +5414,7 @@ fn compile_with_driver<M: Module>(
                             ) =>
                         {
                             let count = pop(&mut stack);
+                            let count = array_count(&mut b, count, site.as_ref());
                             let arena = b.ins().iadd_imm(fault_context.unwrap(), 1048);
                             let output = b.ins().stack_addr(types::I64, call_result, 0);
                             let service = module.declare_func_in_func(
@@ -5427,6 +5448,7 @@ fn compile_with_driver<M: Module>(
                             ) =>
                         {
                             let count = pop(&mut stack);
+                            let count = array_count(&mut b, count, site.as_ref());
                             let arena = b.ins().iadd_imm(fault_context.unwrap(), 1048);
                             let output = b.ins().stack_addr(types::I64, call_result, 0);
                             let width = b.ins().iconst(types::I32, p.lanes(&p.ty(t)?) as i64);
@@ -5457,6 +5479,7 @@ fn compile_with_driver<M: Module>(
                             ) =>
                         {
                             let count = pop(&mut stack);
+                            let count = array_count(&mut b, count, site.as_ref());
                             let arena = b.ins().iadd_imm(fault_context.unwrap(), 1048);
                             let output = b.ins().stack_addr(types::I64, call_result, 0);
                             let reserved = b
@@ -5502,6 +5525,7 @@ fn compile_with_driver<M: Module>(
                         Op::NewArray(neoclr::metadata::Type::Byte)
                         | Op::ReserveArray(neoclr::metadata::Type::Byte) => {
                             let count = pop(&mut stack);
+                            let count = array_count(&mut b, count, site.as_ref());
                             let arena = b.ins().iadd_imm(fault_context.unwrap(), 1048);
                             let output = b.ins().stack_addr(types::I64, call_result, 0);
                             let service = module.declare_func_in_func(

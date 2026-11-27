@@ -2160,7 +2160,11 @@ impl<'a> Profile<'a> {
                 Op::NewArray(t) | Op::ReserveArray(t)
                     if crate::selection::scalar_array_element(t) =>
                 {
-                    take(&mut stack, &Ty::Int)?;
+                    if matches!(op, Op::NewArray(_)) {
+                        take_index(&mut stack)?;
+                    } else {
+                        take(&mut stack, &Ty::Int)?;
+                    }
                     stack.push(self.ty(&Type::ArrayRef(Box::new(t.clone())))?);
                 }
                 Op::ReserveArray(t)
@@ -2175,7 +2179,11 @@ impl<'a> Profile<'a> {
                 Op::NewArray(t) | Op::ReserveArray(t)
                     if matches!(t, Type::Named(_) | Type::ArrayRef(_)) =>
                 {
-                    take(&mut stack, &Ty::Int)?;
+                    if matches!(op, Op::NewArray(_)) {
+                        take_index(&mut stack)?;
+                    } else {
+                        take(&mut stack, &Ty::Int)?;
+                    }
                     stack.push(self.ty(&Type::ArrayRef(Box::new(t.clone())))?);
                 }
                 Op::ArrayElement(t)
@@ -2214,7 +2222,11 @@ impl<'a> Profile<'a> {
                     take(&mut stack, &self.ty(&Type::ArrayRef(Box::new(t.clone())))?)?;
                 }
                 Op::NewArray(t) | Op::ReserveArray(t) if matches!(t, Type::Function(_)) => {
-                    take(&mut stack, &Ty::Int)?;
+                    if matches!(op, Op::NewArray(_)) {
+                        take_index(&mut stack)?;
+                    } else {
+                        take(&mut stack, &Ty::Int)?;
+                    }
                     stack.push(Ty::CallableArray(t.clone()));
                 }
                 Op::ArrayElement(t) if matches!(t, Type::Function(_)) => {
@@ -2229,7 +2241,11 @@ impl<'a> Profile<'a> {
                 }
                 Op::NewArray(t @ (Type::String | Type::Char))
                 | Op::ReserveArray(t @ (Type::String | Type::Char)) => {
-                    take(&mut stack, &Ty::Int)?;
+                    if matches!(op, Op::NewArray(_)) {
+                        take_index(&mut stack)?;
+                    } else {
+                        take(&mut stack, &Ty::Int)?;
+                    }
                     stack.push(self.ty(&Type::ArrayRef(Box::new(t.clone())))?);
                 }
                 Op::ArrayElement(t @ (Type::String | Type::Char)) => {
@@ -2248,7 +2264,11 @@ impl<'a> Profile<'a> {
                     take(&mut stack, &self.ty(&Type::ArrayRef(Box::new(t.clone())))?)?;
                 }
                 Op::NewArray(Type::Byte) | Op::ReserveArray(Type::Byte) => {
-                    take(&mut stack, &Ty::Int)?;
+                    if matches!(op, Op::NewArray(_)) {
+                        take_index(&mut stack)?;
+                    } else {
+                        take(&mut stack, &Ty::Int)?;
+                    }
                     stack.push(Ty::ByteArray);
                 }
                 Op::ArrayLength => {

@@ -7281,3 +7281,26 @@ fn compact_literal_null_arrays_do_not_require_object_scope() {
         assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, neoclr::FaultCode::NullReference);
     }
 }
+
+#[test]
+#[cfg(target_pointer_width = "64")]
+fn native_array_lengths_preserve_high_bits() {
+    for image in [
+        include_bytes!("fixtures/cli-native-lengths/Byte.dll").as_slice(),
+        include_bytes!("fixtures/cli-native-lengths/Int32.dll").as_slice(),
+        include_bytes!("fixtures/cli-native-lengths/String.dll").as_slice(),
+        include_bytes!("fixtures/cli-native-lengths/Jagged.dll").as_slice(),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for (name, expected) in [("Main", 42), ("Zero", 0), ("FromLength", 42)] {
+            let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+            assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(expected));
+        }
+        for (name, code) in [("Negative", neoclr::FaultCode::RuntimeError), ("High", neoclr::FaultCode::ArrayLimitExceeded)] {
+            let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+            assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
+        }
+    }
+}

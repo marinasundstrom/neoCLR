@@ -2728,14 +2728,14 @@ void MethodBuilder.LoadArrayLength();
 The typed Emit overload accepts Newarr, Ldelem, Ldelema and Stelem with scalar element types
 accepted by ArrayOf. Wrong opcode/element/ownership throws ArgumentException; null
 throws ArgumentNullException, with no body mutation. Helpers have the same validation.
-Allocation consumes Int32 length and pushes a reference array with default-initialized
+Allocation consumes Int32 or native integer length and pushes a reference array with default-initialized
 elements. Loads consume array/index and push an element; stores consume array/index/value.
 Exact element identity is checked at write time (InvalidDataException); bounds and
 negative lengths fault at execution. New arrays of reference elements contain null
 references until initialized. The current API does not expose null literals.
 
 Operand-free Emit(OpCode.Ldlen) consumes an array and pushes native unsigned length,
-which the bounded flow checker admits into Conv_I4, duplication or discard. Returning
+which the bounded flow checker admits into NewArray/newarr, Conv_I4, duplication or discard. Returning
 it as Int32 without conversion rejects. LoadArrayLength appends ldlen/conv.i4, checks
 the instruction limit before appending either, and produces Int32. CLI uses standard
 newarr/ldelem/stelem type tokens and ldlen; native uses the corresponding typed operations.
@@ -13769,3 +13769,23 @@ original/compact negative-index null-array consumers retain NullReference. Compi
 source, Runtime Contracts and format defaults remain unchanged.
 
 See [evidence](../docs/validation/cli-array-fault-order-20261127/README.md).
+
+## Native-sized array allocation lengths (2026-11-27)
+
+NewArray/newarr authoring and extended loading accept I4 and native-integer counts,
+including a direct ldlen result. Native execution checks the full count before calling
+its existing Int32-length allocator ABI. Negative values retain RuntimeError; counts
+above the existing Int32 array limit retain ArrayLimitExceeded. The .NET controls
+report OverflowException for the tested invalid values; neoCLR retains terminal faults.
+
+Byte, Int32, String and jagged-array controls pass both engines, including zero/one,
+ldlen-to-newarr and a high count whose low 32 bits are zero. A metadata-authored
+caller allocates using a Raven nint-returning provider and passes both engines.
+Array<T>.Create retains its existing Int32 public parameter; no new source overload,
+compiler emission, Runtime Contract or format-default change is implied.
+
+Full-library compiler blockers, array covariance/store checks and default-format/
+handoff qualification remain open. The Raven driver hash matches the prior library
+audit, so those unchanged failing builds were not repeated in this slice.
+
+See [evidence](../docs/validation/cli-native-lengths-20261127/README.md).

@@ -1,0 +1,3 @@
+module NativeLengthProvider
+
+public func Length() -> nint => 1

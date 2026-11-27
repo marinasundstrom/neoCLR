@@ -5352,3 +5352,22 @@ fn compact_literal_null_arrays_fault_natively_without_object_scope() {
         run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 1, Some("NullReference"), &[], &[], None);
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn native_array_lengths_execute_without_truncation() {
+    for image in [
+        include_bytes!("../../../tests/fixtures/cli-native-lengths/Byte.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-native-lengths/Int32.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-native-lengths/String.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-native-lengths/Jagged.dll").as_slice(),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        for (name, expected) in [("Main", 42), ("Zero", 0), ("FromLength", 42)] {
+            run_cli_nominal_with_dependencies(image, &seed, &core, name, expected, None, &[], &[], None);
+        }
+        for (name, code) in [("Negative", "RuntimeError"), ("High", "ArrayLimitExceeded")] {
+            run_cli_nominal_with_dependencies(image, &seed, &core, name, 1, Some(code), &[], &[], None);
+        }
+    }
+}

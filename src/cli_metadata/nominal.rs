@@ -4914,7 +4914,9 @@ fn lower_nominal(
         match ins.operation.clone() {
             cil::Operation::NewArray(token) => {
                 let element = initialization_type(token)?;
-                expect(module, types, &mut stack, &Type::Int32)?;
+                if !matches!(pop(&mut stack)?, Type::Int32 | Type::IntPtr) {
+                    return Err(invalid("array length requires Int32 or native integer"));
+                }
                 stack.push(Type::ArrayRef(Box::new(element.clone())));
                 code.push(Instruction::NewArray(element));
             }

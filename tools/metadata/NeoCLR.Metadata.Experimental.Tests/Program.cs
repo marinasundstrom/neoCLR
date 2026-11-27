@@ -75,6 +75,8 @@ if (args is ["--extended-reference-compact-arrays", var referenceCompactOutput])
 if (args is ["--extended-native-compact-arrays", var nativeCompactOutput]) { ExtendedNativeCompactArrayChecks.Run(nativeCompactOutput); return 0; }
 if (args is ["--string-scope-audit", var stringScopeAuditOutput]) { ExtendedStringScopeAudit.Run(stringScopeAuditOutput); return 0; }
 if (args is ["--native-index-raven", var nativeIndexProvider, var nativeIndexHarness]) { ExtendedNativeIndexChecks.RunRaven(nativeIndexProvider, nativeIndexHarness); return 0; }
+if (args is ["--native-length-raven", var nativeLengthProvider, var nativeLengthHarness]) { ExtendedNativeLengthChecks.RunRaven(nativeLengthProvider, nativeLengthHarness); return 0; }
+if (args is ["--extended-native-lengths", var nativeLengthOutput]) { ExtendedNativeLengthChecks.Run(nativeLengthOutput); return 0; }
 if (args is ["--extended-native-indices", var nativeIndicesOutput]) { ExtendedNativeIndexChecks.Run(nativeIndicesOutput); return 0; }
 if (args is ["--extended-boolean-compact-arrays", var booleanCompactOutput]) { ExtendedNarrowCompactArrayChecks.RunBoolean(booleanCompactOutput); return 0; }
 if (args is ["--extended-narrow-compact-arrays", var narrowCompactOutput]) { ExtendedNarrowCompactArrayChecks.Run(narrowCompactOutput); return 0; }
