@@ -3682,3 +3682,5 @@ use the linked manual reference rather than RavenDoc's guest type selection; no 
 guest API or renderer exclusion is introduced. Source/reference fingerprints pass.
 
 The extended structural-constraint persistence and Rust specialization validator are covered in the [manual host reference](experimental-metadata.md#extended-structural-method-bounds-2026-11-27-development). They do not change guest reference selection.
+
+Scoped imported structural bounds remain host-only C# APIs with [manual coverage](experimental-metadata.md#imported-extended-structural-bounds-2026-11-27-development); guest RavenDoc selection is unchanged.

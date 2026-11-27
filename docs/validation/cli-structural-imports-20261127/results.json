@@ -1,0 +1,132 @@
+[
+  {
+    "name": "Provider",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-structural-imports-20261127/Provider.rvnproj"
+    ],
+    "exitCode": 0
+  },
+  {
+    "name": "Consumer",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-structural-imports-20261127/Consumer.rvnproj"
+    ],
+    "exitCode": 0
+  },
+  {
+    "name": "Forward",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-structural-imports-20261127/Forward.rvnproj"
+    ],
+    "exitCode": 0
+  },
+  {
+    "name": "Invalid",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-structural-imports-20261127/Invalid.rvnproj"
+    ],
+    "exitCode": 1
+  },
+  {
+    "name": "Consumer-interpreter",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/Users/robert/Projects/neoclr/target/cli-structural-imports-20261127/bin/neoclr/Consumer.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-structural-imports-20261127/bin/neoclr/StructuralProvider.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "interpreter",
+      "--show-result"
+    ],
+    "exitCode": 42
+  },
+  {
+    "name": "Consumer-jit",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/Users/robert/Projects/neoclr/target/cli-structural-imports-20261127/bin/neoclr/Consumer.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-structural-imports-20261127/bin/neoclr/StructuralProvider.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "jit",
+      "--jit-compiler",
+      "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen",
+      "--jit-host",
+      "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib"
+    ],
+    "exitCode": 42
+  },
+  {
+    "name": "Forward-interpreter",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/Users/robert/Projects/neoclr/target/cli-structural-imports-20261127/bin/neoclr/Forward.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-structural-imports-20261127/bin/neoclr/StructuralProvider.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "interpreter",
+      "--show-result"
+    ],
+    "exitCode": 42
+  },
+  {
+    "name": "Forward-jit",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/Users/robert/Projects/neoclr/target/cli-structural-imports-20261127/bin/neoclr/Forward.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-structural-imports-20261127/bin/neoclr/StructuralProvider.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "jit",
+      "--jit-compiler",
+      "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen",
+      "--jit-host",
+      "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib"
+    ],
+    "exitCode": 42
+  }
+]

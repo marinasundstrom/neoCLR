@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Imported structural bounds (2026-11-27):** Scoped TypeRef constituents now persist through union/intersection constraint TypeSpecs, with dependency validation and Raven direct/forwarding consumers in both engines. [Evidence](validation/cli-structural-imports-20261127/README.md). Constructed/open structural shapes and full-platform gates remain open.
+
 **Structural method bounds (2026-11-27):** Closed local reference union/intersection constraints now retain TypeSpec identity through extended persistence and native specialization. [Evidence](validation/cli-structural-constraints-20261127/README.md). Imported/constructed constraint shapes and full-platform gates remain open.
 
 **Multiple nominal bounds (2026-11-27):** Repeated GenericParamConstraint owners with distinct targets now preserve all nominal method requirements. .NET and both-engine controls pass, including a Raven importing caller. [Evidence](validation/cli-multiple-constraints-20261127/README.md). Raven source conjunctions require the still-missing structural TypeSpec constraint mapping; full-platform gates remain open.

@@ -11,7 +11,7 @@ public sealed partial class AssemblyBuilder
     /// <summary>Writes version-1 extended CLI tables, structural signatures and namespace functions.</summary>
     /// <returns>Owned PE bytes with authoritative CLI bodies and required #Nex relationships.</returns>
     /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
-    /// Supports nongeneric SByte/Byte/Int16/UInt16/Int32/UInt32/Int64/UInt64/IntPtr/UIntPtr/Single/Double/Boolean/String/tuple/scalar-or-local-reference-union/local-reference-intersection/vector-array/structural-callable/unmanaged-pointer signatures, argument loads, typed local loads/stores, constants, standard #US/ldstr literals, calls and returns.
+    /// Supports nongeneric SByte/Byte/Int16/UInt16/Int32/UInt32/Int64/UInt64/IntPtr/UIntPtr/Single/Double/Boolean/String/tuple/scalar-or-reference-union/reference-intersection/vector-array/structural-callable/unmanaged-pointer signatures, argument loads, typed local loads/stores, constants, standard #US/ldstr literals, calls and returns.
     /// Checked add/subtract/multiply use standard .ovf/.ovf.un opcodes for matching I4, I8 and native-integer evaluation categories; neoCLR overflow remains terminal ArithmeticOverflow.
     /// Narrow integer storage signatures retain CLI I4 stack behavior; conv.i1/u1/i2/u2/i4 use standard opcodes. Integer conversion admission accepts I4/I8/native integer inputs. Int64/UInt64 storage uses I8 stack values, ldc.i8 and standard signed/unsigned operations; conv.i/conv.u retain native width and share the CLI native stack category; floating conversion admission follows the documented unchecked conversion rules below.
     /// Nominal static imports retain ordinary TypeRef-owned MemberRefs and exact dependency/signature checks; reference/value instance imports retain HASTHIS. Reference/value constructors, abstract interface instance imports, public static interface helpers (including associated property accessors), nongeneric abstract-class slots and nested owners are supported. Constructed generic owners use TypeSpec-owned MemberRefs; generic methods use MethodSpec with separate owner/method parameter scopes.
@@ -424,8 +424,8 @@ public sealed partial class AssemblyBuilder
             if (type.Composition is { Kind: ReferenceCompositionKind.Intersection } intersection)
             {
                 if (intersection.Constituents.Count is < 2 or > 256 ||
-                    intersection.Constituents.Any(t => t.ClassType is not { IsValueType: false, IsStatic: false, GenericParameterNames.Count: 0 } c || !types.Contains(c)))
-                    throw new InvalidDataException("extended intersection requires closed local reference types");
+                    intersection.Constituents.Any(t => !ClosedReference(t)))
+                    throw new InvalidDataException("extended intersection requires closed nominal reference types");
                 features |= 8;
                 blob.WriteByte(0x52); blob.WriteCompressedInteger(intersection.Constituents.Count);
                 foreach (var part in intersection.Constituents) Type(blob, part, false, depth + 1, allowSelf);
@@ -451,8 +451,8 @@ public sealed partial class AssemblyBuilder
             if (type.Composition is { Kind: ReferenceCompositionKind.Union } union)
             {
                 if (union.Constituents.Count is < 2 or > 256) throw new InvalidDataException("union arity outside profile");
-                if (union.Constituents.Any(t => t.Primitive is not (PrimitiveType.Int32 or PrimitiveType.Boolean) && (t.ClassType is not { IsValueType: false, IsStatic: false, GenericParameterNames.Count: 0 } c || !types.Contains(c))))
-                    throw new InvalidDataException("extended union profile requires Int32/Boolean or closed local reference alternatives");
+                if (union.Constituents.Any(t => t.Primitive is not (PrimitiveType.Int32 or PrimitiveType.Boolean) && !ClosedReference(t)))
+                    throw new InvalidDataException("extended union profile requires Int32/Boolean or closed nominal reference alternatives");
                 features |= 4;
                 blob.WriteByte(0x51); blob.WriteCompressedInteger(union.Constituents.Count);
                 foreach (var part in union.Constituents) Type(blob, part, false, depth + 1, allowSelf);
@@ -478,6 +478,10 @@ public sealed partial class AssemblyBuilder
                 Type(blob, tuple.ElementTypes[i], false, depth + 1, allowSelf);
             }
         }
+        bool ClosedReference(SignatureType type) =>
+            type.ClassType is { IsValueType: false, IsStatic: false, GenericParameterNames.Count: 0 } local && types.Contains(local)
+            || type.ImportedType is { IsValueType: false, GenericArity: 0 } imported && ReferenceEquals(imported.Owner, this);
+
         int TypeToken(SignatureType type, bool allowSelf = false)
         {
             if (type.Primitive is null && type.GenericInstance is null && type.ImportedType is null && type.TypeParameterIndex is null && type.MethodParameterIndex is null && type.Tuple is null && type.Composition is null && type.ArrayElement is null && type.FunctionSignature is null && type.FunctionReturnOperand is null && type.PointerElement is null)

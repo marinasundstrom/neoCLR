@@ -1,0 +1,5 @@
+import StructuralProvider.*
+module StructuralForward
+public func IntersectionReadHere<T>() -> int where T: Root, First, Second => IntersectionRead<T>()
+public func UnionReadHere<T>() -> int where T: Root | First => UnionRead<T>()
+public func Main() -> int => IntersectionReadHere<Leaf>() + UnionReadHere<Root>()

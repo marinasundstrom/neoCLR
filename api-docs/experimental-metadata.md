@@ -14154,3 +14154,23 @@ parameters. Symbolic arguments remain unsupported. This host-only Rust API and t
 metadata API are documented here rather than included in guest RavenDoc selection.
 
 See [Raven and both-engine evidence](../docs/validation/cli-structural-constraints-20261127/README.md).
+
+
+### Imported extended structural bounds (2026-11-27 development)
+
+`AddExperimentalStructuralConstraint` and `WriteExtendedCliAssembly` now support
+closed nongeneric imported reference constituents in union/intersection method bounds.
+Imports are output-owned; intersection authoring requires imported definition snapshots
+proving extension eligibility. The existing `DeclareClassBase` contract still supplies
+host-side ancestry facts for imported class conformance. No new authoring API is added.
+
+`ReadExtendedCliAssembly` and `MethodDefinition.TypeConstraints` retain scoped
+`ReferencedType` constituents without flattening structural grouping. Inspection may
+retain unresolved dependencies. `TypeReference.Resolve(IAssemblyResolver)` checks the
+expected category/identity; full runtime linking/verification checks composition
+eligibility, rejecting missing/value providers and sealed intersection constituents.
+An unused method does not exempt its declared bounds from verification. Exact snapshot
+writing preserves the imported signatures. Constructed, open and mixed nested structural
+constraint persistence remains unqualified.
+
+[Authored and Raven qualification](../docs/validation/cli-structural-imports-20261127/README.md).

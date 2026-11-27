@@ -1,0 +1,10 @@
+{
+  "authoring": "passed scoped facade/exact snapshot/value-provider checks",
+  "runtimeConstraintFilter": 16,
+  "runtimeImportedStructuralFilter": 3,
+  "overlappingRuntimeTests": 2,
+  "nativeLinking": 1,
+  "ravenConsumersBothEngines": 4,
+  "ravenInvalidIntersection": "RAV0320",
+  "apiSnapshot": "passed"
+}

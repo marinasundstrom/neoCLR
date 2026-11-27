@@ -1,0 +1,1 @@
+/Users/robert/Projects/neoclr/docs/validation/cli-structural-imports-20261127/Invalid.rvn(3,47): error RAV0320: The type 'Root' must satisfy the 'Root & First & Second' constraint for type parameter 'T' of 'static IntersectionRead<T>() -> int'

@@ -1903,6 +1903,10 @@ pub(super) fn collect<'a, 'image>(
                         && d.generic_parameters.is_empty()
                         && d.flags & 0x180 != 0x180
                 }),
+                // Signature decoding checks CLASS/category and arity against the
+                // dependency catalog when available. Linked validation checks the
+                // complete composition after resolving scoped names.
+                Type::Scoped { arguments, .. } => arguments.is_empty(),
                 _ => false,
             }
         }

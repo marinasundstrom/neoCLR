@@ -493,6 +493,22 @@ public sealed partial class AssemblyDefinition
             else
                 types[owner] = types[owner] with { NativeTypeConstraints = [.. types[owner].NativeTypeConstraints ?? [], new MethodConstraintRow(parameter.Index, boundToken)] };
         }
+        bool ClosedReference(NativeSignatureTypeRow part, bool intersection = false)
+        {
+            if (part.Arguments is not null) return false;
+            if (part.TypeToken >> 24 == 1)
+            {
+                var reference = typeReferences[(int)(part.TypeToken & 0xffffff) - 1];
+                // CLASS decoding records the expected category. Provider resolution and
+                // executable validation check the imported definition, including sealing.
+                return reference.ExpectedValueType == false && ReferenceArity(reference.Name) == 0;
+            }
+            if (part.TypeToken >> 24 != 2) return false;
+            var local = types[(int)(part.TypeToken & 0xffffff) - 2];
+            return !local.IsValueType && local.Arity == 0 && (local.Attributes & 0x180) != 0x180
+                && (!intersection || (local.Attributes & 0x100) == 0);
+        }
+
         int Compressed(ref BlobReader blob)
         {
             int before = blob.Offset;
@@ -621,9 +637,9 @@ public sealed partial class AssemblyDefinition
                 int count = Compressed(ref blob); Require(count is >= 2 and <= 256, "invalid intersection arity");
                 var parts = new NativeSignatureTypeRow[count];
                 for (int i = 0; i < count; i++) parts[i] = Type(ref blob, false, depth + 1, allowSelf, typeArity, methodArity);
-                bool Valid(NativeSignatureTypeRow part) => part.TypeToken >> 24 == 2 && !types[(int)(part.TypeToken & 0xffffff) - 2].IsValueType && (types[(int)(part.TypeToken & 0xffffff) - 2].Attributes & 0x100) == 0 ||
+                bool Valid(NativeSignatureTypeRow part) => ClosedReference(part, intersection: true) ||
                     part.CompositionKind == ReferenceCompositionKind.Intersection && part.Constituents!.All(Valid);
-                Require(parts.All(Valid), "requires extensible local reference intersection alternatives");
+                Require(parts.All(Valid), "requires extensible reference intersection alternatives");
                 return new(null, 0, CompositionKind: ReferenceCompositionKind.Intersection, Constituents: parts);
             }
             if (tag == 2) return new(PrimitiveType.Boolean, 0);
@@ -634,7 +650,7 @@ public sealed partial class AssemblyDefinition
                 var parts = new NativeSignatureTypeRow[count];
                 for (int i = 0; i < count; i++) parts[i] = Type(ref blob, false, depth + 1, allowSelf, typeArity, methodArity);
                 bool Valid(NativeSignatureTypeRow part) => part.Primitive is PrimitiveType.Int32 or PrimitiveType.Boolean ||
-                    part.TypeToken >> 24 == 2 && !types[(int)(part.TypeToken & 0xffffff) - 2].IsValueType && (types[(int)(part.TypeToken & 0xffffff) - 2].Attributes & 0x180) != 0x180 ||
+                    ClosedReference(part) ||
                     part.CompositionKind == ReferenceCompositionKind.Union && part.Constituents!.All(Valid);
                 Require(parts.All(Valid), "unsupported union alternative");
                 return new(null, 0, CompositionKind: ReferenceCompositionKind.Union, Constituents: parts);
@@ -736,7 +752,7 @@ public sealed partial class AssemblyDefinition
             Require(shape.CompositionKind is not null, "structural constraint requires union/intersection TypeSpec");
             bool ReferencePart(NativeSignatureTypeRow part) => part.CompositionKind is not null
                 ? part.Constituents!.All(ReferencePart)
-                : part.TypeToken >> 24 == 2 && !types[(int)(part.TypeToken & 0xffffff) - 2].IsValueType && (types[(int)(part.TypeToken & 0xffffff) - 2].Attributes & 0x180) != 0x180;
+                : ClosedReference(part);
             Require(ReferencePart(shape), "structural method constraint requires closed reference constituents");
             if (!methodStructuralBounds.TryGetValue(pending.Owner, out var bounds))
                 methodStructuralBounds.Add(pending.Owner, bounds = []);

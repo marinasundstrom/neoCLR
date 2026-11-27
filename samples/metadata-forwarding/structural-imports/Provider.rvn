@@ -1,0 +1,7 @@
+module StructuralProvider
+public interface First { }
+public interface Second { }
+public open class Root { }
+public class Leaf : Root, First, Second { }
+public func IntersectionRead<T>() -> int where T: Root, First, Second => 21
+public func UnionRead<T>() -> int where T: Root | First => 21

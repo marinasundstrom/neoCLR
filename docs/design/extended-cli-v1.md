@@ -3072,3 +3072,15 @@ gaps, not newly defined language restrictions. Ordinary .NET readers can inspect
 standard table envelope but cannot interpret the structural signature extensions.
 
 [API, Raven and both-engine evidence](../validation/cli-structural-constraints-20261127/README.md).
+
+
+### Imported constituents in structural bounds (2026-11-27)
+
+The method constraint TypeSpec profile now includes closed nongeneric reference
+TypeRefs as composition leaves: CLASS (0x12) plus the ordinary TypeDefOrRef coded
+index `(typeRefRow << 2) | 1`. AssemblyRef-scoped identity and existing #Nex union/
+intersection feature bits are retained. Inspection does not imply dependency
+validation: linked verification resolves providers, checks reference categories and
+rejects sealed intersection constituents, even in unused constrained methods.
+Constructed/open/mixed nested profiles remain unqualified.
+[Evidence](../validation/cli-structural-imports-20261127/README.md).
