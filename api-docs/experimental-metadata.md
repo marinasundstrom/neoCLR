@@ -13393,3 +13393,17 @@ Invalid payloads or unsupported shapes fail with `InvalidDataException`; inspect
 never executes constructors. Runtime loading validates imported enum dependencies.
 See the tested [Raven return-attribute sample](../samples/metadata-forwarding/return-attributes/Consumer.rvn)
 and [validation](../docs/validation/cli-return-attributes-20261127/README.md).
+
+### Extended CLI field attributes (development, 2026-11-27)
+
+`FieldDefinition.CustomAttributes` on ordinary instance/static fields now persists
+through `AssemblyBuilder.WriteExtendedCliAssembly` and
+`AssemblyDefinition.ReadExtendedCliAssembly`. Add existing `CustomAttributeDefinition`
+values to authored fields; loaded collections are read-only. Standard Field tokens
+retain ownership independently from declaring-type attributes. Constructors and
+primitive fixed/named or local/imported Int32 enum fixed arguments follow the ordinary
+parameter/return attribute contract; runtime loading validates enum dependencies.
+Invalid/unsupported payloads throw `InvalidDataException`. Inspection executes no
+attribute code. Enum/literal-field attributes reject rather than being omitted.
+See the tested [Raven sample](../samples/metadata-forwarding/field-attributes/Consumer.rvn)
+and [validation](../docs/validation/cli-field-attributes-20261127/README.md).

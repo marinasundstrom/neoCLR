@@ -49,6 +49,8 @@ if (args is ["--extended-imported-generic-interface", var importedGenericInterfa
 if (args is ["--extended-imported-generic-calls", var importedGenericOutput]) { ExtendedImportedGenericCallChecks.Run(importedGenericOutput); return 0; }
 if (args is ["--extended-generic-virtual", var genericVirtualOutput]) { ExtendedGenericVirtualChecks.Run(genericVirtualOutput); return 0; }
 if (args is ["--verify-raven-return-attributes", var ravenReturnImage]) { ExtendedReturnAttributeChecks.VerifyRaven(ravenReturnImage); return 0; }
+if (args is ["--verify-raven-field-attributes", var ravenFieldImage]) { ExtendedFieldAttributeChecks.VerifyRaven(ravenFieldImage); return 0; }
+if (args is ["--extended-field-attributes", var fieldOutput]) { ExtendedFieldAttributeChecks.Run(fieldOutput); return 0; }
 if (args is ["--extended-return-attributes", var returnOutput]) { ExtendedReturnAttributeChecks.Run(returnOutput); return 0; }
 if (args is ["--extended-parameter-attributes", var output]) { ExtendedParameterAttributeChecks.Run(output); return 0; }
 if (args is ["--extended-type-handle", var typeHandleOutput]) { ExtendedTypeHandleBindingChecks.Run(typeHandleOutput); return 0; }

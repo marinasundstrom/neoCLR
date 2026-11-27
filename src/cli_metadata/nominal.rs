@@ -924,7 +924,8 @@ pub(super) fn collect<'a, 'image>(
         let type_owner = parent & 31 == 3 && parent >> 5 >= 2 && parent >> 5 <= rows[2];
         let parameter_owner = parent & 31 == 4 && parent >> 5 > 0 && parent >> 5 <= rows[8];
         let method_owner = parent & 31 == 0 && parent >> 5 > 0 && parent >> 5 <= rows[6];
-        if !(matches!(parent, 39 | 46) || type_owner || parameter_owner || method_owner)
+        let field_owner = parent & 31 == 1 && parent >> 5 > 0 && parent >> 5 <= rows[4];
+        if !(matches!(parent, 39 | 46) || type_owner || parameter_owner || method_owner || field_owner)
             || constructor >> 3 == 0
         {
             return Err(invalid(
@@ -3201,6 +3202,14 @@ pub(super) fn collect<'a, 'image>(
             let row = (parent >> 5) - 1;
             attribute.target_token = Some(0x08000001 + row as u32);
             &mut module.functions[parameter_owners[row]].custom_attributes
+        } else if parent & 31 == 1 {
+            let row = (parent >> 5) - 1;
+            let owner = field_owners[row];
+            if owner == 0 || fields[row].flags & 0x40 != 0 {
+                return Err(invalid("attributes require nominal nonliteral field"));
+            }
+            attribute.target_token = Some(0x04000001 + row as u32);
+            &mut module.types[owner - 1].custom_attributes
         } else if parent == 46 {
             &mut module.assemblies[0].custom_attributes
         } else if parent & 31 == 0 {

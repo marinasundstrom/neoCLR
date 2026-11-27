@@ -44,7 +44,7 @@ public sealed partial class AssemblyBuilder
     /// Canonical fieldless generic memory views retain an explicit required #Nex 0x200 binding; properties retain owner-scoped VAR signatures. Runtime storage/lifetime rules are unchanged.
     /// Nominal Int32/Single/Double literals retain static literal Field/Constant rows and exact floating bits without storage.
     /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Imported/wider enums remain unsupported.
-    /// Supported assembly/module/TypeDef/MethodDef/ordinary Param (including return) custom attributes retain primitive fixed/named data and local or explicitly imported Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
+    /// Supported assembly/module/TypeDef/MethodDef/nonliteral Field/ordinary Param (including return) custom attributes retain primitive fixed/named data and local or explicitly imported Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
     /// Source-owned baseless Object roots and protected instance constructors retain explicit host root selection.
     /// Static classes retain Abstract|Sealed. Default ancestry and implicit base constructors retain a selected external Object root; nullable/init markers add only their required core assembly scope.
     /// Nominal interface implementations and class-reference interface calls are supported. Imported interface implementations and inherited interface edges preserve explicit dependency identity; bodyless methods and constructed base-interface arguments may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
@@ -230,8 +230,8 @@ public sealed partial class AssemblyBuilder
                     MetadataTokens.TypeDefinitionHandle(types.IndexOf(declaring.Producer!) + 2));
             foreach (var field in type.MetadataFields)
             {
-                if (!type.IsEnum && field.Definition.IsLiteral && field.Definition.CustomAttributes.Count != 0)
-                    throw new InvalidDataException("literal field attributes outside extended profile");
+                if ((type.IsEnum || field.Definition.IsLiteral) && field.Definition.CustomAttributes.Count != 0)
+                    throw new InvalidDataException("enum/literal field attributes outside extended profile");
                 if (type.IsEnum || field.Definition.IsLiteral)
                 {
                     var enumSignature = new BlobBuilder();
@@ -245,12 +245,14 @@ public sealed partial class AssemblyBuilder
                 }
                 if ((field.FieldType.Primitive is not (PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or PrimitiveType.RuntimeTypeHandle or PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String) &&
                     (field.FieldType.ClassType is not { } referenceType || !types.Contains(referenceType)) && field.FieldType.ImportedType is null && field.FieldType.TypeParameterIndex is null && field.FieldType.FunctionSignature is null && field.FieldType.GenericInstance is null && field.FieldType.ArrayElement is null && field.FieldType.PointerElement is null) || (field.Definition.Attributes & ~0x37) != 0 ||
-                    field.Definition.CustomAttributes.Count != 0 || field.Definition.Constant is not null)
+                    field.Definition.Constant is not null)
                     throw new InvalidDataException($"extended CLI field {type.Namespace}.{type.Name}.{field.Name} requires supported scalar, callable or nominal storage (flags 0x{field.Definition.Attributes:x})");
                 var fieldSignature = new BlobBuilder();
                 fieldSignature.WriteByte(6); Type(fieldSignature, field.FieldType, false);
                 fieldHandles.Add(field, md.AddFieldDefinition((FieldAttributes)field.Definition.Attributes,
                     md.GetOrAddString(field.Name), md.GetOrAddBlob(fieldSignature)));
+                foreach (var attribute in field.Definition.CustomAttributes)
+                    WriteAttribute(attribute, MetadataTokens.GetToken(fieldHandles[field]));
                 firstTypeField++;
             }
             firstTypeMethod += type.Methods.Count;
