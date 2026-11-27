@@ -3688,3 +3688,10 @@ Scoped imported structural bounds remain host-only C# APIs with [manual coverage
 Closed constructed structural bounds use existing host-only C# APIs and have [manual reference coverage](experimental-metadata.md#constructed-extended-structural-bounds-2026-11-27-development); guest reference selection is unchanged.
 
 Mixed composition persistence uses existing host-only C# APIs and has [manual coverage](experimental-metadata.md#mixed-extended-structural-bounds-2026-11-27-development), explicitly separating the remaining Raven source/import gaps. Guest reference selection is unchanged.
+
+2026-11-27: The manual experimental metadata reference now documents existing
+CastReference/Isinst composition operands in extended bodies, canonical union null
+checks and preserved terminal cast failure. This host-only persistence expansion
+adds no guest public signatures; RavenDoc reference assembly/fingerprints remain
+unchanged and the snapshot check passes. Validation is recorded in
+`docs/validation/cli-composition-casts-20261127`.

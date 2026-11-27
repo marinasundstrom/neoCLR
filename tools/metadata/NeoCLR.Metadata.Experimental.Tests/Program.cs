@@ -4,6 +4,8 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--extended-composition-casts", var compositionCastOutput]) { ExtendedCompositionCastChecks.Run(compositionCastOutput); return 0; }
+if (args is ["--extended-composition-casts", var compositionCastOutputWithCore, var compositionCastCore]) { ExtendedCompositionCastChecks.Run(compositionCastOutputWithCore, compositionCastCore); return 0; }
 if (args is ["--extended-mixed-structural-constraints", var mixedStructuralOutput]) { ExtendedMixedStructuralConstraintChecks.Run(mixedStructuralOutput); return 0; }
 if (args is ["--extended-mixed-structural-constraints", var mixedProviderOutput, var mixedCore]) { ExtendedMixedStructuralConstraintChecks.Run(mixedProviderOutput, mixedCore); return 0; }
 if (args is ["--extended-constructed-structural-constraints", var constructedStructuralOutput]) { ExtendedConstructedStructuralConstraintChecks.Run(constructedStructuralOutput); return 0; }

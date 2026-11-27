@@ -1,0 +1,1 @@
+error NEOMETA003: Native metadata encoding failed: extended reference.cast requires a local class/interface or core Object: Union<StructuralWiden.First, StructuralWiden.Second>.

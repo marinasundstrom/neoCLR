@@ -1,0 +1,9 @@
+module StructuralCast
+public interface First { }
+public interface Second { }
+public class Both : First, Second { }
+public func Main() -> int {
+    let value: First | Second = Both()
+    let both = value as (First & Second)
+    return if both is null { 0 } else { 42 }
+}

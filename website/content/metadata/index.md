@@ -22,6 +22,12 @@ the same name without becoming the same owner.
 
 ## CLI-authoritative migration in development
 
+Structural union/intersection casts and type tests now use ordinary CLI `castclass`
+and `isinst` instructions with structural TypeSpec operands. Null behavior and
+neoCLR's terminal cast failure remain unchanged. Raven union widening and authored
+narrowing/null/failure cases are qualified in both engines; broader compiler
+structural conversions and the complete format migration remain in development.
+
 Type tests against generic parameters now use standard CLI VAR/MVAR TypeSpecs.
 The runtime retains matching boxed values or references and returns null for a
 failed test, preserving existing generic specialization behavior.

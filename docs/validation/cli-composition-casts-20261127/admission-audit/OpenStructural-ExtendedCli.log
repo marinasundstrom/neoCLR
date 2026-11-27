@@ -1,0 +1,1 @@
+/Users/robert/Projects/neoclr/target/cli-constraint-scope-audit-20261127/OpenStructural.rvn(5,1): error NEOMETA001: Native emission does not support callable declaration: static func Read<TValue, T>() -> int.

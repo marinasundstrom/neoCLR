@@ -1,0 +1,6 @@
+module OpenStructural
+public interface Contract<T> { }
+public interface Other { }
+public class Leaf : Contract<int> { }
+public func Read<TValue, T>() -> int where T: Contract<TValue> | Other => 42
+public func Main() -> int => Read<int, Leaf>()

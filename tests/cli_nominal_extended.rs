@@ -7761,3 +7761,48 @@ fn mixed_structural_constraints_preserve_grouping_and_conformance() {
 fn mixed_structural_constraints_reject_scalars_nested_under_intersection() {
     assert!(metadata_container::decode(include_bytes!("fixtures/cli-mixed-structural-constraints/ScalarIntersection.dll")).is_err());
 }
+
+#[test]
+fn composition_casts_preserve_native_success_null_and_failure_behavior() {
+    for (extended, native, fails) in [
+        (include_bytes!("fixtures/cli-composition-casts/Narrow.dll").as_slice(), include_bytes!("fixtures/cli-composition-casts/Narrow.neox").as_slice(), false),
+        (include_bytes!("fixtures/cli-composition-casts/Test.dll").as_slice(), include_bytes!("fixtures/cli-composition-casts/Test.neox").as_slice(), false),
+        (include_bytes!("fixtures/cli-composition-casts/Mismatch.dll").as_slice(), include_bytes!("fixtures/cli-composition-casts/Mismatch.neox").as_slice(), false),
+        (include_bytes!("fixtures/cli-composition-casts/NullCast.dll").as_slice(), include_bytes!("fixtures/cli-composition-casts/NullCast.neox").as_slice(), false),
+        (include_bytes!("fixtures/cli-composition-casts/NullTest.dll").as_slice(), include_bytes!("fixtures/cli-composition-casts/NullTest.neox").as_slice(), false),
+        (include_bytes!("fixtures/cli-composition-casts/FailedCast.dll").as_slice(), include_bytes!("fixtures/cli-composition-casts/FailedCast.neox").as_slice(), true),
+    ] {
+        for native_format in [false, true] {
+            let (mut app, seed, core, root) = fixture::context(extended);
+            if native_format { app = metadata_container::decode_envelope(native).unwrap(); }
+            let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+            program.verify().unwrap();
+            let result = program.run(Limits::default());
+            if fails {
+                let error = result.unwrap_err();
+                assert!(error.to_string().contains("does not satisfy"), "{error}");
+            } else {
+                assert_eq!(result.unwrap().value, Value::Int32(42));
+            }
+        }
+    }
+}
+
+#[test]
+fn composition_literal_null_cgt_un_inverts_the_null_test() {
+    for original in [
+        include_bytes!("fixtures/cli-composition-casts/Test.dll").as_slice(),
+        include_bytes!("fixtures/cli-composition-casts/Mismatch.dll").as_slice(),
+        include_bytes!("fixtures/cli-composition-casts/NullCast.dll").as_slice(),
+    ] {
+        let mut image = original.to_vec();
+        let offsets: Vec<_> = image.windows(3).enumerate()
+            .filter_map(|(i, bytes)| (bytes == [0x14, 0xfe, 0x01]).then_some(i)).collect();
+        assert_eq!(offsets.len(), 1, "expected one canonical ldnull; ceq");
+        image[offsets[0] + 2] = 0x03; // cgt.un, unchanged operand/stack shape.
+        let (app, seed, core, root) = fixture::context(&image);
+        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(0));
+    }
+}

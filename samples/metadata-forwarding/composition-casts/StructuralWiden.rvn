@@ -1,0 +1,8 @@
+module StructuralWiden
+public interface First { }
+public interface Second { }
+public class Both : First, Second { }
+public func Main() -> int {
+    let value: First | Second = Both()
+    return if value is First { 42 } else { 0 }
+}

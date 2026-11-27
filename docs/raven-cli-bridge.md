@@ -21120,3 +21120,15 @@ full-library/default-format/handoff gates remain open. The native/extended compa
 qualifies persistence only, not complete platform or compiler support.
 
 Evidence: neoCLR `docs/validation/cli-mixed-structural-20261127`.
+
+## Structural reference cast operands (2026-11-27)
+
+Existing union/intersection casts and tests now persist as `castclass`/`isinst` with
+structural TypeSpec tokens. Literal-null casts preserve null; canonical union null
+checks lower to existing ReferenceIsNull without admitting general union reference
+equality. Conformance, terminal failure and Raven source semantics are unchanged.
+See [validation](validation/cli-composition-casts-20261127/README.md). Runtime Contract
+configuration and explicit ExtendedCli selection remain unchanged. The C# writer and
+Rust reader own this mapping; it needs no temporary nominal wrapper or new opcode.
+Direct Raven widening and API-authored narrowing/null/failure controls qualify this
+bounded migration, not arbitrary compiler structural conversions.

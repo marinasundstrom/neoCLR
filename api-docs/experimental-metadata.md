@@ -14207,3 +14207,14 @@ are unchanged.
 This is a host metadata persistence capability. Raven currently rejects the retained
 mixed-source and importing probes, so this is not documented as end-to-end Raven
 support. [Evidence and exact compiler gaps](../docs/validation/cli-mixed-structural-20261127/README.md).
+
+## Structural reference cast persistence (development, 2026-11-27)
+
+`MethodBuilder.CastReference(SignatureType)` and `Emit(OpCode.Isinst, SignatureType)`
+now admit existing union/intersection signatures in extended CLI bodies, within the
+existing extended signature profile. Their operands use structural TypeSpec tokens.
+Successful casts/tests preserve the runtime object, tests return null on mismatch,
+and null stays null. Failed casts retain terminal failure. `ReferenceIsNull` on a
+union persists through the canonical literal-null comparison; general union equality
+is not added. No new public API or nominal structural carrier is introduced.
+See [authored and Raven validation](../docs/validation/cli-composition-casts-20261127/README.md).

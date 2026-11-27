@@ -1157,7 +1157,7 @@ public sealed partial class AssemblyBuilder
                         {
                             code.WriteByte(op.Op == "reference.test" ? (byte)0x75 : (byte)0x74); code.WriteInt32(MetadataTokens.GetToken(CoreType("Object", objectTarget.AssemblyIdentity))); break;
                         }
-                        if (op.Type?.ArrayElement is not null)
+                        if (op.Type?.ArrayElement is not null || op.Type?.Composition is not null)
                         {
                             code.WriteByte(op.Op == "reference.test" ? (byte)0x75 : (byte)0x74);
                             code.WriteInt32(TypeToken(op.Type)); break;

@@ -332,11 +332,13 @@ impl Types {
                 Type::Constructed { .. }
                     | Type::Scoped { .. }
                     | Type::ArrayRef(_)
+                    | Type::Union(_)
+                    | Type::Intersection(_)
                     | Type::TypeParameter(_)
                     | Type::MethodTypeParameter(_)
             ) {
                 return Err(invalid(
-                    "cast TypeSpec requires constructed nominal, array or generic parameter type",
+                    "cast TypeSpec requires constructed nominal, array, composition or generic parameter type",
                 ));
             }
             return Ok(ty.clone());
@@ -5386,7 +5388,11 @@ fn lower_nominal(
                 }
                 let source = pop(&mut stack)?;
                 if source == literal_null() {
-                    code.extend(lowering.adapt(module, &[source], &[result.clone()])?);
+                    if matches!(result, Type::Union(_) | Type::Intersection(_)) {
+                        code.push(Instruction::CastClass(result.clone()));
+                    } else {
+                        code.extend(lowering.adapt(module, &[source], &[result.clone()])?);
+                    }
                 } else {
                     if !cli_object_reference(module, &source) && !types.imported_reference(&source) {
                         return Err(invalid("castclass requires class/interface receiver"));
@@ -5629,7 +5635,17 @@ fn lower_nominal(
             | cil::Operation::LessUnsigned
             | cil::Operation::GreaterUnsigned) => {
                 let ty = pop(&mut stack)?;
-                if object_operand(module, types, &ty) {
+                if ty == literal_null() && matches!(stack.last(), Some(Type::Union(_)))
+                    && matches!(operation, cil::Operation::Equal | cil::Operation::GreaterUnsigned)
+                {
+                    // Union storage may include boxed alternatives. Null testing does
+                    // not imply that arbitrary union values admit reference equality.
+                    pop(&mut stack)?;
+                    code.extend([Instruction::Pop, Instruction::ReferenceIsNull]);
+                    if matches!(operation, cil::Operation::GreaterUnsigned) {
+                        code.extend([Instruction::Int(0), Instruction::Equal]);
+                    }
+                } else if object_operand(module, types, &ty) {
                     let left = pop(&mut stack)?;
                     if !object_operand(module, types, &left) {
                         return Err(invalid("reference comparison requires two object operands"));

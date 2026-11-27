@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist structural union/intersection cast and test operands through ordinary CLI castclass/isinst TypeSpec tokens. Preserve null checks, conformance and terminal cast failure; add native/extended authored controls and Raven widening coverage in both engines. No language, Runtime Contract or format-default change.
+
 - Preserve closed mixed union/intersection grouping in extended TypeSpecs without flattening across operators. Verify native/extended API-authored execution in both engines, malformed nested scalars and incomplete arguments. Record Raven source/import rejections as unresolved compiler gaps; no mixed Raven support claim.
 
 - Persist closed local/imported reference constructions within structural method-bound TypeSpecs using standard GENERICINST leaves. Retain exact type arguments and dependency checks; validate invariant mismatch rejection, authored controls and Raven local/importing/forwarding consumers on both engines, plus a .NET local control. Open and nominal constructed-bound paths remain unqualified.

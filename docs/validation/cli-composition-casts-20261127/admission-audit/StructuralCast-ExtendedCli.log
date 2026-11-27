@@ -1,0 +1,1 @@
+/Users/robert/Projects/neoclr/target/cli-constraint-scope-audit-20261127/StructuralCast.rvn(7,16): error RAV1503: Cannot convert from 'First | Second' to 'First & Second'

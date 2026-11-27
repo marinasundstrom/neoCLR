@@ -1,0 +1,1 @@
+/Users/robert/Projects/neoclr/target/cli-constraint-scope-audit-20261127/NominalConstructed.rvn(4,1): error NEOMETA001: Native emission does not support callable declaration: static func Read<T>() -> int.

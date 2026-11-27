@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Structural reference casts (2026-11-27):** Union/intersection cast/test operands now use standard CLI instructions and structural TypeSpecs. Native/extended authored controls and Raven widening qualify both engines; null and terminal failure semantics are preserved. [Evidence](validation/cli-composition-casts-20261127/README.md). Full-platform/default-format/handoff gates remain open.
+
 **Mixed structural grouping (2026-11-27):** Native API-authored mixed union/intersection bounds now preserve recursive TypeSpec grouping and match native-format execution in both engines. Raven source/import probes still reject these forms; the compiler gaps are explicit. [Evidence](validation/cli-mixed-structural-20261127/README.md). Open/nominal constructed bounds and full-platform gates remain open.
 
 **Constructed structural bounds (2026-11-27):** Closed reference GENERICINST constituents now persist inside union/intersection constraint TypeSpecs. Local/imported/forwarding Raven consumers pass both engines, with invariant argument rejection. [Evidence](validation/cli-constructed-structural-20261127/README.md). Open/mixed structural and nominal constructed-bound paths plus full-platform gates remain open.

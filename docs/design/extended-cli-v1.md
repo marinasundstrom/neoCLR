@@ -3106,3 +3106,15 @@ An intersection's reference/extension-eligibility requirement applies recursivel
 through any nested union. No new token, table, feature bit or opcode is allocated.
 This qualifies native API persistence, not Raven's currently rejected mixed source/
 import forms. [Evidence and compiler gaps](../validation/cli-mixed-structural-20261127/README.md).
+
+## Structural reference cast operands (2026-11-27)
+
+Existing union/intersection casts and tests now persist as `castclass`/`isinst` with
+structural TypeSpec tokens. Literal-null casts preserve null; canonical union null
+checks lower to existing ReferenceIsNull without admitting general union reference
+equality. Conformance, terminal failure and Raven source semantics are unchanged.
+See [validation](../validation/cli-composition-casts-20261127/README.md). Runtime Contract
+configuration and explicit ExtendedCli selection remain unchanged. The C# writer and
+Rust reader own this mapping; it needs no temporary nominal wrapper or new opcode.
+Direct Raven widening and API-authored narrowing/null/failure controls qualify this
+bounded migration, not arbitrary compiler structural conversions.

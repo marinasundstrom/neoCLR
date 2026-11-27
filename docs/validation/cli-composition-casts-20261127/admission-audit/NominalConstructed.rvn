@@ -1,0 +1,5 @@
+module NominalConstructed
+public interface Contract<T> { }
+public class Leaf : Contract<int> { }
+public func Read<T>() -> int where T: Contract<int> => 42
+public func Main() -> int => Read<Leaf>()
