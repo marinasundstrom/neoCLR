@@ -26,6 +26,18 @@ pub(crate) fn scalar_array_element(t: &Type) -> bool {
     )
 }
 
+/// Nominal Int32 enums have one pointer-free lane, but retain their nominal
+/// type in signatures, array backing identity and element load/store checking.
+pub(crate) fn enum_array_element(module: &neoclr::Module, t: &Type) -> bool {
+    module.type_definition(t).is_some_and(|definition| {
+        definition.enum_info.as_ref().is_some_and(|info| info.underlying == Type::Int32)
+    })
+}
+
+pub(crate) fn primitive_array_storage(module: &neoclr::Module, t: &Type) -> bool {
+    scalar_array_element(t) || enum_array_element(module, t)
+}
+
 /// Metadata-only owner of static methods; never an executable reference value.
 pub(crate) fn static_owner(t: &neoclr::metadata::TypeDef) -> bool {
     t.is_reference_type

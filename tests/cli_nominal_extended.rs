@@ -7070,3 +7070,22 @@ fn imported_enum_boxes_preserve_nominal_identity() {
         assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
     }
 }
+#[test]
+fn imported_enum_arrays_preserve_values_and_faults() {
+    let provider = include_bytes!("fixtures/cli-imported-enum-arrays/Provider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-imported-enum-arrays/Consumer.dll").as_slice();
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.remove(0);
+    modules.push(core);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    program.verify().unwrap();
+    for name in ["Main"] {
+        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    }
+    for (name, code) in [("Bounds", neoclr::FaultCode::IndexOutOfRange), ("Null", neoclr::FaultCode::NullReference)] {
+        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+        assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
+    }
+}

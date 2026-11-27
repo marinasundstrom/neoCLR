@@ -1,0 +1,1 @@
+Native build output: /Users/robert/Projects/neoclr/target/cli-imported-enum-arrays-20261127/bin/neoclr/RavenImportedEnumArrays.dll

@@ -738,3 +738,6 @@ identity even when enum underlying types match.
 Imported Int32 enum boxing and type tests now use ordinary CLI instructions and
 scoped type references. neoCLR retains exact enum identity when unboxing, unlike
 .NET's allowance for another enum with the same underlying type.
+
+Imported Int32 enum arrays have also passed initialization, element read/write and
+null/bounds checks, with a Raven Array<T> consumer running in both engines.

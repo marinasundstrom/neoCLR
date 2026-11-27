@@ -1697,7 +1697,8 @@ impl<'a> Profile<'a> {
                 Op::NewArray(t)
                     if self.references
                         && matches!(t, Type::Named(_))
-                        && matches!(self.ty(t)?, Ty::Reference(_) | Ty::Interface(_)) => {}
+                        && (matches!(self.ty(t)?, Ty::Reference(_) | Ty::Interface(_))
+                            || crate::selection::enum_array_element(self.input, t)) => {}
                 Op::ReserveArray(t) | Op::ArrayElement(t) | Op::StoreArrayElement(t)
                     if self.references
                         && matches!(t, Type::Named(_))

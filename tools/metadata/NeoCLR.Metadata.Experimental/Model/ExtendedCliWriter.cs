@@ -19,7 +19,7 @@ public sealed partial class AssemblyBuilder
     /// Local value types support standard box/unbox.any, retaining value-copy semantics and explicit Object scope. Scoped function-result projections use the existing extended TypeSpec and specialize before execution.
     /// Static global callback binding uses ldnull/ldftn/newobj; supported receiver-bound callbacks use ldftn or ldvirtftn. Invocation uses callvirt with TypeSpec-owned members.
     /// Standard starg persists typed argument-slot replacement. Explicit runtime String owners admit existing intrinsic constructors and receiver-slot initialization.
-    /// Array bodies persist standard newarr, typed ldelem/stelem and scalar element TypeSpecs, with I4 lengths/indices. Other array opcodes remain outside this bounded profile.
+    /// Array bodies persist standard newarr and typed ldelem/stelem, including imported Int32 enum TypeRefs and scalar element TypeSpecs, with I4 lengths/indices. Other array opcodes remain outside this bounded profile.
     /// Method pointers remain confined to validated callback-construction sequences; arbitrary escaping method pointers remain unsupported.
     /// Local classes/structs retain CLI initonly instance fields and support scalar, callable and local nominal fields, including constructed generic and vector-array fields with owner-scoped arguments, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
     /// Instance fields may store structural function values, including owner-scoped VAR components; callable TypeSpecs and Invoke MemberRefs retain caller-scope validation.

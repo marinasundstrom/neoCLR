@@ -1,0 +1,1 @@
+PASS imported enum array zero initialization, typed reads/writes and snapshots

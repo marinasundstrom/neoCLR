@@ -2172,7 +2172,7 @@ fn compile_with_driver<M: Module>(
         None
     };
     let scalar_array_service = if references && input.functions.iter().any(|f| f.body.iter().any(|op|
-        matches!(op, Op::NewArray(t) | Op::ReserveArray(t) if crate::selection::scalar_array_element(t)))) {
+        matches!(op, Op::NewArray(t) | Op::ReserveArray(t) if crate::selection::primitive_array_storage(input, t)))) {
         let mut sig = module.make_signature();
         sig.params.extend([types::I64, types::I32, types::I32, types::I64].map(AbiParam::new));
         sig.returns.push(AbiParam::new(types::I32));
@@ -5363,7 +5363,7 @@ fn compile_with_driver<M: Module>(
                             stack.extend(normalize(&mut b, &p, &ty, &value));
                         }
                         Op::NewArray(t) | Op::ReserveArray(t)
-                            if crate::selection::scalar_array_element(t) =>
+                            if crate::selection::primitive_array_storage(input, t) =>
                         {
                             let count = pop(&mut stack);
                             let arena = b.ins().iadd_imm(fault_context.unwrap(), 1048);
@@ -5531,7 +5531,7 @@ fn compile_with_driver<M: Module>(
                                     | neoclr::metadata::Type::Union(_)
                                     | neoclr::metadata::Type::Intersection(_)
                                     | neoclr::metadata::Type::ArrayRef(_)
-                            ) || crate::selection::scalar_array_element(t) =>
+                            ) || crate::selection::primitive_array_storage(input, t) =>
                         {
                             let ty = p.ty(t)?;
                             let width = p.lanes(&ty);
@@ -5560,7 +5560,7 @@ fn compile_with_driver<M: Module>(
                             if let Some(value) = value {
                                 // Publish initialization only after the complete snapshot is stored.
                                 // There is no collector boundary between these instructions.
-                                if live_stores && !crate::selection::scalar_array_element(t) {
+                                if live_stores && !crate::selection::primitive_array_storage(input, t) {
                                     let snapshot = slot(&mut b, (width * 8) as u32);
                                     let source = b.ins().stack_addr(types::I64, snapshot, 0);
                                     // Narrow lanes must not copy uninitialized stack padding.
@@ -5597,7 +5597,7 @@ fn compile_with_driver<M: Module>(
                                     let failed = b.ins().icmp_imm(IntCC::NotEqual, status, 0);
                                     return_if_detailed(&mut b, failed, status, site.as_ref());
                                 } else if live_stores
-                                    && crate::selection::scalar_array_element(t)
+                                    && crate::selection::primitive_array_storage(input, t)
                                     && crate::mutation_admission::scalar_array_stores_enabled()
                                 {
                                     // Retain the typed primitive-storage contract before generic

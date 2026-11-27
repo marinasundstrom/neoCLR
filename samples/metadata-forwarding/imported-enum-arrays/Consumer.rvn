@@ -1,0 +1,16 @@
+module ImportedEnumArrays
+
+import System.*
+
+public func Main() -> int {
+    let values = Array<StringComparison>.Create(2)
+    if (int)values[0] != 0 {
+        return 0
+    }
+    values[1] = (StringComparison)(-1)
+    if (int)values[1] != -1 {
+        return 0
+    }
+    values[0] = (StringComparison)42
+    return (int)values[0]
+}
