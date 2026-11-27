@@ -6947,3 +6947,18 @@ fn unit_boxes_preserve_value_and_exact_type_checks() {
         assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
     }
 }
+
+#[test]
+fn dependent_arities_preserve_source_transport_metadata() {
+    let image = include_bytes!("fixtures/cli-dependent-arities/Arities.dll");
+    let (app, seed, core, root) = fixture::context(image);
+    let template = app.functions.iter().find(|f| f.name.ends_with(".Invoke")).unwrap();
+    assert_eq!(template.parameters.len(), 1);
+    assert_eq!(template.origin.as_ref().unwrap().parameter_tokens, vec![0]);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for name in ["Arity0", "Arity2"] {
+        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    }
+}

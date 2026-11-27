@@ -715,6 +715,6 @@ cross-assembly Raven Identity<unit> call.
 
 Internal types emitted independently by different assemblies now keep distinct
 execution identities while introspection retains their source names. A two-assembly
-Raven callback sample passes both engines. Complete Signals passes in the interpreter;
-native unit boxing now passes focused checks; Signals native metadata-origin
-validation remains open.
+Raven callback sample passes both engines. Complete Signals now passes both engines
+after native unit-boxing and dependent parameter-origin fixes. Zero/two-argument
+Raven callback forwarding is also qualified.

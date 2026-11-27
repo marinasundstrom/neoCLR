@@ -1,0 +1,22 @@
+module DependentArities
+
+import System.*
+import System.Runtime.Reflection.*
+
+public class Forwarder<T> where T: func {
+    private val target: T
+
+    init(target: T) {
+        self.target = target
+    }
+
+    func Invoke: T with args {
+        return FunctionReflection.Invoke<T>(target, args)
+    }
+}
+
+public func Main() -> int {
+    let zero = Forwarder<() -> int>(() => 20)
+    let pair = Forwarder<(int, int) -> int>((left, right) => left + right)
+    return zero.Invoke() + pair.Invoke(20, 2)
+}

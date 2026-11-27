@@ -13494,3 +13494,11 @@ in both engines. Round-tripping preserves its inhabited value; separate boxes ha
 distinct object identity. Null and mismatched unboxing retain NullReference and
 InvalidCast failures. This does not box a no-result method return.
 See [unit-box validation](../docs/validation/cli-unit-boxes-20261127/README.md).
+
+## Dependent callback arity execution (development, 2026-11-27)
+
+Closed native execution parameter origins follow the materialized function arity;
+they do not reuse the boxed Object[] implementation's source parameter count.
+Source snapshots, authoring APIs and persisted signatures are unchanged. Zero/two-
+argument forwarding and complete SignalsDemo pass both engines. See
+[dependent arity validation](../docs/validation/cli-dependent-arities-20261127/README.md).

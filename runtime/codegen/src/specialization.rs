@@ -722,6 +722,11 @@ impl Specializer<'_> {
             if !matches!(result.function_type, Some(Type::Function(_))) {
                 return Err("executable method signature remains dependent".into());
             }
+            if let Some(origin) = &mut result.origin {
+                // Transport parameters do not describe the materialized function
+                // signature. Closed execution slots have no source Param rows.
+                origin.parameter_tokens = vec![0; result.parameters.len()];
+            }
         }
         neoclr::function_interop::lower(self.conformance, &mut result)
             .map_err(|e| e.to_string())?;

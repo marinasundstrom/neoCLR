@@ -1,0 +1,5 @@
+16fbe33778870d36310bf4bbbe7071655b6c758a0c3c1c23284c08ae4ce442ce  tests/fixtures/cli-dependent-arities/Arities.dll
+ec93bbac9433a5dc5e0dd5e5d17bdc5ccf493c53d967f3f4fcc8d5464e3d4825  target/cli-dependent-arities-20261127/bin/neoclr/RavenDependentArities.dll
+b03c3ba4614203214d1d443b5551b68e4b81e8e6aa3791ac8451d64a12283515  target/cli-dependent-signatures-20261127/bin/neoclr/SignalsDemo.dll
+73e951a9deaa11221a38dc8bc8f700f0447a1bcd3ce8857f7f156c6eb4a84457  target/cli-signals-library-20261127/bin/neoclr/Neo.Signals.dll
+d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1  target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll

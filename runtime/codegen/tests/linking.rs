@@ -5129,3 +5129,13 @@ fn unit_boxes_execute_natively() {
     run_cli_nominal_outcome(image, &seed, &core, "Mismatch", 1, Some("InvalidCast"));
     run_cli_nominal_outcome(image, &seed, &core, "Null", 1, Some("NullReference"));
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn dependent_arities_execute_natively() {
+    let image = include_bytes!("../../../tests/fixtures/cli-dependent-arities/Arities.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    for name in ["Arity0", "Arity2"] {
+        run_cli_nominal(image, &seed, &core, name);
+    }
+}

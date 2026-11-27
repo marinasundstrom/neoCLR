@@ -62,7 +62,8 @@ RavenDoc/CLI bridge's ordinary parameter-list model cannot represent that open
 signature or its function constraint faithfully. Both public types and every public
 member are documented here pending native renderer support.
 
-Execution qualification: the signal consumers pass in the interpreter. The native
-compiler builds and shares signature specialization, but the signal JIT probe stops
-at unsupported boxing of inhabited unit (`Void`). JIT/AOT execution of this library
-is not qualified; unit boxing/unboxing support remains follow-up work.
+Development execution qualification (2026-11-27): complete SignalsDemo passes in
+both the interpreter and native JIT with the extended CLI bundle. It covers ordered
+subscriptions, duplicate handles, nullable arguments and removal. Native unit boxing
+and closed dependent-signature parameter origins are now qualified. This does not
+qualify every signature combination or a standalone AOT deployment.
