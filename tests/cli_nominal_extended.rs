@@ -1040,20 +1040,25 @@ fn type_attributes_preserve_ownership_and_data_without_constructor_execution() {
 }
 
 #[test]
-fn invalid_type_attribute_owners_reject_before_execution() {
+fn type_attribute_owner_mutations_validate_target_rows() {
     let report: serde_json::Value = serde_json::from_str(include_str!(
         "fixtures/cli-nominal-extended/TypeAttributes.report.json"
     ))
     .unwrap();
     let row = report["AttributeRows"].as_u64().unwrap() as usize;
-    for owner in [3u16, 35, 0xffe3, 0, 33, 36, 71, 78] {
+    for owner in [3u16, 35, 0xffe3, 0, 36, 71, 78] {
         let mut image = include_bytes!("fixtures/cli-nominal-extended/TypeAttributes.dll").to_vec();
         image[row..row + 2].copy_from_slice(&owner.to_le_bytes());
-        assert!(
-            metadata_container::decode(&image).is_err(),
-            "owner {owner:x}"
-        );
+        assert!(metadata_container::decode(&image).is_err(), "owner {owner:x}");
     }
+    // HasCustomAttribute tag1, row1 is an ordinary Field, now supported.
+    let mut image = include_bytes!("fixtures/cli-nominal-extended/TypeAttributes.dll").to_vec();
+    image[row..row + 2].copy_from_slice(&33u16.to_le_bytes());
+    let module = metadata_container::decode(&image).unwrap();
+    let retained = module.types.iter().flat_map(|t| &t.custom_attributes)
+        .filter(|a| a.target_token == Some(0x04000001)).collect::<Vec<_>>();
+    assert_eq!(retained.len(), 1);
+    assert_eq!(retained[0].arguments[1], neoclr::metadata::AttributeArgument::Int32(7));
 }
 
 #[test]

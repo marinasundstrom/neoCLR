@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Correct an outdated attribute-owner negative test: Field row 1 is supported since field-attribute migration. Assert retained Field ownership/data while preserving rejection checks for invalid rows; no runtime behavior changes.
+
 - Persist closed structural type-valued attributes through required feature 0x8000 and TypeSpec tokens. Preserve tuple/vector, union, intersection and function identities; reject malformed/open constants. Older readers reject this extension; nominal constants retain standard encoding.
 
 - Fix imported reference upcasts during CLI stack verification using explicit dependency ancestry. Qualify transitive conversion, invalid downcast rejection and inherited Raven introspection calls in both engines.

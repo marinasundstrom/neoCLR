@@ -16,9 +16,9 @@ assignment and ECMA comparison in [extended CLI v1](../../design/extended-cli-v1
 - `cargo test --lib cli_metadata::attributes`: four existing parser tests pass.
 - `cargo test --test cli_nominal_extended structural_attribute_constants`: one pass;
   inspects represented shapes and executes Main42. After adding open/nonstructural
-  controls, `cargo test --test cli_nominal_extended attribute` passes18 of19 including
+  controls, `cargo test --test cli_nominal_extended attribute` passes 18 of 19 including
   this test. The old invalid_type_attribute_owners_reject_before_execution expectation
-  rejects owner0x21 (Field row1), which prior field-attribute support now admits. That
+  rejects owner 0x21 (Field row 1), which prior field-attribute support now admits. That
   expectation is scheduled for a separate fix; it is unrelated to tagged payloads.
 - `cargo test -p neoclr-codegen --test linking structural_attribute_constants`: one
   native execution pass, Main42.
@@ -41,3 +41,10 @@ format-default or language-semantic changes. Stock CLR cannot interpret structur
 payloads; old extended readers reject the required feature. Named type constants,
 attribute-value arrays and broader unsupported payload kinds remain gaps. Full-library
 compilation, format default simplification and integration handoff remain incomplete.
+
+## Follow-up owner-test correction
+
+The stale expectation was confirmed: only Field row 1 among the old malformed-target
+list is admitted. The updated test checks retained Field token 0x04000001 and payload,
+while keeping all genuinely invalid owner cases. This is an expectation correction,
+not a runtime relaxation. All 19 attribute tests pass after this correction.
