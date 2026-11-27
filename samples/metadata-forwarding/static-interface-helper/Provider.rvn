@@ -1,0 +1,5 @@
+module InterfaceHelpers
+
+public interface Helper {
+    static func Answer() -> int => 42
+}

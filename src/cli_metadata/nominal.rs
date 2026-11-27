@@ -2483,8 +2483,11 @@ pub(super) fn collect<'a, 'image>(
         if m.name.is_empty()
             || if contract {
                 types.features & 64 == 0
-                    || flags & !0x90 != 0x546
-                    || m.rva != 0
+                    || if abstract_method {
+                        flags & !0x90 != 0x546 || m.rva != 0
+                    } else {
+                        flags & !0x80 != 0x16 || m.rva == 0
+                    }
                     || ctor
                     || initializer
             } else {

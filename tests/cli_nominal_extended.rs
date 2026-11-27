@@ -7398,3 +7398,19 @@ fn imported_constructed_class_bases_preserve_provider_layout() {
     let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
     assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
 }
+
+#[test]
+fn static_interface_helpers_import_without_instance_obligations() {
+    let provider = include_bytes!("fixtures/cli-static-interface-helper/Provider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-static-interface-helper/Consumer.dll").as_slice();
+    let invalid = include_bytes!("fixtures/cli-static-interface-helper/InvalidProvider.dll").as_slice();
+    assert!(metadata_container::decode_modules(&[invalid]).is_err());
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.remove(0);
+    modules.push(core);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    program.verify().unwrap();
+    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
+    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+}

@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Static interface helpers (2026-11-27):** Existing native static helper contracts now persist as ordinary CLI methods and imported calls. Both readers preserve the distinction from abstract instance obligations. [Validation](validation/cli-static-interface-import-20261127/README.md). Full-library/default-format/handoff gates remain open.
+
 **Generic abstract-class imports (2026-11-27):** Definition-based metadata imports now retain nongeneric abstract slots on generic class owners. .NET and both-engine controls qualify the API path alongside direct Raven execution. [Evidence](validation/cli-generic-abstract-base-20261127/README.md). Full-library/default-format/handoff gates remain open.
 
 **Library gate recheck (2026-11-27):** Inherited generic-interface dispatch now passes a direct Raven consumer in both engines. Fresh Configuration/DI/Logging/Options builds still fail compiler admission; changed first diagnostics do not establish earlier fixes. [Consumer](validation/cli-inherited-generic-interface-20261127/README.md), [library evidence](validation/cli-library-checkpoint-20261127/README.md). Full-library/default-format/handoff gates remain incomplete.

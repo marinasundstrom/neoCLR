@@ -5415,3 +5415,12 @@ fn imported_constructed_class_bases_execute_natively() {
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn static_interface_helpers_execute_natively() {
+    let provider = include_bytes!("../../../tests/fixtures/cli-static-interface-helper/Provider.dll").as_slice();
+    let consumer = include_bytes!("../../../tests/fixtures/cli-static-interface-helper/Consumer.dll").as_slice();
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
+}

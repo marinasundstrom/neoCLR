@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist public static interface helpers and their imports in extended CLI using ordinary MethodDef bodies and MemberRef calls. Preserve instance implementation obligations and reject instance interface bodies; verify .NET, both engines and a direct Raven sample.
+
 - Admit definition-based imports of nongeneric abstract slots on generic abstract classes. Preserve constructed owner signatures and virtual dispatch; verify .NET, direct-call rejection, null receivers, round-trips and Raven consumers in both engines.
 
 - Qualify inherited generic-interface dispatch through an imported class base with direct Raven execution in both engines and existing .NET controls. Recheck four full implementation libraries: all still fail compiler admission; retain fresh diagnostics without claiming earlier errors fixed. No implementation or format-default change.

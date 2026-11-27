@@ -1003,7 +1003,9 @@ public sealed partial class AssemblyDefinition
             // A base method may implement an interface introduced only by a derived class.
             bool finalVirtualNewSlot = (methodFlags & ~0x80) == 0x166 || explicitImplementation;
             Require(name.Length != 0 && (!name.Contains('.') || constructor || initializer || explicitImplementation) && ((ushort)m.ImplAttributes is 0 or 0x1000) &&
-                (contract ? !initializer && (features & 64) != 0 && (methodFlags & ~0x90) == 0x546 && m.RelativeVirtualAddress == 0 && !namespaces.ContainsKey(token)
+                (contract ? !initializer && (features & 64) != 0 &&
+                            ((abstractMethod && (methodFlags & ~0x90) == 0x546 && m.RelativeVirtualAddress == 0) ||
+                             (!abstractMethod && (methodFlags & ~0x80) == 0x16 && m.RelativeVirtualAddress != 0)) && !namespaces.ContainsKey(token)
                           : (methodFlags & ~0x1df7) == 0 &&
                             ((methodFlags & 0x20) == 0 || finalVirtualNewSlot) &&
                             (!abstractMethod || (owner != 0 && (types[(int)(owner & 0xffffff) - 2].Attributes & 0x80) != 0 && m.RelativeVirtualAddress == 0 && (methodFlags & ~0x80) is 0x546 or 0x446)) &&

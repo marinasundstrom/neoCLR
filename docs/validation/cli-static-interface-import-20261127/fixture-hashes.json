@@ -1,0 +1,5 @@
+{
+  "tests/fixtures/cli-static-interface-helper/Provider.dll": "4e1554e6f3106359912ced69df45bee6cc5a96346576a1218b81e03a8a20b800",
+  "tests/fixtures/cli-static-interface-helper/InvalidProvider.dll": "1dec8e5215262a1bbc84228ae68601db1503844b8f098ea27378887ace2c7d99",
+  "tests/fixtures/cli-static-interface-helper/Consumer.dll": "98334e0779c0c7bb56633e750d892db2ff8e7a6cda946396d7d1511bdb330f57"
+}
