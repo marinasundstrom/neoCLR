@@ -759,3 +759,8 @@ normalization in both engines; Boolean/Char aliases remain separately unqualifie
 
 Compact native-sized integer array operations and unsigned 32-bit loads are also
 qualified, including values beyond 32 bits in a normalized Raven nint-array probe.
+
+Compact reference loads/stores now reuse the existing typed array contract. Class,
+Object, string and jagged fixtures pass both engines, as does a normalized Raven
+string-array sample. Covariance and runtime-checked incompatible stores remain
+unqualified alignment gaps; writer defaults are unchanged.

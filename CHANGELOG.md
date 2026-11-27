@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Read compact reference-array instructions using existing typed storage contracts. Verify class/Object/string/jagged arrays, null/bounds faults, scalar rejection and normalized Raven string-array execution in both engines. Covariance and dynamic incompatible-store checks remain gaps; writer defaults unchanged.
+
 - Read compact native-integer array operations and ldelem.u4 with existing stack/storage semantics. Verify high bits, unsigned widening, faults and normalized Raven nint-array code in both engines on the 64-bit host; writer defaults unchanged.
 
 - Read compact 8-bit/16-bit integer array operations with opcode-selected sign extension and existing store truncation. Validate all eight signed/unsigned combinations, boundaries, faults and normalized Raven byte-array code in both engines; writer defaults unchanged.

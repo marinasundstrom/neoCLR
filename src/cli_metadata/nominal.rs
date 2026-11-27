@@ -5001,6 +5001,32 @@ fn lower_nominal(
                     stack.push(stack_type(module, types, &element));
                 }
             }
+            operation @ (cil::Operation::LoadArrayReference | cil::Operation::StoreArrayReference) => {
+                let store = matches!(operation, cil::Operation::StoreArrayReference);
+                let position = stack.len().checked_sub(if store { 3 } else { 2 })
+                    .ok_or_else(|| invalid("evaluation stack underflow"))?;
+                let element = if stack[position] == literal_null() {
+                    types.object_type()?
+                } else if let Type::ArrayRef(element) = &stack[position] {
+                    element.as_ref().clone()
+                } else {
+                    return Err(invalid("reference array operation requires an array reference"));
+                };
+                if !cli_object_reference(module, &element) && !types.imported_reference(&element) {
+                    return Err(invalid("reference array operation requires reference element storage"));
+                }
+                let mut operands = vec![Type::ArrayRef(Box::new(element.clone())), Type::Int32];
+                if store {
+                    operands.push(element.clone());
+                }
+                lowering.consume(module, &mut stack, &operands, &mut code)?;
+                if store {
+                    code.push(Instruction::StoreArrayElement(element));
+                } else {
+                    code.push(Instruction::ArrayElement(element.clone()));
+                    stack.push(element);
+                }
+            }
             cil::Operation::ArrayAddress(token) => {
                 let element = initialization_type(token)?;
                 lowering.consume(

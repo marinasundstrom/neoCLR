@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Compact reference arrays (2026-11-27):** Standard reference element instructions pass .NET controls, both engines and a normalized Raven string-array sample. Covariance and dynamically checked incompatible stores remain gaps; full-library/default-format gates stay open. [Evidence](validation/cli-reference-compact-arrays-20261127/README.md).
+
 **Compact native/U4 arrays (2026-11-27):** Native-integer element operations and unsigned I4 loads pass both-engine controls and a normalized Raven nint-array probe. Pointer arrays, reference forms, remaining aliases and full-library/default-format gates remain open. [Evidence](validation/cli-native-compact-arrays-20261127/README.md).
 
 **Compact narrow arrays (2026-11-27):** Signed/unsigned 8-bit and 16-bit loads and truncating stores now retain array storage identity. Both-engine controls and a normalized Raven byte-array program qualify the slice; Boolean/Char and other compact forms remain open. [Evidence](validation/cli-narrow-compact-arrays-20261127/README.md).

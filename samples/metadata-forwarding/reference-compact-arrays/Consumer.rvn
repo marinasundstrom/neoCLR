@@ -1,0 +1,10 @@
+module ReferenceCompactArrays
+
+public func Main() -> int {
+    let values: string[] = ["before", "after"]
+    values[0] = values[1]
+    if values[0] == "after" {
+        return 42
+    }
+    return 0
+}

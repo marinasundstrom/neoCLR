@@ -51,6 +51,8 @@ pub enum Operation {
     LoadArrayInt16,
     LoadArrayUInt16,
     StoreArrayInt16,
+    LoadArrayReference,
+    StoreArrayReference,
     LoadArrayNativeInt,
     StoreArrayNativeInt,
     LoadArrayInt64,
@@ -287,6 +289,8 @@ pub(crate) fn decode_extended(
             0x9c => Operation::StoreArrayInt8,
             0x9d => Operation::StoreArrayInt16,
             0x94 | 0x95 => Operation::LoadArrayInt32,
+            0x9a => Operation::LoadArrayReference,
+            0xa2 => Operation::StoreArrayReference,
             0x97 => Operation::LoadArrayNativeInt,
             0x9b => Operation::StoreArrayNativeInt,
             0x9e => Operation::StoreArrayInt32,
@@ -573,6 +577,14 @@ mod wide_integer_tests {
 #[cfg(test)]
 mod array_token_tests {
     use super::*;
+    #[test]
+    fn reference_array_operations_have_no_token_operand() {
+        let instructions = decode(&[0x9a, 0xa2, 0x2a]).unwrap();
+        assert_eq!(instructions[0].operation, Operation::LoadArrayReference);
+        assert_eq!(instructions[1].operation, Operation::StoreArrayReference);
+        assert_eq!(instructions[2].offset, 2);
+    }
+
     #[test]
     fn compact_i4_array_operations_have_no_token_operand() {
         let instructions = decode(&[0x94, 0x9e, 0x2a]).unwrap();
