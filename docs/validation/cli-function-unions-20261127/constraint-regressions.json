@@ -1,0 +1,32 @@
+[
+  {
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "tools/metadata/NeoCLR.Metadata.Experimental.Tests/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.Tests.dll",
+      "--extended-mixed-structural-constraints",
+      "target/cli-function-unions-20261127/regression-mixed-structural-constraints"
+    ],
+    "exitCode": 0,
+    "stdout": "PASS mixed structural grouping, exact snapshots and argument/shape rejection"
+  },
+  {
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "tools/metadata/NeoCLR.Metadata.Experimental.Tests/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.Tests.dll",
+      "--extended-constructed-structural-constraints",
+      "target/cli-function-unions-20261127/regression-constructed-structural-constraints"
+    ],
+    "exitCode": 0,
+    "stdout": "PASS constructed structural constituents, exact snapshot and provider category rejection"
+  },
+  {
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "tools/metadata/NeoCLR.Metadata.Experimental.Tests/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.Tests.dll",
+      "--extended-structural-constraints",
+      "target/cli-function-unions-20261127/regression-structural-constraints"
+    ],
+    "exitCode": 0,
+    "stdout": "PASS structural constraint TypeSpec targets and exact snapshots"
+  }
+]

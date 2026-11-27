@@ -1,0 +1,10 @@
+public func Answer() -> int => 42
+
+public func Main() -> int {
+    let callback: () -> int = Answer
+    let choice: (() -> int) | int = callback
+    if choice is () -> int restored {
+        return restored()
+    }
+    return 0
+}

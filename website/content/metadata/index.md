@@ -22,6 +22,11 @@ the same name without becoming the same owner.
 
 ## CLI-authoritative migration in development
 
+Closed function types can now appear inside union signatures. Raven can widen a
+callback to a union, pattern-bind the function alternative and invoke it in both
+engines. The metadata uses the existing union and function TypeSpec encodings;
+open callable alternatives and callable structural bounds remain unqualified.
+
 Object-to-function casts and type tests now use structural function TypeSpecs with
 ordinary CLI instructions. Raven can pattern-bind an Object-held function and invoke
 it in both execution engines; signature mismatch and null behavior remain unchanged.

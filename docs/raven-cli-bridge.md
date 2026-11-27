@@ -21158,3 +21158,20 @@ before either writer (NEOMETA001), while its .NET control runs; compiler integra
 and callable value-equality persistence remain separate qualifications. No Runtime
 Contract, compiler source, public API, format-default or instruction change.
 See [evidence](validation/cli-callable-identity-20261127/README.md).
+
+## Closed function union alternatives (2026-11-27)
+
+Extended union signatures now include closed function alternatives, recursively using
+existing union/function TypeSpec encodings and feature bits. Local/argument/return
+storage, nested function results, retained class receivers, nulls and narrowing keep
+their native semantics. Literal-null body lowering uses the destination union
+default instead of an incompatible temporary array view. No new opcode, carrier, runtime representation, compiler
+source, Runtime Contract or default-output change. Host snapshots/import forwarders,
+Native/ExtendedCli execution and a Raven consumer qualify the slice; the same Raven
+source runs on .NET with its existing Raven.Core dependency.
+
+Open callable alternatives and function intersections remain outside the profile.
+Structural method constraints still require closed nominal reference constituents;
+expanding ordinary union signatures does not expand that constraint contract.
+See [validation](validation/cli-function-unions-20261127/README.md). Full-platform,
+default-format and handoff gates remain open.

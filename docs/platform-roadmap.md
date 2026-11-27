@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Closed function unions (2026-11-27):** Function alternatives now compose with union TypeSpecs. Authored Native/ExtendedCli cases and Raven widening/narrowing qualify both engines; .NET and metadata-import controls also pass. [Evidence](validation/cli-function-unions-20261127/README.md). Open functions, constraint expansion and full-platform gates remain unqualified.
+
 **Callable equality backend (2026-11-27):** Native reference identity and callable value equality now preserve the interpreter contract, including nulls, receivers and closed generic targets. Raven ReferenceEquals passes both formats/engines and .NET; direct function operators remain a compiler gap. [Evidence](validation/cli-callable-identity-20261127/README.md). Value-equality persistence and full-platform gates remain open.
 
 **Function cast operands (2026-11-27):** Object-to-function casts/tests now use existing function TypeSpecs in ordinary CLI instructions. Native/extended controls and Raven pattern binding qualify both engines, with a .NET source control. [Evidence](validation/cli-function-casts-20261127/README.md). Broader callable profiles and full-platform/default-format/handoff gates remain open.

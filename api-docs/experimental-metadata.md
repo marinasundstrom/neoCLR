@@ -14228,3 +14228,14 @@ exact signature matching, null preservation and terminal cast failure; successfu
 results remain invocable through `InvokeFunction`. The existing Native authoring
 contract is unchanged. This does not add function alternatives to extended unions.
 See [validation](../docs/validation/cli-function-casts-20261127/README.md).
+
+## Closed function union persistence (development, 2026-11-27)
+
+`CreateExperimentalReferenceComposition(ReferenceCompositionKind.Union, ...)` now
+persists closed `SignatureType.Function(...)` alternatives in extended CLI signatures
+and TypeSpecs, within the existing by-value callable profile. Imports and exact
+snapshots preserve the complete shape, including function results containing unions.
+Intersections still reject function alternatives. Open functions and callable
+structural method bounds remain unsupported by this extended profile. The Native
+contract, public API signatures and runtime representation are unchanged.
+See [validation](../docs/validation/cli-function-unions-20261127/README.md).

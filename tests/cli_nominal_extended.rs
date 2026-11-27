@@ -7830,3 +7830,29 @@ fn function_casts_preserve_signature_checks_nulls_and_invocation() {
         }
     }
 }
+
+#[test]
+fn function_union_signatures_preserve_nested_values_receivers_and_narrowing() {
+    for (extended, native, fails) in [
+        (include_bytes!("fixtures/cli-function-unions/RoundTrip.dll").as_slice(), include_bytes!("fixtures/cli-function-unions/RoundTrip.neox").as_slice(), false),
+        (include_bytes!("fixtures/cli-function-unions/Nested.dll").as_slice(), include_bytes!("fixtures/cli-function-unions/Nested.neox").as_slice(), false),
+        (include_bytes!("fixtures/cli-function-unions/Bound.dll").as_slice(), include_bytes!("fixtures/cli-function-unions/Bound.neox").as_slice(), false),
+        (include_bytes!("fixtures/cli-function-unions/Null.dll").as_slice(), include_bytes!("fixtures/cli-function-unions/Null.neox").as_slice(), false),
+        (include_bytes!("fixtures/cli-function-unions/Mismatch.dll").as_slice(), include_bytes!("fixtures/cli-function-unions/Mismatch.neox").as_slice(), false),
+        (include_bytes!("fixtures/cli-function-unions/FailedCast.dll").as_slice(), include_bytes!("fixtures/cli-function-unions/FailedCast.neox").as_slice(), true),
+    ] {
+        for native_format in [false, true] {
+            let (mut app, seed, core, root) = fixture::context(extended);
+            if native_format { app = metadata_container::decode_envelope(native).unwrap(); }
+            let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+            program.verify().unwrap();
+            let result = program.run(Limits::default());
+            if fails {
+                assert_eq!(result.unwrap_err().code, neoclr::FaultCode::InvalidCast);
+            } else {
+                assert_eq!(result.unwrap().value, Value::Int32(42));
+            }
+        }
+    }
+    assert!(metadata_container::decode(include_bytes!("fixtures/cli-function-unions/InvalidIntersection.dll")).is_err());
+}

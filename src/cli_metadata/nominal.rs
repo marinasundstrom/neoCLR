@@ -4423,7 +4423,8 @@ impl StackLowering<'_> {
             if *a != stack_type(module, self.types, r)
                 && !reference_upcast(module, self.types, a, r)
                 && !matches!((a, r), (Type::Ptr(_), Type::Ptr(_)))
-                && !(*a == literal_null() && *r != literal_null() && object_operand(module, self.types, r))
+                && !(*a == literal_null() && *r != literal_null()
+                    && (object_operand(module, self.types, r) || matches!(r, Type::Union(_))))
             {
                 return Err(invalid(format!(
                     "CLI evaluation stack type mismatch: {a:?} to {r:?}"
@@ -5389,11 +5390,7 @@ fn lower_nominal(
                 }
                 let source = pop(&mut stack)?;
                 if source == literal_null() {
-                    if matches!(result, Type::Union(_) | Type::Intersection(_)) {
-                        code.push(Instruction::CastClass(result.clone()));
-                    } else {
-                        code.extend(lowering.adapt(module, &[source], &[result.clone()])?);
-                    }
+                    code.extend(lowering.adapt(module, &[source], &[result.clone()])?);
                 } else {
                     if !cli_object_reference(module, &source) && !types.imported_reference(&source) {
                         return Err(invalid("castclass requires class/interface receiver"));

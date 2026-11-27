@@ -509,6 +509,14 @@ public sealed partial class AssemblyDefinition
                 && (!intersection || (local.Attributes & 0x100) == 0);
         }
 
+        bool ClosedShape(NativeSignatureTypeRow type) => type.MethodParameter is null && type.TypeParameter is null && !type.IsSelf
+            && (type.Element is null || ClosedShape(type.Element))
+            && (type.FunctionReturn is null || ClosedShape(type.FunctionReturn))
+            && (type.Arguments is null || type.Arguments.All(ClosedShape))
+            && (type.TupleElements is null || type.TupleElements.All(ClosedShape))
+            && (type.Constituents is null || type.Constituents.All(ClosedShape))
+            && (type.Function is null || type.Function.Parameters.Append(type.Function.Result).All(ClosedShape));
+
         int Compressed(ref BlobReader blob)
         {
             int before = blob.Offset;
@@ -650,7 +658,7 @@ public sealed partial class AssemblyDefinition
                 var parts = new NativeSignatureTypeRow[count];
                 for (int i = 0; i < count; i++) parts[i] = Type(ref blob, false, depth + 1, allowSelf, typeArity, methodArity);
                 bool Valid(NativeSignatureTypeRow part) => part.Primitive is PrimitiveType.Int32 or PrimitiveType.Boolean ||
-                    ClosedReference(part) ||
+                    part.Function is not null && ClosedShape(part) || ClosedReference(part) ||
                     part.CompositionKind is not null && part.Constituents!.All(Valid);
                 Require(parts.All(Valid), "unsupported union alternative");
                 return new(null, 0, CompositionKind: ReferenceCompositionKind.Union, Constituents: parts);

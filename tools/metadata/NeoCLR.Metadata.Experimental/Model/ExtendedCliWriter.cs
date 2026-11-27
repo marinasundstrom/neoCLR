@@ -306,6 +306,10 @@ public sealed partial class AssemblyBuilder
                     {
                         if (bound.Bound.Composition is not null)
                         {
+                            bool ReferenceBound(SignatureType part) => part.Composition is { } group
+                                ? group.Constituents.All(ReferenceBound) : ClosedReference(part);
+                            if (!ReferenceBound(bound.Bound))
+                                throw new InvalidDataException("structural method constraint requires closed nominal reference constituents");
                             md.AddGenericParameterConstraint(handle, MetadataTokens.EntityHandle(TypeToken(bound.Bound)));
                             continue;
                         }
@@ -452,7 +456,7 @@ public sealed partial class AssemblyBuilder
             {
                 if (union.Constituents.Count is < 2 or > 256) throw new InvalidDataException("union arity outside profile");
                 if (union.Constituents.Any(t => !CompositionAlternative(t, intersection: false)))
-                    throw new InvalidDataException("extended union profile requires Int32/Boolean or closed nominal reference alternatives");
+                    throw new InvalidDataException("extended union profile requires Int32/Boolean, closed function or nominal reference alternatives");
                 features |= 4;
                 blob.WriteByte(0x51); blob.WriteCompressedInteger(union.Constituents.Count);
                 foreach (var part in union.Constituents) Type(blob, part, false, depth + 1, allowSelf);
@@ -481,7 +485,16 @@ public sealed partial class AssemblyBuilder
         bool CompositionAlternative(SignatureType type, bool intersection) =>
             type.Composition is { } nested
                 ? nested.Constituents.All(t => CompositionAlternative(t, intersection || nested.Kind == ReferenceCompositionKind.Intersection))
-                : !intersection && type.Primitive is PrimitiveType.Int32 or PrimitiveType.Boolean || ClosedReference(type);
+                : !intersection && (type.Primitive is PrimitiveType.Int32 or PrimitiveType.Boolean || ClosedCallable(type)) || ClosedReference(type);
+
+        bool ClosedCallable(SignatureType type)
+        {
+            if (type.FunctionSignature is null) return false;
+            try { type.ValidateOwner(this); }
+            catch (ArgumentException error)
+            { throw new InvalidDataException("extended union requires closed function alternatives", error); }
+            return true;
+        }
 
         bool ClosedReference(SignatureType type)
         {
