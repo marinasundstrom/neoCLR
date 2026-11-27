@@ -31,10 +31,10 @@ public sealed partial class MethodBuilder
     /// <exception cref="InvalidDataException">Instruction limit exceeded; stack checked on native write.</exception>
     /// <remarks>Native-only operation. Reads before writes fault at runtime. Executable CLI writing rejects this operation; PE/#Neo reference projections remain supported.</remarks>
     public void ReserveArray(SignatureType elementType) => GetILGenerator().ReserveArray(elementType);
-    /// <summary>Consumes an array and Int32 index, then pushes the element.</summary>
+    /// <summary>Consumes an array and Int32 or native integer index, then pushes the element.</summary>
     /// <param name="elementType">Exact element identity.</param>
     public void LoadArrayElement(SignatureType elementType) => GetILGenerator().LoadArrayElement(elementType);
-    /// <summary>Consumes an array, Int32 index and element, then stores the element.</summary>
+    /// <summary>Consumes an array, Int32 or native integer index and element, then stores the element.</summary>
     /// <param name="elementType">Exact element identity.</param>
     public void StoreArrayElement(SignatureType elementType) => GetILGenerator().StoreArrayElement(elementType);
     /// <summary>Consumes an array and loads its length normalized to Int32 using ldlen and conv.i4.</summary>

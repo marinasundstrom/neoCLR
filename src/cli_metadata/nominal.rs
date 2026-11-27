@@ -4262,6 +4262,15 @@ impl StackLowering<'_> {
         Ok(())
     }
 }
+fn array_index_type(stack: &[Type], store: bool) -> Result<Type, Fault> {
+    let position = stack.len().checked_sub(if store { 2 } else { 1 })
+        .ok_or_else(|| invalid("array index stack underflow"))?;
+    match &stack[position] {
+        Type::Int32 | Type::IntPtr => Ok(stack[position].clone()),
+        _ => Err(invalid("array index requires Int32 or native integer")),
+    }
+}
+
 fn reference_equality(code: &mut Vec<Instruction>) {
     code.push(Instruction::ReferenceEqual);
 }
@@ -4979,7 +4988,7 @@ fn lower_nominal(
                         "compact array operation has incompatible element storage"
                     }));
                 }
-                let mut operands = vec![Type::ArrayRef(Box::new(element.clone())), Type::Int32];
+                let mut operands = vec![Type::ArrayRef(Box::new(element.clone())), array_index_type(&stack, store)?];
                 if store {
                     operands.push(element.clone());
                 }
@@ -5006,7 +5015,14 @@ fn lower_nominal(
                 let position = stack.len().checked_sub(if store { 3 } else { 2 })
                     .ok_or_else(|| invalid("evaluation stack underflow"))?;
                 let element = if stack[position] == literal_null() {
-                    types.object_type()?
+                    // A literal-null array has no element contract. Preserve the
+                    // stored reference category so null faults do not require an upcast.
+                    if store && stack.last().is_some_and(|value| *value != literal_null()
+                        && object_operand(module, types, value)) {
+                        stack.last().unwrap().clone()
+                    } else {
+                        types.object_type()?
+                    }
                 } else if let Type::ArrayRef(element) = &stack[position] {
                     element.as_ref().clone()
                 } else {
@@ -5015,7 +5031,7 @@ fn lower_nominal(
                 if !cli_object_reference(module, &element) && !types.imported_reference(&element) {
                     return Err(invalid("reference array operation requires reference element storage"));
                 }
-                let mut operands = vec![Type::ArrayRef(Box::new(element.clone())), Type::Int32];
+                let mut operands = vec![Type::ArrayRef(Box::new(element.clone())), array_index_type(&stack, store)?];
                 if store {
                     operands.push(element.clone());
                 }
@@ -5029,10 +5045,11 @@ fn lower_nominal(
             }
             cil::Operation::ArrayAddress(token) => {
                 let element = initialization_type(token)?;
+                let index_type = array_index_type(&stack, false)?;
                 lowering.consume(
                     module,
                     &mut stack,
-                    &[Type::ArrayRef(Box::new(element.clone())), Type::Int32],
+                    &[Type::ArrayRef(Box::new(element.clone())), index_type],
                     &mut code,
                 )?;
                 stack.push(Type::ByRef(Box::new(element.clone())));
@@ -5046,7 +5063,7 @@ fn lower_nominal(
                     _ => unreachable!(),
                 };
                 let element = initialization_type(token)?;
-                let mut operands = vec![Type::ArrayRef(Box::new(element.clone())), Type::Int32];
+                let mut operands = vec![Type::ArrayRef(Box::new(element.clone())), array_index_type(&stack, store)?];
                 if store {
                     operands.push(element.clone());
                 }

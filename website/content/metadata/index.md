@@ -768,3 +768,7 @@ unqualified alignment gaps; writer defaults are unchanged.
 Compact byte-array operations also accept Boolean storage, preserving noncanonical
 bytes and signed/unsigned load extension. .NET controls, both engines and a normalized
 Raven bool-array sample pass. This does not change Raven's Boolean source semantics.
+
+Array element operations accept native-sized indices through the metadata API and
+runtime, with bounds checked before narrowing. Direct Raven nint indexing remains
+an emitter gap; a Raven-provider harness qualifies the runtime boundary in both engines.

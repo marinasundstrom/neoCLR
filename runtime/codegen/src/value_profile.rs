@@ -1743,6 +1743,12 @@ impl<'a> Profile<'a> {
             let mut stack = stacks[pc].as_ref().unwrap().clone();
             let op = &f.body[pc];
             let pop = |s: &mut Vec<Ty>| s.pop().ok_or_else(|| fail(pc, "stack underflow"));
+            let take_index = |s: &mut Vec<Ty>| -> Result<(), Error> {
+                match pop(s)? {
+                    Ty::Int | Ty::Size => Ok(()),
+                    _ => Err(fail(pc, "array index requires Int32 or native integer")),
+                }
+            };
             let take = |s: &mut Vec<Ty>, expected: &Ty| -> Result<(), Error> {
                 let actual = pop(s)?;
                 let expected = Self::stack_type(expected);
@@ -2182,14 +2188,14 @@ impl<'a> Profile<'a> {
                             | Type::ArrayRef(_)
                     ) || crate::selection::scalar_array_element(t) =>
                 {
-                    take(&mut stack, &Ty::Int)?;
+                    take_index(&mut stack)?;
                     take(&mut stack, &self.ty(&Type::ArrayRef(Box::new(t.clone())))?)?;
                     stack.push(Self::stack_type(&self.ty(t)?));
                 }
                 Op::ArrayAddress(t)
                     if crate::selection::primitive_array_storage(self.input, t) =>
                 {
-                    take(&mut stack, &Ty::Int)?;
+                    take_index(&mut stack)?;
                     take(&mut stack, &self.ty(&Type::ArrayRef(Box::new(t.clone())))?)?;
                     stack.push(self.ty(t)?.address());
                 }
@@ -2204,7 +2210,7 @@ impl<'a> Profile<'a> {
                     ) || crate::selection::scalar_array_element(t) =>
                 {
                     take(&mut stack, &self.ty(t)?)?;
-                    take(&mut stack, &Ty::Int)?;
+                    take_index(&mut stack)?;
                     take(&mut stack, &self.ty(&Type::ArrayRef(Box::new(t.clone())))?)?;
                 }
                 Op::NewArray(t) | Op::ReserveArray(t) if matches!(t, Type::Function(_)) => {
@@ -2212,13 +2218,13 @@ impl<'a> Profile<'a> {
                     stack.push(Ty::CallableArray(t.clone()));
                 }
                 Op::ArrayElement(t) if matches!(t, Type::Function(_)) => {
-                    take(&mut stack, &Ty::Int)?;
+                    take_index(&mut stack)?;
                     take(&mut stack, &Ty::CallableArray(t.clone()))?;
                     stack.push(self.ty(t)?);
                 }
                 Op::StoreArrayElement(t) if matches!(t, Type::Function(_)) => {
                     take(&mut stack, &self.ty(t)?)?;
-                    take(&mut stack, &Ty::Int)?;
+                    take_index(&mut stack)?;
                     take(&mut stack, &Ty::CallableArray(t.clone()))?;
                 }
                 Op::NewArray(t @ (Type::String | Type::Char))
@@ -2227,7 +2233,7 @@ impl<'a> Profile<'a> {
                     stack.push(self.ty(&Type::ArrayRef(Box::new(t.clone())))?);
                 }
                 Op::ArrayElement(t @ (Type::String | Type::Char)) => {
-                    take(&mut stack, &Ty::Int)?;
+                    take_index(&mut stack)?;
                     let array = pop(&mut stack)?;
                     if array != self.ty(&Type::ArrayRef(Box::new(t.clone())))?
                         && !(t == &Type::Char && array == Ty::CharacterValues)
@@ -2238,7 +2244,7 @@ impl<'a> Profile<'a> {
                 }
                 Op::StoreArrayElement(t @ (Type::String | Type::Char)) => {
                     take(&mut stack, &self.ty(t)?)?;
-                    take(&mut stack, &Ty::Int)?;
+                    take_index(&mut stack)?;
                     take(&mut stack, &self.ty(&Type::ArrayRef(Box::new(t.clone())))?)?;
                 }
                 Op::NewArray(Type::Byte) | Op::ReserveArray(Type::Byte) => {
@@ -2267,7 +2273,7 @@ impl<'a> Profile<'a> {
                     stack.push(Ty::Size);
                 }
                 Op::ArrayElement(Type::Byte) | Op::ArrayAddress(Type::Byte) => {
-                    take(&mut stack, &Ty::Int)?;
+                    take_index(&mut stack)?;
                     let array = pop(&mut stack)?;
                     if array != Ty::ByteArray
                         && !(array == Ty::ByteValues && matches!(op, Op::ArrayElement(_)))
@@ -2285,7 +2291,7 @@ impl<'a> Profile<'a> {
                 }
                 Op::StoreArrayElement(Type::Byte) => {
                     take(&mut stack, &Ty::Int)?;
-                    take(&mut stack, &Ty::Int)?;
+                    take_index(&mut stack)?;
                     take(&mut stack, &Ty::ByteArray)?;
                 }
                 Op::StaticField { owner, index } => {

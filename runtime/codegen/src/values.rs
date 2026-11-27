@@ -5530,6 +5530,17 @@ fn compile_with_driver<M: Module>(
                             let array = pop(&mut stack);
                             null_reference(&mut b, array, site.as_ref());
                             let length = b.ins().load(types::I32, MemFlags::new(), array, 8);
+                            // Validate the full native index before narrowing for the existing
+                            // Int32-bounded array layout and runtime store helpers.
+                            let index = if b.func.dfg.value_type(index) == types::I64 {
+                                let wide_length = b.ins().uextend(types::I64, length);
+                                let outside = b.ins().icmp(IntCC::UnsignedGreaterThanOrEqual, index, wide_length);
+                                let status = b.ins().iconst(types::I32, 8);
+                                return_if_detailed(&mut b, outside, status, site.as_ref());
+                                b.ins().ireduce(types::I32, index)
+                            } else {
+                                index
+                            };
                             let outside = b.ins().icmp(
                                 IntCC::UnsignedGreaterThanOrEqual,
                                 index,
@@ -5564,6 +5575,17 @@ fn compile_with_driver<M: Module>(
                             let array = pop(&mut stack);
                             null_reference(&mut b, array, site.as_ref());
                             let length = b.ins().load(types::I32, MemFlags::new(), array, 8);
+                            // Validate the full native index before narrowing for the existing
+                            // Int32-bounded array layout and runtime store helpers.
+                            let index = if b.func.dfg.value_type(index) == types::I64 {
+                                let wide_length = b.ins().uextend(types::I64, length);
+                                let outside = b.ins().icmp(IntCC::UnsignedGreaterThanOrEqual, index, wide_length);
+                                let status = b.ins().iconst(types::I32, 8);
+                                return_if_detailed(&mut b, outside, status, site.as_ref());
+                                b.ins().ireduce(types::I32, index)
+                            } else {
+                                index
+                            };
                             let outside =
                                 b.ins()
                                     .icmp(IntCC::UnsignedGreaterThanOrEqual, index, length);
@@ -5679,6 +5701,17 @@ fn compile_with_driver<M: Module>(
                             let array = pop(&mut stack);
                             null_reference(&mut b, array, site.as_ref());
                             let length = b.ins().load(types::I32, MemFlags::new(), array, 8);
+                            // Validate the full native index before narrowing for the existing
+                            // Int32-bounded array layout and runtime store helpers.
+                            let index = if b.func.dfg.value_type(index) == types::I64 {
+                                let wide_length = b.ins().uextend(types::I64, length);
+                                let outside = b.ins().icmp(IntCC::UnsignedGreaterThanOrEqual, index, wide_length);
+                                let status = b.ins().iconst(types::I32, 8);
+                                return_if_detailed(&mut b, outside, status, site.as_ref());
+                                b.ins().ireduce(types::I32, index)
+                            } else {
+                                index
+                            };
                             let outside =
                                 b.ins()
                                     .icmp(IntCC::UnsignedGreaterThanOrEqual, index, length);

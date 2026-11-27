@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Accept native-sized array read/write/address indices in metadata authoring/loading and native execution; check high bits before narrowing. Fix compact reference stores through literal-null arrays. Verify .NET and both engines, recording direct Raven index emission as a gap separately from the passing Raven-provider harness.
+
 - Admit Boolean arrays for compact byte element instructions, preserving byte truncation and noncanonical values. Verify signed/unsigned loads, faults and normalized Raven bool-array execution in both engines; compiler semantics and writer defaults unchanged.
 
 - Read compact reference-array instructions using existing typed storage contracts. Verify class/Object/string/jagged arrays, null/bounds faults, scalar rejection and normalized Raven string-array execution in both engines. Covariance and dynamic incompatible-store checks remain gaps; writer defaults unchanged.

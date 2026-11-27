@@ -1,0 +1,8 @@
+module NativeArrayIndices
+
+public func Main() -> int {
+    let values: int[] = [0, 42]
+    let index: nint = 0
+    values[index] = values[1]
+    return values[index]
+}

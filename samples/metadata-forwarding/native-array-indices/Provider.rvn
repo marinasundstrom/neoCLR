@@ -1,0 +1,4 @@
+module NativeIndexProvider
+
+public func Index() -> nint => 0
+public func Value() -> int => 42

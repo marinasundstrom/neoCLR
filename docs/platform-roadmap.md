@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Native array indices (2026-11-27):** Metadata and native execution retain full-width indices for reads/writes/addresses. .NET and both-engine checks pass; direct Raven nint indexing remains an emitter gap, with a passing Raven-provider harness. [Evidence](validation/cli-native-indices-20261127/README.md). Full-library/default-format gates remain open.
+
 **Compact Boolean arrays (2026-11-27):** Boolean arrays now accept standard byte element instructions, retaining noncanonical bytes and opcode-selected extension. .NET controls, both engines and a normalized Raven sample pass. [Evidence](validation/cli-boolean-compact-arrays-20261127/README.md). Full-library/default-format gates remain open.
 
 **Compact reference arrays (2026-11-27):** Standard reference element instructions pass .NET controls, both engines and a normalized Raven string-array sample. Covariance and dynamically checked incompatible stores remain gaps; full-library/default-format gates stay open. [Evidence](validation/cli-reference-compact-arrays-20261127/README.md).

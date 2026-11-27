@@ -248,7 +248,10 @@ public sealed partial class MethodBuilder
                 case "array.store":
                 case "array.address":
                     if (instruction.Op == "array.store") Pop(instruction.Type!);
-                    Pop(PrimitiveType.Int32); Pop(SignatureType.ArrayOf(instruction.Type!));
+                    if (stack.Count == 0 || stack[^1].Primitive is not (PrimitiveType.Int32 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr))
+                        throw new InvalidDataException("array index requires Int32 or native integer");
+                    stack.RemoveAt(stack.Count - 1);
+                    Pop(SignatureType.ArrayOf(instruction.Type!));
                     if (instruction.Op == "array.load") stack.Add(instruction.Type!);
                     if (instruction.Op == "array.address") stack.Add(SignatureType.ByReference(instruction.Type!));
                     break;

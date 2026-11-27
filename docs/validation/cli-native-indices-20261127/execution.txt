@@ -1,0 +1,4 @@
+Observed RavenHarness.dll process exits:
+interpreter: 42; output => Int32(42)
+jit: 42; no output
+Direct Consumer.rvn compilation: NEOMETA001; no successful output.

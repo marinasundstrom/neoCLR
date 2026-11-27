@@ -5320,3 +5320,22 @@ fn compact_boolean_arrays_execute_natively() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn native_array_indices_execute_without_truncation() {
+    for (image, address) in [
+        (include_bytes!("../../../tests/fixtures/cli-native-indices/Int32Typed.dll").as_slice(), true),
+        (include_bytes!("../../../tests/fixtures/cli-native-indices/Int32Compact.dll").as_slice(), true),
+        (include_bytes!("../../../tests/fixtures/cli-native-indices/StringTyped.dll").as_slice(), false),
+        (include_bytes!("../../../tests/fixtures/cli-native-indices/StringCompact.dll").as_slice(), false),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 42, None, &[], &[], None);
+        for operation in if address { vec!["Read", "Write", "Address"] } else { vec!["Read", "Write"] } {
+            for (suffix, code) in [("High", "IndexOutOfRange"), ("Negative", "IndexOutOfRange"), ("Null", "NullReference")] {
+                run_cli_nominal_with_dependencies(image, &seed, &core, &format!("{operation}{suffix}"), 1, Some(code), &[], &[], None);
+            }
+        }
+    }
+}

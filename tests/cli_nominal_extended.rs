@@ -7243,3 +7243,26 @@ fn compact_boolean_arrays_preserve_noncanonical_bytes() {
         }
     }
 }
+
+#[test]
+#[cfg(target_pointer_width = "64")]
+fn native_array_indices_preserve_high_bits() {
+    for (image, address) in [
+        (include_bytes!("fixtures/cli-native-indices/Int32Typed.dll").as_slice(), true),
+        (include_bytes!("fixtures/cli-native-indices/Int32Compact.dll").as_slice(), true),
+        (include_bytes!("fixtures/cli-native-indices/StringTyped.dll").as_slice(), false),
+        (include_bytes!("fixtures/cli-native-indices/StringCompact.dll").as_slice(), false),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let method = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
+        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+        for operation in if address { vec!["Read", "Write", "Address"] } else { vec!["Read", "Write"] } {
+            for (suffix, code) in [("High", neoclr::FaultCode::IndexOutOfRange), ("Negative", neoclr::FaultCode::IndexOutOfRange), ("Null", neoclr::FaultCode::NullReference)] {
+                let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{operation}{suffix}()")).unwrap()).unwrap();
+                assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
+            }
+        }
+    }
+}
