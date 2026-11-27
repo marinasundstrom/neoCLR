@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**String-scope audit (2026-11-27):** Isolated controls localize missing Object scope to compact literal-null array reads, not String equality. Existing fresh literal identity is preserved. [Evidence and corrected diagnosis](validation/cli-string-scope-audit-20261127/README.md).
+
 **Native array indices (2026-11-27):** Metadata and native execution retain full-width indices for reads/writes/addresses. .NET and both-engine checks pass; direct Raven nint indexing remains an emitter gap, with a passing Raven-provider harness. [Evidence](validation/cli-native-indices-20261127/README.md). Full-library/default-format gates remain open.
 
 **Compact Boolean arrays (2026-11-27):** Boolean arrays now accept standard byte element instructions, retaining noncanonical bytes and opcode-selected extension. .NET controls, both engines and a normalized Raven sample pass. [Evidence](validation/cli-boolean-compact-arrays-20261127/README.md). Full-library/default-format gates remain open.

@@ -1,0 +1,7 @@
+{
+  "scenario": "RepeatedLiteral",
+  "engine": "interpreter",
+  "exit": 0,
+  "stdout": "",
+  "stderr": "=> Int32(0)\n"
+}

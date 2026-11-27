@@ -53,3 +53,8 @@ and `target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.d
 Compiler source, Runtime Contracts, Raven semantics and format defaults are unchanged.
 Array covariance, dynamic incompatible-store checks, native-sized allocation lengths,
 compiler gaps and full-library/default-format/handoff qualification remain open.
+
+Correction from [isolated audit](../cli-string-scope-audit-20261127/README.md):
+String equality itself does not require Object scope. The compact literal-null
+array read caused that rejection. Fresh literal identity is existing documented
+behavior; automatic literal interning remains unselected.

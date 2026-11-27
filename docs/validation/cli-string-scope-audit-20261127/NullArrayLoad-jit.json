@@ -1,0 +1,7 @@
+{
+  "scenario": "NullArrayLoad",
+  "engine": "jit",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "neoclr-codegen: Fault: CLI metadata: boxing requires explicit Object scope [code=RuntimeError]\n"
+}

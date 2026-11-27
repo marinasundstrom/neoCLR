@@ -1,0 +1,7 @@
+{
+  "scenario": "NullArrayLoad",
+  "engine": "interpreter",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "Fault: CLI metadata: boxing requires explicit Object scope [code=RuntimeError]\n"
+}

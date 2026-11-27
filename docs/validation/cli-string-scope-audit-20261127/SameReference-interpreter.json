@@ -1,0 +1,7 @@
+{
+  "scenario": "SameReference",
+  "engine": "interpreter",
+  "exit": 42,
+  "stdout": "",
+  "stderr": "=> Int32(42)\n"
+}

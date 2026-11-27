@@ -1,0 +1,7 @@
+{
+  "scenario": "RepeatedLiteral",
+  "engine": "jit",
+  "exit": 0,
+  "stdout": "",
+  "stderr": ""
+}

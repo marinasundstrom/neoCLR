@@ -1,0 +1,7 @@
+{
+  "scenario": "SameReference",
+  "engine": "jit",
+  "exit": 42,
+  "stdout": "",
+  "stderr": ""
+}

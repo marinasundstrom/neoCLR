@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Add isolated .NET/both-engine String scope diagnostics. Correct the provisional equality diagnosis: compact literal-null array loads require missing Object scope; same-reference String equality works. Preserve documented fresh literal identity; runtime behavior unchanged.
+
 - Accept native-sized array read/write/address indices in metadata authoring/loading and native execution; check high bits before narrowing. Fix compact reference stores through literal-null arrays. Verify .NET and both engines, recording direct Raven index emission as a gap separately from the passing Raven-provider harness.
 
 - Admit Boolean arrays for compact byte element instructions, preserving byte truncation and noncanonical values. Verify signed/unsigned loads, faults and normalized Raven bool-array execution in both engines; compiler semantics and writer defaults unchanged.
