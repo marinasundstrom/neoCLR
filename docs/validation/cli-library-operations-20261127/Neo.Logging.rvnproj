@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>
+<TargetFramework>net10.0</TargetFramework><OutputType>Library</OutputType><AssemblyName>Neo.Logging</AssemblyName><EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+<RavenTargetPlatform>NeoCLR</RavenTargetPlatform><RavenMetadataFormat>NeoCLR</RavenMetadataFormat><RavenNeoClrOutputFormat>ExtendedCli</RavenNeoClrOutputFormat>
+<RavenNeoClrNativeCoreReference>/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll</RavenNeoClrNativeCoreReference>
+<RavenNeoClrRuntimeContracts>/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/ownership.json</RavenNeoClrRuntimeContracts><RavenNeoClrAsyncLibrary>System.Runtime</RavenNeoClrAsyncLibrary>
+</PropertyGroup><ItemGroup><Compile Include="/Users/robert/Projects/neoclr/extensions/Neo.Logging/src/Neo.Logging/Neo/**/*.rvn" /><Reference Include="Neo.Logging.Abstractions"><HintPath>/Users/robert/Projects/neoclr/target/cli-nested-foundation-final-20261126/Neo.Logging.Abstractions/bin/neoclr/Neo.Logging.Abstractions.dll</HintPath></Reference>
+<Reference Include="Neo.DependencyInjection.Abstractions"><HintPath>/Users/robert/Projects/neoclr/target/cli-nested-foundation-final-20261126/Neo.DependencyInjection.Abstractions/bin/neoclr/Neo.DependencyInjection.Abstractions.dll</HintPath></Reference></ItemGroup></Project>

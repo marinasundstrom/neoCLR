@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Full-library recheck (2026-11-27):** After operation persistence, all four implementation-library builds still fail compiler admission. [Fresh evidence](validation/cli-library-operations-20261127/README.md). Preserve compiler integration ownership; imported nominal constraints remain a concrete metadata follow-up. Full-library/default-format/handoff gates remain open.
+
 **Pointer casts (2026-11-27):** Standard conv.u/typed-local persistence and existing native PointerCast execution now pass .NET, authored and Raven address controls. [Evidence](validation/cli-pointer-casts-20261127/README.md). Active direct writer cases are mapped; full-library/default-format/handoff and broader type combinations remain unqualified.
 
 **Tuple stores (2026-11-27):** Structural tuple value updates persist with standard local/address/field instructions. Native/extended copy and nested-value controls pass both engines; Raven tuple assignment returns 42 on .NET and both neoCLR engines. [Evidence](validation/cli-tuple-stores-20261127/README.md). Pointer casts and full-platform gates remain open.
