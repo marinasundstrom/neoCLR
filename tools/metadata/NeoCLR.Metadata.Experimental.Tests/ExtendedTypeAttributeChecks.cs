@@ -98,7 +98,13 @@ internal static class ExtendedTypeAttributeChecks
         using var pe = new PEReader(new MemoryStream(extended));
         var md = pe.GetMetadataReader();
         int rows = pe.PEHeaders.MetadataStartOffset + md.GetTableMetadataOffset(TableIndex.CustomAttribute);
-        foreach (ushort owner in new ushort[] { 3, 35, 0xffe3, 0, 33, 36, 71, 78 })
+        // Field row 1 is now a supported attribute owner, not an invalid token.
+        var fieldOwned = (byte[])extended.Clone();
+        BinaryPrimitives.WriteUInt16LittleEndian(fieldOwned.AsSpan(rows), 33);
+        var fieldSnapshot = AssemblyDefinition.ReadExtendedCliAssembly(fieldOwned);
+        if (fieldSnapshot.MainModule.Types.SelectMany(t => t.Fields).Single().CustomAttributes.Count != 1)
+            throw new Exception("field attribute owner lost");
+        foreach (ushort owner in new ushort[] { 3, 35, 0xffe3, 0, 1, 36, 71, 78 })
         {
             var invalid = (byte[])extended.Clone();
             BinaryPrimitives.WriteUInt16LittleEndian(invalid.AsSpan(rows), owner);

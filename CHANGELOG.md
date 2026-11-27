@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Correct a stale attribute-owner test: valid Field row 1 now round-trips as supported; a nil Field token remains rejected. Add a focused type-attribute test entry point; no metadata implementation change.
+
 - Persist checked add/subtract/multiply and unsigned variants with standard CLI opcodes, preserving integer widths and terminal ArithmeticOverflow. Add .NET parity matrices, loader rejection checks and Raven success/overflow samples; retain native-sized Raven operator admission as a separate compiler gap.
 
 - Correct stale decoder tests: accept the already-supported MethodSpec token on ldftn, and stop using supported div.un as an invalid opcode in arithmetic/bitwise fixtures. No parser or runtime behavior changes.
