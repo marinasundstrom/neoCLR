@@ -3138,9 +3138,8 @@ pub(super) fn collect<'a, 'image>(
                 if method_arity != 0 && member.name == ".ctor" { return Err(invalid("generic constructor")); }
                 let count = signature.compressed()?;
                 if count > 256 { return Err(invalid("too many constructed method parameters")); }
-                if types.init_modifier(&mut signature)? {
-                    return Err(invalid("imported constructed init setter is not yet supported"));
-                }
+                let init = types.init_modifier(&mut signature)?;
+                if init && method_arity != 0 { return Err(invalid("generic init setter")); }
                 let no_result = signature.data.get(signature.offset) == Some(&1);
                 let returns = types.signature_method(&mut signature, true, arguments.len(), method_arity)?;
                 let returns = if method_arity == 0 { returns.substitute_type_parameters(arguments)? } else { returns };
@@ -3150,7 +3149,7 @@ pub(super) fn collect<'a, 'image>(
                     parameters.push(if method_arity == 0 { parameter.substitute_type_parameters(arguments)? } else { parameter });
                 }
                 signature.end()?;
-                external.push(Some((FunctionRef {
+                let reference = FunctionRef {
                     import: Some(crate::metadata::FunctionImport {
                         no_result: Some(no_result),
                         module: assembly.name.clone(), revision: assembly.version.clone(),
@@ -3158,7 +3157,9 @@ pub(super) fn collect<'a, 'image>(
                     }),
                     definition: None, name: format!("{owner_name}.{}", member.name),
                     owner: Some(owner.clone()), instance, generic_arguments: vec![], parameters,
-                }, (!no_result).then_some(returns))));
+                };
+                validate_imported_init(&types, catalog, assembly, &reference, init)?;
+                external.push(Some((reference, (!no_result).then_some(returns))));
                 continue;
             }
             if let Type::Constructed {
@@ -3330,6 +3331,8 @@ pub(super) fn collect<'a, 'image>(
             if count > 256 {
                 return Err(invalid("too many member parameters"));
             }
+            let init = types.init_modifier(&mut sig)?;
+            if init && arity != 0 { return Err(invalid("generic init setter")); }
             let no_result = sig.data.get(sig.offset) == Some(&1);
             let returns = types.signature_method(&mut sig, true, 0, arity)?;
             if member.name == ".ctor" && (!instance || !no_result) {
@@ -3340,28 +3343,25 @@ pub(super) fn collect<'a, 'image>(
                 parameters.push(types.parameter_signature(&mut sig, 0, arity, false)?);
             }
             sig.end()?;
-            external.push(Some((
-                FunctionRef {
-                    import: Some(crate::metadata::FunctionImport {
-                        no_result: Some(no_result),
-                        module: assembly.name.clone(),
-                        revision: assembly.version.clone(),
-                        namespace: String::new(),
-                        returns: returns.clone(),
-                    }),
-                    definition: None,
-                    name: format!("{owner_name}.{}", member.name),
-                    owner: Some(if instance && owner_name == "System.String" {
-                        Type::String
-                    } else {
-                        owner
-                    }),
-                    instance,
-                    generic_arguments: vec![],
-                    parameters,
-                },
-                (!no_result).then_some(returns),
-            )));
+            let reference = FunctionRef {
+                import: Some(crate::metadata::FunctionImport {
+                    no_result: Some(no_result),
+                    module: assembly.name.clone(),
+                    revision: assembly.version.clone(),
+                    namespace: String::new(),
+                    returns: returns.clone(),
+                }),
+                definition: None,
+                name: format!("{owner_name}.{}", member.name),
+                owner: Some(owner.clone()),
+                instance,
+                generic_arguments: vec![],
+                parameters,
+            };
+            validate_imported_init(&types, catalog, assembly, &reference, init)?;
+            let mut reference = reference;
+            if instance && owner_name == "System.String" { reference.owner = Some(Type::String); }
+            external.push(Some((reference, (!no_result).then_some(returns))));
             continue;
         }
         if !matches!(&owner,Type::Scoped{name,..} if name=="System.Object" || name=="System.Attribute")
@@ -3772,6 +3772,88 @@ impl<'catalog, 'pe, 'image> DeclarationCatalog<'catalog, 'pe, 'image> {
                 .map(|binding| &binding.0),
         })
     }
+}
+
+// Required init modifiers are part of the imported signature, not a runtime
+// initialization barrier. Recheck unmarked imports too when providers are present:
+// decode_set performs a final pass with the complete declaration catalog.
+fn validate_imported_init(
+    types: &Types,
+    catalog: Option<&DeclarationCatalog<'_, '_, '_>>,
+    assembly: &Assembly,
+    reference: &FunctionRef,
+    init: bool,
+) -> Result<(), Fault> {
+    let Some(provider) = catalog.and_then(|c| c.providers.get(assembly.full.as_str())) else {
+        return if init {
+            Err(invalid(
+                "imported init setter requires dependency declarations",
+            ))
+        } else {
+            Ok(())
+        };
+    };
+    let Some(Type::Scoped {
+        name, arguments, ..
+    }) = &reference.owner
+    else {
+        return Err(invalid("imported init lookup requires scoped owner"));
+    };
+    let source = types
+        .references
+        .iter()
+        .find(|r| {
+            r.name == *name
+                && r.arity == arguments.len()
+                && types.assemblies[r.scope].full == assembly.full
+        })
+        .ok_or_else(|| invalid("missing imported method type reference"))?;
+    let definition = provider.module.types.iter().find(|t| {
+        t.origin
+            .as_ref()
+            .is_some_and(|o| o.full_name.as_deref() == Some(&source.full_name))
+    });
+    let Some(definition) = definition else {
+        return if init {
+            Err(invalid("missing imported init owner"))
+        } else {
+            Ok(())
+        };
+    };
+    let method_name = reference.name.rsplit('.').next().unwrap();
+    let mut matched = None;
+    for property in &definition.properties {
+        let Some(setter) = &property.setter else {
+            continue;
+        };
+        if setter.name != format!("{}.{}", definition.name, method_name)
+            || setter.instance != reference.instance
+        {
+            continue;
+        }
+        let parameters = setter
+            .parameters
+            .iter()
+            .map(|p| exported_field_type(p, &assembly.name)?.substitute_type_parameters(arguments))
+            .collect::<Result<Vec<_>, Fault>>()?;
+        if parameters != reference.parameters {
+            continue;
+        }
+        if matched.replace(property.init_only).is_some() {
+            return Err(invalid("ambiguous imported setter"));
+        }
+    }
+    if init != matched.unwrap_or(false)
+        || init
+            && (!reference.instance
+                || reference
+                    .import
+                    .as_ref()
+                    .is_none_or(|i| i.no_result != Some(true)))
+    {
+        return Err(invalid("imported init modifier mismatch"));
+    }
+    Ok(())
 }
 
 impl Declarations<'_, '_> {

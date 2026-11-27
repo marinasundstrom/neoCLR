@@ -6962,3 +6962,38 @@ fn dependent_arities_preserve_source_transport_metadata() {
         assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
     }
 }
+
+#[test]
+fn imported_init_setters_preserve_required_modifiers() {
+    let provider = include_bytes!("fixtures/cli-imported-init/Provider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-imported-init/Consumer.dll").as_slice();
+    for invalid in [
+        include_bytes!("fixtures/cli-imported-init/OptionalPlain.dll").as_slice(),
+        include_bytes!("fixtures/cli-imported-init/OptionalGeneric.dll").as_slice(),
+        include_bytes!("fixtures/cli-imported-init/WrongMarkerPlain.dll").as_slice(),
+        include_bytes!("fixtures/cli-imported-init/WrongMarkerGeneric.dll").as_slice(),
+        include_bytes!("fixtures/cli-imported-init/NonVoidPlain.dll").as_slice(),
+        include_bytes!("fixtures/cli-imported-init/NonVoidGeneric.dll").as_slice(),
+        include_bytes!("fixtures/cli-imported-init/StaticPlain.dll").as_slice(),
+        include_bytes!("fixtures/cli-imported-init/StaticGeneric.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode_modules(&[invalid, provider]).is_err());
+    }
+    let ordinary = include_bytes!("fixtures/cli-imported-init/OrdinaryProvider.dll").as_slice();
+    let missing = include_bytes!("fixtures/cli-imported-init/MissingModifier.dll").as_slice();
+    for images in [vec![consumer, ordinary], vec![missing, provider], vec![provider, missing]] {
+        let error = metadata_container::decode_modules(&images).unwrap_err();
+        assert!(error.to_string().contains("imported init modifier mismatch"), "{error}");
+    }
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.remove(0);
+    assert!(modules[0].types.iter().all(|t| t.properties[0].init_only));
+    modules.push(core);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    program.verify().unwrap();
+    for name in ["PlainMain", "GenericMain"] {
+        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    }
+}

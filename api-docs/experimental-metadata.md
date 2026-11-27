@@ -13502,3 +13502,14 @@ they do not reuse the boxed Object[] implementation's source parameter count.
 Source snapshots, authoring APIs and persisted signatures are unchanged. Zero/two-
 argument forwarding and complete SignalsDemo pass both engines. See
 [dependent arity validation](../docs/validation/cli-dependent-arities-20261127/README.md).
+
+## Imported init-only setters (development, 2026-11-27)
+
+ReadExtendedCliAssembly now admits standard required IsExternalInit return modifiers
+on nongeneric imported methods as well as constructed-owner imports. ImportReference
+from a property setter definition preserves the marker. Standalone inspection retains
+encoding; the runtime load-set validates direct setter agreement against provider
+properties. Missing/extra modifiers reject. Symbol-only CreateMethodReference does
+not yet expose init-only authoring; use the definition-based API where available.
+General required modifiers and inherited-owner aliases are not qualified by this slice.
+See [validation and migration limits](../docs/validation/cli-imported-init-20261127/README.md).

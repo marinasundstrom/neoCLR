@@ -33,7 +33,9 @@ public sealed partial class AssemblyDefinition
     /// Property owners, getter/setter associations and supported indexed signatures are validated and exposed through existing property views.
     /// TypeDef and MethodDef custom attributes retain supported fixed/named arguments in immutable existing definition views.
     /// Existing parameter defaults retain scalar kinds, floating bits and explicit nulls from standard Param/Constant rows.
-    /// Imports remain assembly-scoped. Raven can import the returned definitions through its existing explicit import API.</remarks>
+    /// Imports remain assembly-scoped. Required IsExternalInit return modifiers are retained on nongeneric and constructed imported setters;
+    /// agreement with the provider is checked by runtime load-set validation, not this standalone reader.
+    /// Raven can import the returned definitions through its existing explicit import API.</remarks>
     /// <exception cref="InvalidDataException">Unsupported version, feature, table, signature or malformed relationship.</exception>
     public static AssemblyDefinition ReadExtendedCliAssembly(ReadOnlySpan<byte> image)
     {
@@ -1311,7 +1313,7 @@ public sealed partial class AssemblyDefinition
                 {
                     Require(reference is not null && !namespaces.ContainsKey((uint)MetadataTokens.GetToken(h)) &&
                         Text(constructor.Name).Length != 0 && (!Text(constructor.Name).Contains('.') || Text(constructor.Name) == ".ctor"), "invalid nominal member");
-                    var nominalSignature = Signature(constructor.Signature, (signature[0] & 0x20) != 0, methodNames: ImportedMethodNames(constructor.Signature, true));
+                    var nominalSignature = Signature(constructor.Signature, (signature[0] & 0x20) != 0, allowInit: true, methodNames: ImportedMethodNames(constructor.Signature, true));
                     if (Text(constructor.Name) == ".ctor")
                     {
                         var constructorSignature = reader.GetBlobReader(constructor.Signature);

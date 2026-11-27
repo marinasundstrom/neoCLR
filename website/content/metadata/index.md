@@ -718,3 +718,9 @@ execution identities while introspection retains their source names. A two-assem
 Raven callback sample passes both engines. Complete Signals now passes both engines
 after native unit-boxing and dependent parameter-origin fixes. Zero/two-argument
 Raven callback forwarding is also qualified.
+
+Direct imported init-only setters now preserve the standard IsExternalInit modifier
+for generic and nongeneric owners, with provider agreement checked during loading.
+The symbol-only Raven import path still needs modifier propagation; malformed imports
+are rejected rather than treated as ordinary setters. See the metadata API reference
+for the qualified scope.

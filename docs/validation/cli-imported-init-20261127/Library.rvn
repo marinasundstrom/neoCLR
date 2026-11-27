@@ -1,0 +1,14 @@
+module ImportedInitLibrary
+
+public class Settings<T> {
+    private var stored: T
+
+    val Value: T {
+        get => stored
+        init { stored = value }
+    }
+
+    init(value: T) {
+        stored = value
+    }
+}

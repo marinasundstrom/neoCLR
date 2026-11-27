@@ -5139,3 +5139,14 @@ fn dependent_arities_execute_natively() {
         run_cli_nominal(image, &seed, &core, name);
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_init_setters_execute_natively() {
+    let provider = include_bytes!("../../../tests/fixtures/cli-imported-init/Provider.dll").as_slice();
+    let consumer = include_bytes!("../../../tests/fixtures/cli-imported-init/Consumer.dll").as_slice();
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+    for name in ["PlainMain", "GenericMain"] {
+        run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 42, None, &[provider], &[], None);
+    }
+}
