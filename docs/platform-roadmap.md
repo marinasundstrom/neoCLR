@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Rebuilt-library and enum audit (2026-11-27):** Four implementation libraries still fail compiler admission. Imported Int32-enum conversion is the next confirmed metadata gap: .NET and Raven Native controls pass, while ExtendedCli rejects the same Raven source. [Evidence](validation/cli-imported-enum-audit-20261127/README.md).
+
 **Symbol-authored init references (2026-11-27):** The metadata API now accepts and validates init-only facts, including interning conflicts. Authored and Raven-provider harnesses pass both engines. Raven emitter flag propagation remains integration work; binary consumers must rebuild. [Evidence](validation/cli-symbol-init-20261127/README.md).
 
 **Imported init-setter admission (2026-11-27):** Direct generic/nongeneric imports now validate required-modifier agreement; authored and Raven-provider harnesses pass both engines. Raven’s symbol-only import omission now rejects and remains an API/compiler integration gap. [Evidence](validation/cli-imported-init-20261127/README.md).

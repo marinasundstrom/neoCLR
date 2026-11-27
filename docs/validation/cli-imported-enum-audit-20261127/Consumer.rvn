@@ -1,0 +1,8 @@
+module ImportedEnumProbe
+
+import System.*
+
+public func Main() -> int {
+    let comparison = (StringComparison)42
+    return (int)comparison
+}

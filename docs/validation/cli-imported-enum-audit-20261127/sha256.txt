@@ -1,0 +1,5 @@
+fa1a842d794a73e6944e0ac11104fdab8f9d1ed1945f2865b158c4fb27cc5794  target/cli-imported-enum-audit-20261127/bin/neoclr/ImportedEnumNativeControl.dll
+d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1  target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll
+5dbc9323bdc41e3ac493a12938f6207cb3c4cebba088c710c835d51120c61098  ../Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll
+39a85a1f8d547585f10f37b018c35304a857f6d8719b5d4cf107bf8a2e85ff0c  ../Raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll
+ec3416753ba856dd03434b2aa50d9c968a20b7f1a555bd4976ac53d031912b56  runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll

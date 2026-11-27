@@ -1,0 +1,14 @@
+Public authoring API probe, exit 0:
+ordinary CLI/.NET result: 42
+extended rejection: extended enum conversions require a local enum
+
+Raven ExtendedCli project, exit 1:
+error NEOMETA003: Native metadata encoding failed: extended enum conversions require a local enum.
+
+Raven Native control project: compile exit 0.
+With native System.Runtime, interpreter exit 42: => Int32(42)
+With native System.Runtime, native execution exit 42: no output.
+
+Initial Native-control run with extended System.Runtime rejected in both engines:
+missing referenced module NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17
+The control therefore uses the native core listed in sha256.txt.
