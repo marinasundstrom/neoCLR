@@ -10795,9 +10795,13 @@ storage bindings. Missing dependencies, identities and invalid constructions rej
 `GetValue()` still throws `NotSupportedException` for authored type constants because
 it has no output assembly/core context. The extended assembly writer supplies that
 context; `GetValue()` on a loaded CLI attribute returns the original stored payload.
-Native persistence continues to retain signatures directly. Structural tuple, union,
-intersection and function constants remain an extended-format migration gap; no
-new extension tag is assigned in this slice. Named type constants, null type constants,
+Native persistence continues to retain signatures directly. Closed structural tuple, union,
+intersection and function constants, including supported nested vectors, now use a
+TypeSpec token under required feature 0x8000 (development, 2026-11-27). The existing
+CustomAttributeTypeValue API is unchanged. Both readers preserve the represented
+shape; free parameters/Self, invalid tokens and nonstructural token targets reject.
+Older readers reject the required bit. This payload extension is not CLR-compatible;
+nominal type constants keep their standard encoding. Named type constants, null type constants,
 attribute-value arrays, pointers and multidimensional arrays remain unsupported.
 Names are bounded to 65,536 UTF-8 bytes, 256 nodes and depth 16. External scopes must
 match explicit full assembly identities; general CLR partial-name binding is not

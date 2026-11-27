@@ -1,5 +1,8 @@
 # neoCLR platform roadmap
 
+**Structural attribute identities (2026-11-27):** Closed structural type constants now use required tagged TypeSpec operands; authored and Raven consumers pass both engines. [Evidence](validation/cli-structural-attributes-20261127/README.md). Full-library compilation and default-format/handoff gates remain open.
+
+
 **Nominal attribute payloads (2026-11-27):** Standard serialized type constants now pass C# inspection, CLR controls and authored/Raven consumers in both engines. [Evidence](validation/cli-type-values-20261127/README.md). Imported ancestry verification is now fixed and qualified in both engines ([evidence](validation/cli-reference-upcasts-20261127/README.md)). Structural constants and full-library/default-format gates remain open.
 
 

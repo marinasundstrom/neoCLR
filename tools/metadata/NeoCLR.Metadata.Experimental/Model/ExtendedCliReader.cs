@@ -93,7 +93,7 @@ public sealed partial class AssemblyDefinition
         var ext = streams["#Nex"];
         int position = ext.Start;
         Require(ext.Length >= 16 && metadata.AsSpan(position, 4).SequenceEqual("NXMD"u8) && U16(position + 4) == 1 &&
-            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~32767u) == 0, "unsupported extension version/features");
+            U16(position + 6) == 0 && (U32(position + 8) & 3) == 3 && (U32(position + 8) & ~65535u) == 0, "unsupported extension version/features");
         uint features = U32(position + 8);
         int count = checked((int)U32(position + 12)); position += 16;
         Require(count <= 8192 && ext.Length >= 16 + count * 8, "invalid extension length");
@@ -1430,7 +1430,12 @@ public sealed partial class AssemblyDefinition
             attributeBytes = checked(attributeBytes + reader.GetBlobReader(attribute.Value).Length + reader.GetBlobReader(constructorSignature).Length);
             Require(attributeBytes <= MetadataArtifactReader.MaxImageSize, "decoded attribute data exceeds limit");
             var value = new CustomAttributeDefinition(result.MainModule, (uint)MetadataTokens.GetToken(attribute.Constructor),
-                reader.GetBlobBytes(constructorSignature), reader.GetBlobBytes(attribute.Value));
+                reader.GetBlobBytes(constructorSignature), reader.GetBlobBytes(attribute.Value),
+                (features & 32768) == 0 ? null : token =>
+                {
+                    Require(token >> 24 == 0x1b && (token & 0xffffff) > 0 && (token & 0xffffff) <= specifications.Count, "invalid structural attribute TypeSpec token");
+                    return specifications[(int)(token & 0xffffff) - 1].Materialize(result.MainModule);
+                });
             if (attribute.Constructor.Kind == HandleKind.MethodDefinition)
                 Require(!value.AttributeType.Resolve().IsValueType, "attribute constructor requires a reference class");
             Require(value.GetArguments().All(a => a.Type.Primitive is PrimitiveType.String or PrimitiveType.Int32 or PrimitiveType.Boolean ||

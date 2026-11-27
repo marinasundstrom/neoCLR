@@ -30,9 +30,16 @@ fn value(
     ty: &Type,
     descriptor: bool,
     resolve_type: &mut impl FnMut(&str) -> Result<Type, Fault>,
+    structural: Option<&dyn Fn(u32) -> Result<Type, Fault>>,
 ) -> Result<AttributeArgument, Fault> {
     Ok(match ty {
         Type::String => AttributeArgument::String(string(c)?),
+        _ if descriptor && c.data.get(c.offset) == Some(&0xfe) => {
+            c.u8()?;
+            let resolver = structural
+                .ok_or_else(|| invalid("structural attribute requires extension feature"))?;
+            AttributeArgument::Type(resolver(c.u32()?)?)
+        }
         _ if descriptor => {
             let name = string(c)?.ok_or_else(|| invalid("null attribute type constant"))?;
             AttributeArgument::Type(resolve_type(&name)?)
@@ -107,15 +114,20 @@ pub(super) fn descriptor_parameters(signature: &[u8]) -> Result<Vec<usize>, Faul
 
 #[cfg(test)]
 pub(super) fn decode(constructor: FunctionRef, blob: &[u8]) -> Result<CustomAttribute, Fault> {
-    decode_with_types(constructor, blob, &[], |_| {
-        Err(invalid("type resolver not supplied"))
-    })
+    decode_with_types(
+        constructor,
+        blob,
+        &[],
+        |_| Err(invalid("type resolver not supplied")),
+        None,
+    )
 }
 pub(super) fn decode_with_types(
     constructor: FunctionRef,
     blob: &[u8],
     descriptors: &[usize],
     mut resolve_type: impl FnMut(&str) -> Result<Type, Fault>,
+    structural: Option<&dyn Fn(u32) -> Result<Type, Fault>>,
 ) -> Result<CustomAttribute, Fault> {
     if blob.len() > 1048576 {
         return Err(invalid("attribute blob exceeds limit"));
@@ -131,6 +143,7 @@ pub(super) fn decode_with_types(
             ty,
             descriptors.contains(&index),
             &mut resolve_type,
+            structural,
         )?);
     }
     let count = c.u16()?;
@@ -157,7 +170,7 @@ pub(super) fn decode_with_types(
         named_arguments.push(CustomAttributeNamedArgument {
             name,
             is_field,
-            value: value(&mut c, &ty, false, &mut resolve_type)?,
+            value: value(&mut c, &ty, false, &mut resolve_type, None)?,
         });
     }
     c.end()?;
@@ -267,11 +280,17 @@ mod tests {
             } else {
                 &[1, 0, 42, 0, 0, 0, 0, 0]
             };
-            let attribute = decode_with_types(make(), blob, &indices, |name| {
-                assert!(descriptor);
-                assert_eq!(name, "T");
-                Ok(Type::Int32)
-            })
+            let attribute = decode_with_types(
+                make(),
+                blob,
+                &indices,
+                |name| {
+                    assert!(descriptor);
+                    assert_eq!(name, "T");
+                    Ok(Type::Int32)
+                },
+                None,
+            )
             .unwrap();
             assert_eq!(
                 attribute.arguments,
@@ -283,9 +302,13 @@ mod tests {
             );
             if descriptor {
                 assert!(
-                    decode_with_types(make(), &[1, 0, 255, 0, 0], &indices, |_| panic!(
-                        "null must not resolve"
-                    ))
+                    decode_with_types(
+                        make(),
+                        &[1, 0, 255, 0, 0],
+                        &indices,
+                        |_| panic!("null must not resolve"),
+                        None
+                    )
                     .is_err()
                 );
             }

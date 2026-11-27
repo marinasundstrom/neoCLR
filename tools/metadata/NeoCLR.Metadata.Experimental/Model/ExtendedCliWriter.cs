@@ -61,6 +61,8 @@ public sealed partial class AssemblyBuilder
             throw new InvalidDataException("extended CLI requires neutral assembly culture");
 
         var md = new MetadataBuilder();
+        var specifications = new Dictionary<BlobHandle, TypeSpecificationHandle>();
+
         md.AddModule(0, md.GetOrAddString(Identity.Name + ".dll"), md.GetOrAddGuid(mvid), default, default);
         md.AddAssembly(md.GetOrAddString(Identity.Name), Identity.Version, default, default, 0, AssemblyHashAlgorithm.None);
         md.AddTypeDefinition(0, default, md.GetOrAddString("<Module>"), default, MetadataTokens.FieldDefinitionHandle(1), MetadataTokens.MethodDefinitionHandle(1));
@@ -144,7 +146,7 @@ public sealed partial class AssemblyBuilder
             {
                 if (value.Primitive is not null) CoreScope(CoreLibrary);
                 else if (value.ImportedType is { } imported) ImportedType(imported);
-            });
+            }, value => { features |= 32768; return TypeToken(value); });
             if (type.ExplicitScope is not { } scope || scope.Equals(Identity))
             {
                 var expected = new MethodSignature(PrimitiveType.Void, attribute.GetArguments().Select(a => a.Type));
@@ -456,7 +458,6 @@ public sealed partial class AssemblyBuilder
                 Type(blob, tuple.ElementTypes[i], false, depth + 1, allowSelf);
             }
         }
-        var specifications = new Dictionary<BlobHandle, TypeSpecificationHandle>();
         int TypeToken(SignatureType type, bool allowSelf = false)
         {
             if (type.Primitive is null && type.GenericInstance is null && type.ImportedType is null && type.TypeParameterIndex is null && type.MethodParameterIndex is null && type.Tuple is null && type.Composition is null && type.ArrayElement is null && type.FunctionSignature is null && type.FunctionReturnOperand is null && type.PointerElement is null)

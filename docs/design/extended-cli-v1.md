@@ -2793,3 +2793,36 @@ allocation now compiles and passes the interpreter, but native compilation rejec
 its local-initialization prefix before the base call. That is a separate next slice;
 full-library/default-format gates remain open. Evidence: neoCLR
 docs/validation/cli-imported-constructors-20261126/README.md.
+
+## Structural type-valued attribute constants (2026-11-27)
+
+Required feature `0x8000` extends only fixed arguments whose constructor parameter
+is the admitted TypeInfo/System.Type descriptor. The known feature mask is now
+`0xFFFF`; this bit adds no trailing #Nex fields. For such an argument, a leading
+byte `0xFE` replaces the ordinary SerString and is followed by a little-endian
+UInt32 non-nil TypeSpec token (`0x1Brrrrrr`). The next fixed argument or named-count
+follows immediately. `0xFE` cannot start an ordinary CLI compressed string length;
+`0xFF` remains the standard null marker and null type constants remain unsupported.
+Ordinary nominal/primitive/vector type constants keep standard serialized names.
+
+The referenced TypeSpec must contain a structural tuple, union, intersection or
+managed function shape, directly or inside a supported vector/generic construction.
+Existing signature feature bits are still required. Free VAR/MVAR and Self reject,
+recursively; invalid table/RID, nonstructural signatures and absent feature bits
+reject. This is an identity constant, not a type definition or constructor invocation.
+Existing bounded TypeSpec/signature budgets apply. Function-result projection handling
+retains the existing signature rules; this slice does not add open constant semantics.
+
+This preserves the existing native type-constant semantic API while avoiding invented
+assembly-qualified names for types with no nominal definition. Compared with ECMA-335
+II.23.3's System.Type SerString, the cost is explicit decoder support for one tagged
+value in extended images. An unmodified CLR cannot consume the structural attribute
+payload; older neoCLR readers reject the required feature. Metadata tools can still
+inspect ordinary rows and parse the TypeSpec once they understand its structural tags.
+A separate CustomAttribute-row/argument relationship table was considered, but would
+add ownership/sorting bookkeeping and placeholder payloads for the same identity.
+The inline token keeps each value self-contained and reuses the authoritative TypeSpec.
+No duplicate structural signature grammar, nominal carrier or additional metadata table
+is introduced. No Raven semantic or ordinary .NET-target changes.
+
+Evidence: [structural attribute validation](../validation/cli-structural-attributes-20261127/README.md).

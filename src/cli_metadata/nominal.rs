@@ -3333,11 +3333,46 @@ pub(super) fn collect<'a, 'image>(
                 .0
                 .clone()
         };
+        let structural = |token: u32| -> Result<Type, Fault> {
+            if token >> 24 != 0x1b || token & 0xffffff == 0 {
+                return Err(invalid("structural attribute requires TypeSpec token"));
+            }
+            let ty = types
+                .specifications
+                .get((token & 0xffffff) as usize - 1)
+                .ok_or_else(|| invalid("invalid structural attribute TypeSpec"))?;
+            fn structural(ty: &Type) -> bool {
+                match ty {
+                    Type::Tuple(_)
+                    | Type::Union(_)
+                    | Type::Intersection(_)
+                    | Type::Function(_)
+                    | Type::FunctionReturn(_) => true,
+                    Type::ArrayRef(t) => structural(t),
+                    Type::Constructed { arguments, .. } | Type::Scoped { arguments, .. } => {
+                        arguments.iter().any(structural)
+                    }
+                    _ => false,
+                }
+            }
+            if !structural(ty) || ty.contains_self() {
+                return Err(invalid(
+                    "attribute TypeSpec requires closed structural type",
+                ));
+            }
+            ty.substitute_type_parameters(&[])?
+                .substitute_method_parameters(&[])
+        };
         let mut attribute = super::attributes::decode_with_types(
             constructor,
             data,
             &super::attributes::descriptor_parameters(signature)?,
             |name| types.attribute_type_name(name, &a, catalog),
+            if types.features & 32768 != 0 {
+                Some(&structural)
+            } else {
+                None
+            },
         )?;
         let target = if parent & 31 == 4 {
             let row = (parent >> 5) - 1;

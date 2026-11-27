@@ -5084,3 +5084,11 @@ fn imported_reference_upcasts_execute_natively() {
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn structural_attribute_constants_execute_natively() {
+    let image = include_bytes!("../../../tests/fixtures/cli-structural-attributes/Consumer.dll").as_slice();
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 42, None, &[], &[], None);
+}

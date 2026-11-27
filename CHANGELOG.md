@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist closed structural type-valued attributes through required feature 0x8000 and TypeSpec tokens. Preserve tuple/vector, union, intersection and function identities; reject malformed/open constants. Older readers reject this extension; nominal constants retain standard encoding.
+
 - Fix imported reference upcasts during CLI stack verification using explicit dependency ancestry. Qualify transitive conversion, invalid downcast rejection and inherited Raven introspection calls in both engines.
 
 - Persist nominal, constructed, primitive and vector type-valued attributes in extended CLI with explicit scope/catalog resolution. Qualify C# inspection, CLR controls and authored/Raven consumers in both engines; structural constants remain pending.

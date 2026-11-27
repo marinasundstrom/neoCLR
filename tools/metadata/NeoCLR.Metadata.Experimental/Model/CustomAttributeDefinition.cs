@@ -4,7 +4,7 @@ using System.Text;
 namespace NeoCLR.Metadata.Experimental.Model;
 
 /// <summary>A type-valued attribute constant with explicit signature ownership.</summary>
-/// <remarks>Native metadata retains the signature directly. Extended CLI persistence supports nominal, constructed, primitive and vector type constants using scoped serialized names. Structural type constants remain unsupported in extended CLI.</remarks>
+/// <remarks>Native metadata retains the signature directly. Extended CLI persistence supports nominal, constructed, primitive and vector type constants using scoped serialized names. Closed structural constants use a required extension and a TypeSpec token.</remarks>
 public sealed class CustomAttributeTypeValue
 {
     /// <summary>Creates a type constant from a supported metadata signature.</summary>
@@ -82,6 +82,7 @@ public sealed class CustomAttributeDefinition
     private readonly TypeReference? authoredType;
     private readonly ModuleDefinition? module;
     private readonly uint constructor;
+    private readonly Func<uint, SignatureType>? structuralType;
     private readonly IReadOnlyList<CustomAttributeArgument>? authoredArguments;
     private readonly IReadOnlyList<CustomAttributeNamedArgument>? authoredNamedArguments;
 
@@ -150,8 +151,8 @@ public sealed class CustomAttributeDefinition
         if (!constructor.Matches(new MethodSignature(PrimitiveType.Void, GetArguments().Select(a => a.Type))))
             throw new ArgumentException("attribute arguments do not match constructor signature");
     }
-    internal CustomAttributeDefinition(ModuleDefinition module, uint constructor, byte[] signature, byte[] value)
-    { this.module = module; this.constructor = constructor; this.signature = (byte[])signature.Clone(); this.value = (byte[])value.Clone(); }
+    internal CustomAttributeDefinition(ModuleDefinition module, uint constructor, byte[] signature, byte[] value, Func<uint, SignatureType>? structuralType = null)
+    { this.structuralType = structuralType; this.module = module; this.constructor = constructor; this.signature = (byte[])signature.Clone(); this.value = (byte[])value.Clone(); }
     /// <summary>Gets the constructor's nominal owner without resolving or loading its assembly.</summary>
     /// <exception cref="InvalidDataException">The snapshot uses an unsupported constructor parent.</exception>
     public TypeReference AttributeType
@@ -178,7 +179,7 @@ public sealed class CustomAttributeDefinition
     public byte[] GetValue() => authoredArguments is not null && GetArguments().Any(a => a.Value is CustomAttributeTypeValue)
         ? throw new NotSupportedException("authored type-valued attributes require an assembly writer to supply the CLI scope context")
         : (byte[])value.Clone();
-    internal byte[] GetCliValue(AssemblyIdentity core, Action<SignatureType> register)
+    internal byte[] GetCliValue(AssemblyIdentity core, Action<SignatureType> register, Func<SignatureType, int> typeToken)
     {
         if (!GetArguments().Any(a => a.Value is CustomAttributeTypeValue)) return GetValue();
         var blob = new BlobBuilder();
@@ -186,7 +187,15 @@ public sealed class CustomAttributeDefinition
         foreach (var argument in GetArguments())
         {
             if (argument.Value is CustomAttributeTypeValue typeValue)
-                blob.WriteSerializedString(CliAttributeTypeNames.Encode(typeValue.Type, core, register));
+            {
+                if (CliAttributeTypeNames.RequiresTypeSpec(typeValue.Type))
+                {
+                    CliAttributeTypeNames.ValidateStructuralConstant(typeValue.Type);
+                    blob.WriteByte(0xfe);
+                    blob.WriteInt32(typeToken(typeValue.Type));
+                }
+                else blob.WriteSerializedString(CliAttributeTypeNames.Encode(typeValue.Type, core, register));
+            }
             else WriteValue(blob, argument);
         }
         blob.WriteUInt16((ushort)GetNamedArguments().Count);
@@ -231,7 +240,15 @@ public sealed class CustomAttributeDefinition
             if (code == 0x12)
             {
                 if (!CustomAttributeArgument.IsTypeDescriptor(type)) throw new InvalidDataException("attribute CLASS parameter requires a type descriptor");
-                result.Add(new(type, new CustomAttributeTypeValue(CliAttributeTypeNames.Decode(module!, v.String() ?? throw new InvalidDataException("null attribute type constant")))));
+                SignatureType represented;
+                if (v.Peek == 0xfe)
+                {
+                    v.Byte();
+                    represented = structuralType?.Invoke((uint)v.Int32()) ?? throw new InvalidDataException("structural attribute constant requires extension feature");
+                    CliAttributeTypeNames.ValidateStructuralConstant(represented);
+                }
+                else represented = CliAttributeTypeNames.Decode(module!, v.String() ?? throw new InvalidDataException("null attribute type constant"));
+                result.Add(new(type, new CustomAttributeTypeValue(represented)));
             }
             else result.Add(new(type, ReadValue(v, type.Primitive)));
         }
@@ -302,6 +319,7 @@ public sealed class CustomAttributeDefinition
     private sealed class AttributeBlobReader(byte[] data)
     {
         private int position;
+        internal byte? Peek => position < data.Length ? data[position] : null;
         internal bool End => position == data.Length;
         internal byte Byte() => position < data.Length ? data[position++] : throw new InvalidDataException("truncated attribute data");
         internal int UInt16() => Byte() | Byte() << 8;

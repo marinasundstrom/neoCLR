@@ -5,6 +5,34 @@ namespace NeoCLR.Metadata.Experimental.Model;
 // Serialized names carry metadata scopes, not host System.Type identities.
 internal static class CliAttributeTypeNames
 {
+    internal static bool RequiresTypeSpec(SignatureType type) =>
+        type.Tuple is not null || type.Composition is not null || type.FunctionSignature is not null ||
+        type.FunctionReturnOperand is not null || Children(type).Any(RequiresTypeSpec);
+
+    private static IEnumerable<SignatureType> Children(SignatureType type) =>
+        type.ArrayElement is { } array ? [array] :
+        type.Tuple is { } tuple ? tuple.ElementTypes :
+        type.Composition is { } composition ? composition.Constituents :
+        type.FunctionSignature is { } function ? function.ParameterTypes.Append(function.ReturnType) :
+        type.FunctionReturnOperand is { } result ? [result] :
+        type.ByReferenceElement is { } reference ? [reference] :
+        type.PointerElement is { } pointer ? [pointer] :
+        type.GenericInstance is { } local ? local.TypeArguments :
+        type.ImportedType is { } imported ? imported.TypeArguments :
+        type.ReferencedGenericInstance is { } loaded ? loaded.TypeArguments : [];
+
+    internal static void ValidateStructuralConstant(SignatureType type)
+    {
+        void Closed(SignatureType value)
+        {
+            if (value.IsSelf || value.TypeParameterIndex is not null || value.MethodParameterIndex is not null)
+                throw new InvalidDataException("attribute type constant requires a closed signature");
+            foreach (var child in Children(value)) Closed(child);
+        }
+        if (!RequiresTypeSpec(type)) throw new InvalidDataException("extended attribute token requires a structural type");
+        Closed(type);
+    }
+
     internal static string Escape(string name)
     {
         foreach (char c in new[] { '\\', '+', ',', '[', ']', '*', '&' })

@@ -6796,3 +6796,28 @@ fn imported_reference_upcasts_follow_transitive_ancestry() {
     let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
     assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
 }
+
+#[test]
+fn structural_attribute_constants_preserve_typespec_shapes() {
+    let image = include_bytes!("fixtures/cli-structural-attributes/Consumer.dll").as_slice();
+    for invalid in [include_bytes!("fixtures/cli-structural-attributes/MissingFeature.dll").as_slice(), include_bytes!("fixtures/cli-structural-attributes/InvalidToken.dll").as_slice(), include_bytes!("fixtures/cli-structural-attributes/NonStructural.dll").as_slice(), include_bytes!("fixtures/cli-structural-attributes/OpenType.dll").as_slice()] {
+        assert!(metadata_container::decode_modules(&[invalid]).is_err());
+    }
+    let (app, seed, core, root) = fixture::context(image);
+    for name in ["Tuple", "Vector", "Union", "Intersection", "Function"] {
+        let attribute = &app.functions.iter().find(|f| f.name == name).unwrap().custom_attributes[0];
+        let neoclr::metadata::AttributeArgument::Type(ty) = &attribute.arguments[0] else { panic!("type constant lost") };
+        use neoclr::metadata::Type;
+        assert!(match name {
+            "Tuple" => matches!(ty, Type::Tuple(parts) if parts.len() == 2),
+            "Vector" => matches!(ty, Type::ArrayRef(element) if matches!(element.as_ref(), Type::Tuple(_))),
+            "Union" => matches!(ty, Type::Union(parts) if parts.len() == 2),
+            "Intersection" => matches!(ty, Type::Intersection(parts) if parts.len() == 2),
+            _ => matches!(ty, Type::Function(shape) if matches!(&shape.parameters[0], Type::Tuple(_))),
+        });
+    }
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
+    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+}
