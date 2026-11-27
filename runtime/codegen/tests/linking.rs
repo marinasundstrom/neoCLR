@@ -5388,3 +5388,13 @@ fn imported_class_bases_execute_natively() {
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_abstract_class_methods_execute_natively() {
+    let provider = include_bytes!("../../../tests/fixtures/cli-abstract-bases/Provider.dll").as_slice();
+    let consumer = include_bytes!("../../../tests/fixtures/cli-abstract-bases/Consumer.dll").as_slice();
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
+    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Null", 1, Some("NullReference"), &[provider], &[], None);
+}

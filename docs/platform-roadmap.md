@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Imported abstract slots (2026-11-27):** Definition-based import and extended callvirt persistence now admit nongeneric abstract-class methods. Class/interface classification is corrected; .NET, both-engine and direct Raven checks pass. [Evidence](validation/cli-abstract-bases-20261127/README.md). Constructed ancestry and full-library/default-format gates remain open.
+
 **Imported class bases (2026-11-27):** Nongeneric external inheritance now uses scoped CLI Extends with provider-owned field layout. .NET, authored and direct Raven checks qualify constructor/override behavior in both engines. [Evidence](validation/cli-external-bases-20261127/README.md). Constructed ancestry and full-library/default-format gates remain open.
 
 **External class-base audit (2026-11-27):** A two-assembly Raven inheritance consumer passes Native format in both engines, but ExtendedCli writing rejects its imported base. Coordinated TypeDef.Extends/TypeRef authoring, reading and inherited-layout support is the next confirmed persistence task. [Evidence](validation/cli-external-base-audit-20261127/README.md). Full-library/default-format gates remain open.

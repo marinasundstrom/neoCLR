@@ -38,6 +38,8 @@ internal static class ExtendedImportedInterfaceChecks
         var snapshot = AssemblyDefinition.ReadExtendedCliAssembly(providerBytes);
         var consumer = new AssemblyBuilder(new("InterfaceConsumer", new(1, 0, 0, 0)), core);
         var importedRead = consumer.ImportReference(snapshot.MainModule.Types.Single(t => t.Name == "Reader").Methods.Single(), core);
+        if (!importedRead.IsInterfaceMethod || !importedRead.RequiresVirtualDispatch)
+            throw new Exception("interface method category lost");
         var importedFactory = consumer.ImportReference(snapshot.MainModule.Functions.Single(m => m.Name == "CreateReader"), core);
         var main = consumer.AddFunction("Main", new(PrimitiveType.Int32, []));
         main.Call(importedFactory);

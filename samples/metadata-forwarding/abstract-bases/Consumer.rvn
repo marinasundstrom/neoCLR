@@ -1,0 +1,13 @@
+module AbstractBaseConsumer
+
+class Derived : AbstractBase.Base {
+    init() : base() {
+    }
+
+    override func Read() -> int => 42
+}
+
+public func Main() -> int {
+    let value: AbstractBase.Base = Derived()
+    return value.Read()
+}

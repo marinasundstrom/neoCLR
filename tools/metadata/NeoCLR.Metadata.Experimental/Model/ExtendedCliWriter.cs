@@ -13,7 +13,7 @@ public sealed partial class AssemblyBuilder
     /// <remarks>Explicit bounded migration path. Existing Write/WriteNativeAssembly behavior is unchanged.
     /// Supports nongeneric SByte/Byte/Int16/UInt16/Int32/UInt32/Int64/UInt64/IntPtr/UIntPtr/Single/Double/Boolean/String/tuple/scalar-union/interface-intersection/vector-array/structural-callable/unmanaged-pointer signatures, argument loads, typed local loads/stores, constants, standard #US/ldstr literals, calls and returns.
     /// Narrow integer storage signatures retain CLI I4 stack behavior; conv.i1/u1/i2/u2/i4 use standard opcodes. Integer conversion admission accepts I4/I8/native integer inputs. Int64/UInt64 storage uses I8 stack values, ldc.i8 and standard signed/unsigned operations; conv.i/conv.u retain native width and share the CLI native stack category; floating conversion admission follows the documented unchecked conversion rules below.
-    /// Nominal static imports retain ordinary TypeRef-owned MemberRefs and exact dependency/signature checks; reference/value instance imports retain HASTHIS. Reference/value constructors, abstract interface instance imports and nested owners are supported. Constructed generic owners use TypeSpec-owned MemberRefs; generic methods use MethodSpec with separate owner/method parameter scopes.
+    /// Nominal static imports retain ordinary TypeRef-owned MemberRefs and exact dependency/signature checks; reference/value instance imports retain HASTHIS. Reference/value constructors, abstract interface instance imports, nongeneric abstract-class slots and nested owners are supported. Constructed generic owners use TypeSpec-owned MemberRefs; generic methods use MethodSpec with separate owner/method parameter scopes.
     /// Core or explicitly selected external Object signatures use CLI OBJECT and one explicit System.Object TypeRef; casts and boxing retain that root scope. Other nongeneric top-level nominal signatures retain scoped CLASS/VALUETYPE tokens; execution requires explicit dependency-set admission.
     /// Reference isinst supports local classes/interfaces, core Object and intrinsic String; local and imported ordinary struct/explicit Character targets retain boxed Object results; other imported enum/primitive and structural targets remain unsupported.
     /// Local value types support standard box/unbox.any, retaining value-copy semantics and explicit Object scope. Scoped function-result projections use the existing extended TypeSpec and specialize before execution.
@@ -650,10 +650,9 @@ public sealed partial class AssemblyBuilder
                 target.Assembly.Identity.Equals(CoreLibrary) && target.ParameterCount == 0)
                 return MetadataTokens.GetToken(md.AddMemberReference(CoreType(target.DeclaringType.Name), md.GetOrAddString(".ctor"), md.GetOrAddBlob(new byte[] { 0x20, 0, 1 })));
             if (target.DeclaringType is { } declaring &&
-                ((target.IsAbstract && !declaring.IsInterface) ||
-                 (declaring.IsInterface && (!target.IsAbstract || target.IsStatic)) ||
+                ((declaring.IsInterface && (!target.IsAbstract || target.IsStatic)) ||
                  declaring.GenericParameterNames.Count != 0))
-                throw new InvalidDataException($"extended CLI import {target.Assembly.Identity.Name}:{declaring.Namespace}.{declaring.Name}::{target.Name} requires unsupported abstract/static-interface/generic ownership");
+                throw new InvalidDataException($"extended CLI import {target.Assembly.Identity.Name}:{declaring.Namespace}.{declaring.Name}::{target.Name} requires unsupported static-interface/generic ownership");
             if (imports.TryGetValue(target, out var existing)) return MetadataTokens.GetToken(existing);
             var identity = target.Assembly.Identity;
             if (identity.Name == Identity.Name || identity.Culture.Length != 0 || identity.Flags != 0 || imports.Count >= 4096)

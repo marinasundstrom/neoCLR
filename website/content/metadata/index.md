@@ -794,3 +794,8 @@ Development extended CLI now preserves nongeneric imported class bases through s
 scoped Extends metadata. Provider-owned storage, base construction and virtual overrides
 are qualified with a two-assembly Raven sample in both engines. Constructed external
 ancestry and complete library/default-format qualification remain ongoing.
+
+Development metadata import and extended CLI now support nongeneric abstract-class
+slots and ordinary override dispatch across assemblies. A direct Raven sample passes
+both engines; null receiver faults remain terminal. Broader generic inheritance and
+complete library/default-format qualification remain ongoing.

@@ -1,0 +1,8 @@
+module AbstractBase
+
+public abstract class Base {
+    init() {
+    }
+
+    abstract func Read() -> int
+}

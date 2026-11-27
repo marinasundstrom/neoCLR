@@ -13,7 +13,7 @@ public sealed partial class ImportedMethodReference
     /// <summary>Gets whether this member has no receiver.</summary>
     public bool IsStatic => Target.IsStatic;
     /// <summary>Gets whether this member requires interface dispatch.</summary>
-    public bool IsInterfaceMethod => Target.IsAbstract;
+    public bool IsInterfaceMethod => Target.DeclaringType?.IsInterface == true;
     /// <summary>Gets whether the imported contract requires a null-checking virtual call.</summary>
     public bool RequiresVirtualDispatch { get; internal init; }
     /// <summary>Gets whether this value member's implicit receiver is a managed address; Newobj supplies the constructor receiver.</summary>
@@ -42,7 +42,7 @@ public sealed partial class AssemblyBuilder
     private readonly Dictionary<AssemblyIdentity, (string Snapshot, AssemblyBuilder Graph)> importedGraphs = [];
 
     /// <summary>Imports an immutable callable contract from a read-only definition.</summary>
-    /// <param name="definition">External static method/global function, public nonvirtual/final class member or concrete value member, or public abstract interface member with bounded nominal signatures.</param>
+    /// <param name="definition">External static method/global function, public nonvirtual/final class member or concrete value member, or public abstract interface member/nongeneric abstract class slot with bounded nominal signatures.</param>
     /// <param name="dependencyCoreLibrary">Host-asserted dependency core contract; must equal this output's explicit core identity.</param>
     /// <returns>A reference owned by this output builder, independent of the producer's mutable graph.</returns>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
@@ -152,9 +152,12 @@ public sealed partial class AssemblyBuilder
             type.IsValueType == (type.Name is "Int32" or "Int64");
         if (type is { GenericArity: > 0, CanImportReference: false })
             throw new InvalidDataException("unsupported imported method owner");
+        bool abstractClassMember = !isInterface && isAbstract && isVirtual && !isFinal &&
+            !definition.IsStatic && definition.GenericArity == 0 &&
+            type is { IsValueType: false, GenericArity: 0 } && (type.Attributes & 0x80) != 0;
         if (!definition.IsStatic && (type is null ||
             definition.Name == ".cctor" || (definition.Attributes & 7) != 6 && !(definition.Name == ".ctor" && (definition.Attributes & 7) == 4 && definition.Module.Assembly.IsNative) ||
-            (isInterface ? !isAbstract || !isVirtual : isAbstract || isVirtual && !isFinal && !type.IsValueType && !isObjectToString && !isObjectHash && !isObjectEquals && !nativeOverride)))
+            (isInterface ? !isAbstract || !isVirtual : !abstractClassMember && (isAbstract || isVirtual && !isFinal && !type.IsValueType && !isObjectToString && !isObjectHash && !isObjectEquals && !nativeOverride))))
             throw new InvalidDataException("unsupported imported instance method contract");
         if (definition.Name == ".ctor" && (definition.IsStatic || isInterface || isVirtual || isAbstract || (definition.Attributes & 0x1800) != 0x1800))
             throw new InvalidDataException("invalid imported constructor contract");
@@ -188,6 +191,7 @@ public sealed partial class AssemblyBuilder
             var result = new TypeBuilder(imported.Graph, declaration.Namespace, declaration.Name, isStatic: false,
                 genericNames: Enumerable.Range(0, declaration.GenericArity).Select(i => "T" + i).ToArray(),
                 isInterface: (declaration.Attributes & 0x20) != 0, isValueType: declaration.IsValueType);
+            if (!result.IsInterface && (declaration.Attributes & 0x80) != 0) result.SetAbstractClass();
             result.Definition.AuthoredDeclaringType = MakeOwner(declaration.DeclaringType)?.Definition;
             if (declaration.NativePrimitive is { } primitive) result.SetNativePrimitive(primitive);
             if (declaration.NativeGrapheme) result.SetNativeGrapheme();
@@ -195,7 +199,7 @@ public sealed partial class AssemblyBuilder
             return result;
         }
         var owner = MakeOwner(type);
-        var reference = new ImportedMethodReference(this, isInterface && isAbstract
+        var reference = new ImportedMethodReference(this, isAbstract
             ? new MethodBuilder(imported.Graph, new MethodDefinition(function.Name, (ushort)(0x546 | (definition.IsStatic ? 0x10 : 0)), signature!), owner)
             : new MethodBuilder(imported.Graph, owner, function.Name, signature!, visibility: (definition.Attributes & 7) == 4 ? MethodVisibility.Protected : MethodVisibility.Public, @namespace: function.Namespace, isStatic: definition.IsStatic)) { ExtendedCli = definition.Module.Assembly.IsExtendedCli, DeclaringReference = declaringReference, RequiresVirtualDispatch = !definition.IsStatic && !type!.IsValueType && isVirtual };
         if (type is null && definition.ImplementationAttributes == 0x1000)
