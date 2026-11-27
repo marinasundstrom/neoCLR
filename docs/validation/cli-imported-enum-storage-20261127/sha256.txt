@@ -1,0 +1,5 @@
+00804aa66a61833d0899cc034cf4b7184b31565c507db2f0df8e52713b628143  tests/fixtures/cli-imported-enum-storage/Provider.dll
+111d2cc974d67360bc347e10166ce0dbabd0ea57ed98841394393b062c2b707f  tests/fixtures/cli-imported-enum-storage/WrongAddress.dll
+9f5915a5091296a6e1b357046050b4754c2db11138e9a928def0d3f7193f0bfc  tests/fixtures/cli-imported-enum-storage/Consumer.dll
+b58acd4b188b70c203b8821fc147a720673685e332bac86402c3c2883c781678  target/cli-imported-enum-storage-20261127/bin/neoclr/RavenImportedEnumStorage.dll
+d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1  target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll

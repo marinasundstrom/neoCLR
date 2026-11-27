@@ -13550,3 +13550,13 @@ to adapt storage and calls; a same-name enum in another assembly is insufficient
 Named and undefined Int32 values remain valid. Standalone snapshot inspection does
 not load providers. Imported enum boxing, type tests and managed-address storage
 remain outside this qualification. See [validation and Raven sample](../docs/validation/cli-imported-enums-20261127/README.md).
+
+## Imported enum managed storage (development, 2026-11-27)
+
+InitializeObject, LoadObject and StoreObject now execute for explicitly supplied
+Int32 enum providers using standard initobj/ldobj/stobj TypeRef operands. Default
+initialization produces the zero enum value. Reads/writes preserve all Int32 values;
+copied values are independent. Managed references remain nominally exact: a reference
+to another enum (or to Int32) is not interchangeable merely because storage widths
+match. No API signature changes. See [storage validation and Raven sample](../docs/validation/cli-imported-enum-storage-20261127/README.md).
+Imported enum boxing and remaining operation combinations are separately unqualified.

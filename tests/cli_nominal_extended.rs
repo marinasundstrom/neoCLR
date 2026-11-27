@@ -7033,3 +7033,20 @@ fn imported_enums_preserve_nominal_storage_and_cli_i4_stack() {
     let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
     assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
 }
+
+#[test]
+fn imported_enum_addresses_preserve_identity_and_copy_semantics() {
+    let provider = include_bytes!("fixtures/cli-imported-enum-storage/Provider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-imported-enum-storage/Consumer.dll").as_slice();
+    let wrong = include_bytes!("fixtures/cli-imported-enum-storage/WrongAddress.dll").as_slice();
+    let error = metadata_container::decode_modules(&[wrong, provider]).unwrap_err();
+    assert!(error.to_string().contains("CLI evaluation stack type mismatch"), "{error}");
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.remove(0);
+    modules.push(core);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    program.verify().unwrap();
+    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
+    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+}

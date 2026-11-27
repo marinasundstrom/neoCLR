@@ -1543,6 +1543,7 @@ pub(super) fn collect<'a, 'image>(
                 }
                 if resolved.definition.enum_info.is_some() {
                     types.imported_enums.insert(index);
+                    types.imported_value_storage.insert(index);
                 }
                 // Only the explicitly supplied provider's validated binding establishes
                 // intrinsic handle/unit storage; a matching TypeRef name is insufficient.

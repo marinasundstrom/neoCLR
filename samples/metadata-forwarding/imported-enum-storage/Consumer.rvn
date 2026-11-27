@@ -1,0 +1,23 @@
+module ImportedEnumStorage
+
+import System.*
+
+public func Write(ref value: StringComparison, replacement: StringComparison) {
+    value = replacement
+}
+
+public func Read(ref value: StringComparison) -> int => (int)value
+
+public func Main() -> int {
+    var value = default(StringComparison)
+    if Read(ref value) != 0 {
+        return 0
+    }
+    Write(ref value, (StringComparison)(-1))
+    var copy = value
+    Write(ref value, (StringComparison)42)
+    if Read(ref copy) != -1 {
+        return 0
+    }
+    return Read(ref value)
+}
