@@ -2896,3 +2896,13 @@ checks use source names. This carries the existing native writer's identity sepa
 into CLI loading without another stream or token kind. Prefix spelling is private
 and not a persistence contract. Public same-name assembly types remain a lookup gap,
 not a new neoCLR identity rule. [Validation](../validation/cli-internal-owners-20261127/README.md).
+
+## Native unit-box execution (2026-11-27)
+
+Existing box/isinst/unbox.any encodings for the bound unit value now execute through
+the native scalar-box projection. Exact tag checks preserve unit versus unrelated
+values; null remains a NullReference failure. Separate box operations allocate
+distinct references. No-result signatures never supply a value to this operation.
+The ordinary CLI fieldless-value control and interpreter agree on these mechanics;
+neoCLR's inhabited System.Void remains its existing deliberate unit contract.
+[Validation](../validation/cli-unit-boxes-20261127/README.md).

@@ -62,6 +62,7 @@ if (args is ["--extended-return-attributes", var returnOutput]) { ExtendedReturn
 if (args is ["--extended-parameter-attributes", var output]) { ExtendedParameterAttributeChecks.Run(output); return 0; }
 if (args is ["--extended-type-handle", var typeHandleOutput]) { ExtendedTypeHandleBindingChecks.Run(typeHandleOutput); return 0; }
 if (args is ["--extended-internal-owners", var internalOwnersOutput]) { ExtendedInternalOwnerChecks.Run(internalOwnersOutput); return 0; }
+if (args is ["--extended-unit-boxes", var unitBoxesOutput]) { ExtendedUnitBoxChecks.Run(unitBoxesOutput); return 0; }
 if (args is ["--extended-unit-binding", var unitBindingOutput]) { ExtendedUnitBindingChecks.Run(unitBindingOutput); return 0; }
 if (args is ["--extended-pointers", var extendedPointerOutput]) { ExtendedPointerChecks.Run(extendedPointerOutput); return 0; }
 if (args is ["--extended-nested-generics", var nestedGenericOutput]) { ExtendedNestedGenericChecks.Run(nestedGenericOutput); return 0; }

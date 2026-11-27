@@ -5,7 +5,9 @@ use serde_json::{Value, json};
 type Error = Box<dyn std::error::Error>;
 
 fn scalar_box_type(ty: &Type) -> bool {
-    crate::selection::projected_primitive(ty)
+    // Void here is the inhabited unit value, never a no-result stack slot.
+    // Reuse exact scalar tags and payload handling for boxing and checked queries.
+    matches!(ty, Type::Void) || crate::selection::projected_primitive(ty)
 }
 
 fn persistent_memory(input: &neoclr::Module, ty: &Type) -> bool {

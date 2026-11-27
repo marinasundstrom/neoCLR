@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Support native unit-to-Object boxing and exact-tag queries through the existing scalar-box path. Verify round-trip, distinct boxes, null/mismatch faults and a Raven generic sample in both engines; Signals native compilation now reaches metadata-origin validation.
+
 - Give internal CLI types and nested descendants assembly-owned execution keys while preserving source metadata/introspection names. Fix independent callback-adapter collisions; authored/Raven consumers pass both engines. Full Signals now passes the interpreter; native unit boxing remains open.
 
 - Preserve imported result shape independently of runtime Void, fixing cross-assembly unit-valued and generic unit calls. Add optional native FunctionImport.no_result with legacy absent-field behavior; Rust literal authors must supply the field, and older strict native readers reject new explicit imports. Verify authored/Raven consumers in both engines.

@@ -6931,3 +6931,19 @@ fn internal_owners_keep_assembly_identity_and_source_names() {
     let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
     assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
 }
+
+#[test]
+fn unit_boxes_preserve_value_and_exact_type_checks() {
+    let image = include_bytes!("fixtures/cli-unit-boxes/UnitBoxes.dll");
+    let (app, seed, core, root) = fixture::context(image);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    for name in ["Main", "Identity"] {
+        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    }
+    for (name, code) in [("Mismatch", neoclr::FaultCode::InvalidCast), ("Null", neoclr::FaultCode::NullReference)] {
+        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+        assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
+    }
+}

@@ -1,0 +1,14 @@
+module UnitBoxes
+
+public func Roundtrip<T>(value: T) -> T {
+    let boxed: object = value
+    return (T)boxed
+}
+
+public func Main() -> int {
+    let value = Roundtrip<unit>(())
+    let boxed: object = value
+    let restored = (unit)boxed
+    Roundtrip<unit>(restored)
+    return 42
+}

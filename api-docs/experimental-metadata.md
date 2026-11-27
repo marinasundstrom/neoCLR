@@ -13486,3 +13486,11 @@ loading uses assembly-qualified internal execution keys, preserving source
 introspection names and distinct TypeDef identities. Do not depend on execution-key
 spelling. Public same-name assembly types remain outside this qualified lookup scope.
 See [internal owner validation](../docs/validation/cli-internal-owners-20261127/README.md).
+
+## Unit boxing execution (development, 2026-11-27)
+
+Box, isinst and unbox.any authored for the attached System.Void unit type now execute
+in both engines. Round-tripping preserves its inhabited value; separate boxes have
+distinct object identity. Null and mismatched unboxing retain NullReference and
+InvalidCast failures. This does not box a no-result method return.
+See [unit-box validation](../docs/validation/cli-unit-boxes-20261127/README.md).

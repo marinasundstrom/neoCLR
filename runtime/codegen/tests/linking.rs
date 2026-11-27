@@ -5118,3 +5118,14 @@ fn internal_owners_execute_natively() {
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn unit_boxes_execute_natively() {
+    let image = include_bytes!("../../../tests/fixtures/cli-unit-boxes/UnitBoxes.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    run_cli_nominal(image, &seed, &core, "Main");
+    run_cli_nominal(image, &seed, &core, "Identity");
+    run_cli_nominal_outcome(image, &seed, &core, "Mismatch", 1, Some("InvalidCast"));
+    run_cli_nominal_outcome(image, &seed, &core, "Null", 1, Some("NullReference"));
+}

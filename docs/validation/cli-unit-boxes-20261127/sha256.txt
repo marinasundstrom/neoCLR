@@ -1,0 +1,3 @@
+7cd427fde103ecdd0e1562513009d871d418cd0bbc882ec88d278beba83c6b58  tests/fixtures/cli-unit-boxes/UnitBoxes.dll
+b59eb7424d57c649d1004ce1df00908cc5d6e34d4f92a817306f51900d32cf82  target/cli-unit-boxes-20261127/bin/neoclr/RavenUnitBoxes.dll
+d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1  target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll
