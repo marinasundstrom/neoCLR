@@ -51,6 +51,7 @@ if (args is ["--extended-generic-virtual", var genericVirtualOutput]) { Extended
 if (args is ["--verify-raven-return-attributes", var ravenReturnImage]) { ExtendedReturnAttributeChecks.VerifyRaven(ravenReturnImage); return 0; }
 if (args is ["--verify-raven-field-attributes", var ravenFieldImage]) { ExtendedFieldAttributeChecks.VerifyRaven(ravenFieldImage); return 0; }
 if (args is ["--verify-raven-generic-parameter-attributes", var ravenGenericAttributeImage]) { ExtendedGenericParameterAttributeChecks.VerifyRaven(ravenGenericAttributeImage); return 0; }
+if (args is ["--extended-type-values", var typeValueOutput]) { ExtendedTypeValueChecks.Run(typeValueOutput); return 0; }
 if (args is ["--extended-generic-parameter-attributes", var genericAttributeOutput]) { ExtendedGenericParameterAttributeChecks.Run(genericAttributeOutput); return 0; }
 if (args is ["--extended-property-attributes", var propertyOutput]) { ExtendedPropertyAttributeChecks.Run(propertyOutput); return 0; }
 if (args is ["--verify-raven-property-attributes", var ravenPropertyImage]) { ExtendedPropertyAttributeChecks.VerifyRaven(ravenPropertyImage); return 0; }

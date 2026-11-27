@@ -3,8 +3,8 @@ using System.Text;
 
 namespace NeoCLR.Metadata.Experimental.Model;
 
-/// <summary>A type-valued native attribute constant with explicit signature ownership.</summary>
-/// <remarks>Native metadata retains the signature directly. CLI blob projection of this value is not yet supported.</remarks>
+/// <summary>A type-valued attribute constant with explicit signature ownership.</summary>
+/// <remarks>Native metadata retains the signature directly. Extended CLI persistence supports nominal, constructed, primitive and vector type constants using scoped serialized names. Structural type constants remain unsupported in extended CLI.</remarks>
 public sealed class CustomAttributeTypeValue
 {
     /// <summary>Creates a type constant from a supported metadata signature.</summary>
@@ -174,9 +174,31 @@ public sealed class CustomAttributeDefinition
     public byte[] GetConstructorSignature() => signature.Length != 0 ? (byte[])signature.Clone()
         : throw new NotSupportedException("nominal attribute signatures require output token assignment");
     /// <summary>Copies the CLI attribute payload, including named data.</summary>
-    public byte[] GetValue() => GetArguments().Any(a => a.Value is CustomAttributeTypeValue)
-        ? throw new NotSupportedException("type-valued attributes require native metadata; CLI blob projection is not implemented")
+    /// <remarks>Authored type-valued arguments require WriteExtendedCliAssembly to supply assembly scopes; this method throws for those arguments. Loaded CLI attributes return their stored payload.</remarks>
+    public byte[] GetValue() => authoredArguments is not null && GetArguments().Any(a => a.Value is CustomAttributeTypeValue)
+        ? throw new NotSupportedException("authored type-valued attributes require an assembly writer to supply the CLI scope context")
         : (byte[])value.Clone();
+    internal byte[] GetCliValue(AssemblyIdentity core, Action<SignatureType> register)
+    {
+        if (!GetArguments().Any(a => a.Value is CustomAttributeTypeValue)) return GetValue();
+        var blob = new BlobBuilder();
+        blob.WriteUInt16(1);
+        foreach (var argument in GetArguments())
+        {
+            if (argument.Value is CustomAttributeTypeValue typeValue)
+                blob.WriteSerializedString(CliAttributeTypeNames.Encode(typeValue.Type, core, register));
+            else WriteValue(blob, argument);
+        }
+        blob.WriteUInt16((ushort)GetNamedArguments().Count);
+        foreach (var argument in GetNamedArguments())
+        {
+            blob.WriteByte(argument.IsField ? (byte)0x53 : (byte)0x54);
+            blob.WriteByte(TypeCode(argument.TypedValue.Type.Primitive!.Value));
+            blob.WriteSerializedString(argument.MemberName);
+            WriteValue(blob, argument.TypedValue);
+        }
+        return blob.ToArray();
+    }
     /// <summary>Gets typed fixed data without invoking the constructor.</summary>
     public IReadOnlyList<CustomAttributeArgument> GetArguments() => authoredArguments ?? Decode().Arguments;
     /// <summary>Gets typed named data without invoking setters or writing fields.</summary>
@@ -194,7 +216,7 @@ public sealed class CustomAttributeDefinition
         {
             int code = s.Byte();
             SignatureType type;
-            if (code == 0x11)
+            if (code is 0x11 or 0x12)
             {
                 uint coded = (uint)s.Compressed();
                 var reference = (coded & 3) switch
@@ -206,7 +228,12 @@ public sealed class CustomAttributeDefinition
                 type = SignatureType.FromReference(reference);
             }
             else type = Primitive(code);
-            result.Add(new(type, ReadValue(v, type.Primitive)));
+            if (code == 0x12)
+            {
+                if (!CustomAttributeArgument.IsTypeDescriptor(type)) throw new InvalidDataException("attribute CLASS parameter requires a type descriptor");
+                result.Add(new(type, new CustomAttributeTypeValue(CliAttributeTypeNames.Decode(module!, v.String() ?? throw new InvalidDataException("null attribute type constant")))));
+            }
+            else result.Add(new(type, ReadValue(v, type.Primitive)));
         }
         if (!s.End) throw new InvalidDataException("trailing constructor signature data");
         int namedCount = v.UInt16();

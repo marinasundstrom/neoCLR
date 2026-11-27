@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 3,
+  "types": [
+    {
+      "definition": {
+        "module": "RavenTypeValues",
+        "revision": "1.0.0.0",
+        "index": 2
+      },
+      "construct": false,
+      "properties": false,
+      "getters": false,
+      "setters": false,
+      "customAttributes": true
+    },
+    {
+      "definition": {
+        "module": "RavenTypeValues",
+        "revision": "1.0.0.0",
+        "index": 3
+      },
+      "construct": false,
+      "properties": false,
+      "getters": false,
+      "setters": false,
+      "customAttributes": true
+    }
+  ]
+}

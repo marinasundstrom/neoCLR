@@ -25,10 +25,21 @@ fn string(c: &mut Cursor<'_>) -> Result<Option<String>, Fault> {
             .to_owned(),
     ))
 }
-fn value(c: &mut Cursor<'_>, ty: &Type) -> Result<AttributeArgument, Fault> {
+fn value(
+    c: &mut Cursor<'_>,
+    ty: &Type,
+    descriptor: bool,
+    resolve_type: &mut impl FnMut(&str) -> Result<Type, Fault>,
+) -> Result<AttributeArgument, Fault> {
     Ok(match ty {
         Type::String => AttributeArgument::String(string(c)?),
-        Type::Int32 | Type::Named(_) | Type::Scoped { .. } => AttributeArgument::Int32(c.u32()? as i32),
+        _ if descriptor => {
+            let name = string(c)?.ok_or_else(|| invalid("null attribute type constant"))?;
+            AttributeArgument::Type(resolve_type(&name)?)
+        }
+        Type::Int32 | Type::Named(_) | Type::Scoped { .. } => {
+            AttributeArgument::Int32(c.u32()? as i32)
+        }
         Type::Boolean => match c.u8()? {
             0 => AttributeArgument::Boolean(false),
             1 => AttributeArgument::Boolean(true),
@@ -41,7 +52,7 @@ pub(super) fn constructor(
     owner: Type,
     name: &str,
     signature: &[u8],
-    mut enum_type: impl FnMut(usize) -> Result<Type, Fault>,
+    mut enum_type: impl FnMut(usize, bool) -> Result<Type, Fault>,
 ) -> Result<FunctionRef, Fault> {
     let mut c = Cursor::new(signature);
     if c.u8()? != 0x20 {
@@ -53,9 +64,9 @@ pub(super) fn constructor(
     }
     let mut parameters = vec![];
     for _ in 0..count {
-        parameters.push(if c.data.get(c.offset) == Some(&0x11) {
-            c.u8()?;
-            enum_type(c.compressed()?)?
+        parameters.push(if matches!(c.data.get(c.offset), Some(0x11 | 0x12)) {
+            let descriptor = c.u8()? == 0x12;
+            enum_type(c.compressed()?, descriptor)?
         } else {
             argument_type(&mut c)?
         });
@@ -71,7 +82,41 @@ pub(super) fn constructor(
         parameters,
     })
 }
+pub(super) fn descriptor_parameters(signature: &[u8]) -> Result<Vec<usize>, Fault> {
+    let mut c = Cursor::new(signature);
+    c.u8()?;
+    let count = c.compressed()?;
+    c.u8()?;
+    let mut indices = vec![];
+    for index in 0..count {
+        match c.u8()? {
+            0x12 => {
+                c.compressed()?;
+                indices.push(index);
+            }
+            0x11 => {
+                c.compressed()?;
+            }
+            2 | 8 | 14 => (),
+            _ => return Err(invalid("unsupported attribute parameter category")),
+        }
+    }
+    c.end()?;
+    Ok(indices)
+}
+
+#[cfg(test)]
 pub(super) fn decode(constructor: FunctionRef, blob: &[u8]) -> Result<CustomAttribute, Fault> {
+    decode_with_types(constructor, blob, &[], |_| {
+        Err(invalid("type resolver not supplied"))
+    })
+}
+pub(super) fn decode_with_types(
+    constructor: FunctionRef,
+    blob: &[u8],
+    descriptors: &[usize],
+    mut resolve_type: impl FnMut(&str) -> Result<Type, Fault>,
+) -> Result<CustomAttribute, Fault> {
     if blob.len() > 1048576 {
         return Err(invalid("attribute blob exceeds limit"));
     }
@@ -80,8 +125,13 @@ pub(super) fn decode(constructor: FunctionRef, blob: &[u8]) -> Result<CustomAttr
         return Err(invalid("invalid attribute prolog"));
     }
     let mut arguments = vec![];
-    for ty in &constructor.parameters {
-        arguments.push(value(&mut c, ty)?);
+    for (index, ty) in constructor.parameters.iter().enumerate() {
+        arguments.push(value(
+            &mut c,
+            ty,
+            descriptors.contains(&index),
+            &mut resolve_type,
+        )?);
     }
     let count = c.u16()?;
     if count > 256 {
@@ -107,7 +157,7 @@ pub(super) fn decode(constructor: FunctionRef, blob: &[u8]) -> Result<CustomAttr
         named_arguments.push(CustomAttributeNamedArgument {
             name,
             is_field,
-            value: value(&mut c, &ty)?,
+            value: value(&mut c, &ty, false, &mut resolve_type)?,
         });
     }
     c.end()?;
@@ -124,7 +174,7 @@ mod tests {
     use super::*;
 
     fn ctor(signature: &[u8]) -> FunctionRef {
-        constructor(Type::Named("Marker".into()), "Marker", signature, |_| {
+        constructor(Type::Named("Marker".into()), "Marker", signature, |_, _| {
             Err(invalid("enum not configured"))
         })
         .unwrap()
@@ -169,7 +219,8 @@ mod tests {
                 Type::Named("Marker".into()),
                 "Marker",
                 &[0x20, 1, 1, 0x11, 8],
-                |token| {
+                |token, descriptor| {
+                    assert!(!descriptor);
                     assert_eq!(token, 8);
                     Ok(Type::Named("Choice".into()))
                 },
@@ -188,10 +239,57 @@ mod tests {
                 Type::Named("Marker".into()),
                 "Marker",
                 &[0x20, 1, 1, 0x11, 8],
-                |_| Err(invalid("not an enum"))
+                |_, _| Err(invalid("not an enum"))
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn type_constants_use_signature_category_not_nominal_spelling() {
+        for (category, descriptor) in [(0x12, true), (0x11, false)] {
+            let signature = [0x20, 1, 1, category, 8];
+            let make = || {
+                constructor(
+                    Type::Named("Marker".into()),
+                    "Marker",
+                    &signature,
+                    |_, actual| {
+                        assert_eq!(actual, descriptor);
+                        Ok(Type::Named("System.Type".into()))
+                    },
+                )
+                .unwrap()
+            };
+            let indices = descriptor_parameters(&signature).unwrap();
+            let blob: &[u8] = if descriptor {
+                &[1, 0, 1, b'T', 0, 0]
+            } else {
+                &[1, 0, 42, 0, 0, 0, 0, 0]
+            };
+            let attribute = decode_with_types(make(), blob, &indices, |name| {
+                assert!(descriptor);
+                assert_eq!(name, "T");
+                Ok(Type::Int32)
+            })
+            .unwrap();
+            assert_eq!(
+                attribute.arguments,
+                vec![if descriptor {
+                    AttributeArgument::Type(Type::Int32)
+                } else {
+                    AttributeArgument::Int32(42)
+                }]
+            );
+            if descriptor {
+                assert!(
+                    decode_with_types(make(), &[1, 0, 255, 0, 0], &indices, |_| panic!(
+                        "null must not resolve"
+                    ))
+                    .is_err()
+                );
+            }
+        }
     }
 
     #[test]
@@ -203,9 +301,9 @@ mod tests {
             &[0x20, 0, 1, 0],
         ] {
             assert!(
-                constructor(Type::Named("Marker".into()), "Marker", signature, |_| Err(
-                    invalid("enum not configured")
-                ))
+                constructor(Type::Named("Marker".into()), "Marker", signature, |_, _| {
+                    Err(invalid("enum not configured"))
+                })
                 .is_err()
             );
         }

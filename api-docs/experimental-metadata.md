@@ -10785,12 +10785,24 @@ instance. `CustomAttributeArgument` rejects a type constant paired with a non-ty
 parameter. `CustomAttributeNamedArgument` still accepts only primitive named values;
 attribute-value arrays and generic attribute declarations remain separate gaps.
 
-Use `NativeModuleContainer.WriteLibraryBinary` for these constants. `GetValue()`
-throws `NotSupportedException` because legacy CLI attribute-blob projection is not
-implemented for type values; it must not silently manufacture an assembly-qualified
-name or emit an incomplete blob. The native metadata SDK reader and native Raven
-compiler import path preserve the logical signature. No executable CLI support or
-unbound generic type-constant qualification is claimed by this slice.
+`WriteExtendedCliAssembly` now also persists nominal (including nested), constructed,
+primitive and vector constants as standard CLI serialized type names (development,
+2026-11-27). Assembly scopes come from the authored metadata graph, not host CLR
+reflection. The reader preserves represented signatures; runtime loading resolves
+external identities against the explicit dependency catalog, including primitive
+storage bindings. Missing dependencies, identities and invalid constructions reject.
+
+`GetValue()` still throws `NotSupportedException` for authored type constants because
+it has no output assembly/core context. The extended assembly writer supplies that
+context; `GetValue()` on a loaded CLI attribute returns the original stored payload.
+Native persistence continues to retain signatures directly. Structural tuple, union,
+intersection and function constants remain an extended-format migration gap; no
+new extension tag is assigned in this slice. Named type constants, null type constants,
+attribute-value arrays, pointers and multidimensional arrays remain unsupported.
+Names are bounded to 65,536 UTF-8 bytes, 256 nodes and depth 16. External scopes must
+match explicit full assembly identities; general CLR partial-name binding is not
+qualified. See [validation](../docs/validation/cli-type-values-20261127/README.md).
+
 
 
 ## Union declaration snapshot bridge — development

@@ -138,8 +138,13 @@ public sealed partial class AssemblyBuilder
             attribute.ValidateContract(Definition.MainModule);
             var type = attribute.AttributeType;
             if (attribute.GetArguments().Any(a => a.Type.Primitive is not (PrimitiveType.String or PrimitiveType.Int32 or PrimitiveType.Boolean) &&
-                !IsEnumSignature(a.Type)))
-                throw new InvalidDataException("extended attributes require primitive or admitted Int32 enum arguments");
+                !IsEnumSignature(a.Type) && !(CustomAttributeArgument.IsTypeDescriptor(a.Type) && a.Value is CustomAttributeTypeValue)))
+                throw new InvalidDataException("extended attributes require primitive, admitted Int32 enum or supported type arguments");
+            var payload = attribute.GetCliValue(CoreLibrary, value =>
+            {
+                if (value.Primitive is not null) CoreScope(CoreLibrary);
+                else if (value.ImportedType is { } imported) ImportedType(imported);
+            });
             if (type.ExplicitScope is not { } scope || scope.Equals(Identity))
             {
                 var expected = new MethodSignature(PrimitiveType.Void, attribute.GetArguments().Select(a => a.Type));
@@ -148,7 +153,7 @@ public sealed partial class AssemblyBuilder
                 var localConstructor = ownerType.Methods.Single(m => m.IsConstructor && m.Visibility == MethodVisibility.Public && m.Signature.Matches(expected));
                 int index = Array.IndexOf(methods, localConstructor);
                 if (index < 0) throw new InvalidDataException("attribute constructor must belong to the output assembly");
-                md.AddCustomAttribute(MetadataTokens.EntityHandle(target), MetadataTokens.MethodDefinitionHandle(index + 1), md.GetOrAddBlob(attribute.GetValue()));
+                md.AddCustomAttribute(MetadataTokens.EntityHandle(target), MetadataTokens.MethodDefinitionHandle(index + 1), md.GetOrAddBlob(payload));
                 return;
             }
             if (!assemblies.TryGetValue(scope, out var assembly))
@@ -165,7 +170,7 @@ public sealed partial class AssemblyBuilder
             signature.WriteByte(1);
             foreach (var argument in attribute.GetArguments()) Type(signature, argument.Type, false);
             var constructor = md.AddMemberReference(owner, md.GetOrAddString(".ctor"), md.GetOrAddBlob(signature));
-            md.AddCustomAttribute(MetadataTokens.EntityHandle(target), constructor, md.GetOrAddBlob(attribute.GetValue()));
+            md.AddCustomAttribute(MetadataTokens.EntityHandle(target), constructor, md.GetOrAddBlob(payload));
         }
         foreach (var (attribute, target) in Definition.CustomAttributes.Select(a => (a, 0x20000001))
             .Concat(Definition.MainModule.CustomAttributes.Select(a => (a, 0x00000001)))

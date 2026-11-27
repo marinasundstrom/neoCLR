@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist nominal, constructed, primitive and vector type-valued attributes in extended CLI with explicit scope/catalog resolution. Qualify C# inspection, CLR controls and authored/Raven consumers in both engines; structural constants remain pending.
+
 - Add an internal bounded serialized type-name codec with .NET-generated syntax
   fixtures, preserving nested/generic scopes, escaped names and vector shape.
   Attribute payload loading and catalog resolution are not enabled by this foundation.

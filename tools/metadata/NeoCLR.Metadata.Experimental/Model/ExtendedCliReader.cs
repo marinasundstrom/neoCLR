@@ -1434,6 +1434,7 @@ public sealed partial class AssemblyDefinition
             if (attribute.Constructor.Kind == HandleKind.MethodDefinition)
                 Require(!value.AttributeType.Resolve().IsValueType, "attribute constructor requires a reference class");
             Require(value.GetArguments().All(a => a.Type.Primitive is PrimitiveType.String or PrimitiveType.Int32 or PrimitiveType.Boolean ||
+                CustomAttributeArgument.IsTypeDescriptor(a.Type) && a.Value is CustomAttributeTypeValue ||
                 a.Type.ReferencedType is { } enumReference && (enumReference.ResolutionScopeToken >> 24 == 0x23 || enumReference.Resolve().IsEnum)), "unsupported attribute arguments");
             _ = value.GetNamedArguments();
             return (Target: attribute.Parent.Kind, Token: (uint)MetadataTokens.GetToken(attribute.Parent), Value: value);

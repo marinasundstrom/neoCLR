@@ -6749,3 +6749,32 @@ fn generic_parameter_attributes_preserve_imported_enums() {
         Value::Int32(42)
     );
 }
+
+#[test]
+fn type_valued_attributes_preserve_nominal_shapes() {
+    let provider = include_bytes!("fixtures/cli-type-values/TypeValueProvider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-type-values/TypeValueConsumer.dll").as_slice();
+    assert!(metadata_container::decode_modules(&[consumer]).is_err());
+    for invalid in [include_bytes!("fixtures/cli-type-values/MissingType.dll").as_slice(), include_bytes!("fixtures/cli-type-values/WrongScope.dll").as_slice()] {
+        assert!(metadata_container::decode_modules(&[invalid, provider]).is_err());
+    }
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.remove(0);
+    for name in ["Local", "Nested", "Vector", "Constructed", "ImportedNested"] {
+        let method = app.functions.iter().find(|m| m.name == name).unwrap();
+        let neoclr::metadata::AttributeArgument::Type(ty) = &method.custom_attributes[0].arguments[0] else { panic!("type constant lost") };
+        match name {
+            "Local" => assert_eq!(ty, &neoclr::metadata::Type::Named("Example.Local".into())),
+            "Nested" => assert!(matches!(ty, neoclr::metadata::Type::Named(name) if name.contains("Nested"))),
+            "Vector" => assert_eq!(ty, &neoclr::metadata::Type::ArrayRef(Box::new(neoclr::metadata::Type::Named("Example.Local".into())))),
+            "Constructed" => assert!(matches!(ty, neoclr::metadata::Type::Scoped { module, arguments, .. } if module == "TypeValueProvider" && arguments == &[neoclr::metadata::Type::Named("Example.Local".into())])),
+            _ => assert!(matches!(ty, neoclr::metadata::Type::Scoped { module, name, .. } if module == "TypeValueProvider" && name.contains("Nested"))),
+        }
+    }
+    modules.push(core);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    program.verify().unwrap();
+    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
+    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+}

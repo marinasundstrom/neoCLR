@@ -185,6 +185,88 @@ impl Types {
         Ok(ty)
     }
 
+    fn attribute_type_name(
+        &self,
+        text: &str,
+        current: &Assembly,
+        catalog: Option<&DeclarationCatalog<'_, '_, '_>>,
+    ) -> Result<Type, Fault> {
+        fn convert(
+            types: &Types,
+            name: &super::type_names::SerializedTypeName,
+            current: &Assembly,
+            catalog: Option<&DeclarationCatalog<'_, '_, '_>>,
+        ) -> Result<Type, Fault> {
+            let scope = name.assembly.as_deref().unwrap_or(&current.full);
+            let (mut result, arity) = if scope == current.full {
+                let (row, definition) = types
+                    .definitions
+                    .iter()
+                    .enumerate()
+                    .skip(1)
+                    .find(|(_, d)| d.full_name == name.name)
+                    .ok_or_else(|| invalid("missing local attribute type identity"))?;
+                (
+                    types.resolve((row + 1) << 2)?,
+                    definition.generic_parameters.len(),
+                )
+            } else {
+                let assembly = types
+                    .assemblies
+                    .iter()
+                    .find(|a| a.full == scope)
+                    .ok_or_else(|| invalid("missing scoped attribute assembly identity"))?;
+                let declaration = catalog
+                    .ok_or_else(|| invalid("attribute type dependency requires explicit catalog"))?
+                    .resolve(scope, &name.name)?;
+                let resolved = declaration
+                    .storage
+                    .cloned()
+                    .unwrap_or_else(|| Type::Scoped {
+                        module: assembly.name.clone(),
+                        name: declaration.definition.name.clone(),
+                        arguments: vec![],
+                    });
+                (resolved, declaration.definition.generic_parameters.len())
+            };
+            if !name.arguments.is_empty() {
+                if name.arguments.len() != arity {
+                    return Err(invalid("attribute type generic arity mismatch"));
+                }
+                let arguments = name
+                    .arguments
+                    .iter()
+                    .map(|a| convert(types, a, current, catalog))
+                    .collect::<Result<Vec<_>, _>>()?;
+                result = match result {
+                    Type::Named(definition) => Type::Constructed {
+                        definition,
+                        arguments,
+                    },
+                    Type::Scoped { module, name, .. } => Type::Scoped {
+                        module,
+                        name,
+                        arguments,
+                    },
+                    _ => {
+                        return Err(invalid(
+                            "attribute type construction requires nominal definition",
+                        ));
+                    }
+                };
+            }
+            for _ in 0..name.vectors {
+                result = Type::ArrayRef(Box::new(result));
+            }
+            Ok(result)
+        }
+        convert(
+            self,
+            &super::type_names::SerializedTypeName::parse(text)?,
+            current,
+            catalog,
+        )
+    }
     fn resolve(&self, coded: usize) -> Result<Type, Fault> {
         let row = (coded >> 2)
             .checked_sub(1)
@@ -2664,7 +2746,14 @@ pub(super) fn collect<'a, 'image>(
         }
     }
     // Enum-valued attributes require a real local or explicitly resolved enum declaration.
-    let attribute_enum = |coded: usize| {
+    let attribute_enum = |coded: usize, descriptor: bool| {
+        if descriptor {
+            let ty = types.resolve(coded)?;
+            if matches!(&ty, Type::Named(name) | Type::Scoped { name, .. } if matches!(name.as_str(), "System.Type" | "System.Introspection.TypeInfo")) {
+                return Ok(ty);
+            }
+            return Err(invalid("attribute CLASS parameter requires a type descriptor"));
+        }
         let row = (coded >> 2).wrapping_sub(1);
         let valid = match coded & 3 {
             0 => types.enums.get(row).copied().unwrap_or(false),
@@ -3205,7 +3294,12 @@ pub(super) fn collect<'a, 'image>(
                 .0
                 .clone()
         };
-        let mut attribute = super::attributes::decode(constructor, data)?;
+        let mut attribute = super::attributes::decode_with_types(
+            constructor,
+            data,
+            &super::attributes::descriptor_parameters(signature)?,
+            |name| types.attribute_type_name(name, &a, catalog),
+        )?;
         let target = if parent & 31 == 4 {
             let row = (parent >> 5) - 1;
             attribute.target_token = Some(0x08000001 + row as u32);

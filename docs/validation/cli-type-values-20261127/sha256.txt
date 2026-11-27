@@ -1,0 +1,6 @@
+eb65426de198112e0d2fd871cab187d804fa3f0562cbb087810b6a7f2a94c638  tests/fixtures/cli-type-values/MissingType.dll
+cea3650f00437c221533898af15d27f467ae9b93b41cb85deb3c657fbc4db2bd  tests/fixtures/cli-type-values/TypeValueProvider.dll
+200fe548c0e44e004c7bf69671106f785c9e1779d938f1f9d229b9a3788f8b15  tests/fixtures/cli-type-values/TypeValueConsumer.dll
+af8c0efa93fcb34f49682b9f8d9f6c33c6ad7aff3e76150f319800db9c79a730  tests/fixtures/cli-type-values/WrongScope.dll
+0fdf99c077285ad2cdfb4b69e419ce403e9c9549ec2759e9117ad670b413ee49  target/cli-type-values-20261127/bin/neoclr/RavenTypeValues.dll
+d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1  target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll
