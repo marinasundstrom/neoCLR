@@ -375,6 +375,7 @@ if (args is ["--enum-base"]) { EnumBaseChecks.Run(); return 0; }
 if (args is ["--value-type-base"]) { ValueTypeBaseChecks.Run(); return 0; }
 if (args is ["--extended-imported-constructed-base", var importedConstructedBaseOutput]) { ExtendedImportedConstructedBaseChecks.Run(importedConstructedBaseOutput); return 0; }
 if (args is ["--extended-constructed-base", var constructedBaseOutput]) { ExtendedConstructedBaseChecks.Run(constructedBaseOutput); return 0; }
+if (args is ["--extended-generic-abstract-base", var genericAbstractBaseOutput]) { ExtendedAbstractBaseChecks.Run(genericAbstractBaseOutput, generic: true); return 0; }
 if (args is ["--extended-abstract-base", var abstractBaseOutput]) { ExtendedAbstractBaseChecks.Run(abstractBaseOutput); return 0; }
 if (args is ["--extended-external-base", var extendedBaseOutput]) { ExtendedExternalBaseChecks.Run(extendedBaseOutput); return 0; }
 if (args is ["--external-class-base"]) { ExternalClassBaseAuthoringChecks.Run(); return 0; }

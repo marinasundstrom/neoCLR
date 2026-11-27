@@ -6,36 +6,54 @@ using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition
 
 internal static class ExtendedAbstractBaseChecks
 {
-    internal static void Run(string output)
+    internal static void Run(string output, bool generic = false)
     {
         var core = new AssemblyIdentity("System.Runtime", new(1, 0, 0, 0));
         var provider = new AssemblyBuilder(new("AbstractBaseProvider", new(1, 0, 0, 0)), core);
-        var parent = provider.AddClass("Example", "Base");
+        var valueType = generic ? SignatureType.TypeParameter(0) : (SignatureType)PrimitiveType.Int32;
+        var parent = generic ? provider.AddGenericClass("Example", "Base", ["T"]) : provider.AddClass("Example", "Base");
         parent.SetAbstractClass();
         parent.AddConstructor([]).Return();
-        parent.AddAbstractMethod("Read", new(PrimitiveType.Int32, []));
+        parent.AddAbstractMethod("Read", new(valueType, []));
         var library = provider.WriteExtendedCliAssembly();
         var source = AssemblyDefinition.ReadExtendedCliAssembly(library);
         var app = new AssemblyBuilder(new("AbstractBaseConsumer", new(1, 0, 0, 0)), core);
         var imported = app.ImportReference(source.MainModule.Types.Single(), core);
-        var authoredRead = app.CreateMethodReference(imported, "Read", new(PrimitiveType.Int32, []), isVirtual: true, isAbstract: true);
+        var read = app.ImportReference(source.MainModule.Methods.Single(m => m.Name == "Read"), core);
+        var authoredRead = app.CreateMethodReference(imported, "Read", new(valueType, []), isVirtual: true, isAbstract: true);
         if (authoredRead.IsInterfaceMethod || !authoredRead.RequiresVirtualDispatch)
             throw new Exception("symbol-authored abstract slot category differs");
-        var read = app.ImportReference(source.MainModule.Methods.Single(m => m.Name == "Read"), core);
         if (read.IsInterfaceMethod) throw new Exception("abstract class method misclassified as interface method");
         var ctor = app.ImportReference(source.MainModule.Methods.Single(m => m.Name == ".ctor"), core);
         app.CompleteClassBaseReference(imported, [read], 0);
-        var derived = app.AddClass("Example", "Derived", imported);
+        var derived = generic
+            ? app.AddClass("Example", "Derived", imported.MakeGenericInstance(PrimitiveType.Int32))
+            : app.AddClass("Example", "Derived", imported);
         var derivedCtor = derived.AddConstructor([]);
-        derivedCtor.LoadArgument(0); derivedCtor.Call(ctor); derivedCtor.Return();
+        derivedCtor.LoadArgument(0);
+        if (generic) derivedCtor.Call(ctor.MakeConstructedReference([PrimitiveType.Int32]));
+        else derivedCtor.Call(ctor);
+        derivedCtor.Return();
         var implementation = derived.AddOverride("Read", new(PrimitiveType.Int32, []));
         implementation.LoadConstant(42); implementation.Return();
         var main = app.AddFunction("Main", new(PrimitiveType.Int32, []));
-        main.NewObject(derivedCtor); main.CallVirtual(read); main.Return();
+        main.NewObject(derivedCtor);
+        if (generic) main.CallVirtual(read.MakeConstructedReference([PrimitiveType.Int32]));
+        else main.CallVirtual(read);
+        main.Return();
         var nullCall = app.AddFunction("Null", new(PrimitiveType.Int32, []));
-        nullCall.GetILGenerator().LoadDefault(imported); nullCall.CallVirtual(read); nullCall.Return();
-        try { main.Call(read); throw new Exception("direct abstract call admitted"); }
+        nullCall.GetILGenerator().LoadDefault(generic ? imported.MakeGenericInstance(PrimitiveType.Int32) : imported);
+        if (generic) nullCall.CallVirtual(read.MakeConstructedReference([PrimitiveType.Int32]));
+        else nullCall.CallVirtual(read);
+        nullCall.Return();
+        try
+        {
+            if (generic) main.Call(read.MakeConstructedReference([PrimitiveType.Int32]));
+            else main.Call(read);
+            throw new Exception("direct abstract call admitted");
+        }
         catch (ArgumentException) { }
+        if (generic) app.EntryPoint = main;
         var image = app.WriteExtendedCliAssembly();
         foreach (var bytes in new[] { library, image })
             if (!AssemblyDefinition.ReadExtendedCliAssembly(bytes).WriteExtendedCliAssembly().SequenceEqual(bytes))
@@ -54,6 +72,11 @@ internal static class ExtendedAbstractBaseChecks
         Directory.CreateDirectory(output);
         File.WriteAllBytes(Path.Combine(output, "Provider.dll"), library);
         File.WriteAllBytes(Path.Combine(output, "Consumer.dll"), image);
+        if (generic)
+        {
+            app.EntryPoint = nullCall;
+            File.WriteAllBytes(Path.Combine(output, "Null.dll"), app.WriteExtendedCliAssembly());
+        }
         Console.WriteLine("PASS imported abstract dispatch, null receiver, direct-call rejection and snapshots");
     }
 }

@@ -1,0 +1,13 @@
+module GenericBaseConsumer
+
+class Derived : GenericBase.Base<int> {
+    init() : base() {
+    }
+
+    override func Read() -> int => 42
+}
+
+public func Main() -> int {
+    let value: GenericBase.Base<int> = Derived()
+    return value.Read()
+}

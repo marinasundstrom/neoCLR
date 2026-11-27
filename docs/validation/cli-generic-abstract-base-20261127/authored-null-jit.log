@@ -1,0 +1,3 @@
+warning: DAM2004: dynamic-dispatch implementation bodies are not analyzed; reflection inside them may require explicit retention
+NullReference: Null reference
+   at Null [instruction 9]

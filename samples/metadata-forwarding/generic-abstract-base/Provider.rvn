@@ -1,0 +1,8 @@
+module GenericBase
+
+public abstract class Base<T> {
+    init() {
+    }
+
+    abstract func Read() -> T
+}

@@ -42,7 +42,7 @@ public sealed partial class AssemblyBuilder
     private readonly Dictionary<AssemblyIdentity, (string Snapshot, AssemblyBuilder Graph)> importedGraphs = [];
 
     /// <summary>Imports an immutable callable contract from a read-only definition.</summary>
-    /// <param name="definition">External static method/global function, public nonvirtual/final class member or concrete value member, or public abstract interface member/nongeneric abstract class slot with bounded nominal signatures.</param>
+    /// <param name="definition">External static method/global function, public nonvirtual/final class member or concrete value member, or public abstract interface member/nongeneric abstract class slot (including generic declaring classes) with bounded nominal signatures.</param>
     /// <param name="dependencyCoreLibrary">Host-asserted dependency core contract; must equal this output's explicit core identity.</param>
     /// <returns>A reference owned by this output builder, independent of the producer's mutable graph.</returns>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
@@ -154,7 +154,7 @@ public sealed partial class AssemblyBuilder
             throw new InvalidDataException("unsupported imported method owner");
         bool abstractClassMember = !isInterface && isAbstract && isVirtual && !isFinal &&
             !definition.IsStatic && definition.GenericArity == 0 &&
-            type is { IsValueType: false, GenericArity: 0 } && (type.Attributes & 0x80) != 0;
+            type is { IsValueType: false } && (type.Attributes & 0x80) != 0;
         if (!definition.IsStatic && (type is null ||
             definition.Name == ".cctor" || (definition.Attributes & 7) != 6 && !(definition.Name == ".ctor" && (definition.Attributes & 7) == 4 && definition.Module.Assembly.IsNative) ||
             (isInterface ? !isAbstract || !isVirtual : !abstractClassMember && (isAbstract || isVirtual && !isFinal && !type.IsValueType && !isObjectToString && !isObjectHash && !isObjectEquals && !nativeOverride))))
