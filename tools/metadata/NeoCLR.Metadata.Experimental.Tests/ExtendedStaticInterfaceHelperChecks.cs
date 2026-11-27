@@ -7,17 +7,19 @@ using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition
 
 internal static class ExtendedStaticInterfaceHelperChecks
 {
-    internal static void Run(string output, bool generic = false)
+    internal static void Run(string output, bool generic = false, bool property = false)
     {
         var core = new AssemblyIdentity("System.Runtime", new(1, 0, 0, 0));
         var provider = new AssemblyBuilder(new("InterfaceHelperProvider", new(1, 0, 0, 0)), core);
         var t = generic ? SignatureType.TypeParameter(0) : (SignatureType)PrimitiveType.Int32;
         var contract = generic ? provider.AddGenericInterface("Example", "Reader", ["T"]) : provider.AddInterface("Example", "Reader");
         contract.AddInterfaceMethod("Read", new(PrimitiveType.Int32, []));
-        var helper = contract.AddMethod("Answer", new(t, generic ? [t] : []));
+        var helperName = property ? "get_Answer" : "Answer";
+        var helper = contract.AddMethod(helperName, new(t, generic ? [t] : []));
         if (generic) helper.LoadArgument(0);
         else helper.LoadConstant(42);
         helper.Return();
+        if (property) contract.AddProperty("Answer", PrimitiveType.Int32, helper);
         var implementation = provider.AddClass("Example", "ReaderImplementation");
         if (generic) implementation.AddInterfaceImplementation(contract.MakeGenericInstance(PrimitiveType.Int32));
         else implementation.AddInterfaceImplementation(contract);
@@ -28,13 +30,13 @@ internal static class ExtendedStaticInterfaceHelperChecks
         {
             var native = NeoCLR.Metadata.Experimental.RuntimeAssemblyContainer.WriteBinary(provider.WriteNativeAssembly(), core);
             var nativeSource = AssemblyDefinition.ReadNativeAssembly(native);
-            if (nativeSource.MainModule.Methods.Single(m => m.Name == "Answer").IsStatic != true)
+            if (nativeSource.MainModule.Methods.Single(m => m.Name == helperName).IsStatic != true)
                 throw new Exception("native helper lost static identity");
         }
         var library = provider.WriteExtendedCliAssembly();
         var source = AssemblyDefinition.ReadExtendedCliAssembly(library);
         var app = new AssemblyBuilder(new("InterfaceHelperConsumer", new(1, 0, 0, 0)), core);
-        var reference = app.ImportReference(source.MainModule.Methods.Single(m => m.Name == "Answer"), core);
+        var reference = app.ImportReference(source.MainModule.Methods.Single(m => m.Name == helperName), core);
         if (!reference.IsStatic || reference.RequiresVirtualDispatch)
             throw new Exception("static helper acquired virtual dispatch");
         var main = app.AddFunction("Main", new(PrimitiveType.Int32, []));
@@ -53,7 +55,9 @@ internal static class ExtendedStaticInterfaceHelperChecks
         var context = new AssemblyLoadContext("extended-static-helper", true);
         try
         {
-            context.LoadFromStream(new MemoryStream(library));
+            var loadedProvider = context.LoadFromStream(new MemoryStream(library));
+            if (property && (int)loadedProvider.GetType("Example.Reader")!.GetProperty("Answer")!.GetValue(null)! != 42)
+                throw new Exception("CLR static property differs");
             var loaded = context.LoadFromStream(new MemoryStream(image));
             if ((int)loaded.EntryPoint!.Invoke(null, null)! != 42)
                 throw new Exception("CLR static helper result differs");
@@ -61,7 +65,7 @@ internal static class ExtendedStaticInterfaceHelperChecks
         finally { context.Unload(); }
         using var pe = new PEReader(new MemoryStream(library));
         var md = pe.GetMetadataReader();
-        var row = md.MethodDefinitions.Single(h => md.GetString(md.GetMethodDefinition(h).Name) == "Answer");
+        var row = md.MethodDefinitions.Single(h => md.GetString(md.GetMethodDefinition(h).Name) == helperName);
         var invalid = library.ToArray();
         int flags = pe.PEHeaders.MetadataStartOffset + md.GetTableMetadataOffset(TableIndex.MethodDef)
             + (MetadataTokens.GetRowNumber(row) - 1) * md.GetTableRowSize(TableIndex.MethodDef) + 6;

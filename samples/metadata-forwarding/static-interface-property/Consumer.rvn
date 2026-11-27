@@ -1,0 +1,3 @@
+module HelperConsumer
+
+public func Main() -> int => InterfaceHelpers.Helper.Answer

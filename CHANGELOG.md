@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Admit associated static interface property accessors in extended CLI without relaxing unrelated method flags. Verify property metadata, .NET reflection, imported getter calls and direct Raven execution in both engines.
+
 - Qualify imported static helpers on generic interface owners through .NET and both engines. Record Raven generic-owner helper rejection in both formats as a compiler admission gap; no runtime semantics or format-default change.
 
 - Persist public static interface helpers and their imports in extended CLI using ordinary MethodDef bodies and MemberRef calls. Preserve instance implementation obligations and reject instance interface bodies; verify .NET, both engines and a direct Raven sample.

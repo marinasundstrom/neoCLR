@@ -1,0 +1,5 @@
+module InterfaceHelpers
+
+public interface Helper {
+    static val Answer: int => 42
+}
