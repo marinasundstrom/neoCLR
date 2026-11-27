@@ -409,7 +409,7 @@ public sealed partial class AssemblyDefinition
                 (!binding.Reference || d.GetMethods().Count == 0 && d.GetProperties().Count == 0 && d.GetInterfaceImplementations().Count == 0), "invalid primitive declaration");
             Require(contract ? (features & 8) != 0 && (uint)d.Attributes is 0xa0 or 0xa1 && d.BaseType.IsNil &&
                 d.GetFields().Count == 0 && (d.GetMethods().Count == 0 || (features & 64) != 0)
-                : (root || parent is not null && !parent.Name.Contains('`') || d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil) && ((uint)d.Attributes & ~0x10018fu) == 0 && (!value || ((uint)d.Attributes & 0x180) == 0x100), $"requires bounded interface or class/struct: {Text(d.Namespace)}.{typeName} (flags 0x{(uint)d.Attributes:x}, base {d.BaseType.Kind})");
+                : (root || parent is not null && !parent.Name.Contains('`') || d.BaseType.Kind == HandleKind.TypeSpecification && !d.BaseType.IsNil || d.BaseType.Kind == HandleKind.TypeDefinition && !d.BaseType.IsNil) && ((uint)d.Attributes & ~0x10018fu) == 0 && (!value || ((uint)d.Attributes & 0x180) == 0x100), $"requires bounded interface or class/struct: {Text(d.Namespace)}.{typeName} (flags 0x{(uint)d.Attributes:x}, base {d.BaseType.Kind})");
             string simpleName = typeName.Split('`')[0];
             bool reservedStorageName = Text(d.Namespace) == "System" &&
                 (PrimitiveStorageKinds.Values.Any(k => k.ToString() == simpleName) ||
@@ -423,19 +423,6 @@ public sealed partial class AssemblyDefinition
             Require(parameters.Count == 0 || !enumType && !primitive && !root && !foundation, "unsupported generic declaration category");
             return new TypeRow((uint)MetadataTokens.GetToken(h), Text(d.Namespace), Text(d.Name), parameters.Count, declaring.IsNil ? 0u : (uint)MetadataTokens.GetToken(declaring), (uint)d.Attributes, true, value, null, BaseTypeToken: d.BaseType.IsNil ? 0 : (uint)MetadataTokens.GetToken(d.BaseType), NativePrimitive: primitive ? binding.Kind : null, NativeGrapheme: primitive && binding.Grapheme, PrimitiveReference: primitive && binding.Reference, IsEnum: enumType, IsClosedHierarchy: closedHierarchies.Contains(token), NativeGenericNames: parameters.ToArray(), NativeSpecialConstraints: genericCategories.GetValueOrDefault(h), NativeVariance: genericVariance.GetValueOrDefault(h)?.ToArray(), MemoryView: memoryView ? view : null, NativeTypeConstraints: []);
         }).ToArray();
-        for (int i = 0; i < types.Length; i++)
-        {
-            var seen = new HashSet<uint>();
-            var current = types[i];
-            while ((current.BaseTypeToken >> 24) == 2)
-            {
-                int parentIndex = (int)(current.BaseTypeToken & 0xffffff) - 2;
-                Require(parentIndex >= 0 && parentIndex < types.Length && seen.Add(current.Token) && seen.Count < 63,
-                    "invalid/cyclic/deep class ancestry");
-                current = types[parentIndex];
-                Require(current.Arity == 0 && !current.IsValueType && (current.Attributes & 0x120) == 0, "class base must be an unsealed class");
-            }
-        }
         Require(reader.GetTableRowCount(TableIndex.NestedClass) == types.Count(t => t.DeclaringToken != 0), "invalid nested relationship count");
         var runtimeNames = new HashSet<(string, int)>();
         foreach (var type in types)
@@ -715,6 +702,33 @@ public sealed partial class AssemblyDefinition
             var blob = reader.GetBlobReader(handle);
             specifications.Add(Type(ref blob, false, allowSelf: bytes[0] == 0x15, typeArity: bytes[0] is 0x0f or 0x13 or 0x15 or 0x53 or 0x55 ? 32 : 0, methodArity: bytes[0] is 0x15 or 0x1e or 0x53 or 0x55 ? 32 : 0));
             Require(blob.RemainingBytes == 0, "trailing TypeSpec bytes");
+        }
+        for (int i = 0; i < types.Length; i++)
+        {
+            var seen = new HashSet<uint>();
+            var current = types[i];
+            while (current.BaseTypeToken != 0)
+            {
+                uint token = current.BaseTypeToken;
+                bool constructed = token >> 24 == 0x1b;
+                if (constructed)
+                {
+                    var handle = MetadataTokens.TypeSpecificationHandle((int)(token & 0xffffff));
+                    Require((token & 0xffffff) > 0 && (token & 0xffffff) <= specifications.Count, "invalid class base TypeSpec");
+                    var blob = reader.GetBlobReader(reader.GetTypeSpecification(handle).Signature);
+                    var signature = Type(ref blob, false, typeArity: current.Arity);
+                    Require(blob.RemainingBytes == 0 && signature.Arguments is not null && signature.TypeToken >> 24 == 2,
+                        "class base TypeSpec requires a local construction");
+                    token = signature.TypeToken;
+                }
+                else if (token >> 24 != 2) break;
+                int parentIndex = (int)(token & 0xffffff) - 2;
+                Require(parentIndex >= 0 && parentIndex < types.Length && seen.Add(current.Token) && seen.Count < 63,
+                    "invalid/cyclic/deep class ancestry");
+                current = types[parentIndex];
+                Require((constructed || current.Arity == 0) && !current.IsValueType && (current.Attributes & 0x120) == 0,
+                    "class base must be an unsealed class");
+            }
         }
         Require(reader.GetTableRowCount(TableIndex.InterfaceImpl) <= 4096 && pseudo.GetInterfaceImplementations().Count == 0,
             "invalid interface relationship count/owner");

@@ -313,6 +313,17 @@ impl Types {
             )),
         }
     }
+    fn class_base(&self, coded: usize, arity: usize) -> Result<Type, Fault> {
+        if coded & 3 != 2 { return self.resolve(coded); }
+        let ty = self.specifications.get((coded >> 2).wrapping_sub(1))
+            .ok_or_else(|| invalid("invalid class base TypeSpec"))?;
+        if !matches!(ty, Type::Constructed { .. }) || ty.contains_self() {
+            return Err(invalid("class base TypeSpec requires a local construction"));
+        }
+        ty.substitute_method_parameters(&[])?;
+        ty.substitute_type_parameters(&(0..arity).map(|i| Type::TypeParameter(i as u16)).collect::<Vec<_>>())
+    }
+
     fn cast_target(&self, token: u32) -> Result<Type, Fault> {
         if token >> 24 == 0x1b {
             let ty = self.value_specification(token as usize & 0xffffff)?;
@@ -1692,6 +1703,13 @@ pub(super) fn collect<'a, 'image>(
         {
             return Err(invalid("generic base requires constructed signature"));
         }
+        if d.base & 3 == 2 {
+            if primitive.is_some() || memory_view.is_some() {
+                return Err(invalid("runtime storage requires canonical ancestry"));
+            }
+            // Validate constructed ancestry after all TypeSpecs have been read.
+            continue;
+        }
         let base = types.resolve(d.base)?;
         if imported_base_fields.contains_key(&d.base) && primitive.is_none() && memory_view.is_none() {
             continue;
@@ -1741,37 +1759,6 @@ pub(super) fn collect<'a, 'image>(
         } else if !enum_foundation && name != "System.Object" && name != "System.Attribute" {
             return Err(invalid("invalid nominal base"));
         }
-    }
-    let mut inherited_fields = vec![0; types.definitions.len()];
-    for (i, d) in types.definitions.iter().enumerate().skip(1) {
-        let mut parent = d.base;
-        let mut seen = HashSet::new();
-        seen.insert(i);
-        while parent != 0 && parent & 3 == 0 {
-            let index = (parent >> 2) as usize - 1;
-            let base = types
-                .definitions
-                .get(index)
-                .ok_or_else(|| invalid("invalid class base"))?;
-            if index == 0
-                || !seen.insert(index)
-                || seen.len() > 63
-                || types.values[index]
-                || base.flags & 0x120 != 0
-            {
-                return Err(invalid("invalid/cyclic/deep/sealed class ancestry"));
-            }
-            let end = types
-                .definitions
-                .get(index + 1)
-                .map_or(fields.len() + 1, |d| d.fields);
-            let range = fields
-                .get(base.fields - 1..end - 1)
-                .ok_or_else(|| invalid("invalid inherited field range"))?;
-            inherited_fields[i] += range.iter().filter(|f| f.flags & 0x10 == 0).count();
-            parent = base.base;
-        }
-        inherited_fields[i] += imported_base_fields.get(&parent).copied().unwrap_or(0);
     }
     if let Some(manifest) = extensions
         .as_ref()
@@ -1861,6 +1848,41 @@ pub(super) fn collect<'a, 'image>(
         }
         signature.end()?;
         types.specifications.push(ty);
+    }
+    let mut inherited_fields = vec![0; types.definitions.len()];
+    for (i, d) in types.definitions.iter().enumerate().skip(1) {
+        let mut parent = d.base;
+        let mut arity = d.generic_parameters.len();
+        let mut seen = HashSet::new();
+        seen.insert(i);
+        while parent != 0 {
+            if parent & 3 == 1 {
+                inherited_fields[i] += imported_base_fields.get(&parent).copied().unwrap_or(0);
+                break;
+            }
+            let constructed = parent & 3 == 2;
+            let index = if constructed {
+                let Type::Constructed { definition, arguments } = types.class_base(parent, arity)? else { unreachable!() };
+                types.definitions.iter().position(|t| t.name == definition && t.generic_parameters.len() == arguments.len())
+                    .ok_or_else(|| invalid("missing constructed class base"))?
+            } else if parent & 3 == 0 {
+                (parent >> 2).wrapping_sub(1)
+            } else {
+                return Err(invalid("invalid class base token"));
+            };
+            let base = types.definitions.get(index).ok_or_else(|| invalid("invalid class base"))?;
+            if index == 0 || !seen.insert(index) || seen.len() > 63 || types.values[index]
+                || base.flags & 0x120 != 0 || !constructed && !base.generic_parameters.is_empty()
+            {
+                return Err(invalid("invalid/cyclic/deep/sealed class ancestry"));
+            }
+            let end = types.definitions.get(index + 1).map_or(fields.len() + 1, |d| d.fields);
+            let range = fields.get(base.fields - 1..end - 1)
+                .ok_or_else(|| invalid("invalid inherited field range"))?;
+            inherited_fields[i] += range.iter().filter(|f| f.flags & 0x10 == 0).count();
+            parent = base.base;
+            arity = base.generic_parameters.len();
+        }
     }
     let mut bases = vec![Vec::new(); types.definitions.len()];
     let mut interface_signatures = vec![Vec::new(); types.definitions.len()];
@@ -2306,7 +2328,7 @@ pub(super) fn collect<'a, 'image>(
             base: if interface || d.base == 0 || memory_view.is_some() {
                 None
             } else {
-                Some(types.resolve(d.base)?)
+                Some(types.class_base(d.base, d.generic_parameters.len())?)
             },
             is_abstract: !interface && d.flags & 0x80 != 0,
             is_sealed: d.flags & 0x100 != 0,

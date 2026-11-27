@@ -22,6 +22,7 @@ public sealed partial class AssemblyBuilder
     /// Array bodies persist standard newarr, typed ldelem/stelem and ldelema, including imported Int32 enum TypeRefs and scalar element TypeSpecs, with I4 lengths/indices. Managed element addresses retain exact element types; readonly prefixes remain outside this bounded profile.
     /// Method pointers remain confined to validated callback-construction sequences; arbitrary escaping method pointers remain unsupported.
     /// Local classes/structs retain CLI initonly instance fields and support scalar, callable and local nominal fields, including constructed generic and vector-array fields with owner-scoped arguments, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
+    /// Local constructed class bases use GENERICINST TypeSpec Extends with owner-scoped arguments and existing inherited storage/dispatch.
     /// Nongeneric imported class bases use scoped TypeRef Extends with explicit base contracts; provider-owned layout, constructor chaining and virtual overrides are validated during dependency loading. Constructed external ancestry remains outside this profile.
     /// Instance fields may store structural function values, including owner-scoped VAR components; callable TypeSpecs and Invoke MemberRefs retain caller-scope validation.
     /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters retain required IsExternalInit return modifiers; property attributes retain standard CustomAttribute ownership.
@@ -226,7 +227,9 @@ public sealed partial class AssemblyBuilder
                 throw new InvalidDataException($"extended CLI type {type.Namespace}.{type.Name} is outside the supported nominal profile: {string.Join("; ", reasons)} (flags 0x{d.Attributes:x})");
             }
             EntityHandle baseType = type.IsInterface || type.IsNativeObjectRoot ? default : type.LocalBase is { } parentClass
-                ? MetadataTokens.TypeDefinitionHandle(types.IndexOf(parentClass) + 2) : type.ExternalBase is { } importedBase
+                ? type.LocalBaseSignature is { GenericInstance: not null } construction
+                    ? MetadataTokens.EntityHandle(TypeToken(construction))
+                    : MetadataTokens.TypeDefinitionHandle(types.IndexOf(parentClass) + 2) : type.ExternalBase is { } importedBase
                 ? ImportedType(importedBase) : CoreNominalType(type.IsEnum ? "Enum" : type.IsValueType ? "ValueType" : type.ExternalBase?.Name ?? "Object",
                 !type.IsValueType && type.ExternalBase is null && ExternalObjectRoot is { } selectedRoot ? selectedRoot.AssemblyIdentity :
                 d.BaseType?.ExplicitScope ?? throw new InvalidDataException("extended CLI requires assembly-scoped core ancestry"));

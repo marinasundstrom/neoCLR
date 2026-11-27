@@ -799,3 +799,8 @@ Development metadata import and extended CLI now support nongeneric abstract-cla
 slots and ordinary override dispatch across assemblies. A direct Raven sample passes
 both engines; null receiver faults remain terminal. Broader generic inheritance and
 complete library/default-format qualification remain ongoing.
+
+Development extended CLI retains local constructed class bases such as Base<int>
+through standard TypeSpec Extends. Generic storage, constructor chaining and overrides
+pass both-engine controls; a direct Raven consumer also passes. Constructed external
+ancestry and full-library/default-format qualification remain ongoing.

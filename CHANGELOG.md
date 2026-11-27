@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Preserve local constructed class bases using CLI TypeSpec Extends. Validate declaration-scoped arguments and cycles; retain generic storage, inherited field offsets and override dispatch, including same-name types of different arities. Verify .NET and Raven in both engines; constructed external ancestry remains open.
+
 - Admit imported nongeneric abstract-class slots in definition-based method import and extended CLI callvirt persistence. Correct IsInterfaceMethod to inspect the declaring interface; RequiresVirtualDispatch remains the call-selection flag. Verify .NET, null/direct-call controls, interface regression and Raven execution in both engines.
 
 - Persist nongeneric imported class bases with scoped CLI Extends. Validate provider ancestry and inherited storage prefixes; reject missing/sealed/interface/value bases. Verify .NET, transitive storage/override controls and direct Raven inheritance in both engines; constructed ancestry and format defaults remain unchanged.

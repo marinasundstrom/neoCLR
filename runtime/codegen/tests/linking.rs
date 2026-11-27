@@ -5398,3 +5398,11 @@ fn imported_abstract_class_methods_execute_natively() {
     run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
     run_cli_nominal_with_dependencies(consumer, &seed, &core, "Null", 1, Some("NullReference"), &[provider], &[], None);
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn constructed_class_bases_execute_natively() {
+    let image = include_bytes!("../../../tests/fixtures/cli-constructed-base/Consumer.dll").as_slice();
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+    run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 42, None, &[], &[], None);
+}

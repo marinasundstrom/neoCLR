@@ -7354,3 +7354,19 @@ fn imported_abstract_class_methods_dispatch_and_check_null() {
     let error = null.invoke(vec![], Limits::default()).unwrap_err();
     assert!(error.to_string().contains("NullReference"), "{error}");
 }
+
+#[test]
+fn constructed_class_bases_preserve_generic_storage_and_dispatch() {
+    for bad in [
+        include_bytes!("fixtures/cli-constructed-base/OutOfScope.dll").as_slice(),
+        include_bytes!("fixtures/cli-constructed-base/MethodParameter.dll").as_slice(),
+        include_bytes!("fixtures/cli-constructed-base/Cycle.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode_modules(&[bad]).is_err());
+    }
+    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-constructed-base/Consumer.dll"));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
+    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+}

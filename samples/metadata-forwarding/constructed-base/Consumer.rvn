@@ -1,0 +1,18 @@
+module ConstructedBase
+
+public open class Base<T> {
+    private var value: T
+
+    init(value: T) {
+        self.value = value
+    }
+
+    func Read() -> T => value
+}
+
+class Derived : Base<int> {
+    init() : base(42) {
+    }
+}
+
+public func Main() -> int => Derived().Read()

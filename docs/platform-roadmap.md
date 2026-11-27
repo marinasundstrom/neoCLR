@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Local constructed bases (2026-11-27):** Generic local ancestry now persists through TypeSpec Extends with scoped arguments and inherited layout. .NET, both-engine and Raven checks qualify this prerequisite for external generic ancestry. [Evidence](validation/cli-constructed-base-20261127/README.md). External constructed ancestry and full-library/default-format gates remain open.
+
 **Imported abstract slots (2026-11-27):** Definition-based import and extended callvirt persistence now admit nongeneric abstract-class methods. Class/interface classification is corrected; .NET, both-engine and direct Raven checks pass. [Evidence](validation/cli-abstract-bases-20261127/README.md). Constructed ancestry and full-library/default-format gates remain open.
 
 **Imported class bases (2026-11-27):** Nongeneric external inheritance now uses scoped CLI Extends with provider-owned field layout. .NET, authored and direct Raven checks qualify constructor/override behavior in both engines. [Evidence](validation/cli-external-bases-20261127/README.md). Constructed ancestry and full-library/default-format gates remain open.
