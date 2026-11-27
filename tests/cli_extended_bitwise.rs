@@ -34,7 +34,7 @@ fn bitwise_rejects_mixed_types_underflow_and_unsupported_opcodes() {
     // Int32 and Boolean And use the same CIL bytes. Corrupt each separately.
     assert_eq!(positions.len(), 2);
     for at in positions {
-        for opcode in [0xd6, 0x5c] {
+        for opcode in [0xd6, 0x77] {
             let mut bad = fixture::CONSUMER.to_vec();
             bad[at + 8] = opcode;
             assert!(metadata_container::decode(&bad).is_err());

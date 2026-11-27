@@ -33,7 +33,7 @@ fn arithmetic_rejects_wrong_types_underflow_and_checked_opcodes() {
         .collect();
     assert_eq!(positions.len(), 1);
     let at = positions[0];
-    for opcode in [0xd6, 0x5c] {
+    for opcode in [0xd6, 0x77] {
         let mut bad = fixture::CONSUMER.to_vec();
         bad[at + 8] = opcode;
         assert!(metadata_container::decode(&bad).is_err());

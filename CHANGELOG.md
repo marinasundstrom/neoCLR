@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
-- Correct a stale CIL decoder test to accept the already-supported MethodSpec token on ldftn. No parser or runtime behavior changes.
+- Correct stale decoder tests: accept the already-supported MethodSpec token on ldftn, and stop using supported div.un as an invalid opcode in arithmetic/bitwise fixtures. No parser or runtime behavior changes.
 
 - Audit native/extended operation coverage and reproduce missing checked-add persistence with Raven native execution in both engines. Record remaining operation families and prioritize checked arithmetic; no implementation or default-format change.
 
