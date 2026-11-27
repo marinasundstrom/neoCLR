@@ -45,11 +45,15 @@ internal static class ExtendedIntersectionChecks
             try { AssemblyDefinition.ReadAssembly(bad); } catch (InvalidDataException) { continue; }
             throw new Exception("invalid intersection/interface accepted");
         }
-        var helper = left.AddMethod("UnsupportedHelper", 0);
+        var helper = left.AddMethod("Helper", 0);
         helper.LoadConstant(0);
         helper.Return();
-        try { library.WriteExtendedCliAssembly(); throw new Exception("interface member was discarded"); }
-        catch (InvalidDataException) { }
+        var helperImage = library.WriteExtendedCliAssembly();
+        var helperSnapshot = AssemblyDefinition.ReadExtendedCliAssembly(helperImage);
+        var retained = helperSnapshot.MainModule.Types.Single(t => t.Name == "ILeft").Methods.Single();
+        if (retained.Name != "Helper" || (retained.Attributes & 0x10) == 0 ||
+            !helperSnapshot.WriteExtendedCliAssembly().SequenceEqual(helperImage))
+            throw new Exception("static interface helper was not preserved");
         Console.WriteLine("PASS extended intersection signatures, empty interface TypeDefs, reordered identity, snapshot and malformed input");
     }
 }
