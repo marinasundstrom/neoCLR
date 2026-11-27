@@ -1,0 +1,7 @@
+{
+  "image": "Original",
+  "engine": "jit",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "NullReference: Null reference\n   at NullReferenceArrays.Main [instruction 14]\n"
+}

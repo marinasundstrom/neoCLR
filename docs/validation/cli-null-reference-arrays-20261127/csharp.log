@@ -1,0 +1,5 @@
+SameReference: CLR 42
+RepeatedLiteral: CLR 42
+NullArrayLoad: CLR NullReferenceException
+NullArrayStore: CLR NullReferenceException
+NullArrayReturn: CLR NullReferenceException

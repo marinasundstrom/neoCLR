@@ -772,3 +772,7 @@ Raven bool-array sample pass. This does not change Raven's Boolean source semant
 Array element operations accept native-sized indices through the metadata API and
 runtime, with bounds checked before narrowing. Direct Raven nint indexing remains
 an emitter gap; a Raven-provider harness qualifies the runtime boundary in both engines.
+
+Compact reference-array operations on literal null now reach the runtime null fault
+without requiring an Object TypeRef. The internal null representation preserves
+reference consumers without adding a metadata dependency or changing literal identity.

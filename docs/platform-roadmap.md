@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Literal-null reference arrays (2026-11-27):** Compact reads/null stores now reach runtime NullReference without requiring Object scope. .NET and both-engine controls qualify the internal-null lowering. [Evidence](validation/cli-null-reference-arrays-20261127/README.md). Full-library/default-format gates remain open.
+
 **String-scope audit (2026-11-27):** Isolated controls localize missing Object scope to compact literal-null array reads, not String equality. Existing fresh literal identity is preserved. [Evidence and corrected diagnosis](validation/cli-string-scope-audit-20261127/README.md).
 
 **Native array indices (2026-11-27):** Metadata and native execution retain full-width indices for reads/writes/addresses. .NET and both-engine checks pass; direct Raven nint indexing remains an emitter gap, with a passing Raven-provider harness. [Evidence](validation/cli-native-indices-20261127/README.md). Full-library/default-format gates remain open.

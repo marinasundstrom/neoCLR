@@ -1,0 +1,2 @@
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/null-reference-arrays/Consumer.rvn(5,17): warning RAV0403: The '!' operator treats the operand as non-null
+Native build output: /Users/robert/Projects/neoclr/target/cli-null-reference-arrays-20261127/bin/neoclr/RavenNullReferenceArrays.dll

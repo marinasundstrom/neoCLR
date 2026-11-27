@@ -7266,3 +7266,18 @@ fn native_array_indices_preserve_high_bits() {
         }
     }
 }
+
+#[test]
+fn compact_literal_null_arrays_do_not_require_object_scope() {
+    for image in [
+        include_bytes!("fixtures/cli-null-reference-arrays/NullArrayLoad.dll").as_slice(),
+        include_bytes!("fixtures/cli-null-reference-arrays/NullArrayStore.dll").as_slice(),
+        include_bytes!("fixtures/cli-null-reference-arrays/NullArrayReturn.dll").as_slice(),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let method = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
+        assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, neoclr::FaultCode::NullReference);
+    }
+}

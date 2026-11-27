@@ -39,3 +39,7 @@ Both engines use the same metadata loader; two matching rejections are not indep
 loader evidence. No new Raven source qualification is claimed. No format default,
 Runtime Contract, public API or compiler-source change. Full-library/default-format
 qualification and final integration handoff remain open.
+
+Follow-up: the [literal-null array slice](../cli-null-reference-arrays-20261127/README.md)
+fixes the compact-load scope failure using internal null transport, without choosing
+an Object identity. The observations above remain historical audit evidence.

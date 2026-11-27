@@ -5339,3 +5339,16 @@ fn native_array_indices_execute_without_truncation() {
         }
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn compact_literal_null_arrays_fault_natively_without_object_scope() {
+    for image in [
+        include_bytes!("../../../tests/fixtures/cli-null-reference-arrays/NullArrayLoad.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-null-reference-arrays/NullArrayStore.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-null-reference-arrays/NullArrayReturn.dll").as_slice(),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 1, Some("NullReference"), &[], &[], None);
+    }
+}

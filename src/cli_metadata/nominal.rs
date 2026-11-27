@@ -5014,14 +5014,17 @@ fn lower_nominal(
                 let store = matches!(operation, cil::Operation::StoreArrayReference);
                 let position = stack.len().checked_sub(if store { 3 } else { 2 })
                     .ok_or_else(|| invalid("evaluation stack underflow"))?;
-                let element = if stack[position] == literal_null() {
+                let null_array = stack[position] == literal_null();
+                let element = if null_array {
                     // A literal-null array has no element contract. Preserve the
                     // stored reference category so null faults do not require an upcast.
                     if store && stack.last().is_some_and(|value| *value != literal_null()
                         && object_operand(module, types, value)) {
                         stack.last().unwrap().clone()
                     } else {
-                        types.object_type()?
+                        // A definitely-null receiver cannot yield an element. Use
+                        // the existing null transport type, not a fabricated Object scope.
+                        null_storage()
                     }
                 } else if let Type::ArrayRef(element) = &stack[position] {
                     element.as_ref().clone()
@@ -5040,7 +5043,9 @@ fn lower_nominal(
                     code.push(Instruction::StoreArrayElement(element));
                 } else {
                     code.push(Instruction::ArrayElement(element.clone()));
-                    stack.push(element);
+                    // Keep the unreachable result reference-polymorphic, with the
+                    // same runtime storage used by ldnull and its consumer adaptations.
+                    stack.push(if null_array { literal_null() } else { element });
                 }
             }
             cil::Operation::ArrayAddress(token) => {
