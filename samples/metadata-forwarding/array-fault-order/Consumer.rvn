@@ -1,0 +1,11 @@
+module ArrayFaultOrder
+
+public func Main() -> int {
+    let values: string[]? = null
+    let array = values!
+    let value = array[-1]
+    if value is null {
+        return 0
+    }
+    return 42
+}

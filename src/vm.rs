@@ -5736,7 +5736,7 @@ fn interpret_instructions_with_dispatch(
                     } else {
                         None
                     };
-                    let index = crate::arrays::index(frame.pop()?)?;
+                    let index_value = frame.pop()?;
                     let receiver = match frame.pop()? {
                         Value::ObjectReference(object)
                             if matches!(object.target(), Type::ArrayRef(_)) =>
@@ -5751,6 +5751,9 @@ fn interpret_instructions_with_dispatch(
                         }
                         value => value,
                     };
+                    // CLI array operations test the receiver before index bounds.
+                    // Keep negative-index conversion from masking a null receiver.
+                    let index = crate::arrays::index(index_value)?;
                     match receiver {
                         Value::SlotReference(reference) => {
                             if matches!(op, Op::ArrayAddress(_))

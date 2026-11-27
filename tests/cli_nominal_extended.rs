@@ -7259,7 +7259,7 @@ fn native_array_indices_preserve_high_bits() {
         let method = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
         assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
         for operation in if address { vec!["Read", "Write", "Address"] } else { vec!["Read", "Write"] } {
-            for (suffix, code) in [("High", neoclr::FaultCode::IndexOutOfRange), ("Negative", neoclr::FaultCode::IndexOutOfRange), ("Null", neoclr::FaultCode::NullReference)] {
+            for (suffix, code) in [("High", neoclr::FaultCode::IndexOutOfRange), ("Negative", neoclr::FaultCode::IndexOutOfRange), ("Null", neoclr::FaultCode::NullReference), ("NegativeNull", neoclr::FaultCode::NullReference), ("HighNull", neoclr::FaultCode::NullReference), ("NegativeI4Null", neoclr::FaultCode::NullReference)] {
                 let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{operation}{suffix}()")).unwrap()).unwrap();
                 assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
             }

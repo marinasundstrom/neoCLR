@@ -5333,7 +5333,7 @@ fn native_array_indices_execute_without_truncation() {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
         run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 42, None, &[], &[], None);
         for operation in if address { vec!["Read", "Write", "Address"] } else { vec!["Read", "Write"] } {
-            for (suffix, code) in [("High", "IndexOutOfRange"), ("Negative", "IndexOutOfRange"), ("Null", "NullReference")] {
+            for (suffix, code) in [("High", "IndexOutOfRange"), ("Negative", "IndexOutOfRange"), ("Null", "NullReference"), ("NegativeNull", "NullReference"), ("HighNull", "NullReference"), ("NegativeI4Null", "NullReference")] {
                 run_cli_nominal_with_dependencies(image, &seed, &core, &format!("{operation}{suffix}"), 1, Some(code), &[], &[], None);
             }
         }

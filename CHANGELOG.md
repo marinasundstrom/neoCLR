@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Fix interpreter array fault ordering: a null receiver with a negative index now reports NullReference instead of IndexOutOfRange, matching .NET/native execution. Extend typed/compact and Raven checks; non-null bounds faults and exception-free semantics remain unchanged.
+
 - Fix compact reference loads/null stores through literal-null arrays without inventing Object scope. Preserve null result adaptation and terminal faults; verify no-Object-TypeRef fixtures and Raven consumers in both engines. Literal identity and format defaults are unchanged.
 
 - Add isolated .NET/both-engine String scope diagnostics. Correct the provisional equality diagnosis: compact literal-null array loads require missing Object scope; same-reference String equality works. Preserve documented fresh literal identity; runtime behavior unchanged.

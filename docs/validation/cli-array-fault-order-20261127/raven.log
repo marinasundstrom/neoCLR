@@ -1,0 +1,2 @@
+/Users/robert/Projects/neoclr/samples/metadata-forwarding/array-fault-order/Consumer.rvn(5,17): warning RAV0403: The '!' operator treats the operand as non-null
+Native build output: /Users/robert/Projects/neoclr/target/cli-array-fault-order-20261127/bin/neoclr/RavenArrayFaultOrder.dll

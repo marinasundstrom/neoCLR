@@ -776,3 +776,7 @@ an emitter gap; a Raven-provider harness qualifies the runtime boundary in both 
 Compact reference-array operations on literal null now reach the runtime null fault
 without requiring an Object TypeRef. The internal null representation preserves
 reference consumers without adding a metadata dependency or changing literal identity.
+
+Array fault ordering now agrees between both engines: a null receiver takes precedence
+over an invalid index. Non-null arrays retain index-range faults. This is a terminal
+diagnostic correction, with no change to Raven source or the exception-free model.

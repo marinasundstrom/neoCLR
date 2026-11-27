@@ -54,14 +54,15 @@ internal static class ExtendedNativeIndexChecks
             main.LoadConstant(42); main.Emit(OpCode.Mul); main.Return();
             var names = new List<string>();
             foreach (var operation in element == PrimitiveType.Int32 ? new[] { "Read", "Write", "Address" } : new[] { "Read", "Write" })
-            foreach (var (suffix, index, isNull) in new[] { ("High", 4294967296L, false), ("Negative", -1L, false), ("Null", 0L, true) })
+            foreach (var (suffix, index, isNull) in new[] { ("High", 4294967296L, false), ("Negative", -1L, false), ("Null", 0L, true), ("NegativeNull", -1L, true), ("HighNull", 4294967296L, true), ("NegativeI4Null", -1L, true) })
             {
                 var name = operation + suffix;
                 names.Add(name);
                 var method = graph.AddFunction(name, new(PrimitiveType.Int32, []));
                 if (isNull) method.LoadDefault(SignatureType.ArrayOf(element));
                 else { method.LoadConstant(1); method.NewArray(element); }
-                Index(method, index);
+                if (suffix == "NegativeI4Null") method.LoadConstant(-1);
+                else Index(method, index);
                 if (operation == "Write") { Value(method); method.StoreArrayElement(element); }
                 else {
                     if (operation == "Address") method.Emit(OpCode.Ldelema, element);

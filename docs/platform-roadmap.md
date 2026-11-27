@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Array fault ordering (2026-11-27):** Null receivers now take precedence over negative indices in the interpreter, matching .NET controls/native execution. Both-engine and Raven checks qualify the correction. [Evidence](validation/cli-array-fault-order-20261127/README.md). Full-library/default-format gates remain open.
+
 **Literal-null reference arrays (2026-11-27):** Compact reads/null stores now reach runtime NullReference without requiring Object scope. .NET and both-engine controls qualify the internal-null lowering. [Evidence](validation/cli-null-reference-arrays-20261127/README.md). Full-library/default-format gates remain open.
 
 **String-scope audit (2026-11-27):** Isolated controls localize missing Object scope to compact literal-null array reads, not String equality. Existing fresh literal identity is preserved. [Evidence and corrected diagnosis](validation/cli-string-scope-audit-20261127/README.md).
