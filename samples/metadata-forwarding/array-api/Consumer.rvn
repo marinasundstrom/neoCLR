@@ -1,0 +1,32 @@
+import System.*
+
+module ArrayApi
+
+class Counter {
+    private var total: int = 0
+    func Add(value: int) { total = total + value }
+    val Total: int => total
+}
+
+public func Main() -> int {
+    let values = Array<int>.Create(2)
+    if values[0] != 0 || values[1] != 0 {
+        return 1
+    }
+    values[0] = 20
+    values[1] = 22
+    let empty = Array<int>.Empty
+    let counter = Counter()
+    values.ForEach(counter.Add)
+    empty.ForEach(counter.Add)
+    let iterator = values.GetIterator()
+    var sum = 0
+    while iterator.MoveNext() {
+        sum = sum + iterator.Current
+    }
+    iterator.Dispose()
+    if sum != counter.Total || empty.Length != 0 {
+        return 2
+    }
+    return sum
+}

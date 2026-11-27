@@ -20580,3 +20580,14 @@ source, Runtime Contract or output-format change. Mixed-width arithmetic and bro
 full-library/default-format qualification are not established by this slice.
 
 See [evidence](validation/cli-native-stack-20261127/README.md).
+
+## Full-core array API qualification (2026-11-27)
+
+A direct Raven consumer now executes Array<T>.Create, Empty, ForEach with a bound
+instance callback, and GetIterator/MoveNext/Current/Dispose from full extended core.
+Initialized elements and matching callback/iterator totals return 42 in both engines.
+No opcode normalization, compiler source, Runtime Contract, public API or runtime
+change is involved. This qualifies actual library implementation paths beyond direct
+array instruction fixtures; it does not close full-library or format-default gates.
+
+See [evidence](validation/cli-array-api-20261127/README.md).

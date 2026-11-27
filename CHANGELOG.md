@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Qualify full-core Array<T> initialized allocation, Empty, bound-callback iteration and iterator disposal with a direct Raven consumer in both engines. No runtime, compiler or format-default change.
+
 - Normalize IntPtr/UIntPtr evaluation values in metadata authoring and remove the special ldlen marker. Admit raw lengths in native locals/calls/returns and array indices while preserving storage signatures and required Int32 conversion. Verify .NET controls, both engines and Raven nuint flows.
 
 - Accept native-sized newarr lengths and direct ldlen counts in metadata authoring/loading and native execution. Check full width before the Int32 allocator ABI; preserve existing size limits and terminal diagnostics. Verify .NET controls and a Raven-provider harness in both engines; public Array.Create signature and compiler defaults unchanged.

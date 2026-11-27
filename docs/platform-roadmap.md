@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Full-core array API (2026-11-27):** Direct Raven execution now qualifies initialized allocation, empty arrays, bound-callback iteration and iterator calls in both engines. [Evidence](validation/cli-array-api-20261127/README.md). Complete dependent-library and default-format gates remain open.
+
 **Native stack authoring (2026-11-27):** The host API now normalizes IntPtr/UIntPtr stack values and raw ldlen while preserving storage signatures. .NET, both-engine and Raven checks pass. [Evidence](validation/cli-native-stack-20261127/README.md). Full-library/default-format gates remain open.
 
 **Native allocation lengths (2026-11-27):** Newarr accepts native counts through metadata and both engines, validating full width before the existing allocator ABI. .NET controls and a Raven-provider harness qualify the slice. [Evidence](validation/cli-native-lengths-20261127/README.md). Existing allocation limits and full-library/default-format gates remain.
