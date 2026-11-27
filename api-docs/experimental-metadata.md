@@ -13407,3 +13407,16 @@ Invalid/unsupported payloads throw `InvalidDataException`. Inspection executes n
 attribute code. Enum/literal-field attributes reject rather than being omitted.
 See the tested [Raven sample](../samples/metadata-forwarding/field-attributes/Consumer.rvn)
 and [validation](../docs/validation/cli-field-attributes-20261127/README.md).
+
+### Extended CLI property attributes (development, 2026-11-27)
+
+`PropertyDefinition.CustomAttributes` now persists through
+`AssemblyBuilder.WriteExtendedCliAssembly` and `AssemblyDefinition.ReadExtendedCliAssembly`.
+Add existing `CustomAttributeDefinition` values to authored instance/static properties;
+loaded collections are read-only. Standard Property tokens and PropertyMap ownership
+preserve annotations independently from accessor methods. Constructor and primitive
+fixed/named or local/imported Int32 enum fixed arguments follow the parameter/return
+attribute contract. Unsupported/invalid payloads throw `InvalidDataException`; inspection
+executes no attribute code. Runtime loading validates imported enum dependencies.
+See the tested [Raven sample](../samples/metadata-forwarding/property-attributes/Consumer.rvn)
+and [validation](../docs/validation/cli-property-attributes-20261127/README.md).

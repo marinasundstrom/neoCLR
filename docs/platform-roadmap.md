@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Property attributes (2026-11-27):** Standard Property rows preserve existing annotations independently from accessor attributes. Authored and Raven consumers pass both engines. [Evidence](validation/cli-property-attributes-20261127/README.md). Full-library/default-format gates remain open.
+
 **Field attributes (2026-11-27):** Standard Field rows preserve existing instance/static field attributes. Authored and Raven retention consumers pass both engines. [Evidence](validation/cli-field-attributes-20261127/README.md). Full-library/default-format gates remain open.
 
 **Return attributes (2026-11-27):** Standard sequence-zero Param rows now preserve existing return attributes. Authored and Raven retention consumers pass both engines. [Evidence](validation/cli-return-attributes-20261127/README.md). Full-library/default-format gates remain open.

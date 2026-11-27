@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Preserve instance/static property custom attributes in extended CLI with immutable
+  inspection and exact Property ownership distinct from accessor attributes. Qualify
+  imported enums and an explicitly targeted full-core Raven retention consumer in both engines;
+  record unqualified property/getter attribute duplication for compiler integration.
+
 - Preserve ordinary instance/static field custom attributes in extended CLI with
   exact Field ownership and immutable inspection. Qualify authored and full-core Raven
   consumers in both engines; reject unsupported enum-member attributes instead of dropping them.

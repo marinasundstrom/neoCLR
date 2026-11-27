@@ -276,3 +276,17 @@ Contract or format-default change. Enum/literal-field attributes remain unsuppor
 reject enum-member annotations rather than silently dropping them. Property/generic-
 parameter attributes, broader payloads and full-library/default-format gates remain open.
 Evidence: neoCLR `docs/validation/cli-field-attributes-20261127/README.md`.
+
+## Property attributes (2026-11-27)
+
+Existing instance/static property attributes now persist in standard Property and
+CustomAttribute rows. C# projections remain immutable; runtime Property tokens retain
+ownership independently from accessor MethodDef annotations. Authored and full-core
+Raven retention consumers pass both engines. No compiler source, Runtime Contract or
+format-default change. Generic-parameter attributes, broader payloads and full-library/
+default-format gates remain open.
+Evidence: neoCLR `docs/validation/cli-property-attributes-20261127/README.md`.
+
+Unqualified Raven property attributes also emit on getter MethodDef; explicit property
+targeting is qualified. Keep the compiler targeting discrepancy for integration handoff
+(see the property-attribute evidence above).

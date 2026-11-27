@@ -204,6 +204,7 @@ public sealed partial class AssemblyDefinition
             Require((attribute.Parent.Kind is HandleKind.AssemblyDefinition or HandleKind.ModuleDefinition && MetadataTokens.GetRowNumber(attribute.Parent) == 1 ||
                 attribute.Parent.Kind == HandleKind.TypeDefinition && MetadataTokens.GetRowNumber(attribute.Parent) > 1 && MetadataTokens.GetRowNumber(attribute.Parent) <= reader.TypeDefinitions.Count ||
                 attribute.Parent.Kind == HandleKind.MethodDefinition && MetadataTokens.GetRowNumber(attribute.Parent) > 0 && MetadataTokens.GetRowNumber(attribute.Parent) <= reader.MethodDefinitions.Count ||
+                attribute.Parent.Kind == HandleKind.PropertyDefinition && MetadataTokens.GetRowNumber(attribute.Parent) > 0 && MetadataTokens.GetRowNumber(attribute.Parent) <= reader.GetTableRowCount(TableIndex.Property) ||
                 attribute.Parent.Kind == HandleKind.FieldDefinition && MetadataTokens.GetRowNumber(attribute.Parent) > 0 && MetadataTokens.GetRowNumber(attribute.Parent) <= reader.FieldDefinitions.Count &&
                     MetadataTokens.GetRowNumber(reader.GetFieldDefinition((FieldDefinitionHandle)attribute.Parent).GetDeclaringType()) > 1 &&
                     !reader.GetFieldDefinition((FieldDefinitionHandle)attribute.Parent).Attributes.HasFlag(System.Reflection.FieldAttributes.Literal) ||
@@ -1453,6 +1454,11 @@ public sealed partial class AssemblyDefinition
         {
             Require(group.Count() <= 256, "too many attributes on field");
             result.MainModule.GetFieldDefinition(group.Key)!.SetLoadedAttributes(group.Select(a => a.Value).ToArray());
+        }
+        foreach (var group in attributes.Where(a => a.Target == HandleKind.PropertyDefinition).GroupBy(a => a.Token))
+        {
+            Require(group.Count() <= 256, "too many attributes on property");
+            result.MainModule.GetPropertyDefinition(group.Key)!.SetLoadedAttributes(group.Select(a => a.Value).ToArray());
         }
         foreach (var methodHandle in reader.MethodDefinitions)
             foreach (var parameterHandle in reader.GetMethodDefinition(methodHandle).GetParameters())

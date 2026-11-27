@@ -5044,3 +5044,14 @@ fn ordinary_field_attributes_execute_natively() {
         consumer, &seed, &core, "Main", 42, None, &[provider], &[], None,
     );
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn ordinary_property_attributes_execute_natively() {
+    let provider = include_bytes!("../../../tests/fixtures/cli-property-attributes/PropertyAttributeProvider.dll").as_slice();
+    let consumer = include_bytes!("../../../tests/fixtures/cli-property-attributes/PropertyAttributeConsumer.dll").as_slice();
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+    run_cli_nominal_with_dependencies(
+        consumer, &seed, &core, "Main", 42, None, &[provider], &[], None,
+    );
+}

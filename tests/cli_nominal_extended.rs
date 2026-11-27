@@ -6684,3 +6684,37 @@ fn ordinary_field_attributes_preserve_imported_enums() {
         Value::Int32(42)
     );
 }
+
+#[test]
+fn ordinary_property_attributes_preserve_imported_enums() {
+    let provider = include_bytes!("fixtures/cli-property-attributes/PropertyAttributeProvider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-property-attributes/PropertyAttributeConsumer.dll").as_slice();
+    let wrong = include_bytes!("fixtures/cli-property-attributes/NonEnumProvider.dll").as_slice();
+    assert!(metadata_container::decode_modules(&[include_bytes!("fixtures/cli-property-attributes/NilPropertyParent.dll").as_slice(), provider]).is_err());
+    assert!(metadata_container::decode_modules(&[consumer, wrong]).is_err());
+    assert!(metadata_container::decode_modules(&[consumer]).is_err());
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.remove(0);
+    let holder = app.types.iter().find(|t| t.name == "Example.Holder").unwrap();
+    assert_eq!(holder.custom_attributes.len(), 2);
+    for (token, value) in [(0x17000001, 7), (0x17000002, 42)] {
+        let attribute = holder.custom_attributes.iter().find(|a| a.target_token == Some(token)).unwrap();
+        assert_eq!(attribute.arguments, vec![neoclr::metadata::AttributeArgument::Int32(value)]);
+        assert!(matches!(&attribute.constructor.parameters[0], neoclr::metadata::Type::Scoped { name, .. } if name == "Example.Choice"));
+    }
+    let getter = app.functions.iter().find(|f| f.name.ends_with("get_Item")).unwrap();
+    assert_eq!(getter.custom_attributes.len(), 1);
+    assert_eq!(getter.custom_attributes[0].target_token, None);
+    assert_eq!(getter.custom_attributes[0].arguments, vec![neoclr::metadata::AttributeArgument::Int32(99)]);
+    modules.push(core);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    program.verify().unwrap();
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+}

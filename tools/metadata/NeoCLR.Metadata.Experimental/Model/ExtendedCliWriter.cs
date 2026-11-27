@@ -23,7 +23,7 @@ public sealed partial class AssemblyBuilder
     /// Method pointers remain confined to validated callback-construction sequences; arbitrary escaping method pointers remain unsupported.
     /// Local classes/structs retain CLI initonly instance fields and support scalar, callable and local nominal fields, including constructed generic and vector-array fields with owner-scoped arguments, constructors and methods; class bases and public virtual/override slots retain Object/ValueType ancestry.
     /// Instance fields may store structural function values, including owner-scoped VAR components; callable TypeSpecs and Invoke MemberRefs retain caller-scope validation.
-    /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters retain required IsExternalInit return modifiers; property attributes remain unsupported.
+    /// Properties retain ordinary Property/PropertyMap/MethodSemantics rows, including supported structural signatures and indices. Init-only setters retain required IsExternalInit return modifiers; property attributes retain standard CustomAttribute ownership.
     /// Local value types, including explicitly bound scalar primitives, and imported ordinary structs/explicit Character support ldobj/stobj through typed managed references; other imported primitive/enum storage remains unsupported.
     /// Canonical System.Character can designate existing runtime grapheme storage with #Nex binding kind 0x80; signatures retain nominal VALUETYPE tokens, not CLI UTF-16 Char. Imported grapheme signatures and value operands retain provider-scoped TypeRefs; execution requires the explicit provider image.
     /// Explicit parameter/return nullable annotations retain standard NullableAttribute scalar/vector payloads without changing signatures.
@@ -198,7 +198,7 @@ public sealed partial class AssemblyBuilder
                 (type.IsEnum || type.NativePrimitive is not null ||
                  type.NativeGrapheme || type.SpecialConstraints.Values.Any(flags => !TypeBuilder.ValidSpecialConstraintFlags(flags)));
             if (type.NativePrimitive is { } primitive && !AssemblyDefinition.PrimitiveStorageKinds.Values.Contains(primitive) ||
-                unsupportedGeneric || d.Properties.Any(p => p.CustomAttributes.Count != 0) ||
+                unsupportedGeneric ||
                 type.NativePrimitive == PrimitiveType.String && (d.IsNativePrimitiveReference || type.HasExplicitClassBase && type.LocalBase is not { IsNativeObjectRoot: true } && type.ExternalBase is not { Namespace: "System", Name: "Object" }) ||
                 (type.IsInterface ? d.Attributes is not (0xa0 or 0xa1) || d.BaseType is not null ||
                     d.Fields.Count != 0 || type.Methods.Any(m => !m.IsAbstract)
@@ -211,10 +211,6 @@ public sealed partial class AssemblyBuilder
                     if (type.SpecialConstraints.Count != 0) reasons.Add("generic special constraints");
                     if (type.IsEnum || type.NativePrimitive is not null || type.NativeGrapheme)
                         reasons.Add("generic declaration category");
-                }
-                foreach (var property in d.Properties)
-                {
-                    if (property.CustomAttributes.Count != 0) reasons.Add($"attributes on property {property.Name}");
                 }
                 if (reasons.Count == 0) reasons.Add("nominal flags, base or method contract");
                 throw new InvalidDataException($"extended CLI type {type.Namespace}.{type.Name} is outside the supported nominal profile: {string.Join("; ", reasons)} (flags 0x{d.Attributes:x})");
@@ -1149,6 +1145,8 @@ public sealed partial class AssemblyBuilder
                 Type(signature, property.PropertyType, false, allowSelf: type.IsInterface);
                 foreach (var parameter in property.ParameterTypes) Type(signature, parameter, false, allowSelf: type.IsInterface);
                 var handle = md.AddProperty(PropertyAttributes.None, md.GetOrAddString(property.Name), md.GetOrAddBlob(signature));
+                foreach (var attribute in property.Definition.CustomAttributes)
+                    WriteAttribute(attribute, MetadataTokens.GetToken(handle));
                 if (first)
                 {
                     md.AddPropertyMap(MetadataTokens.TypeDefinitionHandle(types.IndexOf(type) + 2), handle);

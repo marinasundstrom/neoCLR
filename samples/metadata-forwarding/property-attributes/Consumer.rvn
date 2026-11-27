@@ -1,0 +1,16 @@
+module PropertyAttributes
+
+import System.Introspection.*
+import System.Diagnostics.CodeAnalysis.*
+
+public class Service { }
+
+public class Holder {
+    [property: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
+    val Type: TypeInfo => typeof(Service)
+}
+
+public func Main() -> int {
+    let holder = Holder()
+    return if holder.Type.Equals(typeof(Service)) { 42 } else { 0 }
+}

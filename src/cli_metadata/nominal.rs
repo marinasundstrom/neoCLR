@@ -915,7 +915,7 @@ pub(super) fn collect<'a, 'image>(
     let mut attribute_types = HashSet::new();
     for _ in 0..rows[12] {
         let parent = c.index(
-            [0, 1, 2, 4, 6, 8, 9, 10, 17, 27, 32, 35]
+            [0, 1, 2, 4, 6, 8, 9, 10, 17, 23, 27, 32, 35]
                 .iter()
                 .any(|i| rows[*i] >= 2048),
         )?;
@@ -925,7 +925,8 @@ pub(super) fn collect<'a, 'image>(
         let parameter_owner = parent & 31 == 4 && parent >> 5 > 0 && parent >> 5 <= rows[8];
         let method_owner = parent & 31 == 0 && parent >> 5 > 0 && parent >> 5 <= rows[6];
         let field_owner = parent & 31 == 1 && parent >> 5 > 0 && parent >> 5 <= rows[4];
-        if !(matches!(parent, 39 | 46) || type_owner || parameter_owner || method_owner || field_owner)
+        let property_owner = parent & 31 == 9 && parent >> 5 > 0 && parent >> 5 <= rows[23];
+        if !(matches!(parent, 39 | 46) || type_owner || parameter_owner || method_owner || field_owner || property_owner)
             || constructor >> 3 == 0
         {
             return Err(invalid(
@@ -3210,6 +3211,11 @@ pub(super) fn collect<'a, 'image>(
             }
             attribute.target_token = Some(0x04000001 + row as u32);
             &mut module.types[owner - 1].custom_attributes
+        } else if parent & 31 == 9 {
+            let row = (parent >> 5) - 1;
+            let owner = property_maps[property_owner_indices[row]].0 - 2;
+            attribute.target_token = Some(0x17000001 + row as u32);
+            &mut module.types[owner].custom_attributes
         } else if parent == 46 {
             &mut module.assemblies[0].custom_attributes
         } else if parent & 31 == 0 {
