@@ -5004,8 +5004,8 @@ fn lower_nominal(
             | cil::Operation::StoreStaticField(t) => {
                 let field = field_operand(t)?;
                 if matches!(field.owner, Type::Tuple(_)) {
-                    if !matches!(ins.operation, cil::Operation::LoadField(_)) {
-                        return Err(invalid("tuple field currently requires ldfld"));
+                    if !matches!(ins.operation, cil::Operation::LoadField(_) | cil::Operation::StoreField(_)) {
+                        return Err(invalid("tuple field requires ldfld or stfld"));
                     }
                     continue;
                 }
@@ -5868,14 +5868,6 @@ fn lower_nominal(
                     stack.push(stack_type(module, types, &field_type));
                     load_stack_value(module, types, &field_type, &mut code);
                 }
-            }
-            cil::Operation::LoadField(t) if matches!(field_operand(t)?.owner, Type::Tuple(_)) => {
-                let field = field_operand(t)?;
-                let (index, owner, element) = (field.index, field.owner, field.ty);
-                lowering.consume(module, &mut stack, &[owner], &mut code)?;
-                code.push(Instruction::Field(index));
-                stack.push(stack_type(module, types, &element));
-                load_stack_value(module, types, &element, &mut code);
             }
             cil::Operation::LoadField(t)
             | cil::Operation::LoadFieldAddress(t)

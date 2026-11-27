@@ -1,0 +1,8 @@
+module TupleStores
+
+public func Main() -> int {
+    var value = (left: 40, right: 2)
+    let original = value
+    value.right = 7
+    return value.right + original.left + original.right - 7
+}

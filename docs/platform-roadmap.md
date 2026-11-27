@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Tuple stores (2026-11-27):** Structural tuple value updates persist with standard local/address/field instructions. Native/extended copy and nested-value controls pass both engines; Raven tuple assignment returns 42 on .NET and both neoCLR engines. [Evidence](validation/cli-tuple-stores-20261127/README.md). Pointer casts and full-platform gates remain open.
+
 **Constrained interface calls (2026-11-27):** Standard constrained-prefix persistence now lowers to existing CallSelf semantics. Mutation/copy, static generic/Self and direct Raven value/reference consumers pass both engines. [Evidence](validation/cli-constrained-20261127/README.md). Pointer casts, tuple stores and full-platform gates remain open.
 
 **Checked conversions (2026-11-27):** All twenty checked conversion opcodes now persist through existing runtime semantics. The 852-case .NET/interpreter/native matrix and direct Raven samples qualify this slice; floating-to-native Raven source admission remains a compiler gap. [Evidence](validation/cli-checked-conversions-20261127/README.md). Full-library/default-format/handoff gates remain open.

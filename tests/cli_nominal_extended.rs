@@ -7511,3 +7511,32 @@ fn extended_constrained_calls_reject_target_mode_mismatch() {
     let error = metadata_container::decode(&invalid).unwrap_err();
     assert!(error.to_string().contains("constrained call target mode mismatch"), "{error}");
 }
+
+#[test]
+fn extended_tuple_stores_preserve_copies_and_nested_values() {
+    for image in [include_bytes!("fixtures/cli-tuple-stores/TupleStores.dll").as_slice(),
+                  include_bytes!("fixtures/cli-tuple-stores/TupleStores.neox").as_slice()] {
+        let (mut app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-tuple-stores/TupleStores.dll"));
+        if !image.starts_with(b"MZ") { app = metadata_container::decode_envelope(image).unwrap(); }
+        let names = app.functions.iter().map(|f| f.name.clone()).collect::<Vec<_>>();
+        assert_eq!(names.len(), 2);
+        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        for name in names {
+            let entry = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+            assert_eq!(entry.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42), "{name}");
+        }
+    }
+}
+
+#[test]
+fn extended_tuple_stores_require_an_addressed_receiver() {
+    let image = include_bytes!("fixtures/cli-tuple-stores/TupleStores.dll");
+    let offset = image.windows(9).position(|bytes|
+        bytes[..2] == [0xfe, 0x0d] && bytes[4..6] == [0xfe, 0x0c] && bytes[8] == 0x7d
+    ).unwrap();
+    let mut invalid = image.to_vec();
+    invalid[offset + 1] = 0x0c; // ldloc instead of ldloca before stfld.
+    let error = metadata_container::decode(&invalid).unwrap_err();
+    assert!(error.to_string().contains("requires addressed receiver"), "{error}");
+}

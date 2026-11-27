@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist structural tuple value updates through standard CLI locals, managed addresses and stfld, preserving copy semantics and structural MemberRefs. Validate native/extended nested/reference stores, malformed receivers, and the same Raven tuple-assignment sample on .NET and both neoCLR engines.
+
 - Persist existing constrained interface calls with the standard CLI constrained prefix and explicit implementing-type token. Preserve managed receiver mutation, copy independence, generic dispatch and owner-bound Self; add .NET controls, malformed-prefix checks and both-engine Raven value/reference validation.
 
 - Persist all twenty checked integer conversion opcodes in extended CLI, preserving CLI stack widths and existing terminal overflow behavior. Add 852 .NET/interpreter/native parity cases and Raven success/overflow samples in both engines; record floating-to-native Raven source admission as a compiler gap.

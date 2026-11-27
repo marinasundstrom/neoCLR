@@ -5495,3 +5495,21 @@ fn extended_constrained_calls_preserve_value_mutation_and_copies() {
         run_cli_nominal_outcome(image, &seed, &core, "Main", 42, None);
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn extended_tuple_stores_preserve_copies_and_nested_values() {
+    for image in [include_bytes!("../../../tests/fixtures/cli-tuple-stores/TupleStores.dll").as_slice(),
+                  include_bytes!("../../../tests/fixtures/cli-tuple-stores/TupleStores.neox").as_slice()] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(include_bytes!("../../../tests/fixtures/cli-tuple-stores/TupleStores.dll"));
+        let app = if image.starts_with(b"MZ") {
+            neoclr::metadata_container::decode(image).unwrap()
+        } else {
+            neoclr::metadata_container::decode_envelope(image).unwrap()
+        };
+        assert_eq!(app.functions.len(), 2);
+        for function in &app.functions {
+            run_cli_nominal(image, &seed, &core, &function.name);
+        }
+    }
+}
