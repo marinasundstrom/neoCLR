@@ -1,0 +1,15 @@
+module GenericParameterAttributes
+
+import System.Introspection.*
+import System.Diagnostics.CodeAnalysis.*
+
+public class Service { }
+
+public class Holder<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T> { }
+
+public func ServiceType<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>() -> TypeInfo => typeof(T)
+
+public func Main() -> int {
+    let holderType = typeof(Holder<Service>)
+    return if holderType.IsConstructedGenericType && ServiceType<Service>().Equals(typeof(Service)) { 42 } else { 0 }
+}

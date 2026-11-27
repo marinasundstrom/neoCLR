@@ -915,7 +915,7 @@ pub(super) fn collect<'a, 'image>(
     let mut attribute_types = HashSet::new();
     for _ in 0..rows[12] {
         let parent = c.index(
-            [0, 1, 2, 4, 6, 8, 9, 10, 17, 23, 27, 32, 35]
+            [0, 1, 2, 4, 6, 8, 9, 10, 17, 23, 27, 32, 35, 42]
                 .iter()
                 .any(|i| rows[*i] >= 2048),
         )?;
@@ -926,7 +926,14 @@ pub(super) fn collect<'a, 'image>(
         let method_owner = parent & 31 == 0 && parent >> 5 > 0 && parent >> 5 <= rows[6];
         let field_owner = parent & 31 == 1 && parent >> 5 > 0 && parent >> 5 <= rows[4];
         let property_owner = parent & 31 == 9 && parent >> 5 > 0 && parent >> 5 <= rows[23];
-        if !(matches!(parent, 39 | 46) || type_owner || parameter_owner || method_owner || field_owner || property_owner)
+        let generic_owner = parent & 31 == 19 && parent >> 5 > 0 && parent >> 5 <= rows[42];
+        if !(matches!(parent, 39 | 46)
+            || type_owner
+            || parameter_owner
+            || method_owner
+            || field_owner
+            || property_owner
+            || generic_owner)
             || constructor >> 3 == 0
         {
             return Err(invalid(
@@ -3216,6 +3223,19 @@ pub(super) fn collect<'a, 'image>(
             let owner = property_maps[property_owner_indices[row]].0 - 2;
             attribute.target_token = Some(0x17000001 + row as u32);
             &mut module.types[owner].custom_attributes
+        } else if parent & 31 == 19 {
+            let token = 0x2a000000 + (parent >> 5) as u32;
+            attribute.target_token = Some(token);
+            if let Some(index) = module.functions.iter().position(|f| {
+                f.origin.as_ref().is_some_and(|o| o.generic_parameter_tokens.contains(&token))
+            }) {
+                &mut module.functions[index].custom_attributes
+            } else {
+                let index = module.types.iter().position(|t| {
+                    t.origin.as_ref().is_some_and(|o| o.generic_parameter_tokens.contains(&token))
+                }).ok_or_else(|| invalid("missing generic parameter attribute owner"))?;
+                &mut module.types[index].custom_attributes
+            }
         } else if parent == 46 {
             &mut module.assemblies[0].custom_attributes
         } else if parent & 31 == 0 {

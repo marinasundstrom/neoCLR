@@ -44,7 +44,7 @@ public sealed partial class AssemblyBuilder
     /// Canonical fieldless generic memory views retain an explicit required #Nex 0x200 binding; properties retain owner-scoped VAR signatures. Runtime storage/lifetime rules are unchanged.
     /// Nominal Int32/Single/Double literals retain static literal Field/Constant rows and exact floating bits without storage.
     /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Imported/wider enums remain unsupported.
-    /// Supported assembly/module/TypeDef/MethodDef/nonliteral Field/ordinary Param (including return) custom attributes retain primitive fixed/named data and local or explicitly imported Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
+    /// Supported assembly/module/TypeDef/MethodDef/nonliteral Field/Property/GenericParam/ordinary Param (including return) custom attributes retain primitive fixed/named data and local or explicitly imported Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
     /// Source-owned baseless Object roots and protected instance constructors retain explicit host root selection.
     /// Static classes retain Abstract|Sealed. Default ancestry and implicit base constructors retain a selected external Object root; nullable/init markers add only their required core assembly scope.
     /// Nominal interface implementations and class-reference interface calls are supported. Imported interface implementations and inherited interface edges preserve explicit dependency identity; bodyless methods and constructed base-interface arguments may use owner-bound Self. Structural TypeSpec tokens are emitted for ldtoken.
@@ -272,6 +272,11 @@ public sealed partial class AssemblyBuilder
                 var handle = md.AddGenericParameter(owner.Type is not null
                     ? (EntityHandle)MetadataTokens.TypeDefinitionHandle(owner.Owner >> 1)
                     : MetadataTokens.MethodDefinitionHandle(owner.Owner >> 1), (GenericParameterAttributes)flags, md.GetOrAddString(names[parameter]), parameter);
+                var attributes = owner.Type is { } typeOwner
+                    ? typeOwner.Definition.GetGenericParameterCustomAttributes(parameter)
+                    : owner.Method!.Definition.GetGenericParameterCustomAttributes(parameter);
+                foreach (var attribute in attributes)
+                    WriteAttribute(attribute, MetadataTokens.GetToken(handle));
                 if (functionConstraint) functionConstraints.Add(MetadataTokens.GetToken(handle));
                 if (owner.Type is { } boundOwner)
                     foreach (var bound in boundOwner.GenericConstraints.Where(c => c.ParameterIndex == parameter))

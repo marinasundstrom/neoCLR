@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Preserve type/method generic-parameter custom attributes in extended CLI instead
+  of silently omitting them. Retain exact GenericParam ownership and immutable
+  inspection; qualify authored and full-core Raven consumers in both engines.
+
 - Preserve instance/static property custom attributes in extended CLI with immutable
   inspection and exact Property ownership distinct from accessor attributes. Qualify
   imported enums and an explicitly targeted full-core Raven retention consumer in both engines;

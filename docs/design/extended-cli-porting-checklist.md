@@ -290,3 +290,13 @@ Evidence: neoCLR `docs/validation/cli-property-attributes-20261127/README.md`.
 Unqualified Raven property attributes also emit on getter MethodDef; explicit property
 targeting is qualified. Keep the compiler targeting discrepancy for integration handoff
 (see the property-attribute evidence above).
+
+## Generic-parameter attributes (2026-11-27)
+
+Type and method generic-parameter annotations now persist through standard GenericParam
+and CustomAttribute rows; the extended writer previously omitted them. C# collections
+remain immutable and runtime token ownership distinguishes type/method parameters with
+the same ordinal. Authored and full-core Raven retention consumers pass both engines.
+No compiler source, Runtime Contract or output-default change. Broader attribute payloads,
+literal-field attributes and full-library/default-format gates remain open.
+Evidence: neoCLR `docs/validation/cli-generic-parameter-attributes-20261127/README.md`.

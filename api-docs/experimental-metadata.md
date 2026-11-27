@@ -13420,3 +13420,18 @@ attribute contract. Unsupported/invalid payloads throw `InvalidDataException`; i
 executes no attribute code. Runtime loading validates imported enum dependencies.
 See the tested [Raven sample](../samples/metadata-forwarding/property-attributes/Consumer.rvn)
 and [validation](../docs/validation/cli-property-attributes-20261127/README.md).
+
+### Extended CLI generic-parameter attributes (development, 2026-11-27)
+
+`TypeDefinition.GetGenericParameterCustomAttributes(position)` and
+`MethodDefinition.GetGenericParameterCustomAttributes(position)` now persist through
+`AssemblyBuilder.WriteExtendedCliAssembly` and `AssemblyDefinition.ReadExtendedCliAssembly`.
+The position is the zero-based ordinal on that owner; existing invalid-position checks
+apply. Add existing `CustomAttributeDefinition` values to authored collections; loaded
+collections are read-only. Standard GenericParam tokens preserve type/method ownership.
+Primitive fixed/named and local/imported Int32 enum fixed arguments follow the existing
+parameter-attribute contract. Unsupported/invalid payloads throw `InvalidDataException`;
+inspection executes no attribute code. Runtime loading validates enum dependencies.
+Earlier extended output omitted these annotations; rebuild such assemblies to retain them.
+See the tested [Raven sample](../samples/metadata-forwarding/generic-parameter-attributes/Consumer.rvn)
+and [validation](../docs/validation/cli-generic-parameter-attributes-20261127/README.md).

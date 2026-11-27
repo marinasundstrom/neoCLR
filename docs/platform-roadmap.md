@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Generic-parameter attributes (2026-11-27):** Standard GenericParam rows now retain existing type/method annotations instead of omitting them. Authored and Raven consumers pass both engines. [Evidence](validation/cli-generic-parameter-attributes-20261127/README.md). Full-library/default-format gates remain open.
+
 **Property attributes (2026-11-27):** Standard Property rows preserve existing annotations independently from accessor attributes. Authored and Raven consumers pass both engines. [Evidence](validation/cli-property-attributes-20261127/README.md). Full-library/default-format gates remain open.
 
 **Field attributes (2026-11-27):** Standard Field rows preserve existing instance/static field attributes. Authored and Raven retention consumers pass both engines. [Evidence](validation/cli-field-attributes-20261127/README.md). Full-library/default-format gates remain open.
