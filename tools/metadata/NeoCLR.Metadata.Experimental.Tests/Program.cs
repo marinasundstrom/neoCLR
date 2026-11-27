@@ -195,6 +195,7 @@ if (args is ["--type-attributes"]) { TypeAttributeChecks.Run(); return 0; }
 
 if (args is ["--constructor-delegation"]) { ConstructorDelegationChecks.Run(); return 0; }
 
+if (args is ["--extended-generic-interface-helper", var genericHelperOutput]) { ExtendedStaticInterfaceHelperChecks.Run(genericHelperOutput, generic: true); return 0; }
 if (args is ["--extended-static-interface-helper", var helperOutput]) { ExtendedStaticInterfaceHelperChecks.Run(helperOutput); return 0; }
 if (args is ["--static-interface-helpers"]) { StaticInterfaceHelperChecks.Run(); StaticInterfaceChecks.Run(); ConstrainedInterfaceChecks.Run(); ImportedInterfaceChecks.Run(); return 0; }
 

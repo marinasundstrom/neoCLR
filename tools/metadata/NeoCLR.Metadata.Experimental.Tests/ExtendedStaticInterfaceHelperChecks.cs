@@ -7,20 +7,30 @@ using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition
 
 internal static class ExtendedStaticInterfaceHelperChecks
 {
-    internal static void Run(string output)
+    internal static void Run(string output, bool generic = false)
     {
         var core = new AssemblyIdentity("System.Runtime", new(1, 0, 0, 0));
         var provider = new AssemblyBuilder(new("InterfaceHelperProvider", new(1, 0, 0, 0)), core);
-        var contract = provider.AddInterface("Example", "Reader");
+        var t = generic ? SignatureType.TypeParameter(0) : (SignatureType)PrimitiveType.Int32;
+        var contract = generic ? provider.AddGenericInterface("Example", "Reader", ["T"]) : provider.AddInterface("Example", "Reader");
         contract.AddInterfaceMethod("Read", new(PrimitiveType.Int32, []));
-        var helper = contract.AddMethod("Answer", new(PrimitiveType.Int32, []));
-        helper.LoadConstant(42);
+        var helper = contract.AddMethod("Answer", new(t, generic ? [t] : []));
+        if (generic) helper.LoadArgument(0);
+        else helper.LoadConstant(42);
         helper.Return();
         var implementation = provider.AddClass("Example", "ReaderImplementation");
-        implementation.AddInterfaceImplementation(contract);
+        if (generic) implementation.AddInterfaceImplementation(contract.MakeGenericInstance(PrimitiveType.Int32));
+        else implementation.AddInterfaceImplementation(contract);
         var read = implementation.AddInstanceMethod("Read", new(PrimitiveType.Int32, []));
         read.LoadConstant(7);
         read.Return();
+        if (generic)
+        {
+            var native = NeoCLR.Metadata.Experimental.RuntimeAssemblyContainer.WriteBinary(provider.WriteNativeAssembly(), core);
+            var nativeSource = AssemblyDefinition.ReadNativeAssembly(native);
+            if (nativeSource.MainModule.Methods.Single(m => m.Name == "Answer").IsStatic != true)
+                throw new Exception("native helper lost static identity");
+        }
         var library = provider.WriteExtendedCliAssembly();
         var source = AssemblyDefinition.ReadExtendedCliAssembly(library);
         var app = new AssemblyBuilder(new("InterfaceHelperConsumer", new(1, 0, 0, 0)), core);
@@ -28,7 +38,12 @@ internal static class ExtendedStaticInterfaceHelperChecks
         if (!reference.IsStatic || reference.RequiresVirtualDispatch)
             throw new Exception("static helper acquired virtual dispatch");
         var main = app.AddFunction("Main", new(PrimitiveType.Int32, []));
-        main.Call(reference);
+        if (generic)
+        {
+            main.LoadConstant(42);
+            main.Call(reference.MakeConstructedReference([PrimitiveType.Int32]));
+        }
+        else main.Call(reference);
         main.Return();
         app.EntryPoint = main;
         var image = app.WriteExtendedCliAssembly();

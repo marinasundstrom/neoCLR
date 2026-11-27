@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Generic helper audit (2026-11-27):** Generic-owner static helpers pass API-authored .NET and both-engine execution. Raven rejects their source before writing in both formats; the compiler admission gap is recorded for integration. [Evidence](validation/cli-generic-interface-helper-20261127/README.md).
+
 **Static interface helpers (2026-11-27):** Existing native static helper contracts now persist as ordinary CLI methods and imported calls. Both readers preserve the distinction from abstract instance obligations. [Validation](validation/cli-static-interface-import-20261127/README.md). Full-library/default-format/handoff gates remain open.
 
 **Generic abstract-class imports (2026-11-27):** Definition-based metadata imports now retain nongeneric abstract slots on generic class owners. .NET and both-engine controls qualify the API path alongside direct Raven execution. [Evidence](validation/cli-generic-abstract-base-20261127/README.md). Full-library/default-format/handoff gates remain open.

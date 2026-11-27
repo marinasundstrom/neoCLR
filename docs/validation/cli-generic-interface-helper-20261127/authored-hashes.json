@@ -1,0 +1,11 @@
+{
+  "/Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.Experimental/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll": "0cc9618c39bfa4a3c831491e4687afdf96817e894881e0a5cfc372103c5c150f",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll": "5dbc9323bdc41e3ac493a12938f6207cb3c4cebba088c710c835d51120c61098",
+  "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1",
+  "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil": "b3de629ea4ba552863c8df2a94a8787ae1505a49da4e890dacc23e49c75dbbbd",
+  "/Users/robert/Projects/neoclr/target/cli-generic-interface-helper-20261127/authored/Consumer.dll": "e852d7cf1e5fe38c7240be0e9d364c822f81d872d6d1a254f43d4757f0edf265",
+  "/Users/robert/Projects/neoclr/target/cli-generic-interface-helper-20261127/authored/Provider.dll": "a6f5e78fec981b9fa0d9163a32432d67734280345303f0b2e6ea7ac130881638",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr": "f2555215bb166c7b7707dea5c7692f86150ecd909f78e53e322f39aec69d948c",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen": "ac2d078ea0e3d30dbb02f9551a77cd1ccd41d6b088af12a4ccf55db7a550045b",
+  "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib": "20230b41e189333579a3705b6fa30bd37e3828367139633afe02e448d9050958"
+}

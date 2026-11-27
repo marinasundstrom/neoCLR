@@ -1,0 +1,5 @@
+module InterfaceHelpers
+
+public interface Helper<T> {
+    static func Identity(value: T) -> T => value
+}
