@@ -41,6 +41,10 @@ pub enum Operation {
     ArrayLength,
     /// Standard typed CLI ldelem.
     LoadArrayElement(u32),
+    /// CLI ldelem.i4; the array supplies its storage identity.
+    LoadArrayInt32,
+    /// CLI stelem.i4; the array supplies its storage identity.
+    StoreArrayInt32,
     /// Standard CLI ldelema with an exact element type token.
     ArrayAddress(u32),
     /// Standard typed CLI stelem.
@@ -262,6 +266,8 @@ pub(crate) fn decode_extended(
             0xd1 => Operation::ConvertUInt16,
             0x8d => Operation::NewArray(u32::from_le_bytes(read(4)?.try_into().unwrap())),
             0x8e => Operation::ArrayLength,
+            0x94 => Operation::LoadArrayInt32,
+            0x9e => Operation::StoreArrayInt32,
             0x8f => Operation::ArrayAddress(u32::from_le_bytes(read(4)?.try_into().unwrap())),
             0xa3 => Operation::LoadArrayElement(u32::from_le_bytes(read(4)?.try_into().unwrap())),
             0xa4 => Operation::StoreArrayElement(u32::from_le_bytes(read(4)?.try_into().unwrap())),
@@ -539,6 +545,14 @@ mod wide_integer_tests {
 #[cfg(test)]
 mod array_token_tests {
     use super::*;
+    #[test]
+    fn compact_i4_array_operations_have_no_token_operand() {
+        let instructions = decode(&[0x94, 0x9e, 0x2a]).unwrap();
+        assert_eq!(instructions[0].operation, Operation::LoadArrayInt32);
+        assert_eq!(instructions[1].operation, Operation::StoreArrayInt32);
+        assert_eq!(instructions[2].offset, 2);
+    }
+
     #[test]
     fn array_instructions_require_complete_token_operands() {
         for (opcode, expected) in [

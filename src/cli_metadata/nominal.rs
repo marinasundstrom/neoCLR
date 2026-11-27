@@ -4927,6 +4927,35 @@ fn lower_nominal(
                 code.push(Instruction::ConvertNativeInt);
                 stack.push(Type::IntPtr);
             }
+            operation @ (cil::Operation::LoadArrayInt32 | cil::Operation::StoreArrayInt32) => {
+                let store = matches!(operation, cil::Operation::StoreArrayInt32);
+                let depth = if store { 3 } else { 2 };
+                let position = stack.len().checked_sub(depth)
+                    .ok_or_else(|| invalid("evaluation stack underflow"))?;
+                let array = &stack[position];
+                let element = if *array == literal_null() {
+                    Type::Int32
+                } else if let Type::ArrayRef(element) = array {
+                    element.as_ref().clone()
+                } else {
+                    return Err(invalid("I4 array operation requires an array reference"));
+                };
+                if !matches!(element, Type::Int32 | Type::UInt32) && !is_enum(module, types, &element) {
+                    return Err(invalid("I4 array operation requires Int32 storage"));
+                }
+                let mut operands = vec![Type::ArrayRef(Box::new(element.clone())), Type::Int32];
+                if store {
+                    operands.push(element.clone());
+                }
+                lowering.consume(module, &mut stack, &operands, &mut code)?;
+                if store {
+                    code.push(Instruction::StoreArrayElement(element));
+                } else {
+                    code.push(Instruction::ArrayElement(element.clone()));
+                    load_stack_value(module, types, &element, &mut code);
+                    stack.push(Type::Int32);
+                }
+            }
             cil::Operation::ArrayAddress(token) => {
                 let element = initialization_type(token)?;
                 lowering.consume(

@@ -1,0 +1,2 @@
+PASS imported enum array zero initialization, typed reads/writes and snapshots
+PASS compact I4 array instructions, .NET execution and exact snapshots

@@ -745,3 +745,7 @@ null/bounds checks, with a Raven Array<T> consumer running in both engines.
 Extended metadata also preserves typed managed element addresses with standard
 ldelema. Native scalar/Int32-enum address flows are tested; Raven's direct ref-element
 emission remains an integration gap.
+
+The extended reader accepts compact ldelem.i4/stelem.i4 as well as token-bearing
+array operations, retaining nominal Int32 enum storage. Other compact forms remain
+outside this qualification.

@@ -7108,3 +7108,31 @@ fn array_addresses_preserve_typed_mutation_and_faults() {
         assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
     }
 }
+#[test]
+fn compact_i4_array_operations_preserve_storage() {
+    for image in [include_bytes!("fixtures/cli-compact-arrays/Int32.dll").as_slice(), include_bytes!("fixtures/cli-compact-arrays/UInt32.dll").as_slice()] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let method = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
+        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    }
+    let error = metadata_container::decode_modules(&[include_bytes!("fixtures/cli-compact-arrays/WrongWidth.dll").as_slice()]).unwrap_err();
+    assert!(error.to_string().contains("I4 array operation requires Int32 storage"), "{error}");
+    let provider = include_bytes!("fixtures/cli-compact-arrays/Provider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-compact-arrays/Consumer.dll").as_slice();
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.remove(0);
+    modules.push(core);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    program.verify().unwrap();
+    for name in ["Main"] {
+        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    }
+    for (name, code) in [("Bounds", neoclr::FaultCode::IndexOutOfRange), ("Null", neoclr::FaultCode::NullReference)] {
+        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+        assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
+    }
+}

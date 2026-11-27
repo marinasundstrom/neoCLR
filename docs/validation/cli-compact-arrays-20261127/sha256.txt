@@ -1,0 +1,6 @@
+3bbd18d049863701ee2325b4b49725a1a315f8505a535b06ee3d1d2f750ad649  target/cli-compact-arrays-20261127/RavenCompactNormalized.dll
+a56283407e017574ccf9f7698c09a2194a3478347c6327c5429e13430f9d4da7  tests/fixtures/cli-compact-arrays/Consumer.dll
+cfd11edd527549243f945d53485fa905a4e81bc9d61cbc5ecfd0b9e443daf3ab  tests/fixtures/cli-compact-arrays/Int32.dll
+311e373642988259d888d1f7443a4cb95733a4211c15a758b079ff351691a22d  tests/fixtures/cli-compact-arrays/Provider.dll
+e5ebd8aa4184fdd2b64c5cc1d260072a2aae8e70b078a638b6ed38d2d5de224f  tests/fixtures/cli-compact-arrays/UInt32.dll
+9d7265cecb3cc843fd57e793fad1d70727ead3c7969b8b9974c6309628121d19  tests/fixtures/cli-compact-arrays/WrongWidth.dll
