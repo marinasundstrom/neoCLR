@@ -1,0 +1,5 @@
+module CheckedProbe
+
+func Add(value: int) -> int => checked(value + 2)
+
+public func Main() -> int => Add(40)

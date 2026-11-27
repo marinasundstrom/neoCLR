@@ -33,6 +33,24 @@ compiler integration gaps. Preserve target ownership and existing semantics.
 
 ## Current checkpoint — 2026-11-27
 
+## Remaining operation-family audit (2026-11-27)
+
+A source comparison finds 30 of the native writer's 115 named operation cases absent
+from direct extended emission: six checked arithmetic operations, twenty checked
+conversions, constrained calls, pointer casts, tuple stores and array reserve. This
+is an authoring-facade inventory, not a complete ISA/semantic-equivalence audit.
+Array reserve is retired by author direction and must not be restored as checked storage.
+The other families need persistence qualification with existing semantics.
+
+A direct Raven checked-add probe compiles to Native and returns 42 in both engines;
+ExtendedCli fails in the writer at `add.checked`. Format-matched full cores avoid
+mixing native and extended dependency identities. This concrete persistence gap is
+independent of the deferred compiler admission failures. Prioritize checked arithmetic,
+then checked conversions and the remaining inventoried families. Full-library,
+format-default and handoff gates remain open; no compiler/runtime implementation changed.
+
+See [audit](../validation/cli-operation-audit-20261127/README.md).
+
 ### Latest gate check after constructed ancestry
 
 - [Inherited generic-interface consumer](../validation/cli-inherited-generic-interface-20261127/README.md): direct Raven compilation and execution return 42 in both engines, preserving inherited interface conformance and leaf override dispatch.

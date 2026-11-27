@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Operation migration audit (2026-11-27):** Checked arithmetic is a reproduced persistence gap: direct Raven native execution passes both engines; extended writing rejects add.checked. The source inventory also identifies checked conversions, constrained calls, pointer casts and tuple stores for audit/porting. Retired array reserve is excluded from restoration. [Evidence and next actions](validation/cli-operation-audit-20261127/README.md).
+
 **Static interface properties (2026-11-27):** The extended writer recognizes SpecialName on associated helper accessors. .NET reflection and API-authored/direct Raven getter consumers pass both engines. [Evidence](validation/cli-static-interface-property-20261127/README.md). Full-library/default-format/handoff gates remain open.
 
 **Generic helper audit (2026-11-27):** Generic-owner static helpers pass API-authored .NET and both-engine execution. Raven rejects their source before writing in both formats; the compiler admission gap is recorded for integration. [Evidence](validation/cli-generic-interface-helper-20261127/README.md).
