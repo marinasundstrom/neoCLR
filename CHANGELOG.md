@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Add an internal bounded serialized type-name codec with .NET-generated syntax
+  fixtures, preserving nested/generic scopes, escaped names and vector shape.
+  Attribute payload loading and catalog resolution are not enabled by this foundation.
+
 - Audit type-valued attribute persistence with native shape checks and a CLR blob
   control. Record the extended payload gap and nominal/structural mapping work;
   no runtime behavior or payload support changes.

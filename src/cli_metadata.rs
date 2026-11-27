@@ -10,6 +10,7 @@ mod attributes;
 mod extensions;
 mod finally;
 mod nominal;
+mod type_names;
 
 fn invalid(message: impl std::fmt::Display) -> Fault {
     Fault::new(format!("CLI metadata: {message}"))

@@ -1,0 +1,163 @@
+[
+  {
+    "input": "Example.Local",
+    "expected": {
+      "name": "Example.Local",
+      "arguments": [],
+      "vectors": 0,
+      "assembly": null
+    }
+  },
+  {
+    "input": " Example.Local",
+    "expected": {
+      "name": "Example.Local",
+      "arguments": [],
+      "vectors": 0,
+      "assembly": null
+    }
+  },
+  {
+    "input": "Example.Pair\u00602[System.Int32, System.String]",
+    "expected": {
+      "name": "Example.Pair\u00602",
+      "arguments": [
+        {
+          "name": "System.Int32",
+          "arguments": [],
+          "vectors": 0,
+          "assembly": null
+        },
+        {
+          "name": "System.String",
+          "arguments": [],
+          "vectors": 0,
+          "assembly": null
+        }
+      ],
+      "vectors": 0,
+      "assembly": null
+    }
+  },
+  {
+    "input": "System.Int32[][], System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
+    "expected": {
+      "name": "System.Int32",
+      "arguments": [],
+      "vectors": 2,
+      "assembly": "System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a"
+    }
+  },
+  {
+    "input": "Example.Outer\u00601\u002BInner\u00601[[System.Int32, Core],[System.String, Core]], Library",
+    "expected": {
+      "name": "Example.Outer\u00601\u002BInner\u00601",
+      "arguments": [
+        {
+          "name": "System.Int32",
+          "arguments": [],
+          "vectors": 0,
+          "assembly": "Core"
+        },
+        {
+          "name": "System.String",
+          "arguments": [],
+          "vectors": 0,
+          "assembly": "Core"
+        }
+      ],
+      "vectors": 0,
+      "assembly": "Library"
+    }
+  },
+  {
+    "input": "Example.Pair\u00602[System.Int32,System.String][]",
+    "expected": {
+      "name": "Example.Pair\u00602",
+      "arguments": [
+        {
+          "name": "System.Int32",
+          "arguments": [],
+          "vectors": 0,
+          "assembly": null
+        },
+        {
+          "name": "System.String",
+          "arguments": [],
+          "vectors": 0,
+          "assembly": null
+        }
+      ],
+      "vectors": 1,
+      "assembly": null
+    }
+  },
+  {
+    "input": "Example.Escaped\\\u002BName\\,Value\\[\\]\\\\",
+    "expected": {
+      "name": "Example.Escaped\\\u002BName\\,Value\\[\\]\\\\",
+      "arguments": [],
+      "vectors": 0,
+      "assembly": null
+    }
+  },
+  {
+    "input": "Example.Box\u00601[[Example.Box\u00601[[System.String[], Core]], Library]]",
+    "expected": {
+      "name": "Example.Box\u00601",
+      "arguments": [
+        {
+          "name": "Example.Box\u00601",
+          "arguments": [
+            {
+              "name": "System.String",
+              "arguments": [],
+              "vectors": 1,
+              "assembly": "Core"
+            }
+          ],
+          "vectors": 0,
+          "assembly": "Library"
+        }
+      ],
+      "vectors": 0,
+      "assembly": null
+    }
+  },
+  {
+    "input": "Example.Literal\\\u002B",
+    "expected": {
+      "name": "Example.Literal\\\u002B",
+      "arguments": [],
+      "vectors": 0,
+      "assembly": null
+    }
+  },
+  {
+    "input": "Example.Literal\\\u002B\u002BNested",
+    "expected": {
+      "name": "Example.Literal\\\u002B\u002BNested",
+      "arguments": [],
+      "vectors": 0,
+      "assembly": null
+    }
+  },
+  {
+    "input": "Example.Open\u00601",
+    "expected": {
+      "name": "Example.Open\u00601",
+      "arguments": [],
+      "vectors": 0,
+      "assembly": null
+    }
+  },
+  {
+    "input": "Example.\u00DCnicode, Library",
+    "expected": {
+      "name": "Example.\u00DCnicode",
+      "arguments": [],
+      "vectors": 0,
+      "assembly": "Library"
+    }
+  }
+]

@@ -310,3 +310,13 @@ Next: standard serialized nominal type names with explicit identity/catalog reso
 then the necessary structural mapping. Do not mark type-valued annotations or broader
 payload support complete from owner-table coverage. Full-library/default-format gates
 and the recorded Raven compiler discrepancies remain open.
+
+## Serialized type-name codec foundation (2026-11-27)
+
+An internal Rust parser/encoder now preserves escaped nominal names, per-argument
+assembly scopes, nested generic constructions and vector depth. Twelve .NET TypeName
+projections and malformed/bounded-input tests qualify syntax only. It is not connected
+to attribute loading yet; type-valued payloads still reject. Catalog resolution, C#
+payload integration, structural mapping and Raven execution qualification remain next.
+No compiler source, Runtime Contract or format-default change.
+Evidence: neoCLR `docs/validation/cli-type-name-codec-20261127/README.md`.
