@@ -300,3 +300,13 @@ the same ordinal. Authored and full-core Raven retention consumers pass both eng
 No compiler source, Runtime Contract or output-default change. Broader attribute payloads,
 literal-field attributes and full-library/default-format gates remain open.
 Evidence: neoCLR `docs/validation/cli-generic-parameter-attributes-20261127/README.md`.
+
+## Type-valued attribute checkpoint (2026-11-27)
+
+Return, ordinary field, property and generic-parameter owners now have focused
+qualification in both engines. The [payload audit](../validation/cli-type-attribute-audit-20261127/README.md)
+confirms five existing native type-constant shapes all still reject in extended CLI.
+Next: standard serialized nominal type names with explicit identity/catalog resolution,
+then the necessary structural mapping. Do not mark type-valued annotations or broader
+payload support complete from owner-table coverage. Full-library/default-format gates
+and the recorded Raven compiler discrepancies remain open.

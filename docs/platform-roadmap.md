@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Type-valued attribute audit (2026-11-27):** Native snapshots retain nominal, vector, constructed, tuple and function constants; extended CLI rejects all five. A CLR control establishes the serialized-name boundary. [Evidence and next-slice design](validation/cli-type-attribute-audit-20261127/README.md). No payload implementation or readiness claim.
+
 **Generic-parameter attributes (2026-11-27):** Standard GenericParam rows now retain existing type/method annotations instead of omitting them. Authored and Raven consumers pass both engines. [Evidence](validation/cli-generic-parameter-attributes-20261127/README.md). Full-library/default-format gates remain open.
 
 **Property attributes (2026-11-27):** Standard Property rows preserve existing annotations independently from accessor attributes. Authored and Raven consumers pass both engines. [Evidence](validation/cli-property-attributes-20261127/README.md). Full-library/default-format gates remain open.

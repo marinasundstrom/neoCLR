@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Audit type-valued attribute persistence with native shape checks and a CLR blob
+  control. Record the extended payload gap and nominal/structural mapping work;
+  no runtime behavior or payload support changes.
+
 - Preserve type/method generic-parameter custom attributes in extended CLI instead
   of silently omitting them. Retain exact GenericParam ownership and immutable
   inspection; qualify authored and full-core Raven consumers in both engines.
