@@ -317,8 +317,8 @@ impl Types {
         if coded & 3 != 2 { return self.resolve(coded); }
         let ty = self.specifications.get((coded >> 2).wrapping_sub(1))
             .ok_or_else(|| invalid("invalid class base TypeSpec"))?;
-        if !matches!(ty, Type::Constructed { .. }) || ty.contains_self() {
-            return Err(invalid("class base TypeSpec requires a local construction"));
+        if !matches!(ty, Type::Constructed { arguments, .. } | Type::Scoped { arguments, .. } if !arguments.is_empty()) || ty.contains_self() {
+            return Err(invalid("class base TypeSpec requires a nominal construction"));
         }
         ty.substitute_method_parameters(&[])?;
         ty.substitute_type_parameters(&(0..arity).map(|i| Type::TypeParameter(i as u16)).collect::<Vec<_>>())
@@ -1527,6 +1527,16 @@ pub(super) fn collect<'a, 'image>(
     for definition in types.definitions.iter().skip(1) {
         if definition.base & 3 == 1 {
             nominal_member_types.insert((definition.base >> 2).wrapping_sub(1));
+        } else if definition.base & 3 == 2 {
+            let blob = *spec_blobs.get((definition.base >> 2).wrapping_sub(1))
+                .ok_or_else(|| invalid("invalid class base TypeSpec"))?;
+            let mut signature = Cursor::new(heaps.blob(blob)?);
+            if signature.u8()? == 0x15 && signature.u8()? == 0x12 {
+                let target = signature.compressed()?;
+                if target & 3 == 1 {
+                    nominal_member_types.insert((target >> 2).wrapping_sub(1));
+                }
+            }
         }
     }
     for (scope, _, _) in &raw_references {
@@ -1614,7 +1624,7 @@ pub(super) fn collect<'a, 'image>(
         }
         let catalog = catalog.ok_or_else(|| invalid("imported class base requires dependency declarations"))?;
         let assembly = &types.assemblies[reference.scope].full;
-        let count = catalog.class_base_fields(assembly, &reference.full_name, &mut HashSet::new())?;
+        let count = catalog.class_base_fields(assembly, &reference.full_name, 0, &mut HashSet::new())?;
         imported_base_fields.insert(definition.base, count);
     }
     let mut type_names = HashSet::new();
@@ -1862,7 +1872,13 @@ pub(super) fn collect<'a, 'image>(
             }
             let constructed = parent & 3 == 2;
             let index = if constructed {
-                let Type::Constructed { definition, arguments } = types.class_base(parent, arity)? else { unreachable!() };
+                let base = types.class_base(parent, arity)?;
+                if matches!(base, Type::Scoped { .. }) {
+                    let catalog = catalog.ok_or_else(|| invalid("imported class base requires dependency declarations"))?;
+                    inherited_fields[i] += catalog.scoped_base_fields(&types, &base, &mut HashSet::new())?;
+                    break;
+                }
+                let Type::Constructed { definition, arguments } = base else { unreachable!() };
                 types.definitions.iter().position(|t| t.name == definition && t.generic_parameters.len() == arguments.len())
                     .ok_or_else(|| invalid("missing constructed class base"))?
             } else if parent & 3 == 0 {
@@ -3777,12 +3793,33 @@ impl<'catalog, 'pe, 'image> DeclarationCatalog<'catalog, 'pe, 'image> {
         })
     }
 
+    fn scoped_base_fields(
+        &self,
+        types: &Types,
+        base: &Type,
+        seen: &mut HashSet<(String, String)>,
+    ) -> Result<usize, Fault> {
+        let Type::Scoped { module, name, arguments } = base else {
+            return Err(invalid("imported class base requires scoped identity"));
+        };
+        let mut references = types.references.iter().filter(|r|
+            r.name == *name && r.arity == arguments.len() && types.assemblies[r.scope].name == *module);
+        let reference = references.next().ok_or_else(|| invalid("missing imported class base reference"))?;
+        if references.any(|other| other.full_name != reference.full_name
+            || types.assemblies[other.scope].full != types.assemblies[reference.scope].full)
+        {
+            return Err(invalid("ambiguous imported class base reference"));
+        }
+        self.class_base_fields(&types.assemblies[reference.scope].full, &reference.full_name, arguments.len(), seen)
+    }
+
     // Layout stays provider-owned. Count its declared instance fields through
     // exact metadata ancestry so local field operands use the linked prefix.
     fn class_base_fields(
         &self,
         assembly: &str,
         name: &str,
+        arity: usize,
         seen: &mut HashSet<(String, String)>,
     ) -> Result<usize, Fault> {
         if seen.len() >= 63 || !seen.insert((assembly.to_owned(), name.to_owned())) {
@@ -3793,9 +3830,9 @@ impl<'catalog, 'pe, 'image> DeclarationCatalog<'catalog, 'pe, 'image> {
         if resolved.is_value_type
             || definition.is_sealed
             || definition.representation == crate::metadata::Representation::Interface
-            || !definition.generic_parameters.is_empty()
+            || definition.generic_parameters.len() != arity
         {
-            return Err(invalid("imported base must be a nonsealed nongeneric reference class"));
+            return Err(invalid("imported base must be a nonsealed reference class with matching arity"));
         }
         let provider = self.providers[assembly];
         let row = &provider.types.definitions[(resolved.token & 0xffffff) as usize - 1];
@@ -3805,7 +3842,7 @@ impl<'catalog, 'pe, 'image> DeclarationCatalog<'catalog, 'pe, 'image> {
             0 => {
                 let parent = provider.types.definitions.get((row.base >> 2).wrapping_sub(1))
                     .ok_or_else(|| invalid("invalid dependency base"))?;
-                self.class_base_fields(assembly, &parent.full_name, seen)?
+                self.class_base_fields(assembly, &parent.full_name, 0, seen)?
             }
             1 => {
                 let parent = provider.types.references.get((row.base >> 2).wrapping_sub(1))
@@ -3815,10 +3852,20 @@ impl<'catalog, 'pe, 'image> DeclarationCatalog<'catalog, 'pe, 'image> {
                 if parent.name == "System.Object" {
                     0
                 } else {
-                    self.class_base_fields(&provider.types.assemblies[parent.scope].full, &parent.full_name, seen)?
+                    self.class_base_fields(&provider.types.assemblies[parent.scope].full, &parent.full_name, 0, seen)?
                 }
             }
-            _ => return Err(invalid("constructed imported ancestry outside profile")),
+            2 => match provider.types.class_base(row.base, definition.generic_parameters.len())? {
+                Type::Constructed { definition, arguments } => {
+                    let parent = provider.types.definitions.iter().find(|d|
+                        d.name == definition && d.generic_parameters.len() == arguments.len())
+                        .ok_or_else(|| invalid("missing dependency constructed base"))?;
+                    self.class_base_fields(assembly, &parent.full_name, arguments.len(), seen)?
+                }
+                scoped @ Type::Scoped { .. } => self.scoped_base_fields(&provider.types, &scoped, seen)?,
+                _ => return Err(invalid("invalid dependency base construction")),
+            },
+            _ => return Err(invalid("invalid dependency base token")),
         };
         count.checked_add(inherited).ok_or_else(|| invalid("inherited field count overflow"))
     }

@@ -7326,7 +7326,7 @@ fn imported_class_bases_preserve_storage_and_dispatch() {
         include_bytes!("fixtures/cli-external-bases/ValueProvider.dll").as_slice(),
     ] {
         let error = metadata_container::decode_modules(&[consumer, invalid]).unwrap_err();
-        assert!(error.to_string().contains("imported base must be a nonsealed nongeneric reference class"), "{error}");
+        assert!(error.to_string().contains("imported base must be a nonsealed reference class with matching arity"), "{error}");
     }
     let (_, seed, core, root) = fixture::context(provider);
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
@@ -7366,6 +7366,34 @@ fn constructed_class_bases_preserve_generic_storage_and_dispatch() {
     }
     let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-constructed-base/Consumer.dll"));
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
+    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+}
+
+#[test]
+fn imported_constructed_class_bases_preserve_provider_layout() {
+    let provider = include_bytes!("fixtures/cli-imported-constructed-base/Provider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-imported-constructed-base/Consumer.dll").as_slice();
+    assert!(metadata_container::decode_modules(&[consumer]).is_err());
+    assert!(metadata_container::decode_modules(&[
+        include_bytes!("fixtures/cli-imported-constructed-base/OutOfScope.dll").as_slice(), provider,
+    ]).is_err());
+    for invalid in [
+        include_bytes!("fixtures/cli-imported-constructed-base/InterfaceProvider.dll").as_slice(),
+        include_bytes!("fixtures/cli-imported-constructed-base/ValueProvider.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode_modules(&[consumer, invalid]).is_err());
+    }
+    let sealed = metadata_container::decode_modules(&[consumer,
+        include_bytes!("fixtures/cli-imported-constructed-base/SealedProvider.dll").as_slice(),
+    ]).unwrap_err();
+    assert!(sealed.to_string().contains("nonsealed reference class"), "{sealed}");
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.remove(0);
+    modules.push(core);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
     let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
     assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));

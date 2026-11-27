@@ -717,9 +717,15 @@ public sealed partial class AssemblyDefinition
                     Require((token & 0xffffff) > 0 && (token & 0xffffff) <= specifications.Count, "invalid class base TypeSpec");
                     var blob = reader.GetBlobReader(reader.GetTypeSpecification(handle).Signature);
                     var signature = Type(ref blob, false, typeArity: current.Arity);
-                    Require(blob.RemainingBytes == 0 && signature.Arguments is not null && signature.TypeToken >> 24 == 2,
-                        "class base TypeSpec requires a local construction");
+                    Require(blob.RemainingBytes == 0 && signature.Arguments is not null && (signature.TypeToken >> 24) is 1 or 2,
+                        "class base TypeSpec requires a nominal construction");
                     token = signature.TypeToken;
+                    if (token >> 24 == 1)
+                    {
+                        Require(typeReferences[(int)(token & 0xffffff) - 1].ExpectedValueType == false,
+                            "imported class base requires reference storage");
+                        break;
+                    }
                 }
                 else if (token >> 24 != 2) break;
                 int parentIndex = (int)(token & 0xffffff) - 2;

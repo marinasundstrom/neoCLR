@@ -804,3 +804,8 @@ Development extended CLI retains local constructed class bases such as Base<int>
 through standard TypeSpec Extends. Generic storage, constructor chaining and overrides
 pass both-engine controls; a direct Raven consumer also passes. Constructed external
 ancestry and full-library/default-format qualification remain ongoing.
+
+Development extended CLI now also preserves imported constructed class bases through
+scoped TypeSpec Extends. Provider-owned generic storage and overrides pass .NET and
+both-engine controls, including a direct two-assembly Raven sample. Complete library
+and default-format qualification remain ongoing.

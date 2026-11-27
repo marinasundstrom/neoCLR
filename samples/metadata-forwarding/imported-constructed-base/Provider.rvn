@@ -1,0 +1,11 @@
+module GenericBase
+
+public open class Base<T> {
+    private var value: T
+
+    init(value: T) {
+        self.value = value
+    }
+
+    virtual func Read() -> T => value
+}
