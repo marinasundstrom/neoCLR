@@ -12,6 +12,12 @@ internal static class DependentFunctionSignatureChecks
         var signature = MethodSignature.FromFunctionType(SignatureType.TypeParameter(0));
         owner.SetAbstractClass();
         var method = owner.AddAbstractMethod("Invoke", signature);
+        try
+        {
+            graph.WriteExtendedCliAssembly();
+            throw new Exception("dependent extended signature unexpectedly admitted");
+        }
+        catch (InvalidDataException error) when (error.Message.Contains("extended CLI dependent method signatures are not yet supported") && error.Message.Contains("Forwarder`1.Invoke")) { }
         var snapshot = AssemblyDefinition.ReadNativeAssembly(NativeModuleContainer.WriteLibraryBinary(graph));
         var context = new MetadataLoadContext([snapshot]);
         var definition = context.Resolve(graph.Identity).GetTypes().Single(t => t.Name == "Forwarder`1");

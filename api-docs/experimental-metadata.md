@@ -13451,3 +13451,12 @@ inspection executes no attribute code. Runtime loading validates enum dependenci
 Earlier extended output omitted these annotations; rebuild such assemblies to retain them.
 See the tested [Raven sample](../samples/metadata-forwarding/generic-parameter-attributes/Consumer.rvn)
 and [validation](../docs/validation/cli-generic-parameter-attributes-20261127/README.md).
+
+## Extended CLI dependent method admission (development, 2026-11-27)
+
+`WriteExtendedCliAssembly()` still cannot persist a `MethodSignature` whose entire
+`FunctionType` is a generic parameter. It now throws `InvalidDataException` naming
+the unsupported method before querying unresolved `ParameterTypes`/`ReturnType` views.
+This does not affect ordinary function-shaped fields/parameters or supported
+`ReturnType<T>` projections. Native persistence and generic materialization remain
+supported. Full Neo.Signals emission awaits the public-signature/boxed-ABI mapping.

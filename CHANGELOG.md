@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Audit full Neo.Signals emission and identify whole dependent method signatures as a remaining persistence gap. Report this unsupported extended profile explicitly instead of querying unresolved parameter/result views; native materialization remains unchanged.
+
 - Correct an outdated attribute-owner negative test: Field row 1 is supported since field-attribute migration. Assert retained Field ownership/data while preserving rejection checks for invalid rows; no runtime behavior changes.
 
 - Persist closed structural type-valued attributes through required feature 0x8000 and TypeSpec tokens. Preserve tuple/vector, union, intersection and function identities; reject malformed/open constants. Older readers reject this extension; nominal constants retain standard encoding.

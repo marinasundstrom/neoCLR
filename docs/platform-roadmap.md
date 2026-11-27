@@ -1,5 +1,8 @@
 # neoCLR platform roadmap
 
+**Next library-driven persistence gap (2026-11-27):** Full Neo.Signals compilation isolates whole dependent method signatures and their boxed implementation ABI. The rejection diagnostic is corrected; persistence/execution support remains next. [Evidence](validation/cli-signals-library-20261127/README.md).
+
+
 **Structural attribute identities (2026-11-27):** Closed structural type constants now use required tagged TypeSpec operands; authored and Raven consumers pass both engines. [Evidence](validation/cli-structural-attributes-20261127/README.md). Full-library compilation and default-format/handoff gates remain open.
 
 

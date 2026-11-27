@@ -30,6 +30,7 @@ public sealed partial class AssemblyBuilder
     /// Method generic parameters preserve one local nongeneric class/interface bound in standard GenericParamConstraint rows.
     /// Local and imported constructed value isinst operands use standard TypeSpecs and preserve boxed identity/null behavior.
     /// Open ReturnType&lt;T&gt; projections use signature tag 0x55 under required #Nex feature 0x2000 and retain generic scope.
+    /// Whole dependent method signatures remain unsupported and reject explicitly before unresolved parameter/result views are queried.
     /// FunctionType generic categories use required #Nex 0x1000 GenericParam bindings; standard CLI generic flags are unchanged.
     /// Existing Value pack/test/unpack operations use required feature 0x800 and typed extension instructions; Object boxing remains separate.
     /// Terminal Fail diagnostics persist as ldstr/throw with neoCLR terminal semantics; no catchable exceptions are introduced.
@@ -54,6 +55,8 @@ public sealed partial class AssemblyBuilder
     public byte[] WriteExtendedCliAssembly()
     {
         var methods = ValidateGraph();
+        if (methods.FirstOrDefault(m => m.Signature.IsDependent) is { } dependent)
+            throw new InvalidDataException($"extended CLI dependent method signatures are not yet supported: {dependent.DeclaringType?.Namespace}.{dependent.DeclaringType?.Name}.{dependent.Name}");
         var declarationModules = Definition.DeclaredModuleNames is null ? null : Definition.GetModules().Select(m => m.Name).ToArray();
         if (methods.Length == 0 && assemblyConstants.Count == 0 && types.Count == 0)
             throw new InvalidDataException("extended CLI requires declarations");
