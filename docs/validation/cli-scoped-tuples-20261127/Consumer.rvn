@@ -1,0 +1,10 @@
+public func Echo<T>(value: (T, int)) -> (T, int) => value
+
+public class Holder<T> {
+    static func Echo(value: (T, int)) -> (T, int) => value
+}
+
+public func Main() -> int {
+    let result = Holder<int>.Echo(Echo<int>((40, 2)))
+    return result.Item1 + result.Item2
+}

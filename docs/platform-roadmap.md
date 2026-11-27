@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Open tuple boundary audit (2026-11-27):** Both Native engine modes reject symbolic tuple elements despite substitution support. Provisional metadata changes were discarded; this is deferred semantic work, not a persistence-only gap. [Evidence](validation/cli-scoped-tuples-20261127/README.md).
+
 **Generic tuple imports (2026-11-27):** Metadata APIs admit closed tuples in generic free-function calls and authored references. [Validation and limits](validation/cli-authored-tuple-imports-20261127/README.md). Open tuple elements and full-platform gates remain unqualified.
 
 **Authored union imports (2026-11-27):** The generic importing-function gap was traced to the metadata facade and fixed through recursive union admission. [Evidence](validation/cli-authored-union-imports-20261127/README.md). Broader platform gates remain open.

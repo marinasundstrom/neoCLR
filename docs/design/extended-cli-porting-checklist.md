@@ -1437,3 +1437,10 @@ generic-call encoding carry these signatures without new runtime semantics or op
 See [validation](../validation/cli-authored-tuple-imports-20261127/README.md).
 Compiler source, Runtime Contracts and output defaults remain unchanged; full-library,
 default-format and handoff gates remain open.
+
+## Symbolic tuple boundary audit (2026-11-27)
+
+Native verification rejects symbolic tuple elements in both engine modes. The exploratory
+metadata admission patch was discarded; preserve the closed-tuple runtime contract.
+See [evidence](../validation/cli-scoped-tuples-20261127/README.md). Substitution tests alone
+do not qualify execution or authorize semantic expansion during persistence migration.

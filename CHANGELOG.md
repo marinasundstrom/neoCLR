@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Record an open-tuple boundary audit: substitution support does not imply executable admission. Both Native engine modes reject symbolic tuple elements; discard provisional metadata changes and retain the existing closed-tuple contract for this migration.
+
 - Admit closed tuple signatures in authored function references and imported generic free functions. Preserve method scope, explicit tuple admission and dependency validation; retain the open-tuple-element limit and existing runtime semantics.
 
 - Admit union signatures in authored namespace-level function references, including scoped nominal alternatives and generic specialization. Correct the earlier generic import-gap attribution: the rejection originated in the metadata facade, not Raven compiler admission. Preserve existing ownership, scope and dependency validation.
