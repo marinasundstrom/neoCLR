@@ -13680,3 +13680,17 @@ fn native_reflection_array_allocation_initializes_slots_and_checks_inputs() {
         false,
     );
 }
+
+#[test]
+fn callable_equality_distinguishes_identity_targets_receivers_and_nulls() {
+    let source = include_str!("fixtures/callable-identity/Identity.neoil");
+    let seed = neoclr::assemble(".module System\n.references ()\n").unwrap();
+    let app = neoclr::assemble(source).unwrap();
+    let program = neoclr::LoadedProgram::with_library(&app, &seed).unwrap();
+    program.verify().unwrap();
+    assert_eq!(program.run(neoclr::Limits::default()).unwrap().value, neoclr::Value::Int32(42));
+    let dir = Temp::new();
+    let output = compile_source(&dir, &seed, source,
+        &["--compile-system", "--reference-arena", "--native-gc"], false);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+}

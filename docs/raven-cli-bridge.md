@@ -21144,3 +21144,17 @@ Object-to-function pattern consumer also runs on both engines and .NET. Runtime
 Contract configuration, compiler source and format defaults are unchanged.
 See [validation](validation/cli-function-casts-20261127/README.md). Functions inside
 union signatures and broader callable profiles remain separate qualifications.
+
+## Callable equality backend qualification (2026-11-27)
+
+Native codegen now admits callable ReferenceEqual and the existing Equal operation.
+Identity compares managed descriptor addresses; value equality compares matching
+shapes' closed targets and retained receiver identities, with safe null handling.
+This preserves the existing runtime contract and descriptor layout. The runtime
+fixture qualifies copies, separate bindings, methods, generic targets, receivers and
+nulls in both engines. Raven Object.ReferenceEquals consumers qualify Native and
+ExtendedCli output in both engines and .NET. Direct Raven function `!=` still fails
+before either writer (NEOMETA001), while its .NET control runs; compiler integration
+and callable value-equality persistence remain separate qualifications. No Runtime
+Contract, compiler source, public API, format-default or instruction change.
+See [evidence](validation/cli-callable-identity-20261127/README.md).

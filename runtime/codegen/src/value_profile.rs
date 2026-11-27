@@ -2138,6 +2138,7 @@ impl<'a> Profile<'a> {
                         if !(matches!(
                             ty,
                             Ty::ScalarArray(_)
+                                | Ty::Callable(_)
                                 | Ty::ReferenceArray(_)
                                 | Ty::StructuralArray(_)
                                 | Ty::Reference(_)
@@ -2510,11 +2511,12 @@ impl<'a> Profile<'a> {
                             | Ty::Double
                             | Ty::Literal
                             | Ty::TypeToken
+                            | Ty::Callable(_)
                             | Ty::RawPointer(_)
                     ) {
                         return Err(fail(
                             pc,
-                            "equality requires integer, floating, String, RuntimeTypeHandle or matching pointer operands",
+                            "equality requires integer, floating, String, RuntimeTypeHandle, matching callable or pointer operands",
                         ));
                     }
                     take(&mut stack, &t)?;

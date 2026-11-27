@@ -1,0 +1,112 @@
+.module CallableIdentity
+.entry Calculate
+.function Answer() -> Int32
+ldc.i4 42
+ret
+.end
+.function Generic<T>() -> Int32
+ldc.i4 42
+ret
+.end
+.function OtherAnswer() -> Int32
+ldc.i4 42
+ret
+.end
+.type class Receiver
+.method instance .ctor() -> void
+ret
+.end
+.method instance Answer() -> Int32
+ldc.i4 42
+ret
+.end
+.method instance OtherAnswer() -> Int32
+ldc.i4 42
+ret
+.end
+.end
+.function Calculate() -> Int32
+.local fn<Int32> first
+.local fn<Int32> empty
+.local Receiver receiver
+.local fn<Int32> bound
+ldloca empty
+initobj fn<Int32>
+function.bind fn<Int32> = Answer()
+stloc first
+ldloc first
+ldloc first
+ref.eq
+brfalse Bad
+ldloc first
+function.bind fn<Int32> = Answer()
+ref.eq
+brtrue Bad
+ldloc first
+function.bind fn<Int32> = Answer()
+ceq
+brfalse Bad
+ldloc empty
+ldloc empty
+ref.eq
+brfalse Bad
+ldloc empty
+ldloc first
+ref.eq
+brtrue Bad
+ldloc empty
+ldloc empty
+ceq
+brfalse Bad
+ldloc empty
+ldloc first
+ceq
+brtrue Bad
+ldloc first
+ldloc empty
+ceq
+brtrue Bad
+ldloc first
+function.bind fn<Int32> = OtherAnswer()
+ceq
+brtrue Bad
+function.bind fn<Int32> = Generic<Int32>()
+function.bind fn<Int32> = Generic<Int32>()
+ceq
+brfalse Bad
+function.bind fn<Int32> = Generic<Int32>()
+function.bind fn<Int32> = Generic<Boolean>()
+ceq
+brtrue Bad
+newobj.ctor instance Receiver::.ctor()
+stloc receiver
+ldloc receiver
+function.bind fn<Int32> = instance Receiver::Answer()
+stloc bound
+ldloc bound
+ldloc receiver
+function.bind fn<Int32> = instance Receiver::Answer()
+ceq
+brfalse Bad
+ldloc bound
+ldloc receiver
+function.bind fn<Int32> = instance Receiver::Answer()
+ref.eq
+brtrue Bad
+ldloc bound
+newobj.ctor instance Receiver::.ctor()
+function.bind fn<Int32> = instance Receiver::Answer()
+ceq
+brtrue Bad
+ldloc bound
+ldloc receiver
+function.bind fn<Int32> = instance Receiver::OtherAnswer()
+ceq
+brtrue Bad
+ldloc first
+call instance fn<Int32>::Invoke()
+ret
+Bad:
+ldc.i4 0
+ret
+.end

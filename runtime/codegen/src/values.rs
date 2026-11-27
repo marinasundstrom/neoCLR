@@ -414,6 +414,36 @@ fn string_equal(b: &mut FunctionBuilder<'_>, left: ir::Value, right: ir::Value) 
     b.block_params(done)[0]
 }
 
+// Matching callable shapes are checked by the profile. Descriptor identity is
+// reference equality; value equality compares the closed target and receiver.
+fn callable_equal(b: &mut FunctionBuilder<'_>, left: ir::Value, right: ir::Value) -> ir::Value {
+    let different = b.create_block();
+    let compare = b.create_block();
+    let done = b.create_block();
+    b.append_block_param(done, types::I32);
+    let yes = b.ins().iconst(types::I32, 1);
+    let no = b.ins().iconst(types::I32, 0);
+    let same = b.ins().icmp(IntCC::Equal, left, right);
+    b.ins().brif(same, done, &[yes.into()], different, &[]);
+    b.switch_to_block(different);
+    let left_null = b.ins().icmp_imm(IntCC::Equal, left, 0);
+    let right_null = b.ins().icmp_imm(IntCC::Equal, right, 0);
+    let null = b.ins().bor(left_null, right_null);
+    b.ins().brif(null, done, &[no.into()], compare, &[]);
+    b.switch_to_block(compare);
+    let left_target = b.ins().load(types::I64, MemFlags::new(), left, 8);
+    let right_target = b.ins().load(types::I64, MemFlags::new(), right, 8);
+    let left_receiver = b.ins().load(types::I64, MemFlags::new(), left, 16);
+    let right_receiver = b.ins().load(types::I64, MemFlags::new(), right, 16);
+    let target_equal = b.ins().icmp(IntCC::Equal, left_target, right_target);
+    let receiver_equal = b.ins().icmp(IntCC::Equal, left_receiver, right_receiver);
+    let equal = b.ins().band(target_equal, receiver_equal);
+    let result = b.ins().uextend(types::I32, equal);
+    b.ins().jump(done, &[result.into()]);
+    b.switch_to_block(done);
+    b.block_params(done)[0]
+}
+
 fn null_reference(
     b: &mut FunctionBuilder<'_>,
     pointer: ir::Value,
@@ -6326,6 +6356,11 @@ fn compile_with_driver<M: Module>(
                                 Op::Sub => b.ins().isub(l, r),
                                 _ => b.ins().imul(l, r),
                             });
+                        }
+                        Op::Equal if matches!(top(), Ty::Callable(_)) => {
+                            let right = pop(&mut stack);
+                            let left = pop(&mut stack);
+                            stack.push(callable_equal(&mut b, left, right));
                         }
                         Op::Equal if *top() == Ty::Literal => {
                             let right = pop(&mut stack);

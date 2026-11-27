@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Callable equality backend (2026-11-27):** Native reference identity and callable value equality now preserve the interpreter contract, including nulls, receivers and closed generic targets. Raven ReferenceEquals passes both formats/engines and .NET; direct function operators remain a compiler gap. [Evidence](validation/cli-callable-identity-20261127/README.md). Value-equality persistence and full-platform gates remain open.
+
 **Function cast operands (2026-11-27):** Object-to-function casts/tests now use existing function TypeSpecs in ordinary CLI instructions. Native/extended controls and Raven pattern binding qualify both engines, with a .NET source control. [Evidence](validation/cli-function-casts-20261127/README.md). Broader callable profiles and full-platform/default-format/handoff gates remain open.
 
 **Structural reference casts (2026-11-27):** Union/intersection cast/test operands now use standard CLI instructions and structural TypeSpecs. Native/extended authored controls and Raven widening qualify both engines; null and terminal failure semantics are preserved. [Evidence](validation/cli-composition-casts-20261127/README.md). Full-platform/default-format/handoff gates remain open.

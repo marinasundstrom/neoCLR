@@ -1,0 +1,29 @@
+.module CallableIdentity
+.entry Calculate
+.function Answer() -> Int32
+ldc.i4 42
+ret
+.end
+.function Calculate() -> Int32
+.local fn<Int32> first
+function.bind fn<Int32> = Answer()
+stloc first
+ldloc first
+ldloc first
+ref.eq
+brfalse Bad
+ldloc first
+function.bind fn<Int32> = Answer()
+ref.eq
+brtrue Bad
+ldloc first
+function.bind fn<Int32> = Answer()
+ceq
+brfalse Bad
+ldloc first
+call instance fn<Int32>::Invoke()
+ret
+Bad:
+ldc.i4 0
+ret
+.end

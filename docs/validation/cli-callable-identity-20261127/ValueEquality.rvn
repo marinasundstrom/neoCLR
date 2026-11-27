@@ -1,0 +1,17 @@
+public func Answer() -> int => 42
+
+public func Main() -> int {
+    let first: () -> int = Answer
+    let copy = first
+    let second: () -> int = Answer
+    if !object.ReferenceEquals(first, copy) {
+        return 1
+    }
+    if object.ReferenceEquals(first, second) {
+        return 2
+    }
+    if first != second {
+        return 3
+    }
+    return 42
+}

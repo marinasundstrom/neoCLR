@@ -474,3 +474,17 @@ future async suspension and green threads. See the
 The current callable contract remains in force; private target IDs, closure allocation
 and host dispatch are not permanent suspension or scheduling contracts. No change to
 Function equality or reintroduction of Delegate is implied by this review.
+
+## Callable equality backend qualification (2026-11-27)
+
+Native codegen now admits callable ReferenceEqual and the existing Equal operation.
+Identity compares managed descriptor addresses; value equality compares matching
+shapes' closed targets and retained receiver identities, with safe null handling.
+This preserves the existing runtime contract and descriptor layout. The runtime
+fixture qualifies copies, separate bindings, methods, generic targets, receivers and
+nulls in both engines. Raven Object.ReferenceEquals consumers qualify Native and
+ExtendedCli output in both engines and .NET. Direct Raven function `!=` still fails
+before either writer (NEOMETA001), while its .NET control runs; compiler integration
+and callable value-equality persistence remain separate qualifications. No Runtime
+Contract, compiler source, public API, format-default or instruction change.
+See [evidence](validation/cli-callable-identity-20261127/README.md).

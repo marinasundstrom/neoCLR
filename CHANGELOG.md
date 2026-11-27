@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Close native-codegen callable equality gaps: reference equality compares binding identity; value equality compares closed targets and retained receivers, preserving null handling. Test copied/separate bindings, generic targets, class receivers and Raven ReferenceEquals in both engines/formats plus .NET. Direct Raven function operators remain a documented compiler-admission gap.
+
 - Persist Object-to-structural-function casts/tests with standard CLI castclass/isinst function TypeSpec operands. Preserve signature matching, invocation, nulls and terminal failure; qualify Native/ExtendedCli controls and Raven pattern binding in both engines plus .NET. No compiler source or format-default change.
 
 - Persist structural union/intersection cast and test operands through ordinary CLI castclass/isinst TypeSpec tokens. Preserve null checks, conformance and terminal cast failure; add native/extended authored controls and Raven widening coverage in both engines. No language, Runtime Contract or format-default change.

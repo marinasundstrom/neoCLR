@@ -13,6 +13,12 @@ an instance of the signature, bound to a particular target.
 
 **Development API:** use a matching development runtime and Raven toolchain.
 
+Native codegen now preserves the runtime's distinction between binding identity and
+callable value equality. Copies share identity; separately created bindings can be
+value-equal when their closed target and retained receiver match. The runtime checks
+cover both engines. Raven's `Object.ReferenceEquals` path is qualified, while direct
+function equality operators on the neoCLR target remain a compiler support gap.
+
 ## Pass behavior by its signature
 
 A callback lets a caller choose an operation. In this executable example, adding
