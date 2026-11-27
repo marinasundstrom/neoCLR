@@ -7,12 +7,12 @@ using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition
 
 internal static class ExtendedCompactArrayChecks
 {
-    internal static void RewriteRaven(string input, string output)
+    internal static void RewriteRaven(string input, string output, byte load = 0x94, byte store = 0x9e)
     {
-        var image = Compact(File.ReadAllBytes(input), out var changed);
+        var image = Compact(File.ReadAllBytes(input), out var changed, load, store);
         if (changed == 0) throw new Exception("no typed array operations in Raven probe");
         File.WriteAllBytes(output, image);
-        Console.WriteLine("Normalized Raven I4 array operations: " + changed);
+        Console.WriteLine($"Normalized Raven array operations ({load:X2}/{store:X2}): {changed}");
     }
 
     internal static void Run(string output)
@@ -63,7 +63,7 @@ internal static class ExtendedCompactArrayChecks
         }
         Console.WriteLine("PASS compact I4 array instructions, .NET execution and exact snapshots");
     }
-    private static byte[] Compact(byte[] image, out int changed)
+    internal static byte[] Compact(byte[] image, out int changed, byte load = 0x94, byte store = 0x9e)
     {
         var opcodes = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(f => f.FieldType == typeof(OpCode)).Select(f => (OpCode)f.GetValue(null)!)
@@ -98,7 +98,7 @@ internal static class ExtendedCompactArrayChecks
                     if (value is 0xa3 or 0xa4)
                     {
                         // Keep method/branch offsets fixed; token bytes become four nops.
-                        image[start + offset] = value == 0xa3 ? (byte)0x94 : (byte)0x9e;
+                        image[start + offset] = value == 0xa3 ? load : store;
                         image.AsSpan(start + pc, 4).Clear();
                         changed++;
                     }

@@ -4927,21 +4927,43 @@ fn lower_nominal(
                 code.push(Instruction::ConvertNativeInt);
                 stack.push(Type::IntPtr);
             }
-            operation @ (cil::Operation::LoadArrayInt32 | cil::Operation::StoreArrayInt32) => {
-                let store = matches!(operation, cil::Operation::StoreArrayInt32);
+            operation @ (cil::Operation::LoadArrayInt32 | cil::Operation::StoreArrayInt32
+                | cil::Operation::LoadArrayInt64 | cil::Operation::StoreArrayInt64
+                | cil::Operation::LoadArraySingle | cil::Operation::StoreArraySingle
+                | cil::Operation::LoadArrayDouble | cil::Operation::StoreArrayDouble) => {
+                let (store, storage) = match operation {
+                    cil::Operation::LoadArrayInt32 => (false, Type::Int32),
+                    cil::Operation::StoreArrayInt32 => (true, Type::Int32),
+                    cil::Operation::LoadArrayInt64 => (false, Type::Int64),
+                    cil::Operation::StoreArrayInt64 => (true, Type::Int64),
+                    cil::Operation::LoadArraySingle => (false, Type::Single),
+                    cil::Operation::StoreArraySingle => (true, Type::Single),
+                    cil::Operation::LoadArrayDouble => (false, Type::Double),
+                    cil::Operation::StoreArrayDouble => (true, Type::Double),
+                    _ => unreachable!(),
+                };
                 let depth = if store { 3 } else { 2 };
                 let position = stack.len().checked_sub(depth)
                     .ok_or_else(|| invalid("evaluation stack underflow"))?;
                 let array = &stack[position];
                 let element = if *array == literal_null() {
-                    Type::Int32
+                    storage.clone()
                 } else if let Type::ArrayRef(element) = array {
                     element.as_ref().clone()
                 } else {
-                    return Err(invalid("I4 array operation requires an array reference"));
+                    return Err(invalid("compact array operation requires an array reference"));
                 };
-                if !matches!(element, Type::Int32 | Type::UInt32) && !is_enum(module, types, &element) {
-                    return Err(invalid("I4 array operation requires Int32 storage"));
+                let compatible = match storage {
+                    Type::Int32 => matches!(element, Type::Int32 | Type::UInt32) || is_enum(module, types, &element),
+                    Type::Int64 => matches!(element, Type::Int64 | Type::UInt64),
+                    _ => element == storage,
+                };
+                if !compatible {
+                    return Err(invalid(if storage == Type::Int32 {
+                        "I4 array operation requires Int32 storage"
+                    } else {
+                        "compact array operation has incompatible element storage"
+                    }));
                 }
                 let mut operands = vec![Type::ArrayRef(Box::new(element.clone())), Type::Int32];
                 if store {
@@ -4953,7 +4975,7 @@ fn lower_nominal(
                 } else {
                     code.push(Instruction::ArrayElement(element.clone()));
                     load_stack_value(module, types, &element, &mut code);
-                    stack.push(Type::Int32);
+                    stack.push(stack_type(module, types, &element));
                 }
             }
             cil::Operation::ArrayAddress(token) => {

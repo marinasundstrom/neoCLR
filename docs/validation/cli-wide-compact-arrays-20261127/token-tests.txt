@@ -1,0 +1,25 @@
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+warning: function `module_function_attributes` is never used
+    --> src/reflection.rs:1551:15
+     |
+1551 | pub(crate) fn module_function_attributes(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `normalize_nominal_scopes` is never used
+   --> src/scope.rs:206:15
+    |
+206 | pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `neoclr` (lib test) generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 18.11s
+     Running unittests src/lib.rs (target/debug/deps/neoclr-b2cb0d120c8dc9a9)
+
+running 3 tests
+test cil::array_token_tests::compact_i4_array_operations_have_no_token_operand ... ok
+test cil::array_token_tests::compact_wide_array_operations_have_no_token_operand ... ok
+test cil::array_token_tests::array_instructions_require_complete_token_operands ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 459 filtered out; finished in 0.00s

@@ -1,0 +1,1 @@
+Native build output: /Users/robert/Projects/neoclr/target/cli-wide-compact-arrays-20261127/bin/neoclr/RavenWideCompactArrays.dll

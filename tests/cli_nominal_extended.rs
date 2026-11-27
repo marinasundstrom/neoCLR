@@ -7136,3 +7136,23 @@ fn compact_i4_array_operations_preserve_storage() {
         assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
     }
 }
+
+#[test]
+fn compact_wide_array_operations_preserve_storage() {
+    for image in [
+        include_bytes!("fixtures/cli-wide-compact-arrays/Int64.dll").as_slice(),
+        include_bytes!("fixtures/cli-wide-compact-arrays/UInt64.dll").as_slice(),
+        include_bytes!("fixtures/cli-wide-compact-arrays/Single.dll").as_slice(),
+        include_bytes!("fixtures/cli-wide-compact-arrays/Double.dll").as_slice(),
+    ] {
+        let (app, seed, core, root) = fixture::context(image);
+        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        program.verify().unwrap();
+        let method = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
+        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+        for (name, code) in [("Bounds", neoclr::FaultCode::IndexOutOfRange), ("Null", neoclr::FaultCode::NullReference)] {
+            let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
+            assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
+        }
+    }
+}

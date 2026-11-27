@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Compact I8/floating arrays (2026-11-27):** Standard I8/R4/R8 array operations now use existing storage and stack semantics. Both-engine controls and a normalized Raven Double-array program pass; remaining compact forms and full-library/default-format gates remain open. [Evidence](validation/cli-wide-compact-arrays-20261127/README.md).
+
 **Compact I4 array instructions (2026-11-27):** Standard ldelem.i4/stelem.i4 now preserve Int32/UInt32/enum storage through the extended reader. Controlled Raven opcode normalization qualifies compatibility; writer defaults and remaining compact forms remain unchanged. [Evidence](validation/cli-compact-arrays-20261127/README.md).
 
 **Array element addresses (2026-11-27):** Standard ldelema persists and executes typed scalar/enum ref flows in both engines. Raven source element-address emission remains a compiler gap; a Raven ref-provider harness qualifies the runtime boundary. [Evidence](validation/cli-array-addresses-20261127/README.md).

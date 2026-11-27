@@ -5236,3 +5236,20 @@ fn compact_i4_arrays_execute_natively() {
         run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 1, Some(code), &[provider], &[], None);
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn compact_wide_arrays_execute_natively() {
+    for image in [
+        include_bytes!("../../../tests/fixtures/cli-wide-compact-arrays/Int64.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-wide-compact-arrays/UInt64.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-wide-compact-arrays/Single.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-wide-compact-arrays/Double.dll").as_slice(),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
+        run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 42, None, &[], &[], None);
+        for (name, code) in [("Bounds", "IndexOutOfRange"), ("Null", "NullReference")] {
+            run_cli_nominal_with_dependencies(image, &seed, &core, name, 1, Some(code), &[], &[], None);
+        }
+    }
+}

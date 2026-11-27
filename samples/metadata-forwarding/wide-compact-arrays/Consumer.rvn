@@ -1,0 +1,7 @@
+module WideCompactArrays
+
+public func Main() -> int {
+    let values: double[] = [0.0, 41.5]
+    values[0] = values[1] + 0.5
+    return (int)values[0]
+}

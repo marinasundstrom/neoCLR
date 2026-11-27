@@ -749,3 +749,6 @@ emission remains an integration gap.
 The extended reader accepts compact ldelem.i4/stelem.i4 as well as token-bearing
 array operations, retaining nominal Int32 enum storage. Other compact forms remain
 outside this qualification.
+
+Compact I8, R4 and R8 array operations also retain existing 64-bit integer and
+Single/Double storage behavior, with both-engine and normalized Raven validation.

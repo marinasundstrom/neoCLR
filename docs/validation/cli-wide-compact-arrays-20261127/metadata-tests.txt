@@ -1,0 +1,1 @@
+PASS compact I8/R4/R8 storage, integer extremes, NaN/infinities, null/bounds and snapshots

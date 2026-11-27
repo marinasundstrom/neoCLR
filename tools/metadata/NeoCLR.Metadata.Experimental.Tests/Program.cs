@@ -67,6 +67,8 @@ if (args is ["--extended-imported-init-raven", var initProvider, var initHarness
 if (args is ["--authored-init-raven", var symbolInitProvider, var symbolInitOutput]) { AuthoredInitReferenceChecks.RunRaven(symbolInitProvider, symbolInitOutput); return 0; }
 if (args is ["--array-address-raven", var addressProvider, var addressHarness]) { ExtendedArrayAddressChecks.RunRaven(addressProvider, addressHarness); return 0; }
 if (args is ["--compact-array-raven", var compactInput, var compactOutput]) { ExtendedCompactArrayChecks.RewriteRaven(compactInput, compactOutput); return 0; }
+if (args is ["--compact-double-array-raven", var doubleInput, var doubleOutput]) { ExtendedCompactArrayChecks.RewriteRaven(doubleInput, doubleOutput, 0x99, 0xa1); return 0; }
+if (args is ["--extended-wide-compact-arrays", var wideCompactOutput]) { ExtendedWideCompactArrayChecks.Run(wideCompactOutput); return 0; }
 if (args is ["--extended-compact-arrays", var compactArrayOutput]) { ExtendedCompactArrayChecks.Run(compactArrayOutput); return 0; }
 if (args is ["--extended-array-addresses", var addressOutput]) { ExtendedArrayAddressChecks.Run(addressOutput); return 0; }
 if (args is ["--extended-imported-enum-arrays", var enumArrayOutput]) { ExtendedImportedEnumArrayChecks.Run(enumArrayOutput); return 0; }
