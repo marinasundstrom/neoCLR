@@ -44,7 +44,7 @@ public sealed partial class AssemblyBuilder
     /// Canonical System.Void unit storage uses required binding kind 0x82 and attached nominal VALUETYPE signatures; raw CLI VOID remains no-result. Unit parameters, fields, locals, results and callable components retain inhabited values distinct from literal null.
     /// Canonical fieldless generic memory views retain an explicit required #Nex 0x200 binding; properties retain owner-scoped VAR signatures. Runtime storage/lifetime rules are unchanged.
     /// Nominal Int32/Single/Double literals retain static literal Field/Constant rows and exact floating bits without storage.
-    /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Imported/wider enums remain unsupported.
+    /// Local Int32 enums retain standard System.Enum ancestry, value__ storage, literal constants and FlagsAttribute; CLI I4 stack flows adapt to nominal runtime values. Explicitly imported Int32 enums support conversions, locals, arguments and returns with provider-validated CLI I4 stack behavior. Imported enum boxing, managed-address storage and wider enums remain outside this qualification.
     /// Supported assembly/module/TypeDef/MethodDef/nonliteral Field/Property/GenericParam/ordinary Param (including return) custom attributes retain primitive fixed/named data and local or explicitly imported Int32 enum fixed arguments in standard CustomAttribute rows; inspection does not execute constructors.
     /// Source-owned baseless Object roots and protected instance constructors retain explicit host root selection.
     /// Static classes retain Abstract|Sealed. Default ancestry and implicit base constructors retain a selected external Object root; nullable/init markers add only their required core assembly scope.
@@ -935,8 +935,9 @@ public sealed partial class AssemblyBuilder
                     case "enum.from":
                     case "enum.to":
                         // CLI enum values already have their underlying I4 stack category.
-                        if (op.Type!.ClassType is not { IsEnum: true } enumType || !types.Contains(enumType))
-                            throw new InvalidDataException("extended enum conversions require a local enum");
+                        if (!(op.Type!.ClassType is { IsEnum: true } enumType && types.Contains(enumType)) &&
+                            !(op.Type.ImportedType is { } importedEnum && enumReferences.Contains(importedEnum)))
+                            throw new InvalidDataException("extended enum conversions require a local or explicitly imported Int32 enum");
                         break;
                     case "object.load":
                     case "object.store":

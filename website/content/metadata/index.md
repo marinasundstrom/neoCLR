@@ -725,3 +725,8 @@ The symbol-only authoring API now accepts an init-only flag. Raven’s emitter s
 needs to propagate that fact; malformed imports
 are rejected rather than treated as ordinary setters. See the metadata API reference
 for the qualified scope.
+
+Imported Int32 enum conversions now retain nominal storage signatures while using
+ordinary CLI Int32 evaluation-stack behavior. A full-core Raven enum conversion
+sample runs in both engines; named and undefined values are preserved. This does not
+yet qualify every imported enum boxing or storage operation.

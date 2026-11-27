@@ -13539,3 +13539,14 @@ The example assumes the receiver and value are already on the stack. See
 for complete executable fixtures and a Raven-provider harness. Existing source calls
 remain valid, but this experimental host signature change requires binary consumers
 to rebuild. Raven emitter flag propagation is still pending integration.
+
+## Imported Int32 enum conversions (development, 2026-11-27)
+
+CreateEnumReference with ConvertToEnum/ConvertFromEnum now supports extended CLI
+conversion emission. As with local enums, conversion emits no extra IL: values use
+the CLI I4 evaluation category. Locals, argument and result signatures retain the
+nominal VALUETYPE TypeRef. The runtime uses the selected provider's enum declaration
+to adapt storage and calls; a same-name enum in another assembly is insufficient.
+Named and undefined Int32 values remain valid. Standalone snapshot inspection does
+not load providers. Imported enum boxing, type tests and managed-address storage
+remain outside this qualification. See [validation and Raven sample](../docs/validation/cli-imported-enums-20261127/README.md).

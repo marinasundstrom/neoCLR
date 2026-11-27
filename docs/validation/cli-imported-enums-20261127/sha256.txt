@@ -1,0 +1,7 @@
+c2ed7038d0fefbe053956f6a79193a28b3a43c5a23aa6fffa9fe9964aa83d194  tests/fixtures/cli-imported-enums/Provider.dll
+e162ba1f3391bb7a8dbedf7bd95ae00db533e44085cb1f4d2c3ee01c6847abdc  tests/fixtures/cli-imported-enums/WrongCategory.dll
+4b0a2345d69dc43658de7fa685c3276d2ce1a7dcf0bcd58dc6271ca30aafe473  tests/fixtures/cli-imported-enums/Decoy.dll
+21912d66ef1d8525971002428e9c765a8566e8edf436d9029da1706f324a4f4c  tests/fixtures/cli-imported-enums/Consumer.dll
+6c63a495f12f2cbb87398219749a8f28ea559628e855f7c958a9ceb46dab35c7  target/cli-imported-enum-audit-20261127/bin/neoclr/ImportedEnumProbe.dll
+d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1  target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll
+12145e24d4804f01d537e75d54124e948c34e45cfbb60f0251b32055a4fdce70  ../Raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll

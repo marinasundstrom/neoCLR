@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Support imported Int32 enum conversions in extended CLI using standard I4 stack semantics and provider-classified nominal storage/calls. Verify .NET and both neoCLR engines, including Raven, undefined/boundary values and wrong-category/scope controls. Other imported enum operations remain outside this slice.
+
 - Re-audit complete implementation libraries with the rebuilt Raven driver and isolate imported Int32-enum conversion as the next extended-CLI gap. Preserve .NET and two-engine Raven Native controls and exact diagnostics; no executable behavior changes.
 
 - Add optional isInitOnly to symbol-authored CreateMethodReference, with setter validation, standard modifier emission and conflicting-contract rejection. Verify .NET and both neoCLR engines. Rebuild binary host API consumers; Raven emitter flag propagation remains integration work.

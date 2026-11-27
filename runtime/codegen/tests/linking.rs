@@ -5161,3 +5161,12 @@ fn symbol_authored_init_setters_execute_natively() {
         run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 42, None, &[provider], &[], None);
     }
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn imported_enums_execute_natively() {
+    let provider = include_bytes!("../../../tests/fixtures/cli-imported-enums/Provider.dll").as_slice();
+    let consumer = include_bytes!("../../../tests/fixtures/cli-imported-enums/Consumer.dll").as_slice();
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
+}

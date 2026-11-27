@@ -3994,15 +3994,19 @@ fn target(f: &Function) -> FunctionRef {
         parameters: f.parameters.clone(),
     }
 }
-fn is_enum(module: &Module, ty: &Type) -> bool {
+fn is_enum(module: &Module, types: &Types, ty: &Type) -> bool {
     module
         .type_definition(ty)
         .is_some_and(|d| d.enum_info.is_some())
+        // This set is populated only from the selected provider's declaration.
+        || types.imported_enums.iter().any(|row| {
+            types.resolve(((row + 1) << 2) | 1).is_ok_and(|imported| imported == *ty)
+        })
 }
 // CLI floating values share one evaluation category. Native Single remains a
 // storage type: promote loads here and round Single consumers in StackLowering.
-fn load_stack_value(module: &Module, ty: &Type, code: &mut Vec<Instruction>) {
-    if is_enum(module, ty) {
+fn load_stack_value(module: &Module, types: &Types, ty: &Type, code: &mut Vec<Instruction>) {
+    if is_enum(module, types, ty) {
         code.push(Instruction::ConvertInt32);
     } else if *ty == Type::UIntPtr {
         code.push(Instruction::ConvertNativeInt);
@@ -4010,8 +4014,8 @@ fn load_stack_value(module: &Module, ty: &Type, code: &mut Vec<Instruction>) {
         code.push(Instruction::ConvertFloat64);
     }
 }
-fn stack_type(module: &Module, ty: &Type) -> Type {
-    if is_enum(module, ty)
+fn stack_type(module: &Module, types: &Types, ty: &Type) -> Type {
+    if is_enum(module, types, ty)
         || matches!(
             ty,
             Type::Boolean | Type::SByte | Type::Byte | Type::Int16 | Type::UInt16 | Type::UInt32
@@ -4033,8 +4037,8 @@ fn pop(stack: &mut Vec<Type>) -> Result<Type, Fault> {
         .pop()
         .ok_or_else(|| invalid("evaluation stack underflow"))
 }
-fn expect(module: &Module, stack: &mut Vec<Type>, ty: &Type) -> Result<(), Fault> {
-    if pop(stack)? != stack_type(module, ty) {
+fn expect(module: &Module, types: &Types, stack: &mut Vec<Type>, ty: &Type) -> Result<(), Fault> {
+    if pop(stack)? != stack_type(module, types, ty) {
         return Err(invalid("CLI evaluation stack type mismatch"));
     }
     Ok(())
@@ -4186,7 +4190,7 @@ impl StackLowering<'_> {
             return Err(invalid("stack height mismatch"));
         }
         for (a, r) in actual.iter().zip(required) {
-            if *a != stack_type(module, r)
+            if *a != stack_type(module, self.types, r)
                 && !reference_upcast(module, self.types, a, r)
                 && !(*a == literal_null() && *r != literal_null() && object_operand(module, self.types, r))
             {
@@ -4199,7 +4203,7 @@ impl StackLowering<'_> {
         // obscuring constructor initialization with unnecessary temporary stores.
         let Some(first_conversion) = actual.iter().zip(required).position(|(a, r)| {
             *a == literal_null() && a != r
-                || is_enum(module, r)
+                || is_enum(module, self.types, r)
                 || matches!(r, Type::Single | Type::UIntPtr)
         }) else {
             return Ok(vec![]);
@@ -4220,7 +4224,7 @@ impl StackLowering<'_> {
                 code.push(Instruction::Pop);
                 code.push(Instruction::Load(self.slot(usize::MAX, r.clone())?));
             }
-            if is_enum(module, r) {
+            if is_enum(module, self.types, r) {
                 code.push(Instruction::New(r.clone()));
             } else if *r == Type::UIntPtr {
                 code.push(Instruction::ConvertNativeUInt);
@@ -4899,7 +4903,7 @@ fn lower_nominal(
         match ins.operation.clone() {
             cil::Operation::NewArray(token) => {
                 let element = initialization_type(token)?;
-                expect(module, &mut stack, &Type::Int32)?;
+                expect(module, types, &mut stack, &Type::Int32)?;
                 stack.push(Type::ArrayRef(Box::new(element.clone())));
                 code.push(Instruction::NewArray(element));
             }
@@ -4937,14 +4941,14 @@ fn lower_nominal(
                 if store {
                     code.push(Instruction::StoreArrayElement(element));
                 } else {
-                    stack.push(stack_type(module, &element));
+                    stack.push(stack_type(module, types, &element));
                     code.push(Instruction::ArrayElement(element.clone()));
-                    load_stack_value(module, &element, &mut code);
+                    load_stack_value(module, types, &element, &mut code);
                 }
             }
             cil::Operation::InitializeObject(token) => {
                 let ty = initialization_type(token)?;
-                expect(module, &mut stack, &Type::ByRef(Box::new(ty.clone())))?;
+                expect(module, types, &mut stack, &Type::ByRef(Box::new(ty.clone())))?;
                 code.push(Instruction::InitializeObject(ty));
             }
             operation @ (cil::Operation::LoadObject(_) | cil::Operation::StoreObject(_)) => {
@@ -4963,10 +4967,10 @@ fn lower_nominal(
                     )?;
                     code.push(Instruction::StoreObject(ty));
                 } else {
-                    expect(module, &mut stack, &Type::ByRef(Box::new(ty.clone())))?;
-                    stack.push(stack_type(module, &ty));
+                    expect(module, types, &mut stack, &Type::ByRef(Box::new(ty.clone())))?;
+                    stack.push(stack_type(module, types, &ty));
                     code.push(Instruction::LoadObject(ty.clone()));
-                    load_stack_value(module, &ty, &mut code);
+                    load_stack_value(module, types, &ty, &mut code);
                 }
             }
             cil::Operation::BoxValue(token) => {
@@ -4985,8 +4989,8 @@ fn lower_nominal(
                     code.extend(lowering.adapt(module, &[source], &[types.object_type()?])?);
                 }
                 code.push(Instruction::UnboxAny(ty.clone()));
-                stack.push(stack_type(module, &ty));
-                load_stack_value(module, &ty, &mut code);
+                stack.push(stack_type(module, types, &ty));
+                load_stack_value(module, types, &ty, &mut code);
             }
             operation @ (cil::Operation::CastClass(token) | cil::Operation::IsInstance(token)) => {
                 let ty = types.cast_target(token)?;
@@ -5098,7 +5102,7 @@ fn lower_nominal(
             operation @ (cil::Operation::ShiftLeft
             | cil::Operation::ShiftRight
             | cil::Operation::ShiftRightUnsigned) => {
-                expect(module, &mut stack, &Type::Int32)?;
+                expect(module, types, &mut stack, &Type::Int32)?;
                 let ty = pop(&mut stack)?;
                 if !matches!(ty, Type::Int32 | Type::Int64 | Type::IntPtr) {
                     return Err(invalid("shift requires I4/I8/native value and I4 count"));
@@ -5135,7 +5139,7 @@ fn lower_nominal(
                     return Err(invalid("unsupported CLI arithmetic operand type"));
                 }
                 if !matches!(operation, cil::Operation::Negate | cil::Operation::BitNot) {
-                    expect(module, &mut stack, &ty)?;
+                    expect(module, types, &mut stack, &ty)?;
                 }
                 stack.push(ty);
                 code.push(match operation {
@@ -5161,8 +5165,8 @@ fn lower_nominal(
                         "bitwise operands require I4, I8 or native stack values",
                     ));
                 }
-                expect(module, &mut stack, &ty)?;
-                stack.push(stack_type(module, &ty));
+                expect(module, types, &mut stack, &ty)?;
+                stack.push(stack_type(module, types, &ty));
                 code.push(match operation {
                     cil::Operation::BitAnd => Instruction::BitAnd,
                     cil::Operation::BitOr => Instruction::BitOr,
@@ -5198,7 +5202,7 @@ fn lower_nominal(
                     {
                         return Err(invalid("comparison requires numeric operands or matching pointers for ceq"));
                     }
-                    expect(module, &mut stack, &ty)?;
+                    expect(module, types, &mut stack, &ty)?;
                     code.push(match operation {
                         cil::Operation::Equal => Instruction::Equal,
                         cil::Operation::Less => Instruction::Less,
@@ -5285,16 +5289,17 @@ fn lower_nominal(
             cil::Operation::LoadArgument(i) => {
                 stack.push(stack_type(
                     module,
+                    types,
                     args.get(i as usize)
                         .ok_or_else(|| invalid("invalid argument index"))?,
                 ));
                 code.push(Instruction::Arg(i as usize));
-                load_stack_value(module, &args[i as usize], &mut code);
+                load_stack_value(module, types, &args[i as usize], &mut code);
             }
             cil::Operation::LoadLocal(i) => {
-                stack.push(stack_type(module, &f.locals[i as usize]));
+                stack.push(stack_type(module, types, &f.locals[i as usize]));
                 code.push(Instruction::Load(i as usize));
-                load_stack_value(module, &f.locals[i as usize], &mut code);
+                load_stack_value(module, types, &f.locals[i as usize], &mut code);
             }
             cil::Operation::StoreLocal(i) => {
                 let ty = f
@@ -5347,8 +5352,8 @@ fn lower_nominal(
                     Instruction::CallVirtual(target)
                 });
                 if let Some(ty) = result {
-                    stack.push(stack_type(module, &ty));
-                    load_stack_value(module, &ty, &mut code);
+                    stack.push(stack_type(module, types, &ty));
+                    load_stack_value(module, types, &ty, &mut code);
                 }
             }
             cil::Operation::Call(t) | cil::Operation::Construct(t) => {
@@ -5396,14 +5401,14 @@ fn lower_nominal(
                     .ok_or_else(|| invalid("call stack underflow"))?;
                 let required_stack = required
                     .iter()
-                    .map(|ty| stack_type(module, ty))
+                    .map(|ty| stack_type(module, types, ty))
                     .collect::<Vec<_>>();
                 code.extend(lowering.adapt(module, &stack[start..], &required)?);
                 for (slot, ty) in stack[start..].iter_mut().zip(required_stack) {
                     *slot = ty;
                 }
                 for ty in target.parameters.iter().rev() {
-                    expect(module, &mut stack, ty)?;
+                    expect(module, types, &mut stack, ty)?;
                 }
                 if construct {
                     let owner = target.owner.clone().unwrap();
@@ -5454,8 +5459,8 @@ fn lower_nominal(
                     }
                     code.push(Instruction::Call(target));
                     if let Some(ty) = result {
-                        stack.push(stack_type(module, &ty));
-                        load_stack_value(module, &ty, &mut code);
+                        stack.push(stack_type(module, types, &ty));
+                        load_stack_value(module, types, &ty, &mut code);
                     }
                 }
             }
@@ -5474,8 +5479,8 @@ fn lower_nominal(
                         owner,
                         index: field.index,
                     });
-                    stack.push(stack_type(module, &field_type));
-                    load_stack_value(module, &field_type, &mut code);
+                    stack.push(stack_type(module, types, &field_type));
+                    load_stack_value(module, types, &field_type, &mut code);
                 }
             }
             cil::Operation::LoadField(t) if matches!(field_operand(t)?.owner, Type::Tuple(_)) => {
@@ -5483,8 +5488,8 @@ fn lower_nominal(
                 let (index, owner, element) = (field.index, field.owner, field.ty);
                 lowering.consume(module, &mut stack, &[owner], &mut code)?;
                 code.push(Instruction::Field(index));
-                stack.push(stack_type(module, &element));
-                load_stack_value(module, &element, &mut code);
+                stack.push(stack_type(module, types, &element));
+                load_stack_value(module, types, &element, &mut code);
             }
             cil::Operation::LoadField(t)
             | cil::Operation::LoadFieldAddress(t)
@@ -5537,8 +5542,8 @@ fn lower_nominal(
                 if address {
                     stack.push(Type::ByRef(Box::new(field_type.clone())));
                 } else if !store {
-                    stack.push(stack_type(module, &field_type));
-                    load_stack_value(module, &field_type, &mut code);
+                    stack.push(stack_type(module, types, &field_type));
+                    load_stack_value(module, types, &field_type, &mut code);
                 }
             }
             cil::Operation::Fail(token) => {
@@ -5555,14 +5560,14 @@ fn lower_nominal(
             }
             cil::Operation::IsValue(token) | cil::Operation::UnpackValue(token) => {
                 let ty = initialization_type(token)?;
-                expect(module, &mut stack, &Type::Value)?;
+                expect(module, types, &mut stack, &Type::Value)?;
                 if matches!(ins.operation, cil::Operation::IsValue(_)) {
                     code.push(Instruction::IsValue(ty));
                     stack.push(Type::Int32);
                 } else {
                     code.push(Instruction::UnpackValue(ty.clone()));
-                    stack.push(stack_type(module, &ty));
-                    load_stack_value(module, &ty, &mut code);
+                    stack.push(stack_type(module, types, &ty));
+                    load_stack_value(module, types, &ty, &mut code);
                 }
             }
             cil::Operation::Return => {
@@ -5596,7 +5601,7 @@ fn lower_nominal(
                     {
                         return Err(invalid("comparison branch requires numeric operands or matching pointers for beq/bne.un"));
                     }
-                    expect(module, &mut stack, &ty)?;
+                    expect(module, types, &mut stack, &ty)?;
                     use cil::Comparison::*;
                     code.push(match comparison {
                         GreaterOrEqual if ty == Type::Double => Instruction::LessUnsigned,
@@ -5632,7 +5637,7 @@ fn lower_nominal(
                 code.push(Instruction::Branch(offsets[&target]));
             }
             cil::Operation::Switch(targets) => {
-                expect(module, &mut stack, &Type::Int32)?;
+                expect(module, types, &mut stack, &Type::Int32)?;
                 code.push(Instruction::Switch(
                     targets.iter().map(|t| offsets[t]).collect(),
                 ));
