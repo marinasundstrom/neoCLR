@@ -495,17 +495,17 @@ public sealed partial class AssemblyDefinition
         }
         bool ClosedReference(NativeSignatureTypeRow part, bool intersection = false)
         {
-            if (part.Arguments is not null) return false;
+            int arity = part.Arguments?.Length ?? 0;
             if (part.TypeToken >> 24 == 1)
             {
                 var reference = typeReferences[(int)(part.TypeToken & 0xffffff) - 1];
                 // CLASS decoding records the expected category. Provider resolution and
                 // executable validation check the imported definition, including sealing.
-                return reference.ExpectedValueType == false && ReferenceArity(reference.Name) == 0;
+                return reference.ExpectedValueType == false && ReferenceArity(reference.Name) == arity;
             }
             if (part.TypeToken >> 24 != 2) return false;
             var local = types[(int)(part.TypeToken & 0xffffff) - 2];
-            return !local.IsValueType && local.Arity == 0 && (local.Attributes & 0x180) != 0x180
+            return !local.IsValueType && local.Arity == arity && (local.Attributes & 0x180) != 0x180
                 && (!intersection || (local.Attributes & 0x100) == 0);
         }
 

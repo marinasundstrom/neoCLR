@@ -1,0 +1,3 @@
+import StructuralProvider.*
+module InvalidStructuralConsumer
+public func Main() -> int => IntersectionRead<Root>()

@@ -5562,3 +5562,12 @@ fn imported_structural_method_constraints_preserve_provider_identity() {
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn constructed_structural_method_constraints_preserve_provider_identity() {
+    let provider = include_bytes!("../../../tests/fixtures/cli-constructed-structural-constraints/Provider.dll");
+    let consumer = include_bytes!("../../../tests/fixtures/cli-constructed-structural-constraints/Consumer.dll");
+    let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
+    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
+}

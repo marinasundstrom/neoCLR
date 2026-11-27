@@ -1,0 +1,3 @@
+import StructuralProvider.*
+module StructuralConsumer
+public func Main() -> int => IntersectionRead<Leaf>() + UnionRead<Root>()

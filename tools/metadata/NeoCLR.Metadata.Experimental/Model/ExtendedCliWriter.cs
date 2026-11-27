@@ -478,9 +478,19 @@ public sealed partial class AssemblyBuilder
                 Type(blob, tuple.ElementTypes[i], false, depth + 1, allowSelf);
             }
         }
-        bool ClosedReference(SignatureType type) =>
-            type.ClassType is { IsValueType: false, IsStatic: false, GenericParameterNames.Count: 0 } local && types.Contains(local)
-            || type.ImportedType is { IsValueType: false, GenericArity: 0 } imported && ReferenceEquals(imported.Owner, this);
+        bool ClosedReference(SignatureType type)
+        {
+            bool reference = type.ClassType is { IsValueType: false, IsStatic: false, GenericParameterNames.Count: 0 } local && types.Contains(local)
+                || type.GenericInstance is { Definition.IsValueType: false, Definition.IsStatic: false } instance && types.Contains(instance.Definition)
+                || type.ImportedType is { IsValueType: false } imported && imported.GenericArity == imported.TypeArguments.Count && ReferenceEquals(imported.Owner, this);
+            if (reference)
+            {
+                try { type.ValidateOwner(this); } // Closed: no VAR/MVAR or Self scope.
+                catch (ArgumentException error)
+                { throw new InvalidDataException("extended composition requires closed reference constituents", error); }
+            }
+            return reference;
+        }
 
         int TypeToken(SignatureType type, bool allowSelf = false)
         {

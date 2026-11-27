@@ -7681,3 +7681,60 @@ fn imported_structural_intersection_rejects_sealed_dependency_even_when_unused()
     };
     assert!(error.to_string().contains("intersection bounds"), "{error}");
 }
+
+#[test]
+fn constructed_structural_method_constraints_preserve_provider_identity() {
+    let provider = include_bytes!("fixtures/cli-constructed-structural-constraints/Provider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-constructed-structural-constraints/Consumer.dll").as_slice();
+    for images in [[consumer, provider], [provider, consumer]] {
+        let modules = metadata_container::decode_modules(&images).unwrap();
+        let app = modules.iter().find(|m| m.name == "ConstructedConsumer").unwrap();
+        let (_, seed, core, root) = fixture::context(provider);
+        let mut dependencies = modules.iter().filter(|m| m.name != "ConstructedConsumer").cloned().collect::<Vec<_>>();
+        dependencies.push(core);
+        let program = LoadedProgram::with_modules_and_object_root(app, &seed, &dependencies, &root).unwrap();
+        program.verify().unwrap();
+        assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+    }
+}
+
+#[test]
+fn constructed_structural_constraints_reject_value_type_providers() {
+    let consumer = include_bytes!("fixtures/cli-constructed-structural-constraints/Consumer.dll").as_slice();
+    let provider = include_bytes!("fixtures/cli-constructed-structural-constraints/ValueProvider.dll").as_slice();
+    assert!(metadata_container::decode_modules(&[consumer, provider]).is_err());
+    assert!(metadata_container::decode_modules(&[consumer]).is_err());
+}
+
+
+#[test]
+fn constructed_structural_intersection_rejects_sealed_dependency_even_when_unused() {
+    let provider = include_bytes!("fixtures/cli-constructed-structural-constraints/SealedProvider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-constructed-structural-constraints/UnusedConsumer.dll").as_slice();
+    let modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.iter().find(|m| m.name == "UnusedConstructedBound").unwrap();
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut dependencies = modules.iter().filter(|m| m.name != app.name).cloned().collect::<Vec<_>>();
+    dependencies.push(core);
+    let error = match LoadedProgram::with_modules_and_object_root(app, &seed, &dependencies, &root) {
+        Ok(program) => program.verify().unwrap_err(),
+        Err(error) => error,
+    };
+    assert!(error.to_string().contains("intersection bounds"), "{error}");
+}
+
+#[test]
+fn constructed_structural_bounds_preserve_invariant_arguments() {
+    let provider = include_bytes!("fixtures/cli-constructed-structural-constraints/WrongArgumentProvider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-constructed-structural-constraints/Consumer.dll").as_slice();
+    let modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.iter().find(|m| m.name == "ConstructedConsumer").unwrap();
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut dependencies = modules.iter().filter(|m| m.name != app.name).cloned().collect::<Vec<_>>();
+    dependencies.push(core);
+    let error = match LoadedProgram::with_modules_and_object_root(app, &seed, &dependencies, &root) {
+        Ok(program) => program.verify().unwrap_err(),
+        Err(error) => error,
+    };
+    assert!(error.to_string().contains("constraint"), "{error}");
+}

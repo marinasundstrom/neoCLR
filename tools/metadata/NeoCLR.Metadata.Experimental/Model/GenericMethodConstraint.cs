@@ -126,7 +126,7 @@ public sealed partial class MethodBuilder
     }
 
     /// <summary>Adds a closed structural bound on a method type parameter.</summary>
-    /// <remarks>Constituents must be output-owned closed reference types. External intersection constituents require imported definition snapshots proving extension eligibility. Extended CLI persists closed local or imported nongeneric reference constituents through TypeSpec; ordinary CLI emission and open structural operands are unsupported.</remarks>
+    /// <remarks>Constituents must be output-owned closed reference types. External intersection constituents require imported definition snapshots proving extension eligibility. Extended CLI persists closed local or imported reference constituents, including generic constructions through TypeSpec; ordinary CLI emission and open structural operands are unsupported.</remarks>
     /// <exception cref="ArgumentException">Invalid ordinal, kind, duplicate, foreign/open/value/final intersection operand or excessive constraints.</exception>
     /// <exception cref="ArgumentNullException">Constituents are null.</exception>
     public void AddExperimentalStructuralConstraint(int parameterIndex, ReferenceCompositionKind kind, params SignatureType[] constituents)

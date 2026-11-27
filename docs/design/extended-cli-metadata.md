@@ -3012,3 +3012,14 @@ validation: linked verification resolves providers, checks reference categories 
 rejects sealed intersection constituents, even in unused constrained methods.
 Constructed/open/mixed nested profiles remain unqualified.
 [Evidence](../validation/cli-structural-imports-20261127/README.md).
+
+
+### Constructed constituents in structural bounds (2026-11-27)
+
+The composition constraint TypeSpec may now contain a closed reference GENERICINST:
+0x15, CLASS 0x12, the ordinary TypeDefOrRef-coded definition, compressed arity and
+argument signatures. Local TypeDefs and AssemblyRef-scoped TypeRefs retain their
+normal roles. No new token/tag/feature bit is assigned. The existing structural
+constraint checker enforces the complete instantiated bound; generic argument identity
+is not erased. Open structural bound TypeSpecs remain outside this persistence slice.
+[Evidence](../validation/cli-constructed-structural-20261127/README.md).

@@ -4,6 +4,7 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--extended-constructed-structural-constraints", var constructedStructuralOutput]) { ExtendedConstructedStructuralConstraintChecks.Run(constructedStructuralOutput); return 0; }
 if (args is ["--extended-imported-structural-constraints", var importedStructuralOutput]) { ExtendedImportedStructuralConstraintChecks.Run(importedStructuralOutput); return 0; }
 if (args is ["--extended-structural-constraints", var structuralConstraintOutput]) { ExtendedStructuralConstraintChecks.Run(structuralConstraintOutput); return 0; }
 if (args is ["--extended-multiple-constraints", var multipleProviderOutput, var multipleCore]) { ExtendedMultipleConstraintChecks.Run(multipleProviderOutput, multipleCore); return 0; }

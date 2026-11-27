@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Persist closed local/imported reference constructions within structural method-bound TypeSpecs using standard GENERICINST leaves. Retain exact type arguments and dependency checks; validate invariant mismatch rejection, authored controls and Raven local/importing/forwarding consumers on both engines, plus a .NET local control. Open and nominal constructed-bound paths remain unqualified.
+
 - Persist closed imported reference constituents in structural method-bound TypeSpecs using scoped TypeRefs. Preserve facade identities and dependency validation, including unused sealed intersection bounds; qualify authored and Raven direct/forwarding consumers in both engines. Constructed/open structural bounds remain unqualified.
 
 - Persist closed local reference union/intersection method bounds through GenericParamConstraint TypeSpecs, preserving structural identity. Extend native specialization to validate these bounds through the existing runtime checker; add authoring, malformed-input and direct Raven both-engine coverage. Imported/constructed structural bounds remain unqualified.

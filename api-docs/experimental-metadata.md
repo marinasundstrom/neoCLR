@@ -14174,3 +14174,20 @@ writing preserves the imported signatures. Constructed, open and mixed nested st
 constraint persistence remains unqualified.
 
 [Authored and Raven qualification](../docs/validation/cli-structural-imports-20261127/README.md).
+
+
+### Constructed extended structural bounds (2026-11-27 development)
+
+`AddExperimentalStructuralConstraint` and `WriteExtendedCliAssembly` support closed
+local/imported reference constructions as union/intersection constituents. Use the
+existing `MakeGenericInstance` APIs; TypeSpec leaves retain GENERICINST arguments.
+`ReadExtendedCliAssembly`/`MethodDefinition.TypeConstraints` retain the corresponding
+`ReferencedGenericInstance` and its argument signatures. Inspect the construction's
+`Definition` to resolve its nominal owner; `ReferencedType` is reserved for a simple
+nominal leaf. Existing owner/dependency validation and exact generic argument identity
+apply; the qualification does not add conversions or variance.
+
+Open structural constituents still reject extended writing with InvalidDataException;
+this slice validates the closed profile and does not establish a permanent restriction
+on native structural semantics. Nominal constructed-bound authoring/persistence paths
+remain separately unqualified. [Evidence](../docs/validation/cli-constructed-structural-20261127/README.md).

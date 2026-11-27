@@ -1,0 +1,9 @@
+{
+  "authoring": "passed local/imported construction, facade arguments, snapshots, value-provider and open-bound rejection",
+  "runtimeConstructedStructuralTests": 4,
+  "nativeLinkingTests": 1,
+  "ravenConsumersBothEngines": 6,
+  "dotnetLocal": 42,
+  "ravenInvalidIntersection": "RAV0320",
+  "apiSnapshot": "passed"
+}

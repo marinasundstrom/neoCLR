@@ -1,0 +1,6 @@
+module ConstructedConstraints
+public interface Contract<T> { }
+public open class Root { }
+public class Leaf : Root, Contract<int> { }
+public func Read<T>() -> int where T: Root, Contract<int> => 42
+public func Main() -> int => Read<Leaf>()

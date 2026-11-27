@@ -1903,10 +1903,16 @@ pub(super) fn collect<'a, 'image>(
                         && d.generic_parameters.is_empty()
                         && d.flags & 0x180 != 0x180
                 }),
+                Type::Constructed { definition, arguments } => !crate::constraints::symbolic(ty)
+                    && types.definitions.iter().enumerate().any(|(i, d)| {
+                        &d.name == definition && !types.values[i]
+                            && d.generic_parameters.len() == arguments.len()
+                            && d.flags & 0x180 != 0x180
+                    }),
                 // Signature decoding checks CLASS/category and arity against the
                 // dependency catalog when available. Linked validation checks the
                 // complete composition after resolving scoped names.
-                Type::Scoped { arguments, .. } => arguments.is_empty(),
+                Type::Scoped { .. } => !crate::constraints::symbolic(ty),
                 _ => false,
             }
         }
