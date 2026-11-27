@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Imported init-setter audit (2026-11-27):** Standard authored imports pass C# snapshots and .NET execution but hit a shared neoCLR reader rejection. Raven execution passes with a missing required modifier, exposing a separate emission discrepancy. Exact modifier admission/validation is the next confirmed migration gap. [Evidence](validation/cli-imported-init-audit-20261127/README.md).
+
 **Dependent arity checkpoint (2026-11-27):** Native closed-signature parameter origins now match callback arity without changing persisted metadata. Raven zero/two-argument callbacks and complete SignalsDemo pass both engines. Full-library/default-format/handoff gates remain open. [Evidence](validation/cli-dependent-arities-20261127/README.md).
 
 **Internal owner checkpoint (2026-11-27):** Assembly-owned internal CLI types now retain distinct execution identities and source introspection names. Authored/Raven two-assembly callbacks pass both engines. Complete Signals passes the interpreter; native unit-to-Object boxing now passes focused authored/Raven checks, while Signals native compilation reaches metadata-origin validation ([evidence](validation/cli-unit-boxes-20261127/README.md)). Public same-name type lookup, full-library/default-format and handoff gates remain open. [Evidence](validation/cli-internal-owners-20261127/README.md).

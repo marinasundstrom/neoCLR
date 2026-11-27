@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>ImportedInitLibrary</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RavenTargetPlatform>NeoCLR</RavenTargetPlatform>
+    <RavenMetadataFormat>NeoCLR</RavenMetadataFormat>
+    <RavenNeoClrOutputFormat>ExtendedCli</RavenNeoClrOutputFormat>
+    <RavenNeoClrNativeCoreReference>/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll</RavenNeoClrNativeCoreReference>
+    <RavenNeoClrRuntimeContracts>/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/ownership.json</RavenNeoClrRuntimeContracts>
+    <RavenNeoClrAsyncLibrary>System.Runtime</RavenNeoClrAsyncLibrary>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="/Users/robert/Projects/neoclr/target/cli-imported-init-audit-20261127/Library.rvn" />
+  </ItemGroup>
+</Project>

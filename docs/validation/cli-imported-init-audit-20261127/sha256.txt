@@ -1,0 +1,6 @@
+e5d44ca61fae0a7fc4a52f4e0f0e66739f0154ceae9d31b2a4c4544758e70200  /Users/robert/Projects/neoclr/target/cli-imported-init-audit-20261127/InitProvider.dll
+7f590b739674852cc69a3b4817d920b4f1a0bb57a8d00eedd022294e1709b4a3  /Users/robert/Projects/neoclr/target/cli-imported-init-audit-20261127/InitConsumer.dll
+6686ab8974c3d907062ed94afe858ff01ad37cbc51228c125b1598c02afef6aa  /Users/robert/Projects/neoclr/target/cli-imported-init-audit-20261127/bin/neoclr/ImportedInitLibrary.dll
+eece81e0e03355eb932535eb8632dd9d8f8c8ff613b511994fbde4fe0fcbb82f  /Users/robert/Projects/neoclr/target/cli-imported-init-audit-20261127/bin/neoclr/ImportedInitConsumer.dll
+d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1  /Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll
+8878d03a71fd40471e702bd51a3eb836662b4b0c3795b3eee067aad7943d7448  /Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll

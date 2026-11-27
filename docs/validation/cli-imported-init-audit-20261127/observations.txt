@@ -1,0 +1,17 @@
+Authored probe (exit 0):
+PASS imported constructed init setter authoring/writing
+snapshot exact: True
+CLR result: 42
+InitConsumer.dll MemberRef: 20011F09011300
+bin/neoclr/ImportedInitLibrary.dll MethodDef: 20011F09011300
+bin/neoclr/ImportedInitConsumer.dll MemberRef: 2001011300
+
+Authored consumer / interpreter (exit 1):
+Fault: CLI metadata: imported constructed init setter is not yet supported [code=RuntimeError]
+
+Authored consumer / native (exit 1):
+neoclr-codegen: Fault: CLI metadata: imported constructed init setter is not yet supported [code=RuntimeError]
+
+Raven Library.rvnproj and Consumer.rvnproj: compile exit 0.
+Raven consumer / interpreter (exit 42): => Int32(42)
+Raven consumer / native (exit 42): no output.

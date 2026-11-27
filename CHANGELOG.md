@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Audit imported init-only setters: confirm authored .NET/snapshot behavior, neoCLR reader rejection in both engines, and Raven consumer omission of the required modifier despite successful execution. Record the next admission/validation work; no executable behavior changes.
+
 - Rebuild native dependent-signature parameter origins for closed callback arity while preserving persisted source metadata. Verify zero/two-argument Raven callbacks and complete SignalsDemo in both engines; retain strict origin validation with member/slot diagnostics.
 
 - Support native unit-to-Object boxing and exact-tag queries through the existing scalar-box path. Verify round-trip, distinct boxes, null/mismatch faults and a Raven generic sample in both engines; Signals native compilation now reaches metadata-origin validation.
