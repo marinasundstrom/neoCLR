@@ -3723,3 +3723,6 @@ validation; generic Raven imports remain a documented admission gap.
 
 The manual reference now covers recursive union admission for `CreateFunctionReference`;
 the earlier generic union import gap was in this facade and is resolved.
+
+The manual metadata reference covers authored tuple function references and generic
+free-function tuple imports; open tuple elements remain a documented API limit.

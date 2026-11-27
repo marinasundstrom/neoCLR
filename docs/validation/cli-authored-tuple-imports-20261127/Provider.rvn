@@ -1,0 +1,8 @@
+module ValueUnionProvider
+
+public func Echo<T>(value: (int, int), context: T) -> (int, int) => value
+
+public func Main() -> int {
+    let result = Echo<int>((40, 2), 0)
+    return result.Item1 + result.Item2
+}

@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-11-27
 
+- Admit closed tuple signatures in authored function references and imported generic free functions. Preserve method scope, explicit tuple admission and dependency validation; retain the open-tuple-element limit and existing runtime semantics.
+
 - Admit union signatures in authored namespace-level function references, including scoped nominal alternatives and generic specialization. Correct the earlier generic import-gap attribution: the rejection originated in the metadata facade, not Raven compiler admission. Preserve existing ownership, scope and dependency validation.
 
 - Persist scoped nominal generic alternatives in extended union signatures, locals and casts using existing CLI VAR/MVAR encodings. Retain owner-scope validation, closed intersection/bound restrictions and existing runtime semantics; track generic importing-function admission separately.

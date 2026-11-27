@@ -31,6 +31,38 @@ internal static class AuthoredFunctionReferenceChecks
         if (tupleMethod.Signature.ReturnType != tuple ||
             !tupleMethod.Signature.ReturnType.Tuple!.ElementNames.SequenceEqual(new[] { "Offset", "Length" }))
             throw new Exception("imported value method lost structural tuple shape or names");
+        var tupleFunctionSignature = new MethodSignature(tuple, [tuple, SignatureType.MethodParameter(0)], ["T"]);
+        var tupleFunction = tupleApp.CreateFunctionReference(dependency, core, hash, "Example", "EchoTuple", tupleFunctionSignature);
+        if (!ReferenceEquals(tupleFunction, tupleApp.CreateFunctionReference(dependency, core, hash, "Example", "EchoTuple", tupleFunctionSignature)))
+            throw new Exception("tuple function reference interning");
+        var forwardTuple = tupleApp.AddFunction("ForwardTuple", new MethodSignature(tuple, [tuple]));
+        forwardTuple.LoadArgument(0); forwardTuple.LoadConstant(0);
+        forwardTuple.Call(tupleFunction.MakeGenericInstance(PrimitiveType.Int32)); forwardTuple.Return();
+        _ = tupleApp.WriteNativeAssembly();
+        var tupleImage = tupleApp.WriteExtendedCliAssembly();
+        if (!AssemblyDefinition.ReadExtendedCliAssembly(tupleImage).WriteExtendedCliAssembly().SequenceEqual(tupleImage))
+            throw new Exception("authored tuple function snapshot lost");
+        var tupleProvider = new AssemblyBuilder(new("TupleProvider", new(1, 0, 0, 0)), core);
+        var pair = tupleProvider.CreateExperimentalTuple([PrimitiveType.Int32, PrimitiveType.Int32], ["left", "right"]);
+        var echoTuple = tupleProvider.AddFunction("Echo", new MethodSignature(pair, [pair, SignatureType.MethodParameter(0)], ["T"]));
+        echoTuple.LoadArgument(0); echoTuple.Return();
+        foreach (var providerSnapshot in new[] {
+            AssemblyDefinition.ReadExtendedCliAssembly(tupleProvider.WriteExtendedCliAssembly()),
+            AssemblyDefinition.ReadNativeAssembly(NeoCLR.Metadata.Experimental.NativeModuleContainer.WriteBinary(tupleProvider.WriteNativeAssembly())) })
+        {
+            var caller = new AssemblyBuilder(new("TupleCaller", new(1, 0, 0, 0)), core);
+            var importedTuple = caller.ImportExperimentalTupleReference(providerSnapshot.MainModule.Functions.Single(), core);
+            if (importedTuple.Signature.GenericParameterNames.Count != 1 ||
+                !importedTuple.Signature.ReturnType.Tuple!.ElementNames.SequenceEqual(new[] { "left", "right" }))
+                throw new Exception("generic tuple import lost scope or names");
+            var closedCall = importedTuple.MakeGenericInstance(PrimitiveType.Int32);
+            var forward = caller.AddFunction("Forward", closedCall.Signature);
+            forward.LoadArgument(0); forward.LoadArgument(1); forward.Call(closedCall); forward.Return();
+            var importedImage = caller.WriteExtendedCliAssembly();
+            if (!AssemblyDefinition.ReadExtendedCliAssembly(importedImage).WriteExtendedCliAssembly().SequenceEqual(importedImage))
+                throw new Exception("generic tuple import snapshot lost");
+            Reject<InvalidDataException>(() => caller.ImportReference(providerSnapshot.MainModule.Functions.Single(), core));
+        }
         var tupleResult = tupleBox.MakeGenericInstance(tuple);
         var wrappedTupleMethod = tupleApp.CreateMethodReference(range, "TryBounds", new MethodSignature(tupleResult, []));
         if (wrappedTupleMethod.Signature.ReturnType.ImportedType!.TypeArguments[0] != tuple)

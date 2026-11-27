@@ -21244,3 +21244,16 @@ Runtime Contract, default-format, instruction or runtime representation change i
 Existing structural TypeSpecs and CLI generic-call mappings carry the contract.
 See [evidence](validation/cli-authored-union-imports-20261127/README.md). Full-library,
 format-default and final handoff gates remain open.
+
+## Generic function tuple imports (2026-11-27)
+
+The metadata facade now admits closed structural tuples in authored function references
+and imports free functions with ordinary method generic parameters alongside closed
+tuple signatures. Previously the former omitted tuple shapes and the latter required
+nongeneric functions. Both restrictions were in neoCLR metadata APIs, not Raven source.
+Generic parameter scopes, explicit tuple admission and dependency checks still apply;
+open tuple elements remain outside the current API. Existing tuple TypeSpecs and CLI
+generic-call encoding carry these signatures without new runtime semantics or opcodes.
+See [validation](validation/cli-authored-tuple-imports-20261127/README.md).
+Compiler source, Runtime Contracts and output defaults remain unchanged; full-library,
+default-format and handoff gates remain open.

@@ -14292,3 +14292,14 @@ missing/out-of-range generic scopes reject. Dependency/core/digest, interning an
 conflicting-contract rules remain unchanged. Generic specialization can then emit calls
 through Native or ExtendedCli. This resolves the preceding importing-function gap.
 See [validation](../docs/validation/cli-authored-union-imports-20261127/README.md).
+
+### Generic callable tuple imports (development, 2026-11-27)
+
+`CreateFunctionReference` recursively accepts admitted closed structural tuples,
+including tuple arguments/results in generic function signatures. `ImportExperimentalTupleReference`
+also imports generic free functions; ordinary method parameters outside closed tuple
+elements retain their enclosing method scope. This supersedes its nongeneric-only
+restriction. Specialization uses the existing `MakeGenericInstance` contract. Explicit
+tuple admission, ownership, dependency/core/digest and ordinary-import rejection remain;
+this does not add open tuple elements or admit instance-method tuple imports.
+See [validation](../docs/validation/cli-authored-tuple-imports-20261127/README.md).

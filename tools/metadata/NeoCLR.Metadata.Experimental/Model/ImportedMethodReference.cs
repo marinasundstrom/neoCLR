@@ -98,8 +98,8 @@ public sealed partial class AssemblyBuilder
         return ImportReferenceCore(definition, dependencyCoreLibrary, resolver, true, allowStructuralConstraints: true);
     }
 
-    /// <summary>Imports a nongeneric native free function while preserving closed structural tuple signatures.</summary>
-    /// <param name="definition">A nongeneric free function from an opt-in native snapshot.</param>
+    /// <summary>Imports a native free function while preserving closed structural tuple signatures.</summary>
+    /// <param name="definition">A free function from an opt-in native snapshot; ordinary method generic parameters are supported.</param>
     /// <param name="dependencyCoreLibrary">The matching explicit core identity.</param>
     /// <param name="resolver">Optional resolver required for external nominal element definitions.</param>
     /// <returns>An output-owned native callable reference with admitted tuple storage.</returns>
@@ -109,8 +109,8 @@ public sealed partial class AssemblyBuilder
     public ImportedMethodReference ImportExperimentalTupleReference(MethodDefinition definition, AssemblyIdentity dependencyCoreLibrary, IAssemblyResolver? resolver = null)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        if (!definition.Module.Assembly.IsNative || definition.DeclaringType is not null || !definition.IsStatic || definition.GenericArity != 0 || definition.ImplementationAttributes != 0 || definition.NativeImport is not null)
-            throw new InvalidDataException("tuple import requires a nongeneric native free function");
+        if (!definition.Module.Assembly.IsNative || definition.DeclaringType is not null || !definition.IsStatic || definition.ImplementationAttributes != 0 || definition.NativeImport is not null)
+            throw new InvalidDataException("tuple import requires a native free function");
         return ImportReferenceCore(definition, dependencyCoreLibrary, resolver, false, allowTuples: true);
     }
 

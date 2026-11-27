@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Generic tuple imports (2026-11-27):** Metadata APIs admit closed tuples in generic free-function calls and authored references. [Validation and limits](validation/cli-authored-tuple-imports-20261127/README.md). Open tuple elements and full-platform gates remain unqualified.
+
 **Authored union imports (2026-11-27):** The generic importing-function gap was traced to the metadata facade and fixed through recursive union admission. [Evidence](validation/cli-authored-union-imports-20261127/README.md). Broader platform gates remain open.
 
 **Scoped nominal unions (2026-11-27):** Extended persistence now admits generic nominal arguments inside union TypeSpecs, preserving existing scopes and runtime semantics. [Evidence and remaining import gap](validation/cli-open-nominal-unions-20261127/README.md). Full-platform gates remain open.

@@ -1,0 +1,1 @@
+/Users/robert/Projects/neoclr/target/cli-authored-tuple-imports-20261127/Consumer.rvn(1,1): error NEOMETA001: Native emission does not support callable static func Echo<T>(value: (T, int)) -> (T, int): method type parameter outside declared scope; prior declarations: .

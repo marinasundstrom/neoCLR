@@ -844,3 +844,7 @@ compiler admission gap; this does not complete the broader migration.
 
 Development authored namespace-level function references now admit union signatures,
 closing the generic import gap described above through the existing metadata facade.
+
+Development metadata APIs also support closed tuples crossing generic namespace-level
+function calls, using existing tuple TypeSpecs and generic specialization. Open tuple
+elements remain outside this qualification.
