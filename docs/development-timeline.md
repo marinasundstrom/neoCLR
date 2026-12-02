@@ -1,5 +1,12 @@
 # Development conversation record
 
+## 2026-12-02 — Reconcile before continuing
+
+- **Author:** Asked whether main changes were being integrated into raven-compiler-port, then clarified that reconciliation is required before further porting, semantic fixes and general stabilization.
+- **Assistant:** Reported that main fixes had not yet been merged into the preserved port worktree; accepted reconciliation as the next required gate. Started a pre-merge baseline and a read-only merge preview (15 conflicted paths).
+- **Outcome:** The already-running ancestry slice is recorded and committed first. Branch reconciliation and its parity validation remain outstanding; no additional metadata fix is started before that gate.
+
+
 ## 2026-12-02 — Shared metadata and IL foundations
 
 - **Author:** Clarified that .NET and neoCLR metadata persistence should be

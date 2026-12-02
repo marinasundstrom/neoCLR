@@ -156,7 +156,7 @@ impl Type {
 
     pub(crate) fn generic_arguments(&self) -> &[Type] {
         match self {
-            Self::Constructed { arguments, .. } => arguments,
+            Self::Constructed { arguments, .. } | Self::Scoped { arguments, .. } => arguments,
             Self::ArrayRef(element) => std::slice::from_ref(element.as_ref()),
             _ => &[],
         }

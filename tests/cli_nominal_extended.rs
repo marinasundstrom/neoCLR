@@ -8036,3 +8036,26 @@ fn imported_scalar_instance_calls_use_provider_storage() {
         Value::Int32(42)
     );
 }
+
+#[test]
+fn imported_generic_interface_upcasts_preserve_type_arguments() {
+    let provider = include_bytes!("fixtures/cli-generic-upcasts/Provider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-generic-upcasts/Consumer.dll").as_slice();
+    for invalid in [
+        include_bytes!("fixtures/cli-generic-upcasts/InvalidDowncast.dll").as_slice(),
+        include_bytes!("fixtures/cli-generic-upcasts/InvalidArgument.dll").as_slice(),
+    ] {
+        assert!(metadata_container::decode_modules(&[invalid, provider]).is_err());
+    }
+    let (_, seed, core, root) = fixture::context(provider);
+    let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.remove(0);
+    modules.push(core);
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    program.verify().unwrap();
+    assert_eq!(
+        program.run(Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+}

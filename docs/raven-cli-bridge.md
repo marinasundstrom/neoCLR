@@ -21519,3 +21519,11 @@ are retained, with no Raven emission or format-default changes. A minimal caller
 returns 42 in both engines and nominal regression coverage passes. Fresh generic
 Logging consumers pass the earlier dependency-admission errors and reach an
 imported interface ancestry conversion gap. [Evidence](validation/cli-imported-scalar-20261202/README.md).
+
+## Scoped generic ancestry (2026-12-02)
+
+The shared metadata helper preserves imported Scoped type arguments during
+ancestry substitution, matching local constructions and .NET generic inheritance.
+No encoding or flag changes are needed. CLR fixture execution and 319 native tests
+pass; the production consumers now reach a cycle/depth inheritance rejection in
+both engines. Full integration is not qualified. [Evidence](validation/cli-generic-upcast-20261202/README.md). Further fixes wait for main-to-port reconciliation.

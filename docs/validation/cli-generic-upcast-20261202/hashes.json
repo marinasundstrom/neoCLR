@@ -1,0 +1,15 @@
+{
+  "/Users/robert/Projects/neoclr/target/debug/neoclr": "65ef0d980537b26b65152fba1acc51b352ca9c32cd240d1c665e5dc2036fe0c5",
+  "/Users/robert/Projects/neoclr/target/cli-generic-loading-20261202/Consumer/bin/neoclr/GenericFinalConsumer.dll": "4c41c68f58762fd2ae15f8cafa601683cb9d0be74cc0ee46abd5213c007676f3",
+  "/Users/robert/Projects/neoclr/target/cli-generic-loading-20261202/Neo.Logging.Abstractions/bin/neoclr/Neo.Logging.Abstractions.dll": "8cd0ea26878a64c67f830bdafdabda2e02527615c126c9cf27e17dcdc4b2690b",
+  "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1",
+  "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil": "b3de629ea4ba552863c8df2a94a8787ae1505a49da4e890dacc23e49c75dbbbd",
+  "/Users/robert/Projects/neoclr/target/cli-nested-foundation-final-20261126/Neo.DependencyInjection.Abstractions/bin/neoclr/Neo.DependencyInjection.Abstractions.dll": "3ffa69fd0df8358ec0c79e23e05297eec172e8a55bb9ff4a7cddd9659fb1191d",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen": "8e767110885ccdf7a54b4d13b69d3e8751f89f837323426100db98ffdf6d69f5",
+  "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib": "20230b41e189333579a3705b6fa30bd37e3828367139633afe02e448d9050958",
+  "/Users/robert/Projects/neoclr/target/cli-generic-loading-20261202/Concrete/bin/neoclr/GenericFinalConcrete.dll": "9e4c10388aacbe8475d357a39cfc4259c246925a1be82f9a1bc0ecffb4c8a1f7",
+  "/Users/robert/Projects/neoclr/tests/fixtures/cli-generic-upcasts/Provider.dll": "09124f72fcd796cee841a9998204dc34247bbb0f1f98994f8788aa0d635dc330",
+  "/Users/robert/Projects/neoclr/tests/fixtures/cli-generic-upcasts/InvalidDowncast.dll": "280f33d7a560040b81b0607186b4dba3762aee7936689d179b42902d6b776301",
+  "/Users/robert/Projects/neoclr/tests/fixtures/cli-generic-upcasts/InvalidArgument.dll": "219e90cfec8eb841419377aa87e890e01e6389a3a80ade957cb4d7846d7b8b06",
+  "/Users/robert/Projects/neoclr/tests/fixtures/cli-generic-upcasts/Consumer.dll": "45f6367b8ba478a019d797032ec91b2de1d165e2ceb7ba70188b9fa7999140bc"
+}
