@@ -2308,6 +2308,7 @@ pub(super) fn collect<'a, 'image>(
                     | Type::Named(_)
                     | Type::TypeParameter(_)
                     | Type::Function(_)
+                    | Type::Tuple(_)
                     | Type::ArrayRef(_)
                     | Type::Ptr(_)
                     | Type::Constructed { .. }

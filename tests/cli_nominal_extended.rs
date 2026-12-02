@@ -7884,3 +7884,15 @@ fn nominal_value_unions_bind_constructed_ancestry_before_validation() {
     *module = "WrongOwner".into();
     assert!(LoadedProgram::with_modules_and_object_root(&invalid, &seed, &[core], &root).is_err());
 }
+
+#[test]
+fn tuple_fields_preserve_value_copies_when_replaced() {
+    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-tuple-fields/Raven.dll"));
+    assert!(app.types.iter().any(|ty| ty
+        .fields
+        .iter()
+        .any(|field| matches!(field.ty, neoclr::metadata::Type::Tuple(_)))));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+}

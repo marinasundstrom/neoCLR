@@ -1,0 +1,12 @@
+public class Holder {
+    field Item: (int, int)
+    init(value: (int, int)) {
+        Item = value
+    }
+}
+
+public func Main() -> int {
+    let holder = Holder((40, 2))
+    let item = holder.Item
+    return item.Item1 + item.Item2
+}

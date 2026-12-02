@@ -14348,3 +14348,14 @@ containing owner generic parameters. Their declaring chain survives generic subs
 and extended CLI snapshots. This supersedes the top-level-only field-type restriction;
 dependency, output ownership, parameter scope, ordinal, readonly and field identity rules
 remain unchanged. See [validation](../docs/validation/cli-nested-field-signatures-20261202/README.md).
+
+## Closed structural tuple fields (2026-12-02)
+
+Stored fields and authored field references now admit existing closed structural
+tuples. Field/MemberRef signatures reuse tuple encoding 0x50 and ordinary field IL;
+.NET uses nominal ValueTuple storage instead. Existing tuple identity, ownership
+checks and copy semantics are preserved. Raven local and importing consumers pass
+both formats and engines, with a matching .NET control. Open tuple elements and
+full-platform gates remain unqualified. No Runtime Contract or format-default change.
+
+[Validation and limitations](../docs/validation/cli-tuple-field-signatures-20261202/README.md).

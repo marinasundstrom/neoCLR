@@ -1,0 +1,8 @@
+import TupleFieldProvider.*
+
+public func Main() -> int {
+    let holder = Holder((40, 2))
+    let item = holder.Item
+    holder.Item = (1, 1)
+    return item.Item1 + item.Item2
+}

@@ -258,9 +258,9 @@ public sealed partial class AssemblyBuilder
                     continue;
                 }
                 if ((field.FieldType.Primitive is not (PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or PrimitiveType.RuntimeTypeHandle or PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String) &&
-                    (field.FieldType.ClassType is not { } referenceType || !types.Contains(referenceType)) && field.FieldType.ImportedType is null && field.FieldType.TypeParameterIndex is null && field.FieldType.FunctionSignature is null && field.FieldType.GenericInstance is null && field.FieldType.ArrayElement is null && field.FieldType.PointerElement is null) || (field.Definition.Attributes & ~0x37) != 0 ||
+                    (field.FieldType.ClassType is not { } referenceType || !types.Contains(referenceType)) && field.FieldType.ImportedType is null && field.FieldType.TypeParameterIndex is null && field.FieldType.FunctionSignature is null && field.FieldType.Tuple is null && field.FieldType.GenericInstance is null && field.FieldType.ArrayElement is null && field.FieldType.PointerElement is null) || (field.Definition.Attributes & ~0x37) != 0 ||
                     field.Definition.Constant is not null)
-                    throw new InvalidDataException($"extended CLI field {type.Namespace}.{type.Name}.{field.Name} requires supported scalar, callable or nominal storage (flags 0x{field.Definition.Attributes:x})");
+                    throw new InvalidDataException($"extended CLI field {type.Namespace}.{type.Name}.{field.Name} requires supported scalar, callable, tuple or nominal storage (flags 0x{field.Definition.Attributes:x})");
                 var fieldSignature = new BlobBuilder();
                 fieldSignature.WriteByte(6); Type(fieldSignature, field.FieldType, false);
                 fieldHandles.Add(field, md.AddFieldDefinition((FieldAttributes)field.Definition.Attributes,

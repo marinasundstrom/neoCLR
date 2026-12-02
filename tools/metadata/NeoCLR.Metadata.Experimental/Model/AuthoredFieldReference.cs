@@ -6,7 +6,7 @@ public sealed partial class AssemblyBuilder
     /// <summary>Authors a native instance-field contract from explicit semantic and layout values.</summary>
     /// <param name="declaringType">Owned reference-class or value-type definition, including a nested definition, not a construction.</param>
     /// <param name="name">Nonempty metadata field name.</param>
-    /// <param name="fieldType">Primitive, scoped owner parameter, external reference/value nominal construction (including nested types) or recursive vector storage type.</param>
+    /// <param name="fieldType">Primitive, scoped owner parameter, external reference/value nominal construction (including nested types), closed structural tuple or recursive vector storage type.</param>
     /// <param name="instanceStorageOrdinal">Zero-based native field slot in the selected declaring artifact, including private fields.</param>
     /// <param name="isStatic">Select a static storage ordinal instead of an instance ordinal.</param>
     /// <param name="isReadOnly">Whether external stores are forbidden.</param>
@@ -37,7 +37,7 @@ public sealed partial class AssemblyBuilder
         var reference = new ImportedFieldReference(this, declaringType, name, fieldType, instanceStorageOrdinal, isReadOnly, isStatic);
         authoredFields.Add(reference); return reference;
 
-        static bool Supported(SignatureType type) => type.Primitive is { } primitive ? primitive != PrimitiveType.Void :
+        static bool Supported(SignatureType type) => type.Tuple is { } tuple ? tuple.ElementTypes.All(Supported) : type.Primitive is { } primitive ? primitive != PrimitiveType.Void :
             type.TypeParameterIndex is not null ||
             type.ImportedType is { } imported &&
             imported.TypeArguments.Count == imported.GenericArity && imported.TypeArguments.All(Supported) ||

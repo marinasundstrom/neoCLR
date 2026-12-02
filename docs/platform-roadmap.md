@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Closed tuple fields (2026-12-02):** Stored/imported fields now persist existing structural tuple storage, preserving value copies in both engines. [Evidence](validation/cli-tuple-field-signatures-20261202/README.md). Open tuples and full-platform gates remain open.
+
 **Nested field signatures (2026-12-02):** Authored fields now admit nested nominal constructions with existing declaring-chain identity and storage semantics. [Evidence](validation/cli-nested-field-signatures-20261202/README.md). Full-platform gates remain open.
 
 **Nominal value field imports (2026-12-02):** Authored field references admit constructed struct storage with existing owner substitution and value semantics. [Evidence](validation/cli-value-field-signatures-20261202/README.md). Full-platform gates remain open.

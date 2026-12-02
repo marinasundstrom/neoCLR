@@ -863,3 +863,14 @@ including generic owner substitution, through ordinary CLI value-type encoding.
 
 Development authored field signatures preserve nested nominal types and their declaring
 scopes, including constructed nested struct storage.
+
+## Closed structural tuple fields (2026-12-02)
+
+Stored fields and authored field references now admit existing closed structural
+tuples. Field/MemberRef signatures reuse tuple encoding 0x50 and ordinary field IL;
+.NET uses nominal ValueTuple storage instead. Existing tuple identity, ownership
+checks and copy semantics are preserved. Raven local and importing consumers pass
+both formats and engines, with a matching .NET control. Open tuple elements and
+full-platform gates remain unqualified. No Runtime Contract or format-default change.
+
+[Validation and limitations](../../../docs/validation/cli-tuple-field-signatures-20261202/README.md).

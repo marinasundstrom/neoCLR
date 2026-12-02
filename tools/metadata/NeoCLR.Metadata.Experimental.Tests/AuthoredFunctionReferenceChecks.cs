@@ -64,6 +64,17 @@ internal static class AuthoredFunctionReferenceChecks
                 throw new Exception("generic tuple import snapshot lost");
             Reject<InvalidDataException>(() => caller.ImportReference(providerSnapshot.MainModule.Functions.Single(), core));
         }
+        Reject<ArgumentException>(() => app.CreateFieldReference(box, "UnadmittedTuple", tuple, 0));
+        var tupleHolder = tupleApp.CreateTypeReference(dependency, core, hash, "Example", "TupleHolder");
+        var tupleField = tupleApp.CreateFieldReference(tupleHolder, "Bounds", tuple, 0);
+        if (!ReferenceEquals(tupleField, tupleApp.CreateFieldReference(tupleHolder, "Bounds", tuple, 0)))
+            throw new Exception("tuple field interning lost");
+        var tupleRead = tupleApp.AddFunction("ReadTupleField", new MethodSignature(tuple, [tupleHolder]));
+        tupleRead.LoadArgument(0); tupleRead.LoadField(tupleField); tupleRead.Return();
+        var tupleFieldImage = tupleApp.WriteExtendedCliAssembly();
+        if (!AssemblyDefinition.ReadExtendedCliAssembly(tupleFieldImage).WriteExtendedCliAssembly().SequenceEqual(tupleFieldImage))
+            throw new Exception("tuple field snapshot lost");
+        _ = tupleApp.WriteNativeAssembly();
         var tupleResult = tupleBox.MakeGenericInstance(tuple);
         var wrappedTupleMethod = tupleApp.CreateMethodReference(range, "TryBounds", new MethodSignature(tupleResult, []));
         if (wrappedTupleMethod.Signature.ReturnType.ImportedType!.TypeArguments[0] != tuple)
