@@ -24,10 +24,30 @@ internal static class ExtendedFunctionReturnChecks
         var owner = graph.AddGenericClass("Example", "Projector", ["T"]);
         owner.SetSpecialConstraints(0, TypeParameterConstraints.FunctionType);
         var ownerResult = SignatureType.FunctionReturn(SignatureType.TypeParameter(0));
+        var projectedField = owner.AddField("Item", ownerResult);
         owner.AddField("Nested", SignatureType.Function(new(ownerResult, [])));
         var forward = owner.AddMethod("Forward", new(ownerResult, [ownerResult]));
         forward.LoadArgument(0); forward.Return();
         var shape = SignatureType.Function(new(PrimitiveType.Int32, []));
+        if (projectedField.MakeConstructedReference(shape).FieldType != PrimitiveType.Int32)
+            throw new Exception("local projected field substitution lost");
+        var caller = new AssemblyBuilder(new("ProjectedFieldCaller", new(1, 0, 0, 0)), graph.CoreLibrary);
+        var importedOwner = caller.CreateTypeReference(graph.Identity, graph.CoreLibrary, new string('a', 64), "Example", "Projector`1", 1);
+        caller.SetSpecialConstraints(importedOwner, 0, TypeParameterConstraints.FunctionType);
+        var importedField = caller.CreateFieldReference(importedOwner, "Item", ownerResult, 0);
+        try { importedField.MakeConstructedReference(PrimitiveType.Int32); throw new Exception("non-function owner argument accepted"); }
+        catch (ArgumentException) { }
+        try { caller.CreateFieldReference(importedOwner, "BadScope", SignatureType.FunctionReturn(SignatureType.TypeParameter(1)), 1); throw new Exception("out-of-scope projection accepted"); }
+        catch (ArgumentException) { }
+        var closedField = importedField.MakeConstructedReference(shape);
+        if (closedField.FieldType != PrimitiveType.Int32)
+            throw new Exception("imported projected field substitution lost");
+        var read = caller.AddFunction("Read", new(PrimitiveType.Int32, [importedOwner.MakeGenericInstance(shape)]));
+        read.LoadArgument(0); read.LoadField(closedField); read.Return();
+        var callerImage = caller.WriteExtendedCliAssembly();
+        if (!AssemblyDefinition.ReadExtendedCliAssembly(callerImage).WriteExtendedCliAssembly().SequenceEqual(callerImage))
+            throw new Exception("projected field reference snapshot lost");
+        _ = caller.WriteNativeAssembly();
         var main = graph.AddFunction("Main", new(PrimitiveType.Int32, []));
         main.LoadConstant(42); main.GetILGenerator().Call(echo.MakeGenericInstance(shape)); main.Return();
         var ownerMain = graph.AddFunction("Owner", new(PrimitiveType.Int32, []));

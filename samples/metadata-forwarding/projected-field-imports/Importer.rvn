@@ -1,0 +1,6 @@
+import ProjectedFieldProvider.*
+
+public func Main() -> int {
+    let holder = Holder<() -> int>(42)
+    return holder.Item
+}

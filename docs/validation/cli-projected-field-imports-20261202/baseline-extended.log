@@ -1,0 +1,1 @@
+error NEOMETA003: Native metadata encoding failed: extended CLI field .Holder`1.Item requires supported scalar, callable, tuple, composition or nominal storage (flags 0x6).

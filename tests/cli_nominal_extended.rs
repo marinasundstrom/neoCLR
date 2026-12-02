@@ -7920,3 +7920,15 @@ fn intersection_fields_preserve_reference_conformance() {
     program.verify().unwrap();
     assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
 }
+
+#[test]
+fn projected_fields_reduce_after_function_owner_substitution() {
+    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-projected-fields/Raven.dll"));
+    assert!(app.types.iter().any(|ty| ty
+        .fields
+        .iter()
+        .any(|field| matches!(field.ty, neoclr::metadata::Type::FunctionReturn(_)))));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+}

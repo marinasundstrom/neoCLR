@@ -1,0 +1,13 @@
+module ProjectedFieldProvider
+
+public class Holder<T> where T: func {
+    field Item: ReturnType<T>
+    init(value: ReturnType<T>) {
+        Item = value
+    }
+}
+
+public func Main() -> int {
+    let holder = Holder<() -> int>(42)
+    return holder.Item
+}
