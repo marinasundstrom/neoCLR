@@ -1,0 +1,14 @@
+public class Holder<T> {
+    field Callback: () -> T
+    init(callback: () -> T) {
+        Callback = callback
+    }
+}
+
+public func Answer() -> int => 42
+
+public func Main() -> int {
+    let holder = Holder<int>(Answer)
+    let callback = holder.Callback
+    return callback()
+}

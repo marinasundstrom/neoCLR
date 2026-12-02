@@ -3752,3 +3752,14 @@ both formats and engines, with a matching .NET control. Open tuple elements and
 full-platform gates remain unqualified. No Runtime Contract or format-default change.
 
 [Validation and limitations](../docs/validation/cli-tuple-field-signatures-20261202/README.md).
+
+## Callable field imports (2026-12-02)
+
+Authored field references now admit structural callable signatures, recursively
+validating result and parameter storage, including Void results. Imported owner substitution now traverses function
+parameters and results, matching local fields; foreign/scope checks remain. Standard CLI MemberRef field access
+uses the existing function TypeSpec extension; ordinary .NET represents such fields
+with nominal delegate types. No runtime layout, callable semantics, compiler source,
+Runtime Contract or format-default changes. Full-platform gates remain open.
+
+[Validation and limitations](../docs/validation/cli-callable-field-signatures-20261202/README.md).

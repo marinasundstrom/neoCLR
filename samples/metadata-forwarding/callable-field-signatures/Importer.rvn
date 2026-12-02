@@ -1,0 +1,7 @@
+import CallableFieldProvider.*
+
+public func Main() -> int {
+    let holder = Holder<int>(Answer)
+    let callback = holder.Callback
+    return callback()
+}

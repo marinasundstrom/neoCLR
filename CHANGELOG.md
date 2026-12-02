@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-02
 
+- Admit structural callable signatures in authored field references, including no-result callbacks, and substitute generic owner parameters inside imported function results and arguments. Preserve existing function storage, scope and ownership semantics.
+
 - Persist closed structural tuple fields and authored field references through existing tuple signatures and ordinary field instructions. Preserve Raven tuple copy semantics; verify local and cross-assembly consumers in both execution engines.
 
 - Admit nested nominal field types through existing CLI declaring scopes and generic field substitution. Preserve ownership, scope, field identity and storage semantics.

@@ -2,9 +2,44 @@ using NeoCLR.Metadata.Experimental.Model;
 
 internal static class AuthoredFunctionReferenceChecks
 {
+    private static void CheckCallableFields()
+    {
+        var core = new AssemblyIdentity("Core", new Version(1, 0, 0, 0));
+        var dependency = new AssemblyIdentity("Library", new Version(1, 0, 0, 0));
+        var app = new AssemblyBuilder(new("CallableFields", new Version(1, 0, 0, 0)), core);
+        var owner = app.CreateTypeReference(dependency, core, new string('a', 64), "Example", "Holder`1", 1);
+        var callback = SignatureType.Function(new MethodSignature(SignatureType.TypeParameter(0), [SignatureType.TypeParameter(0)]));
+        var field = app.CreateFieldReference(owner, "Callback", callback, 0);
+        if (!ReferenceEquals(field, app.CreateFieldReference(owner, "Callback", callback, 0)))
+            throw new Exception("callable field interning lost");
+        var closed = field.MakeConstructedReference(PrimitiveType.Int32);
+        if (closed.FieldType.FunctionSignature!.ReturnType != PrimitiveType.Int32 ||
+            closed.FieldType.FunctionSignature.ParameterTypes.Single() != PrimitiveType.Int32)
+            throw new Exception("callable field owner substitution lost");
+        var read = app.AddFunction("Read", new MethodSignature(closed.FieldType, [owner.MakeGenericInstance(PrimitiveType.Int32)]));
+        read.LoadArgument(0);
+        read.LoadField(closed);
+        read.Return();
+        var noResult = SignatureType.Function(new MethodSignature(PrimitiveType.Void, []));
+        _ = app.CreateFieldReference(owner, "Action", noResult, 1);
+        Reject<ArgumentException>(() => app.CreateFieldReference(owner, "BadScope",
+            SignatureType.Function(new MethodSignature(SignatureType.TypeParameter(1), [])), 2));
+        Reject<ArgumentException>(() => app.CreateFieldReference(owner, "MethodScope",
+            SignatureType.Function(new MethodSignature(SignatureType.MethodParameter(0), [])), 2));
+        var foreign = new AssemblyBuilder(new("Foreign", new Version(1, 0, 0, 0)), core);
+        var foreignType = foreign.CreateTypeReference(dependency, core, new string('a', 64), "Example", "Payload");
+        Reject<ArgumentException>(() => app.CreateFieldReference(owner, "Foreign",
+            SignatureType.Function(new MethodSignature(foreignType, [])), 2));
+        var image = app.WriteExtendedCliAssembly();
+        if (!AssemblyDefinition.ReadExtendedCliAssembly(image).WriteExtendedCliAssembly().SequenceEqual(image))
+            throw new Exception("callable field snapshot lost");
+        _ = app.WriteNativeAssembly();
+    }
+
     internal static void Run()
     {
         CheckNestedFunctions();
+        CheckCallableFields();
         var core = new AssemblyIdentity("Core", new Version(1, 0, 0, 0));
         var dependency = new AssemblyIdentity("Library", new Version(1, 0, 0, 0));
         var app = new AssemblyBuilder(new("App", new Version(1, 0, 0, 0)), core);

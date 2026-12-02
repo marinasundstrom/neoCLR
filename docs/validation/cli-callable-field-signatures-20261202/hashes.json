@@ -1,0 +1,21 @@
+{
+  "/Users/robert/Projects/neoclr/samples/metadata-forwarding/callable-field-signatures/Consumer.rvn": "a5130046db1e527c04a2b3c530c7e8700be1f16d44aa9ee3be82297b2ed72547",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll": "5dbc9323bdc41e3ac493a12938f6207cb3c4cebba088c710c835d51120c61098",
+  "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1",
+  "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll": "ec3416753ba856dd03434b2aa50d9c968a20b7f1a555bd4976ac53d031912b56",
+  "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil": "b3de629ea4ba552863c8df2a94a8787ae1505a49da4e890dacc23e49c75dbbbd",
+  "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib": "20230b41e189333579a3705b6fa30bd37e3828367139633afe02e448d9050958",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr": "abe55f3df0e9926294aafdf445125ee713eef9e5c72c5113555462b4a32f9368",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen": "ba046200d5551b62e71fa4dab28ca86381eedc2f7d9cb69fb0890c3d7befecac",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll": "a60d2e0c6311bff0ea130a2428809b8897f437ebf822c5cfd021a63c9e5aae97",
+  "/Users/robert/Projects/neoclr/target/cli-callable-field-signatures-20261202/Native/bin/neoclr/Consumer.dll": "b0a2d673e20eba13be2937647c9743f223cf532865c9ed462da44b5fe50e966a",
+  "/Users/robert/Projects/neoclr/target/cli-callable-field-signatures-20261202/ExtendedCli/bin/neoclr/Consumer.dll": "5b4007bc709479a1f8d2bc219bb754740830ded24790b7651676e079b662227c",
+  "/Users/robert/Projects/neoclr/target/cli-callable-field-signatures-20261202/Provider.rvn": "8f2d39f23cbdd1b38aaf85db02ea438b724846ecb6d0b849ac001d77aa64ca72",
+  "/Users/robert/Projects/neoclr/samples/metadata-forwarding/callable-field-signatures/Importer.rvn": "d28c074b9cb8d2e63e105f8b8fbaa80946c70e2117a77fb6ae66e791b53db4ff",
+  "/Users/robert/Projects/neoclr/target/cli-callable-field-signatures-20261202/NativeProvider/bin/neoclr/Provider.dll": "ad8a1ea8574295190c4ac7f9e0b2e5ebf8eeaa507d57130971357472a8f0ba09",
+  "/Users/robert/Projects/neoclr/target/cli-callable-field-signatures-20261202/NativeImporter/bin/neoclr/Consumer.dll": "164a64463d0ac664e71d189c8d41bb5b40973d97d6f1a12c5ce7e9b82d8f6378",
+  "/Users/robert/Projects/neoclr/target/cli-callable-field-signatures-20261202/ExtendedCliProvider/bin/neoclr/Provider.dll": "a00022c77f4fa18594a28d92e526380ab1b933944f0f79d5140c470d0b8172f2",
+  "/Users/robert/Projects/neoclr/target/cli-callable-field-signatures-20261202/ExtendedCliImporter/bin/neoclr/Consumer.dll": "8fa2294d018800a4a21efbff67bc034be7c5ab8284c594dd03e9245c4a6f2fda",
+  "/Users/robert/Projects/Raven/src/Raven.Core/bin/Debug/net10.0/Raven.Core.dll": "3bc677ae09517c480eec95aca259c25882734db58d07e57ebf90709457c69477",
+  "/Users/robert/Projects/neoclr/target/cli-callable-field-signatures-20261202/DotNet.dll": "cf6282e4c6f1154d770639e3b12d8e8bfee5aafc6f1238267aaf1b740cad4a94"
+}
