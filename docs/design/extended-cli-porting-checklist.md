@@ -1621,3 +1621,20 @@ engines; extended consumer writing fails at its local-only guard. Prioritize mat
 writer, facade reader and Rust reader support using standard MemberRef declarations,
 with provider validation and exact explicit-slot identity. No mapping implemented by
 this audit; full-library/default-format/handoff gates remain open.
+
+## Imported explicit interface mappings (2026-12-02)
+
+Extended CLI now persists explicit implementations of imported nongeneric and
+constructed interfaces using ordinary MethodImpl rows, local MethodDef bodies and
+MemberRef declarations parented by TypeRef/TypeSpec. Existing explicit-interface
+views retain the external owner and generic arguments; immutable snapshots preserve
+bytes. The reader validates local body/signature shape and duplicates. External
+interface category, inherited conformance and exact declaration identity are checked
+when providers bind, as with other imported contracts. Generic explicit methods
+remain outside the existing bounded profile; this does not add a new semantic rule.
+Native code generation resolves mapping imports before flattening load-set identities,
+matching its treatment of imported calls. No new #Nex extension or public signature,
+compiler source, Runtime Contract or format-default change.
+
+Evidence: `docs/validation/cli-imported-explicit-20261202/README.md`. Full-library,
+default-format and handoff gates remain open.

@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Imported explicit mappings (2026-12-02):** Closed the preceding MethodImpl persistence gap across writer, readers and native load-set projection. [Raven/CLR, malformed metadata and provider validation](validation/cli-imported-explicit-20261202/README.md) pass. Full-library/default-format gates remain open.
+
 **Next persistence gap (2026-12-02):** Imported explicit-interface MethodImpl declarations fail extended writing despite Native Raven execution in both engines. [Audit and required mapping](validation/cli-imported-explicit-audit-20261202/README.md). Implementation and full-platform gates remain open.
 
 **Metadata test baseline (2026-12-02):** Corrected two stale negative expectations; the complete C# metadata contract suite passes 204/204. [Evidence](validation/metadata-expectations-20261202/README.md). Full-library/default-format gates remain open.

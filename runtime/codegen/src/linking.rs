@@ -195,6 +195,20 @@ pub fn prepare(
         .collect();
     for (i, function) in joined.functions.iter_mut().enumerate() {
         function.definition = Some(method_id(i));
+        // Explicit mappings carry the same imported declaration identities as calls.
+        // Resolve against the verified source catalog before flattening module IDs.
+        for target in &mut function.interface_implementations {
+            if target.import.is_some() {
+                let resolved = neoclr::native_metadata::function_target(&source_metadata, target)
+                    .map_err(|e| e.to_string())?;
+                let id = resolved.definition.as_ref()
+                    .ok_or("explicit mapping has no declaration identity")?;
+                let index = methods.iter().position(|candidate| candidate == id)
+                    .ok_or("explicit mapping targets an unsupplied definition")?;
+                target.definition = Some(method_id(index));
+                target.import = None;
+            }
+        }
         for op in &mut function.body {
             if let Op::Call(target)
             | Op::CallVirtual(target)

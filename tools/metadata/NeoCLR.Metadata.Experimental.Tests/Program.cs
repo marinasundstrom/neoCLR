@@ -4,6 +4,7 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--extended-imported-explicit", var importedExplicitOutput]) { ExtendedImportedExplicitChecks.Run(importedExplicitOutput); return 0; }
 if (args is ["--extended-value-unions"]) { ExtendedValueUnionChecks.Run(); return 0; }
 if (args is ["--extended-value-unions", var valueUnionOutput]) { ExtendedValueUnionChecks.Run(valueUnionOutput); return 0; }
 if (args is ["--extended-primitive-unions"]) { ExtendedPrimitiveUnionChecks.Run(); return 0; }

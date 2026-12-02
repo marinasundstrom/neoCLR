@@ -36,3 +36,6 @@ were reused, so Rust caches were not recreated.
 
 Ordinary .NET control: the same separate provider and consumer compile successfully
 and return 42 on .NET. Artifacts and tool hashes accompany the command receipt.
+
+Follow-up: [the implementation slice](../cli-imported-explicit-20261202/README.md)
+closes this gap and validates inherited imported conformance in both engines.

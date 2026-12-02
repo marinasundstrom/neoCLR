@@ -1,0 +1,7 @@
+module Contracts
+
+public interface Reader<T> {
+    func Read() -> T
+}
+
+public interface Derived<T> : Reader<T> { }

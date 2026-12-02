@@ -7956,3 +7956,45 @@ fn scoped_intersection_fields_and_functions_execute_after_substitution() {
     program.verify().unwrap();
     assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
 }
+
+#[test]
+fn imported_explicit_interfaces_preserve_dispatch_and_provider_validation() {
+    let provider = include_bytes!("fixtures/cli-imported-explicit/RavenProvider.dll").as_slice();
+    let consumer = include_bytes!("fixtures/cli-imported-explicit/RavenConsumer.dll").as_slice();
+    let (_, seed, mut core, mut root) = fixture::context(provider);
+    let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
+    let app = modules.remove(0);
+    let neoclr::metadata::ModuleReference::Assembly { name, revision, assembly } = app.references.as_ref().unwrap()
+        .iter().find(|reference| matches!(reference, neoclr::metadata::ModuleReference::Assembly { name, .. } if name == "System.Runtime")).unwrap()
+        else { panic!("expected selected core"); };
+    core.name = name.clone();
+    core.revision = Some(revision.clone());
+    core.assemblies[0].name = name.clone();
+    core.assemblies[0].full_name = assembly.clone();
+    for ty in &mut core.types { ty.definition = None; }
+    for function in &mut core.functions { function.definition = None; }
+    root.module = name.clone();
+    root.revision = Some(revision.clone());
+    assert!(LoadedProgram::with_modules_and_object_root(&app, &seed, &[core.clone()], &root).is_err());
+    modules.push(core);
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    program.verify().unwrap();
+    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
+    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    modules[0].functions.retain(|f| !f.name.ends_with(".Read"));
+    assert!(LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).is_err());
+}
+
+#[test]
+fn imported_explicit_interfaces_reject_malformed_mappings() {
+    for invalid in [
+        include_bytes!("fixtures/cli-imported-explicit/Duplicate.dll").as_slice(),
+        include_bytes!("fixtures/cli-imported-explicit/NoBody.dll").as_slice(),
+        include_bytes!("fixtures/cli-imported-explicit/WrongReturn.dll").as_slice(),
+    ] {
+        let error = metadata_container::decode_modules(&[
+            invalid, include_bytes!("fixtures/cli-imported-explicit/Provider.dll").as_slice(),
+        ]).unwrap_err();
+        assert!(error.to_string().contains("MethodImpl") || error.to_string().contains("explicit interface"), "{error}");
+    }
+}

@@ -3707,7 +3707,7 @@ pub(super) fn collect<'a, 'image>(
             (
                 target(contract),
                 (!contract.no_result).then(|| contract.returns.clone()),
-                index,
+                Some(index),
             )
         } else {
             let (reference, result) = external[(declaration >> 1) - 1]
@@ -3717,12 +3717,11 @@ pub(super) fn collect<'a, 'image>(
                 .definition
                 .as_ref()
                 .filter(|id| id.module == module.name)
-                .ok_or_else(|| invalid("MethodImpl requires a local declaration"))?
-                .index as usize;
+                .map(|id| id.index as usize);
             (reference.clone(), result.clone(), index)
         };
         let implementation = &module.functions[body];
-        let contract = &module.functions[declaration_index];
+        let contract = declaration_index.map(|index| &module.functions[index]);
         let contract_owner = mapping
             .owner
             .as_ref()
@@ -3730,6 +3729,7 @@ pub(super) fn collect<'a, 'image>(
         let mut pending = vec![module.types[owner - 1].open_type()];
         let mut seen = HashSet::new();
         let mut implemented = false;
+        let mut external_ancestry = false;
         while let Some(current) = pending.pop() {
             if !seen.insert(current.clone()) {
                 continue;
@@ -3738,6 +3738,7 @@ pub(super) fn collect<'a, 'image>(
                 return Err(invalid("MethodImpl interface closure exceeds limit"));
             }
             let Some(definition) = module.type_definition(&current) else {
+                external_ancestry |= matches!(&current, Type::Scoped { module: scope, .. } if scope != &module.name);
                 continue;
             };
             for edge in &definition.implements {
@@ -3751,18 +3752,20 @@ pub(super) fn collect<'a, 'image>(
                 pending.push(base.substitute_type_parameters(current.generic_arguments())?);
             }
         }
-        if !implemented
-            || !resolved_slots.insert((owner, contract_owner.clone(), declaration_index))
+        // Imported ancestry and interface ownership are validated when providers bind.
+        if !(implemented || declaration_index.is_none() && external_ancestry)
+            || !resolved_slots.insert((owner, contract_owner.clone(), mapping.name.clone(), mapping.parameters.clone()))
             || method_owners[body] != owner
             || types.definitions[owner].flags & 0x20 != 0
             || implementation.visibility != Visibility::Private
             || !implementation.instance
             || implementation.is_abstract
             || !implementation.generic_parameters.is_empty()
-            || method_owners[declaration_index] == 0
-            || types.definitions[method_owners[declaration_index]].flags & 0x20 == 0
-            || !contract.instance
-            || !contract.generic_parameters.is_empty()
+            || declaration_index.is_some_and(|index| method_owners[index] == 0
+                || types.definitions[method_owners[index]].flags & 0x20 == 0)
+            || contract.is_some_and(|contract| !contract.instance || !contract.generic_parameters.is_empty())
+            || !mapping.instance
+            || !mapping.generic_arguments.is_empty()
             || implementation.parameters != mapping.parameters
             || implementation.no_result != result.is_none()
             || result

@@ -1276,8 +1276,16 @@ public sealed partial class AssemblyBuilder
                 var implementation = type.FindInterfaceImplementation(contract.Name, contract.Signature, contract.IsStatic, contract.Owner)!;
                 if (implementation.Definition.ExplicitInterfaceImplementations.Count == 0) continue;
                 var owner = contract.Owner.ClassType ?? contract.Owner.GenericInstance?.Definition;
-                if (owner is not { IsInterface: true } || !methods.Contains(contract.Declaration))
-                    throw new InvalidDataException($"extended MethodImpl requires local interface declaration: {type.Namespace}.{type.Name}.{implementation.Name} -> {contract.Owner}.{contract.Name}");
+                if (!methods.Contains(contract.Declaration))
+                {
+                    var externalDeclaration = md.AddMemberReference(MetadataTokens.EntityHandle(RuntimeTypeToken(contract.Owner)),
+                        md.GetOrAddString(contract.Name), Signature(contract.Declaration));
+                    md.AddMethodImplementation(MetadataTokens.TypeDefinitionHandle(types.IndexOf(type) + 2),
+                        MetadataTokens.MethodDefinitionHandle(methods.IndexOf(implementation) + 1), externalDeclaration);
+                    continue;
+                }
+                if (owner is not { IsInterface: true })
+                    throw new InvalidDataException("MethodImpl requires an interface declaration");
                 var declaration = contract.Owner.GenericInstance is { } construction
                     ? MetadataTokens.EntityHandle(ConstructedTarget(contract.Declaration.MakeConstructedReference(construction.TypeArguments.ToArray())))
                     : (EntityHandle)MetadataTokens.MethodDefinitionHandle(methods.IndexOf(contract.Declaration) + 1);

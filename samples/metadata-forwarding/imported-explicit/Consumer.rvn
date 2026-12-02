@@ -1,0 +1,10 @@
+import Contracts.*
+
+public class Box : Derived<int> {
+    func Reader<int>.Read() -> int => 42
+}
+
+public func Main() -> int {
+    let reader: Reader<int> = Box()
+    return reader.Read()
+}

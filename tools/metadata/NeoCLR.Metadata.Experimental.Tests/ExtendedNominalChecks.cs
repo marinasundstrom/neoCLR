@@ -51,6 +51,7 @@ internal static class ExtendedNominalChecks
         ExtendedNominalTokenChecks.Run(Path.Combine(output, "nominal-tokens"));
         ExtendedProjectedBoxingChecks.Run(Path.Combine(output, "projected-boxing"));
         ExtendedGenericExplicitChecks.Run(Path.Combine(output, "generic-explicit"));
+        ExtendedImportedExplicitChecks.Run(Path.Combine(output, "imported-explicit"));
         ExtendedEnumFoundationChecks.Run(Path.Combine(output, "enum-foundation"));
         ExtendedMethodScopedOwnerChecks.Run(Path.Combine(output, "method-scoped-owner"));
         ExtendedOwnedBoxChecks.Run(Path.Combine(output, "owned-boxes"));

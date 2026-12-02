@@ -1000,6 +1000,7 @@ public sealed partial class AssemblyDefinition
             return new[] { accessors.Getter, accessors.Setter }.Where(a => !a.IsNil);
         }).ToHashSet();
         var explicitMappings = new List<(TypeDefinitionHandle Owner, MethodDefinitionHandle Body, MethodDefinitionHandle Declaration, NativeSignatureTypeRow ContractOwner)>();
+        var externalMappings = new List<(TypeDefinitionHandle Owner, MethodDefinitionHandle Body, MemberReferenceHandle Declaration, NativeSignatureTypeRow ContractOwner)>();
         var explicitBodies = new HashSet<MethodDefinitionHandle>();
         var explicitSlots = new HashSet<(TypeDefinitionHandle, EntityHandle)>();
         Require(reader.GetTableRowCount(TableIndex.MethodImpl) <= 4096, "MethodImpl limit");
@@ -1019,6 +1020,27 @@ public sealed partial class AssemblyDefinition
                 {
                     Require(MetadataTokens.GetRowNumber(mapping.MethodDeclaration) <= reader.MemberReferences.Count, "invalid MethodImpl MemberRef");
                     var member = reader.GetMemberReference((MemberReferenceHandle)mapping.MethodDeclaration);
+                    NativeSignatureTypeRow? externalOwner = member.Parent.Kind == HandleKind.TypeReference
+                        ? new(null, (uint)MetadataTokens.GetToken(member.Parent))
+                        : member.Parent.Kind == HandleKind.TypeSpecification && !member.Parent.IsNil && MetadataTokens.GetRowNumber(member.Parent) <= specifications.Count
+                            ? specifications[MetadataTokens.GetRowNumber(member.Parent) - 1] : null;
+                    if (externalOwner is { TypeToken: var externalToken } && externalToken >> 24 == 1)
+                    {
+                        if (member.Parent.Kind == HandleKind.TypeSpecification)
+                        {
+                            var scopedOwner = reader.GetBlobReader(reader.GetTypeSpecification((TypeSpecificationHandle)member.Parent).Signature);
+                            externalOwner = Type(ref scopedOwner, false, typeArity: reader.GetTypeDefinition(owner).GetGenericParameters().Count);
+                            Require(scopedOwner.RemainingBytes == 0, "trailing explicit owner signature");
+                        }
+                        var externalBody = reader.GetMethodDefinition(body);
+                        Require(externalBody.GetDeclaringType() == owner &&
+                            ((uint)reader.GetTypeDefinition(owner).Attributes & 0x20) == 0 &&
+                            ((ushort)externalBody.Attributes & ~(propertyAccessorTokens.Contains(body) ? 0x880 : 0x80)) == 0x161 &&
+                            externalBody.GetGenericParameters().Count == 0, "invalid external explicit body");
+                        externalMappings.Add((owner, body, (MemberReferenceHandle)mapping.MethodDeclaration, externalOwner));
+                        explicitBodies.Add(body);
+                        continue;
+                    }
                     Require(member.Parent.Kind == HandleKind.TypeSpecification && !member.Parent.IsNil &&
                         MetadataTokens.GetRowNumber(member.Parent) <= specifications.Count, "MethodImpl MemberRef requires constructed owner");
                     var blob = reader.GetBlobReader(reader.GetTypeSpecification((TypeSpecificationHandle)member.Parent).Signature);
@@ -1053,7 +1075,7 @@ public sealed partial class AssemblyDefinition
                 explicitBodies.Add(body);
             }
         }
-        Require(explicitMappings.Count == reader.GetTableRowCount(TableIndex.MethodImpl), "orphan MethodImpl row");
+        Require(explicitMappings.Count + externalMappings.Count == reader.GetTableRowCount(TableIndex.MethodImpl), "orphan MethodImpl row");
         var rows = reader.MethodDefinitions.Select(h =>
         {
             var m = reader.GetMethodDefinition(h); var token = (uint)MetadataTokens.GetToken(h);
@@ -1494,9 +1516,10 @@ public sealed partial class AssemblyDefinition
             Require(matches == 1, "constructed dependent method definition/signature mismatch");
         }
 
-        bool Implements(TypeDefinitionHandle owner, SignatureType contract)
+        bool Implements(TypeDefinitionHandle owner, SignatureType contract, bool deferExternalAncestry = false)
         {
             var pending = new Stack<NativeSignatureTypeRow>();
+            bool unresolvedAncestry = false;
             var seen = new HashSet<SignatureType>();
             int arity = reader.GetTypeDefinition(owner).GetGenericParameters().Count;
             pending.Push(new(null, (uint)MetadataTokens.GetToken(owner), Arguments: arity == 0 ? null :
@@ -1505,7 +1528,11 @@ public sealed partial class AssemblyDefinition
             {
                 if (!seen.Add(current.Materialize(result.MainModule))) continue;
                 Require(seen.Count <= 4096, "MethodImpl interface closure limit");
-                if (current.TypeToken >> 24 != 2) continue;
+                if (current.TypeToken >> 24 != 2)
+                {
+                    unresolvedAncestry |= current.TypeToken >> 24 == 1;
+                    continue;
+                }
                 var definition = types[(int)(current.TypeToken & 0xffffff) - 2];
                 foreach (var edge in definition.NativeInterfaces!)
                 {
@@ -1516,7 +1543,7 @@ public sealed partial class AssemblyDefinition
                 if (definition.BaseTypeToken >> 24 == 2)
                     pending.Push(new(null, definition.BaseTypeToken));
             }
-            return false;
+            return deferExternalAncestry && unresolvedAncestry;
         }
         var resolvedSlots = new HashSet<(TypeDefinitionHandle, SignatureType, MethodDefinitionHandle)>();
         var loadedMappings = new Dictionary<MethodDefinitionHandle, List<ExplicitInterfaceImplementation>>();
@@ -1541,6 +1568,29 @@ public sealed partial class AssemblyDefinition
             if (!loadedMappings.TryGetValue(mapping.Body, out var mappings)) loadedMappings.Add(mapping.Body, mappings = []);
             mappings.Add(new ExplicitInterfaceImplementation(new InterfaceImplementation(contractType.ToReference(),
                 (mapping.ContractOwner.Arguments ?? []).Select(t => t.Materialize(result.MainModule))), Text(contract.Name)));
+        }
+        var externalSlots = new HashSet<(TypeDefinitionHandle, SignatureType, string)>();
+        foreach (var mapping in externalMappings)
+        {
+            var member = members.Single(m => m.Token == (uint)MetadataTokens.GetToken(mapping.Declaration));
+            var signature = member.NativeSignature ?? throw new InvalidDataException("MethodImpl requires a method signature");
+            Require(member.Signature[0] == 0x20 && (signature.GenericNames?.Length ?? 0) == 0,
+                "external MethodImpl requires a nongeneric instance declaration");
+            var ownerSignature = mapping.ContractOwner.Materialize(result.MainModule);
+            var projected = signature with {
+                Result = Project(signature.Result, mapping.ContractOwner.Arguments ?? []),
+                Parameters = signature.Parameters.Select(t => Project(t, mapping.ContractOwner.Arguments ?? [])).ToArray()
+            };
+            var expected = projected.Materialize(result.MainModule);
+            var actual = rows.Single(r => r.Token == (uint)MetadataTokens.GetToken(mapping.Body)).NativeSignature!.Materialize(result.MainModule);
+            Require(Implements(mapping.Owner, ownerSignature, deferExternalAncestry: true) && externalSlots.Add((mapping.Owner, ownerSignature, member.Name + Convert.ToHexString(member.Signature))) &&
+                actual.ReturnType == expected.ReturnType && actual.NoResult == expected.NoResult &&
+                actual.ParameterTypes.SequenceEqual(expected.ParameterTypes) && actual.OutParameters.SequenceEqual(expected.OutParameters),
+                "invalid external explicit interface signature or owner");
+            var reference = new NativeSignatureTypeRow(null, mapping.ContractOwner.TypeToken).Materialize(result.MainModule).ReferencedType!;
+            if (!loadedMappings.TryGetValue(mapping.Body, out var mappings)) loadedMappings.Add(mapping.Body, mappings = []);
+            mappings.Add(new ExplicitInterfaceImplementation(new InterfaceImplementation(reference,
+                (mapping.ContractOwner.Arguments ?? []).Select(t => t.Materialize(result.MainModule))), member.Name));
         }
         foreach (var mapping in loadedMappings)
             result.MainModule.GetMethodDefinition((uint)MetadataTokens.GetToken(mapping.Key))!.SetLoadedExplicitInterfaces(mapping.Value);
