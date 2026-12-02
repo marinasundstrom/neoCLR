@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Generic final calls (2026-12-02):** Host reference contracts and Raven emission now preserve generic final interface implementations; CLR behavior including null checks passes. Native consumers still fail nominal/MethodSpec loading, and Logging reaches incomplete generic-signature encoding. [Evidence](validation/cli-generic-final-20261202/README.md). These gates precede returning to ordinary compiler porting.
+
 **Callable admission (2026-12-02):** Imported final virtual calls pass both engines; three implementation libraries compile. Logging retains generic class-slot encoding work. [Evidence](validation/cli-callable-admission-20261202/README.md). Finish metadata integration, then resume ordinary compiler porting; full integration gates and format defaults remain unchanged.
 
 **Compiler integration and bootstrapping (2026-12-02):** Author direction unifies porting and metadata integration, with porting primary. Raven finality projection is qualified; DependencyInjection compiles and Count executes in both engines. Three implementation libraries still fail callable admission. [Current evidence](validation/cli-compiler-finality-20261202/README.md). Full-library/default-format gates remain open.

@@ -1,0 +1,14 @@
+{
+  "/Users/robert/Projects/neoclr/target/debug/neoclr": "253e12e928450f141667b5a1819d69cf4daf2c20c1e443739f623423d408ed8d",
+  "/Users/robert/Projects/neoclr/target/cli-generic-final-20261202/Consumer/bin/neoclr/GenericFinalConsumer.dll": "efe3778048445d034cbd9ca428cbcab81d765603e612c19f49caab2aeac64b81",
+  "/Users/robert/Projects/neoclr/target/cli-nested-foundation-final-20261126/Neo.Logging.Abstractions/bin/neoclr/Neo.Logging.Abstractions.dll": "a7d9b190098852166c691a03bb2fb5c677e6a103ef0f7bca95f800dea9c3ee1d",
+  "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1",
+  "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil": "b3de629ea4ba552863c8df2a94a8787ae1505a49da4e890dacc23e49c75dbbbd",
+  "/Users/robert/Projects/neoclr/target/cli-nested-foundation-final-20261126/Neo.DependencyInjection.Abstractions/bin/neoclr/Neo.DependencyInjection.Abstractions.dll": "3ffa69fd0df8358ec0c79e23e05297eec172e8a55bb9ff4a7cddd9659fb1191d",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen": "63a6ce04ca3ed6537faf7190d984ec176a5801bc0660c305c9bbe1ee8ce54a26",
+  "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib": "20230b41e189333579a3705b6fa30bd37e3828367139633afe02e448d9050958",
+  "/Users/robert/Projects/neoclr/target/cli-generic-final-20261202/Concrete/bin/neoclr/GenericFinalConcrete.dll": "bb3e809a07585e9c28ad42cc9943a9b1ba5bcbf90981dcea56450578f6552dbb",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll": "ca303ea85254e7b34792b963490c6ae150e2dda07ab271d9e021107367aa2a63",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/Raven.CodeAnalysis.NeoClr.dll": "55bfa595ce1425d19a8b006dba9f31cd77d33ddbf944fb4301d5ba51324ca814",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll": "3af4a2a6b13c603405111e082e17e5348c3a091e60f78aa74c152934030ea246"
+}

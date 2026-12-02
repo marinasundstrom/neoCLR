@@ -1,0 +1,1 @@
+PASS MethodInfo.IsFinal, CLR parity, generic projections and authored final calls including null receivers

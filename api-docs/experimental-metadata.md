@@ -14485,3 +14485,28 @@ This follows .NET MethodBase.IsFinal and makes the persisted distinction availab
 through the host compiler-facing view. It does not update Raven's NativeMethodSymbol
 projection or call-admission checks. The C# host API remains covered by this manual
 reference outside the RavenDoc guest-assembly selection.
+
+## Symbol-authored final methods (2026-12-02, development)
+
+`AssemblyBuilder.CreateMethodReference` accepts an optional final `bool isFinal =
+false` parameter. Set it with `isVirtual: true` for a concrete final new-slot class
+implementation, including an unconstrained generic interface implementation. It
+rejects static, abstract, override, value-type and interface-declaration contracts;
+nonfinal generic virtual slots remain unsupported. Existing method bounds and
+function-constraint restrictions still apply. Final overrides retain the existing
+override path; this parameter is not a general override authoring API.
+
+The reference retains null-checking virtual dispatch. Its private method node is
+an ordinary implementation, as in reader-backed imports, rather than a new
+overridable class slot. Finality participates in reference interning; conflicting
+contracts throw InvalidDataException. No definition flags are stripped or changed
+in the dependency. Rebuild binary consumers against this updated host SDK.
+
+The `--method-finality` metadata test checks CLR behavior (including a null
+receiver), snapshots, interning and rejection controls. Raven's generic-final
+import probe emits concrete, constructed-owner and interface calls. Native runtime
+qualification is still incomplete: nominal type/MethodSpec loading rejects the
+production consumers and full Logging reaches an incomplete generic signature.
+See [evidence](../docs/validation/cli-generic-final-20261202/README.md).
+This host-only C# API remains manually documented; guest reference selection and
+RavenDoc output do not change.

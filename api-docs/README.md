@@ -3867,3 +3867,7 @@ default-format and handoff gates remain open.
 MethodInfo.IsFinal is documented in the [host metadata manual](experimental-metadata.md#method-finality-introspection-development-2026-12-02).
 It is a host-only C# view, excluded from the guest RavenDoc assembly like the rest
 of this facade; no guest reference snapshot change is required.
+
+2026-12-02: Host-only `CreateMethodReference.isFinal` is covered in the XML contract
+and [manual metadata reference](experimental-metadata.md#symbol-authored-final-methods-2026-12-02-development). Guest API source/reference selection is unchanged; no RavenDoc
+generation or website publication is claimed. Native execution gaps are explicit.

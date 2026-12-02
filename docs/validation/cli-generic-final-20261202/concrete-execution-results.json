@@ -1,0 +1,49 @@
+[
+  {
+    "engine": "interpreter",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/Users/robert/Projects/neoclr/target/cli-generic-final-20261202/Concrete/bin/neoclr/GenericFinalConcrete.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-nested-foundation-final-20261126/Neo.Logging.Abstractions/bin/neoclr/Neo.Logging.Abstractions.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "interpreter",
+      "--show-result",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-nested-foundation-final-20261126/Neo.DependencyInjection.Abstractions/bin/neoclr/Neo.DependencyInjection.Abstractions.dll"
+    ],
+    "exitCode": 1
+  },
+  {
+    "engine": "jit",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/Users/robert/Projects/neoclr/target/cli-generic-final-20261202/Concrete/bin/neoclr/GenericFinalConcrete.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-nested-foundation-final-20261126/Neo.Logging.Abstractions/bin/neoclr/Neo.Logging.Abstractions.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "jit",
+      "--jit-compiler",
+      "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen",
+      "--jit-host",
+      "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-nested-foundation-final-20261126/Neo.DependencyInjection.Abstractions/bin/neoclr/Neo.DependencyInjection.Abstractions.dll"
+    ],
+    "exitCode": 1
+  }
+]

@@ -16,6 +16,7 @@ public sealed partial class ImportedMethodReference
     public bool IsInterfaceMethod => Target.DeclaringType?.IsInterface == true;
     /// <summary>Gets whether the imported contract requires a null-checking virtual call.</summary>
     public bool RequiresVirtualDispatch { get; internal init; }
+    internal bool IsFinalImplementation { get; init; }
     /// <summary>Gets whether this value member's implicit receiver is a managed address; Newobj supplies the constructor receiver.</summary>
     public bool RequiresManagedReceiver => !IsStatic && Target.DeclaringType!.IsValueType;
     /// <summary>Gets the consuming assembly builder.</summary>
@@ -201,7 +202,8 @@ public sealed partial class AssemblyBuilder
         var owner = MakeOwner(type);
         var reference = new ImportedMethodReference(this, isAbstract
             ? new MethodBuilder(imported.Graph, new MethodDefinition(function.Name, (ushort)(0x546 | (definition.IsStatic ? 0x10 : 0)), signature!), owner)
-            : new MethodBuilder(imported.Graph, owner, function.Name, signature!, visibility: (definition.Attributes & 7) == 4 ? MethodVisibility.Protected : MethodVisibility.Public, @namespace: function.Namespace, isStatic: definition.IsStatic)) { ExtendedCli = definition.Module.Assembly.IsExtendedCli, DeclaringReference = declaringReference, RequiresVirtualDispatch = !definition.IsStatic && !type!.IsValueType && isVirtual };
+            : new MethodBuilder(imported.Graph, owner, function.Name, signature!, visibility: (definition.Attributes & 7) == 4 ? MethodVisibility.Protected : MethodVisibility.Public, @namespace: function.Namespace, isStatic: definition.IsStatic))
+        { ExtendedCli = definition.Module.Assembly.IsExtendedCli, DeclaringReference = declaringReference, RequiresVirtualDispatch = !definition.IsStatic && !type!.IsValueType && isVirtual };
         if (type is null && definition.ImplementationAttributes == 0x1000)
         {
             reference.Target.SetInternalCall();

@@ -1,0 +1,12 @@
+import Neo.Logging.*
+
+func Main() -> int {
+    let direct = NullLogger.Instance.BeginScope<int>(42)
+    if direct is null { return 1 }
+    let constructed = NullLogger<int>.Instance.BeginScope<int>(43)
+    if constructed is null { return 2 }
+    let contract: Logger = NullLogger.Instance
+    let dispatched = contract.BeginScope<int>(44)
+    if dispatched is null { return 3 }
+    return 42
+}

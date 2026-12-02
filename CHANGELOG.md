@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-02
 
+- Add explicit final implementation contracts to host CreateMethodReference, preserving virtual-call receiver checks for generic final interface implementations. CLR behavior, null receivers, snapshots and conflict controls pass; Raven emission passes, while native MethodSpec/nominal loading and Logging generic-signature encoding remain gaps. Rebuild host binary consumers; no format-default change.
+
 - Qualify Raven imported final virtual callable admission: HashMap.Find executes through a separate provider/consumer in interpreter and JIT; Configuration, DependencyInjection and Options compile. Logging retains a generic class-slot encoding gap. Finish metadata integration before returning to ordinary compiler porting; defaults remain unchanged.
 
 - Expose the persisted CLI Final flag as host introspection MethodInfo.IsFinal, preserving it on constructed type/method views. Add CLR parity and production-core Count/Capacity checks; Raven now projects this view into native method symbols, with CLR/generic/property import regression checks and Count execution in both engines. DependencyInjection compiles; three implementation libraries still fail callable admission. Porting and metadata integration now proceed as one bootstrapping effort, with porting primary.

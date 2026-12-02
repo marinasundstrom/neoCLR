@@ -21497,3 +21497,14 @@ projection and Int32Emitter owns admission. HashMap.Find executes in both engine
 three implementation libraries compile. Logging retains a generic class-slot
 encoding gap, not a permanent native language restriction. [Evidence and remaining
 gates](validation/cli-callable-admission-20261202/README.md).
+
+## Generic final callable contracts (2026-12-02)
+
+The host metadata authoring API accepts explicit final new-slot implementation
+contracts, and Raven forwards imported finality. Virtual dispatch/receiver checks
+remain; the private reference node is an ordinary implementation rather than an
+overridable class slot. This matches the reader-backed import representation and
+needs no dependency flag mutation. Nonfinal generic slots and final override
+authoring are not newly admitted. CLR execution and Raven emission pass, but
+native nominal/MethodSpec loading and full Logging generic-signature encoding
+remain integration gaps, not permanent language restrictions. [Evidence](validation/cli-generic-final-20261202/README.md). Runtime Contract settings and defaults remain unchanged.

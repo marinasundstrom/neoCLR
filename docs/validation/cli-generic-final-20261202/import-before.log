@@ -1,0 +1,5 @@
+Unhandled exception. System.Exception: error NEOMETA003: Native metadata encoding failed: class slot requires an ordinary nongeneric instance method.
+   at NeoClrMetadataProbe.NativeMethodFinalityChecks.Check(Boolean condition, String message) in /Users/robert/Projects/Raven/tools/NeoClrMetadataProbe/NativeMethodFinalityChecks.cs:line 130
+   at NeoClrMetadataProbe.NativeMethodFinalityChecks.RunGeneric(String projectPath) in /Users/robert/Projects/Raven/tools/NeoClrMetadataProbe/NativeMethodFinalityChecks.cs:line 101
+   at Program.<Main>$(String[] args) in /Users/robert/Projects/Raven/tools/NeoClrMetadataProbe/Program.cs:line 19
+   at Program.<Main>(String[] args)

@@ -6,6 +6,12 @@ using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition
 
 internal static class MethodFinalityChecks
 {
+    private static void Reject<T>(Action action) where T : Exception
+    {
+        try { action(); } catch (T) { return; }
+        throw new Exception("Expected " + typeof(T).Name);
+    }
+
     internal static void InspectCore(string path)
     {
         var snapshot = AssemblyDefinition.ReadExtendedCliAssembly(File.ReadAllBytes(path));
@@ -56,6 +62,44 @@ internal static class MethodFinalityChecks
         var declaration = context.Resolve(snapshot.Identity).GetTypes().Single(t => t.Name == "Contract").GetMethods().Single();
         if (declaration.IsFinal || !declaration.IsAbstract || !declaration.IsVirtual)
             throw new Exception("interface declaration flags differ");
-        Console.WriteLine("PASS MethodInfo.IsFinal, CLR parity and generic owner/method projections");
+        var consumer = new AssemblyBuilder(new("FinalityCaller", new(1, 0, 0, 0)), graph.CoreLibrary);
+        var imported = consumer.CreateTypeReference(snapshot.Identity, graph.CoreLibrary,
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(image)), "Example", "Box`1", 1);
+        var signature = new MethodSignature(parameter, [parameter], ["U"]);
+        var reference = consumer.CreateMethodReference(imported, "Apply", signature, isVirtual: true, isFinal: true);
+        if (!reference.RequiresVirtualDispatch || !ReferenceEquals(reference,
+            consumer.CreateMethodReference(imported, "Apply", signature, isVirtual: true, isFinal: true)))
+            throw new Exception("final call lost virtual dispatch or interning");
+        Reject<ArgumentException>(() => consumer.CreateMethodReference(imported, "Other", signature, isVirtual: true));
+        Reject<ArgumentException>(() => consumer.CreateMethodReference(imported, "Other", signature, isFinal: true));
+        Reject<ArgumentException>(() => consumer.CreateMethodReference(imported, "Other", signature, isVirtual: true, isFinal: true, isAbstract: true));
+        Reject<ArgumentException>(() => consumer.CreateMethodReference(imported, "Other", signature, isVirtual: true, isFinal: true, isStatic: true));
+        Reject<ArgumentException>(() => consumer.CreateMethodReference(imported, "Other", signature, isVirtual: true, isFinal: true, isOverride: true));
+        var plain = new MethodSignature(PrimitiveType.Int32, []);
+        consumer.CreateMethodReference(imported, "Plain", plain, isVirtual: true, isFinal: true);
+        Reject<InvalidDataException>(() => consumer.CreateMethodReference(imported, "Plain", plain, isVirtual: true));
+        consumer.CreateMethodReference(imported, "Overridable", plain, isVirtual: true);
+        Reject<InvalidDataException>(() => consumer.CreateMethodReference(imported, "Overridable", plain, isVirtual: true, isFinal: true));
+        var invoke = consumer.AddFunction("Invoke", new(PrimitiveType.Int32, [imported.MakeGenericInstance(PrimitiveType.Int32), PrimitiveType.Int32]));
+        invoke.LoadArgument(0); invoke.LoadArgument(1);
+        invoke.CallVirtual(reference.MakeConstructedReference([PrimitiveType.Int32], [PrimitiveType.Int32]));
+        invoke.Return();
+        var consumerImage = consumer.WriteExtendedCliAssembly();
+        if (!AssemblyDefinition.ReadExtendedCliAssembly(consumerImage).WriteExtendedCliAssembly().SequenceEqual(consumerImage))
+            throw new Exception("final-call snapshot changed");
+        var runtime = new System.Runtime.Loader.AssemblyLoadContext("final-calls", isCollectible: true);
+        try
+        {
+            var dependency = runtime.LoadFromStream(new MemoryStream(image));
+            runtime.Resolving += (_, name) => name.Name == dependency.GetName().Name ? dependency : null;
+            var reflectedInvoke = runtime.LoadFromStream(new MemoryStream(consumerImage)).ManifestModule.GetMethod("Invoke")!;
+            var instance = System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(
+                dependency.GetType("Example.Box`1")!.MakeGenericType(typeof(int)));
+            if ((int)reflectedInvoke.Invoke(null, [instance, 42])! != 42) throw new Exception("final-call CLR behavior differs");
+            try { reflectedInvoke.Invoke(null, [null, 42]); throw new Exception("null receiver accepted"); }
+            catch (TargetInvocationException error) when (error.InnerException is NullReferenceException) { }
+        }
+        finally { runtime.Unload(); }
+        Console.WriteLine("PASS MethodInfo.IsFinal, CLR parity, generic projections and authored final calls including null receivers");
     }
 }
