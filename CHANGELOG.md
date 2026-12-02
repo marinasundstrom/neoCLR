@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-02
 
+- Substitute generic owner parameters through composition types in local and imported constructed field references. Correct union-field stack validation and use the declaring owner arity in runtime compound-field checks; preserve runtime storage and reject out-of-scope parameters.
+
 - Persist structural union fields and authored references using existing union signatures and ordinary field instructions. Preserve union value identity and copy behavior.
 
 - Admit structural callable signatures in authored field references, including no-result callbacks, and substitute generic owner parameters inside imported function results and arguments. Preserve existing function storage, scope and ownership semantics.

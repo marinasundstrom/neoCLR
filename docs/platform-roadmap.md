@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Generic union fields (2026-12-02):** Constructed local/imported fields now substitute owner parameters through union constituents. [Evidence](validation/cli-generic-union-fields-20261202/README.md). Full-platform gates remain open.
+
 **Union field persistence (2026-12-02):** Extended stored/imported fields now admit existing union storage. [Evidence](validation/cli-union-field-signatures-20261202/README.md). Generic composition substitution and full-platform gates remain unqualified.
 
 **Callable field imports (2026-12-02):** Authored field references now admit existing structural functions with owner substitution and scope validation. [Evidence](validation/cli-callable-field-signatures-20261202/README.md). Full-platform gates remain open.

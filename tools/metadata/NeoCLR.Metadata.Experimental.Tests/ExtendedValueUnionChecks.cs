@@ -57,6 +57,12 @@ internal static class ExtendedValueUnionChecks
             echo.CastReference(union); echo.Return();
             var typeUnion = graph.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Union,
                 definition.MakeGenericInstance(SignatureType.TypeParameter(0)), PrimitiveType.Int32);
+            var unionField = definition.AddField("Choice", typeUnion);
+            var closedField = unionField.MakeConstructedReference(PrimitiveType.Int32);
+            var expectedFieldType = graph.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Union,
+                definition.MakeGenericInstance(PrimitiveType.Int32), PrimitiveType.Int32);
+            if (closedField.FieldType != expectedFieldType)
+                throw new Exception("local union field owner substitution lost");
             var typeEcho = definition.AddMethod("EchoType", new(typeUnion, [typeUnion]));
             typeEcho.LoadArgument(0); typeEcho.Return();
             var image = graph.WriteExtendedCliAssembly();
@@ -112,6 +118,18 @@ internal static class ExtendedValueUnionChecks
         fieldReader.LoadArgument(0);
         fieldReader.LoadField(field);
         fieldReader.Return();
+        var genericFieldOwner = output.CreateTypeReference(dependency, core, digest, "Example", "Holder`1", 1);
+        var ownerUnion = output.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Union,
+            importedPayload.MakeGenericInstance(SignatureType.TypeParameter(0)), PrimitiveType.Int32);
+        var genericField = output.CreateFieldReference(genericFieldOwner, "Item", ownerUnion, 0);
+        var importedClosedField = genericField.MakeConstructedReference(PrimitiveType.Int32);
+        if (importedClosedField.FieldType != closedUnion)
+            throw new Exception("imported union field owner substitution lost");
+        var genericFieldReader = output.AddFunction("ReadGenericField",
+            new(closedUnion, [genericFieldOwner.MakeGenericInstance(PrimitiveType.Int32)]));
+        genericFieldReader.LoadArgument(0);
+        genericFieldReader.LoadField(importedClosedField);
+        genericFieldReader.Return();
         var forwarder = output.AddFunction("Forward", new(closedUnion, [closedUnion]));
         forwarder.LoadArgument(0); forwarder.Call(authoredReference.MakeGenericInstance(PrimitiveType.Int32)); forwarder.Return();
         _ = output.WriteNativeAssembly();

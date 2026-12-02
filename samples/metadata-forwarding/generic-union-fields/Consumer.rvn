@@ -1,0 +1,23 @@
+public struct Payload<T> {
+    val Value: T
+    init(value: T) {
+        Value = value
+    }
+}
+
+public class Holder<T> {
+    field Item: Payload<T> | int
+    init(value: Payload<T> | int) {
+        Item = value
+    }
+}
+
+public func Main() -> int {
+    let holder = Holder<int>(Payload<int>(42))
+    let saved = holder.Item
+    holder.Item = 0
+    if saved is Payload<int> value {
+        return value.Value
+    }
+    return 0
+}

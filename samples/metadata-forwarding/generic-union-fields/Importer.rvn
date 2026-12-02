@@ -1,0 +1,11 @@
+import GenericUnionFieldProvider.*
+
+public func Main() -> int {
+    let holder = Holder<int>(Payload<int>(42))
+    let saved = holder.Item
+    holder.Item = 0
+    if saved is Payload<int> value {
+        return value.Value
+    }
+    return 0
+}

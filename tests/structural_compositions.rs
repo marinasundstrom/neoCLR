@@ -1509,3 +1509,26 @@ fn erased_union_null_and_exact_mismatch_are_distinct() {
             .contains("erased value contains")
     );
 }
+
+#[test]
+fn generic_union_fields_validate_against_their_declaring_scope() {
+    let source = ".module GenericFields\n.entry Main\n.type Payload<T>\n.field Value T\n.end\n.type Holder<T>\n.field Item union<Payload<T>,Int32>\n.end\n.function Main() -> Int32\nldc.i4 42\nret\n.end";
+    let module = assemble(source).unwrap();
+    let program = LoadedProgram::new(&module).unwrap();
+    program.verify().unwrap();
+    assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+    let mut invalid = module.clone();
+    let holder = invalid
+        .types
+        .iter_mut()
+        .find(|ty| ty.name == "Holder")
+        .unwrap();
+    holder.fields[0].ty = Type::Union(vec![
+        Type::Constructed {
+            definition: "Payload".into(),
+            arguments: vec![Type::TypeParameter(1)],
+        },
+        Type::Int32,
+    ]);
+    assert!(LoadedProgram::new(&invalid).and_then(|program| program.verify()).is_err());
+}

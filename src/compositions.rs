@@ -262,7 +262,7 @@ pub(crate) fn validate_surface(module: &Module) -> Result<(), Fault> {
                 if def.representation != Representation::Record {
                     return Err(Fault::new("compound fields require record storage"));
                 }
-                crate::vm::check_type(&field.ty, module)?;
+                crate::vm::check_type_context(&field.ty, module, def.generic_parameters.len(), 0)?;
             }
         }
     }

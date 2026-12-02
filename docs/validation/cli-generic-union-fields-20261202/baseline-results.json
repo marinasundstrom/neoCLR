@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Host",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.Experimental.Tests/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.Tests.dll",
+      "--extended-value-unions"
+    ],
+    "exitCode": 0
+  },
+  {
+    "name": "NativeCompile",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-generic-union-fields-20261202/Native/Consumer.rvnproj"
+    ],
+    "exitCode": 1
+  }
+]
