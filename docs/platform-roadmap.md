@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Metadata test baseline (2026-12-02):** Corrected two stale negative expectations; the complete C# metadata contract suite passes 204/204. [Evidence](validation/metadata-expectations-20261202/README.md). Full-library/default-format gates remain open.
+
 **Scoped intersection signatures (2026-12-02):** Extended signatures/TypeSpecs now retain nominal generic arguments inside intersections, preserving existing owner/method scopes. [Evidence](validation/cli-open-intersection-fields-20261202/README.md). Structural bounds and full-platform gates retain their limits.
 
 **Projected function import audit (2026-12-02):** Existing reader-backed imports retain function constraints and return projections across assemblies. [Regression evidence](validation/cli-projected-function-imports-20261202/README.md). No implementation change; full-platform gates remain open.

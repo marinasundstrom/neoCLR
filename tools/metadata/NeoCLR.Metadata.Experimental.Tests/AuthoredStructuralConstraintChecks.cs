@@ -198,7 +198,6 @@ internal static class AuthoredStructuralConstraintChecks
         _ = either.MakeGenericInstance(graph.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Union, a, b));
         Reject(() => either.MakeGenericInstance(owner.MakeGenericInstance(PrimitiveType.String)));
         Reject(() => either.MakeGenericInstance(graph.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Union, a, owner.MakeGenericInstance(PrimitiveType.String))));
-        Reject(() => either.AddExperimentalStructuralConstraint(0, ReferenceCompositionKind.Intersection, owner.MakeGenericInstance(PrimitiveType.Int32), b));
         var parameter = SignatureType.MethodParameter(0);
         var strong = graph.AddFunction("Strong", new MethodSignature(PrimitiveType.Int32, [parameter], ["T"]));
         strong.AddExperimentalStructuralConstraint(0, ReferenceCompositionKind.Intersection, a, b);
@@ -215,6 +214,21 @@ internal static class AuthoredStructuralConstraintChecks
         var bound = snapshot.MainModule.Functions.Single(m => m.Name == "Either").TypeConstraints.Single().Bound;
         if (bound.Composition?.Kind != ReferenceCompositionKind.Union || !bound.Composition.Constituents.Any(t => t.ReferencedGenericInstance is { } c && c.TypeArguments.Single().Primitive == PrimitiveType.Int32))
             throw new Exception("external union constraint identity lost");
+        // An explicitly authored interface proves extension eligibility without a
+        // reader-backed definition snapshot. Keep the union probe independent.
+        var both = graph.AddFunction("Both", new MethodSignature(PrimitiveType.Int32, [], ["T"]));
+        both.AddExperimentalStructuralConstraint(0, ReferenceCompositionKind.Intersection, owner.MakeGenericInstance(PrimitiveType.Int32), b);
+        both.LoadConstant(42); both.Return();
+        var combined = graph.AddInterface("Example", "Combined");
+        combined.AddBaseInterface(a);
+        combined.AddBaseInterface(b);
+        _ = both.MakeGenericInstance(combined);
+        Reject(() => both.MakeGenericInstance(a));
+        Reject(() => both.MakeGenericInstance(b));
+        Reject(() => both.AddExperimentalStructuralConstraint(0, ReferenceCompositionKind.Intersection, owner.MakeGenericInstance(PrimitiveType.Int32), b));
+        // A persisted image does not carry the author's interface declaration proof.
+        // Reading its external intersection still requires an exact provider snapshot.
+        Reject(() => AssemblyDefinition.ReadNativeAssembly(NativeModuleContainer.WriteBinary(graph.WriteNativeAssembly())));
         Reject(() => graph.Write());
     }
 

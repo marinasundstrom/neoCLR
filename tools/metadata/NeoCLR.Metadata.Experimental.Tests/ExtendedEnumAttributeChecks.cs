@@ -65,7 +65,11 @@ internal static class ExtendedEnumAttributeChecks
         var signature = md.GetMethodDefinition((MethodDefinitionHandle)attribute.Constructor).Signature;
         int blobHeap = pe.PEHeaders.MetadataStartOffset + md.GetHeapMetadataOffset(HeapIndex.Blob);
         int signatureOffset = blobHeap + MetadataTokens.GetHeapOffset(signature) + 1;
-        foreach (byte token in new byte[] { 0, 4, 12, 16, 9 })
+        // Imported enum identity is checked by the dependency linker. Exercise local
+        // non-enum TypeDefs here instead of assuming a TypeRef is invalid.
+        var nonEnums = md.TypeDefinitions.Where(h => md.GetString(md.GetTypeDefinition(h).Name) != "Choice")
+            .Select(h => checked((byte)(MetadataTokens.GetRowNumber(h) << 2)));
+        foreach (byte token in nonEnums.Prepend((byte)0))
         {
             var invalid = (byte[])extended.Clone();
             invalid[signatureOffset + 4] = token;

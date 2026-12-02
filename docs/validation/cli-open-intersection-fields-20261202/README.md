@@ -40,3 +40,6 @@ and `AuthoredStructuralConstraintChecks` (unsupported structural constraint acce
 These results are not a full-suite pass or a diagnosis of those failures. After
 fixing test-harness naming collisions and rebuilding successfully, the intended
 focused contract invocation passed; broad-suite triage remains separate work.
+
+Follow-up: both broad-suite expectations were corrected and the complete suite
+passes 204/204; see [triage evidence](../metadata-expectations-20261202/README.md).

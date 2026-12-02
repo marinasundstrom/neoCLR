@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-02
 
+- Correct stale metadata test expectations for deferred imported-enum validation and authored interface intersection bounds. Retain invalid local-type, unsatisfied/duplicate-bound and missing-provider checks; no runtime or compiler behavior changes.
+
 - Persist scoped nominal generic arguments inside intersection signatures and TypeSpecs. Preserve declaration/use-site scope checks and existing closed structural-method-bound restrictions.
 
 - Add regression coverage and Raven samples for existing constrained namespace-function imports with ReturnType<T>, including Native/ExtendedCli providers and invalid function arguments. No implementation or semantic change.
