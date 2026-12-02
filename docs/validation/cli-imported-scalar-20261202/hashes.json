@@ -1,0 +1,17 @@
+{
+  "/Users/robert/Projects/neoclr/target/debug/neoclr": "494e57fb7b52556230f84faafadd54aa164d5e4f07070e1a844f305da658f58d",
+  "/Users/robert/Projects/neoclr/target/cli-generic-loading-20261202/Consumer/bin/neoclr/GenericFinalConsumer.dll": "4c41c68f58762fd2ae15f8cafa601683cb9d0be74cc0ee46abd5213c007676f3",
+  "/Users/robert/Projects/neoclr/target/cli-generic-loading-20261202/Neo.Logging.Abstractions/bin/neoclr/Neo.Logging.Abstractions.dll": "8cd0ea26878a64c67f830bdafdabda2e02527615c126c9cf27e17dcdc4b2690b",
+  "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1",
+  "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil": "b3de629ea4ba552863c8df2a94a8787ae1505a49da4e890dacc23e49c75dbbbd",
+  "/Users/robert/Projects/neoclr/target/cli-nested-foundation-final-20261126/Neo.DependencyInjection.Abstractions/bin/neoclr/Neo.DependencyInjection.Abstractions.dll": "3ffa69fd0df8358ec0c79e23e05297eec172e8a55bb9ff4a7cddd9659fb1191d",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen": "7b58d53bb75f66ea13a448cc0cd1380c40ebd49b30d0d106a07a3be95f937c6b",
+  "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib": "20230b41e189333579a3705b6fa30bd37e3828367139633afe02e448d9050958",
+  "/Users/robert/Projects/neoclr/target/cli-generic-loading-20261202/Concrete/bin/neoclr/GenericFinalConcrete.dll": "9e4c10388aacbe8475d357a39cfc4259c246925a1be82f9a1bc0ecffb4c8a1f7",
+  "/Users/robert/Projects/neoclr/tests/fixtures/cli-imported-primitive-call/ScalarConsumer.dll": "35e4f430389c76d97ae25972368dd119b2ff3835dc20da17c1fdde934d85d622",
+  "/Users/robert/Projects/neoclr/tests/fixtures/cli-imported-primitive-call/ScalarCore.dll": "b5214035befec36668513e916ee24b66666946af57afc9d5b90a9ad4d15ad1f8",
+  "/Users/robert/Projects/neoclr/target/cli-generic-loading-20261202/ScalarSeed.neoil": "b3de629ea4ba552863c8df2a94a8787ae1505a49da4e890dacc23e49c75dbbbd",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll": "ca303ea85254e7b34792b963490c6ae150e2dda07ab271d9e021107367aa2a63",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/Raven.CodeAnalysis.NeoClr.dll": "55bfa595ce1425d19a8b006dba9f31cd77d33ddbf944fb4301d5ba51324ca814",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll": "3af4a2a6b13c603405111e082e17e5348c3a091e60f78aa74c152934030ea246"
+}

@@ -21508,3 +21508,14 @@ needs no dependency flag mutation. Nonfinal generic slots and final override
 authoring are not newly admitted. CLR execution and Raven emission pass, but
 native nominal/MethodSpec loading and full Logging generic-signature encoding
 remain integration gaps, not permanent language restrictions. [Evidence](validation/cli-generic-final-20261202/README.md). Runtime Contract settings and defaults remain unchanged.
+
+## Imported scalar receiver storage (2026-12-02)
+
+The extended CLI loader separates a method's scoped declaring identity from its
+registered scalar receiver storage. The exact provider's validated binding admits
+Int32 and the other scalar categories; an unqualified name does not authorize
+primitive storage. Standard MemberRef/call relationships and receiver semantics
+are retained, with no Raven emission or format-default changes. A minimal caller
+returns 42 in both engines and nominal regression coverage passes. Fresh generic
+Logging consumers pass the earlier dependency-admission errors and reach an
+imported interface ancestry conversion gap. [Evidence](validation/cli-imported-scalar-20261202/README.md).

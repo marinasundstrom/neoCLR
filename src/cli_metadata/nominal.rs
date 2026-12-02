@@ -294,24 +294,27 @@ impl Types {
                 if let Some(primitive) = self.imported_primitives.get(&row) {
                     return Ok(primitive.clone());
                 }
-                let r = self
-                    .references
-                    .get(row)
-                    .ok_or_else(|| invalid("invalid TypeRef token"))?;
-                let a = self
-                    .assemblies
-                    .get(r.scope)
-                    .ok_or_else(|| invalid("invalid ResolutionScope"))?;
-                Ok(Type::Scoped {
-                    module: a.name.clone(),
-                    name: r.name.clone(),
-                    arguments: vec![],
-                })
+                self.reference_identity(row)
             }
             _ => Err(invalid(
                 "TypeSpec/unknown type token outside nominal profile",
             )),
         }
+    }
+    fn reference_identity(&self, row: usize) -> Result<Type, Fault> {
+        let r = self
+            .references
+            .get(row)
+            .ok_or_else(|| invalid("invalid TypeRef token"))?;
+        let a = self
+            .assemblies
+            .get(r.scope)
+            .ok_or_else(|| invalid("invalid ResolutionScope"))?;
+        Ok(Type::Scoped {
+            module: a.name.clone(),
+            name: r.name.clone(),
+            arguments: vec![],
+        })
     }
     fn class_base(&self, coded: usize, arity: usize) -> Result<Type, Fault> {
         if coded & 3 != 2 { return self.resolve(coded); }
@@ -1567,13 +1570,22 @@ pub(super) fn collect<'a, 'image>(
                 if resolved.definition.generic_parameters.len() != r.arity {
                     return Err(invalid("imported TypeRef arity disagrees with declaration"));
                 }
-                if resolved
-                    .storage
-                    .is_some_and(|storage| !matches!(storage, Type::String | Type::Char | Type::RuntimeTypeHandle | Type::Void))
+                let scalar = resolved.storage.filter(|storage| {
+                    matches!(storage,
+                        Type::Boolean | Type::SByte | Type::Byte | Type::Int16 | Type::UInt16 |
+                        Type::Int32 | Type::UInt32 | Type::Int64 | Type::UInt64 |
+                        Type::IntPtr | Type::UIntPtr | Type::Single | Type::Double)
+                });
+                if scalar.is_none() && resolved.storage.is_some_and(|storage|
+                    !matches!(storage, Type::String | Type::Char | Type::RuntimeTypeHandle | Type::Void))
                 {
                     return Err(invalid(format!(
                         "imported primitive storage requires binding admission: {}", r.full_name
                     )));
+                }
+                if let Some(storage) = scalar {
+                    types.imported_primitives.insert(index, storage.clone());
+                    types.imported_value_storage.insert(index);
                 }
                 types.imported_values.insert(index, resolved.is_value_type);
                 if resolved.definition.generic_parameters.is_empty()
@@ -3458,7 +3470,9 @@ pub(super) fn collect<'a, 'image>(
         if member.parent & 7 != 1 || member.parent >> 3 == 0 {
             return Err(invalid("unsupported MemberRef owner"));
         }
-        let owner = types.resolve(((member.parent >> 3) << 2) | 1)?;
+        // Preserve the declaring identity for member lookup before mapping receiver storage.
+        let owner_row = (member.parent >> 3) - 1;
+        let owner = types.reference_identity(owner_row)?;
         if extensions.is_some()
             && !(member.name == ".ctor" && matches!(&owner, Type::Scoped { name, .. } if name == "System.Object" || name == "System.Attribute"))
             && matches!(heaps.blob(member.signature)?.first(), Some(0 | 0x10 | 0x20 | 0x30))
@@ -3521,7 +3535,11 @@ pub(super) fn collect<'a, 'image>(
             };
             validate_imported_init(&types, catalog, assembly, &reference, init)?;
             let mut reference = reference;
-            if instance && owner_name == "System.String" { reference.owner = Some(Type::String); }
+            if let Some(storage) = types.imported_primitives.get(&owner_row) {
+                reference.owner = Some(storage.clone());
+            } else if instance && owner_name == "System.String" {
+                reference.owner = Some(Type::String);
+            }
             external.push(Some((reference, (!no_result).then_some(returns))));
             continue;
         }

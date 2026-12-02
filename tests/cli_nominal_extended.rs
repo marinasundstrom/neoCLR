@@ -7998,3 +7998,41 @@ fn imported_explicit_interfaces_reject_malformed_mappings() {
         assert!(error.to_string().contains("MethodImpl") || error.to_string().contains("explicit interface"), "{error}");
     }
 }
+
+#[test]
+fn imported_scalar_instance_calls_use_provider_storage() {
+    let core_bytes =
+        include_bytes!("fixtures/cli-imported-primitive-call/ScalarCore.dll").as_slice();
+    let consumer =
+        include_bytes!("fixtures/cli-imported-primitive-call/ScalarConsumer.dll").as_slice();
+    let (_, seed, root) = fixture::owned_root_context(core_bytes);
+    let mut wrong_scope = consumer.to_vec();
+    let offset = wrong_scope
+        .windows(11)
+        .position(|bytes| bytes == b"ScalarCore\0")
+        .unwrap();
+    wrong_scope[offset..offset + 10].copy_from_slice(b"ScalarFake");
+    if let Ok(mut invalid) = metadata_container::decode_modules(&[&wrong_scope, core_bytes]) {
+        let invalid_app = invalid.remove(0);
+        if let Ok(program) =
+            LoadedProgram::with_modules_and_object_root(&invalid_app, &seed, &invalid, &root)
+        {
+            assert!(
+                program.verify().is_err(),
+                "scalar binding from a different scope accepted"
+            );
+        }
+    }
+    let mut modules = metadata_container::decode_modules(&[consumer, core_bytes]).unwrap();
+    let app = modules.remove(0);
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    program.verify().unwrap();
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+}

@@ -4,6 +4,7 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--extended-primitive-call", var primitiveCallOutput]) { ExtendedPrimitiveCallChecks.Run(primitiveCallOutput); return 0; }
 if (args is ["--method-finality", var finalityCore]) { MethodFinalityChecks.Run(); MethodFinalityChecks.InspectCore(finalityCore); return 0; }
 if (args is ["--method-finality"]) { MethodFinalityChecks.Run(); return 0; }
 if (args is ["--inspect-imported-explicit-properties", var explicitPropertyImage]) { ExtendedImportedExplicitChecks.InspectProperties(explicitPropertyImage); return 0; }

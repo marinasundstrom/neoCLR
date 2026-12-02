@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-02
 
+- Resolve imported scalar method owners separately from their validated receiver storage in extended CLI loading. Instance/static scalar calls return 42 in both engines; 274 nominal tests and an exact-scope control pass. Fresh Logging consumers advance to an imported-interface ancestry gap; no flags, encoding or defaults change.
+
 - Add explicit final implementation contracts to host CreateMethodReference, preserving virtual-call receiver checks for generic final interface implementations. CLR behavior, null receivers, snapshots and conflict controls pass; Raven emission passes, while native MethodSpec/nominal loading and Logging generic-signature encoding remain gaps. Rebuild host binary consumers; no format-default change.
 
 - Qualify Raven imported final virtual callable admission: HashMap.Find executes through a separate provider/consumer in interpreter and JIT; Configuration, DependencyInjection and Options compile. Logging retains a generic class-slot encoding gap. Finish metadata integration before returning to ordinary compiler porting; defaults remain unchanged.

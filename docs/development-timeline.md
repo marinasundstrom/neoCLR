@@ -1,5 +1,19 @@
 # Development conversation record
 
+## 2026-12-02 — Shared metadata and IL foundations
+
+- **Author:** Clarified that .NET and neoCLR metadata persistence should be
+  fundamentally similar where semantics do not diverge, and IL emission should
+  mostly follow the same conventions.
+- **Assistant:** Accepted standard metadata relationships and instruction semantics
+  as the baseline, retaining explicit documentation of deliberate runtime encodings.
+  Investigated generic-call loading without weakening valid CLI flags or replacing
+  calls with source workarounds.
+- **Outcome:** The generic consumers' initial errors were secondary to scalar
+  dependency admission. Exact-provider scalar receiver mapping is now qualified;
+  imported interface ancestry and full Logging encoding remain open.
+- **Evidence:** [Imported scalar qualification](validation/cli-imported-scalar-20261202/README.md).
+
 ## 2026-12-02 — One bootstrapping and metadata integration effort
 
 - **Author:** Directed that porting and metadata integration be treated as one effort
