@@ -1,0 +1,5 @@
+module PropertyProbe
+
+import System.Collections.*
+
+public func Read(items: ArrayList<int>) -> int => items.Count

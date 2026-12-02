@@ -1,0 +1,1 @@
+Native build output: /Users/robert/Projects/neoclr/target/cli-compiler-finality-20261202/libraries/Neo.DependencyInjection/bin/neoclr/Neo.DependencyInjection.dll

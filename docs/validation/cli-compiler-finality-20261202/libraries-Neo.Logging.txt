@@ -1,0 +1,1 @@
+/Users/robert/Projects/neoclr/extensions/Neo.Logging/src/Neo.Logging/Neo/Logging/DefaultLoggerFactory.rvn(56,55): error NEOMETA001: Native emission does not support native callable requires a supported symbol-only emission contract: virtual func Find(key: K) -> Optional<V>.

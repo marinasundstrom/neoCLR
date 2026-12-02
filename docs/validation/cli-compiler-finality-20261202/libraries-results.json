@@ -1,0 +1,50 @@
+[
+  {
+    "project": "/Users/robert/Projects/neoclr/target/cli-compiler-finality-20261202/libraries/Neo.Configuration/Neo.Configuration.rvnproj",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-compiler-finality-20261202/libraries/Neo.Configuration/Neo.Configuration.rvnproj"
+    ],
+    "exitCode": 1,
+    "seconds": 1.98
+  },
+  {
+    "project": "/Users/robert/Projects/neoclr/target/cli-compiler-finality-20261202/libraries/Neo.DependencyInjection/Neo.DependencyInjection.rvnproj",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-compiler-finality-20261202/libraries/Neo.DependencyInjection/Neo.DependencyInjection.rvnproj"
+    ],
+    "exitCode": 0,
+    "seconds": 3.08
+  },
+  {
+    "project": "/Users/robert/Projects/neoclr/target/cli-compiler-finality-20261202/libraries/Neo.Logging/Neo.Logging.rvnproj",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-compiler-finality-20261202/libraries/Neo.Logging/Neo.Logging.rvnproj"
+    ],
+    "exitCode": 1,
+    "seconds": 2.26
+  },
+  {
+    "project": "/Users/robert/Projects/neoclr/target/cli-compiler-finality-20261202/libraries/Neo.Options/Neo.Options.rvnproj",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-compiler-finality-20261202/libraries/Neo.Options/Neo.Options.rvnproj"
+    ],
+    "exitCode": 1,
+    "seconds": 1.82
+  }
+]

@@ -1,5 +1,19 @@
 # Development conversation record
 
+## 2026-12-02 — One bootstrapping and metadata integration effort
+
+- **Author:** Directed that porting and metadata integration be treated as one effort
+  from now on, while porting remains the main goal.
+- **Assistant:** Accepted unified ownership, inspected both repositories and kept
+  the existing port worktree intact rather than blindly cherry-picking divergent
+  history. Continued compiler integration on main with paired-source corrections
+  wherever the component is already ported.
+- **Outcome:** The first integration slice projects native method finality, qualifies
+  imported property execution and advances the full-library checkpoint. Three
+  implementation libraries and the broader bootstrapping/reconciliation gates remain
+  open; no format-default change is authorized by these bounded results.
+- **Evidence:** [Finality compiler integration](validation/cli-compiler-finality-20261202/README.md).
+
 ## 2026-11-26 — Coordinate compiler fixes with the Raven port
 
 - **Author:** Noted that compiler errors encountered during metadata migration might

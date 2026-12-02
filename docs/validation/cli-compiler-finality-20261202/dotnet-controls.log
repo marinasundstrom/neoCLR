@@ -1,0 +1,13 @@
+  Determining projects to restore...
+  Restored /Users/robert/Projects/Raven/src/RavenDoc/RavenDoc.csproj (in 191 ms).
+  Restored /Users/robert/Projects/Raven/src/Raven.Compiler/Raven.Compiler.csproj (in 192 ms).
+  8 of 10 projects are up-to-date for restore.
+  Raven.CodeAnalysis.Tests -> /Users/robert/Projects/Raven/test/Raven.CodeAnalysis.Tests/bin/Debug/net11.0/Raven.CodeAnalysis.Tests.dll
+  Tool 'dotnet-ilverify' (version '9.0.9') was restored. Available commands: ilverify
+  Tool 'ilspycmd' (version '9.1.0.7988') was restored. Available commands: ilspycmd
+
+  Restore was successful.
+Test run for /Users/robert/Projects/Raven/test/Raven.CodeAnalysis.Tests/bin/Debug/net11.0/Raven.CodeAnalysis.Tests.dll (.NETCoreApp,Version=v11.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 910 ms - Raven.CodeAnalysis.Tests.dll (net11.0)

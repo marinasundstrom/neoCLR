@@ -1,0 +1,8 @@
+import System.Collections.*
+import PropertyProbe.*
+
+func Main() -> int {
+    let items = ArrayList<int>()
+    items.Add(7)
+    return Read(items) + 41
+}

@@ -1,0 +1,12 @@
+{
+  "target/cli-compiler-finality-20261202/Consumer/bin/neoclr/CountConsumer.dll": "4839d6541f80b3f6346a71fe07f90e4ab0c71ec70feb33c4ea5512434b2198f8",
+  "target/cli-compiler-finality-20261202/Count/bin/neoclr/CountProbe.dll": "36a822ab9b9f395caa3676d11b3433a3f9efd5657a2cadccd7eba8ab34798e07",
+  "target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1",
+  "target/cli-full-core-qualification-20261126/Seed.neoil": "b3de629ea4ba552863c8df2a94a8787ae1505a49da4e890dacc23e49c75dbbbd",
+  "target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib": "20230b41e189333579a3705b6fa30bd37e3828367139633afe02e448d9050958",
+  "target/debug/neoclr": "253e12e928450f141667b5a1819d69cf4daf2c20c1e443739f623423d408ed8d",
+  "target/debug/neoclr-codegen": "63a6ce04ca3ed6537faf7190d984ec176a5801bc0660c305c9bbe1ee8ce54a26",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll": "3754a4efda4e6157e44f33ffe77c8c2e359f5b449e1f928c0ce651bdff50b728",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/Raven.CodeAnalysis.NeoClr.dll": "fe9fce617f0a38215f44f4a3e8a1a84453b41983139aadca0118510e7343cc58",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll": "b039c206ad8c1c312c85cdefd45d8b9010a8ae4e0723bc5550551f456627c94c"
+}

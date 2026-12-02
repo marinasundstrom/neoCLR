@@ -21476,3 +21476,13 @@ LinearMethodBody generic-virtual admission also need focused review. This API ch
 alone does not qualify full-library compilation. Runtime Contract configuration,
 Raven semantics and format defaults are unchanged. Evidence in neoCLR:
 `docs/validation/cli-method-finality-20261202/README.md`.
+
+## Raven finality integration (2026-12-02)
+
+Raven now imports the host IsFinal view into NativeMethodSymbol, retaining virtual
+final interface implementations and constructed generic/accessor projections.
+No CLI flags, Runtime Contract settings or format defaults change. The imported
+ArrayList Count forwarding consumer returns 42 in both engines; DependencyInjection
+now compiles, while three full implementation libraries still fail callable
+admission. Native metadata already carries finality; no temporary replacement
+encoding is added. [Evidence and remaining gates](validation/cli-compiler-finality-20261202/README.md).

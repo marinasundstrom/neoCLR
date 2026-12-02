@@ -1,6 +1,8 @@
 # neoCLR platform roadmap
 
-**Compiler-facing finality (2026-12-02):** Host MethodInfo now exposes IsFinal with CLR parity and production-core validation. [Evidence and remaining compiler steps](validation/cli-method-finality-20261202/README.md). Compiler source and full-library gates remain open.
+**Compiler integration and bootstrapping (2026-12-02):** Author direction unifies porting and metadata integration, with porting primary. Raven finality projection is qualified; DependencyInjection compiles and Count executes in both engines. Three implementation libraries still fail callable admission. [Current evidence](validation/cli-compiler-finality-20261202/README.md). Full-library/default-format gates remain open.
+
+**Compiler-facing finality (2026-12-02):** Host MethodInfo now exposes IsFinal with CLR parity and production-core validation. [Host API evidence](validation/cli-method-finality-20261202/README.md). Compiler projection is now qualified by the integration checkpoint above; full-library gates remain open.
 
 **Imported property slots (2026-12-02):** Distinct explicit accessors on two imported interface constructions pass snapshots and Raven execution in both formats/engines plus .NET. [Evidence](validation/cli-imported-explicit-properties-20261202/README.md). No production change; full-platform gates remain open.
 
