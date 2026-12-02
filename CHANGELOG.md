@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-02
 
+- Admit validated intersection types in authored namespace-function references, including generic calls, while preserving scope, explicit composition admission and runtime semantics.
+
 - Persist structural intersection fields and authored field/method references through existing composition signatures and ordinary IL. Recognize explicitly authored interface bounds while preserving reference-only validation and runtime identity.
 
 - Substitute generic owner parameters through composition types in local and imported constructed field references. Correct union-field stack validation and use the declaring owner arity in runtime compound-field checks; preserve runtime storage and reject out-of-scope parameters.

@@ -185,7 +185,19 @@ internal static class ExtendedValueUnionChecks
         var constructor = authored.CreateMethodReference(authoredOwner, ".ctor", new(PrimitiveType.Void, [authoredShape]));
         var create = authored.AddFunction("Create", new(authoredOwner, [authoredShape]));
         create.LoadArgument(0); create.NewObject(constructor); create.Return();
-        _ = authored.WriteExtendedCliAssembly();
+        var functionSignature = new MethodSignature(authoredShape, [authoredShape, SignatureType.MethodParameter(0)], ["T"]);
+        var function = authored.CreateFunctionReference(provider.Identity, core, digest, "Example", "Echo", functionSignature);
+        if (!ReferenceEquals(function, authored.CreateFunctionReference(provider.Identity, core, digest, "Example", "Echo", functionSignature)))
+            throw new Exception("intersection function interning lost");
+        var forwardFunction = authored.AddFunction("Forward", new(authoredShape, [authoredShape]));
+        forwardFunction.LoadArgument(0); forwardFunction.LoadConstant(0);
+        forwardFunction.Call(function.MakeGenericInstance(PrimitiveType.Int32)); forwardFunction.Return();
+        Reject(() => authored.CreateFunctionReference(provider.Identity, core, digest, "Example", "WrongScope",
+            new(authoredShape, [authoredShape, SignatureType.MethodParameter(1)], ["T"])));
+        var authoredImage = authored.WriteExtendedCliAssembly();
+        if (!AssemblyDefinition.ReadExtendedCliAssembly(authoredImage).WriteExtendedCliAssembly().SequenceEqual(authoredImage))
+            throw new Exception("intersection function snapshot lost");
+        _ = authored.WriteNativeAssembly();
         Reject(() => authored.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Intersection, a, authoredOwner));
 
     }

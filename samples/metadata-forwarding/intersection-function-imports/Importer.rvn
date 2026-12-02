@@ -1,0 +1,6 @@
+import IntersectionFunctionProvider.*
+
+public func Main() -> int {
+    let value = Echo<int>(Both(), 0)
+    return if value is First { 42 } else { 0 }
+}

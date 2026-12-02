@@ -1,0 +1,12 @@
+module IntersectionFunctionProvider
+
+public interface First { }
+public interface Second { }
+public class Both : First, Second { }
+
+public func Echo<T>(value: First & Second, context: T) -> First & Second => value
+
+public func Main() -> int {
+    let value = Echo<int>(Both(), 0)
+    return if value is First { 42 } else { 0 }
+}
