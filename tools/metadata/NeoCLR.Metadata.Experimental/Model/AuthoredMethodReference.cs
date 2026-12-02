@@ -21,7 +21,7 @@ public sealed partial class AssemblyBuilder
     /// <summary>Authors a public member, class virtual slot, bounded value override or abstract interface method reference without a reader definition.</summary>
     /// <param name="declaringType">Output-owned class/value/interface definition, not a construction.</param>
     /// <param name="name">Simple member name, or .ctor for a constructor.</param>
-    /// <param name="signature">Primitive, scoped parameter, external nominal construction, native union, recursive vector or bounded function signature; Self is admitted only for an interface contract.</param>
+    /// <param name="signature">Primitive, scoped parameter, external nominal construction, native composition, recursive vector or bounded function signature; Self is admitted only for an interface contract.</param>
     /// <param name="isStatic">Whether the member has no receiver. Constructors must be instance members.</param>
     /// <param name="isOverride">Reuse an inherited class slot with isVirtual; value overrides support Object.ToString/GetHashCode/Equals.</param>
     /// <param name="nativePrimitive">Explicit canonical numeric or String owner representation, or null for an ordinary owner.</param>
@@ -155,7 +155,7 @@ public sealed partial class AssemblyBuilder
 
         bool Supported(SignatureType type, bool result) => type.PointerElement is not null ? true :
             type.IsSelf ? isInterface :
-            type.Composition is { Kind: ReferenceCompositionKind.Union } union ? union.Constituents.All(t => Supported(t, false)) :
+            type.Composition is { } composition ? composition.Constituents.All(t => Supported(t, false)) :
             type.FunctionReturnOperand is { } operand ? Supported(operand, false) :
             type.Tuple is { } tuple ? tuple.ElementTypes.All(t => Supported(t, false)) :
             type.FunctionSignature is { } function ? Supported(function.ReturnType, true) && function.ParameterTypes.All(p => Supported(p, false)) :

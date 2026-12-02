@@ -1,0 +1,16 @@
+module IntersectionFieldProvider
+
+public interface First { }
+public interface Second { }
+public class Both : First, Second { }
+public class Holder {
+    field Item: First & Second
+    init(value: First & Second) {
+        Item = value
+    }
+}
+public func Main() -> int {
+    let holder = Holder(Both())
+    let saved = holder.Item
+    return if saved is First { 42 } else { 0 }
+}

@@ -1,0 +1,19 @@
+{
+  "/Users/robert/Projects/neoclr/samples/metadata-forwarding/intersection-field-signatures/Consumer.rvn": "5723c363720a9839ac9de432a51148356fdcca60c21f8b88812b451b13343143",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll": "5dbc9323bdc41e3ac493a12938f6207cb3c4cebba088c710c835d51120c61098",
+  "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1",
+  "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll": "ec3416753ba856dd03434b2aa50d9c968a20b7f1a555bd4976ac53d031912b56",
+  "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil": "b3de629ea4ba552863c8df2a94a8787ae1505a49da4e890dacc23e49c75dbbbd",
+  "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib": "20230b41e189333579a3705b6fa30bd37e3828367139633afe02e448d9050958",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr": "6058ba7ccb32038b4d099260f199e5fdad0ab3674f2216cd8a5b7920cca0de7b",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen": "ae3b1cac45a00a0df7c9730f61e76108ebf138f112cfe3ca5ccd3cd4c3e59df6",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll": "e54749476fc874e71c93ce24179ff504181bfe4d6e050e4a80d9818c6744c5b0",
+  "/Users/robert/Projects/neoclr/target/cli-intersection-field-signatures-20261202/Native/bin/neoclr/Consumer.dll": "3112152c53d7c6a8f1636ca90909615cd3222e0a95ddfacd682d55cafa7ac979",
+  "/Users/robert/Projects/neoclr/target/cli-intersection-field-signatures-20261202/ExtendedCli/bin/neoclr/Consumer.dll": "d1c6beb80656364f0a6f6aa64b22c71515a804750f86cc0c12a17989975bf76a",
+  "/Users/robert/Projects/neoclr/target/cli-intersection-field-signatures-20261202/Provider.rvn": "dd5a4c4aefdd3cbc40a83e7cef3e118f5e597941ccf75e408f2ebda6ff72c0d3",
+  "/Users/robert/Projects/neoclr/samples/metadata-forwarding/intersection-field-signatures/Importer.rvn": "8f6aeffcc1802efd74f91e88f9a6fd9bf0081d2f5192cf3c8aac35309efa9b43",
+  "/Users/robert/Projects/neoclr/target/cli-intersection-field-signatures-20261202/NativeProvider/bin/neoclr/Provider.dll": "ae71ebcce77d6763e3d4481e0a898b22b7ea007148fa31df86261812f09ad953",
+  "/Users/robert/Projects/neoclr/target/cli-intersection-field-signatures-20261202/NativeImporter/bin/neoclr/Consumer.dll": "f11710fa4d9c5bc6a41057139d7caf039e926ec6cdd838d5dc2a9c32813693f1",
+  "/Users/robert/Projects/neoclr/target/cli-intersection-field-signatures-20261202/ExtendedCliProvider/bin/neoclr/Provider.dll": "35f3d8e1010b3c8b009263c5e05205e0a8051e7f0dafa4bdb1962e01ccc39550",
+  "/Users/robert/Projects/neoclr/target/cli-intersection-field-signatures-20261202/ExtendedCliImporter/bin/neoclr/Consumer.dll": "ab51a6adf44714d550aff55b006d4aaa5810801582629d2b15e733257f5770a3"
+}

@@ -8,6 +8,7 @@ internal static class ExtendedValueUnionChecks
 {
     internal static void Run()
     {
+        CheckIntersectionFields();
         var host = typeof(object).Assembly.GetName();
         var core = new AssemblyIdentity(host.Name!, host.Version!);
         foreach (var kind in new[] { "Struct", "Generic", "Enum" })
@@ -137,6 +138,56 @@ internal static class ExtendedValueUnionChecks
         if (!AssemblyDefinition.ReadExtendedCliAssembly(authoredImage).WriteExtendedCliAssembly().SequenceEqual(authoredImage))
             throw new Exception("authored union call snapshot lost");
         Console.WriteLine("PASS local/imported value unions, scoped nominal alternatives, invalid scope and unchanged intersection/bound rejection");
+    }
+
+    private static void CheckIntersectionFields()
+    {
+        var core = new AssemblyIdentity("Core", new(1, 0, 0, 0));
+        var provider = new AssemblyBuilder(new("IntersectionFields", new(1, 0, 0, 0)), core);
+        var first = provider.AddInterface("Example", "First");
+        var second = provider.AddInterface("Example", "Second");
+        var shape = provider.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Intersection, first, second);
+        var holder = provider.AddClass("Example", "Holder");
+        var field = holder.AddField("Item", shape, FieldVisibility.Public);
+        var read = provider.AddFunction("Read", new(shape, [holder]));
+        read.LoadArgument(0);
+        read.LoadField(field);
+        read.Return();
+        var image = provider.WriteExtendedCliAssembly();
+        var snapshot = AssemblyDefinition.ReadExtendedCliAssembly(image);
+        if (!snapshot.WriteExtendedCliAssembly().SequenceEqual(image))
+            throw new Exception("intersection stored field snapshot lost");
+        var consumer = new AssemblyBuilder(new("IntersectionFieldConsumer", new(1, 0, 0, 0)), core);
+        var importedRead = consumer.ImportExperimentalCompositionReference(snapshot.MainModule.Functions.Single(), core);
+        var importedOwner = consumer.ImportReference(snapshot.MainModule.Types.Single(t => t.Name == "Holder"), core);
+        Reject(() => consumer.CreateFieldReference(importedOwner, "Item", importedRead.Signature.ReturnType, 0));
+        consumer.EnableExperimentalCompositionStorage(importedRead);
+        var importedField = consumer.CreateFieldReference(importedOwner, "Item", importedRead.Signature.ReturnType, 0);
+        if (!ReferenceEquals(importedField, consumer.CreateFieldReference(importedOwner, "Item", importedRead.Signature.ReturnType, 0)))
+            throw new Exception("intersection field interning lost");
+        var forward = consumer.AddFunction("Read", importedRead.Signature);
+        forward.LoadArgument(0);
+        forward.LoadField(importedField);
+        forward.Return();
+        var forwarded = consumer.WriteExtendedCliAssembly();
+        if (!AssemblyDefinition.ReadExtendedCliAssembly(forwarded).WriteExtendedCliAssembly().SequenceEqual(forwarded))
+            throw new Exception("intersection field MemberRef snapshot lost");
+        Reject(() => provider.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Intersection, first, PrimitiveType.Int32));
+        var authored = new AssemblyBuilder(new("AuthoredIntersectionFields", new(1, 0, 0, 0)), core);
+        var digest = new string('a', 64);
+        var a = authored.CreateInterfaceReference(provider.Identity, core, digest, "Example", "First");
+        var b = authored.CreateInterfaceReference(provider.Identity, core, digest, "Example", "Second");
+        var authoredShape = authored.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Intersection, a, b);
+        var authoredOwner = authored.CreateTypeReference(provider.Identity, core, digest, "Example", "Holder");
+        var authoredField = authored.CreateFieldReference(authoredOwner, "Item", authoredShape, 0);
+        var reader = authored.AddFunction("Read", new(authoredShape, [authoredOwner]));
+        reader.LoadArgument(0); reader.LoadField(authoredField); reader.Return();
+        var constructor = authored.CreateMethodReference(authoredOwner, ".ctor", new(PrimitiveType.Void, [authoredShape]));
+        var create = authored.AddFunction("Create", new(authoredOwner, [authoredShape]));
+        create.LoadArgument(0); create.NewObject(constructor); create.Return();
+        _ = authored.WriteExtendedCliAssembly();
+        Reject(() => authored.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Intersection, a, authoredOwner));
+
     }
 
     private static void Reject(Action action)

@@ -1,0 +1,5 @@
+samples/metadata-forwarding/intersection-field-signatures/Consumer.rvn(5,17): error RAV0363: Intersection types are not supported in this type position
+
+samples/metadata-forwarding/intersection-field-signatures/Consumer.rvn(6,17): error RAV0363: Intersection types are not supported in this type position
+
+Build failed with 2 error(s)

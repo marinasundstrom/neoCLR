@@ -7908,3 +7908,15 @@ fn union_fields_preserve_saved_values_when_replaced() {
     program.verify().unwrap();
     assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
 }
+
+#[test]
+fn intersection_fields_preserve_reference_conformance() {
+    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-intersection-fields/Raven.dll"));
+    assert!(app.types.iter().any(|ty| ty
+        .fields
+        .iter()
+        .any(|field| matches!(field.ty, neoclr::metadata::Type::Intersection(_)))));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+}

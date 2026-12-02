@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Intersection fields (2026-12-02):** Extended stored/imported field signatures now preserve existing reference intersections. [Evidence](validation/cli-intersection-field-signatures-20261202/README.md). Full-platform gates remain open.
+
 **Generic union fields (2026-12-02):** Constructed local/imported fields now substitute owner parameters through union constituents. [Evidence](validation/cli-generic-union-fields-20261202/README.md). Full-platform gates remain open.
 
 **Union field persistence (2026-12-02):** Extended stored/imported fields now admit existing union storage. [Evidence](validation/cli-union-field-signatures-20261202/README.md). Generic composition substitution and full-platform gates remain unqualified.

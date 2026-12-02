@@ -99,7 +99,7 @@ public sealed partial class AssemblyBuilder
             if (intersection)
             {
                 var extendable = local is not null ? (local.Definition.Attributes & 0x100) == 0
-                    : nativeImportedDefinitions.TryGetValue(InterfaceDefinition(type.ImportedType!), out var definition)
+                    : IsAuthoredInterface(type.ImportedType!) || nativeImportedDefinitions.TryGetValue(InterfaceDefinition(type.ImportedType!), out var definition)
                         && (definition.Attributes & 0x100) == 0;
                 if (!extendable) throw new ArgumentException("intersection bounds must be resolved and extendable", nameof(types));
             }
