@@ -21461,3 +21461,18 @@ in Native/ExtendedCli output in both engines and on .NET. C# snapshot inspection
 retains both property/accessor relationships and constructed mapping arguments.
 No production, compiler-source, Runtime Contract or format-default change.
 Evidence in neoCLR: `docs/validation/cli-imported-explicit-properties-20261202/README.md`.
+
+## Compiler-facing finality view (2026-12-02)
+
+The host metadata MethodInfo now exposes IsFinal from CLI bit 0x20. It remains
+independent of IsVirtual/IsNewSlot and survives generic owner/method projections.
+The production extended core's ArrayList<T>.Count reports virtual+final; Capacity
+reports nonvirtual/nonfinal. This closes the missing public view needed by Raven's
+symbol-only import contract, without reopening reader definitions or removing flags.
+
+NativeMethodSymbol still reports IsFinal as false. Projecting the new property is
+one required compiler change; Int32Emitter's symbol-only callable admission and
+LinearMethodBody generic-virtual admission also need focused review. This API change
+alone does not qualify full-library compilation. Runtime Contract configuration,
+Raven semantics and format defaults are unchanged. Evidence in neoCLR:
+`docs/validation/cli-method-finality-20261202/README.md`.

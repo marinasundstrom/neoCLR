@@ -17,6 +17,7 @@ internal static class ExtendedNominalChecks
     internal static void Run(string output)
     {
         Directory.CreateDirectory(output);
+        MethodFinalityChecks.Run();
         ExtendedObjectRootChecks.Run(output);
         ExtendedPropertyChecks.Run(output);
         ExtendedNarrowIntegerChecks.Run(output);

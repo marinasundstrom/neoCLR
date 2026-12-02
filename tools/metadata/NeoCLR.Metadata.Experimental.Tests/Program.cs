@@ -4,6 +4,8 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--method-finality", var finalityCore]) { MethodFinalityChecks.Run(); MethodFinalityChecks.InspectCore(finalityCore); return 0; }
+if (args is ["--method-finality"]) { MethodFinalityChecks.Run(); return 0; }
 if (args is ["--inspect-imported-explicit-properties", var explicitPropertyImage]) { ExtendedImportedExplicitChecks.InspectProperties(explicitPropertyImage); return 0; }
 if (args is ["--extended-imported-explicit", var importedExplicitOutput]) { ExtendedImportedExplicitChecks.Run(importedExplicitOutput); return 0; }
 if (args is ["--extended-value-unions"]) { ExtendedValueUnionChecks.Run(); return 0; }

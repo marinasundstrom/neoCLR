@@ -1,0 +1,5 @@
+{
+  "target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1",
+  "tools/metadata/NeoCLR.Metadata.Experimental/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll": "5a34c876a740d77a4b0d38d60e8fe7fee41e415d287efa123e5baea3a5763565",
+  "tools/metadata/NeoCLR.Metadata.Experimental.Tests/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.Tests.dll": "49967b20e1e4d0c2b8626e2b5c4b85325da9b462278514545226a1c9f0f3cee7"
+}

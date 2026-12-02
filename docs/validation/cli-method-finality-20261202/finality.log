@@ -1,0 +1,2 @@
+PASS MethodInfo.IsFinal, CLR parity and generic owner/method projections
+PASS full-core ArrayList<T>.Count final/virtual and Capacity nonvirtual views

@@ -14470,3 +14470,18 @@ compiler source, Runtime Contract or format-default change.
 
 Evidence: `docs/validation/cli-imported-explicit-20261202/README.md`. Full-library,
 default-format and handoff gates remain open.
+
+## Method finality introspection (development, 2026-12-02)
+
+`NeoCLR.Metadata.Experimental.Introspection.MethodInfo.IsFinal : bool { get; }`
+exposes the persisted CLI `MethodAttributes.Final` bit (0x20), independently of
+`IsVirtual` and `IsNewSlot`. A non-overridable interface implementation can be both
+virtual and final; an ordinary nonvirtual method need not carry Final. This is a
+metadata-only query with no invocation or dependency loading. Constructed declaring
+types and generic method views retain the declaration's flag. No exception is added
+by this property and no serialization format changes.
+
+This follows .NET MethodBase.IsFinal and makes the persisted distinction available
+through the host compiler-facing view. It does not update Raven's NativeMethodSymbol
+projection or call-admission checks. The C# host API remains covered by this manual
+reference outside the RavenDoc guest-assembly selection.

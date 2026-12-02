@@ -985,3 +985,8 @@ compiler source, Runtime Contract or format-default change.
 
 Evidence: `docs/validation/cli-imported-explicit-20261202/README.md`. Full-library,
 default-format and handoff gates remain open.
+
+The development host introspection view now exposes MethodInfo.IsFinal alongside
+IsVirtual/IsNewSlot, retaining the CLI distinction between an overridable slot and
+a final interface implementation. See the [API reference](/docs/experimental-metadata/).
+Raven projection/admission integration remains separate work.

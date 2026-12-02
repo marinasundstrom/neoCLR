@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-02
 
+- Expose the persisted CLI Final flag as host introspection MethodInfo.IsFinal, preserving it on constructed type/method views. Add CLR parity and production-core Count/Capacity checks; Raven compiler projection remains pending.
+
 - Add imported explicit-property regression coverage and a Raven provider/consumer sample for distinct constructed-interface slots. No production behavior change.
 
 - Persist imported explicit-interface MethodImpl declarations through standard MemberRef/TypeRef/TypeSpec rows and both readers. Retain provider validation and resolve explicit mapping imports during native load-set projection, preserving dispatch semantics.

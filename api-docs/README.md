@@ -3863,3 +3863,7 @@ compiler source, Runtime Contract or format-default change.
 
 Evidence: `docs/validation/cli-imported-explicit-20261202/README.md`. Full-library,
 default-format and handoff gates remain open.
+
+MethodInfo.IsFinal is documented in the [host metadata manual](experimental-metadata.md#method-finality-introspection-development-2026-12-02).
+It is a host-only C# view, excluded from the guest RavenDoc assembly like the rest
+of this facade; no guest reference snapshot change is required.

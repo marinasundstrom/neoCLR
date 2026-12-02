@@ -22,7 +22,7 @@ public sealed class MethodInfo
         DeclaringType = owner; Module = definition.DeclaringType is { } declaring ? context.GetModule(declaring)
             : context.Resolve(definition.Module.Assembly.GetDeclarationModule(Namespace));
         Accessibility = MetadataAccess.Member(definition.Attributes);
-        IsStatic = definition.IsStatic; IsAbstract = (definition.Attributes & 0x400) != 0; IsVirtual = (definition.Attributes & 0x40) != 0; IsNewSlot = (definition.Attributes & 0x100) != 0;
+        IsStatic = definition.IsStatic; IsAbstract = (definition.Attributes & 0x400) != 0; IsVirtual = (definition.Attributes & 0x40) != 0; IsFinal = (definition.Attributes & 0x20) != 0; IsNewSlot = (definition.Attributes & 0x100) != 0;
         GenericParameterNames = Array.AsReadOnly(signature!.GenericParameterNames.ToArray());
         genericArguments = Array.AsReadOnly(arguments ?? GenericParameterNames.Select((_, i) => (TypeInfo)new MethodGenericParameterTypeInfo(context, this, i)).ToArray());
         var typeArguments = owner switch { NominalTypeInfo nominal => nominal.GetGenericArguments(), ConstructedTypeInfo constructed => constructed.TypeArguments, _ => Array.Empty<TypeInfo>() };
@@ -114,6 +114,9 @@ public sealed class MethodInfo
     public bool IsAbstract { get; }
     /// <summary>Gets the metadata virtual flag.</summary>
     public bool IsVirtual { get; }
+    /// <summary>Gets the CLI Final flag, indicating that this virtual method cannot be overridden.</summary>
+    /// <remarks>Independent of IsVirtual. A non-overridable interface implementation may be both virtual and final.</remarks>
+    public bool IsFinal { get; }
     /// <summary>Gets the CLI NewSlot flag; a virtual method without it reuses an inherited slot.</summary>
     public bool IsNewSlot { get; }
 }
