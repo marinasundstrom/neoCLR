@@ -1,0 +1,12 @@
+import System.Collections.*
+import System.Optional.*
+import FindProbe.*
+
+func Main() -> int {
+    let items = HashMap<int, int>((left, right) => left == right, key => key)
+    items.Set(7, 42)
+    return match Read(items) {
+        Some(let value) => value
+        None => 1
+    }
+}

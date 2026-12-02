@@ -4,6 +4,8 @@
 
 - **Author:** Directed that porting and metadata integration be treated as one effort
   from now on, while porting remains the main goal.
+- **Author clarification:** Once neoCLR metadata integration is complete, return
+  to the ordinary dependency-ordered compiler porting procedure.
 - **Assistant:** Accepted unified ownership, inspected both repositories and kept
   the existing port worktree intact rather than blindly cherry-picking divergent
   history. Continued compiler integration on main with paired-source corrections

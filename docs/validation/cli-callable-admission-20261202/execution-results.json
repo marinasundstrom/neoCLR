@@ -1,0 +1,45 @@
+[
+  {
+    "engine": "interpreter",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/Users/robert/Projects/neoclr/target/cli-callable-admission-20261202/Consumer/bin/neoclr/FindConsumer.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-callable-admission-20261202/Find/bin/neoclr/FindProbe.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "interpreter",
+      "--show-result"
+    ],
+    "exitCode": 42
+  },
+  {
+    "engine": "jit",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/Users/robert/Projects/neoclr/target/cli-callable-admission-20261202/Consumer/bin/neoclr/FindConsumer.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-callable-admission-20261202/Find/bin/neoclr/FindProbe.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "jit",
+      "--jit-compiler",
+      "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen",
+      "--jit-host",
+      "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib"
+    ],
+    "exitCode": 42
+  }
+]

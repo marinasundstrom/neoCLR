@@ -1,0 +1,1 @@
+error NEOMETA003: Native metadata encoding failed: class slot requires an ordinary nongeneric instance method.

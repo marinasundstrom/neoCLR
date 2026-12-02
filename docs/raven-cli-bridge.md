@@ -21486,3 +21486,14 @@ ArrayList Count forwarding consumer returns 42 in both engines; DependencyInject
 now compiles, while three full implementation libraries still fail callable
 admission. Native metadata already carries finality; no temporary replacement
 encoding is added. [Evidence and remaining gates](validation/cli-compiler-finality-20261202/README.md).
+
+## Imported final virtual callable admission (2026-12-02)
+
+Raven's symbol-only emitter admits nonabstract final virtual methods, preserving
+existing visibility, owner and signature restrictions. CLI virtual+final interface
+implementations are not unsupported merely because the virtual bit is set. No
+encoding, flag or Runtime Contract change is needed; NativeMethodSymbol owns the
+projection and Int32Emitter owns admission. HashMap.Find executes in both engines;
+three implementation libraries compile. Logging retains a generic class-slot
+encoding gap, not a permanent native language restriction. [Evidence and remaining
+gates](validation/cli-callable-admission-20261202/README.md).

@@ -1,0 +1,4 @@
+module FindProbe
+import System.Collections.*
+
+public func Read(items: HashMap<int, int>) -> System.Optional<int> => items.Find(7)
