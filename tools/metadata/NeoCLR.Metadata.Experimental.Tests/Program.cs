@@ -197,6 +197,7 @@ if (args is ["--extended-locals", var extendedLocalOutput]) { ExtendedLocalCheck
 
 if (args is ["--extended-modules", var moduleOutput]) { ExtendedModuleChecks.Run(moduleOutput); return 0; }
 
+if (args is ["--authored-value-field-signatures"]) { AuthoredValueFieldSignatureChecks.Run(); return 0; }
 if (args is ["--authored-array-references"]) { AuthoredArrayReferenceChecks.Run(); return 0; }
 
 if (args is ["--extended-arrays", var arrayOutput]) { ExtendedArrayChecks.Run(arrayOutput); return 0; }
@@ -960,6 +961,7 @@ var tests = new (string Name, Action Body)[]
     ("Explicit interface mappings", ExplicitInterfaceChecks.Run),
     ("External interface declarations", ExternalInterfaceChecks.Run),
     ("Authored native function references", AuthoredFunctionReferenceChecks.Run),
+    ("Authored nominal value field signatures", AuthoredValueFieldSignatureChecks.Run),
     ("Definition body generator", GeneratorChecks.Run),
     ("Native parameter passing modes", ParameterModeChecks.Run),
     ("Native Self signatures and scoped views", SelfSignatureChecks.Run),

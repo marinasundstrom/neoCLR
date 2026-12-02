@@ -3259,3 +3259,14 @@ changes are introduced. Raven nested-struct local/importing consumers are the ex
 qualification; a nested generic class source probe retains a separate compiler admission
 failure. See [evidence](../validation/cli-nested-function-imports-20261127/README.md).
 Full-platform gates remain open.
+
+## Nominal value field signatures (2026-12-02)
+
+Authored field references now admit top-level nominal value types, including constructed
+struct signatures such as `Payload<T>`. Generic owner substitution and recursive scope/
+ownership checks remain unchanged. The previous cross-assembly failure came from the
+metadata facade's reference-type-only whitelist, not runtime field storage. Standard CLI
+VALUETYPE/GENERICINST and field MemberRef signatures carry the existing value semantics.
+No compiler source, Runtime Contract, default-format, opcode or runtime layout changes.
+See [validation](../validation/cli-value-field-signatures-20261202/README.md).
+Full-library/default-format/handoff gates remain open.

@@ -14329,3 +14329,14 @@ supersedes the top-level-only nominal restriction. Declaring-type identity, exac
 arguments and method parameter scope are retained. Dependency/core/digest, interning,
 conflict and foreign-owner validation are unchanged. See
 [validation](../docs/validation/cli-nested-function-imports-20261127/README.md).
+
+### Nominal value field signatures (development, 2026-12-02)
+
+`CreateFieldReference` accepts top-level nominal value-type storage signatures, including
+constructed structs with declaring-type parameters. `MakeConstructedReference` substitutes
+the generic owner's arguments while retaining the field's value-type identity. Foreign
+signatures and parameters outside the owner scope reject; method parameters are invalid
+in field types. Existing dependency, slot/name, readonly and nested-type restrictions
+remain. This supersedes reference-only nominal field-signature admission; it does not
+change field layout or value semantics. See
+[validation](../docs/validation/cli-value-field-signatures-20261202/README.md).

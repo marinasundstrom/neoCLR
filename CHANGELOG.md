@@ -6,6 +6,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-12-02
+
+- Admit nominal value types in authored field signatures, including generic struct storage and owner substitution. Preserve scope/ownership checks and CLI value-type encoding without changing runtime layout or semantics.
+
 ### 2026-11-27
 
 - Admit nested nominal types in authored function signatures, preserving CLI declaring scopes, generic arguments and existing ownership/dependency checks. Retain the separate Raven nested generic class declaration limitation.

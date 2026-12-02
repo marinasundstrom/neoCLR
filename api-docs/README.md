@@ -3735,3 +3735,6 @@ references, preserving constructed-owner substitution and scope/ownership checks
 
 The manual metadata reference covers nested nominal types in authored function
 signatures, with declaring-chain identity and generic-scope validation.
+
+The manual metadata reference covers authored nominal value field signatures and
+constructed-owner substitution (2026-12-02), with unchanged scope/ownership validation.
