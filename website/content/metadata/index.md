@@ -860,3 +860,6 @@ through CLI TypeRef declaring scopes, including nested generic struct forwarding
 
 Development authored field references also retain nominal struct storage signatures,
 including generic owner substitution, through ordinary CLI value-type encoding.
+
+Development authored field signatures preserve nested nominal types and their declaring
+scopes, including constructed nested struct storage.

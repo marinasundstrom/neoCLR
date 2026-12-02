@@ -1,0 +1,23 @@
+module NestedFieldProvider
+
+public class Envelope {
+    struct Payload<T> {
+        val Value: T
+        init(value: T) {
+            Value = value
+        }
+    }
+}
+
+public class Holder<T> {
+    field Item: Envelope.Payload<T>
+    init(value: T) {
+        Item = Envelope.Payload<T>(value)
+    }
+}
+
+public func Main() -> int {
+    let holder = Holder<int>(42)
+    let item = holder.Item
+    return item.Value
+}

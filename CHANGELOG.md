@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-02
 
+- Admit nested nominal field types through existing CLI declaring scopes and generic field substitution. Preserve ownership, scope, field identity and storage semantics.
+
 - Admit nominal value types in authored field signatures, including generic struct storage and owner substitution. Preserve scope/ownership checks and CLI value-type encoding without changing runtime layout or semantics.
 
 ### 2026-11-27

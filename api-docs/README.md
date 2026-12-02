@@ -3738,3 +3738,6 @@ signatures, with declaring-chain identity and generic-scope validation.
 
 The manual metadata reference covers authored nominal value field signatures and
 constructed-owner substitution (2026-12-02), with unchanged scope/ownership validation.
+
+The manual metadata reference also covers nested nominal field storage, declaring-chain
+identity and generic substitution (2026-12-02).

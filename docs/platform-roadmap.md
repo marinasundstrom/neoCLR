@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Nested field signatures (2026-12-02):** Authored fields now admit nested nominal constructions with existing declaring-chain identity and storage semantics. [Evidence](validation/cli-nested-field-signatures-20261202/README.md). Full-platform gates remain open.
+
 **Nominal value field imports (2026-12-02):** Authored field references admit constructed struct storage with existing owner substitution and value semantics. [Evidence](validation/cli-value-field-signatures-20261202/README.md). Full-platform gates remain open.
 
 **Nested function imports (2026-11-27):** Authored free-function signatures now admit nested nominal constructions with existing declaring-chain identity. [Evidence and compiler limit](validation/cli-nested-function-imports-20261127/README.md). Full-platform gates remain open.

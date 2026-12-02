@@ -14340,3 +14340,11 @@ in field types. Existing dependency, slot/name, readonly and nested-type restric
 remain. This supersedes reference-only nominal field-signature admission; it does not
 change field layout or value semantics. See
 [validation](../docs/validation/cli-value-field-signatures-20261202/README.md).
+
+### Nested nominal field signatures (development, 2026-12-02)
+
+`CreateFieldReference` accepts nested nominal storage types, including constructions
+containing owner generic parameters. Their declaring chain survives generic substitution
+and extended CLI snapshots. This supersedes the top-level-only field-type restriction;
+dependency, output ownership, parameter scope, ordinal, readonly and field identity rules
+remain unchanged. See [validation](../docs/validation/cli-nested-field-signatures-20261202/README.md).

@@ -1485,3 +1485,13 @@ VALUETYPE/GENERICINST and field MemberRef signatures carry the existing value se
 No compiler source, Runtime Contract, default-format, opcode or runtime layout changes.
 See [validation](../validation/cli-value-field-signatures-20261202/README.md).
 Full-library/default-format/handoff gates remain open.
+
+## Nested nominal field signatures (2026-12-02)
+
+Authored field references now accept nested nominal types, matching the existing method
+and function signature paths. Declaring-chain identity and owner generic substitution
+use ordinary CLI TypeRef scopes, GENERICINST and MemberRef encoding. Scope, ownership,
+slot/name and readonly checks remain unchanged. No compiler source, Runtime Contract,
+output-default, opcode, layout or runtime-semantic change is introduced. See
+[validation](../validation/cli-nested-field-signatures-20261202/README.md).
+Full-library/default-format/handoff gates remain open.
