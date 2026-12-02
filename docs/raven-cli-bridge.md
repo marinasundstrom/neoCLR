@@ -21378,3 +21378,14 @@ format-default change. Runtime intersections remain neoCLR-specific, while .NET
 continues to reject that type position. Full-platform gates remain open.
 
 [Validation and limitations](validation/cli-intersection-function-imports-20261202/README.md).
+
+## Pointer field imports (2026-12-02)
+
+Authored field references now admit bounded unmanaged-pointer signatures, matching
+existing function/method contracts. Pointer target construction, ownership and owner
+scope checks remain authoritative, including substitution. Standard CLI PTR and field
+MemberRef encoding retain the existing raw-pointer representation. No new allocation,
+dereference, runtime, compiler-source, Runtime Contract or format-default behavior.
+Full-platform gates remain open.
+
+[Validation and limitations](validation/cli-pointer-field-imports-20261202/README.md).

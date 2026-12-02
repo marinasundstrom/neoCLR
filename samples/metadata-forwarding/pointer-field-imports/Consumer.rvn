@@ -1,0 +1,8 @@
+public struct Cell {
+    field Pointer: *int
+}
+
+public unsafe func Main() -> int {
+    let cell = default(Cell)
+    return if cell.Pointer == cell.Pointer { 42 } else { 0 }
+}

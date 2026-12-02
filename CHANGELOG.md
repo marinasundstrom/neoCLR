@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-02
 
+- Admit bounded unmanaged pointers in authored field references, retaining existing target validation, generic owner substitution and standard CLI PTR encoding.
+
 - Admit validated intersection types in authored namespace-function references, including generic calls, while preserving scope, explicit composition admission and runtime semantics.
 
 - Persist structural intersection fields and authored field/method references through existing composition signatures and ordinary IL. Recognize explicitly authored interface bounds while preserving reference-only validation and runtime identity.

@@ -36,10 +36,38 @@ internal static class AuthoredFunctionReferenceChecks
         _ = app.WriteNativeAssembly();
     }
 
+    private static void CheckPointerFields()
+    {
+        var core = new AssemblyIdentity("Core", new(1, 0, 0, 0));
+        var dependency = new AssemblyIdentity("Library", new(1, 0, 0, 0));
+        var app = new AssemblyBuilder(new("PointerFields", new(1, 0, 0, 0)), core);
+        var owner = app.CreateValueTypeReference(dependency, core, new string('a', 64), "Example", "Cell`1", 1);
+        var pointer = SignatureType.PointerTo(SignatureType.TypeParameter(0));
+        var field = app.CreateFieldReference(owner, "Pointer", pointer, 0);
+        if (!ReferenceEquals(field, app.CreateFieldReference(owner, "Pointer", pointer, 0)))
+            throw new Exception("pointer field interning lost");
+        var closed = field.MakeConstructedReference(PrimitiveType.Int32);
+        if (closed.FieldType != SignatureType.PointerTo(PrimitiveType.Int32))
+            throw new Exception("pointer field owner substitution lost");
+        Reject<ArgumentException>(() => field.MakeConstructedReference(PrimitiveType.String));
+        Reject<ArgumentException>(() => app.CreateFieldReference(owner, "WrongScope", SignatureType.PointerTo(SignatureType.TypeParameter(1)), 1));
+        var read = app.AddFunction("Read", new MethodSignature(closed.FieldType, [owner.MakeGenericInstance(PrimitiveType.Int32)]));
+        read.LoadArgument(0); read.LoadField(closed); read.Return();
+        var raw = app.CreateFieldReference(owner, "Raw", SignatureType.PointerTo(PrimitiveType.Void), 1);
+        var nested = app.CreateFieldReference(owner, "Nested", SignatureType.PointerTo(SignatureType.PointerTo(PrimitiveType.Int32)), 2);
+        if (raw.FieldType.PointerElement != PrimitiveType.Void || nested.FieldType.PointerElement!.PointerElement != PrimitiveType.Int32)
+            throw new Exception("pointer field target lost");
+        var image = app.WriteExtendedCliAssembly();
+        if (!AssemblyDefinition.ReadExtendedCliAssembly(image).WriteExtendedCliAssembly().SequenceEqual(image))
+            throw new Exception("pointer field snapshot lost");
+        _ = app.WriteNativeAssembly();
+    }
+
     internal static void Run()
     {
         CheckNestedFunctions();
         CheckCallableFields();
+        CheckPointerFields();
         var core = new AssemblyIdentity("Core", new Version(1, 0, 0, 0));
         var dependency = new AssemblyIdentity("Library", new Version(1, 0, 0, 0));
         var app = new AssemblyBuilder(new("App", new Version(1, 0, 0, 0)), core);

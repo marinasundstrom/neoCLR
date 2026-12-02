@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Pointer field imports (2026-12-02):** Authored fields now admit existing bounded pointer signatures with owner substitution and scope checks. [Evidence](validation/cli-pointer-field-imports-20261202/README.md). Full-platform gates remain open.
+
 **Intersection function imports (2026-12-02):** Authored namespace-function signatures now admit validated intersection parameters/results. [Evidence](validation/cli-intersection-function-imports-20261202/README.md). Full-platform gates remain open.
 
 **Intersection fields (2026-12-02):** Extended stored/imported field signatures now preserve existing reference intersections. [Evidence](validation/cli-intersection-field-signatures-20261202/README.md). Full-platform gates remain open.
