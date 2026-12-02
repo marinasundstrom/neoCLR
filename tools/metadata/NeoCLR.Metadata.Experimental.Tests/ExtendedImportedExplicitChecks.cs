@@ -8,6 +8,21 @@ using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition
 
 internal static class ExtendedImportedExplicitChecks
 {
+    internal static void InspectProperties(string path)
+    {
+        var image = File.ReadAllBytes(path);
+        var snapshot = AssemblyDefinition.ReadExtendedCliAssembly(image);
+        var properties = snapshot.MainModule.Types.Single(t => t.Name == "Both").Properties;
+        if (properties.Count != 2 || !snapshot.WriteExtendedCliAssembly().SequenceEqual(image))
+            throw new Exception("explicit property metadata snapshot differs");
+        var arguments = properties.Select(p => p.GetMethod!.ExplicitInterfaceImplementations.Single()
+            .Interface.TypeArguments.Single().Primitive).ToHashSet();
+        if (!arguments.SetEquals(new PrimitiveType?[] { PrimitiveType.Int32, PrimitiveType.Boolean }) ||
+            properties.Any(p => p.GetMethod!.ExplicitInterfaceImplementations.Single().MemberName != "get_Count"))
+            throw new Exception("constructed imported property slots collapsed");
+        Console.WriteLine("PASS imported explicit property snapshots and distinct constructed slots");
+    }
+
     internal static void Run(string output)
     {
         Directory.CreateDirectory(output);

@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Imported property slots (2026-12-02):** Distinct explicit accessors on two imported interface constructions pass snapshots and Raven execution in both formats/engines plus .NET. [Evidence](validation/cli-imported-explicit-properties-20261202/README.md). No production change; full-platform gates remain open.
+
 **Imported explicit mappings (2026-12-02):** Closed the preceding MethodImpl persistence gap across writer, readers and native load-set projection. [Raven/CLR, malformed metadata and provider validation](validation/cli-imported-explicit-20261202/README.md) pass. Full-library/default-format gates remain open.
 
 **Next persistence gap (2026-12-02):** Imported explicit-interface MethodImpl declarations fail extended writing despite Native Raven execution in both engines. [Audit and required mapping](validation/cli-imported-explicit-audit-20261202/README.md). Implementation and full-platform gates remain open.

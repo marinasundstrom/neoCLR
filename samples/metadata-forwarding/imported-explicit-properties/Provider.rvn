@@ -1,0 +1,5 @@
+module Contracts
+
+public interface Counter<T> {
+    val Count: int { get; }
+}

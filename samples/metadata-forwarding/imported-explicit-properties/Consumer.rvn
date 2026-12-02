@@ -1,0 +1,13 @@
+import Contracts.*
+
+public class Both : Counter<int>, Counter<bool> {
+    val Counter<int>.Count: int => 17
+    val Counter<bool>.Count: int => 25
+}
+
+public func Main() -> int {
+    let both = Both()
+    let first: Counter<int> = both
+    let second: Counter<bool> = both
+    return first.Count + second.Count
+}

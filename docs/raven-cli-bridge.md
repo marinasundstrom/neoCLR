@@ -21452,3 +21452,12 @@ compiler source, Runtime Contract or format-default change.
 
 Evidence: `docs/validation/cli-imported-explicit-20261202/README.md`. Full-library,
 default-format and handoff gates remain open.
+
+## Imported explicit property qualification (2026-12-02)
+
+Counter<int>.Count and Counter<bool>.Count retain separate explicit slots on one
+consumer class with an imported interface provider. The Raven consumer returns 42
+in Native/ExtendedCli output in both engines and on .NET. C# snapshot inspection
+retains both property/accessor relationships and constructed mapping arguments.
+No production, compiler-source, Runtime Contract or format-default change.
+Evidence in neoCLR: `docs/validation/cli-imported-explicit-properties-20261202/README.md`.
