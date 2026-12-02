@@ -21424,3 +21424,14 @@ representation, compiler source, Runtime Contract or format default. Full-platfo
 gates remain open.
 
 [Validation and limitations](validation/cli-open-intersection-fields-20261202/README.md).
+
+## Imported explicit interface audit (2026-12-02)
+
+A Reader<T> provider and explicit Reader<int>.Read consumer compile to Native and
+return 42 in both engines. The extended provider compiles; its consumer fails in
+metadata writing at the local-only MethodImpl guard. This is a persistence gap,
+not a reason to alter Raven's explicit-interface semantics or correct CLI flags.
+Use standard MethodImpl with MemberRef/TypeSpec imported declarations in the next
+slice; both readers also need this mapping and provider validation. No compiler
+source, Runtime Contract or default-format change. Evidence in neoCLR:
+`docs/validation/cli-imported-explicit-audit-20261202/README.md`.

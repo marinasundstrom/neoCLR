@@ -1,0 +1,17 @@
+{
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll": "5dbc9323bdc41e3ac493a12938f6207cb3c4cebba088c710c835d51120c61098",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll": "24ce8129509b4fde6f5cc996e40e56a4a79ae8c03a651725b9ae77ba9c815e60",
+  "/Users/robert/Projects/neoclr/docs/validation/cli-imported-explicit-audit-20261202/Provider.rvn": "9e9edf2319a9839ded7c734603bafbaa738d09edaeae7f2086282f806906a4d5",
+  "/Users/robert/Projects/neoclr/target/cli-imported-explicit-audit-20261202/NativeProvider/bin/neoclr/Provider.dll": "f629d0267f159ffa1c4d1c450d72f6dfe88ac12c235d7629d9ab7c8ee1c2a092",
+  "/Users/robert/Projects/neoclr/docs/validation/cli-imported-explicit-audit-20261202/Consumer.rvn": "93a97edcb4aa9c86b8ca1b7705f98753293705e4542f129ee5bb332f0a03fdc9",
+  "/Users/robert/Projects/neoclr/target/cli-imported-explicit-audit-20261202/NativeConsumer/bin/neoclr/Consumer.dll": "b656c897d8603dfdfe2bc8a18cee24f0f333481c548c71c9cb2938dd9ccbc5c4",
+  "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll": "ec3416753ba856dd03434b2aa50d9c968a20b7f1a555bd4976ac53d031912b56",
+  "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil": "b3de629ea4ba552863c8df2a94a8787ae1505a49da4e890dacc23e49c75dbbbd",
+  "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib": "20230b41e189333579a3705b6fa30bd37e3828367139633afe02e448d9050958",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr": "c55fc45b4da9ed16da7d2cbc55eb0a387d31c99041ea7ca983faa1867ad83e65",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen": "4c87a5161bfbb16f1c2d7bd86529f7cfba537495ea06394337ab1262e429ea2c",
+  "/Users/robert/Projects/neoclr/target/cli-imported-explicit-audit-20261202/ExtendedCliProvider/bin/neoclr/Provider.dll": "9f857d9703c2bdebc18e9c7bf5dce88c13a87793acb0982ee05934445889e307",
+  "/Users/robert/Projects/neoclr/target/cli-imported-explicit-audit-20261202/DotNet/Provider.dll": "444847c2df0d78aac441957faebd69718d0e7ab1dedb5b00e53559809a7666aa",
+  "/Users/robert/Projects/neoclr/target/cli-imported-explicit-audit-20261202/DotNet/Raven.Core.dll": "3bc677ae09517c480eec95aca259c25882734db58d07e57ebf90709457c69477",
+  "/Users/robert/Projects/neoclr/target/cli-imported-explicit-audit-20261202/DotNet/Consumer.dll": "2902b5a8f0d7a2855a13ccf005c85e66428347c891d96a22f8c0a507ad36b21f"
+}

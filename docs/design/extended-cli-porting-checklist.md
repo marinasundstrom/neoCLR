@@ -1611,3 +1611,13 @@ representation, compiler source, Runtime Contract or format default. Full-platfo
 gates remain open.
 
 [Validation and limitations](../validation/cli-open-intersection-fields-20261202/README.md).
+
+## Imported explicit interface audit (2026-12-02)
+
+[Provider/consumer evidence](../validation/cli-imported-explicit-audit-20261202/README.md)
+proves an existing Native path missing from extended persistence: imported explicit
+interface declarations in MethodImpl. Native Raven execution returns 42 in both
+engines; extended consumer writing fails at its local-only guard. Prioritize matching
+writer, facade reader and Rust reader support using standard MemberRef declarations,
+with provider validation and exact explicit-slot identity. No mapping implemented by
+this audit; full-library/default-format/handoff gates remain open.

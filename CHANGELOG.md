@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-02
 
+- Record a Raven cross-assembly explicit-interface persistence gap: Native output executes in both engines, while extended output rejects the imported MethodImpl declaration. Document the required standard CLI mapping; implementation remains pending.
+
 - Correct stale metadata test expectations for deferred imported-enum validation and authored interface intersection bounds. Retain invalid local-type, unsatisfied/duplicate-bound and missing-provider checks; no runtime or compiler behavior changes.
 
 - Persist scoped nominal generic arguments inside intersection signatures and TypeSpecs. Preserve declaration/use-site scope checks and existing closed structural-method-bound restrictions.
