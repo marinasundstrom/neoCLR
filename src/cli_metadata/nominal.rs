@@ -1876,13 +1876,13 @@ pub(super) fn collect<'a, 'image>(
         }
         let mut signature = Cursor::new(bytes);
         let ty = types.signature_depth(&mut signature, false, 0)?;
-        let arity = if matches!(bytes[0], 0x0f | 0x13 | 0x15 | 0x51 | 0x53 | 0x55) {
+        let arity = if matches!(bytes[0], 0x0f | 0x13 | 0x15 | 0x51 | 0x52 | 0x53 | 0x55) {
             32
         } else {
             0
         };
         ty.substitute_type_parameters(&(0..arity).map(Type::TypeParameter).collect::<Vec<_>>())?;
-        let method_arity = if matches!(bytes[0], 0x15 | 0x1e | 0x51 | 0x53 | 0x55) {
+        let method_arity = if matches!(bytes[0], 0x15 | 0x1e | 0x51 | 0x52 | 0x53 | 0x55) {
             32
         } else {
             0

@@ -6,9 +6,10 @@ using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition
 
 internal static class ExtendedValueUnionChecks
 {
-    internal static void Run()
+    internal static void Run(string? fixtureOutput = null)
     {
         CheckIntersectionFields();
+        CheckScopedIntersections(fixtureOutput);
         var host = typeof(object).Assembly.GetName();
         var core = new AssemblyIdentity(host.Name!, host.Version!);
         foreach (var kind in new[] { "Struct", "Generic", "Enum" })
@@ -200,6 +201,37 @@ internal static class ExtendedValueUnionChecks
         _ = authored.WriteNativeAssembly();
         Reject(() => authored.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Intersection, a, authoredOwner));
 
+    }
+
+    private static void CheckScopedIntersections(string? output)
+    {
+        var core = new AssemblyIdentity("Core", new(1, 0, 0, 0));
+        var graph = new AssemblyBuilder(new("ScopedIntersections", new(1, 0, 0, 0)), core);
+        var first = graph.AddGenericInterface("Example", "First", ["T"]);
+        var second = graph.AddInterface("Example", "Second");
+        var owner = graph.AddGenericClass("Example", "Holder", ["T"]);
+        var fieldShape = graph.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Intersection,
+            first.MakeGenericInstance(SignatureType.TypeParameter(0)), second);
+        owner.AddField("Item", fieldShape);
+        var methodShape = graph.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Intersection,
+            first.MakeGenericInstance(SignatureType.MethodParameter(0)), second);
+        var echo = graph.AddFunction("Echo", new(methodShape, [methodShape], ["T"]));
+        echo.LoadArgument(0); echo.CastReference(methodShape); echo.Return();
+        Reject(() => graph.AddFunction("Unscoped", new(fieldShape, [])));
+        var image = graph.WriteExtendedCliAssembly();
+        if (!AssemblyDefinition.ReadExtendedCliAssembly(image).WriteExtendedCliAssembly().SequenceEqual(image))
+            throw new Exception("scoped intersection field/cast snapshot lost");
+        if (output is not null)
+        {
+            Directory.CreateDirectory(output);
+            File.WriteAllBytes(Path.Combine(output, "ScopedIntersections.dll"), image);
+        }
+        _ = graph.WriteNativeAssembly();
+        var constrained = graph.AddFunction("Constrained", new(PrimitiveType.Int32, [], ["T"]));
+        constrained.AddExperimentalStructuralConstraint(0, ReferenceCompositionKind.Intersection,
+            first.MakeGenericInstance(SignatureType.MethodParameter(0)), second);
+        constrained.LoadConstant(0); constrained.Return();
+        Reject(() => graph.WriteExtendedCliAssembly());
     }
 
     private static void Reject(Action action)

@@ -429,7 +429,7 @@ public sealed partial class AssemblyBuilder
             {
                 if (intersection.Constituents.Count is < 2 or > 256 ||
                     intersection.Constituents.Any(t => !CompositionAlternative(t, intersection: true)))
-                    throw new InvalidDataException("extended intersection requires closed nominal reference types");
+                    throw new InvalidDataException("extended intersection requires scoped nominal reference types");
                 features |= 8;
                 blob.WriteByte(0x52); blob.WriteCompressedInteger(intersection.Constituents.Count);
                 foreach (var part in intersection.Constituents) Type(blob, part, false, depth + 1, allowSelf);
@@ -488,7 +488,7 @@ public sealed partial class AssemblyBuilder
                 : !intersection && (type.Primitive is PrimitiveType.Boolean or PrimitiveType.SByte or PrimitiveType.Byte or
                     PrimitiveType.Int16 or PrimitiveType.UInt16 or PrimitiveType.Int32 or PrimitiveType.UInt32 or
                     PrimitiveType.Int64 or PrimitiveType.UInt64 or PrimitiveType.IntPtr or PrimitiveType.UIntPtr or
-                    PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String || type.FunctionSignature is not null) || NominalAlternative(type, allowValue: !intersection, allowOpen: !intersection);
+                    PrimitiveType.Single or PrimitiveType.Double or PrimitiveType.String || type.FunctionSignature is not null) || NominalAlternative(type, allowValue: !intersection, allowOpen: true);
 
         bool NominalAlternative(SignatureType type, bool allowValue = false, bool allowOpen = false)
         {

@@ -1,0 +1,257 @@
+[
+  {
+    "name": "Host",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.Experimental.Tests/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.Tests.dll",
+      "--extended-value-unions",
+      "/Users/robert/Projects/neoclr/target/cli-open-intersection-fields-20261202/host"
+    ],
+    "exitCode": 0
+  },
+  {
+    "name": "NativeCompile",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-open-intersection-fields-20261202/Native/Consumer.rvnproj"
+    ],
+    "exitCode": 0
+  },
+  {
+    "name": "Native-interpreter",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/Users/robert/Projects/neoclr/target/cli-open-intersection-fields-20261202/Native/bin/neoclr/Consumer.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "interpreter",
+      "--show-result"
+    ],
+    "exitCode": 42
+  },
+  {
+    "name": "Native-jit",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/Users/robert/Projects/neoclr/target/cli-open-intersection-fields-20261202/Native/bin/neoclr/Consumer.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "jit",
+      "--jit-compiler",
+      "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen",
+      "--jit-host",
+      "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib"
+    ],
+    "exitCode": 42
+  },
+  {
+    "name": "ExtendedCliCompile",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-open-intersection-fields-20261202/ExtendedCli/Consumer.rvnproj"
+    ],
+    "exitCode": 0
+  },
+  {
+    "name": "ExtendedCli-interpreter",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/Users/robert/Projects/neoclr/target/cli-open-intersection-fields-20261202/ExtendedCli/bin/neoclr/Consumer.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "interpreter",
+      "--show-result"
+    ],
+    "exitCode": 42
+  },
+  {
+    "name": "ExtendedCli-jit",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/Users/robert/Projects/neoclr/target/cli-open-intersection-fields-20261202/ExtendedCli/bin/neoclr/Consumer.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "jit",
+      "--jit-compiler",
+      "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen",
+      "--jit-host",
+      "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib"
+    ],
+    "exitCode": 42
+  },
+  {
+    "name": "NativeProviderCompile",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-open-intersection-fields-20261202/NativeProvider/Provider.rvnproj"
+    ],
+    "exitCode": 0
+  },
+  {
+    "name": "NativeImporterCompile",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-open-intersection-fields-20261202/NativeImporter/Importer.rvnproj"
+    ],
+    "exitCode": 0
+  },
+  {
+    "name": "NativeImporter-interpreter",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/Users/robert/Projects/neoclr/target/cli-open-intersection-fields-20261202/NativeImporter/bin/neoclr/Consumer.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-open-intersection-fields-20261202/NativeProvider/bin/neoclr/Provider.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "interpreter",
+      "--show-result"
+    ],
+    "exitCode": 42
+  },
+  {
+    "name": "NativeImporter-jit",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/Users/robert/Projects/neoclr/target/cli-open-intersection-fields-20261202/NativeImporter/bin/neoclr/Consumer.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-open-intersection-fields-20261202/NativeProvider/bin/neoclr/Provider.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "jit",
+      "--jit-compiler",
+      "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen",
+      "--jit-host",
+      "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib"
+    ],
+    "exitCode": 42
+  },
+  {
+    "name": "ExtendedCliProviderCompile",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-open-intersection-fields-20261202/ExtendedCliProvider/Provider.rvnproj"
+    ],
+    "exitCode": 0
+  },
+  {
+    "name": "ExtendedCliImporterCompile",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-open-intersection-fields-20261202/ExtendedCliImporter/Importer.rvnproj"
+    ],
+    "exitCode": 0
+  },
+  {
+    "name": "ExtendedCliImporter-interpreter",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/Users/robert/Projects/neoclr/target/cli-open-intersection-fields-20261202/ExtendedCliImporter/bin/neoclr/Consumer.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-open-intersection-fields-20261202/ExtendedCliProvider/bin/neoclr/Provider.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "interpreter",
+      "--show-result"
+    ],
+    "exitCode": 42
+  },
+  {
+    "name": "ExtendedCliImporter-jit",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/Users/robert/Projects/neoclr/target/cli-open-intersection-fields-20261202/ExtendedCliImporter/bin/neoclr/Consumer.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-open-intersection-fields-20261202/ExtendedCliProvider/bin/neoclr/Provider.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "jit",
+      "--jit-compiler",
+      "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen",
+      "--jit-host",
+      "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib"
+    ],
+    "exitCode": 42
+  },
+  {
+    "name": "DotNetCompile",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "--framework",
+      "net10.0",
+      "--output-type",
+      "console",
+      "-o",
+      "/Users/robert/Projects/neoclr/target/cli-open-intersection-fields-20261202/DotNet.dll",
+      "/Users/robert/Projects/neoclr/samples/metadata-forwarding/open-intersection-fields/Consumer.rvn"
+    ],
+    "exitCode": 1
+  }
+]

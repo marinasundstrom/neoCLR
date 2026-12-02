@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Scoped intersection signatures (2026-12-02):** Extended signatures/TypeSpecs now retain nominal generic arguments inside intersections, preserving existing owner/method scopes. [Evidence](validation/cli-open-intersection-fields-20261202/README.md). Structural bounds and full-platform gates retain their limits.
+
 **Projected function import audit (2026-12-02):** Existing reader-backed imports retain function constraints and return projections across assemblies. [Regression evidence](validation/cli-projected-function-imports-20261202/README.md). No implementation change; full-platform gates remain open.
 
 **Projected fields (2026-12-02):** Extended stored/imported fields now persist function-return projections with owner substitution. [Evidence](validation/cli-projected-field-imports-20261202/README.md). Full-platform gates remain open.

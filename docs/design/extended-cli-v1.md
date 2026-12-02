@@ -3373,3 +3373,15 @@ boundary. No runtime layout, compiler-source, Runtime Contract or format-default
 Full-platform gates remain open.
 
 [Validation and limitations](../validation/cli-projected-field-imports-20261202/README.md).
+
+## Scoped nominal intersection operands (2026-12-02)
+
+Extended intersection signatures now preserve scoped VAR/MVAR arguments inside
+nominal reference constituents, including standalone TypeSpecs. Existing declaration
+and use-site scope validation remains; structural method constraints still require
+closed bounds. Existing First<T> & Second field/forwarding signatures and API-authored casts use the
+same 0x52 extension and standard generic/cast/field IL. No new type category, runtime
+representation, compiler source, Runtime Contract or format default. Full-platform
+gates remain open.
+
+[Validation and limitations](../validation/cli-open-intersection-fields-20261202/README.md).

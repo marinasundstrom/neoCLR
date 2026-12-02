@@ -1,0 +1,16 @@
+public interface First<T> { }
+public interface Second { }
+public class Both : First<int>, Second { }
+public class Holder<T> {
+    field Item: First<T> & Second
+    init(value: First<T> & Second) {
+        Item = value
+    }
+}
+public func Echo<U>(value: First<U> & Second) -> First<U> & Second => value
+
+public func Main() -> int {
+    let holder = Holder<int>(Echo<int>(Both()))
+    let saved = holder.Item
+    return if saved is First<int> { 42 } else { 0 }
+}

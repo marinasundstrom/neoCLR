@@ -1,0 +1,7 @@
+import OpenIntersectionProvider.*
+
+public func Main() -> int {
+    let holder = Holder<int>(Echo<int>(Both()))
+    let saved = holder.Item
+    return if saved is First<int> { 42 } else { 0 }
+}

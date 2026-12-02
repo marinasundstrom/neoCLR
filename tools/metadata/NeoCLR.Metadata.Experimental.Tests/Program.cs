@@ -5,6 +5,7 @@ using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
 if (args is ["--extended-value-unions"]) { ExtendedValueUnionChecks.Run(); return 0; }
+if (args is ["--extended-value-unions", var valueUnionOutput]) { ExtendedValueUnionChecks.Run(valueUnionOutput); return 0; }
 if (args is ["--extended-primitive-unions"]) { ExtendedPrimitiveUnionChecks.Run(); return 0; }
 if (args is ["--extended-function-unions", var functionUnionOutput]) { ExtendedFunctionUnionChecks.Run(functionUnionOutput); return 0; }
 if (args is ["--extended-function-unions", var functionUnionOutputWithCore, var functionUnionCore]) { ExtendedFunctionUnionChecks.Run(functionUnionOutputWithCore, functionUnionCore); return 0; }

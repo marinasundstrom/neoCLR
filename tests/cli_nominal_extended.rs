@@ -7932,3 +7932,27 @@ fn projected_fields_reduce_after_function_owner_substitution() {
     program.verify().unwrap();
     assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
 }
+
+#[test]
+fn scoped_intersections_preserve_owner_and_method_parameters() {
+    use neoclr::metadata::{Instruction, Type};
+    let module = metadata_container::decode(include_bytes!("fixtures/cli-open-intersections/ScopedIntersections.dll")).unwrap();
+    let holder = module.types.iter().find(|ty| ty.name.ends_with("Holder")).unwrap();
+    let Type::Intersection(parts) = &holder.fields[0].ty else { panic!("expected intersection field"); };
+    assert!(parts.iter().any(|part| matches!(part, Type::Constructed { arguments, .. } | Type::Scoped { arguments, .. }
+        if arguments == &[Type::TypeParameter(0)])));
+    let echo = module.functions.iter().find(|f| f.name == "Echo").unwrap();
+    let Type::Intersection(parts) = &echo.returns else { panic!("expected intersection result"); };
+    assert!(parts.iter().any(|part| matches!(part, Type::Constructed { arguments, .. } | Type::Scoped { arguments, .. }
+        if arguments == &[Type::MethodTypeParameter(0)])));
+    assert_eq!(echo.parameters, [echo.returns.clone()]);
+    assert!(echo.body.iter().any(|op| matches!(op, Instruction::CastClass(ty) if ty == &echo.returns)));
+}
+
+#[test]
+fn scoped_intersection_fields_and_functions_execute_after_substitution() {
+    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-open-intersections/Raven.dll"));
+    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    program.verify().unwrap();
+    assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+}

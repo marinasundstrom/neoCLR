@@ -1,0 +1,9 @@
+samples/metadata-forwarding/open-intersection-fields/Consumer.rvn(5,17): error RAV0363: Intersection types are not supported in this type position
+
+samples/metadata-forwarding/open-intersection-fields/Consumer.rvn(6,17): error RAV0363: Intersection types are not supported in this type position
+
+samples/metadata-forwarding/open-intersection-fields/Consumer.rvn(10,28): error RAV0363: Intersection types are not supported in this type position
+
+samples/metadata-forwarding/open-intersection-fields/Consumer.rvn(10,50): error RAV0363: Intersection types are not supported in this type position
+
+Build failed with 4 error(s)
