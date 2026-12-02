@@ -1,0 +1,5 @@
+module ProjectedFunctionProvider
+
+public func Echo<T>(value: ReturnType<T>) -> ReturnType<T> where T: func => value
+
+public func Main() -> int => Echo<() -> int>(42)

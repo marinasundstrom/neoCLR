@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-02
 
+- Add regression coverage and Raven samples for existing constrained namespace-function imports with ReturnType<T>, including Native/ExtendedCli providers and invalid function arguments. No implementation or semantic change.
+
 - Persist ReturnType<T> fields in extended CLI and authored references; reduce imported field projections after generic owner substitution. Retain function constraints and scope validation.
 
 - Admit bounded unmanaged pointers in authored field references, retaining existing target validation, generic owner substitution and standard CLI PTR encoding.

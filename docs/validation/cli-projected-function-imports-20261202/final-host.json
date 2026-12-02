@@ -1,0 +1,11 @@
+{
+  "command": [
+    "/Users/robert/.dotnet/dotnet",
+    "/Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.Experimental.Tests/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.Tests.dll",
+    "--extended-function-returns",
+    "target/cli-projected-function-imports-20261202/host-final"
+  ],
+  "exitCode": 0,
+  "sha256": "ef7df9e7e2352beb6bc5844c15c11c52d2fa0e84c6e50a7874792030e835f52f",
+  "observedOutput": "PASS method/type result projections, locals/nested fields, snapshots and malformed operand rejection"
+}

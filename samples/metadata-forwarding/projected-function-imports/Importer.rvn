@@ -1,0 +1,3 @@
+import ProjectedFunctionProvider.*
+
+public func Main() -> int => Echo<() -> int>(42)

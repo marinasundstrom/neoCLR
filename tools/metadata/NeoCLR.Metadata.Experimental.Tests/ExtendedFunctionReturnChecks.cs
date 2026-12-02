@@ -58,6 +58,23 @@ internal static class ExtendedFunctionReturnChecks
         var loaded = snapshot.MainModule.Functions.Single(m => m.Name == "Echo");
         if (!loaded.TryGetSignature(out var signature) || signature!.ReturnType.FunctionReturnOperand?.MethodParameterIndex != 0)
             throw new Exception("open projection lost");
+        foreach (var dependencySnapshot in new[] {
+            snapshot,
+            AssemblyDefinition.ReadNativeAssembly(NeoCLR.Metadata.Experimental.NativeModuleContainer.WriteBinary(graph.WriteNativeAssembly())) })
+        {
+            var importer = new AssemblyBuilder(new("ProjectedFunctionCaller", new(1, 0, 0, 0)), graph.CoreLibrary);
+            var importedEcho = importer.ImportReference(dependencySnapshot.MainModule.Functions.Single(m => m.Name == "Echo"), graph.CoreLibrary);
+            var call = importedEcho.MakeGenericInstance(shape);
+            if (call.Signature.ReturnType != PrimitiveType.Int32 || call.Signature.ParameterTypes.Single() != PrimitiveType.Int32)
+                throw new Exception("imported function projection substitution lost");
+            try { importedEcho.MakeGenericInstance(PrimitiveType.Int32); throw new Exception("imported function constraint lost"); }
+            catch (ArgumentException) { }
+            var importedMain = importer.AddFunction("Main", new(PrimitiveType.Int32, []));
+            importedMain.LoadConstant(42); importedMain.Call(call); importedMain.Return();
+            var importedImage = importer.WriteExtendedCliAssembly();
+            if (!AssemblyDefinition.ReadExtendedCliAssembly(importedImage).WriteExtendedCliAssembly().SequenceEqual(importedImage))
+                throw new Exception("imported projected function snapshot lost");
+        }
         using var pe = new PEReader(new MemoryStream(image));
         var md = pe.GetMetadataReader();
         var method = md.GetMethodDefinition(md.MethodDefinitions.Single(h => md.GetString(md.GetMethodDefinition(h).Name) == "Echo"));

@@ -1,0 +1,9 @@
+samples/metadata-forwarding/projected-function-imports/Consumer.rvn(1,18): error RAV0365: The 'func' constraint requires the neoCLR target and cannot be combined with other constraints
+
+samples/metadata-forwarding/projected-function-imports/Consumer.rvn(1,28): error RAV0103: 'ReturnType<T>' is not in scope.
+
+samples/metadata-forwarding/projected-function-imports/Consumer.rvn(1,46): error RAV0103: 'ReturnType<T>' is not in scope.
+
+samples/metadata-forwarding/projected-function-imports/Consumer.rvn(3,35): error RAV0320: The type '() -> int' must satisfy the 'func' constraint for type parameter 'T' of 'static Echo<T>(value: Error) -> Error'
+
+Build failed with 4 error(s)

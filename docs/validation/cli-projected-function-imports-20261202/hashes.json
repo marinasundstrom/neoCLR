@@ -1,0 +1,19 @@
+{
+  "/Users/robert/Projects/neoclr/samples/metadata-forwarding/projected-function-imports/Consumer.rvn": "d06bea919b19acd5906d52ee4ef8206531fc427cba7423834ff1bbeca8aabf2a",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll": "5dbc9323bdc41e3ac493a12938f6207cb3c4cebba088c710c835d51120c61098",
+  "/Users/robert/Projects/neoclr/target/cli-method-bounds-20261121/full-core/bin/neoclr/System.Runtime.dll": "d1350b0b1aefa7b8f90ff2538b0ff10909f445f38b4ee68455076e6133329dd1",
+  "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll": "ec3416753ba856dd03434b2aa50d9c968a20b7f1a555bd4976ac53d031912b56",
+  "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil": "b3de629ea4ba552863c8df2a94a8787ae1505a49da4e890dacc23e49c75dbbbd",
+  "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib": "20230b41e189333579a3705b6fa30bd37e3828367139633afe02e448d9050958",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr": "471d67085f4b6081bf71957505ad2779fae1e8fc7d3f8d99c0a59b4fbdd7f675",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen": "fe92721af5359499314021815cc2c79e1109189383ea504b57e974ef8882daeb",
+  "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll": "17c421d1c09df65d46f542d10b0a45265f5cdadfc86e6e408d1b7a72bc7f7c8b",
+  "/Users/robert/Projects/neoclr/target/cli-projected-function-imports-20261202/Native/bin/neoclr/Consumer.dll": "5f07cd914cee0c1c185b325c69caa077b55be4f12800aef2a3c25c2e97d8ca97",
+  "/Users/robert/Projects/neoclr/target/cli-projected-function-imports-20261202/ExtendedCli/bin/neoclr/Consumer.dll": "a5c19b420fc61ccbbc6b9b2f0c2933b78579391629a8feb04f315ff9e837fb55",
+  "/Users/robert/Projects/neoclr/target/cli-projected-function-imports-20261202/Provider.rvn": "e99d2ff47b7aaa28765f3b6a04faaa15747eca076495ac25ee9915e18e4da268",
+  "/Users/robert/Projects/neoclr/samples/metadata-forwarding/projected-function-imports/Importer.rvn": "8a045f103ea73fdfb0d48196ecbda1a294d82b48b93ad2e0e2a7d0453f86699f",
+  "/Users/robert/Projects/neoclr/target/cli-projected-function-imports-20261202/NativeProvider/bin/neoclr/Provider.dll": "94d33a617f751c909ed5c0cb336d866ad1efb225eabe00ee8afa57c55355c5cb",
+  "/Users/robert/Projects/neoclr/target/cli-projected-function-imports-20261202/NativeImporter/bin/neoclr/Consumer.dll": "dde19d2c992c019ca24b59bb383828956af0a2bc4130a6ee83ad37ff82875e62",
+  "/Users/robert/Projects/neoclr/target/cli-projected-function-imports-20261202/ExtendedCliProvider/bin/neoclr/Provider.dll": "f0a46452d2d95437610da16c07405cedf3649e68e6a3d810609fad6f9f1a975e",
+  "/Users/robert/Projects/neoclr/target/cli-projected-function-imports-20261202/ExtendedCliImporter/bin/neoclr/Consumer.dll": "758753bdc335adb137a1922fb904dd55a658d6c48bd873a330b8bd0c62922c85"
+}
