@@ -1,0 +1,72 @@
+[
+  {
+    "name": "Host",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.Experimental.Tests/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.Tests.dll",
+      "--authored-references"
+    ],
+    "exitCode": 0
+  },
+  {
+    "name": "NativeCompile",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-union-field-signatures-20261202/Native/Consumer.rvnproj"
+    ],
+    "exitCode": 0
+  },
+  {
+    "name": "Native-interpreter",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/Users/robert/Projects/neoclr/target/cli-union-field-signatures-20261202/Native/bin/neoclr/Consumer.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "interpreter",
+      "--show-result"
+    ],
+    "exitCode": 42
+  },
+  {
+    "name": "Native-jit",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/Users/robert/Projects/neoclr/target/cli-union-field-signatures-20261202/Native/bin/neoclr/Consumer.dll",
+      "--module",
+      "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/Users/robert/Projects/neoclr/runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "jit",
+      "--jit-compiler",
+      "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen",
+      "--jit-host",
+      "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib"
+    ],
+    "exitCode": 42
+  },
+  {
+    "name": "ExtendedCliCompile",
+    "command": [
+      "/Users/robert/.dotnet/dotnet",
+      "/Users/robert/Projects/Raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/cli-union-field-signatures-20261202/ExtendedCli/Consumer.rvnproj"
+    ],
+    "exitCode": 1
+  }
+]

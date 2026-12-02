@@ -1,0 +1,11 @@
+import UnionFieldProvider.*
+
+public func Main() -> int {
+    let holder = Holder(42)
+    let saved = holder.Item
+    holder.Item = "replacement"
+    if saved is int value {
+        return value
+    }
+    return 0
+}

@@ -1,0 +1,18 @@
+module UnionFieldProvider
+
+public class Holder {
+    field Item: int | string
+    init(value: int | string) {
+        Item = value
+    }
+}
+
+public func Main() -> int {
+    let holder = Holder(42)
+    let saved = holder.Item
+    holder.Item = "replacement"
+    if saved is int value {
+        return value
+    }
+    return 0
+}

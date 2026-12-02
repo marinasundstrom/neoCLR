@@ -100,6 +100,18 @@ internal static class ExtendedValueUnionChecks
         Reject(() => output.CreateFunctionReference(dependency, core, digest, "Example", "Invalid", new(authoredUnion, [authoredUnion])));
         var closedUnion = output.CreateExperimentalReferenceComposition(ReferenceCompositionKind.Union,
             importedPayload.MakeGenericInstance(PrimitiveType.Int32), PrimitiveType.Int32);
+        var fieldOwner = output.CreateTypeReference(dependency, core, digest, "Example", "Holder");
+        var field = output.CreateFieldReference(fieldOwner, "Item", closedUnion, 0);
+        if (!ReferenceEquals(field, output.CreateFieldReference(fieldOwner, "Item", closedUnion, 0)))
+            throw new Exception("union field reference not interned");
+        Reject(() => output.CreateFieldReference(fieldOwner, "BadScope", authoredUnion, 1));
+        var foreign = new AssemblyBuilder(new("ForeignFieldCaller", new(1, 0, 0, 0)), core);
+        var foreignOwner = foreign.CreateTypeReference(dependency, core, digest, "Example", "Holder");
+        Reject(() => foreign.CreateFieldReference(foreignOwner, "Unadmitted", closedUnion, 0));
+        var fieldReader = output.AddFunction("ReadField", new(closedUnion, [fieldOwner]));
+        fieldReader.LoadArgument(0);
+        fieldReader.LoadField(field);
+        fieldReader.Return();
         var forwarder = output.AddFunction("Forward", new(closedUnion, [closedUnion]));
         forwarder.LoadArgument(0); forwarder.Call(authoredReference.MakeGenericInstance(PrimitiveType.Int32)); forwarder.Return();
         _ = output.WriteNativeAssembly();
