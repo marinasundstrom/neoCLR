@@ -3,7 +3,7 @@ module System
 import System.*
 import System.Result.*
 
-public union Result<T, E>: Propagatable<Result<T, E>, T, E> {
+public union Result<T, E>: Propagatable<Result<T, E>, T, E>, ResultValue {
     /// Represents a successful result value.
     case Ok(T)
 
@@ -32,5 +32,25 @@ public union Result<T, E>: Propagatable<Result<T, E>, T, E> {
 
     /// Constructs an error result from a propagated residual.
     static func FromResidual(residual: E) -> Result<T, E> => Failure(residual)
+
+    /// Observes success without knowing T; owned value payloads are boxed.
+    func TryGetSuccess(out value: Object?) -> bool {
+        value = default
+        if self is Ok(let output) {
+            value = output
+            return true
+        }
+        return false
+    }
+
+    /// Observes failure without knowing E; owned value payloads are boxed.
+    func TryGetFailure(out value: Object?) -> bool {
+        value = default
+        if self is Failure(let error) {
+            value = error
+            return true
+        }
+        return false
+    }
 
 }

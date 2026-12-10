@@ -1,0 +1,17 @@
+module System
+
+/// Type-erased observation of a Result value for infrastructure adapters.
+/// Ordinary callers should match Result<T, E> to retain static payload types.
+public interface ResultValue {
+    /// Returns true for success, preserving a null payload; otherwise writes null.
+    func TryGetSuccess(out value: Object?) -> bool
+    /// Returns true for failure, preserving a null payload; otherwise writes null.
+    func TryGetFailure(out value: Object?) -> bool
+}
+
+/// Type-erased observation of an Optional value for infrastructure adapters.
+/// Ordinary callers should match Optional<T> to retain static payload types.
+public interface OptionalValue {
+    /// Returns true for Some, including Some(null); None writes null and returns false.
+    func TryGetValue(out value: Object?) -> bool
+}

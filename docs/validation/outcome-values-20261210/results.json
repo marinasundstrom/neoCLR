@@ -1,0 +1,38 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "mode": "native",
+      "command": [
+        "/Users/robert/Projects/neoclr/target/web-mapping-20261210/outcome-check-v2/app"
+      ],
+      "exitCode": 42,
+      "stdout": "",
+      "stderr": "",
+      "passed": true
+    },
+    {
+      "mode": "interpreter",
+      "command": [
+        "/Users/robert/Projects/neoclr/target/debug/neoclr",
+        "run",
+        "/Users/robert/Projects/neoclr/target/web-mapping-20261210/outcome-check-v2/app.dll",
+        "--execution",
+        "interpreter",
+        "--instructions",
+        "10000000",
+        "--system",
+        "/Users/robert/Projects/neoclr/target/web-mapping-20261210/bundle/lib/System.runtime.neox",
+        "--object-root",
+        "/Users/robert/Projects/neoclr/target/web-mapping-20261210/bundle/lib/System.Runtime.dll",
+        "--module",
+        "/Users/robert/Projects/neoclr/target/web-mapping-20261210/bundle/lib/System.Runtime.dll"
+      ],
+      "exitCode": 42,
+      "stdout": "",
+      "stderr": "",
+      "passed": true
+    }
+  ],
+  "sourceSha256": "8c7c32b452f23b7846bb013e20d33c7eb4b76a879896a50a6c6ac01a71dfdd84"
+}

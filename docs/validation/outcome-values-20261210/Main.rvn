@@ -1,0 +1,27 @@
+module OutcomeValueChecks
+
+import System.*
+
+func Main() -> int {
+    var value: Object? = "stale"
+    let success: ResultValue = Result<int, string>.Ok(42)
+    if !success.TryGetSuccess(out value) { return 1 }
+    if value is not int number || number != 42 { return 2 }
+    if success.TryGetFailure(out value) || value is not null { return 3 }
+    let failure: ResultValue = Result<string, int>.Failure(24)
+    if !failure.TryGetFailure(out value) { return 4 }
+    if value is not int number || number != 24 { return 5 }
+    if failure.TryGetSuccess(out value) || value is not null { return 6 }
+    let nullSuccess: ResultValue = Result<Object?, string>.Ok(null)
+    if !nullSuccess.TryGetSuccess(out value) || value is not null { return 7 }
+    let some: OptionalValue = Optional<int>.Some(42)
+    if !some.TryGetValue(out value) { return 8 }
+    if value is not int number || number != 42 { return 9 }
+    let none: OptionalValue = Optional<int>.None
+    if none.TryGetValue(out value) || value is not null { return 10 }
+    let nullSome: OptionalValue = Optional<Object?>.Some(null)
+    if !nullSome.TryGetValue(out value) || value is not null { return 11 }
+    let nullFailure: ResultValue = Result<int, Object?>.Failure(null)
+    if !nullFailure.TryGetFailure(out value) || value is not null { return 12 }
+    return 42
+}

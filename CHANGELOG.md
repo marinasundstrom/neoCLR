@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-10
 
+- Add System.ResultValue and OptionalValue infrastructure observation contracts,
+  implemented by the standard unions. Preserve null payloads, box value payloads,
+  and clear inactive out values; qualify native and interpreter dispatch separately
+  from Web middleware. Include the native API reference.
+  [Evidence](docs/validation/outcome-values-20261210/README.md).
+
 - Retain native interface views and closed methods for value results boxed by
   dynamic function invocation. Account for generated result boxes during selection;
   metadata-only checks and unreachable invokers do not add executable views.

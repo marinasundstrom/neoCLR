@@ -3,7 +3,7 @@ module System
 import System.*
 import System.Optional.*
 
-public union Optional<T>: Propagatable<Optional<T>, T, System.Void> {
+public union Optional<T>: Propagatable<Optional<T>, T, System.Void>, OptionalValue {
     /// Represents an available value.
     case Some(T)
 
@@ -28,5 +28,15 @@ public union Optional<T>: Propagatable<Optional<T>, T, System.Void> {
 
     /// Constructs an empty option from a propagated residual.
     static func FromResidual(residual: System.Void) -> Optional<T> => None
+
+    /// Observes presence without knowing T; owned value payloads are boxed.
+    func TryGetValue(out value: Object?) -> bool {
+        value = default
+        if self is Some(let output) {
+            value = output
+            return true
+        }
+        return false
+    }
 
 }

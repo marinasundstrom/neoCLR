@@ -3902,3 +3902,11 @@ Task<T>.GetResultValue from the matching source core, with public XML contracts
 and the [manual adapter reference](async-builders.md#erased-task-completion-development-2026-12-10).
 No public type is excluded. The independent task-completion commit preserved the
 previous Neo.Web APIs; the subsequent result-union slice updates them as described above. [Independent qualification](../docs/validation/task-completion-20261210/README.md).
+
+## Erased standard outcomes (2026-12-10)
+
+System.ResultValue and System.OptionalValue, plus the corresponding Result<T,E>
+and Optional<T> methods, are selected in the native API reference. Their boolean
+out-parameter contracts distinguish null payloads from inactive cases. See the
+[adapter contract and independent validation](../docs/validation/outcome-values-20261210/README.md).
+No public API is excluded; typed patterns remain the ordinary consumption API.
