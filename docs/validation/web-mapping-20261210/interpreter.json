@@ -1,0 +1,16 @@
+{
+  "passed": false,
+  "status": "timeout",
+  "timeoutSeconds": 300,
+  "scope": "MappingContract, MappingOverridesContract and MappingFailureContract; diagnostic entry point",
+  "qualification": "Not qualified; no full interpreter or JIT HTTP claim",
+  "sources": {
+    "Main.rvn": "e0a92025d683e267d895760c0940689a904e64b29776f49ddecbf34b32b85218",
+    "ServerProviderTests.rvn": "ce7e3579f97fcc5826de0ab84687c3d6a22af90e6c00fd391c076c0bbd7dc311",
+    "MappingTests.rvn": "afe5597e4bf34195e9683dac0df2d0b5f252cab2e54f6ed415e7989f88d32d15",
+    "Tests.rvn": "afdcf493f56bb9a302703a96edee24504dca897c0bada1039a55f29e1ecad8cd",
+    "ResultTests.rvn": "5d0ccefc9d702f3b34420b0b06a650f8a6f42456addf3f1c8343da1ee101a349",
+    "AbortTests.rvn": "511e141f4daecb1b77949f0f2f19fd0511c0217d6519f6c02dd3b794ca2e1840",
+    "MiddlewareTests.rvn": "35952a6a2c340c833ab2d3889b6937319b4c54270c34f812d558a15cf1dd5253"
+  }
+}

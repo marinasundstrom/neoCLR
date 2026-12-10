@@ -1,0 +1,54 @@
+module Examples.Web
+
+import System.*
+import System.Result.*
+import System.Concurrency.Tasks.*
+import Neo.Web.*
+import Neo.Web.Http.*
+import Neo.Web.HttpContext
+
+// Domain handlers can return ordinary outcomes and be tested without an HTTP context.
+public class LookupError {
+    val Message: string
+    init(message: string) { Message = message }
+}
+
+public func MappedItem(id: int) -> Result<Optional<string>, LookupError> {
+    if id < 0 { return Failure(LookupError("Item IDs must be positive")) }
+    if id == 42 { return Ok(Optional<string>.Some("The answer")) }
+    return Ok(Optional<string>.None)
+}
+
+public func MappedPayload() -> string => "Created payload"
+
+// Register for the error payload type, independently of Result's success type.
+public class LookupErrorMapper : HttpResultMapper {
+    func Map(context: HttpContext, result: HttpResultMapping) -> Task<Result<HttpResult, WebError>> {
+        return Task.FromResult<Result<HttpResult, WebError>>(Result<HttpResult, WebError>.Ok(BadRequest()))
+    }
+}
+
+public class DownloadNote {
+    val Text: string
+    val FileName: string
+    init(text: string, fileName: string) {
+        Text = text
+        FileName = fileName
+    }
+}
+
+public func Download() -> DownloadNote => DownloadNote("A domain object became a download", "note.txt")
+
+// The endpoint returns domain data. Its mapper supplies HTTP-specific headers and content.
+public class DownloadNoteMapper : HttpResultMapper {
+    func Map(context: HttpContext, result: HttpResultMapping) -> Task<Result<HttpResult, WebError>> {
+        if result.Value is DownloadNote note {
+            let header = context.Response.SetHeader("Content-Disposition", "attachment; filename=" + note.FileName)
+            if header is Failure(_) {
+                return Task.FromResult<Result<HttpResult, WebError>>(Result<HttpResult, WebError>.Failure(WebError.InvalidOptions("Invalid download header")))
+            }
+            return Task.FromResult<Result<HttpResult, WebError>>(Result<HttpResult, WebError>.Ok(TypedResults.Ok(note.Text)))
+        }
+        return Task.FromResult<Result<HttpResult, WebError>>(Result<HttpResult, WebError>.Failure(WebError.InvalidOptions("Expected download note")))
+    }
+}

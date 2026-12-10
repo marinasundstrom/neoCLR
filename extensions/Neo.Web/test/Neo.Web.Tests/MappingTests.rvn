@@ -1,0 +1,294 @@
+module NeoClr.WebTests
+
+import System.*
+import System.Result.*
+import System.Concurrency.Tasks.*
+import System.Web.Http.*
+import Neo.DependencyInjection.*
+import Neo.Web.*
+import Neo.Web.Http.*
+import Neo.Web.HttpContext
+import NeoClr.Testing.*
+
+class MappingError {}
+
+class MappingEndpoints {
+    func Document() -> DownloadDocument => DownloadDocument("report body", "revision-42")
+    func ErasedDocument() -> Object => Document()
+    func ExplicitObject() -> Object => StatusCodeResult(202)
+    func Text() -> string => "payload"
+    func Number() -> int => 42
+    func Boolean() -> bool => true
+    func Nothing() -> unit => ()
+    func Null() -> Object? => null
+    func Success() -> Result<int, string> => Ok(42)
+    func Error() -> Result<int, string> => Failure("private error detail")
+    func MappedError() -> Result<int, MappingError> => Failure(MappingError())
+    func Some() -> Optional<string> => Optional<string>.Some("present")
+    func None() -> Optional<string> => Optional<string>.None
+    func SomeNull() -> Optional<Object?> => Optional<Object?>.Some(null)
+    func Nested() -> Result<Optional<int>, string> => Ok(Optional<int>.Some(42))
+    func Explicit() -> HttpResult => StatusCodeResult(202)
+    func ErrorResponse() -> Result<int, HttpResult> => Failure(StatusCodeResult(409))
+    async func Async() -> Task<Optional<int>> {
+        let value = await Task.Run(() => 42)
+        return Optional<int>.Some(value)
+    }
+}
+
+async func CheckMapping(server: InProcessServer, method: HttpMethod, path: string, status: int, body: string) -> Task<Result<unit, TestFailure>> {
+    use response = (await server.Send(method, path))!
+    let actualStatus = (int)response.StatusCode
+    if actualStatus != status { return Failure(TestFailure(path, status.ToString(), actualStatus.ToString())) }
+    let read = await HttpStringContent.Read(response.Content)
+    if read is Failure(let error) { return Failure(TestFailure(path, body, error.ToString())) }
+    let actual = read!
+    if actual != body { return Failure(TestFailure(path, body, actual)) }
+    return Ok(())
+}
+
+async func MappingContract() -> Task<Result<unit, TestFailure>> {
+    let server = InProcessServer()
+    let handlers = MappingEndpoints()
+    use builder = WebApplication.CreateBuilder()
+    _ = builder.Services.AddSingleton<WebServer>(server)!
+    use app = builder.Build()!
+    _ = app.MapGet("/text", handlers.Text)!
+    _ = app.MapGet("/number", handlers.Number)!
+    _ = app.MapGet("/bool", handlers.Boolean)!
+    _ = app.MapGet("/unit", handlers.Nothing)!
+    _ = app.MapGet("/null", handlers.Null)!
+    _ = app.MapGet("/success", handlers.Success)!
+    _ = app.MapGet("/error", handlers.Error)!
+    _ = app.MapGet("/some", handlers.Some)!
+    _ = app.MapGet("/none", handlers.None)!
+    _ = app.MapGet("/some-null", handlers.SomeNull)!
+    _ = app.MapGet("/nested", handlers.Nested)!
+    _ = app.MapGet("/explicit", handlers.Explicit)!
+    _ = app.MapGet("/error-response", handlers.ErrorResponse)!
+    _ = app.MapGet("/async", handlers.Async)!
+    let lifetime = app.RunAsync()
+    let outcome = await MappingDefaultChecks(server)
+    app.Stop()
+    _ = (await lifetime)!
+    server.Dispose()
+    return outcome
+}
+
+async func MappingDefaultChecks(server: InProcessServer) -> Task<Result<unit, TestFailure>> {
+    _ = (await CheckMapping(server, HttpMethod.Get, "/text", 200, "payload"))?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/number", 200, "42"))?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/bool", 200, "true"))?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/unit", 204, ""))?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/null", 200, "null"))?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/success", 200, "42"))?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/error", 500, ""))?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/some", 200, "present"))?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/none", 404, ""))?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/some-null", 200, "null"))?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/nested", 200, "42"))?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/explicit", 202, ""))?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/error-response", 409, ""))?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/async", 200, "42"))?
+    return Ok(())
+}
+
+class FixedMapper : HttpResultMapper {
+    private val status: int
+    init(status: int) { self.status = status }
+    func Map(context: HttpContext, result: HttpResultMapping) -> Task<Result<HttpResult, WebError>> {
+        return Task.FromResult<Result<HttpResult, WebError>>(Result<HttpResult, WebError>.Ok(StatusCodeResult(status)))
+    }
+}
+
+class ScopedMapper : HttpResultMapper, Disposable {
+    private val counts: Counts
+    private var disposed = false
+    init(counts: Counts) {
+        self.counts = counts
+        counts.Created += 1
+    }
+    async func Map(context: HttpContext, result: HttpResultMapping) -> Task<Result<HttpResult, WebError>> {
+        _ = await Task.Run(() => 1)
+        if disposed { Panic("Mapper disposed before await completed") }
+        return Ok(ScopedMappingResponse(self))
+    }
+    func AssertAlive() { if disposed { Panic("Mapper disposed before response execution") } }
+    func Dispose() {
+        if disposed { Panic("Mapper disposed twice") }
+        disposed = true
+        counts.Disposed += 1
+    }
+}
+
+class ScopedMappingResponse : HttpResult {
+    private val owner: ScopedMapper
+    init(owner: ScopedMapper) { self.owner = owner }
+    val StatusCode: int => 203
+    async func ExecuteAsync(context: HttpContext) -> Task<Result<unit, WebError>> {
+        _ = await Task.Run(() => 1)
+        owner.AssertAlive()
+        context.Respond(StatusCode)
+        return Ok(())
+    }
+}
+
+class MappingObserver {
+    var Status = 0
+    async func Around(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
+        let outcome = await next(context)
+        Status = (int)context.Response.StatusCode
+        return outcome
+    }
+}
+
+async func MappingOverridesContract() -> Task<Result<unit, TestFailure>> {
+    let server = InProcessServer()
+    let handlers = MappingEndpoints()
+    let counts = Counts()
+    let observer = MappingObserver()
+    use builder = WebApplication.CreateBuilder()
+    _ = builder.Services.AddSingleton<WebServer>(server)!
+    _ = builder.Services.AddScoped<HttpResultMapper>(provider => Ok(ScopedMapper(counts)))!
+    _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpResultMapperKey(typeof(DownloadDocument)), DocumentMapper())!
+    _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpResultMapperKey(typeof(Object)), FixedMapper(418))!
+    _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpMethod.Post, DefaultHttpResultMapper(201))!
+    _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpResultMapperKey(typeof(MappingError)), FixedMapper(404))!
+    _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpResultMapperKey(typeof(bool)), FixedMapper(206))!
+    _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpResultMapperKey(typeof(bool), HttpMethod.Post), FixedMapper(202))!
+    _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpResultMapperKey(typeof(Result<int, string>)), FixedMapper(207))!
+    use app = builder.Build()!
+    _ = Assert.Equal(0, counts.Created)?
+    _ = app.Use(observer.Around)!
+    _ = app.MapGet("/document", handlers.Document)!
+    _ = app.MapGet("/erased-document", handlers.ErasedDocument)!
+    _ = app.MapGet("/explicit-object", handlers.ExplicitObject)!
+    _ = app.MapGet("/text", handlers.Text)!
+    _ = app.MapPost("/text", handlers.Text)!
+    _ = app.MapGet("/bool", handlers.Boolean)!
+    _ = app.MapPost("/bool", handlers.Boolean)!
+    _ = app.MapGet("/error", handlers.MappedError)!
+    _ = app.MapGet("/whole", handlers.Success)!
+    _ = app.MapGet("/explicit", handlers.Explicit)!
+    _ = app.MapContext("GET", "/manual", Empty)!
+    let custom = HttpMethod("CUSTOM")
+    _ = app.Map(custom, "/custom", handlers.Text)!
+    let lifetime = app.RunAsync()
+    let outcome = await MappingOverrideChecks(server, counts, observer, custom)
+    app.Stop()
+    _ = (await lifetime)!
+    server.Dispose()
+    return outcome
+}
+
+async func MappingOverrideChecks(server: InProcessServer, counts: Counts, observer: MappingObserver, custom: HttpMethod) -> Task<Result<unit, TestFailure>> {
+    _ = (await CheckMapping(server, HttpMethod.Get, "/text", 203, ""))?
+    _ = Assert.Equal(203, observer.Status)?
+    use document = (await server.Send(HttpMethod.Get, "/document"))!
+    _ = Assert.Equal(200, (int)document.StatusCode)?
+    _ = Assert.Equal("revision-42", document.GetHeaderValues("ETag")[0])?
+    _ = Assert.Equal("attachment; filename=report.txt", document.GetHeaderValues("Content-Disposition")[0])?
+    let documentBody = (await HttpStringContent.Read(document.Content))!
+    _ = Assert.Equal("report body", documentBody)?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/erased-document", 200, "report body"))?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/explicit-object", 202, ""))?
+    _ = Assert.Equal(1, counts.Created)?
+    _ = Assert.Equal(1, counts.Disposed)?
+    _ = (await CheckMapping(server, HttpMethod.Post, "/text", 201, "payload"))?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/bool", 206, ""))?
+    _ = (await CheckMapping(server, HttpMethod.Post, "/bool", 202, ""))?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/error", 404, ""))?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/whole", 207, ""))?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/explicit", 202, ""))?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/manual", 200, "empty"))?
+    _ = (await CheckMapping(server, HttpMethod.Get, "/missing", 404, "Not found"))?
+    _ = Assert.Equal(1, counts.Created)?
+    _ = (await CheckMapping(server, custom, "/custom", 203, ""))?
+    _ = Assert.Equal(2, counts.Created)?
+    _ = Assert.Equal(2, counts.Disposed)?
+    return Ok(())
+}
+
+class FailingMapper : HttpResultMapper, Disposable {
+    private val counts: Counts
+    private val cancel: bool
+    init(counts: Counts, cancel: bool) {
+        self.counts = counts
+        self.cancel = cancel
+        counts.Created += 1
+    }
+    func Map(context: HttpContext, result: HttpResultMapping) -> Task<Result<HttpResult, WebError>> {
+        let pending = Promise<Result<HttpResult, WebError>>()
+        if cancel { _ = pending.Cancel() }
+        else { _ = pending.Complete(Failure(WebError.InvalidOptions("private mapper diagnostic"))) }
+        return pending.Task
+    }
+    func Dispose() { counts.Disposed += 1 }
+}
+
+async func MappingFailureContract() -> Task<Result<unit, TestFailure>> {
+    let server = InProcessServer()
+    let handlers = MappingEndpoints()
+    let counts = Counts()
+    use builder = WebApplication.CreateBuilder()
+    _ = builder.Services.AddSingleton<WebServer>(server)!
+    _ = builder.Services.AddKeyedScoped<HttpResultMapper>(HttpMethod.Get, (provider, key) => Ok(FailingMapper(counts, false)))!
+    _ = builder.Services.AddKeyedScoped<HttpResultMapper>(HttpMethod.Post, (provider, key) => Ok(FailingMapper(counts, true)))!
+    _ = builder.Services.AddKeyedScoped<HttpResultMapper>(HttpMethod.Put, (provider, key) => Failure(ServiceError.InvalidFactoryResult(typeof(HttpResultMapper))))!
+    use app = builder.Build()!
+    _ = app.MapGet("/fail", handlers.Text)!
+    _ = app.MapPost("/cancel", handlers.Text)!
+    _ = app.Map(HttpMethod.Put, "/activation", handlers.Text)!
+    let lifetime = app.RunAsync()
+    let outcome = await MappingFailureChecks(server, counts)
+    app.Stop()
+    _ = (await lifetime)!
+    server.Dispose()
+    return outcome
+}
+
+async func MappingFailureChecks(server: InProcessServer, counts: Counts) -> Task<Result<unit, TestFailure>> {
+    _ = (await CheckMapping(server, HttpMethod.Get, "/fail", 500, "Internal server error"))?
+    _ = Assert.Equal(1, counts.Disposed)?
+    _ = (await CheckMapping(server, HttpMethod.Put, "/activation", 500, "Internal server error"))?
+    let cancelled = server.Send(HttpMethod.Post, "/cancel")
+    let completed = Promise<unit>()
+    // Outcome observation: awaiting a cancelled request would cancel this test as well.
+    cancelled.OnCompleted(() => { _ = completed.Complete(()) })
+    _ = await completed.Task
+    _ = Assert.True(cancelled.IsCancelled, "Cancelled mapper cancels the pipeline")?
+    _ = Assert.Equal(2, counts.Created)?
+    _ = Assert.Equal(2, counts.Disposed)?
+    return Ok(())
+}
+
+// Ordinary domain data: no HttpResult, Result or Optional contract is required.
+class DownloadDocument {
+    val Body: string
+    val Revision: string
+    init(body: string, revision: string) {
+        Body = body
+        Revision = revision
+    }
+}
+
+class DocumentMapper : HttpResultMapper {
+    func Map(context: HttpContext, result: HttpResultMapping) -> Task<Result<HttpResult, WebError>> {
+        if result.Value is DownloadDocument document {
+            return Task.FromResult<Result<HttpResult, WebError>>(Result<HttpResult, WebError>.Ok(DocumentResponse(document)))
+        }
+        return Task.FromResult<Result<HttpResult, WebError>>(Result<HttpResult, WebError>.Failure(WebError.InvalidOptions("Expected document")))
+    }
+}
+
+class DocumentResponse : HttpResult {
+    private val document: DownloadDocument
+    init(document: DownloadDocument) { self.document = document }
+    val StatusCode: int => 200
+    func ExecuteAsync(context: HttpContext) -> Task<Result<unit, WebError>> {
+        _ = context.Response.SetHeader("ETag", document.Revision)!
+        _ = context.Response.SetHeader("Content-Disposition", "attachment; filename=report.txt")!
+        context.RespondText(StatusCode, document.Body)
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+    }
+}

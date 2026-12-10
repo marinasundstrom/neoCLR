@@ -31,11 +31,13 @@ internal class HandlerParameter {
 internal class HandlerPlan {
     private val handler: Object
     private val parameters: Sequence<HandlerParameter>
+    private val resultType: TypeInfo
     private val asynchronous: bool
-    private init(handler: Object, parameters: Sequence<HandlerParameter>, asynchronous: bool) {
+    private init(handler: Object, parameters: Sequence<HandlerParameter>, asynchronous: bool, resultType: TypeInfo) {
         self.handler = handler
         self.parameters = parameters
         self.asynchronous = asynchronous
+        self.resultType = resultType
     }
 
     static func Create(pattern: RoutePattern, verb: HttpMethod, services: ServiceProvider, handler: Object, method: MethodInfo) -> Result<HandlerPlan, WebError> {
@@ -48,8 +50,8 @@ internal class HandlerPlan {
             asynchronous = true
             result = result.GetGenericArguments()[0]
         }
-        if !result.AssignableTo(typeof(HttpResult)) {
-            return Failure(WebError.InvalidOptions("Handler must return an HttpResult implementation or Task of an HttpResult implementation"))
+        if result.ContainsGenericParameters || result.IsByRef || result.IsPointer {
+            return Failure(WebError.InvalidOptions("Handler must return a closed owned value"))
         }
         let names = pattern.GetParameterNames()
         let bindings = ArrayList<HandlerParameter>()
@@ -127,7 +129,7 @@ internal class HandlerPlan {
             if binding == 4 { body = JsonBodyPlan.Create(type)? }
             bindings.Add(HandlerParameter(binding, name, type, body))
         }
-        return Ok(HandlerPlan(handler, bindings, asynchronous))
+        return Ok(HandlerPlan(handler, bindings, asynchronous, result))
     }
 
     private async func Bind(context: HttpContext) -> Task<Result<Object?[], WebError>> {
@@ -205,10 +207,11 @@ internal class HandlerPlan {
                 return Failure(WebError.InvalidOptions("Handler did not return its declared task"))
             }
         }
-        if value is HttpResult result {
-            return await result.ExecuteAsync(context)
+        if value is null && resultType.AssignableTo(typeof(HttpResult)) {
+            return Failure(WebError.InvalidOptions("Handler returned a null HTTP result"))
         }
-        return Failure(WebError.InvalidOptions("Handler returned null or an invalid HTTP result"))
+        context.SetEndpointResult(HttpResultMapping(value, resultType))
+        return Result<unit, WebError>.Ok(())
     }
 }
 

@@ -9,6 +9,8 @@ import Neo.Configuration.*
 import Neo.DependencyInjection.*
 import Neo.Logging.*
 import Neo.Web.*
+import Neo.Web.Http.*
+import System.Web.Http.*
 
 // Arguments: optional port override (otherwise Server configuration), optional duration (default 60).
 // A finite timer makes shutdown explicit and testable without a process signal adapter.
@@ -29,6 +31,9 @@ async func Main(arguments: string[]) -> Task<int> {
     _ = builder.Services.AddScoped<MaintenanceMiddleware>()!
     _ = builder.Services.AddSingleton<DemoResponseCache>((provider) => Ok(DemoResponseCache()))!
     _ = builder.Services.AddScoped<DemoResponseCacheMiddleware>()!
+    _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpResultMapperKey(typeof(LookupError)), LookupErrorMapper())!
+    _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpMethod.Post, DefaultHttpResultMapper(201))!
+    _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpResultMapperKey(typeof(DownloadNote)), DownloadNoteMapper())!
     let Ok(app) = builder.Build() else { return 1 }
     use application = app
     let logging = app.Services.GetRequiredService<LoggerFactory>()!
@@ -70,6 +75,9 @@ func Configure(app: WebApplication) -> Result<unit, WebError> {
     app.MapPost("/greetings", CreateGreeting)?
     app.MapPost("/json-text", JsonText)?
     app.MapGet("/items/{id}", Item)?
+    app.MapGet("/mapped-items/{id}", MappedItem)?
+    app.MapPost("/mapped-payload", MappedPayload)?
+    app.MapGet("/download", Download)?
     app.Map("/echo/{value}", Echo)?
     return app.Run(Unmatched)
 }

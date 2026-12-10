@@ -1,5 +1,49 @@
 # Development conversation record
 
+## 2026-12-10 — Next direction: content negotiation
+
+- **Author:** Asked to review content negotiation after result mapping: default
+  JSON, enabled XML/custom formatters selected by the consumer, unsupported-format
+  responses, and future HTML result types. Described HttpResult as applying data
+  to HttpContext.Response, with serialization in between and reverse deserialization
+  for requests.
+- **Assistant:** Proposed separate response semantics and formatter selection,
+  Accept-driven output with 406, Content-Type-driven input with 415, and explicit
+  content results retaining their own body/type contracts. Will finish mapping
+  qualification first. Formatter behavior remains a follow-up proposal, not an
+  implemented API or qualification claim.
+- **Author:** Proposed an explicit HttpResult content type overriding the default
+  when the request selects no format.
+- **Assistant:** Agreed that this should select an enabled formatter before JSON,
+  without relabeling JSON as another format; preformatted HTML can write directly.
+  Conflicting Accept and unavailable formatter behavior remain open.
+- **Author:** Clarified that negotiation mainly concerns object serialization and
+  the developer can override it with manual logic.
+- **Assistant:** Agreed that explicit HttpResult response behavior remains
+  authoritative and can bypass default serialization/negotiation.
+  [Open design work](design/neo-web.md#next-proposal-negotiated-formatting-and-request-deserialization-2026-12-10).
+
+## 2026-12-10 — Implement DI result mapping
+
+- **Author:** Selected built-in middleware resolving DI mappers as the next task,
+  with overridable defaults by HTTP method and standard Result/Option support.
+- **Assistant:** Asked which default policy to use, proposing payload 200, unit 204,
+  absent option 404 and sanitized unmapped error 500, with explicit HttpResult
+  values preserving their response behavior.
+- **Author:** Chose that policy, then emphasized ordinary modeled objects as a
+  use case: a specific return type can translate into an HTTP response with
+  specific headers, without being a traditional result object.
+- **Assistant:** Added an ordinary download-object sample and tests for header/body
+  translation, including runtime-type mapping when the declared return is Object.
+- **Assistant:** Implemented exact type/method mapper keys, request-scope resolution,
+  standard-union normalization and shared text/JSON response writing. Kept the
+  existing System.Optional and Result.Failure spellings. Qualified the erased
+  outcome interfaces independently; Web validation is recorded in its own report.
+  Native validation passes 15 framework tests, 4 sample tests and 36 HTTP checks;
+  the API snapshot check passes. Interpreter timeout remains unqualified.
+  [Evidence](validation/web-mapping-20261210/README.md).
+  [Design](design/neo-web.md#built-in-result-mapping-author-selected-implementation-2026-12-10).
+
 ## 2026-12-10 — Separate native and Web prerequisite slices
 
 - **Author:** Directed fixing required native backend issues, then asked to

@@ -900,10 +900,10 @@ The cost is reliance on Raven's parenthesized-union construction and pattern con
 execution. ASP.NET Core instead exposes optional status metadata through a separate
 interface. Requiring it here is convenient for fixed-status results but excludes
 results whose status is unknown before execution; revisit it when such results
-are supported. The existing UTF-8 text writer remains; this differs from ASP.NET
-Core's JSON Ok<T> behavior. Unsupported built-in payloads report InvalidOptions
-at execution while typed values remain inspectable. JSON output and OpenAPI
-metadata are gaps, not alternative platform semantics.
+are supported. The initial union slice retained the UTF-8 text writer, leaving
+JSON output as a gap against ASP.NET Core. The subsequent result-mapping slice
+below adds bounded JSON output; unsupported values report InvalidOptions while
+typed values remain inspectable. OpenAPI metadata remains a gap.
 
 The task adapter uses `System.Concurrency.Tasks.TaskCompletion`, implemented by
 Task<T>, to observe cancellation and read its completed value without knowing T.
@@ -958,3 +958,103 @@ Method defaults must not imply unapproved status choices for individual
 verbs; those mappings still need definition and tests. Do not silently classify every recoverable failure as a
 particular client error or expose its diagnostic payload. Compare the eventual
 adapter with ASP.NET Core result conversion and existing neoCLR failure contracts.
+
+### Built-in result mapping (author-selected implementation, 2026-12-10)
+
+The author subsequently selected the above proposal for implementation and chose
+200 for payloads, 204 for unit, 404 for Optional.None and an empty, sanitized 500
+for unmapped errors. This supersedes its proposed status, without renaming
+System.Optional or Result.Failure. These are development APIs, not a published release.
+
+The built-in ResultMappingMiddleware wraps the route dispatcher inside user
+middleware. HandlerPlan binds/invokes/awaits and stores an HttpResultMapping on the
+request context. The mapping stage consumes it once, awaits the selected mapper,
+then executes its HttpResult before outer middleware resumes after next. Manual
+MapContext handlers, unmatched routes and short circuits do not create an outcome
+and therefore do not resolve a mapper. The request scope owns factory-created
+mappers through both mapping and result execution, including awaited work.
+
+Selection at each normalization step is explicit:
+
+1. An existing HttpResult passes through unchanged, including an error payload.
+2. Look for an HttpResultMapper keyed by HttpResultMapperKey(runtimeType, method),
+   then HttpResultMapperKey(runtimeType), when a non-null runtime type differs from
+   the declared type. Look for the same two keys using the declared type next.
+3. Unwrap standard Result success or Optional.Some and repeat; Result.Failure
+   becomes Error, Optional.None becomes Missing, retaining the declared payload
+   type. Error and Missing are not recursively unwrapped. A registration for the
+   whole carrier takes precedence over normalization. Normalization is bounded
+   to 16 iterations to reject pathological nesting.
+4. Resolve HttpResultMapper keyed by HttpMethod, then the unkeyed mapper. Known
+   methods have a default wrapper which resolves the unkeyed mapper in the current
+   request scope. Registering a method mapper replaces only that method's policy;
+   registering an unkeyed mapper replaces the shared fallback, including custom verbs.
+
+Keys use exact type equality and HttpMethod's case-insensitive equality. There is
+no base-type/interface scan. DI's existing last-registration and lifetime contracts
+apply. Defaults use TryAdd, so application registrations made before Build survive.
+Activation errors are propagated, not treated as missing registrations. A mapper
+may return WebError; ordinary pipeline error sanitization and cancellation handling
+remain in force. A null mapped HttpResult is rejected. Built-in missing/error
+responses contain no diagnostic payload.
+
+Null is a present payload and produces JSON null with 200; it does not mean None.
+Strings use UTF-8 text/plain. Other supported values use the existing bounded JSON
+serializer, including explicit Ok<T>/Created<T>. DTO members require the existing
+native reflection retention. Unsupported serialization returns a recoverable
+WebError and the pipeline sanitizes it. Status codes which forbid a body skip
+serialization. A configured 201 does not invent a Location header. HEAD body
+suppression remains the transport's responsibility.
+
+The comparison is ASP.NET Core's [minimal API return contracts](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis/responses?view=aspnetcore-10.0):
+strings use text/plain, other supported values use JSON, and explicit results
+execute their own response behavior. NeoCLR deliberately adds ordinary standard
+union normalization and DI-keyed method/type policies rather than relying on CLR
+reflection or implicit HttpResult conversions. Benefits are domain-handler testing
+without HTTP context and application-controlled error policy. Costs include a
+pending outcome object, mapper resolution, wrapper normalization, boxing, and the
+public ResultValue/OptionalValue infrastructure interfaces; no throughput claim
+is made. .NET [DI lifetimes](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/overview)
+remain the baseline for scope ownership. Stable Raven main is the compiler baseline;
+no bootstrap-only compiler support or new bridge encoding is introduced.
+
+### Next proposal: negotiated formatting and request deserialization (2026-12-10)
+
+After selecting result mapping, the author requested a follow-up review of content
+negotiation: JSON as the default serialization format, opt-in XML or custom
+formatters, consumer-selected formats when enabled, and a response when the requested
+format is unsupported. The author also anticipated explicit HTML results for future
+web frameworks. Their conceptual boundary is that HttpResult applies its data to
+HttpContext.Response (HttpServerResponse), with serialization in between and the
+reverse operation for incoming request content.
+
+The assistant proposed keeping mapper selection separate from formatter selection:
+a mapper chooses response semantics, while a payload-bearing HttpResult delegates
+body serialization to a negotiated formatter. Accept would select an enabled output
+formatter; no acceptable enabled representation would produce 406. Input formatters
+would be selected by Content-Type, with unsupported media types producing 415.
+Explicit text/HTML/custom-content results would retain their own content contracts.
+These are proposed semantics for the next slice, not implemented behavior here.
+
+The follow-up must research primary HTTP/framework contracts and define Accept
+quality values, wildcards, absent headers, default selection, enabled-formatter
+registration/lifetimes, response Content-Type/Vary, explicit-result precedence,
+charset handling, input validation/error ownership and bounded serialization.
+Current output writing supports text and the existing JSON serializer; it does not
+negotiate Accept or expose XML/custom formatter registration. Current request
+binding remains its existing JSON-only contract. No formatter API is promised by
+the result-mapping API snapshot.
+
+The author further proposed an explicit content type on HttpResult to select the
+response format when the request specifies none, even with JSON as the default.
+The assistant agreed that a payload result's explicit media type should select an
+enabled formatter before the JSON fallback, not merely relabel serialized JSON.
+Already-formatted HTML can supply text/html directly. The behavior of an explicit
+result media type conflicting with Accept, or selecting a formatter which is not
+enabled, remains part of the follow-up design rather than a shipped contract.
+
+The author clarified that negotiation mainly applies to object serialization;
+manual application logic should remain able to override it. The assistant agreed
+that a custom HttpResult can apply its own status, headers, content type and body
+and bypass the default serialization/negotiation path. This remains a direction
+for the follow-up formatter work, not new negotiation behavior in this slice.

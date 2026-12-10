@@ -72,6 +72,9 @@ func Describe(result: Results<Http.Ok<string>, BadRequest, NotFound>) -> string 
 
 [Test]
 func `Item lookup chooses among the closed result alternatives`() -> Result<unit, TestFailure> {
+    _ = Assert.True(MappedItem(42) is Ok(Optional<string>.Some("The answer")), "Domain success retains optional payload")?
+    _ = Assert.True(MappedItem(7) is Ok(Optional<string>.None), "Domain absence retains None")?
+    _ = Assert.True(MappedItem(-1) is Failure(_), "Domain error needs no HTTP context")?
     _ = Assert.Equal(200, Item(42).StatusCode)?
     _ = Assert.Equal(404, Item(7).StatusCode)?
     _ = Assert.Equal(400, Item(-1).StatusCode)?

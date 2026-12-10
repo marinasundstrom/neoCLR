@@ -139,7 +139,7 @@ def main():
                     command += ['--']
                 if name in ('tests', 'sample-tests'):
                     result = run(command, name + '-' + mode, timeout=600, require_success=False)
-                    expected = 12 if name == 'tests' else 4
+                    expected = 15 if name == 'tests' else 4
                     passed = result.returncode == 0 and f'Tests: {expected}, passed: {expected}, failed: 0, skipped: 0' in result.stdout
                     report['cases'].append(dict(name=name, mode=mode, passed=passed, stdout=result.stdout, stderr=result.stderr))
                 else:
@@ -188,6 +188,9 @@ def sample(command, env, mode, out):
                 ('POST', '/visits', 201, 'Visit 1'), ('POST', '/visits', 201, 'Visit 2'),
                 ('GET', '/items/42', 200, 'The answer'), ('GET', '/items/7', 404, ''), ('GET', '/items/-1', 400, ''),
                 ('GET', '/items/nope', 400, 'Bad request'),
+                ('GET', '/download', 200, 'A domain object became a download'),
+                ('GET', '/mapped-items/42', 200, 'The answer'), ('GET', '/mapped-items/7', 404, ''),
+                ('GET', '/mapped-items/-1', 400, ''), ('POST', '/mapped-payload', 201, 'Created payload'),
                 ('GET', '/echo/hello', 200, 'GET:hello'), ('POST', '/echo/hello', 200, 'POST:hello'),
                 ('GET', '/missing/path', 404, 'No endpoint matched')]
         cases = [(*case, None, {}) for case in cases]
@@ -226,6 +229,8 @@ def sample(command, env, mode, out):
                 actual = response.read().decode('utf-8')
                 if response.status != status or actual != body:
                     raise RuntimeError('Reference app response mismatch: ' + actual)
+                if path == '/download' and response.headers.get('Content-Disposition') != 'attachment; filename=note.txt':
+                    raise RuntimeError('Domain object mapper did not set download header')
                 responses.append(dict(method=method, path=path, status=status, body=actual))
         def wait_message(expected):
             deadline = time.monotonic() + 10

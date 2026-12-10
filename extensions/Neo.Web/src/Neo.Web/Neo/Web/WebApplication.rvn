@@ -11,6 +11,7 @@ import Neo.DependencyInjection.*
 import Neo.Logging.*
 import System.Web.Http.*
 import Neo.Web.HttpContext
+import Neo.Web.Http.*
 
 /// A single-run, cooperative HTTP application. Stop and await RunAsync before disposal.
 public class WebApplication : Disposable {
@@ -117,7 +118,9 @@ public class WebApplication : Disposable {
     }
 
     private func BuildPipeline() -> WebRequestPipeline {
-        var current = WebRequestPipeline(self.Route)
+        let mapping = ResultMappingMiddleware()
+        let terminal = BoundWebMiddleware(mapping.InvokeAsync, self.Route)
+        var current = WebRequestPipeline(terminal.Invoke)
         var index = middleware.Count
         while index > 0 {
             index -= 1
@@ -138,7 +141,8 @@ public class WebApplication : Disposable {
         return Map(HttpMethod.Post, pattern, handler)
     }
 
-    private func Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<unit, WebError> {
+    /// Registers a handler for an explicit HTTP method, including method-specific result mapping.
+    func Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<unit, WebError> {
         if started || disposed { return Failure(WebError.InvalidState) }
         let parsed = RoutePattern.Parse(pattern)
         if let Failure(error) = parsed { return Failure(WebError.Routing(error)) }

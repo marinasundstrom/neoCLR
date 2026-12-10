@@ -1,5 +1,19 @@
 # neoCLR platform roadmap
 
+**Author-selected result mapping (2026-12-10):** Implemented built-in middleware
+with DI-resolved exact-type and per-method mappers. The selected default policy is
+payload 200, unit 204, absent Optional 404 and sanitized unmapped error 500.
+Ordinary objects can map to custom headers/status/body; standard Result/Optional
+normalization is built in. Preserve request-scope ownership and explicit HttpResult
+responses. The author requested content negotiation and enabled JSON/XML/custom
+formatters as the next review, with response serialization and request deserialization
+kept distinct from result mapping. This remains follow-up design work.
+Native qualification passes 15 framework tests, 4 sample tests and 36 HTTP/disconnect
+checks, with the API snapshot validated.
+[Evidence and limits](validation/web-mapping-20261210/README.md).
+This bounded follow-up does not reprioritize bootstrapping.
+[Design](design/neo-web.md#built-in-result-mapping-author-selected-implementation-2026-12-10).
+
 **Native value-array prerequisite (2026-12-10):** Source-core collections can
 allocate zero-default nominal value arrays through standard newarr in the native
 backend. Focused native/interpreter, GC and initialization controls pass; nonzero
@@ -14,8 +28,7 @@ patterns for tests, alongside status and payload inspection. Samples migrate
 without compatibility aliases. ASP.NET Core's closed-result behavior is the
 baseline; neoCLR naming and test ergonomics follow author direction. See
 [design comparison](design/neo-web.md#endpoint-specific-result-unions-author-direction-2026-12-10)
-and [qualification](validation/web-results-20261210/README.md). Built-in JSON
-response serialization remains open. Focused native qualification passes 12 framework
+and [qualification](validation/web-results-20261210/README.md). The subsequent result-mapping slice adds bounded JSON output. Focused native qualification passes 12 framework
 tests, 4 sample tests and 31 live HTTP/disconnect checks, with the API snapshot
 validated. This bounded task does not reprioritize
 bootstrap work or require its compiler branch.

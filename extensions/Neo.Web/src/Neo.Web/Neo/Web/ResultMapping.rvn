@@ -1,0 +1,191 @@
+module Neo.Web.Http
+
+import System.*
+import System.Collections.*
+import System.Concurrency.Tasks.*
+import System.Introspection.*
+import System.Optional.*
+import System.Result.*
+import System.Web.Http.*
+import Neo.DependencyInjection.*
+import Neo.Web.*
+import Neo.Web.HttpContext
+
+/// Distinguishes a value, an absent option and an error without exposing errors by default.
+public enum HttpResultMappingKind { Value, Missing, Error }
+
+/// The current declared payload type, value and outcome being mapped.
+/// Null is a payload; Missing represents Optional.None independently of null.
+public class HttpResultMapping {
+    val Value: Object?
+    val ValueType: TypeInfo
+    val Kind: HttpResultMappingKind
+    init(value: Object?, valueType: TypeInfo) {
+        Value = value
+        ValueType = valueType
+        Kind = HttpResultMappingKind.Value
+    }
+    init(value: Object?, valueType: TypeInfo, kind: HttpResultMappingKind) {
+        Value = value
+        ValueType = valueType
+        Kind = kind
+    }
+}
+
+/// Converts an endpoint outcome into an HTTP response within the current request scope.
+/// Awaited mapping and result execution finish before the scope is disposed.
+public interface HttpResultMapper {
+    func Map(context: HttpContext, result: HttpResultMapping) -> Task<Result<HttpResult, WebError>>
+}
+
+/// A DI key for an exact value type and optional HTTP method. Null method means all methods.
+/// Method-default mappers instead use HttpMethod itself as their DI key.
+public class HttpResultMapperKey {
+    val ValueType: TypeInfo
+    val Method: HttpMethod?
+    init(valueType: TypeInfo, method: HttpMethod? = null) {
+        ValueType = valueType
+        Method = method
+    }
+    override func Equals(other: Object?) -> bool {
+        if other is not HttpResultMapperKey key { return false }
+        if !ValueType.Equals(key.ValueType) { return false }
+        if Method is null { return key.Method is null }
+        return key.Method is not null && Method!.Equals(key.Method!)
+    }
+    override func GetHashCode() -> int {
+        if Method is HttpMethod method { return ValueType.GetHashCode() ^ method.GetHashCode() }
+        return ValueType.GetHashCode()
+    }
+}
+
+/// Default outcome policy. Register a configured instance keyed by HttpMethod to override one method.
+/// Values use 200, unit uses 204, missing options use 404, and errors use an empty 500.
+public class DefaultHttpResultMapper : HttpResultMapper {
+    private val valueStatus: int
+    private val unitStatus: int
+    private val missingStatus: int
+    private val errorStatus: int
+    init(valueStatus: int = 200, unitStatus: int = 204, missingStatus: int = 404, errorStatus: int = 500) {
+        Validate(valueStatus)
+        Validate(unitStatus)
+        Validate(missingStatus)
+        Validate(errorStatus)
+        self.valueStatus = valueStatus
+        self.unitStatus = unitStatus
+        self.missingStatus = missingStatus
+        self.errorStatus = errorStatus
+    }
+    private static func Validate(status: int) {
+        if status < 100 || status > 599 { Panic("Expected HTTP status 100..599") }
+    }
+    func Map(context: HttpContext, result: HttpResultMapping) -> Task<Result<HttpResult, WebError>> {
+        if result.Kind == HttpResultMappingKind.Error { return Complete(StatusCodeResult(errorStatus)) }
+        if result.Kind == HttpResultMappingKind.Missing { return Complete(StatusCodeResult(missingStatus)) }
+        if result.ValueType.Equals(typeof(unit)) { return Complete(StatusCodeResult(unitStatus)) }
+        if valueStatus == 200 { return Complete(TypedResults.Ok<Object?>(result.Value)) }
+        if valueStatus == 201 { return Complete(TypedResults.Created<Object?>(result.Value)) }
+        return Complete(MappedValueResult(result.Value, valueStatus))
+    }
+    private static func Complete(value: HttpResult) -> Task<Result<HttpResult, WebError>> {
+        return Task.FromResult<Result<HttpResult, WebError>>(Result<HttpResult, WebError>.Ok(value))
+    }
+}
+
+/// Built-in stage around endpoint execution. Already formed HttpResult values pass through.
+/// Type-specific registrations precede standard Result/Optional unwrapping and method defaults.
+public class ResultMappingMiddleware : Middleware {
+    init() {}
+    async func InvokeAsync(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
+        _ = (await next(context))?
+        let pending = context.TakeEndpointResult()
+        if pending is null { return Result<unit, WebError>.Ok(()) }
+        let mapped = (await Map(context, pending!))?
+        if mapped is null { return Failure(WebError.InvalidOptions("Result mapper returned null")) }
+        return await mapped.ExecuteAsync(context)
+    }
+
+    private async func Map(context: HttpContext, input: HttpResultMapping) -> Task<Result<HttpResult, WebError>> {
+        var current = input
+        for depth in 0..16 {
+            if current.Value is HttpResult response { return Result<HttpResult, WebError>.Ok(response) }
+            let mapper = FindMapper(context, current)?
+            if mapper is Some(let typedMapper) { return await typedMapper.Map(context, current) }
+            let type = if current.Value is not null { current.Value!.GetType() } else { current.ValueType }
+            if current.Kind == HttpResultMappingKind.Value && type.IsConstructedGenericType {
+                let definition = type.GetGenericTypeDefinition()
+                let arguments = type.GetGenericArguments()
+                if definition.Equals(typeof(Result<,>)) && current.Value is ResultValue result {
+                    var value: Object? = null
+                    if result.TryGetSuccess(out value) {
+                        current = HttpResultMapping(value, arguments[0])
+                    } else if result.TryGetFailure(out value) {
+                        current = HttpResultMapping(value, arguments[1], HttpResultMappingKind.Error)
+                    } else { return Failure(WebError.InvalidOptions("Invalid result outcome")) }
+                    continue
+                }
+                if definition.Equals(typeof(Optional<>)) && current.Value is OptionalValue option {
+                    var value: Object? = null
+                    if option.TryGetValue(out value) { current = HttpResultMapping(value, arguments[0]) }
+                    else { current = HttpResultMapping(null, arguments[0], HttpResultMappingKind.Missing) }
+                    continue
+                }
+            }
+            let selected = context.Services.GetKeyedService<HttpResultMapper>(context.Request.Method)
+            if let Failure(error) = selected { return Failure(WebError.Services(error)) }
+            if selected is Ok(Some(let methodMapper)) { return await methodMapper.Map(context, current) }
+            let fallback = context.Services.GetRequiredService<HttpResultMapper>()
+            if let Failure(error) = fallback { return Failure(WebError.Services(error)) }
+            return await fallback!.Map(context, current)
+        }
+        return Failure(WebError.InvalidOptions("Result mapping nesting exceeds 16 outcomes"))
+    }
+
+    private static func FindMapper(context: HttpContext, result: HttpResultMapping) -> Result<Optional<HttpResultMapper>, WebError> {
+        // Exact runtime type first, then the declared type. No assignability scan or service activation at registration.
+        if result.Value is not null {
+            let runtime = result.Value!.GetType()
+            if !runtime.Equals(result.ValueType) {
+                let actual = FindType(context, runtime)?
+                if actual is Some(_) { return Result<Optional<HttpResultMapper>, WebError>.Ok(actual) }
+            }
+        }
+        return FindType(context, result.ValueType)
+    }
+
+    private static func FindType(context: HttpContext, type: TypeInfo) -> Result<Optional<HttpResultMapper>, WebError> {
+        let specific = context.Services.GetKeyedService<HttpResultMapper>(HttpResultMapperKey(type, context.Request.Method))
+        if let Failure(error) = specific { return Failure(WebError.Services(error)) }
+        if specific is Ok(Some(let mapper)) { return Result<Optional<HttpResultMapper>, WebError>.Ok(Some(mapper)) }
+        let general = context.Services.GetKeyedService<HttpResultMapper>(HttpResultMapperKey(type))
+        if let Failure(error) = general { return Failure(WebError.Services(error)) }
+        if general is Ok(Some(let mapper)) { return Result<Optional<HttpResultMapper>, WebError>.Ok(Some(mapper)) }
+        return Result<Optional<HttpResultMapper>, WebError>.Ok(None)
+    }
+}
+
+internal static class ResultMappingDefaults {
+    static func Register(services: ServiceCollection) -> Result<unit, ServiceError> {
+        let fallback = DefaultHttpResultMapper()
+        _ = services.TryAddSingleton<HttpResultMapper>(fallback)?
+        let perMethod = MethodDefaultHttpResultMapper()
+        let methods = [HttpMethod.Get, HttpMethod.Head, HttpMethod.Post, HttpMethod.Put, HttpMethod.Patch,
+            HttpMethod.Delete, HttpMethod.Options, HttpMethod.Trace, HttpMethod.Connect, HttpMethod.Query]
+        for method in methods {
+            _ = services.TryAddKeyedSingleton<HttpResultMapper>(method, perMethod)?
+        }
+        return Result<unit, ServiceError>.Ok(())
+    }
+}
+
+// Resolve the global default in the request scope, without taking a second ownership of it.
+internal class MethodDefaultHttpResultMapper : HttpResultMapper {
+    init() {}
+    func Map(context: HttpContext, result: HttpResultMapping) -> Task<Result<HttpResult, WebError>> {
+        let selected = context.Services.GetRequiredService<HttpResultMapper>()
+        if let Failure(error) = selected {
+            return Task.FromResult<Result<HttpResult, WebError>>(Result<HttpResult, WebError>.Failure(WebError.Services(error)))
+        }
+        return selected!.Map(context, result)
+    }
+}

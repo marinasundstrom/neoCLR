@@ -225,3 +225,19 @@ sample uses these settings. An explicit port argument is applied afterward throu
 The framework resolves Options<WebServerOptions> from DI at Build; endpoint mapping
 is unchanged. Settings are captured at startup, so configuration reload does not
 move the active listener. Stop and build a new application to change its listener.
+
+## Domain values and result mapping
+
+`GET /mapped-items/{id}` returns an ordinary
+`Result<Optional<string>, LookupError>`: ID 42 produces text with 200, unknown IDs
+produce 404, and a DI-registered LookupErrorMapper turns invalid IDs into 400.
+`POST /mapped-payload` returns a string; the registered POST default selects 201.
+Explicit HTTP results such as Visit's Created<string> retain their own behavior.
+
+`GET /download` returns a plain DownloadNote object. DownloadNoteMapper adds
+Content-Disposition and creates the text response. The endpoint does not implement
+HttpResult or return a Result/Optional carrier. The mapper separates the domain
+model from headers and response execution. See [ResultMapping.rvn](src/WebDemo.Logic/ResultMapping.rvn).
+Applications can register mappers by exact value type, optionally by method, or
+replace the method/global default. Registration uses ordinary DI lifetimes;
+mappers resolve from the request scope and may await work before returning a result.

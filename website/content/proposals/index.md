@@ -9,15 +9,22 @@ tracks priorities and implementation work; the ideas here are not release commit
 
 ## Standard Result and Option endpoint returns
 
-Future Neo.Web idea (2026-12-10): built-in middleware resolves DI-registered
-mappers to convert handler return values to HttpResult, with defaults per HTTP method and
-explicit registrations selecting specific mappings. Built-in mappings could adapt
-ordinary Result success to HTTP Ok and errors to configured responses with a
-sanitized 500 fallback. Option support is also proposed; Some/None mapping, method
-defaults and mapper selection details remain open. This
-is not an accepted endpoint signature today and is separate from the implemented
-HTTP-specific Results unions. See the
-[proposal and open questions](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/neo-web.md#proposal-standard-result-and-option-endpoint-returns-2026-12-10).
+This proposal was selected for development implementation on 2026-12-10.
+DI-resolved result mapping now belongs to the [Neo.Web feature description](/features/neo-web/#result-mapping-development).
+The source carrier is named System.Optional; this work does not rename it to Option.
+The [design record](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/neo-web.md#built-in-result-mapping-author-selected-implementation-2026-12-10)
+preserves the proposal and subsequent policy decision. It is not a published release.
+
+## Negotiated HTTP formatting
+
+Next Neo.Web review requested on 2026-12-10: JSON by default, opt-in XML/custom
+formatters, consumer-selected response formats and unsupported-format responses.
+The proposed boundary keeps HttpResult responsible for applying status, headers
+and content to the response, with a formatter handling payload serialization and
+an input formatter handling request deserialization. Explicit HTML/content results
+remain part of that design discussion. Accept negotiation and formatter registration
+are not implemented by the result-mapping slice.
+See the [design questions](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/neo-web.md#next-proposal-negotiated-formatting-and-request-deserialization-2026-12-10).
 
 ## Concurrency and scheduling
 

@@ -4,6 +4,10 @@ import Neo.Web.*
 
 import System.*
 import System.Concurrency.Tasks.*
+import System.Data.Json.*
+import System.Web.Http.*
+import System.Web.Http.Json.*
+import Neo.Web.HttpContext
 
 /// An HTTP response that can execute against the current request context.
 public interface HttpResult {
@@ -14,7 +18,7 @@ public interface HttpResult {
     func ExecuteAsync(context: HttpContext) -> Task<Result<unit, WebError>>
 }
 
-/// A 200 response with a typed value. This development writer supports UTF-8 string values.
+/// A 200 response with a typed value. Writes strings as UTF-8 text and other supported values as JSON.
 public class Ok<TValue> : HttpResult {
     /// The original response value.
     val Value: TValue
@@ -25,18 +29,13 @@ public class Ok<TValue> : HttpResult {
 
     /// Retains the supplied value without formatting or serialization.
     init(value: TValue) { Value = value }
-    /// Writes a string as text/plain; other payload representations return InvalidOptions.
+    /// Writes text/plain for strings or JSON for supported values; serialization errors return InvalidOptions.
     func ExecuteAsync(context: HttpContext) -> Task<Result<unit, WebError>> {
-        let value: Object = Value
-        if value is string text {
-            context.RespondText(StatusCode, text)
-            return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
-        }
-        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Failure(WebError.InvalidOptions("Typed response payload must be a string")))
+        return HttpResultWriter.Write(context, StatusCode, Value)
     }
 }
 
-/// A 201 response with a typed value. This development writer supports UTF-8 string values.
+/// A 201 response with a typed value. Writes strings as UTF-8 text and other supported values as JSON.
 public class Created<TValue> : HttpResult {
     /// The original response value.
     val Value: TValue
@@ -47,14 +46,9 @@ public class Created<TValue> : HttpResult {
 
     /// Retains the supplied value without formatting or serialization.
     init(value: TValue) { Value = value }
-    /// Writes a string as text/plain; other payload representations return InvalidOptions.
+    /// Writes text/plain for strings or JSON for supported values; serialization errors return InvalidOptions.
     func ExecuteAsync(context: HttpContext) -> Task<Result<unit, WebError>> {
-        let value: Object = Value
-        if value is string text {
-            context.RespondText(StatusCode, text)
-            return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
-        }
-        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Failure(WebError.InvalidOptions("Typed response payload must be a string")))
+        return HttpResultWriter.Write(context, StatusCode, Value)
     }
 }
 
@@ -86,9 +80,9 @@ public class NotFound : HttpResult {
 
 /// Factories returning concrete outcomes, usable directly or as declared Results alternatives.
 public static class TypedResults {
-    /// Creates a typed 200 outcome; the development writer supports string values.
+    /// Creates a typed 200 outcome; strings use text/plain and supported objects use JSON.
     static func Ok<TValue>(value: TValue) -> Neo.Web.Http.Ok<TValue> => Neo.Web.Http.Ok<TValue>(value)
-    /// Creates a typed 201 outcome; the development writer supports string values.
+    /// Creates a typed 201 outcome; strings use text/plain and supported objects use JSON.
     static func Created<TValue>(value: TValue) -> Neo.Web.Http.Created<TValue> => Neo.Web.Http.Created<TValue>(value)
     /// Creates an empty 400 outcome.
     static func BadRequest() -> Neo.Web.Http.BadRequest => Neo.Web.Http.BadRequest()
@@ -199,4 +193,46 @@ public union Results<TResult1, TResult2, TResult3, TResult4, TResult5, TResult6>
 
     /// Executes only the active result.
     func ExecuteAsync(context: HttpContext) -> Task<System.Result<unit, WebError>> => Result.ExecuteAsync(context)
+}
+
+/// An empty response with an explicit status. Invalid status codes fault at construction.
+public class StatusCodeResult : HttpResult {
+    val StatusCode: int
+    init(statusCode: int) {
+        if statusCode < 100 || statusCode > 599 { Panic("Expected HTTP status 100..599") }
+        StatusCode = statusCode
+    }
+    func ExecuteAsync(context: HttpContext) -> Task<Result<unit, WebError>> {
+        context.Respond(StatusCode)
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+    }
+}
+
+internal class MappedValueResult : HttpResult {
+    private val value: Object?
+    val StatusCode: int
+    init(value: Object?, status: int) {
+        self.value = value
+        StatusCode = status
+    }
+    func ExecuteAsync(context: HttpContext) -> Task<Result<unit, WebError>> => HttpResultWriter.Write(context, StatusCode, value)
+}
+
+internal static class HttpResultWriter {
+    static func Write(context: HttpContext, status: int, value: Object?) -> Task<Result<unit, WebError>> {
+        // Bodyless statuses never serialize or retain payload content.
+        if status < 200 || status == 204 || status == 205 || status == 304 {
+            context.Respond(status)
+        } else if value is string text {
+            context.RespondText(status, text)
+        } else {
+            let jsonValue: Object = value ?? JsonNull()
+            let content = JsonContent.Create(jsonValue)
+            if content is Result<HttpContent, JsonError>.Failure(_) {
+                return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Failure(WebError.InvalidOptions("HTTP result serialization failed")))
+            }
+            context.Response.Respond((HttpStatusCode)status, content!)
+        }
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+    }
 }

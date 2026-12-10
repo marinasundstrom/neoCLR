@@ -152,7 +152,7 @@ class Handlers {
         return Accepted()
     }
     func Missing([FromServices] service: MissingDependency) -> Http.Ok<string> => Http.Ok<string>("unexpected")
-    func Unsupported(id: int) -> int => id
+    func Number(id: int) -> int => id
     func Any(context: HttpContext) -> Task<Result<unit, WebError>> {
         context.RespondText(context.Request.Method.Method + ":" + context.RouteValues.Get("id")!)
         return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
@@ -241,8 +241,7 @@ async func HttpContract() -> Task<Result<unit, TestFailure>> {
     _ = app.MapGet("/missing-service", handlers.Missing)!
     _ = app.Map("/any/{id}", handlers.Any)!
     _ = app.MapContext("GET", "/any/{id}", handlers.Literal)!
-    let unsupported = app.MapGet("/unsupported/{id}", handlers.Unsupported)
-    _ = Assert.True(unsupported is Failure(_), "Unsupported return rejected at registration")?
+    _ = app.MapGet("/number/{id}", handlers.Number)!
     use cancellation = CancellationTokenSource()
     cancellation.Cancel()
     let precancelled = app.RunAsync(cancellation.Token)
@@ -321,7 +320,7 @@ async func RunningChecks(app: WebApplication, client: HttpClient, url: string, h
     _ = (await CheckStatus(client, url + "/choice/7", 404))?
     _ = (await CheckStatus(client, url + "/custom", 202))?
     _ = (await CheckStatus(client, url + "/missing-service", 500))?
-    _ = (await CheckStatus(client, url + "/unsupported/42", 404))?
+    _ = (await CheckStatus(client, url + "/number/42", 200))?
     _ = (await CheckStatus(client, url + "/bad", 400))?
     _ = (await CheckStatus(client, url + "/failure", 500))?
     _ = (await CheckStatus(client, url + "/absent", 404))?
@@ -363,6 +362,12 @@ async func Main() -> Task<int> {
     _ = await abort
     let inProcess = InProcessServerContract()
     _ = await inProcess
+    let mapping = MappingContract()
+    _ = await mapping
+    let overrides = MappingOverridesContract()
+    _ = await overrides
+    let mappingFailure = MappingFailureContract()
+    _ = await mappingFailure
     let suite = TestSuite()
     suite.Add("web.environment", "Builder exposes selected environment and permits final configuration overrides", `Builder exposes selected environment and permits final configuration overrides`)
     suite.Add("web.results", "Typed results preserve content and restrict response alternatives", `Typed results preserve content and restrict response alternatives`)
@@ -377,6 +382,9 @@ async func Main() -> Task<int> {
     suite.Add("web.in-process", "Custom server executes the endpoint pipeline without sockets", () => inProcess.GetResult())
     suite.Add("web.request-factory", "Server request factories validate targets and snapshot headers", `Server request factories validate targets and snapshot headers`)
     suite.Add("web.server-selection", "Server selection preserves external ownership and validation failures", `Server selection preserves external ownership and validation failures`)
+    suite.Add("web.mapping", "Result mapping preserves payload and outcome semantics", () => mapping.GetResult())
+    suite.Add("web.mapping-overrides", "DI mapper precedence and request ownership", () => overrides.GetResult())
+    suite.Add("web.mapping-failure", "Mapper failure activation and cancellation release request scope", () => mappingFailure.GetResult())
     return TestRunner.Run(suite, [])
 }
 

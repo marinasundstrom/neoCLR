@@ -48,7 +48,7 @@ Development typed responses in `Neo.Web.Http` use `Ok<TValue>`, `Created<TValue>
 six `HttpResult` alternatives, with implicit conversions and direct exhaustive matching. Handlers
 can return a concrete result, a result union, or its task form. `Result` exposes
 the active outcome and `StatusCode` projects its status. Built-in payload writers
-currently support UTF-8 strings; arbitrary serialization remains a gap.
+support UTF-8 strings and values supported by the bounded JSON serializer.
 Handlers remain directly callable in tests with ordinary arguments.
 WebDemo includes its own logic-test project; framework tests live under
 `extensions/Neo.Web/test`.
@@ -57,7 +57,7 @@ Query parameters support required string/int/bool values and explicit `FromQuery
 POST handlers infer JSON DTO bodies; `FromBody` selects a body explicitly. Body plans cache
 constructors and writable properties at registration. Invalid input returns 400 and unsupported
 media types return 415. Current JSON reader size/depth bounds apply; optional parameters,
-array bodies, arbitrary result serialization and streaming remain gaps.
+array bodies and streaming remain gaps; JSON DTO output needs native reflection retention.
 Reflection planning is cached, but per-request argument arrays, checked invocation
 and DI resolution remain costs to measure.
 
@@ -170,10 +170,18 @@ See the [provider API](/docs/neo-web.html#server-providers-development-2026-11-1
 and the [in-process test](https://github.com/marinasundstrom/neoCLR/blob/main/extensions/Neo.Web/test/Neo.Web.Tests/ServerProviderTests.rvn).
 
 
-## Possible future direction
+## Result mapping (development)
 
-Built-in middleware resolving DI-registered return-value mappers is proposed,
-with defaults per HTTP method
-and explicit overrides. Ordinary System.Result and optional values would use
-built-in mappings, including error responses with a sanitized 500 fallback. It is not implemented;
-see the [proposal overview](/proposals/#standard-result-and-option-endpoint-returns).
+Built-in middleware maps ordinary handler values through request-scoped DI.
+Payloads default to 200, unit to 204, Optional.None to 404 and unmapped Result
+errors to an empty 500. Some and successful Result payloads unwrap, including
+nested outcomes; null stays a present JSON null. Explicit HttpResult values keep
+their response behavior. Strings use text/plain; other supported values use JSON.
+
+Register HttpResultMapper by exact payload type with HttpResultMapperKey, by HTTP
+method, or as the unkeyed default. Type registrations precede standard-outcome
+unwrapping and method defaults. Awaited mapping and result execution finish before
+outer middleware resumes and before request-scope disposal. The sample demonstrates
+a domain error mapper and a POST default of 201.
+See the [API contract](/docs/neo-web.html#result-mapping-middleware-development)
+and [sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/src/WebDemo.Logic/ResultMapping.rvn).

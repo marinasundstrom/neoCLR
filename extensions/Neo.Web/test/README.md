@@ -18,3 +18,10 @@ sources, nonactivating service probing (including a keyed-only negative control)
 framework-parameter identity, and header replacement/injection rejection. The
 external WebDemo HTTP consumer additionally covers query conversion/UTF-8 errors,
 JSON DTO/scalar bodies, 400/415 failures and the application response-cache example.
+
+Result mapping adds three in-process contracts to the 15-test framework consumer:
+raw/scalar/unit/null and nested standard outcomes; exact type/method mapper
+precedence, domain-object response headers, scoped ownership across asynchronous
+mapping/execution and outer middleware ordering; and activation/failure/cancellation
+cleanup. The download object also exercises runtime-type selection when its declared
+return type is Object. The live sample verifies the resulting download header.

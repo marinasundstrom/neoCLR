@@ -14,6 +14,16 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   oversized groups; all eight focused controls pass.
   [Evidence](docs/validation/native-descriptor-groups-20261210/README.md).
 
+- Add built-in Neo.Web result-mapping middleware with DI-resolved exact-type and
+  per-method mappers. Preserve explicit HttpResult values; normalize standard
+  Result/Optional outcomes, with payload 200, unit 204, absent option 404 and empty
+  unmapped-error 500 defaults. Map ordinary domain objects to custom headers/status
+  and supported text/JSON bodies while retaining request-scope ownership through
+  awaited mapping and execution. Update samples, tests and API documentation.
+  Native validation passes 15 framework tests, 4 sample tests and 36 HTTP checks;
+  the API snapshot check passes.
+  [Evidence and qualification limits](docs/validation/web-mapping-20261210/README.md).
+
 - Raise native selected/specialized type capacity to 4,096, matching collector
   validation and bounded intermediate inventory. Keep function/layout bounds
   unchanged; qualify maximum and over-limit nongeneric/generic graphs independently.

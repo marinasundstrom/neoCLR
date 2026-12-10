@@ -3910,3 +3910,13 @@ and Optional<T> methods, are selected in the native API reference. Their boolean
 out-parameter contracts distinguish null payloads from inactive cases. See the
 [adapter contract and independent validation](../docs/validation/outcome-values-20261210/README.md).
 No public API is excluded; typed patterns remain the ordinary consumption API.
+
+## DI result mapping (2026-12-10)
+
+The native reference adds Neo.Web.Http.HttpResultMappingKind, HttpResultMapping,
+HttpResultMapper, HttpResultMapperKey, DefaultHttpResultMapper,
+ResultMappingMiddleware and StatusCodeResult, and the explicit-method generic
+WebApplication.Map overload. Type/member pages and the
+[manual contract](neo-web.md#result-mapping-middleware-development) describe
+selection, null/error semantics, request-scope ownership, text/JSON output and
+status customization. All public APIs are selected; there are no new exclusions.

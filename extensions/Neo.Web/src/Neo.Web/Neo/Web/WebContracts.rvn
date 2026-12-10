@@ -3,6 +3,7 @@ module Neo.Web
 import System.*
 import System.Concurrency.*
 import System.Collections.*
+import Neo.Web.Http.*
 import Neo.DependencyInjection.*
 import System.Web.Http.*
 
@@ -34,6 +35,7 @@ public class HttpContext {
     private val response: HttpServerResponse
     private var route: RouteMatch
     private var active = true
+    private var endpointResult: HttpResultMapping? = null
     /// The active response configuration; do not retain it beyond the pipeline.
     val Response: HttpServerResponse => response
     /// The incoming request; content is valid until the request pipeline settles.
@@ -57,6 +59,18 @@ public class HttpContext {
         Services = services
         self.route = route
         ApplicationStopping = stopping
+    }
+
+    internal func SetEndpointResult(value: HttpResultMapping) {
+        EnsureActive()
+        endpointResult = value
+    }
+
+    internal func TakeEndpointResult() -> HttpResultMapping? {
+        EnsureActive()
+        let value = endpointResult
+        endpointResult = null
+        return value
     }
 
     private func EnsureActive() {

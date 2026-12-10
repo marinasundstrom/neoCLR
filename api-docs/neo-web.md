@@ -406,19 +406,17 @@ explicit `System.Result.*` import, while still inferring `string`. Reading `.Res
 The union's standard generated `Value`, conversions and inspection members follow
 [Raven union semantics](unions.md); prefer patterns for typed extraction.
 
-The handler adapter accepts concrete `HttpResult` implementations and `Task<TResult>`
-whose result implements `HttpResult`, including all result-union arities and custom
-outcomes. It validates the declared return type at registration and preserves task
-cancellation through TaskCompletion.
-Null or incompatible invocation outputs report `WebError.InvalidOptions`. The task
-adapter uses a completion callback solely to bridge the erased task type; application
-handlers continue to use ordinary `await`.
+The handler adapter accepts closed owned values and Task<T>, including concrete
+HttpResult implementations and result unions. It preserves task cancellation
+through TaskCompletion; the built-in result mapping stage handles ordinary payloads
+and standard Result/Optional values. A null output is valid except for a declared
+HttpResult. The task callback only bridges erased completion; application handlers
+continue to use ordinary await.
 
-`Ok<TValue>` and `Created<TValue>` retain typed values, but their development writers
-support strings only: UTF-8 `text/plain; charset=utf-8`, with no implicit JSON.
-Other payloads return `WebError.InvalidOptions` during execution. Custom results own
-their serialization contract. This is a writer limitation, not a restriction on the
-union's payload semantics. OpenAPI response metadata remains unimplemented.
+Ok<TValue> and Created<TValue> retain typed values and write UTF-8 strings or
+supported JSON payloads. Unsupported serialization returns WebError.InvalidOptions.
+Custom results own their serialization contract. OpenAPI response metadata remains
+unimplemented. See result mapping below for normalization and DI policy.
 
 Framework behavior is tested in `extensions/Neo.Web/test`. WebDemo's separate test
 project references the sample and calls its ordinary handler functions directly,
@@ -450,3 +448,52 @@ The [reference sample](https://github.com/marinasundstrom/neoCLR/tree/main/sampl
 loads both JSON layers, logs to console and file, and reads its Greeting through
 injected configuration. Environment selection follows the WebApplication ordering
 in the [.NET hosting guide](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/environments?view=aspnetcore-10.0).
+
+## Result mapping middleware (development)
+
+Generic endpoint handlers now accept any closed owned return value or Task<T>.
+`app.Map<T: func>(method: HttpMethod, pattern: string, handler: T)` also exposes the
+same typed registration path for custom HTTP methods. Ref/pointer/open signatures
+are rejected during registration. Existing parameter binding contracts still apply.
+
+All following types are in `Neo.Web.Http`:
+
+| Type/member | Contract |
+| --- | --- |
+| `HttpResultMappingKind` | `Value`, `Missing`, `Error`; keeps null distinct from absence. |
+| `HttpResultMapping(value: Object?, valueType: TypeInfo)` | Present value with declared type. |
+| `HttpResultMapping(value: Object?, valueType: TypeInfo, kind: HttpResultMappingKind)` | Explicit outcome. Read-only `Value`, `ValueType`, `Kind`. |
+| `HttpResultMapper.Map(context: HttpContext, result: HttpResultMapping)` | Returns `Task<Result<HttpResult, WebError>>`; runs in the current request scope. |
+| `HttpResultMapperKey(valueType: TypeInfo, method: HttpMethod? = null)` | Exact-type DI key. Read-only `ValueType`, `Method`; Equals/GetHashCode use type equality and case-insensitive method equality. Null method means any method. |
+| `DefaultHttpResultMapper(valueStatus: int = 200, unitStatus: int = 204, missingStatus: int = 404, errorStatus: int = 500)` | Implements Map with the selected statuses. Status values outside 100–599 fault during construction. Missing/errors are bodyless. |
+| `ResultMappingMiddleware()` | Built-in Middleware implementation; `InvokeAsync(context, next)` awaits the endpoint, maps its pending result and executes the response. Automatically installed; do not add a second instance. |
+| `StatusCodeResult(statusCode: int)` | Bodyless HttpResult with read-only `StatusCode` and `ExecuteAsync(context)`. Codes outside 100–599 fault. |
+
+Register a type mapper with `AddKeyedScoped<HttpResultMapper>(HttpResultMapperKey(typeof(MyError)), factory)`.
+Register a method default with `AddKeyedSingleton<HttpResultMapper>(HttpMethod.Post, DefaultHttpResultMapper(201))`.
+Register an unkeyed HttpResultMapper to replace the shared fallback. Normal DI
+last-registration and ownership rules apply; instance registrations remain caller-owned.
+Build preserves application registrations and never activates a mapper.
+
+Precedence is existing HttpResult; runtime-type/method key; runtime-type key;
+declared-type/method key; declared-type key; standard-union normalization;
+method key; unkeyed fallback. Runtime keys are considered only for a non-null value
+whose runtime type differs. No assignability search is performed. Type mappers
+receive Kind and must handle the outcomes for which they register.
+
+`System.Result<T,E>.Ok` and `System.Optional<T>.Some` unwrap recursively;
+Failure exposes E with Error, None exposes T with Missing. At most 16 mapping
+iterations are allowed. A whole-carrier registration precedes unwrapping. Errors
+which themselves implement HttpResult preserve that response. Unsupported errors
+produce an empty 500. Null and Some(null) produce JSON null; unit produces 204.
+Strings use text/plain and other supported values use JSON through the existing
+bounded serializer. Explicit Ok<T>/Created<T> use this same writer. Reflection
+retention is required for DTO serialization. Serialization/DI failures become
+WebError and the existing pipeline returns sanitized responses. Null mapper output
+is invalid. Body-forbidden statuses skip serialization; 201 does not add Location.
+
+The mapper and its response execute before outer middleware resumes, and before
+request-scope disposal. Awaited work and cancellation retain existing task/pipeline
+ownership. Manual responses and routes without a handler outcome skip mapping.
+See the [tested sample](../samples/web/src/WebDemo.Logic/ResultMapping.rvn) and
+[selection design](../docs/design/neo-web.md#built-in-result-mapping-author-selected-implementation-2026-12-10).
