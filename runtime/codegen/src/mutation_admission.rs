@@ -509,6 +509,10 @@ pub(crate) fn root_providers(module: &impl Module) -> Vec<(&'static str, Signatu
             make(&[I64, I32, I64], &[I32]),
         ),
         (
+            "neoclr_allocate_records_rooted_v1",
+            make(&[I64, I32, I32, I64], &[I32]),
+        ),
+        (
             "neoclr_reserve_records_rooted_v1",
             make(&[I64, I32, I32, I64], &[I32]),
         ),

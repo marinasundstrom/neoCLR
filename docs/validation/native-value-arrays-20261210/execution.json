@@ -1,0 +1,10 @@
+{
+  "command": [
+    "/Users/robert/Projects/neoclr/target/web-results-20261210/native-array-fixed/app"
+  ],
+  "exitCode": 1,
+  "stdout": "",
+  "stderr": "",
+  "expectedExitCode": 1,
+  "passed": true
+}

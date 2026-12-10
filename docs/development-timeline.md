@@ -1,5 +1,19 @@
 # Development conversation record
 
+## 2026-12-10 — Separate native and Web prerequisite slices
+
+- **Author:** Directed fixing required native backend issues, then asked to
+  "separate slices and cook them separately." Also requested syncing transferable
+  changes to the neoCLR bootstrap branch, accounting for work by the Raven
+  bootstrapping chat.
+- **Assistant:** Split backend, metadata, task-completion and Web API work into
+  separately validated commits. Found the neoCLR bootstrap checkout clean at the
+  same main revision; will recheck ownership before each fast-forward.
+- **First slice:** Reproduced a native value-array allocation failure without
+  Neo.Web, implemented initialized zero-default record arrays, and passed focused
+  native/interpretation, GC and storage checks. Other slices and full Web
+  qualification remain separate work. [Evidence](validation/native-value-arrays-20261210/README.md).
+
 ## 2026-12-10 — Old branches and metadata persistence context
 
 - **Author:** Asked to reconcile branches, expecting the latest work on main,

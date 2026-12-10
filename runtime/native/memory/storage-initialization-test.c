@@ -5,7 +5,7 @@
 int main(void) {
     const int lengths[] = {0, 1, 9, 33};
     for (unsigned n = 0; n < sizeof(lengths) / sizeof(lengths[0]); n++)
-    for (int mode = 0; mode < 10; mode++) {
+    for (int mode = 0; mode < 11; mode++) {
         uint64_t heap[1024];
         memset(heap, 0xa5, sizeof(heap));
         neoclr_aot_context c = {.text = {(unsigned char *)heap, sizeof(heap), 0}};
@@ -42,6 +42,10 @@ int main(void) {
             case 7:
                 CHECK(!neoclr_allocate_references_v1(&c.text, length, &out));
                 header = 24; data = length * 8; flags = length;
+                break;
+            case 10:
+                CHECK(!neoclr_allocate_records_v1(&c.text, length, 2, &out));
+                header = 24; data = length * 16; flags = length;
                 break;
             case 8: case 9:
                 CHECK(!neoclr_allocate_scalars_v1(&c.text, length, mode == 9, &out));

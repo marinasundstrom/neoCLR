@@ -1,0 +1,40 @@
+   Compiling neoclr v0.1.0-preview.19 (/Users/robert/Projects/neoclr)
+warning: field `assembly` is never read
+    --> src/cli_metadata/nominal.rs:3880:16
+     |
+3879 | pub(super) struct ResolvedDeclaration<'a> {
+     |                   ------------------- field in this struct
+3880 |     pub(super) assembly: &'a str,
+     |                ^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `resolve_reference` is never used
+    --> src/cli_metadata/nominal.rs:4119:19
+     |
+4118 | impl Declarations<'_, '_> {
+     | ------------------------- method in this implementation
+4119 |     pub(super) fn resolve_reference<'catalog>(
+     |                   ^^^^^^^^^^^^^^^^^
+
+warning: method `encode` is never used
+  --> src/cli_metadata/type_names.rs:34:12
+   |
+14 | impl SerializedTypeName {
+   | ----------------------- method in this implementation
+...
+34 |     pub fn encode(&self) -> String {
+   |            ^^^^^^
+
+   Compiling neoclr-codegen v0.0.0 (/Users/robert/Projects/neoclr/runtime/codegen)
+warning: `neoclr` (lib) generated 3 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 33.84s
+     Running tests/console.rs (target/debug/build/neoclr-codegen/d1be87c1c400de13/out/console-d1be87c1c400de13)
+
+running 4 tests
+test native_record_arrays_default_elements_and_preserve_gc_snapshots ... ok
+test native_record_arrays_preserve_snapshots_nested_references_and_faults ... ok
+test native_record_arrays_reject_element_borrows ... ok
+test native_record_arrays_reject_nonzero_or_undefined_defaults ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 192 filtered out; finished in 19.51s

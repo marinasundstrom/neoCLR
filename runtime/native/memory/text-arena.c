@@ -668,15 +668,15 @@ static int32_t reserve_records(neoclr_aot_text_arena *arena, int32_t length,
     return NEOCLR_AOT_FAULT_NONE;
 }
 
-/* Ordinary nominal reference arrays use the same traced one-lane record layout.
- * Mark null slots initialized before publication; reservation remains unchanged. */
-static int32_t allocate_references(neoclr_aot_text_arena *arena, int32_t length,
-                                    void **output, int rooted) {
+/* Default arrays publish zeroed snapshots with every element initialized.
+ * Reference arrays are the one-lane case; reservation keeps its separate contract. */
+static int32_t allocate_records(neoclr_aot_text_arena *arena, int32_t length,
+                                uint32_t lanes, void **output, int rooted) {
     if (!output) return NEOCLR_AOT_FAULT_RUNTIME_ERROR;
     void *storage;
-    int32_t status = reserve_records(arena, length, 1, &storage, rooted);
+    int32_t status = reserve_records(arena, length, lanes, &storage, rooted);
     if (status) return status;
-    memset((unsigned char *)storage + 24 + (size_t)length * 8, 1, (size_t)length);
+    memset((unsigned char *)storage + 24 + (size_t)length * 8 * lanes, 1, (size_t)length);
     *output = storage;
     return NEOCLR_AOT_FAULT_NONE;
 }
@@ -693,11 +693,17 @@ int32_t neoclr_reserve_records_v1(neoclr_aot_text_arena *arena, int32_t length, 
 int32_t neoclr_reserve_records_rooted_v1(neoclr_aot_text_arena *arena, int32_t length, uint32_t lanes, void **output) {
     return reserve_records(arena, length, lanes, output, 1);
 }
+int32_t neoclr_allocate_records_v1(neoclr_aot_text_arena *arena, int32_t length, uint32_t lanes, void **output) {
+    return allocate_records(arena, length, lanes, output, 0);
+}
+int32_t neoclr_allocate_records_rooted_v1(neoclr_aot_text_arena *arena, int32_t length, uint32_t lanes, void **output) {
+    return allocate_records(arena, length, lanes, output, 1);
+}
 int32_t neoclr_allocate_references_v1(neoclr_aot_text_arena *arena, int32_t length, void **output) {
-    return allocate_references(arena, length, output, 0);
+    return allocate_records(arena, length, 1, output, 0);
 }
 int32_t neoclr_allocate_references_rooted_v1(neoclr_aot_text_arena *arena, int32_t length, void **output) {
-    return allocate_references(arena, length, output, 1);
+    return allocate_records(arena, length, 1, output, 1);
 }
 
 static int32_t allocate_scalars(neoclr_aot_text_arena *arena, int32_t length,

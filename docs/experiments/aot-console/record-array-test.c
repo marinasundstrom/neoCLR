@@ -113,5 +113,29 @@ int main(void) {
     CHECK(!neoclr_gc_collect_v1(&defaults, &array_frame) && !defaults.text.used);
 #endif
     CHECK(default_buffer[128] == UINT64_C(0x1234567887654321));
+    uint64_t value_buffer[129];
+    memset(value_buffer, 0xa5, sizeof(value_buffer));
+    value_buffer[128] = UINT64_C(0x5566778811223344);
+    neoclr_aot_context value_defaults = {.text = {(unsigned char *)value_buffer, 1024, 0}};
+    void *values = (void *)(uintptr_t)123;
+    CHECK(neoclr_allocate_records_v1(&value_defaults.text, -1, 3, &values) == 3);
+    CHECK(neoclr_allocate_records_v1(&value_defaults.text, 65537, 3, &values) == 7);
+    CHECK(neoclr_allocate_records_v1(&value_defaults.text, 65536, 3, &values) == 5);
+    CHECK(neoclr_allocate_records_v1(&value_defaults.text, 1, 0, &values) == 3);
+    CHECK(neoclr_allocate_records_v1(&value_defaults.text, 1, NEOCLR_NATIVE_LAYOUT_LANES + 1, &values) == 3);
+    CHECK(neoclr_allocate_records_v1(&value_defaults.text, 1, 3, NULL) == 3);
+    CHECK(neoclr_allocate_records_v1(NULL, 1, 3, &values) == 3);
+    CHECK(values == (void *)(uintptr_t)123 && !value_defaults.text.used);
+    CHECK(!neoclr_allocate_records_v1(&value_defaults.text, 0, 3, &values));
+    CHECK(((uint64_t *)values)[1] == 0);
+    CHECK(!neoclr_allocate_records_v1(&value_defaults.text, 2, 3, &values));
+    uint64_t *value_slots = values;
+    CHECK(value_slots[1] == 2 && value_slots[2] == 3);
+    for (unsigned i = 3; i < 9; i++) CHECK(value_slots[i] == 0);
+    CHECK(((unsigned char *)values)[72] == 1 && ((unsigned char *)values)[73] == 1);
+    CHECK(value_buffer[128] == UINT64_C(0x5566778811223344));
+#ifdef NEOCLR_NATIVE_GC
+    CHECK(!neoclr_gc_collect_v1(&value_defaults, NULL) && !value_defaults.text.used);
+#endif
     return buffer[128] == UINT64_C(0x1122334455667788) ? 0 : 1;
 }

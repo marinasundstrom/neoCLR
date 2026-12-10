@@ -1,0 +1,6 @@
+module ArrayBaseline
+import System.*
+func Main() -> int {
+    let values = Array<Optional<int>>.Create(1)
+    return values.Length
+}

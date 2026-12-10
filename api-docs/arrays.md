@@ -70,3 +70,18 @@ opcodes remain scheduled for removal; they are not admitted by extended CLI.
 
 The old native rendered snapshot predates this factory; this page is its explicit
 member reference until that snapshot can be rebuilt with the migrated core.
+
+
+## Native value-array allocation (development, 2026-12-10)
+
+Native code generation now supports `Array<T>.Create` for nominal value records
+whose managed default has an all-zero representation. Every element is readable
+immediately; allocation does not call element constructors. Existing bounds,
+snapshot copying and nested-reference tracing apply. This closes the source-core
+Optional<T> array allocation gap used by collections.
+
+Records containing graphemes, erased values or raw structural unions that require
+another default representation remain unsupported in this native path. Element
+borrows and direct structural default arrays are unchanged. These are backend
+coverage limits, not different default-value semantics. See the
+[focused qualification](../docs/validation/native-value-arrays-20261210/README.md).

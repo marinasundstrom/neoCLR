@@ -1,0 +1,12 @@
+{
+  "runtime/codegen/src/mutation_admission.rs": "3013b883cf4da7bee7182a5e0981d03461996a7df0945e74d14a201ebaf6793d",
+  "runtime/codegen/src/value_profile.rs": "2d3dcb2077c04cf85d1ae9c8090db67dfaf116992ea2530c659cdd9ad3fb9f65",
+  "runtime/codegen/src/values.rs": "62e7390d90c2115772b90550f1565c80b5970829a19d20f4380d5725a78fdf3d",
+  "runtime/codegen/tests/console.rs": "ab8f2cec9930b1c01d78f70b6c27cfe84cc1a830c41ab71a47459dc42183b8f8",
+  "runtime/native/memory/storage-initialization-test.c": "87e86a77b25796d00de7b347b2f86baa4382e60a84b00aa760f1181bf5cf4cbe",
+  "runtime/native/memory/text-arena.c": "be911c07892097bbdce1efe26100a66227c97bb4f6c0d84b465ff06013e1b70f",
+  "runtime/native/memory/text-arena.h": "2e2f5c247727eda0b86e2400c06a5686af8bffd025204e9669a53e0df9d1fc37",
+  "docs/experiments/aot-console/record-array-test.c": "c8a32f5d7ad2bef976c107377646ff72fd43265bc061592e83b182b97a02ee26",
+  "api-docs/arrays.md": "c2105cb331f20240ea07c15b913bea440a143e6dfdd3ef9ec94b05fe2eae3c76",
+  "target/release/neoclr-codegen": "def295ba9e230d7cd1a02d3d0c3546465919eecf5993e8791b851d9c44bc3553"
+}

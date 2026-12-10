@@ -6165,9 +6165,10 @@ fn native_callback_arrays_reject_element_borrows_and_shape_substitution() {
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn native_record_arrays_preserve_snapshots_nested_references_and_faults() {
-    check_record_snapshots(include_str!(
-        "../../../docs/experiments/aot-console/record-arrays.neoil"
-    ));
+    check_record_snapshots(
+        include_str!("../../../docs/experiments/aot-console/record-arrays.neoil"),
+        false,
+    );
 }
 
 #[test]
@@ -6177,11 +6178,11 @@ fn native_erased_snapshots_preserve_copies_and_references_under_collection() {
         "newobj Cell",
         "newobj Cell\nvalue.pack Cell\nvalue.pack Value\nvalue.unpack Value\nvalue.unpack Cell",
     );
-    check_record_snapshots(&source);
+    check_record_snapshots(&source, false);
 }
 
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-fn check_record_snapshots(source: &str) {
+fn check_record_snapshots(source: &str, default_initialized: bool) {
     let dir = Temp::new();
     let seed = neoclr::assemble(".module System\n.references ()\n").unwrap();
     let flags = ["--compile-system", "--reference-arena", "--native-gc"];
@@ -6198,7 +6199,7 @@ int main(void) {
         int32_t result = -99;
         int status = neoclr_entry_v4(mode, &result, &ctx);
         if (neoclr_root_probe_head_v1() || neoclr_root_probe_depth_v1()) return 1;
-        if (!mode) {
+        if (!mode || (DEFAULT_INITIALIZED && mode == 1)) {
             if (status || result != 42 || ctx.fault.code) return 2;
         } else {
             if (status != (mode == 1 ? 3 : mode == 2 ? 8 : 6) || result != -99 || ctx.fault.code != (uint32_t)status) return 3;
@@ -6210,7 +6211,7 @@ int main(void) {
     if (stats.collections < 1000 || stats.reclaimed_allocations < 1000) return 6;
     return buffer[256] == UINT64_C(0x1122334455667788) ? 0 : 7;
 }
-"#).unwrap();
+"#.replace("DEFAULT_INITIALIZED", if default_initialized { "1" } else { "0" })).unwrap();
     let r = Command::new("clang")
         .args([
             "-arch",
@@ -6253,7 +6254,16 @@ int main(void) {
         neoclr::Value::Int32(42)
     );
     let mut faults = String::new();
-    for mode in 1..3 {
+    if default_initialized {
+        assert_eq!(
+            method
+                .invoke(vec![neoclr::Value::Int32(1)], neoclr::Limits::default())
+                .unwrap()
+                .value,
+            neoclr::Value::Int32(42)
+        );
+    }
+    for mode in (if default_initialized { 2 } else { 1 })..3 {
         let fault = method
             .invoke(vec![neoclr::Value::Int32(mode)], neoclr::Limits::default())
             .unwrap_err();
@@ -6263,11 +6273,21 @@ int main(void) {
 }
 
 #[test]
-fn native_record_arrays_require_reservation_and_indexed_value_access() {
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn native_record_arrays_default_elements_and_preserve_gc_snapshots() {
+    let source = include_str!("../../../docs/experiments/aot-console/record-arrays.neoil")
+        .replace("array.reserve Cell", "newarr Cell")
+        .replace("Uninitialized:\nldloc cells\nldc.i4 0\nldelem Cell\npop\nldc.i4 0\nret",
+                 "Uninitialized:\nldloc cells\nldc.i4 0\nldelem Cell\nldfld Cell::Number\nldc.i4 42\nadd\nret");
+    check_record_snapshots(&source, true);
+}
+
+#[test]
+fn native_record_arrays_reject_element_borrows() {
     let seed = neoclr::assemble(".module System\n.references ()\n").unwrap();
     let flags = ["--compile-system", "--reference-arena", "--native-gc"];
     for body in [
-        "ldc.i4 1\nnewarr Cell\npop",
+        "ldc.i4 1\nnewarr Cell\nldc.i4 0\nldelema Cell\npop",
         "ldc.i4 1\narray.reserve Cell\nldc.i4 0\nldelema Cell\npop",
     ] {
         let source = format!(
@@ -6285,6 +6305,20 @@ fn native_record_arrays_require_reservation_and_indexed_value_access() {
                 || message.contains("element borrows"),
             "{message}"
         );
+    }
+}
+
+#[test]
+fn native_record_arrays_reject_nonzero_or_undefined_defaults() {
+    let seed = neoclr::assemble(".module System\n.references ()\n").unwrap();
+    for field in ["Char", "Value", "union<Int32,Int64>"] {
+        let source = format!(".module UnsupportedDefault\n.type Cell\n.field Item {field}\n.end\n.function Calculate() -> Int32\nldc.i4 1\nnewarr Cell\npop\nldc.i4 42\nret\n.end");
+        let dir = Temp::new();
+        let result = compile_source(&dir, &seed, &source,
+            &["--compile-system", "--reference-arena", "--native-gc"], false);
+        assert!(!result.status.success());
+        assert!(String::from_utf8_lossy(&result.stderr).contains("unsupported value instruction"),
+                "{}", String::from_utf8_lossy(&result.stderr));
     }
 }
 

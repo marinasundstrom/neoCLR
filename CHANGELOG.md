@@ -8,6 +8,13 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-10
 
+- Fix native newarr lowering for zero-default nominal value records, including
+  the source-core Optional<T> arrays used by collections. Preserve checked
+  reservation, tracing and snapshot behavior; reject nonzero/undefined defaults
+  and element borrows. Qualify separately from Neo.Web with native/interpretation
+  controls, allocation-kernel checks and sanitizer runs.
+  [Evidence](docs/validation/native-value-arrays-20261210/README.md).
+
 - Verify neoCLR main independently with the compiler built from Raven main:
   complete System.Runtime builds in Native/ExtendedCli, and array/ArrayList
   consumers return 42 in both engines/formats. The .NET control passes; no

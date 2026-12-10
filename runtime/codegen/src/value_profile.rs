@@ -1185,6 +1185,33 @@ impl<'a> Profile<'a> {
     pub fn object_bytes(&self, index: usize) -> u32 {
         8 + self.widths[index] as u32 * 8
     }
+    // Match managed defaults only where their native representation is all zero.
+    // Raw structural unions, erased values and graphemes need distinct defaults.
+    fn zero_default(&self, ty: &Ty) -> bool {
+        match ty {
+            Ty::Record(index) => self.input.types[*index]
+                .fields
+                .iter()
+                .all(|field| self.ty(&field.ty).is_ok_and(|ty| self.zero_default(&ty))),
+            Ty::Tuple(parts) => parts.iter().all(|ty| self.zero_default(ty)),
+            Ty::Erased
+            | Ty::Character
+            | Ty::ByteValues
+            | Ty::CharacterValues
+            | Ty::TypeToken
+            | Ty::Address(_)
+            | Ty::ByteMemory(_)
+            | Ty::ScalarUnion(_)
+            | Ty::ValueUnion(_, _)
+            | Ty::MixedUnion(_, _)
+            | Ty::ReferenceUnion(_)
+            | Ty::Intersection(_)
+            | Ty::PendingUnionScalar(_)
+            | Ty::ScalarUnionTest => false,
+            _ => true,
+        }
+    }
+
     pub fn static_field(
         &self,
         owner: &Type,
@@ -1712,6 +1739,8 @@ impl<'a> Profile<'a> {
                     if self.references
                         && matches!(t, Type::Named(_))
                         && (matches!(self.ty(t)?, Ty::Reference(_) | Ty::Interface(_))
+                            || matches!(self.ty(t)?, Ty::Record(_))
+                                && self.zero_default(&self.ty(t)?)
                             || crate::selection::enum_array_element(self.input, t)) => {}
                 Op::ReserveArray(t) | Op::ArrayElement(t) | Op::StoreArrayElement(t)
                     if self.references

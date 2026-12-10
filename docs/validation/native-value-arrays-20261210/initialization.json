@@ -1,0 +1,41 @@
+[
+  {
+    "command": [
+      "clang",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fsanitize=undefined,bounds",
+      "/Users/robert/Projects/neoclr/runtime/native/memory/storage-initialization-test.c",
+      "/Users/robert/Projects/neoclr/runtime/native/memory/text-arena.c",
+      "-o",
+      "/Users/robert/Projects/neoclr/target/web-results-20261210/native-storage-tests/arena"
+    ],
+    "gc": false,
+    "exitCode": 0,
+    "stdout": "PASS fresh dirty storage and reused object/array/static initialization\n",
+    "stderr": ""
+  },
+  {
+    "command": [
+      "clang",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fsanitize=undefined,bounds",
+      "/Users/robert/Projects/neoclr/runtime/native/memory/storage-initialization-test.c",
+      "/Users/robert/Projects/neoclr/runtime/native/memory/text-arena.c",
+      "-DNEOCLR_NATIVE_GC",
+      "/Users/robert/Projects/neoclr/runtime/native/gc/native-gc.c",
+      "/Users/robert/Projects/neoclr/runtime/native/gc/root-probe.c",
+      "-o",
+      "/Users/robert/Projects/neoclr/target/web-results-20261210/native-storage-tests/gc"
+    ],
+    "gc": true,
+    "exitCode": 0,
+    "stdout": "PASS fresh dirty storage and reused object/array/static initialization\n",
+    "stderr": ""
+  }
+]

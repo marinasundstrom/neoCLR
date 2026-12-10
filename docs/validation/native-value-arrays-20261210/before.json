@@ -1,0 +1,31 @@
+{
+  "compile": [
+    "dotnet",
+    "/Users/robert/Projects/neoclr/target/web-results-20261210/compiler/rvnc.dll",
+    "neoclr",
+    "--project",
+    "/Users/robert/Projects/neoclr/target/web-results-20261210/array-baseline/Baseline.rvnproj"
+  ],
+  "command": [
+    "/Users/robert/Projects/neoclr/target/release/neoclr-codegen",
+    "--closed-world",
+    "/Users/robert/Projects/neoclr/target/web-results-20261210/array-baseline/bin/neoclr/ArrayBaseline.dll",
+    "@entry",
+    "/Users/robert/Projects/neoclr/target/web-results-20261210/array-baseline/app.o",
+    "--system",
+    "/Users/robert/Projects/neoclr/target/web-results-20261210/bundle/lib/System.runtime.neox",
+    "--module",
+    "/Users/robert/Projects/neoclr/target/web-results-20261210/bundle/lib/System.Runtime.dll",
+    "--object-root",
+    "/Users/robert/Projects/neoclr/target/web-results-20261210/bundle/lib/System.Runtime.dll",
+    "--compile-system",
+    "--reference-arena",
+    "--native-gc",
+    "--bind-user-fault",
+    "--bind-utf8-text"
+  ],
+  "exitCode": 1,
+  "diagnostic": "neoclr-codegen: NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.F_3C4E656F46756E6374696F6E3E364536353646343334433532324535323735364537343639364436355F34453635373734313732373236313739$aot_method_3798 instruction 1: unsupported value instruction: NewArray(Named(\"NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_4F7074696F6E616C6031\"))\n",
+  "coreSha256": "da8fb6d99489a61e562767acfd25fdbded13c7787e82737c043d575dca433f9b",
+  "reproduces": true
+}

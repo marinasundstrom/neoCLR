@@ -91,6 +91,7 @@ int32_t neoclr_text_allocate_rooted_values_v1(neoclr_aot_text_arena *, uint64_t,
 int32_t neoclr_text_decode_utf8_host_bytes_rooted_v1(const unsigned char *, uint64_t,
     neoclr_aot_text_arena *, void *);
 int32_t neoclr_allocate_strings_rooted_v1(neoclr_aot_text_arena *, int32_t, int32_t, void **);
+int32_t neoclr_allocate_records_rooted_v1(neoclr_aot_text_arena *, int32_t, uint32_t, void **);
 int32_t neoclr_reserve_records_rooted_v1(neoclr_aot_text_arena *, int32_t, uint32_t, void **);
 int32_t neoclr_allocate_references_rooted_v1(neoclr_aot_text_arena *, int32_t, void **);
 int32_t neoclr_allocate_scalars_rooted_v1(neoclr_aot_text_arena *, int32_t, int32_t, void **);
@@ -147,6 +148,9 @@ int32_t neoclr_allocate_strings_v1(neoclr_aot_text_arena *arena, int32_t length,
  * Success alone publishes the array; markers distinguish unwritten elements. */
 int32_t neoclr_reserve_records_v1(neoclr_aot_text_arena *arena, int32_t length,
                                 uint32_t lanes, void **output);
+/* Default-zero nominal value snapshots, with all elements initialized. */
+int32_t neoclr_allocate_records_v1(neoclr_aot_text_arena *arena, int32_t length,
+                                 uint32_t lanes, void **output);
 /* Default-null nominal reference slots; same traced layout as one-lane records. */
 int32_t neoclr_allocate_references_v1(neoclr_aot_text_arena *arena, int32_t length,
                                     void **output);

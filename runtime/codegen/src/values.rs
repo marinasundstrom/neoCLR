@@ -2286,6 +2286,27 @@ fn compile_with_driver<M: Module>(
     } else {
         None
     };
+    let default_record_array_service = if references
+        && input.functions.iter().any(|f| {
+            f.body.iter().any(|op|
+            matches!(op, Op::NewArray(t) if p.ty(t).is_ok_and(|ty| matches!(ty, Ty::Record(_)))))
+        }) {
+        let mut sig = module.make_signature();
+        sig.params
+            .extend([types::I64, types::I32, types::I32, types::I64].map(AbiParam::new));
+        sig.returns.push(AbiParam::new(types::I32));
+        Some(module.declare_function(
+            if details.is_some_and(|d| d.native_gc) {
+                "neoclr_allocate_records_rooted_v1"
+            } else {
+                "neoclr_allocate_records_v1"
+            },
+            Linkage::Import,
+            &sig,
+        )?)
+    } else {
+        None
+    };
     let reference_array_service = if references && input.functions.iter().any(|f| f.body.iter().any(|op|
         matches!(op, Op::NewArray(t) | Op::ReserveArray(t) if matches!(t, neoclr::metadata::Type::String | neoclr::metadata::Type::Char | neoclr::metadata::Type::Function(_))))) {
         let mut sig = module.make_signature();
@@ -5449,7 +5470,7 @@ fn compile_with_driver<M: Module>(
                                 t,
                                 neoclr::metadata::Type::Named(_)
                                     | neoclr::metadata::Type::ArrayRef(_)
-                            ) =>
+                            ) && !matches!(p.ty(t)?, Ty::Record(_)) =>
                         {
                             let count = pop(&mut stack);
                             let count = array_count(&mut b, count, site.as_ref());
@@ -5475,7 +5496,7 @@ fn compile_with_driver<M: Module>(
                             }
                             stack.push(array);
                         }
-                        Op::ReserveArray(t)
+                        Op::NewArray(t) | Op::ReserveArray(t)
                             if matches!(
                                 t,
                                 neoclr::metadata::Type::Named(_)
@@ -5490,8 +5511,14 @@ fn compile_with_driver<M: Module>(
                             let arena = b.ins().iadd_imm(fault_context.unwrap(), 1048);
                             let output = b.ins().stack_addr(types::I64, call_result, 0);
                             let width = b.ins().iconst(types::I32, p.lanes(&p.ty(t)?) as i64);
-                            let service =
-                                module.declare_func_in_func(record_array_service.unwrap(), b.func);
+                            let service = module.declare_func_in_func(
+                                if matches!(op, Op::NewArray(_)) {
+                                    default_record_array_service.unwrap()
+                                } else {
+                                    record_array_service.unwrap()
+                                },
+                                b.func,
+                            );
                             let call = b.ins().call(service, &[arena, count, width, output]);
                             let status = b.inst_results(call)[0];
                             let failed = b.ins().icmp_imm(IntCC::NotEqual, status, 0);

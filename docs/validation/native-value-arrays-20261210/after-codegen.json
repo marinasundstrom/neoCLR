@@ -1,0 +1,24 @@
+{
+  "command": [
+    "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen",
+    "--closed-world",
+    "/Users/robert/Projects/neoclr/target/web-results-20261210/array-baseline/bin/neoclr/ArrayBaseline.dll",
+    "@entry",
+    "/Users/robert/Projects/neoclr/target/web-results-20261210/array-baseline/fixed.o",
+    "--system",
+    "/Users/robert/Projects/neoclr/target/web-results-20261210/bundle/lib/System.runtime.neox",
+    "--module",
+    "/Users/robert/Projects/neoclr/target/web-results-20261210/bundle/lib/System.Runtime.dll",
+    "--object-root",
+    "/Users/robert/Projects/neoclr/target/web-results-20261210/bundle/lib/System.Runtime.dll",
+    "--compile-system",
+    "--reference-arena",
+    "--native-gc",
+    "--bind-user-fault",
+    "--bind-utf8-text"
+  ],
+  "exitCode": 0,
+  "stdout": "See successful native emission; verbose selection inventory omitted.",
+  "stderr": "",
+  "passed": true
+}

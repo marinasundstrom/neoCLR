@@ -1,5 +1,12 @@
 # neoCLR platform roadmap
 
+**Native value-array prerequisite (2026-12-10):** Source-core collections can
+allocate zero-default nominal value arrays through standard newarr in the native
+backend. Focused native/interpreter, GC and initialization controls pass; nonzero
+or undefined default shapes remain bounded gaps. This author-directed prerequisite
+is separate from Web API qualification and does not change bootstrap ownership.
+[Evidence](validation/native-value-arrays-20261210/README.md).
+
 **Two development tracks (author direction, 2026-12-10):** Each repository has a stable main and a separate bootstrapping track. With the metadata-image work integrated, neoCLR framework feature development may continue on main under the active roadmap; completion of Raven bootstrapping is not a prerequisite. Main retains stable Raven-main compiler compatibility. Sync main into `codex/raven-bootstrap` without disturbing ongoing work, and integrate qualified bootstrap changes back deliberately. Existing feature-specific qualification gaps remain explicit.
 
 **Stable Raven main verified (2026-12-10):** Fresh isolated main-only compiler/dependency builds compile the complete System.Runtime in Native and ExtendedCli. Array and generic ArrayList consumers return 42 in both engines/formats; .NET control passes. No bootstrap inputs or implementation changes were required. This is bounded production-core/consumer evidence, not full platform qualification. [Revisions, commands and hashes](validation/stable-raven-main-20261210/README.md).

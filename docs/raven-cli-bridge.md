@@ -21555,3 +21555,14 @@ The captured-reference consumer is qualified in the interpreter only: rebuilt
 JIT still rejects managed-reference locals. Raven main’s ordinary-indexer control
 passes both engines and formats. Broader bootstrap record emission remains a
 separate failing probe; neither limitation changes the supported metadata contract.
+
+
+## Initialized native value arrays (2026-12-10)
+
+Standard newarr emission now lowers nominal value records with zero-representable
+managed defaults to initialized native record-array storage. The existing CLI/native
+encoding and Runtime Contract settings are unchanged; Raven main needs no compiler
+source change. The backend owns admission, and the native memory helper initializes
+all element markers before publication. Reservation retains its separate semantics.
+Grapheme/erased/raw-union defaults and element borrows remain explicit native gaps.
+See [independent qualification](validation/native-value-arrays-20261210/README.md).
