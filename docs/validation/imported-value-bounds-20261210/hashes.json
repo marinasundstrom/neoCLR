@@ -1,0 +1,6 @@
+{
+  "tools/metadata/NeoCLR.Metadata.Experimental/Model/ImportedSpecialConstraints.cs": "9d98f4c790876a1543a86ed90b0bb7b17afa705da068a768eb6c161bdde20a16",
+  "tools/metadata/NeoCLR.Metadata.Experimental/Model/NativeDefinitionReader.cs": "79aea4a56739e9ca07dc4f5a3ee291e5d7181c5ebbbc525a0e3d5f13880fed0f",
+  "tools/metadata/NeoCLR.Metadata.Experimental.Tests/InterfaceTypeConstraintChecks.cs": "646c40861a7e6a5025f8de4a43ce3d3f97f8eaaff4f26b0672c4ba29997450c1",
+  "target/web-results-20261210/compiler/NeoCLR.Metadata.Experimental.dll": "ea5be18b905b77fdc965792097a51a47fdad9b044fc5856e8346067e337df74a"
+}

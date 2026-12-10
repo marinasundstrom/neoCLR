@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-10
 
+- Admit imported top-level generic value owners with nominal class/interface
+  bounds, matching locally authored constraints and CLR generic structs. Keep
+  argument validation, constructor facts and ownership restrictions intact.
+  [Focused metadata qualification](docs/validation/imported-value-bounds-20261210/README.md).
+
 - Fix native newarr lowering for zero-default nominal value records, including
   the source-core Optional<T> arrays used by collections. Preserve checked
   reservation, tracing and snapshot behavior; reject nonzero/undefined defaults

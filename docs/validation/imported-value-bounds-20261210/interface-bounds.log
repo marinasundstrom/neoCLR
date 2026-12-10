@@ -1,0 +1,1 @@
+PASS local and imported interface type constraints preserve value conformance and reject unrelated arguments

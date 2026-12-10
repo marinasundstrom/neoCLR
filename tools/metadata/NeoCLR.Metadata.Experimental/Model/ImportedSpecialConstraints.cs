@@ -24,17 +24,17 @@ public sealed partial class AssemblyBuilder
     internal IReadOnlyDictionary<int, SignatureType> ImportedBounds(ImportedTypeReference reference)
         => new ReadOnlyDictionary<int, SignatureType>(importedBounds.TryGetValue(InterfaceDefinition(reference), out var bounds) ? bounds : new());
 
-    /// <summary>Registers a resolved nongeneric nominal class or interface bound on an imported generic reference class.</summary>
+    /// <summary>Registers a resolved nongeneric nominal class or interface bound on an imported generic class or value type.</summary>
     /// <remarks>Dependency declarations remain authoritative. Closed arguments use nominal ancestry; symbolic base arguments must prove the bound.</remarks>
     /// <exception cref="ArgumentException">Invalid owner, ordinal, bound or conflicting value constraint.</exception>
     /// <exception cref="InvalidDataException">Conflicting previously registered bound.</exception>
     public void AddBaseTypeConstraint(ImportedTypeReference reference, int parameterIndex, ImportedTypeReference baseType)
     {
         ArgumentNullException.ThrowIfNull(reference); ArgumentNullException.ThrowIfNull(baseType);
-        if (!ReferenceEquals(reference.Owner, this) || reference.TypeArguments.Count != 0 || reference.DeclaringType is not null || reference.IsValueType || IsAuthoredInterface(reference) ||
+        if (!ReferenceEquals(reference.Owner, this) || reference.TypeArguments.Count != 0 || reference.DeclaringType is not null || IsAuthoredInterface(reference) ||
             parameterIndex < 0 || parameterIndex >= reference.GenericArity || !ReferenceEquals(baseType.Owner, this) || baseType.GenericArity != 0 || baseType.IsValueType ||
             (reference.SpecialConstraints.GetValueOrDefault(parameterIndex).HasFlag(TypeParameterConstraints.ValueType) && !nominalKinds.GetValueOrDefault(InterfaceDefinition(baseType)) || reference.SpecialConstraints.GetValueOrDefault(parameterIndex).HasFlag(TypeParameterConstraints.FunctionType)))
-            throw new ArgumentException("requires a generic reference class and nominal class or interface bound");
+            throw new ArgumentException("requires a generic class or value type and nominal class or interface bound");
         if (!importedBounds.TryGetValue(reference, out var bounds)) importedBounds.Add(reference, bounds = []);
         if (bounds.TryGetValue(parameterIndex, out var previous) && previous != (SignatureType)baseType)
             throw new InvalidDataException("conflicting imported nominal bound");

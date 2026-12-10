@@ -18,6 +18,8 @@ internal static class InterfaceTypeConstraintChecks
         reference.AddConstructor([]).Return();
         var value = graph.AddValueType("Example", "ValueError");
         value.AddInterfaceImplementation(contract);
+        var carrier = graph.AddGenericValueType("Example", "Carrier", ["T"]);
+        carrier.AddBaseTypeConstraint(0, contract);
         var owner = graph.AddGenericClass("Example", "Context", ["E"]);
         owner.AddBaseTypeConstraint(0, contract);
         owner.MakeGenericInstance(reference);
@@ -49,6 +51,10 @@ internal static class InterfaceTypeConstraintChecks
         if ((int)closedContext.GetMethod("Forward")!.Invoke(null, null)! != 42)
             throw new Exception("Owner interface bound was not forwarded to generic method");
         Reject(() => context.MakeGenericType(typeof(int)));
+        var clrCarrier = loaded.GetType("Example.Carrier`1")!;
+        clrCarrier.MakeGenericType(loaded.GetType("Example.ReferenceError")!);
+        clrCarrier.MakeGenericType(loaded.GetType("Example.ValueError")!);
+        Reject(() => clrCarrier.MakeGenericType(typeof(int)));
         var native = graph.WriteNativeAssembly();
         var snapshot = NativeAssemblyDefinition.ReadAssembly(native);
         _ = snapshot.CreateReferenceAssembly(coreIdentity);
@@ -67,6 +73,16 @@ internal static class InterfaceTypeConstraintChecks
         var loadedValue = importing.ImportReference(loadedNative.MainModule.Types.Single(t => t.Name == "ValueError"), coreIdentity);
         loadedOwner.MakeGenericInstance(loadedValue);
         Reject(() => loadedOwner.MakeGenericInstance(PrimitiveType.Int32));
+        var loadedCarrier = importing.ImportReference(loadedNative.MainModule.Types.Single(t => t.Name == "Carrier`1"), coreIdentity);
+        if (!loadedCarrier.IsValueType || loadedCarrier.TypeConstraints.Count != 1)
+            throw new Exception("Imported generic value owner lost its nominal bound");
+        loadedCarrier.MakeGenericInstance(loadedValue);
+        var loadedReference = importing.ImportReference(loadedNative.MainModule.Types.Single(t => t.Name == "ReferenceError"), coreIdentity);
+        loadedCarrier.MakeGenericInstance(loadedReference);
+        Reject(() => loadedCarrier.MakeGenericInstance(PrimitiveType.Int32));
+        var importedIdentity = importing.AddFunction("Identity", new(loadedCarrier.MakeGenericInstance(loadedValue), [loadedCarrier.MakeGenericInstance(loadedValue)]));
+        importedIdentity.LoadArgument(0); importedIdentity.Return();
+        _ = importing.WriteNativeAssembly();
         // Interface conformance never proves a reference-type constraint.
         var referenceOnly = graph.AddGenericClass("Example", "ReferenceOnly", ["T"]);
         referenceOnly.SetSpecialConstraints(0, TypeParameterConstraints.ReferenceType);

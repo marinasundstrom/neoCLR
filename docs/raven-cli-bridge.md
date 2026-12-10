@@ -21566,3 +21566,20 @@ source change. The backend owns admission, and the native memory helper initiali
 all element markers before publication. Reservation retains its separate semantics.
 Grapheme/erased/raw-union defaults and element borrows remain explicit native gaps.
 See [independent qualification](validation/native-value-arrays-20261210/README.md).
+
+
+## Imported generic value-owner bounds (2026-12-10)
+
+The metadata importer now admits nominal class/interface bounds on top-level
+generic value owners as well as reference classes, consistent with local
+declarations and CLR generic structs. Bound validation still rejects unrelated
+arguments; nested owners, generic bounds and interface-owner expansion remain
+outside this correction. Constructor-fact registration is unchanged.
+
+There is no new bridge encoding or Runtime Contract setting. Native TypeBound and
+ordinary CLI GenericParamConstraint retain their existing semantic roles. Stable
+Raven-main source 544e0ed8a is used with the matching neoCLR metadata dependency;
+no bootstrap compiler changes are needed. The host metadata library owns import
+admission; native metadata/codegen remain the replacement for temporary CLI
+projections. [CLR/import qualification](validation/imported-value-bounds-20261210/README.md)
+is independent of the later Neo.Web result-union consumer.

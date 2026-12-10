@@ -10022,7 +10022,7 @@ constraint semantics within the bounded profile described below.
 | API | Contract |
 | --- | --- |
 | `AssemblyBuilder.SetSpecialConstraints(ImportedTypeReference reference, int parameterIndex, TypeParameterConstraints constraints)` | Register nonzero ReferenceType, ValueType, DefaultConstructor or compatible combinations on an output-owned unconstructed top-level generic class or value type. ReferenceType and ValueType conflict; ValueType conflicts with a nominal class bound. Unlike the local builder setter, None does not clear dependency facts. |
-| `AssemblyBuilder.AddBaseTypeConstraint(ImportedTypeReference reference, int parameterIndex, ImportedTypeReference baseType)` | Register one nongeneric nominal class bound per parameter. Both references belong to the output. Closed arguments must have the bound's nominal ancestry. No structural conformance is inferred. |
+| `AssemblyBuilder.AddBaseTypeConstraint(ImportedTypeReference reference, int parameterIndex, ImportedTypeReference baseType)` | Register one nongeneric nominal class or interface bound per parameter of an output-owned, unconstructed, top-level generic class or value type. Both references belong to the output. Closed arguments must satisfy nominal ancestry or interface conformance; no structural conformance is inferred. |
 | `AssemblyBuilder.DeclareDefaultConstructor(ImportedTypeReference reference, bool available)` | Record whether a dependency reference class is concrete and has a public parameterless constructor. The host inspects the actual declaration. Value/interface, constructed, nested and foreign references reject. |
 | `ImportedTypeReference.SpecialConstraints` | Read-only dictionary of registered flags by definition parameter ordinal. Constructions query the same definition contract. |
 | `ImportedTypeReference.TypeConstraints` | Read-only dictionary of registered nominal bound signatures by definition parameter ordinal. |
@@ -14532,3 +14532,19 @@ The Raven bootstrap compiler uses this contract for captured mutable struct
 indexer locations. These execute in the interpreter; JIT admission of reference
 locals remains unsupported. Raven main's existing value-local and reference-parameter
 contracts remain supported. See [integration validation](../docs/validation/managed-reference-locals-20261210/README.md).
+
+
+### Imported generic value-owner bounds (development, 2026-12-10)
+
+Native snapshot projections now admit top-level generic value owners with nominal
+class/interface constraints through ImportReference, alongside reference owners.
+AssemblyBuilder.AddBaseTypeConstraint accepts the same owner category, so imported
+and locally authored value unions retain equivalent bounds. This supersedes the
+reference-owner-only restriction of the earlier native import slice. Constructing
+an imported carrier checks its bound and rejects unrelated arguments; interface
+conformance can be supplied by a reference or value argument. Existing special
+constraint conflicts still apply. Nested/constructed owners, interface owners and
+generic nominal bounds remain outside this correction; default-constructor fact
+registration is unchanged. No format feature or public method signature changes.
+The [CLR and native import controls](../docs/validation/imported-value-bounds-20261210/README.md)
+exercise this correction independently of consuming libraries.
