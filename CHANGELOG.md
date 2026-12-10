@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-10
 
+- Bound native reflection descriptor identity groups before method partitioning,
+  preserving shared results and failure paths across helpers. A 2,200-shape
+  regression reproduces the previous oversized group and passes focused controls.
+  [Evidence](docs/validation/native-descriptor-groups-20261210/README.md).
+
 - Raise native selected/specialized type capacity to 4,096, matching collector
   validation and bounded intermediate inventory. Keep function/layout bounds
   unchanged; qualify maximum and over-limit nongeneric/generic graphs independently.

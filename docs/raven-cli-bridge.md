@@ -21626,3 +21626,16 @@ tests are recorded in [the capacity qualification](validation/native-mapping-cap
 Stable Raven main 544e0ed8a is unchanged. No Runtime Contract option, temporary CLI
 encoding or native metadata replacement is introduced; neoCLR codegen/collector
 own the capacity limit and its tests. Full Web behavior is a separate qualification.
+
+## Bounded shared native descriptor groups (2026-12-10)
+
+Large reflection descriptor groups now cap shared identity checks at 512 tokens
+before existing method partitioning. Repeated result bodies preserve all type-token
+checks, selector validation and unknown-token/argument failures. A 2,200-shape
+fixture reproduces the prior oversized-group error and verifies helper boundaries;
+focused open-query controls qualify the independent codegen slice. See
+[validation](validation/native-descriptor-groups-20261210/README.md).
+This restores ordinary query semantics rather than introducing an HTTP-specific
+rule. Stable Raven main and Runtime Contract settings remain unchanged; there is
+no new CLI encoding or native metadata replacement. Codegen owns the bounded
+helper implementation; individual result bodies retain their checked limit.

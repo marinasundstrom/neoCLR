@@ -69,7 +69,9 @@ pub fn catalogue(
     for row in rows {
         // Lexical companions carry ownership/access only, never closed runtime
         // layouts or reflection construction authority for an open declaration.
-        if row["lexicalOnly"] == true { continue; }
+        if row["lexicalOnly"] == true {
+            continue;
+        }
         let index = row["sourceIndex"]
             .as_u64()
             .ok_or("missing source type index")? as usize;
@@ -1040,7 +1042,14 @@ pub fn bind_queries(
             (0..descriptors.len()).map(|index| vec![index]).collect()
         };
         let mut boundaries = Vec::new();
-        for group in groups {
+        // Bound shared identity checks as well as result bodies. A single common
+        // shape can otherwise contain thousands of tokens and leave partition_query
+        // no legal cut below the per-method instruction limit. Repeating the result
+        // for each subgroup preserves every checked token and the final failure path.
+        for group in groups
+            .into_iter()
+            .flat_map(|group| group.chunks(512).map(<[usize]>::to_vec).collect::<Vec<_>>())
+        {
             let descriptor = group[0];
             let (token, name, count, flags, metadata_token) = &descriptors[descriptor];
             let mut shared = Vec::new();
@@ -2122,6 +2131,71 @@ mod open_query_tests {
         );
         // Native reference-class coverage uses the Neo.Web HTTP consumer; the
         // scalar-only JIT helper does not admit this reference-type inventory.
+    }
+
+    #[test]
+    fn shared_shape_groups_cross_method_bound_without_losing_tokens() {
+        let count = 2200;
+        let mut text = String::from(".module SharedQueries\n.entry Main\n");
+        for index in 0..count {
+            text.push_str(&format!(".type class Example.C{index}\n.end\n"));
+        }
+        text.push_str(".function neoCLR.Runtime.TypeShape(RuntimeTypeHandle,Int32) -> Boolean\n.methodimpl InternalCall\n.end\n.function Main() -> Int32\nldc.i4 42\nret\n.end\n");
+        let source = neoclr::assemble(&text).unwrap();
+        let mut input = source.clone();
+        let query = &source.functions[0];
+        let call = Op::Call(FunctionRef {
+            import: None,
+            definition: query.definition.clone(),
+            name: query.name.clone(),
+            owner: None,
+            instance: false,
+            parameters: query.parameters.clone(),
+            generic_arguments: vec![],
+        });
+        let mut body = Vec::new();
+        for index in 0..count {
+            body.extend([
+                Op::LoadTypeToken(Type::Named(format!("Example.C{index}"))),
+                Op::Pop,
+            ]);
+        }
+        let mut failures = Vec::new();
+        for index in [0, 511, 512, 1023, 1024, 2047, 2199] {
+            let ty = Type::Named(format!("Example.C{index}"));
+            body.extend([
+                Op::LoadTypeToken(ty.clone()),
+                Op::Int(12),
+                call.clone(),
+                Op::Bool(shape(&source, &ty).unwrap()[12]),
+                Op::Equal,
+            ]);
+            failures.push(body.len());
+            body.push(Op::BranchFalse(0));
+        }
+        body.extend([Op::Int(42), Op::Return]);
+        let fail = body.len();
+        body.extend([Op::Int(1), Op::Return]);
+        for position in failures {
+            body[position] = Op::BranchFalse(fail);
+        }
+        input.functions[1].body = body;
+        let report = json!({"functions":[{"compiledIndex":0,"name":query.name,"definition":query.definition}], "sourceMetadata":{"types":source.types.iter().enumerate().map(|(index, ty)| json!({"compiledTypeIndex":index,"name":ty.name,"typeArguments":[]})).collect::<Vec<_>>()}});
+        bind_queries(&mut input, &source, &report).unwrap();
+        assert!(input.functions.len() > source.functions.len());
+        assert!(
+            input
+                .functions
+                .iter()
+                .all(|function| function.body.len() <= 8192)
+        );
+        localize_bound_queries(&mut input);
+        let program = neoclr::LoadedProgram::new(&input).unwrap();
+        program.verify().unwrap();
+        assert_eq!(
+            program.run(neoclr::Limits::default()).unwrap().value,
+            neoclr::Value::Int32(42)
+        );
     }
 
     #[test]
