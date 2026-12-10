@@ -45,6 +45,18 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   controls, allocation-kernel checks and sanitizer runs.
   [Evidence](docs/validation/native-value-arrays-20261210/README.md).
 
+- Replace Neo.Web's fixed `HttpResult<T>` response union with `Neo.Web.Http`:
+  the `HttpResult` contract, typed Ok/Created/BadRequest/NotFound outcomes, and
+  `Results<TResult1, …>` unions for two through six alternatives. Handlers return
+  concrete outcomes directly; tests can destructure the union with inferred
+  payload types and inspect status, value and active-result identity. Update
+  synchronous/asynchronous dispatch, samples, benchmarks and API documentation;
+  the old API is removed without compatibility aliases. Record the separate future
+  proposal for built-in middleware resolving DI-registered return-value mappers with
+  HTTP-method defaults and standard Result/Option mappings, without implementing it.
+  Built-in payload writers remain UTF-8 text-only. The implementation uses the
+  separately qualified task-completion and imported-constraint prerequisites. [Validation](docs/validation/web-results-20261210/README.md).
+
 - Verify neoCLR main independently with the compiler built from Raven main:
   complete System.Runtime builds in Native/ExtendedCli, and array/ArrayList
   consumers return 42 in both engines/formats. The .NET control passes; no

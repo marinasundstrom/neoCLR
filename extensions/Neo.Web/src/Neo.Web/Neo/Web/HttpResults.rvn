@@ -1,37 +1,202 @@
-module Neo.Web
+module Neo.Web.Http
+
+import Neo.Web.*
 
 import System.*
-import System.Result.*
+import System.Concurrency.Tasks.*
 
-/// Closed HTTP outcomes with a statically typed success payload.
-/// The experimental endpoint adapter writes string payloads as UTF-8 text/plain.
-public union HttpResult<T> {
-    /// A 200 response carrying a typed payload.
-    case Ok(value: T)
-    /// A 201 response carrying a typed payload.
-    case Created(value: T)
-    /// An empty 400 response.
-    case BadRequest
-    /// An empty 404 response.
-    case NotFound
+/// An HTTP response that can execute against the current request context.
+public interface HttpResult {
+    /// The HTTP status code represented by this response.
+    val StatusCode: int { get }
 
-    /// The HTTP status code projected from the active case: 200, 201, 400 or 404.
-    /// Available for every payload type; reading it does not execute or serialize the result.
-    val StatusCode: int => match self {
-        HttpResult<T>.Ok(_) => 200
-        HttpResult<T>.Created(_) => 201
-        HttpResult<T>.BadRequest => 400
-        HttpResult<T>.NotFound => 404
+    /// Writes the response, or reports an unsupported response representation.
+    func ExecuteAsync(context: HttpContext) -> Task<Result<unit, WebError>>
+}
+
+/// A 200 response with a typed value. This development writer supports UTF-8 string values.
+public class Ok<TValue> : HttpResult {
+    /// The original response value.
+    val Value: TValue
+    /// The HTTP status code (200).
+    val StatusCode: int => 200
+    /// Deconstructs the typed payload for positional result patterns.
+    func Deconstruct(out value: TValue) { value = Value }
+
+    /// Retains the supplied value without formatting or serialization.
+    init(value: TValue) { Value = value }
+    /// Writes a string as text/plain; other payload representations return InvalidOptions.
+    func ExecuteAsync(context: HttpContext) -> Task<Result<unit, WebError>> {
+        let value: Object = Value
+        if value is string text {
+            context.RespondText(StatusCode, text)
+            return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+        }
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Failure(WebError.InvalidOptions("Typed response payload must be a string")))
     }
 }
 
-internal static class HttpResultWriter {
-    static func Write(result: HttpResult<string>, context: HttpContext) {
-        match result {
-            HttpResult<string>.Ok(let value) => context.RespondText(result.StatusCode, value)
-            HttpResult<string>.Created(let value) => context.RespondText(result.StatusCode, value)
-            HttpResult<string>.BadRequest => context.Respond(result.StatusCode)
-            HttpResult<string>.NotFound => context.Respond(result.StatusCode)
+/// A 201 response with a typed value. This development writer supports UTF-8 string values.
+public class Created<TValue> : HttpResult {
+    /// The original response value.
+    val Value: TValue
+    /// The HTTP status code (201).
+    val StatusCode: int => 201
+    /// Deconstructs the typed payload for positional result patterns.
+    func Deconstruct(out value: TValue) { value = Value }
+
+    /// Retains the supplied value without formatting or serialization.
+    init(value: TValue) { Value = value }
+    /// Writes a string as text/plain; other payload representations return InvalidOptions.
+    func ExecuteAsync(context: HttpContext) -> Task<Result<unit, WebError>> {
+        let value: Object = Value
+        if value is string text {
+            context.RespondText(StatusCode, text)
+            return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
         }
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Failure(WebError.InvalidOptions("Typed response payload must be a string")))
     }
+}
+
+/// An empty 400 HTTP response.
+public class BadRequest : HttpResult {
+    /// Creates an empty response.
+    init() {}
+    /// The HTTP status code (400).
+    val StatusCode: int => 400
+    /// Writes the status with no response body.
+    func ExecuteAsync(context: HttpContext) -> Task<Result<unit, WebError>> {
+        context.Respond(StatusCode)
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+    }
+}
+
+/// An empty 404 HTTP response.
+public class NotFound : HttpResult {
+    /// Creates an empty response.
+    init() {}
+    /// The HTTP status code (404).
+    val StatusCode: int => 404
+    /// Writes the status with no response body.
+    func ExecuteAsync(context: HttpContext) -> Task<Result<unit, WebError>> {
+        context.Respond(StatusCode)
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+    }
+}
+
+/// Factories returning concrete outcomes, usable directly or as declared Results alternatives.
+public static class TypedResults {
+    /// Creates a typed 200 outcome; the development writer supports string values.
+    static func Ok<TValue>(value: TValue) -> Neo.Web.Http.Ok<TValue> => Neo.Web.Http.Ok<TValue>(value)
+    /// Creates a typed 201 outcome; the development writer supports string values.
+    static func Created<TValue>(value: TValue) -> Neo.Web.Http.Created<TValue> => Neo.Web.Http.Created<TValue>(value)
+    /// Creates an empty 400 outcome.
+    static func BadRequest() -> Neo.Web.Http.BadRequest => Neo.Web.Http.BadRequest()
+    /// Creates an empty 404 outcome.
+    static func NotFound() -> Neo.Web.Http.NotFound => Neo.Web.Http.NotFound()
+}
+
+/// A closed choice of 2 HTTP result types with direct conversions and typed patterns.
+public union Results<TResult1, TResult2>(TResult1 | TResult2) : HttpResult
+    where TResult1: HttpResult
+    where TResult2: HttpResult {
+    /// The active HTTP result, preserving its original type and identity.
+    val Result: HttpResult => match self {
+        TResult1 value => value
+        TResult2 value => value
+    }
+
+    /// The status code of the active result, available without executing it.
+    val StatusCode: int => Result.StatusCode
+
+    /// Executes only the active result.
+    func ExecuteAsync(context: HttpContext) -> Task<System.Result<unit, WebError>> => Result.ExecuteAsync(context)
+}
+
+/// A closed choice of 3 HTTP result types with direct conversions and typed patterns.
+public union Results<TResult1, TResult2, TResult3>(TResult1 | TResult2 | TResult3) : HttpResult
+    where TResult1: HttpResult
+    where TResult2: HttpResult
+    where TResult3: HttpResult {
+    /// The active HTTP result, preserving its original type and identity.
+    val Result: HttpResult => match self {
+        TResult1 value => value
+        TResult2 value => value
+        TResult3 value => value
+    }
+
+    /// The status code of the active result, available without executing it.
+    val StatusCode: int => Result.StatusCode
+
+    /// Executes only the active result.
+    func ExecuteAsync(context: HttpContext) -> Task<System.Result<unit, WebError>> => Result.ExecuteAsync(context)
+}
+
+/// A closed choice of 4 HTTP result types with direct conversions and typed patterns.
+public union Results<TResult1, TResult2, TResult3, TResult4>(TResult1 | TResult2 | TResult3 | TResult4) : HttpResult
+    where TResult1: HttpResult
+    where TResult2: HttpResult
+    where TResult3: HttpResult
+    where TResult4: HttpResult {
+    /// The active HTTP result, preserving its original type and identity.
+    val Result: HttpResult => match self {
+        TResult1 value => value
+        TResult2 value => value
+        TResult3 value => value
+        TResult4 value => value
+    }
+
+    /// The status code of the active result, available without executing it.
+    val StatusCode: int => Result.StatusCode
+
+    /// Executes only the active result.
+    func ExecuteAsync(context: HttpContext) -> Task<System.Result<unit, WebError>> => Result.ExecuteAsync(context)
+}
+
+/// A closed choice of 5 HTTP result types with direct conversions and typed patterns.
+public union Results<TResult1, TResult2, TResult3, TResult4, TResult5>(TResult1 | TResult2 | TResult3 | TResult4 | TResult5) : HttpResult
+    where TResult1: HttpResult
+    where TResult2: HttpResult
+    where TResult3: HttpResult
+    where TResult4: HttpResult
+    where TResult5: HttpResult {
+    /// The active HTTP result, preserving its original type and identity.
+    val Result: HttpResult => match self {
+        TResult1 value => value
+        TResult2 value => value
+        TResult3 value => value
+        TResult4 value => value
+        TResult5 value => value
+    }
+
+    /// The status code of the active result, available without executing it.
+    val StatusCode: int => Result.StatusCode
+
+    /// Executes only the active result.
+    func ExecuteAsync(context: HttpContext) -> Task<System.Result<unit, WebError>> => Result.ExecuteAsync(context)
+}
+
+/// A closed choice of 6 HTTP result types with direct conversions and typed patterns.
+public union Results<TResult1, TResult2, TResult3, TResult4, TResult5, TResult6>(TResult1 | TResult2 | TResult3 | TResult4 | TResult5 | TResult6) : HttpResult
+    where TResult1: HttpResult
+    where TResult2: HttpResult
+    where TResult3: HttpResult
+    where TResult4: HttpResult
+    where TResult5: HttpResult
+    where TResult6: HttpResult {
+    /// The active HTTP result, preserving its original type and identity.
+    val Result: HttpResult => match self {
+        TResult1 value => value
+        TResult2 value => value
+        TResult3 value => value
+        TResult4 value => value
+        TResult5 value => value
+        TResult6 value => value
+    }
+
+    /// The status code of the active result, available without executing it.
+    val StatusCode: int => Result.StatusCode
+
+    /// Executes only the active result.
+    func ExecuteAsync(context: HttpContext) -> Task<System.Result<unit, WebError>> => Result.ExecuteAsync(context)
 }

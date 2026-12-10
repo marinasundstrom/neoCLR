@@ -41,7 +41,7 @@ Media type structure, typed presets and Content-Type parsing are available in th
 | Dates and globalization | [System.Time](xref:System.Time) · [System.Globalization](xref:System.Globalization) |
 | HTTP message roles | [Client/server contracts and migration](http-messages.md) |
 | HTTP header views | [Header collection, names and safe lookup](http-headers.md) |
-| Experimental web hosting | [Neo.Web builders, context handlers and lifetime](neo-web.md) |
+| Experimental web hosting | [Neo.Web hosting, typed HTTP results and lifetime](neo-web.md) |
 | Networking and HTTP | [System.Networking](xref:System.Networking) · [System.Web.Http](xref:System.Web.Http) · [Sockets](sockets.md) · [HTTP server](http-server.md) · [Body streams](http-body-streams.md) · [Routes](routes.md) |
 | Cryptography | [Hashing and secure random bytes](cryptography.md) · System.Security.Cryptography |
 | SQL databases | [SQL sessions and mapping](sql.md) · System.Data.Sql · System.Data.PostgreSql |

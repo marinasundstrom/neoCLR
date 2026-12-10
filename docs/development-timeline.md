@@ -14,6 +14,84 @@
   native/interpretation, GC and storage checks. Other slices and full Web
   qualification remain separate work. [Evidence](validation/native-value-arrays-20261210/README.md).
 
+## 2026-12-10 — Neo.Web result alternatives and testable patterns
+
+- **Author:** Requested `Results<T1, T2>` for Web API responses, replacing existing
+  unions and updating samples; instructed starting from main, committing and pushing.
+  Clarified arities up to a reasonable bound, descriptive result-type parameter
+  names, and removal of the old API without backward compatibility.
+- **Author:** Selected ASP.NET Core-like result behavior with more convenient tests,
+  illustrating `match result { Ok(let result) => …; NotFound => … }`. Noted the
+  possible collision with standard Result.Ok, considered `Neo.Web.Http`, and
+  explicitly renamed the proposed IResult contract to HttpResult. Clarified that
+  ASP.NET Core's minimal-endpoint naming and structure need not be copied.
+- **Assistant proposals and correction:** Initially proposed positional case unions
+  and briefly considered a manual carrier after conversion operators were rejected
+  in body-form unions. Inspection and compilation of Raven's parenthesized unions
+  established a standard-union solution with direct conversions and transparent
+  matching; the manual-carrier proposal was discarded. A reference-union probe also
+  exposed a separate native ToString limitation and was not adopted.
+- **Assistant implementation:** Added `Neo.Web.Http.HttpResult`, concrete outcomes,
+  TypedResults factories and two-through-six-arity Results unions using TResult
+  names. Payload Deconstruct supports inferred `Http.Ok(let value)` patterns; the
+  namespace alias avoids the standard Ok collision. Replaced the old adapter with
+  HttpResult dispatch and an erased-task completion adapter, and migrated consumers.
+- **Assistant finding/action:** Separate consumers exposed an existing metadata
+  inconsistency: locally authored generic value owners accepted nominal bounds,
+  while imported owners were restricted to reference classes. Extended import
+  admission consistently, retaining bound validation and the unchanged Raven-main
+  compiler source. CLR and native snapshot checks cover the correction.
+- **Assistant validation correction:** The initial erased-task adapter used
+  MethodInfo.Invoke, which the native backend does not lower. Replaced it with
+  TaskCompletion on Task<T>, exposing cancellation and completed boxed-value access
+  through a documented infrastructure contract. Ordinary await and existing custom
+  TaskAwaiter implementations retain their contract; added completion/identity checks.
+- **Further native findings/action:** Native execution exposed value-interface
+  information being pruned before generic boxing was specialized, and a macOS
+  native-text archive link failure. The assistant isolated each with an independent
+  fixture, corrected and committed each separately, and synced both to bootstrap.
+  The boxing fixture compares interpreter/native behavior with GC and sanitizers;
+  the text fixture returns 42 after removing unused link sections. An unrelated stale GC-layout unit-test constructor initially blocked focused
+  unit checks; a separate test-only correction then passed 8 selection tests
+  (1 ignored) and all 12 GC-layout tests.
+- **Synchronous-path follow-up:** The next run passed all 12 framework tests and
+  all 4 sample tests, but the live synchronous union endpoint still returned 500.
+  The assistant isolated dynamic function invocation's later-generated box, retained
+  its interface methods during specialization/selection, and passed an independent
+  native/interpreter fixture plus negative reachability controls. Committed and
+  synced this correction separately, then reran the live reference app.
+- **Author sync clarification:** Said changes can simply be synced to the other
+  branch depending on work done by the Raven bootstrapping chat. The assistant
+  rechecked its clean worktree before fast-forwarding each completed prerequisite,
+  preserving the separate branch and avoiding force updates.
+- **Later author proposal:** Asked to support ordinary System.Result and System.Option
+  endpoint returns in a future change: success maps to HTTP Ok, and errors map to
+  Internal Server Error unless their payload has a more specific response mapping.
+  The assistant recorded this as a proposal, with sanitized fallback behavior and
+  Option mapping still open; no implementation or core-type rename is implied.
+- **Author refinement:** Proposed registering result mappers in DI, supplying a
+  default for each HTTP method and allowing an explicit registration to select a
+  particular mapper. Generalized this to any handler return type with a mapper:
+  conversion to HttpResult belongs in the endpoint pipeline. The assistant recorded
+  Result/Option adapters as built-in applications of this future mechanism; exact
+  method policies and selection rules remain open. No mapper API was implemented.
+- **Further author refinement:** Suggested implementing the future conversion as
+  built-in middleware resolving the mapper from DI. The assistant updated the
+  proposal; middleware placement and the handler-value handoff remain design work.
+- **Final qualification:** Native framework tests pass 12/12, sample tests pass
+  4/4, and the corrected live sample passes all 31 HTTP/disconnect checks with clean
+  shutdown and configured logging. API-reference fingerprints pass. The report
+  distinguishes the focused runs and preserves superseded failures. All seven
+  prerequisite/test-maintenance commits were pushed to main and synced to the clean
+  bootstrap checkout; the Web slice is prepared for the same deliberate sync.
+- **Outcome/evidence:** The independent compiled pattern consumer returns 42;
+  undeclared alternatives, non-result type arguments and incomplete matches reject.
+  Full HTTP/sample and API-reference evidence is recorded in
+  [the qualification report](validation/web-results-20261210/README.md).
+  String-only built-in response serialization remains a gap. This is bounded
+  author-directed feature work on main, not a change to bootstrap ownership or
+  permanent roadmap sequencing.
+
 ## 2026-12-10 — Old branches and metadata persistence context
 
 - **Author:** Asked to reconcile branches, expecting the latest work on main,

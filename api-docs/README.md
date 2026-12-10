@@ -3880,10 +3880,25 @@ covers storage, CLI/native persistence and retained restrictions. No guest API
 or RavenDoc selection changes; the reference snapshot check passes.
 
 
+### Neo.Web result unions (development, 2026-12-10)
+
+The native reference replaces the removed Neo.Web.HttpResult<T> with the
+Neo.Web.Http namespace: HttpResult, Ok<TValue>, Created<TValue>, BadRequest,
+NotFound, TypedResults and Results arities two through six. Public Deconstruct,
+Result, Value, StatusCode and execution/conversion surfaces are selected from the
+matching production library. The [manual API contract](neo-web.md#typed-buffered-results)
+includes inferred payload patterns, migration, async dispatch and writer limits.
+The historical aggregate remains a scaffold; the native snapshot supplies these
+production types, their assembly ownership and navigation. No new public type is
+excluded. TaskCompletion and Task<T>.GetResultValue are also selected from the
+matching System.Runtime image, with the [adapter contract](async-builders.md#erased-task-completion-development-2026-12-10)
+documented separately. [Validation](../docs/validation/web-results-20261210/README.md).
+
+
 ### Erased task completion (development, 2026-12-10)
 
 The native reference includes System.Concurrency.Tasks.TaskCompletion and
 Task<T>.GetResultValue from the matching source core, with public XML contracts
 and the [manual adapter reference](async-builders.md#erased-task-completion-development-2026-12-10).
-No public type is excluded. This snapshot preserves committed Neo.Web APIs;
-its result-union migration is a later slice. [Independent qualification](../docs/validation/task-completion-20261210/README.md).
+No public type is excluded. The independent task-completion commit preserved the
+previous Neo.Web APIs; the subsequent result-union slice updates them as described above. [Independent qualification](../docs/validation/task-completion-20261210/README.md).

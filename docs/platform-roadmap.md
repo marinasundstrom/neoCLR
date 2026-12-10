@@ -7,6 +7,20 @@ or undefined default shapes remain bounded gaps. This author-directed prerequisi
 is separate from Web API qualification and does not change bootstrap ownership.
 [Evidence](validation/native-value-arrays-20261210/README.md).
 
+**Author-selected Neo.Web results (2026-12-10):** Replace the fixed outcome union
+with `Neo.Web.Http.HttpResult` and `Results<TResult1, …>` arities two through six.
+Standard Raven unions provide direct concrete-outcome returns and inferred typed
+patterns for tests, alongside status and payload inspection. Samples migrate
+without compatibility aliases. ASP.NET Core's closed-result behavior is the
+baseline; neoCLR naming and test ergonomics follow author direction. See
+[design comparison](design/neo-web.md#endpoint-specific-result-unions-author-direction-2026-12-10)
+and [qualification](validation/web-results-20261210/README.md). Built-in JSON
+response serialization remains open. Focused native qualification passes 12 framework
+tests, 4 sample tests and 31 live HTTP/disconnect checks, with the API snapshot
+validated. This bounded task does not reprioritize
+bootstrap work or require its compiler branch.
+
+
 **Two development tracks (author direction, 2026-12-10):** Each repository has a stable main and a separate bootstrapping track. With the metadata-image work integrated, neoCLR framework feature development may continue on main under the active roadmap; completion of Raven bootstrapping is not a prerequisite. Main retains stable Raven-main compiler compatibility. Sync main into `codex/raven-bootstrap` without disturbing ongoing work, and integrate qualified bootstrap changes back deliberately. Existing feature-specific qualification gaps remain explicit.
 
 **Stable Raven main verified (2026-12-10):** Fresh isolated main-only compiler/dependency builds compile the complete System.Runtime in Native and ExtendedCli. Array and generic ArrayList consumers return 42 in both engines/formats; .NET control passes. No bootstrap inputs or implementation changes were required. This is bounded production-core/consumer evidence, not full platform qualification. [Revisions, commands and hashes](validation/stable-raven-main-20261210/README.md).

@@ -1,0 +1,1 @@
+/Users/robert/Projects/neoclr/target/web-results-20261210/qualified-contracts/non-result-constraint/Main.rvn(7,21): error RAV0320: The type 'int' must satisfy the 'HttpResult' constraint for type parameter 'TResult1' of 'Results<int, NotFound>'

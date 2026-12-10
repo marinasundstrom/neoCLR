@@ -9,8 +9,11 @@ import System.Networking.Sockets.*
 import System.Time.*
 import System.Web.Http.*
 import Neo.Web.*
+import Neo.Web.Http.*
 import Neo.Web.HttpContext
 import NeoClr.Testing.*
+
+alias Http = Neo.Web.Http
 
 class AbortProbe {
     val Entered = Promise<unit>()
@@ -19,17 +22,17 @@ class AbortProbe {
     var ContextCancelled = false
     var Expired = false
 
-    func Normal(token: CancellationToken) -> HttpResult<string> {
+    func Normal(token: CancellationToken) -> Http.Ok<string> {
         NormalToken = token
-        return HttpResult<string>.Ok("normal")
+        return Http.Ok<string>("normal")
     }
 
-    async func Wait(token: CancellationToken, context: HttpContext) -> Task<HttpResult<string>> {
+    async func Wait(token: CancellationToken, context: HttpContext) -> Task<Http.Ok<string>> {
         use registration = token.Register(() => { _ = Aborted.Complete(()) })
         _ = Entered.Complete(())
         _ = await Aborted.Task
         ContextCancelled = context.RequestAborted.IsCancellationRequested
-        return HttpResult<string>.Ok("aborted")
+        return Http.Ok<string>("aborted")
     }
 }
 

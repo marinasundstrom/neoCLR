@@ -10,8 +10,10 @@ Parameter binding, result adaptation and lifetime ownership are the main work.
 This revisits the previously deferred hosting layer in the
 [Web API plan](../web-api-plan.md). It does not replace the
 [platform roadmap](../platform-roadmap.md), change release priorities, or resume
-broader structural-type work. All Neo.Web declarations and examples below are
-**uncompiled proposal notation**, not public APIs or executable samples.
+broader structural-type work. The original proposal declarations remain historical
+notation. Later dated implementation sections supersede their corresponding parts;
+see [current HTTP result unions](#endpoint-specific-result-unions-author-direction-2026-12-10)
+and the [public API contract](../../api-docs/neo-web.md) for executable shapes.
 
 ## Author-directed server options (2026-11-14)
 
@@ -872,3 +874,87 @@ The [reference sample](https://github.com/marinasundstrom/neoCLR/tree/main/sampl
 loads both JSON layers, logs to console and file, and reads its Greeting through
 injected configuration. Environment selection follows the WebApplication ordering
 in the [.NET hosting guide](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/environments?view=aspnetcore-10.0).
+
+
+## Endpoint-specific result unions (author direction, 2026-12-10)
+
+The author requested `Results<T1, T2>` to replace the fixed HTTP outcome union,
+then selected a reasonable range of arities, descriptive result parameters,
+no backward compatibility, convenient direct matching, the `Neo.Web.Http` module,
+and `HttpResult` as the contract name. ASP.NET Core is the behavioral reference;
+its minimal-endpoint names and structure are not mandatory.
+
+The baseline is ASP.NET Core's [Results API](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.httpresults.results-2)
+and [implementation](https://github.com/dotnet/aspnetcore/blob/main/src/Http/Http.Results/src/ResultsOfT.Generated.cs):
+closed alternatives, implicit concrete-result conversion, active-result inspection,
+and execution delegated to that result. neoCLR uses standard Raven parenthesized
+unions, arities two through six, with `TResult1` through `TResult6` constrained to
+`HttpResult`. They preserve direct return syntax and add transparent exhaustive
+matching. `Ok<TValue>` and `Created<TValue>` supply typed Value and Deconstruct;
+qualified `Neo.Web.Http.Ok(let value)` avoids the standard Result.Ok name collision
+without spelling the inferred payload type. The benefit is ordinary Raven tests
+that destructure handler returns without a server or downcasting the carrier.
+The cost is reliance on Raven's parenthesized-union construction and pattern contract.
+
+`HttpResult.StatusCode` makes every supported outcome directly inspectable before
+execution. ASP.NET Core instead exposes optional status metadata through a separate
+interface. Requiring it here is convenient for fixed-status results but excludes
+results whose status is unknown before execution; revisit it when such results
+are supported. The existing UTF-8 text writer remains; this differs from ASP.NET
+Core's JSON Ok<T> behavior. Unsupported built-in payloads report InvalidOptions
+at execution while typed values remain inspectable. JSON output and OpenAPI
+metadata are gaps, not alternative platform semantics.
+
+The task adapter uses `System.Concurrency.Tasks.TaskCompletion`, implemented by
+Task<T>, to observe cancellation and read its completed value without knowing T.
+An initial reflective GetResult adapter could not pass native code generation:
+ReflectionInvoke is not lowered by the native backend. The completion contract
+avoids that dependency and a growing list of hard-coded closed task types.
+It inherits the existing completion callback contract, adding IsCancelled and
+GetResultValue; custom compiler awaiters need not implement it. Ordinary application
+code still awaits typed tasks. Compared with [.NET's typed awaiter result](https://learn.microsoft.com/en-us/dotnet/api/system.runtime.compilerservices.taskawaiter-1.getresult),
+this is an explicit erased-value adapter contract: it boxes value results and
+retains reference identity. Reading a pending or cancelled task retains neoCLR's
+existing terminal GetResult behavior; the adapter checks cancellation first.
+The cost is a public infrastructure interface and per-request promise/adapter,
+plus boxing for value results. No allocation or throughput improvement is claimed.
+Native metadata and ordinary
+Raven union/interface emission are unchanged. No bootstrap compiler dependency or
+new CLI bridge encoding is introduced. Importing the constrained value union required
+a metadata-library correction: local and imported generic value owners now retain
+the same nominal interface bounds; unrelated arguments still reject. Arity six bounds API repetition; nested
+result unions can represent larger compositions.
+
+Native qualification also exposed separate backend dependencies: zero-default
+value arrays, interface retention through generic boxing, and interface-method
+selection for boxes generated by dynamic function invocation. Each is qualified
+and committed independently before the Web API slice; see the linked
+[qualification report](../validation/web-results-20261210/README.md). They restore
+existing managed semantics and introduce no HTTP-specific backend rules.
+
+### Proposal: standard Result and Option endpoint returns (2026-12-10)
+
+The author proposes a later adapter for handlers returning ordinary System.Result
+and System.Option values, in addition to HTTP-specific results. This is exploratory
+future work, not an implemented endpoint signature or a prerequisite for the
+current Results union change. The current neoCLR source spells the optional carrier
+System.Optional and the error case Result.Failure; the proposal uses the author's
+Result.OK/Error and Option terminology and does not authorize renaming core APIs.
+
+Requested Result mapping: success becomes HTTP Ok; an error becomes an Internal
+Server Error response unless a mapping for the error payload selects a more specific
+HTTP response. Default error responses should remain sanitized. The author subsequently generalized this to a pipeline conversion step, then
+proposed implementing that step as built-in middleware which resolves the mapper
+from DI. A registered mapper handles a handler return type when a mapping exists, with defaults
+for each HTTP method and an explicit registration selecting a specific mapper.
+Result and optional values become built-in mappings within that mechanism rather
+than special endpoint signatures. Already-formed HttpResult values should pass
+through unchanged (assistant proposal). Exact registration contracts, precedence
+when several mappings apply, missing-mapper diagnostics, DI lifetimes, async
+adaptation, payload serialization, and Option Some/None behavior remain design
+questions. The middleware/result handoff, its placement relative to other middleware, and
+whether selection uses declared or runtime return types also remain open.
+Method defaults must not imply unapproved status choices for individual
+verbs; those mappings still need definition and tests. Do not silently classify every recoverable failure as a
+particular client error or expose its diagnostic payload. Compare the eventual
+adapter with ASP.NET Core result conversion and existing neoCLR failure contracts.

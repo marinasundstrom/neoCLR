@@ -6,12 +6,15 @@ import System.Result.*
 import System.Concurrency.Tasks.*
 import System.Concurrency.*
 import Neo.Web.*
+import Neo.Web.Http.*
 import Neo.DependencyInjection.*
 import Examples.Web.*
 import Neo.Web.HttpContext
 import System.Web.Http.*
 
-func Value() -> HttpResult<string> => HttpResult<string>.Ok("42")
+alias Http = Neo.Web.Http
+
+func Value() -> Http.Ok<string> => TypedResults.Ok("42")
 
 func ContextValue(context: HttpContext) -> Task<Result<unit, WebError>> {
     context.RespondText("42")
@@ -41,11 +44,11 @@ public class BenchmarkService {
     func Value() -> string => "42"
 }
 
-func ServiceValue(service: BenchmarkService) -> HttpResult<string> => HttpResult<string>.Ok(service.Value())
-func QueryValue(value: int) -> HttpResult<string> => HttpResult<string>.Ok(value.ToString())
-func CancellationValue(token: CancellationToken) -> HttpResult<string> {
-    if !token.CanBeCancelled { return HttpResult<string>.BadRequest }
-    return HttpResult<string>.Ok("42")
+func ServiceValue(service: BenchmarkService) -> Http.Ok<string> => TypedResults.Ok(service.Value())
+func QueryValue(value: int) -> Http.Ok<string> => TypedResults.Ok(value.ToString())
+func CancellationValue(token: CancellationToken) -> Results<Http.Ok<string>, BadRequest> {
+    if !token.CanBeCancelled { return TypedResults.BadRequest() }
+    return TypedResults.Ok("42")
 }
 
 // External harness owns process termination after measuring completed exchanges.
@@ -69,7 +72,7 @@ async func Main(arguments: string[]) -> Task<int> {
         return 0
     }
     use builder = WebApplication.CreateBuilder()
-    builder.Server.Port = 0
+    _ = builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
     if arguments[0] == "cached" || arguments[0] == "uncached" {
         _ = builder.Services.AddSingleton<DemoResponseCache>((provider) => Ok(DemoResponseCache()))!
         _ = builder.Services.AddScoped<DemoResponseCacheMiddleware>()!

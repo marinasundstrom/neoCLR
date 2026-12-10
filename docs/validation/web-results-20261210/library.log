@@ -1,0 +1,15 @@
+Native build output: /Users/robert/Projects/neoclr/target/web-results-20261210/native-final/bin/neoclr/Neo.Web.dll
+/Users/robert/Projects/neoclr/extensions/Neo.Web/src/Neo.Web/Neo/Web/HandlerPlan.rvn(46,13): warning RAV0168: 'asynchronous' shadows a previous declaration.
+/Users/robert/Projects/neoclr/extensions/Neo.Web/src/Neo.Web/Neo/Web/HandlerPlan.rvn(152,28): warning RAV0403: The '!' operator treats the operand as non-null
+/Users/robert/Projects/neoclr/extensions/Neo.Web/src/Neo.Web/Neo/Web/HandlerPlan.rvn(169,36): warning RAV0403: The '!' operator treats the operand as non-null
+/Users/robert/Projects/neoclr/extensions/Neo.Web/src/Neo.Web/Neo/Web/JsonBodyPlan.rvn(27,13): warning RAV0168: 'properties' shadows a previous declaration.
+/Users/robert/Projects/neoclr/extensions/Neo.Web/src/Neo.Web/Neo/Web/JsonBodyPlan.rvn(28,13): warning RAV0168: 'children' shadows a previous declaration.
+/Users/robert/Projects/neoclr/extensions/Neo.Web/src/Neo.Web/Neo/Web/JsonBodyPlan.rvn(29,13): warning RAV0168: 'kind' shadows a previous declaration.
+/Users/robert/Projects/neoclr/extensions/Neo.Web/src/Neo.Web/Neo/Web/JsonBodyPlan.rvn(37,13): warning RAV0168: 'constructor' shadows a previous declaration.
+/Users/robert/Projects/neoclr/extensions/Neo.Web/src/Neo.Web/Neo/Web/JsonBodyPlan.rvn(98,28): warning RAV0403: The '!' operator treats the operand as non-null
+/Users/robert/Projects/neoclr/extensions/Neo.Web/src/Neo.Web/Neo/Web/QueryValues.rvn(48,48): info RAV1508: Explicit cast from 'byte' to 'int' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/extensions/Neo.Web/src/Neo.Web/Neo/Web/QueryValues.rvn(49,48): info RAV1508: Explicit cast from 'byte' to 'int' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/extensions/Neo.Web/src/Neo.Web/Neo/Web/QueryValues.rvn(50,49): info RAV1508: Explicit cast from 'byte' to 'int' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/extensions/Neo.Web/src/Neo.Web/Neo/Web/QueryValues.rvn(59,25): info RAV1508: Explicit cast from 'byte' to 'int' is unnecessary because an implicit conversion exists.
+/Users/robert/Projects/neoclr/extensions/Neo.Web/src/Neo.Web/Neo/Web/WebApplication.rvn(257,23): warning RAV0403: The '!' operator treats the operand as non-null
+/Users/robert/Projects/neoclr/extensions/Neo.Web/src/Neo.Web/Neo/Web/WebApplicationBuilder.rvn(29,74): warning RAV0168: 'value' shadows a previous declaration.

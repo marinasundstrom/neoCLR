@@ -7,10 +7,10 @@ import System.Concurrency.Tasks.*
 import System.Introspection.*
 import System.Optional.*
 import System.Result.*
-import System.Runtime.CompilerServices.*
 import System.Runtime.Reflection.*
 import System.Web.Http.*
 import Neo.Web.HttpContext
+import Neo.Web.Http.*
 import Neo.DependencyInjection.*
 import System.Web.Http.Json.*
 
@@ -31,22 +31,25 @@ internal class HandlerParameter {
 internal class HandlerPlan {
     private val handler: Object
     private val parameters: Sequence<HandlerParameter>
-    private val resultKind: int
-    private init(handler: Object, parameters: Sequence<HandlerParameter>, resultKind: int) {
+    private val asynchronous: bool
+    private init(handler: Object, parameters: Sequence<HandlerParameter>, asynchronous: bool) {
         self.handler = handler
         self.parameters = parameters
-        self.resultKind = resultKind
+        self.asynchronous = asynchronous
     }
 
     static func Create(pattern: RoutePattern, verb: HttpMethod, services: ServiceProvider, handler: Object, method: MethodInfo) -> Result<HandlerPlan, WebError> {
         if method.ContainsGenericParameters {
             return Failure(WebError.InvalidOptions("Handler must have a closed signature"))
         }
-        let result = method.ReturnType
-        var kind = 0
-        if result.Equals(typeof(Task<HttpResult<string>>)) { kind = 1 }
-        else if !result.Equals(typeof(HttpResult<string>)) {
-            return Failure(WebError.InvalidOptions("Handler must return HttpResult<string> or Task<HttpResult<string>>"))
+        var result = method.ReturnType
+        var asynchronous = false
+        if result.IsConstructedGenericType && result.GetGenericTypeDefinition().Equals(typeof(Task<>)) {
+            asynchronous = true
+            result = result.GetGenericArguments()[0]
+        }
+        if !result.AssignableTo(typeof(HttpResult)) {
+            return Failure(WebError.InvalidOptions("Handler must return an HttpResult implementation or Task of an HttpResult implementation"))
         }
         let names = pattern.GetParameterNames()
         let bindings = ArrayList<HandlerParameter>()
@@ -124,7 +127,7 @@ internal class HandlerPlan {
             if binding == 4 { body = JsonBodyPlan.Create(type)? }
             bindings.Add(HandlerParameter(binding, name, type, body))
         }
-        return Ok(HandlerPlan(handler, bindings, kind))
+        return Ok(HandlerPlan(handler, bindings, asynchronous))
     }
 
     private async func Bind(context: HttpContext) -> Task<Result<Object?[], WebError>> {
@@ -191,16 +194,38 @@ internal class HandlerPlan {
         let arguments = (await Bind(context))?
         let invoked = FunctionReflection.Invoke(handler, arguments)
         if let Failure(_) = invoked { return Failure(WebError.InvalidOptions("Handler invocation failed")) }
-        let value = invoked!
-        if value is null { return Failure(WebError.InvalidOptions("Handler returned null")) }
-        if resultKind == 1 && value is Task<HttpResult<string>> pendingResult {
-            let result = await pendingResult
-            HttpResultWriter.Write(result, context)
-        } else if resultKind == 0 && value is HttpResult<string> result {
-            HttpResultWriter.Write(result, context)
-        } else {
-            return Failure(WebError.InvalidOptions("Handler result does not match its declared contract"))
+        var value = invoked!
+        if asynchronous {
+            if value is TaskCompletion pendingResult {
+                // Type-erasure adapter: callback observes cancellation before reading Task<TResult>.
+                let adapter = HandlerTaskResult(pendingResult)
+                pendingResult.OnCompleted(adapter.Complete)
+                value = await adapter.Task
+            } else {
+                return Failure(WebError.InvalidOptions("Handler did not return its declared task"))
+            }
         }
-        return Ok(())
+        if value is HttpResult result {
+            return await result.ExecuteAsync(context)
+        }
+        return Failure(WebError.InvalidOptions("Handler returned null or an invalid HTTP result"))
+    }
+}
+
+// Type-erased completion observation preserves cancellation and the original
+// result without requiring reflective method invocation or closed task lists.
+internal class HandlerTaskResult {
+    private val task: TaskCompletion
+    private val completion = Promise<Object?>()
+    init(task: TaskCompletion) {
+        self.task = task
+    }
+    val Task: Task<Object?> => completion.Task
+    func Complete() {
+        if task.IsCancelled {
+            _ = completion.Cancel()
+            return
+        }
+        _ = completion.Complete(task.GetResultValue())
     }
 }

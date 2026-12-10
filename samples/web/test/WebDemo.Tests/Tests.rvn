@@ -7,8 +7,11 @@ import System.Concurrency.*
 import Neo.Configuration.*
 import Neo.Logging.*
 import Neo.Web.*
+import Neo.Web.Http.*
 import NeoClr.Testing.*
 import Examples.Web.*
+
+alias Http = Neo.Web.Http
 
 [Test]
 func `Greeting uses the supplied configuration and name`() -> Result<unit, TestFailure> {
@@ -18,7 +21,7 @@ func `Greeting uses the supplied configuration and name`() -> Result<unit, TestF
     use service = GreetingService(root)
     let result = Greeting("Ada", service)
     _ = Assert.Equal(200, result.StatusCode)?
-    _ = Assert.True(result is HttpResult<string>.Ok(_), "Greeting returns Ok")?
+    _ = Assert.True(result is Http.Ok<string>, "Greeting returns Ok")?
     _ = Assert.Equal("Welcome, Ada!", Describe(result))?
     _ = Assert.Equal("Welcome, Ada! Page 2", Describe(Search("Ada", 2, service)))?
     let input = GreetingInput()
@@ -43,19 +46,28 @@ func `Visits retain application state and return created results`() -> Result<un
     use logging = DefaultLoggerFactory()
     let first = Visit(visits, logging)
     let second = Visit(visits, logging)
-    _ = Assert.True(first is HttpResult<string>.Created(_), "First visit returns Created")?
-    _ = Assert.True(second is HttpResult<string>.Created(_), "Second visit returns Created")?
+    _ = Assert.True(first is Created<string>, "First visit returns Created")?
+    _ = Assert.True(second is Created<string>, "Second visit returns Created")?
     _ = Assert.Equal(201, first.StatusCode)?
     _ = Assert.Equal(201, second.StatusCode)?
     _ = Assert.Equal("Visit 1", Describe(first))?
     return Assert.Equal("Visit 2", Describe(second))
 }
 
-func Describe(result: HttpResult<string>) -> string => match result {
-    HttpResult<string>.Ok(let value) => value
-    HttpResult<string>.Created(let value) => value
-    HttpResult<string>.BadRequest => "400"
-    HttpResult<string>.NotFound => "404"
+func Describe(result: HttpResult) -> string => match result {
+    Http.Ok<string> value => value.Value
+    Created<string> value => value.Value
+    BadRequest _ => "400"
+    NotFound _ => "404"
+    Results<Http.Ok<string>, BadRequest, NotFound> choices => Describe(choices.Result)
+    _ => "unexpected result"
+}
+
+// The declared alternatives retain enough type information to infer Ok<string>.
+func Describe(result: Results<Http.Ok<string>, BadRequest, NotFound>) -> string => match result {
+    Http.Ok(let value) => value
+    BadRequest => "400"
+    NotFound => "404"
 }
 
 [Test]
@@ -64,8 +76,8 @@ func `Item lookup chooses among the closed result alternatives`() -> Result<unit
     _ = Assert.Equal(404, Item(7).StatusCode)?
     _ = Assert.Equal(400, Item(-1).StatusCode)?
     _ = Assert.Equal("The answer", Describe(Item(42)))?
-    _ = Assert.True(Item(7) is HttpResult<string>.NotFound, "Unknown item returns NotFound")?
-    return Assert.True(Item(-1) is HttpResult<string>.BadRequest, "Negative ID returns BadRequest")
+    _ = Assert.True(Item(7) is NotFound, "Unknown item returns NotFound")?
+    return Assert.True(Item(-1) is BadRequest, "Negative ID returns BadRequest")
 }
 
 async func AsyncGreeting() -> Task<Result<unit, TestFailure>> {
@@ -74,9 +86,9 @@ async func AsyncGreeting() -> Task<Result<unit, TestFailure>> {
     use cancellation = CancellationTokenSource()
     cancellation.Cancel()
     let aborted = await WaitForAbort(cancellation.Token)
-    _ = Assert.True(aborted is HttpResult<string>.Ok("aborted"), "Handler accepts an ordinary cancelled token without hosting")?
+    _ = Assert.True(aborted.Value == "aborted", "Handler accepts an ordinary cancelled token without hosting")?
     let result = await Home(service)
-    _ = Assert.True(result is HttpResult<string>.Ok(_), "Home returns Ok after await")?
+    _ = Assert.True(result is Http.Ok<string>, "Home returns Ok after await")?
     return Assert.Equal("Hello, neoCLR!", Describe(result))
 }
 

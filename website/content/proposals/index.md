@@ -7,6 +7,18 @@ start with the [guides](../guides/). The repository's
 [roadmap](https://github.com/marinasundstrom/neoCLR/blob/main/docs/platform-roadmap.md)
 tracks priorities and implementation work; the ideas here are not release commitments.
 
+## Standard Result and Option endpoint returns
+
+Future Neo.Web idea (2026-12-10): built-in middleware resolves DI-registered
+mappers to convert handler return values to HttpResult, with defaults per HTTP method and
+explicit registrations selecting specific mappings. Built-in mappings could adapt
+ordinary Result success to HTTP Ok and errors to configured responses with a
+sanitized 500 fallback. Option support is also proposed; Some/None mapping, method
+defaults and mapper selection details remain open. This
+is not an accepted endpoint signature today and is separate from the implemented
+HTTP-specific Results unions. See the
+[proposal and open questions](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/neo-web.md#proposal-standard-result-and-option-endpoint-returns-2026-12-10).
+
 ## Concurrency and scheduling
 
 The execution direction is JIT for development and Native AOT for publishing and

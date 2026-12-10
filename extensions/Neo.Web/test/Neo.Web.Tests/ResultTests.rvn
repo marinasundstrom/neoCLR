@@ -2,25 +2,99 @@ module NeoClr.WebTests
 
 import System.*
 import System.Result.*
+import System.Concurrency.Tasks.*
 import Neo.Web.*
+import Neo.Web.Http.*
 import NeoClr.Testing.*
 
-// Exercise the member through an imported open generic union, not only closed cases.
-func StatusOf<T>(result: HttpResult<T>) -> int => result.StatusCode
+alias Http = Neo.Web.Http
+alias TextOk = Neo.Web.Http.Ok<string>
+alias NumberOk = Neo.Web.Http.Ok<int>
+alias TextCreated = Neo.Web.Http.Created<string>
+alias NumberCreated = Neo.Web.Http.Created<int>
+
+// A consumer-owned result participates without changes to the framework's cases.
+class Accepted : HttpResult {
+    val StatusCode: int => 202
+    func ExecuteAsync(context: Neo.Web.HttpContext) -> Task<Result<unit, WebError>> {
+        context.Respond(StatusCode)
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+    }
+}
+
+// Imported open generic constraints and case payloads must retain their result types.
+func StatusOf<TResult1, TResult2>(result: Results<TResult1, TResult2>) -> int
+    where TResult1: HttpResult
+    where TResult2: HttpResult => result.StatusCode
 
 [Test]
-func `Typed results preserve content and exhaustively describe response alternatives`() -> Result<unit, TestFailure> {
-    let created = HttpResult<string>.Created("created")
-    let number = HttpResult<int>.Ok(42)
+func `Typed results preserve content and restrict response alternatives`() -> Result<unit, TestFailure> {
+    let custom: Results<Accepted, NotFound> = Accepted()
+    _ = Assert.Equal(202, custom.StatusCode)?
+    let payload = TypedResults.Ok(42)
+    let number: Results<Http.Ok<int>, NotFound> = payload
     let actual = match number {
-        HttpResult<int>.Ok(let value) => value
-        _ => 0
+        Http.Ok(let value) => value
+        NotFound => 0
     }
     _ = Assert.Equal(42, actual)?
-    _ = Assert.Equal(200, number.StatusCode)?
+    _ = Assert.True(Object.ReferenceEquals(number.Result, payload), "Active result retains identity")?
     _ = Assert.Equal(200, StatusOf(number))?
+    let completed: TaskCompletion = Task.FromResult(number)
+    _ = Assert.True(!completed.IsCancelled, "Completed task is not cancelled")?
+    let boxed = completed.GetResultValue()
+    _ = Assert.True(boxed is HttpResult, "Boxed union implements HttpResult")?
+    if boxed is HttpResult response {
+        _ = Assert.Equal(200, response.StatusCode)?
+    }
+    let reference: TaskCompletion = Task.FromResult(payload)
+    _ = Assert.True(Object.ReferenceEquals(payload, reference.GetResultValue()), "Completion retains reference identity")?
+    let nullable: TaskCompletion = Task.FromResult<Object?>(null)
+    _ = Assert.True(nullable.GetResultValue() is null, "Completion retains null")?
+    let source = Promise<Results<Http.Ok<int>, NotFound>>()
+    _ = source.Cancel()
+    let cancelled: TaskCompletion = source.Task
+    _ = Assert.True(cancelled.IsCancelled, "Completion preserves cancellation")?
+    let missing: Results<Http.Ok<int>, NotFound> = TypedResults.NotFound()
+    _ = Assert.Equal(404, StatusOf(missing))?
+    let created = TypedResults.Created("created")
+    _ = Assert.Equal("created", created.Value)?
     _ = Assert.Equal(201, created.StatusCode)?
-    _ = Assert.Equal(201, StatusOf(created))?
-    _ = Assert.Equal(404, StatusOf(HttpResult<string>.NotFound))?
-    return Assert.Equal(400, StatusOf(HttpResult<string>.BadRequest))
+    let result30: Results<TextOk, NotFound, BadRequest> = TypedResults.Ok("ok")
+    _ = Assert.Equal(200, result30.StatusCode)?
+    let result31: Results<TextOk, NotFound, BadRequest> = TypedResults.NotFound()
+    _ = Assert.Equal(404, result31.StatusCode)?
+    let result32: Results<TextOk, NotFound, BadRequest> = TypedResults.BadRequest()
+    _ = Assert.Equal(400, result32.StatusCode)?
+    let result40: Results<TextOk, NotFound, BadRequest, TextCreated> = TypedResults.Ok("ok")
+    _ = Assert.Equal(200, result40.StatusCode)?
+    let result41: Results<TextOk, NotFound, BadRequest, TextCreated> = TypedResults.NotFound()
+    _ = Assert.Equal(404, result41.StatusCode)?
+    let result42: Results<TextOk, NotFound, BadRequest, TextCreated> = TypedResults.BadRequest()
+    _ = Assert.Equal(400, result42.StatusCode)?
+    let result43: Results<TextOk, NotFound, BadRequest, TextCreated> = TypedResults.Created("created")
+    _ = Assert.Equal(201, result43.StatusCode)?
+    let result50: Results<TextOk, NotFound, BadRequest, TextCreated, NumberOk> = TypedResults.Ok("ok")
+    _ = Assert.Equal(200, result50.StatusCode)?
+    let result51: Results<TextOk, NotFound, BadRequest, TextCreated, NumberOk> = TypedResults.NotFound()
+    _ = Assert.Equal(404, result51.StatusCode)?
+    let result52: Results<TextOk, NotFound, BadRequest, TextCreated, NumberOk> = TypedResults.BadRequest()
+    _ = Assert.Equal(400, result52.StatusCode)?
+    let result53: Results<TextOk, NotFound, BadRequest, TextCreated, NumberOk> = TypedResults.Created("created")
+    _ = Assert.Equal(201, result53.StatusCode)?
+    let result54: Results<TextOk, NotFound, BadRequest, TextCreated, NumberOk> = TypedResults.Ok(42)
+    _ = Assert.Equal(200, result54.StatusCode)?
+    let result60: Results<TextOk, NotFound, BadRequest, TextCreated, NumberOk, NumberCreated> = TypedResults.Ok("ok")
+    _ = Assert.Equal(200, result60.StatusCode)?
+    let result61: Results<TextOk, NotFound, BadRequest, TextCreated, NumberOk, NumberCreated> = TypedResults.NotFound()
+    _ = Assert.Equal(404, result61.StatusCode)?
+    let result62: Results<TextOk, NotFound, BadRequest, TextCreated, NumberOk, NumberCreated> = TypedResults.BadRequest()
+    _ = Assert.Equal(400, result62.StatusCode)?
+    let result63: Results<TextOk, NotFound, BadRequest, TextCreated, NumberOk, NumberCreated> = TypedResults.Created("created")
+    _ = Assert.Equal(201, result63.StatusCode)?
+    let result64: Results<TextOk, NotFound, BadRequest, TextCreated, NumberOk, NumberCreated> = TypedResults.Ok(42)
+    _ = Assert.Equal(200, result64.StatusCode)?
+    let result65: Results<TextOk, NotFound, BadRequest, TextCreated, NumberOk, NumberCreated> = TypedResults.Created(42)
+    _ = Assert.Equal(201, result65.StatusCode)?
+    return Assert.Equal(400, TypedResults.BadRequest().StatusCode)
 }

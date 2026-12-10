@@ -5,17 +5,17 @@
     "url": "https://github.com/marinasundstrom/neoCLR",
     "revision": "main"
   },
-  "sha256": "d24eb9367f234551ed237cf136da9aaf9ebcbed159bc5ce10fae1eadaeb00262",
-  "librarySourceRevision": "task-completion-slice-20261210",
+  "sha256": "40525d149a3bb16f288116860a5e94e063c2fc8027b76bed50b9412fff658605",
+  "librarySourceRevision": "web-results-sources-sha256:d2fd5c02bb1a9d554bcc607d417d86eada70410d46706c407160d6b629ed5846",
   "compilerRevision": "544e0ed8a0f142596aad375d36778e46787817e0",
   "libraryBuildEvidence": {
     "file": "build-evidence.json",
-    "sha256": "ecbb1faba7f83f73474658693c6633ea604e378fdb6607f7cfe24d0ee7e0cfb8"
+    "sha256": "99fe6645d7919eaf188b2303a9468853e881ef295b1541f0c76243e0170ab164"
   },
   "rendererRevision": "544e0ed8a0f142596aad375d36778e46787817e0",
   "libraryArtifacts": {
     "System.Web.dll": "46187484b194d5c1b26f9acc1cd9b0baff53a20f970c8e8ac948e6627b735d26",
-    "Neo.Web.dll": "c2d6532880f952c4f271ecd24bd8f4e5d65fb623be7f77b006f16102d919fa46",
+    "Neo.Web.dll": "0e6e1b37524bf6b4bbfd6c7114bf95fffd088c50464a6c4df900b7d3fee6ca3c",
     "Neo.Logging.Configuration.dll": "d0ffff3b3a3646698f5a5bd3110d6f05db407824bd7e91c82a2fc3bd1ea5d8d4",
     "Neo.Options.dll": "229c6a38a57b4f6f5dba2c682441e2828de6335af7eb4625f715d409c2caedd6",
     "Neo.DependencyInjection.Abstractions.dll": "90bedc3b39abf35a1ff2621ee40c30097a443e97fad0557e6eb3eb0bc62355e5",

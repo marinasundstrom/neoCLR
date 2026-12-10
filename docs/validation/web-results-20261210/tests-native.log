@@ -1,0 +1,13 @@
+PASS Builder exposes selected environment and permits final configuration overrides
+PASS Typed results preserve content and restrict response alternatives
+PASS Builder snapshots options and transfers ownership once
+PASS Invalid options and ambiguous routes fail without registration
+PASS Server settings bind before callbacks and remain startup values
+PASS Malformed server configuration returns recoverable build failures
+PASS HTTP consumer covers routing scopes cancellation and joined shutdown
+PASS Middleware wraps routing and retains one scope through completion
+PASS Peer disconnect cancels the injected request token while normal completion does not
+PASS Custom server executes the endpoint pipeline without sockets
+PASS Server request factories validate targets and snapshot headers
+PASS Server selection preserves external ownership and validation failures
+Tests: 12, passed: 12, failed: 0, skipped: 0

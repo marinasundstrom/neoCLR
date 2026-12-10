@@ -1,0 +1,1 @@
+/Users/robert/Projects/neoclr/target/web-results-20261210/qualified-contracts/undeclared-outcome/Main.rvn(7,54): error RAV1503: Cannot convert from 'BadRequest' to 'Results<Ok<int>, NotFound>'

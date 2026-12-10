@@ -9,11 +9,12 @@ requires the matching development compiler/runtime and is under qualification.
 
 Composition and lifetime live in [Main.rvn](src/WebDemo/Main.rvn); the handler
 functions and application services live in [Endpoints.rvn](src/WebDemo.Logic/Endpoints.rvn). Normal application code
-imports `Neo.Web.*`; `System.Web.Http` is unnecessary here. `MapGet` and `MapPost`
+imports `Neo.Web.*` and `Neo.Web.Http.*`; `System.Web.Http` is unnecessary here. `MapGet` and `MapPost`
 accept function values through `T: func`, inspect `handler.Function` at registration,
 and cache route/service bindings. The greeting handler receives `name: string` and
-`GreetingService` directly. `Home` returns `Task<HttpResult<string>>`; `Item` declares
-`HttpResult<string>` and chooses Ok, BadRequest or NotFound from the closed union.
+`GreetingService` directly. `Home` returns `Task<Neo.Web.Http.Ok<string>>`; `Item` declares
+`Results<Neo.Web.Http.Ok<string>, BadRequest, NotFound>` and returns concrete outcomes directly. Result unions support two through six
+alternatives and transparent type/deconstruction patterns.
 
 ## Build and run
 
@@ -112,7 +113,7 @@ This library owns the named handlers and application state; the executable owns
 composition and lifetime. Native project references currently require library
 outputs, so the tests reference this shared logic instead of the executable.
 
-`HttpResult<T>.StatusCode` is available when testing handler outputs directly:
+`HttpResult.StatusCode` is available when testing handler outputs directly:
 WebDemo.Tests asserts the projected 200/201/400/404 status alongside exhaustive case
 matches and payload checks. No HTTP listener or transport namespace import is
 needed to inspect the result. The property also drives the framework response writer.

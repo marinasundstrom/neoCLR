@@ -1,0 +1,20 @@
+{
+  "compilerSourceRevision": "544e0ed8a0f142596aad375d36778e46787817e0",
+  "neoClrBaseRevision": "eca4aae08680c913adecb109e464b5f67762c0a2",
+  "notes": "Stable Raven main source; updated neoCLR host metadata dependency and source libraries. Per-consumer native receipts distinguish the earlier passing framework/unit run and the later dynamic-invocation HTTP sample correction. No bootstrap compiler source changes.",
+  "files": {
+    "target/web-results-20261210/native-final/bundle/bin/neoclr": "52da0a689e925a3b4fa4506393048fb66551ff893fd869e31915b13643142590",
+    "target/release/neoclr-codegen": "f363ea390f5cc456b4378b10030d5052f607a2706f51a18d59c4d666b200cb26",
+    "target/web-results-20261210/compiler/rvnc.dll": "33e99876479d29a928c9eb977091f17a4cbb6987c03d9b1cbccee680caee9fde",
+    "target/web-results-20261210/compiler/Raven.CodeAnalysis.dll": "39d1cc7f4ccb1556d256556b605c52c948a22accdc629a0f525aa43a8209b24b",
+    "target/web-results-20261210/compiler/Raven.CodeAnalysis.NeoClr.dll": "57601bdcdfbef244dbaa42b240e18e90003e1234849d4e820aed3df46e329dfd",
+    "target/web-results-20261210/compiler/NeoCLR.Metadata.Experimental.dll": "ea5be18b905b77fdc965792097a51a47fdad9b044fc5856e8346067e337df74a",
+    "target/web-results-20261210/native-final/bundle/lib/Neo.Web.dll": "0e6e1b37524bf6b4bbfd6c7114bf95fffd088c50464a6c4df900b7d3fee6ca3c",
+    "target/web-results-20261210/native-final/bundle/lib/System.Runtime.dll": "3058f930593dc769971a0c7ab13c9d34db3201ec15f64978effe92982b37375b",
+    "api-docs/native-reference.zip": "40525d149a3bb16f288116860a5e94e063c2fc8027b76bed50b9412fff658605",
+    "target/web-results-20261210/native-final/bundle/bin/neoclr-codegen": "f2e95b8e44c638b953cab5839b7ad3c9e582c99eb7873e324cd6619f00176e3f",
+    "target/web-results-20261210/native-sync-final/bundle/bin/neoclr-codegen": "f363ea390f5cc456b4378b10030d5052f607a2706f51a18d59c4d666b200cb26",
+    "target/web-results-20261210/native-sync-final/bundle/lib/Neo.Web.dll": "ec2577d054d5c01d04610ffd6a9400c430c549edaf2bcaa7bb893c4659ca3a7c"
+  },
+  "prerequisiteRevision": "4d932b835"
+}

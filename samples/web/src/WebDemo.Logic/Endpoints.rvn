@@ -9,6 +9,10 @@ import Neo.Configuration.*
 import Neo.DependencyInjection.*
 import Neo.Logging.*
 import Neo.Web.*
+import Neo.Web.Http.*
+
+alias Http = Neo.Web.Http
+
 
 // Shared application state; cooperative request continuations access this on one dispatcher.
 public class VisitStore {
@@ -32,27 +36,27 @@ public class GreetingService : Disposable {
 }
 
 // Handlers are ordinary functions: explicit inputs and typed response values.
-public async func Home(service: GreetingService) -> Task<HttpResult<string>> {
+public async func Home(service: GreetingService) -> Task<Http.Ok<string>> {
     let name = await Task.Run(() => "neoCLR")
-    return HttpResult<string>.Ok(service.Greet(name))
+    return TypedResults.Ok(service.Greet(name))
 }
 
-public func Greeting([FromRoute(Name: "name")] visitor: string, service: GreetingService) -> HttpResult<string> {
-    return HttpResult<string>.Ok(service.Greet(visitor))
+public func Greeting([FromRoute(Name: "name")] visitor: string, service: GreetingService) -> Http.Ok<string> {
+    return TypedResults.Ok(service.Greet(visitor))
 }
 
-public func Current() -> HttpResult<string> => HttpResult<string>.Ok("The current visitor is neoCLR")
+public func Current() -> Http.Ok<string> => TypedResults.Ok("The current visitor is neoCLR")
 
-public func Visit(visits: VisitStore, logging: LoggerFactory) -> HttpResult<string> {
+public func Visit(visits: VisitStore, logging: LoggerFactory) -> Created<string> {
     let count = visits.Record()
     logging.CreateLogger("WebDemo").LogInformation("Recorded visit " + count.ToString())
-    return HttpResult<string>.Created("Visit " + count.ToString())
+    return TypedResults.Created("Visit " + count.ToString())
 }
 
-public func Item(id: int) -> HttpResult<string> {
-    if id < 0 { return HttpResult<string>.BadRequest }
-    if id == 42 { return HttpResult<string>.Ok("The answer") }
-    return HttpResult<string>.NotFound
+public func Item(id: int) -> Results<Http.Ok<string>, BadRequest, NotFound> {
+    if id < 0 { return TypedResults.BadRequest() }
+    if id == 42 { return TypedResults.Ok("The answer") }
+    return TypedResults.NotFound()
 }
 
 // Fixed context handlers are terminal building blocks for the request pipeline.
@@ -90,8 +94,8 @@ public class MaintenanceMiddleware : Middleware {
 }
 
 // Scalar query values are inferred; aliases are explicit only when names differ.
-public func Search([FromQuery(Name: "q")] term: string, page: int, service: GreetingService) -> HttpResult<string> {
-    return HttpResult<string>.Ok(service.Greet(term) + " Page " + page.ToString())
+public func Search([FromQuery(Name: "q")] term: string, page: int, service: GreetingService) -> Http.Ok<string> {
+    return TypedResults.Ok(service.Greet(term) + " Page " + page.ToString())
 }
 
 public class GreetingInput {
@@ -100,19 +104,19 @@ public class GreetingInput {
 }
 
 // Unregistered complex POST input is inferred from JSON; the registered service is injected.
-public func CreateGreeting(input: GreetingInput, service: GreetingService) -> HttpResult<string> {
-    return HttpResult<string>.Created(service.Greet(input.Name))
+public func CreateGreeting(input: GreetingInput, service: GreetingService) -> Created<string> {
+    return TypedResults.Created(service.Greet(input.Name))
 }
 
-public func JsonText([FromBody] text: string) -> HttpResult<string> => HttpResult<string>.Ok(text)
+public func JsonText([FromBody] text: string) -> Http.Ok<string> => TypedResults.Ok(text)
 
 // Real work should pass this token to cancellable I/O. This diagnostic endpoint
 // waits for a disconnect so the reference consumer can demonstrate its lifetime.
-public async func WaitForAbort(cancellationToken: CancellationToken) -> Task<HttpResult<string>> {
+public async func WaitForAbort(cancellationToken: CancellationToken) -> Task<Http.Ok<string>> {
     let aborted = Promise<unit>()
     use registration = cancellationToken.Register(() => { _ = aborted.Complete(()) })
     Console.WriteLine("WAITING FOR REQUEST ABORT")
     _ = await aborted.Task
     Console.WriteLine("REQUEST ABORT OBSERVED")
-    return HttpResult<string>.Ok("aborted")
+    return TypedResults.Ok("aborted")
 }

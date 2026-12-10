@@ -10,10 +10,13 @@ import System.Time.*
 import Neo.Configuration.*
 import Neo.DependencyInjection.*
 import Neo.Web.*
+import Neo.Web.Http.*
 import Neo.Options.*
 import Neo.Web.HttpContext
 import NeoClr.Testing.*
 import System.Web.Http.*
+
+alias Http = Neo.Web.Http
 
 func CheckParsedHeaderView(headers: HttpHeaderCollection) -> Result<unit, TestFailure> {
     _ = Assert.True(headers is not MutableHttpHeaderCollection, "Incoming headers are read-only")?
@@ -78,12 +81,12 @@ func RegisterMiddlewareChain(app: WebApplication) -> Result<WebApplication, WebE
     return configured.Use((context, next) => next(context))
 }
 
-func MissingCapture([FromRoute(Name: "absent")] id: int) -> HttpResult<string> => HttpResult<string>.Ok(id.ToString())
-func ConflictingSources([FromRoute, FromServices] id: string) -> HttpResult<string> => HttpResult<string>.Ok(id)
-func InvalidService([FromServices] id: int) -> HttpResult<string> => HttpResult<string>.Ok(id.ToString())
-func TwoBodies([FromBody] first: string, [FromBody] second: string) -> HttpResult<string> => HttpResult<string>.Ok(first)
-func InferredBody(service: MissingDependency) -> HttpResult<string> => HttpResult<string>.Ok("unexpected")
-func ExplicitRoute([FromRoute] id: int) -> HttpResult<string> => HttpResult<string>.Ok(id.ToString())
+func MissingCapture([FromRoute(Name: "absent")] id: int) -> Http.Ok<string> => Http.Ok<string>(id.ToString())
+func ConflictingSources([FromRoute, FromServices] id: string) -> Http.Ok<string> => Http.Ok<string>(id)
+func InvalidService([FromServices] id: int) -> Http.Ok<string> => Http.Ok<string>(id.ToString())
+func TwoBodies([FromBody] first: string, [FromBody] second: string) -> Http.Ok<string> => Http.Ok<string>(first)
+func InferredBody(service: MissingDependency) -> Http.Ok<string> => Http.Ok<string>("unexpected")
+func ExplicitRoute([FromRoute] id: int) -> Http.Ok<string> => Http.Ok<string>(id.ToString())
 
 [Test]
 func `Invalid options and ambiguous routes fail without registration`() -> Result<unit, TestFailure> {
@@ -121,15 +124,15 @@ class MissingDependency {}
 
 class Handlers {
     var AnnotatedCalls = 0
-    func Annotated([FromRoute(Name: "id")] key: int, [FromServices] id: string) -> HttpResult<string> {
+    func Annotated([FromRoute(Name: "id")] key: int, [FromServices] id: string) -> Http.Ok<string> {
         AnnotatedCalls += 1
-        return HttpResult<string>.Ok(id + ":" + key.ToString())
+        return Http.Ok<string>(id + ":" + key.ToString())
     }
     val Tracker = Counts()
     val Entered = Promise<unit>()
     val Release = Promise<unit>()
 
-    async func Generic(id: int, probe: ScopedProbe, context: HttpContext, request: HttpServerRequest, response: HttpServerResponse) -> Task<HttpResult<string>> {
+    async func Generic(id: int, probe: ScopedProbe, context: HttpContext, request: HttpServerRequest, response: HttpServerResponse) -> Task<Http.Ok<string>> {
         if !Object.ReferenceEquals(request, context.Request) || !Object.ReferenceEquals(response, context.Response) {
             Panic("Framework parameter identity differs from context")
         }
@@ -137,13 +140,18 @@ class Handlers {
         let value = await Task.Run(() => id)
         if probe.Disposed { Panic("Injected scope ended before await") }
         if context.RouteValues.Get("id")! != id.ToString() { Panic("Context and route binding disagree") }
-        return HttpResult<string>.Ok(value.ToString())
+        return Http.Ok<string>(value.ToString())
     }
-    func Choice(id: int) -> HttpResult<string> {
-        if id == 42 { return HttpResult<string>.Ok("found") }
-        return HttpResult<string>.NotFound
+    async func Choice(id: int) -> Task<Results<Http.Ok<string>, NotFound>> {
+        _ = await Task.Run(() => 1)
+        if id == 42 { return Http.Ok<string>("found") }
+        return NotFound()
     }
-    func Missing([FromServices] service: MissingDependency) -> HttpResult<string> => HttpResult<string>.Ok("unexpected")
+    async func Custom() -> Task<Results<Accepted, NotFound>> {
+        _ = await Task.Run(() => 1)
+        return Accepted()
+    }
+    func Missing([FromServices] service: MissingDependency) -> Http.Ok<string> => Http.Ok<string>("unexpected")
     func Unsupported(id: int) -> int => id
     func Any(context: HttpContext) -> Task<Result<unit, WebError>> {
         context.RespondText(context.Request.Method.Method + ":" + context.RouteValues.Get("id")!)
@@ -174,9 +182,9 @@ class Handlers {
         _ = context.Services.GetRequiredService<ScopedProbe>()!
         return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Failure(WebError.InvalidOptions("private detail")))
     }
-    func Cancelled(context: HttpContext) -> Task<Result<unit, WebError>> {
+    func Cancelled(context: HttpContext) -> Task<Results<Http.Ok<string>, NotFound>> {
         _ = context.Services.GetRequiredService<ScopedProbe>()!
-        let result = Promise<Result<unit, WebError>>()
+        let result = Promise<Results<Http.Ok<string>, NotFound>>()
         _ = result.Cancel()
         return result.Task
     }
@@ -224,11 +232,12 @@ async func HttpContract() -> Task<Result<unit, TestFailure>> {
     _ = app.MapContext("GET", "/items/current", (context) => handlers.Literal(context))!
     _ = app.MapContext("GET", "/bad", (context) => handlers.Bad(context))!
     _ = app.MapContext("GET", "/failure", (context) => handlers.Failed(context))!
-    _ = app.MapContext("GET", "/cancel", (context) => handlers.Cancelled(context))!
+    _ = app.MapGet("/cancel", handlers.Cancelled)!
     _ = app.MapContext("GET", "/pending", (context) => handlers.Pending(context))!
     _ = app.MapGet("/bindings/{id}", handlers.Annotated)!
     _ = app.MapGet("/generic/{id}", handlers.Generic)!
     _ = app.MapGet("/choice/{id}", handlers.Choice)!
+    _ = app.MapGet("/custom", handlers.Custom)!
     _ = app.MapGet("/missing-service", handlers.Missing)!
     _ = app.Map("/any/{id}", handlers.Any)!
     _ = app.MapContext("GET", "/any/{id}", handlers.Literal)!
@@ -310,6 +319,7 @@ async func RunningChecks(app: WebApplication, client: HttpClient, url: string, h
     _ = (await CheckStatus(client, url + "/generic/nope", 400))?
     _ = Assert.Equal("found", ResponseText(await client.GetString(url + "/choice/42"))?)?
     _ = (await CheckStatus(client, url + "/choice/7", 404))?
+    _ = (await CheckStatus(client, url + "/custom", 202))?
     _ = (await CheckStatus(client, url + "/missing-service", 500))?
     _ = (await CheckStatus(client, url + "/unsupported/42", 404))?
     _ = (await CheckStatus(client, url + "/bad", 400))?
@@ -355,7 +365,7 @@ async func Main() -> Task<int> {
     _ = await inProcess
     let suite = TestSuite()
     suite.Add("web.environment", "Builder exposes selected environment and permits final configuration overrides", `Builder exposes selected environment and permits final configuration overrides`)
-    suite.Add("web.results", "Typed results preserve content and exhaustively describe response alternatives", `Typed results preserve content and exhaustively describe response alternatives`)
+    suite.Add("web.results", "Typed results preserve content and restrict response alternatives", `Typed results preserve content and restrict response alternatives`)
     suite.Add("web.builder", "Builder snapshots options and transfers ownership once", `Builder snapshots options and transfers ownership once`)
     suite.Add("web.routing", "Invalid options and ambiguous routes fail without registration", `Invalid options and ambiguous routes fail without registration`)
     suite.Add("web.server-options", "Server settings bind before callbacks and remain startup values", `Server settings bind before callbacks and remain startup values`)

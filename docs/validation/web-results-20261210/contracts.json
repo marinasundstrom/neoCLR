@@ -1,0 +1,72 @@
+[
+  {
+    "name": "patterns",
+    "command": [
+      "dotnet",
+      "/Users/robert/Projects/neoclr/target/web-results-20261210/final-validation/bundle/sdk/tools/rvnc/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/web-results-20261210/qualified-contracts/patterns/Consumer.rvnproj"
+    ],
+    "exitCode": 0,
+    "expectedCompilation": true,
+    "expectedDiagnostic": null,
+    "passed": true
+  },
+  {
+    "name": "completion",
+    "command": [
+      "dotnet",
+      "/Users/robert/Projects/neoclr/target/web-results-20261210/final-validation/bundle/sdk/tools/rvnc/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/web-results-20261210/qualified-contracts/completion/Consumer.rvnproj"
+    ],
+    "exitCode": 0,
+    "expectedCompilation": true,
+    "expectedDiagnostic": null,
+    "passed": true
+  },
+  {
+    "name": "undeclared-outcome",
+    "command": [
+      "dotnet",
+      "/Users/robert/Projects/neoclr/target/web-results-20261210/final-validation/bundle/sdk/tools/rvnc/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/web-results-20261210/qualified-contracts/undeclared-outcome/Consumer.rvnproj"
+    ],
+    "exitCode": 1,
+    "expectedCompilation": false,
+    "expectedDiagnostic": "RAV1503",
+    "passed": true
+  },
+  {
+    "name": "non-result-constraint",
+    "command": [
+      "dotnet",
+      "/Users/robert/Projects/neoclr/target/web-results-20261210/final-validation/bundle/sdk/tools/rvnc/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/web-results-20261210/qualified-contracts/non-result-constraint/Consumer.rvnproj"
+    ],
+    "exitCode": 1,
+    "expectedCompilation": false,
+    "expectedDiagnostic": "RAV0320",
+    "passed": true
+  },
+  {
+    "name": "non-exhaustive-match",
+    "command": [
+      "dotnet",
+      "/Users/robert/Projects/neoclr/target/web-results-20261210/final-validation/bundle/sdk/tools/rvnc/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/Users/robert/Projects/neoclr/target/web-results-20261210/qualified-contracts/non-exhaustive-match/Consumer.rvnproj"
+    ],
+    "exitCode": 1,
+    "expectedCompilation": false,
+    "expectedDiagnostic": "RAV2100",
+    "passed": true
+  }
+]

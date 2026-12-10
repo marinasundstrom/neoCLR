@@ -43,12 +43,13 @@ are released; streaming remains outside this slice.
 
 The [lower-level HTTP APIs](/features/web/) remain available independently.
 
-`HttpResult<T>` is a closed result union: `Ok(T)`, `Created(T)`, `BadRequest`
-and `NotFound`. Its read-only `StatusCode` property projects the active case's
-200, 201, 400 or 404 status for any payload type, including in direct handler tests.
-The initial adapter accepts `HttpResult<string>` and its task form,
-writing successful payloads as text. Handlers can be called directly in tests with
-ordinary arguments, and matches cover the result alternatives exhaustively.
+Development typed responses in `Neo.Web.Http` use `Ok<TValue>`, `Created<TValue>`, `BadRequest` and
+`NotFound`. `Results<TResult1, …, TResult6>` supplies closed choices of two through
+six `HttpResult` alternatives, with implicit conversions and direct exhaustive matching. Handlers
+can return a concrete result, a result union, or its task form. `Result` exposes
+the active outcome and `StatusCode` projects its status. Built-in payload writers
+currently support UTF-8 strings; arbitrary serialization remains a gap.
+Handlers remain directly callable in tests with ordinary arguments.
 WebDemo includes its own logic-test project; framework tests live under
 `extensions/Neo.Web/test`.
 
@@ -167,3 +168,12 @@ request scopes and response handling remain framework behavior. Server request a
 response messages cross the provider boundary; the concrete listener does not.
 See the [provider API](/docs/neo-web.html#server-providers-development-2026-11-14)
 and the [in-process test](https://github.com/marinasundstrom/neoCLR/blob/main/extensions/Neo.Web/test/Neo.Web.Tests/ServerProviderTests.rvn).
+
+
+## Possible future direction
+
+Built-in middleware resolving DI-registered return-value mappers is proposed,
+with defaults per HTTP method
+and explicit overrides. Ordinary System.Result and optional values would use
+built-in mappings, including error responses with a sanitized 500 fallback. It is not implemented;
+see the [proposal overview](/proposals/#standard-result-and-option-endpoint-returns).

@@ -8,8 +8,9 @@ Neo.Web is an experimental web framework built on top of
 It is not part of published Preview 19.
 Its API is provisional. It composes the existing extension services and HttpServer;
 generic handlers use the structural `func` contract. The follow-on implementation
-is under qualification; matching compiler/runtime changes are required. All public types are in the
-`Neo.Web` module and `Neo.Web.dll` assembly.
+is under qualification; matching runtime and metadata-library changes are required; the stable Raven-main
+compiler source is unchanged. Hosting types are in `Neo.Web`; response contracts and outcomes are in
+`Neo.Web.Http`. Both modules belong to the `Neo.Web.dll` assembly.
 
 ## Middleware
 
@@ -359,43 +360,65 @@ than being accepted without a matching binder.
 
 ## Typed buffered results
 
-`HttpResult<T>` is a standard Raven union, closed over four alternatives:
+Development (2026-12-10) defines HTTP outcomes in `Neo.Web.Http`. The contract is
+`HttpResult`, with `Results<TResult1, TResult2>` through
+`Results<TResult1, …, TResult6>` for two through six alternatives. Each parameter
+is constrained to `HttpResult`. The old `Neo.Web.HttpResult<T>` API is removed;
+there are no compatibility aliases.
 
-| Case | Payload and response |
+| Type | Members and response |
 | --- | --- |
-| `Ok(value: T)` | Typed payload, HTTP 200. |
-| `Created(value: T)` | Typed payload, HTTP 201. |
-| `BadRequest` | No payload, HTTP 400. |
-| `NotFound` | No payload, HTTP 404. |
+| `HttpResult` | `val StatusCode: int`; `ExecuteAsync(context: Neo.Web.HttpContext) -> Task<Result<unit, Neo.Web.WebError>>`. |
+| `Ok<TValue>` | `init(value: TValue)`, retained `val Value: TValue`, `Deconstruct(out value: TValue)`, status 200. |
+| `Created<TValue>` | `init(value: TValue)`, retained `val Value: TValue`, `Deconstruct(out value: TValue)`, status 201. |
+| `BadRequest` | `init()`, status 400, empty body. |
+| `NotFound` | `init()`, status 404, empty body. |
+| `Results<TResult1, …>` | Implicit construction from a declared outcome; `val Result: HttpResult`, `val StatusCode: int`, and `ExecuteAsync`. |
+| `TypedResults` | `Ok<TValue>(value)`, `Created<TValue>(value)`, `BadRequest()` and `NotFound()` return concrete outcomes. |
 
-`val StatusCode: int` is a read-only instance property on the union. It projects
-200, 201, 400 or 404 from the active case for every `T`, without executing the result,
-serializing its payload or resolving services. It is non-nullable because every
-case has a defined status. The integer matches HttpContext's response methods and
-requires no System.Web.Http import. The response writer consumes this same property;
-there is no separate mutable status that could disagree with the case.
-
-Values preserve `T` independently of hosting. The initial endpoint adapter accepts
-`HttpResult<string>` and `Task<HttpResult<string>>`; successful strings become
-UTF-8 `text/plain` responses and the other cases have empty bodies. Other payload
-types can be constructed and tested, but fail endpoint registration until a writer
-is supported. No implicit JSON serialization or arbitrary `Task<T>` adaptation is
-provided. A match can cover all four alternatives without a wildcard:
+Every concrete outcome implements `HttpResult`. A result union preserves the active
+outcome's value and concrete type, projects its status, and delegates execution once.
+Reference-valued alternatives retain object identity through `Result`. Value-valued
+alternatives retain their value semantics and may be boxed when projected to `HttpResult`.
+These are standard Raven parenthesized unions: ordinary type/deconstruction
+patterns match directly against the union, with inferred generic payload types.
+The declared alternatives provide exhaustive-match checking. Use a concrete return
+type for one outcome and `Results<…>` for multiple alternatives:
 
 ```raven
-func Describe(result: HttpResult<string>) -> string => match result {
-    HttpResult<string>.Ok(let value) => value
-    HttpResult<string>.Created(let value) => value
-    HttpResult<string>.BadRequest => "400"
-    HttpResult<string>.NotFound => "404"
+public func Item(id: int) -> Results<Neo.Web.Http.Ok<string>, BadRequest, NotFound> {
+    if id < 0 { return TypedResults.BadRequest() }
+    if id == 42 { return TypedResults.Ok("The answer") }
+    return TypedResults.NotFound()
+}
+
+func Describe(result: Results<Neo.Web.Http.Ok<string>, BadRequest, NotFound>) -> string => match result {
+    Neo.Web.Http.Ok(let value) => value
+    BadRequest => "400"
+    NotFound => "404"
 }
 ```
 
-The generic union is the bounded implementation of the proposed closed result
-hierarchy. The payload type is on the union; nongeneric `HttpResult.Ok<T>` nested
-class cases and existential generic-case patterns are not part of this API.
-The current return type admits all four cases; endpoint-specific subsets and
-independent payload types per alternative remain future work.
+The qualified `Neo.Web.Http.Ok` pattern (or `Http.Ok` after
+`alias Http = Neo.Web.Http`) avoids collision with the prelude or an
+explicit `System.Result.*` import, while still inferring `string`. Reading `.Result`,
+`.StatusCode` or a concrete outcome's `.Value` needs no server, serialization, or DI.
+The union's standard generated `Value`, conversions and inspection members follow
+[Raven union semantics](unions.md); prefer patterns for typed extraction.
+
+The handler adapter accepts concrete `HttpResult` implementations and `Task<TResult>`
+whose result implements `HttpResult`, including all result-union arities and custom
+outcomes. It validates the declared return type at registration and preserves task
+cancellation through TaskCompletion.
+Null or incompatible invocation outputs report `WebError.InvalidOptions`. The task
+adapter uses a completion callback solely to bridge the erased task type; application
+handlers continue to use ordinary `await`.
+
+`Ok<TValue>` and `Created<TValue>` retain typed values, but their development writers
+support strings only: UTF-8 `text/plain; charset=utf-8`, with no implicit JSON.
+Other payloads return `WebError.InvalidOptions` during execution. Custom results own
+their serialization contract. This is a writer limitation, not a restriction on the
+union's payload semantics. OpenAPI response metadata remains unimplemented.
 
 Framework behavior is tested in `extensions/Neo.Web/test`. WebDemo's separate test
 project references the sample and calls its ordinary handler functions directly,
