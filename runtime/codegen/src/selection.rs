@@ -803,6 +803,32 @@ impl<'a> DispatchRelations<'a> {
 }
 
 /// Exact implicit implementations for classes constructed by the reachable program.
+// Dynamic invocation is lowered after selection and boxes owned value results.
+// Account for those generated box sites before pruning conformance/dispatch.
+fn dynamic_result_boxes<'a>(
+    input: &'a neoclr::Module,
+    reached: &BTreeSet<usize>,
+) -> BTreeSet<&'a str> {
+    if !reached.iter().any(|&i| input.functions[i].name == "neoCLR.Runtime.InvokeFunction") {
+        return BTreeSet::new();
+    }
+    let mut values = BTreeSet::new();
+    for &i in reached {
+        for op in &input.functions[i].body {
+            if let Op::BindFunction { function_type: Type::Function(shape), .. } = op
+                && !shape.no_result
+                && let Some(ty) = input.type_definition(&shape.returns)
+                && !ty.is_reference_type
+                && ty.representation == neoclr::metadata::Representation::Record
+                && ty.memory_view.is_none()
+            {
+                values.insert(ty.name.as_str());
+            }
+        }
+    }
+    values
+}
+
 /// Optional conformance types add verification-only roots; omit them for dispatch tables.
 /// Original conformance is verified before private projection; this is not a binder.
 pub(super) fn dispatch_targets_with_array(
@@ -827,8 +853,8 @@ pub(super) fn dispatch_targets_with_array(
     {
         return Err("interface dispatch requires a bodyless nongeneric instance contract".into());
     }
-    let mut constructed = BTreeSet::new();
-    let mut boxed_values = BTreeSet::new();
+    let mut boxed_values = dynamic_result_boxes(input, reached);
+    let mut constructed = boxed_values.clone();
     if !display {
         for &index in conformance_types.into_iter().flatten() {
             let ty = &input.types[index];
@@ -1371,7 +1397,12 @@ fn select_validated_inventory(
     }
     // A value constructed only on the stack cannot receive an interface call.
     // Source-wide boxing may have kept its conformance alive before reachability;
-    // only boxes in the final selected bodies require executable interface views.
+    // only explicit boxes or dynamic invocation result boxes in selected bodies
+    // require executable interface views.
+    let invocation_boxes = dynamic_result_boxes(
+        &projected,
+        &(0..projected.functions.len()).collect(),
+    );
     let boxed_values: BTreeSet<_> = projected
         .functions
         .iter()
@@ -1380,6 +1411,7 @@ fn select_validated_inventory(
             Op::BoxValue(ty) => ty.definition_name(),
             _ => None,
         })
+        .chain(invocation_boxes)
         .map(str::to_owned)
         .collect();
     for (i, t) in projected.types.iter_mut().enumerate() {
@@ -1501,6 +1533,43 @@ pub(super) fn reference_array_backings(report: &Value) -> Vec<usize> {
 #[cfg(test)]
 mod composition_admission_tests {
     use super::*;
+
+    #[test]
+    fn dynamic_result_views_require_a_reachable_invoker() {
+        let module = neoclr::assemble(r#"
+.module DynamicResultRoots
+.type class System.Object
+.end
+.type Payload
+.end
+.function Produce() -> Payload
+newobj Payload
+ret
+.end
+.function Bound() -> Void
+function.bind fn<Payload> = Produce()
+pop
+ldvoid
+ret
+.end
+.function neoCLR.Runtime.InvokeFunction(System.Object, arrayref<System.Object>) -> System.Object
+.methodimpl InternalCall
+.end
+.function neoCLR.Runtime.InvokeFunctionCheck(System.Object, arrayref<System.Object>) -> Int32
+.methodimpl InternalCall
+.end
+"#).unwrap();
+        let find = |name| module.functions.iter().position(|f| f.name == name).unwrap();
+        let bound = find("Bound");
+        let invoke = find("neoCLR.Runtime.InvokeFunction");
+        let check = find("neoCLR.Runtime.InvokeFunctionCheck");
+        assert!(dynamic_result_boxes(&module, &BTreeSet::from([bound])).is_empty());
+        assert!(dynamic_result_boxes(&module, &BTreeSet::from([bound, check])).is_empty());
+        assert!(dynamic_result_boxes(&module, &BTreeSet::from([invoke])).is_empty());
+        assert_eq!(dynamic_result_boxes(&module, &BTreeSet::from([bound, invoke])),
+            BTreeSet::from(["Payload"]));
+    }
+
 
     #[test]
     fn char_boxing_discovered_through_dispatch_retains_object_override() {

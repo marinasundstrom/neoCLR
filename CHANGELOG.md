@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-10
 
+- Retain native interface views and closed methods for value results boxed by
+  dynamic function invocation. Account for generated result boxes during selection;
+  metadata-only checks and unreachable invokers do not add executable views.
+  [Independent qualification](docs/validation/native-dynamic-result-boxing-20261210/README.md).
+
 - Refresh the native mixed-union GC-layout fixture for its existing type-origin
   inventory, restoring compilation of focused backend unit tests. Selection passes
   8 tests (1 ignored), and all 12 GC-layout tests pass; no production behavior changes.

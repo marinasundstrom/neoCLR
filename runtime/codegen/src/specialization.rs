@@ -1366,6 +1366,9 @@ fn expand_validated(
         let mut constructed = vec![];
         let mut boxed_values = vec![];
         let mut contracts = vec![];
+        let dynamic_invocation = context.instances.iter().any(|instance| {
+            input.functions[instance.source].name == "neoCLR.Runtime.InvokeFunction"
+        });
         for instance in &context.instances {
             let original = &input.functions[instance.source];
             let display = super::selection::object_dispatch_contract(original);
@@ -1407,7 +1410,15 @@ fn expand_validated(
                 constructed.push(owner);
             }
             for op in &original.body {
-                if let Op::BoxValue(ty) = op {
+                let boxed_type = match op {
+                    Op::BoxValue(ty) => Some(ty),
+                    // The invocation adapter emits this box after selection.
+                    // Retain its closed owner and interface methods now.
+                    Op::BindFunction { function_type: Type::Function(shape), .. }
+                        if dynamic_invocation && !shape.no_result => Some(&shape.returns),
+                    _ => None,
+                };
+                if let Some(ty) = boxed_type {
                     let owner = substitute(ty, &instance.types, &instance.methods)
                         .map_err(|e| e.to_string())?;
                     if super::selection::projected_primitive(&owner)
