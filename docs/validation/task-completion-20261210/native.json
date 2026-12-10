@@ -1,0 +1,10 @@
+{
+  "command": [
+    "/Users/robert/Projects/neoclr/target/web-results-20261210/task-completion-native/app"
+  ],
+  "exitCode": 42,
+  "stdout": "",
+  "stderr": "",
+  "expectedExitCode": 42,
+  "passed": true
+}

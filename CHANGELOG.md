@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-10
 
+- Add TaskCompletion and Task<T>.GetResultValue for infrastructure that observes
+  completion without knowing the result type. Preserve cancellation, reference
+  identity and null; ordinary await and custom TaskAwaiter contracts are unchanged.
+  Include the native API reference and independent executable qualification.
+  [Evidence](docs/validation/task-completion-20261210/README.md).
+
 - Admit imported top-level generic value owners with nominal class/interface
   bounds, matching locally authored constraints and CLR generic structs. Keep
   argument validation, constructor facts and ownership restrictions intact.

@@ -136,7 +136,17 @@ public class TaskQueue {
     }
 }
 
-public class Task<T> : System.Runtime.CompilerServices.TaskAwaiter {
+/// Completion observation for adapters that do not know a task's result type.
+/// Application code should normally await Task<T> to retain the static result type.
+public interface TaskCompletion : System.Runtime.CompilerServices.TaskAwaiter {
+    /// Whether this task has been cancelled. Observe after completion notification.
+    val IsCancelled: bool { get }
+    /// Reads the boxed result of an already successfully completed task.
+    /// Pending or cancelled tasks terminate with the same contract as Task<T>.GetResult.
+    func GetResultValue() -> Object?
+}
+
+public class Task<T> : TaskCompletion {
     private field source: Promise<T>
 
     internal init(source: Promise<T>) {
@@ -183,6 +193,11 @@ public class Task<T> : System.Runtime.CompilerServices.TaskAwaiter {
     func GetAwaiter() -> Task<T> => self
 
     func GetResult() -> T => source.Read()
+
+    /// Reads the completed result for a type-erased completion adapter.
+    /// Value results are boxed; reference results retain their identity.
+    /// Pending or cancelled tasks terminate; ordinary callers should use await.
+    func GetResultValue() -> Object? => source.Read()
 
     func OnCompleted(callback: () -> System.Void) {
         source.Register(callback)

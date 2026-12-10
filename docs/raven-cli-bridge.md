@@ -21556,7 +21556,6 @@ JIT still rejects managed-reference locals. Raven main’s ordinary-indexer cont
 passes both engines and formats. Broader bootstrap record emission remains a
 separate failing probe; neither limitation changes the supported metadata contract.
 
-
 ## Initialized native value arrays (2026-12-10)
 
 Standard newarr emission now lowers nominal value records with zero-representable
@@ -21566,7 +21565,6 @@ source change. The backend owns admission, and the native memory helper initiali
 all element markers before publication. Reservation retains its separate semantics.
 Grapheme/erased/raw-union defaults and element borrows remain explicit native gaps.
 See [independent qualification](validation/native-value-arrays-20261210/README.md).
-
 
 ## Imported generic value-owner bounds (2026-12-10)
 
@@ -21583,3 +21581,14 @@ no bootstrap compiler changes are needed. The host metadata library owns import
 admission; native metadata/codegen remain the replacement for temporary CLI
 projections. [CLR/import qualification](validation/imported-value-bounds-20261210/README.md)
 is independent of the later Neo.Web result-union consumer.
+
+## Erased task completion (2026-12-10)
+
+Task<T> implements the managed TaskCompletion interface: the existing completion
+callback, cancellation observation, and boxed completed-result access. This uses
+ordinary interface dispatch rather than reflective method invocation. Custom
+TaskAwaiter implementations, generated await behavior, Runtime Contract settings
+and CLI/native encoding are unchanged. Stable Raven main 544e0ed8a builds the
+contract without bootstrap source changes. The public infrastructure surface and
+boxing costs are documented in the async reference; native codegen remains the
+backend for the ordinary interface calls. [Independent native qualification](validation/task-completion-20261210/README.md).

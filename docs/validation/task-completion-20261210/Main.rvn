@@ -1,0 +1,38 @@
+module TaskCompletionChecks
+
+import System.*
+import System.Concurrency.Tasks.*
+
+class Payload {
+    val Number: int
+    init(number: int) { Number = number }
+}
+
+async func Main() -> Task<int> {
+    let completed: TaskCompletion = Task.FromResult(42)
+    if completed.IsCancelled { return 1 }
+    if completed.GetResultValue() is int value {
+        if value != 42 { return 2 }
+    } else { return 3 }
+    let payload = Payload(42)
+    let reference: TaskCompletion = Task.FromResult(payload)
+    if !Object.ReferenceEquals(payload, reference.GetResultValue()) { return 4 }
+    let nullable: TaskCompletion = Task.FromResult<Object?>(null)
+    if nullable.GetResultValue() is not null { return 5 }
+    let unitTask: TaskCompletion = Task.CompletedTask
+    _ = unitTask.GetResultValue()
+    let cancelled = Promise<int>()
+    _ = cancelled.Cancel()
+    let cancelledTask: TaskCompletion = cancelled.Task
+    if !cancelledTask.IsCancelled { return 6 }
+    let pending: TaskCompletion = Task.Run(() => 42)
+    let completion = Promise<Object?>()
+    // Infrastructure adapter: inspect cancellation before retrieving the erased value.
+    pending.OnCompleted(() => {
+        if pending.IsCancelled { _ = completion.Cancel() }
+        else { _ = completion.Complete(pending.GetResultValue()) }
+    })
+    let result = await completion.Task
+    if result is int value { return value }
+    return 7
+}

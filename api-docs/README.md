@@ -3878,3 +3878,12 @@ generation or website publication is claimed. Native execution gaps are explicit
 [manual metadata reference](experimental-metadata.md#managed-reference-locals-2026-12-10-development)
 covers storage, CLI/native persistence and retained restrictions. No guest API
 or RavenDoc selection changes; the reference snapshot check passes.
+
+
+### Erased task completion (development, 2026-12-10)
+
+The native reference includes System.Concurrency.Tasks.TaskCompletion and
+Task<T>.GetResultValue from the matching source core, with public XML contracts
+and the [manual adapter reference](async-builders.md#erased-task-completion-development-2026-12-10).
+No public type is excluded. This snapshot preserves committed Neo.Web APIs;
+its result-union migration is a later slice. [Independent qualification](../docs/validation/task-completion-20261210/README.md).

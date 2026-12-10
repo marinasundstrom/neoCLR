@@ -68,3 +68,23 @@ not add CLR exceptions, ExecutionContext, thread affinity or runtime suspension.
 By-reference value receivers and class field addresses are verified managed references:
 null field addressing faults, access rules still apply, and interior references root
 their heap owner for GC. Raw or frame-backed addresses cannot become heap fields.
+
+
+## Erased task completion (development, 2026-12-10)
+
+`System.Concurrency.Tasks.TaskCompletion` is implemented by `Task<T>` for adapters
+that cannot name the result type. It extends
+`TaskAwaiter` without changing the existing custom-awaiter contract.
+
+| Member | Contract |
+| --- | --- |
+| `OnCompleted(callback: () -> unit)` | Inherited completion notification using the task's dispatcher. |
+| `IsCancelled: bool` | Observe cancellation after the completion notification. |
+| `GetResultValue() -> Object?` | Read a successfully completed result; boxes values, retains reference identity and null. |
+
+`Task<T>.GetResultValue()` exposes the same operation. It does not wait or convert
+cancellation into a value. Reading pending/cancelled tasks terminates just like the
+existing GetResult; adapters must wait for notification and inspect IsCancelled
+first. Typed application code should use `await`. This is a deliberate erased-value
+extension to the .NET typed-awaiter baseline, not a change to ordinary await,
+exception or scheduler semantics. See the [design and independent qualification](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/task-completion-20261210/README.md).
