@@ -25,7 +25,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   work and dirty default-argument worktrees. Record the subsequent author direction:
   neoCLR main must retain stable Raven-main compiler compatibility; all neoCLR
   edits by the Raven bootstrap task require a separate branch/worktree based on
-  current main. No new bootstrap branch is created by this policy update.
+  current main. Establish `codex/raven-bootstrap` and synchronize main's validation
+  evidence and two-track policy into it. Stable main supports ongoing neoCLR
+  framework work independently of Raven bootstrap completion; compatibility and
+  feature-specific qualification gates remain. Keep GitHub Actions disabled.
 
 ### 2026-12-02
 

@@ -87,6 +87,23 @@
   No new branch or worktree was created in this policy update; existing frozen
   .NET bootstrap work and dirty worktrees remain untouched.
 
+### Two stable-main and bootstrap tracks
+
+- **Author:** Requested synchronizing the neoCLR bootstrap branch with latest
+  main, preserving ongoing work and keeping GitHub Actions disabled. Clarified
+  that both repositories should have stable main and bootstrap tracks so neoCLR
+  framework feature development can continue after metadata-image integration.
+- **Assistant action:** Fetched origin and verified both neoCLR checkouts clean;
+  the bootstrap branch was one documentation/evidence commit behind main with
+  no unique commits. Recorded the two-track policy and notified Bootstrapping
+  Raven before synchronization. The dedicated neoCLR worktree is
+  `/Users/robert/.codex/worktrees/neoclr-bootstrap/neoclr` on
+  `codex/raven-bootstrap`; it includes the integrated metadata dependency.
+- **Boundary:** Stable main remains usable with Raven main; no bootstrap-only
+  dependency or feature selection is inferred from this direction. Existing
+  qualification gaps and normal roadmap priorities remain. The active Raven
+  worktree and dirty default-argument worktrees are outside this synchronization.
+
 ## 2026-12-02 — Reconcile before continuing
 
 - **Author:** Asked whether main changes were being integrated into raven-compiler-port, then clarified that reconciliation is required before further porting, semantic fixes and general stabilization.
