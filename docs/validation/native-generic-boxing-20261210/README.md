@@ -23,7 +23,8 @@ runs with undefined-behavior/bounds sanitizers, compared with interpreter outcom
 Validation: the fixture fails before the correction (native returns 0 while the
 interpreter returns 42), then passes both modes after it. Existing generic reference
 boxing and direct unboxed-value interface-contract integration controls also pass.
-A broader selection-unit run is blocked by an existing stale `Ty::MixedUnion`
-constructor in `gc_layout.rs:305`; it is not counted as passed. This unrelated test
-build issue is recorded in `unit-build-blocker.log`; executable integration controls
-provide the focused regression evidence.
+The initial selection-unit run was blocked by an existing stale `Ty::MixedUnion`
+constructor in `gc_layout.rs:305`; that failed attempt is not counted as passed. The test-only
+fixture was subsequently corrected: selection now passes 8 tests (1 pre-existing
+ignored test), and GC layout passes all 12 tests. See `selection.log` and
+`gc-layout.log`; `unit-build-blocker.log` preserves the initial failure.

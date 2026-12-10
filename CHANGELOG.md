@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-10
 
+- Refresh the native mixed-union GC-layout fixture for its existing type-origin
+  inventory, restoring compilation of focused backend unit tests. Selection passes
+  8 tests (1 ignored), and all 12 GC-layout tests pass; no production behavior changes.
+
 - Strip unused sections when linking macOS native projects, removing unreachable
   unwind metadata from the panic-abort text archive. A standalone C text consumer
   reproduces the previous missing symbol and returns 42 with the corrected link.

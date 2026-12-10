@@ -1,0 +1,46 @@
+warning: field `assembly` is never read
+    --> src/cli_metadata/nominal.rs:3880:16
+     |
+3879 | pub(super) struct ResolvedDeclaration<'a> {
+     |                   ------------------- field in this struct
+3880 |     pub(super) assembly: &'a str,
+     |                ^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `resolve_reference` is never used
+    --> src/cli_metadata/nominal.rs:4119:19
+     |
+4118 | impl Declarations<'_, '_> {
+     | ------------------------- method in this implementation
+4119 |     pub(super) fn resolve_reference<'catalog>(
+     |                   ^^^^^^^^^^^^^^^^^
+
+warning: method `encode` is never used
+  --> src/cli_metadata/type_names.rs:34:12
+   |
+14 | impl SerializedTypeName {
+   | ----------------------- method in this implementation
+...
+34 |     pub fn encode(&self) -> String {
+   |            ^^^^^^
+
+warning: `neoclr` (lib) generated 3 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+     Running unittests src/lib.rs (target/debug/build/neoclr-codegen/8f12dda265d053bf/out/neoclr_codegen-8f12dda265d053bf)
+
+running 12 tests
+test compiler::values::gc_layout::tests::local_seeding_clears_erased_tags_and_roots_but_not_integer_lanes ... ok
+test compiler::values::gc_layout::tests::persistent_byte_memory_traces_only_owner_in_nested_storage ... ok
+test compiler::values::gc_layout::tests::cyclic_objects_describe_edges_without_recursive_expansion ... ok
+test compiler::values::gc_layout::tests::nominal_array_backing_is_not_an_object_containing_itself ... ok
+test compiler::values::gc_layout::tests::nested_records_preserve_reference_offsets_and_stop_at_reference_edges ... ok
+test compiler::values::gc_layout::tests::scalar_union_payloads_are_numeric_and_never_roots ... ok
+test compiler::values::gc_layout::tests::intersection_views_use_one_strong_reference_slot ... ok
+test compiler::values::gc_layout::tests::union_reference_payload_uses_one_strong_slot_without_a_carrier ... ok
+test compiler::values::gc_layout::tests::wide_integers_are_not_roots_but_scalar_borrows_keep_owners ... ok
+test compiler::values::gc_layout::tests::structural_tuple_tracing_preserves_nested_offsets_and_excludes_numeric_lanes ... ok
+test compiler::values::gc_layout::tests::value_union_payload_regions_preserve_record_roots_and_bounds ... ok
+test compiler::values::gc_layout::tests::mixed_union_traces_only_its_separate_reference_lane ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.23s

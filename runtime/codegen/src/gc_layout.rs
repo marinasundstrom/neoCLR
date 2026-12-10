@@ -300,9 +300,13 @@ mod tests {
     }
     #[test]
     fn mixed_union_traces_only_its_separate_reference_lane() {
-        let module = module();
+        use neoclr::metadata::Type;
+        let module = neoclr::assemble(".module TraceUnion\n.interface View\n.end\n").unwrap();
         let p = profile(&module);
-        let ty = Ty::MixedUnion(vec![Ty::Int, Ty::Interface(0)]);
+        let ty = Ty::MixedUnion(
+            vec![Ty::Int, Ty::Interface(0)],
+            vec![Type::Int32, Type::Named("View".into())],
+        );
         assert_eq!(p.lanes(&ty), 3);
         assert_eq!(seed_lanes(&p, &ty), vec![2]);
         assert_eq!(
