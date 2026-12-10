@@ -1,7 +1,8 @@
 //! Experimental native selection bounds, shared by lowering and code generation.
 // HTTP + JSON + managed TLS requires more than the original small POC budget.
 // Match NEOCLR_NATIVE_TYPE_LIMIT in the native host header.
-pub const TYPES: usize = 2048;
+// Standard-outcome mapping and JSON responses exceed 2,048 closed shapes.
+pub const TYPES: usize = 4096;
 // Match NEOCLR_NATIVE_FUNCTION_LIMIT in the native root-probe header.
 // Neo.Web with JSON/environment settings and logging exceeds 4,096 methods.
 pub const FUNCTIONS: usize = 8192;

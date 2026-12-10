@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-10
 
+- Raise native selected/specialized type capacity to 4,096, matching collector
+  validation and bounded intermediate inventory. Keep function/layout bounds
+  unchanged; qualify maximum and over-limit nongeneric/generic graphs independently.
+  [Evidence](docs/validation/native-mapping-capacity-20261210/README.md).
+
 - Add System.ResultValue and OptionalValue infrastructure observation contracts,
   implemented by the standard unions. Preserve null payloads, box value payloads,
   and clear inactive out values; qualify native and interpreter dispatch separately

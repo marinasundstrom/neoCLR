@@ -21613,3 +21613,16 @@ Raven source semantics, Runtime Contract settings and CLI/native persistence rem
 unchanged; no new encoding requires replacement. The native backend owns the fix.
 [Independent qualification](validation/native-dynamic-result-boxing-20261210/README.md)
 compares interpreter/native results with GC/sanitizers and negative retention controls.
+
+## Native result-mapping graph capacity (2026-12-10)
+
+The result-mapping consumer exceeds the experimental 2,048 specialized-type bound.
+The native code generator and collector now share a 4,096-shape limit, with an
+8,192-type intermediate inventory; function and layout bounds are unchanged.
+This restores capacity for the larger ordinary library graph rather than adding
+HTTP-specific emission semantics. Independent maximum/over-limit and host-agreement
+tests are recorded in [the capacity qualification](validation/native-mapping-capacity-20261210/README.md).
+.NET has no equivalent small-image contract; this remains an implementation bound.
+Stable Raven main 544e0ed8a is unchanged. No Runtime Contract option, temporary CLI
+encoding or native metadata replacement is introduced; neoCLR codegen/collector
+own the capacity limit and its tests. Full Web behavior is a separate qualification.
