@@ -1,0 +1,42 @@
+warning: field `assembly` is never read
+    --> src/cli_metadata/nominal.rs:3880:16
+     |
+3879 | pub(super) struct ResolvedDeclaration<'a> {
+     |                   ------------------- field in this struct
+3880 |     pub(super) assembly: &'a str,
+     |                ^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `resolve_reference` is never used
+    --> src/cli_metadata/nominal.rs:4119:19
+     |
+4118 | impl Declarations<'_, '_> {
+     | ------------------------- method in this implementation
+4119 |     pub(super) fn resolve_reference<'catalog>(
+     |                   ^^^^^^^^^^^^^^^^^
+
+warning: method `encode` is never used
+  --> src/cli_metadata/type_names.rs:34:12
+   |
+14 | impl SerializedTypeName {
+   | ----------------------- method in this implementation
+...
+34 |     pub fn encode(&self) -> String {
+   |            ^^^^^^
+
+warning: `neoclr` (lib) generated 3 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.51s
+     Running unittests src/lib.rs (target/debug/build/neoclr-codegen/8f12dda265d053bf/out/neoclr_codegen-8f12dda265d053bf)
+
+running 8 tests
+test reflection_metadata::open_query_tests::partial_generic_arguments_use_the_selected_nominal_identity ... ok
+test reflection_metadata::open_query_tests::open_argument_results_extend_the_inventory_and_coexist_with_closed_tokens ... ok
+test reflection_metadata::open_query_tests::open_queries_preserve_source_metadata_without_executable_types ... ok
+test reflection_metadata::open_query_tests::large_open_prefix_partitions_before_closed_queries ... ok
+test reflection_metadata::open_query_tests::large_descriptor_dispatch_preserves_results_across_helper_boundaries ... ok
+test reflection_metadata::open_query_tests::open_queries_preserve_invalid_selector_and_argument_faults ... ok
+test reflection_metadata::open_query_tests::shared_shape_groups_cross_method_bound_without_losing_tokens ... ok
+test reflection_metadata::open_query_tests::many_closed_shape_tokens_share_results_without_losing_identity_checks ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 270 filtered out; finished in 21.38s

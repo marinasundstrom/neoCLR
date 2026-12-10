@@ -8,9 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-10
 
-- Bound native reflection descriptor identity groups before method partitioning,
-  preserving shared results and failure paths across helpers. A 2,200-shape
-  regression reproduces the previous oversized group and passes focused controls.
+- Bound native reflection descriptor identity groups and open metadata prefixes
+  before method partitioning, preserving results and failure paths across helpers.
+  Independent 2,200-shape and 700-open-definition regressions reproduce the previous
+  oversized groups; all eight focused controls pass.
   [Evidence](docs/validation/native-descriptor-groups-20261210/README.md).
 
 - Raise native selected/specialized type capacity to 4,096, matching collector

@@ -24,3 +24,17 @@ This restores ordinary .NET-like reflection-query behavior without changing type
 identity or query semantics. NeoCLR codegen owns the correction; stable Raven main,
 Runtime Contract settings, temporary CLI encoding and native metadata are unchanged.
 No new bridge representation or replacement is required.
+
+## Open descriptor prefixes
+
+The full consumer also exposed an unsplittable prefix of open generic metadata.
+The query builder now reports complete-token boundaries for that prefix and merges
+those boundaries with closed-query boundaries before partitioning. Selector checks
+remain at entry, and unsupported open relationship queries still fault; this adds
+no executable instantiation or new open-generic semantics. Oversized-group errors
+now identify the query and instruction offset.
+
+A second independent fixture retains 700 generic definitions and their parameters,
+then verifies parameter queries across helpers and continuation into a closed-class
+query. The original implementation rejects the prefix ([reproduction](prefix-before.log));
+the final focused suite passes all eight tests ([qualification](prefix-after.log)).

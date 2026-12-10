@@ -577,7 +577,7 @@ fn partition_query(
                 .copied()
                 .filter(|cut| *cut > start && *cut - start <= 7900)
                 .last()
-                .ok_or("native descriptor dispatch group exceeds method bound")?;
+                .ok_or_else(|| format!("native descriptor dispatch group exceeds method bound in {} at instruction {}", f.name, start))?;
             starts.push(cut);
         }
         let template = f.clone();
@@ -905,7 +905,7 @@ pub fn bind_queries(
                 }
             }
         }
-        let prefix = open_query_prefix(
+        let (prefix, prefix_boundaries) = open_query_prefix(
             input,
             source,
             report,
@@ -1196,6 +1196,9 @@ pub fn bind_queries(
             let mut combined = prefix;
             combined.extend(body);
             body = combined;
+            let mut combined_boundaries = prefix_boundaries;
+            combined_boundaries.extend(boundaries);
+            boundaries = combined_boundaries;
         }
         partition_query(f, index, body, boundaries, helper_start, &mut helpers)?;
         bindings.push(json!({"definition":row["definition"],"name":row["name"],"compiledIndex":index,
@@ -1736,9 +1739,10 @@ fn open_query_prefix(
     report: &Value,
     tokens: &[u32],
     query: &str,
-) -> Result<Vec<neoclr::metadata::Instruction>, Error> {
+) -> Result<(Vec<neoclr::metadata::Instruction>, Vec<usize>), Error> {
     use neoclr::metadata::Instruction as Op;
     let mut body = Vec::new();
+    let mut boundaries = Vec::new();
     let display = query == "neoCLR.Runtime.TypeDisplayName";
     if (query == "neoCLR.Runtime.TypeShape" || display) && !tokens.is_empty() {
         body.extend([
@@ -1790,6 +1794,7 @@ fn open_query_prefix(
                 ]);
                 body[skip] = Op::BranchFalse(body.len());
             }
+            boundaries.push(body.len());
             continue;
         }
         let skip = body.len() + 3;
@@ -1884,8 +1889,9 @@ fn open_query_prefix(
             _ => return Err("unsupported open descriptor query".into()),
         }
         body[skip] = Op::BranchFalse(body.len());
+        boundaries.push(body.len());
     }
-    Ok(body)
+    Ok((body, boundaries))
 }
 
 #[cfg(test)]
@@ -2181,6 +2187,88 @@ mod open_query_tests {
         }
         input.functions[1].body = body;
         let report = json!({"functions":[{"compiledIndex":0,"name":query.name,"definition":query.definition}], "sourceMetadata":{"types":source.types.iter().enumerate().map(|(index, ty)| json!({"compiledTypeIndex":index,"name":ty.name,"typeArguments":[]})).collect::<Vec<_>>()}});
+        bind_queries(&mut input, &source, &report).unwrap();
+        assert!(input.functions.len() > source.functions.len());
+        assert!(
+            input
+                .functions
+                .iter()
+                .all(|function| function.body.len() <= 8192)
+        );
+        localize_bound_queries(&mut input);
+        let program = neoclr::LoadedProgram::new(&input).unwrap();
+        program.verify().unwrap();
+        assert_eq!(
+            program.run(neoclr::Limits::default()).unwrap().value,
+            neoclr::Value::Int32(42)
+        );
+    }
+
+    #[test]
+    fn large_open_prefix_partitions_before_closed_queries() {
+        let mut text = String::from(".module LargeOpenQueries\n.entry Main\n");
+        for index in 0..700 {
+            text.push_str(&format!(".type class Example.G{index}<T>\n.end\n"));
+        }
+        text.push_str(".type class Example.Closed\n.end\n.function neoCLR.Runtime.TypeShape(RuntimeTypeHandle,Int32) -> Boolean\n.methodimpl InternalCall\n.end\n.function Main() -> Int32\nldc.i4 42\nret\n.end\n");
+        let source = neoclr::assemble(&text).unwrap();
+        let mut input = source.clone();
+        let query = &source.functions[0];
+        let call = Op::Call(FunctionRef {
+            import: None,
+            definition: query.definition.clone(),
+            name: query.name.clone(),
+            owner: None,
+            instance: false,
+            parameters: query.parameters.clone(),
+            generic_arguments: vec![],
+        });
+        let mut body = Vec::new();
+        let mut parameters = Vec::new();
+        for ty in source.types.iter().take(700) {
+            let definition = ty.definition.as_ref().unwrap();
+            let token = neoclr::native_metadata::retain_definition_token(
+                &mut input, &source, definition, None,
+            )
+            .unwrap();
+            body.extend([token, Op::Pop]);
+            let parameter = neoclr::native_metadata::retain_definition_token(
+                &mut input,
+                &source,
+                definition,
+                Some(0),
+            )
+            .unwrap();
+            body.extend([parameter.clone(), Op::Pop]);
+            parameters.push(parameter);
+        }
+        body.extend([
+            Op::LoadTypeToken(Type::Named("Example.Closed".into())),
+            Op::Pop,
+        ]);
+        let mut failures = Vec::new();
+        for index in [0, 255, 256, 511, 512, 699] {
+            body.extend([parameters[index].clone(), Op::Int(17), call.clone()]);
+            failures.push(body.len());
+            body.push(Op::BranchFalse(0));
+        }
+        body.extend([
+            Op::LoadTypeToken(Type::Named("Example.Closed".into())),
+            Op::Int(12),
+            call,
+            Op::Bool(shape(&source, &Type::Named("Example.Closed".into())).unwrap()[12]),
+            Op::Equal,
+        ]);
+        failures.push(body.len());
+        body.push(Op::BranchFalse(0));
+        body.extend([Op::Int(42), Op::Return]);
+        let fail = body.len();
+        body.extend([Op::Int(1), Op::Return]);
+        for position in failures {
+            body[position] = Op::BranchFalse(fail);
+        }
+        input.functions[1].body = body;
+        let report = json!({"functions":[{"compiledIndex":0,"name":query.name,"definition":query.definition}],"sourceMetadata":{"types":[{"compiledTypeIndex":700,"name":"Example.Closed","typeArguments":[]}]}});
         bind_queries(&mut input, &source, &report).unwrap();
         assert!(input.functions.len() > source.functions.len());
         assert!(

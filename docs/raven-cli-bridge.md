@@ -21639,3 +21639,11 @@ This restores ordinary query semantics rather than introducing an HTTP-specific
 rule. Stable Raven main and Runtime Contract settings remain unchanged; there is
 no new CLI encoding or native metadata replacement. Codegen owns the bounded
 helper implementation; individual result bodies retain their checked limit.
+
+The full mapping consumer additionally required partition boundaries within the
+open-descriptor prefix. Complete open-token groups now participate in the same
+helper splitting as closed descriptors. A 700-definition/parameter fixture checks
+helper transitions and continuation into a closed query; all eight focused controls
+pass. Existing selector faults and unsupported open relationships are preserved.
+This does not admit executable open types or change metadata encoding. See the
+[extended qualification](validation/native-descriptor-groups-20261210/README.md#open-descriptor-prefixes).
