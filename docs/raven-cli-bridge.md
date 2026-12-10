@@ -21592,3 +21592,13 @@ and CLI/native encoding are unchanged. Stable Raven main 544e0ed8a builds the
 contract without bootstrap source changes. The public infrastructure surface and
 boxing costs are documented in the async reference; native codegen remains the
 backend for the ordinary interface calls. [Independent native qualification](validation/task-completion-20261210/README.md).
+
+## Generic value boxing preserves native interface views (2026-12-10)
+
+Native linking retains verified value conformance until generic specialization
+resolves `box T`; final reachability still removes views without executable boxes.
+This fixes interface tests, casts and dispatch for erased generic value results,
+matching interpreter/.NET behavior. The native backend owns this change; Raven-main
+source, Runtime Contract configuration and CLI/native metadata encoding are unchanged.
+There is no new bridge representation to replace. [Independent validation](validation/native-generic-boxing-20261210/README.md)
+covers positive/negative interface views, dispatch, GC/sanitizers and existing controls.

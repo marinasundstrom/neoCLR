@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-10
 
+- Preserve native interface identity when generic helpers box value types through
+  `box T`. Defer conformance pruning until specialization and reachability resolve
+  the actual owner; qualify type tests, checked casts and dispatch independently.
+  [Evidence](docs/validation/native-generic-boxing-20261210/README.md).
+
 - Add TaskCompletion and Task<T>.GetResultValue for infrastructure that observes
   completion without knowing the result type. Preserve cancellation, reference
   identity and null; ordinary await and custom TaskAwaiter contracts are unchanged.

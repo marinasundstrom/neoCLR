@@ -532,29 +532,15 @@ pub fn prepare(
         });
     }
     let source_conformance = joined.clone();
-    let boxed_nominal_types: std::collections::BTreeSet<_> = joined
-        .functions
-        .iter()
-        .flat_map(|f| &f.body)
-        .filter_map(|op| match op {
-            neoclr::metadata::Instruction::BoxValue(ty) => ty.definition_name().map(str::to_owned),
-            _ => None,
-        })
-        .collect();
     let relationships: Vec<_> = joined
         .types
         .iter_mut()
         .map(|ty| {
             let relationships = ty.implements.clone();
-            // Reference objects need their verified interface views at runtime.
-            // Boxed nominal values also need their verified interface views.
-            // Unboxed value-only conformance remains metadata-only.
-            if !context.is_some_and(|c| c.reference_arena)
-                || (!ty.is_reference_type
-                    && !boxed_nominal_types.contains(&ty.name)
-                    && ty.name != "System.String"
-                    && ty.representation != neoclr::metadata::Representation::Interface)
-            {
+            // Generic boxing operands can still be type parameters here. Preserve
+            // conformance until specialization reveals their nominal owners;
+            // selection then drops value views without reachable box sites.
+            if !context.is_some_and(|c| c.reference_arena) {
                 ty.implements.clear();
             }
             relationships

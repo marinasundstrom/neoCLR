@@ -13735,3 +13735,68 @@ fn primitive_union_payloads_preserve_exact_identity_when_widening() {
     let source = include_str!("fixtures/primitive-unions/Identity.neoil");
     verify_reference_views_with_arena(source, None);
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn native_generic_value_boxing_retains_interface_tests_and_dispatch() {
+    let source = r#"
+.module GenericValueBoxes
+.type class abstract System.Object
+.end
+.interface Answer
+.method instance Read() -> Int32
+.end
+.end
+.interface Missing
+.end
+.type Payload<T>
+.implements Answer
+.field Number Int32
+.field Extra T
+.method instance byref Read() -> Int32
+ldarg this
+ldfld Payload<T>::Number
+ret
+.end
+.end
+.function Erase<T>(T value) -> System.Object
+ldarg value
+box T
+ret
+.end
+.function Calculate(Int32 mode) -> Int32
+.local Payload<Int32> value
+.local System.Object boxed
+ldloca value
+initobj Payload<Int32>
+ldloca value
+ldc.i4 42
+stfld Payload<Int32>::Number
+pop
+ldloc value
+call Erase<Payload<Int32>>(Payload<Int32>)
+stloc boxed
+ldarg mode
+brtrue MissingView
+ldloc boxed
+isinst Answer
+ref.isnull
+brtrue Failed
+ldloc boxed
+castclass Answer
+callvirt instance Answer::Read()
+ret
+MissingView:
+ldloc boxed
+isinst Missing
+ref.isnull
+brfalse Failed
+ldc.i4 42
+ret
+Failed:
+ldc.i4 0
+ret
+.end
+"#;
+    check_reference_execution(source, 2, b"", &[0, 1]);
+}
