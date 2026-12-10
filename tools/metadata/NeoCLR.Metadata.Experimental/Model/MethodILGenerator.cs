@@ -725,7 +725,7 @@ internal sealed class MethodILGenerator(MethodBuilder bodyBuilder) : IILGenerato
     public LocalDefinition DeclareLocal(SignatureType type)
     {
         ArgumentNullException.ThrowIfNull(type);
-        type.ValidateOwner(Assembly, Signature.GenericParameterNames.Count, DeclaringType?.GenericParameterNames.Count ?? 0);
+        type.ValidateOwner(Assembly, Signature.GenericParameterNames.Count, DeclaringType?.GenericParameterNames.Count ?? 0, allowByReference: true);
         if (type.Primitive == PrimitiveType.Void) throw new ArgumentException("local cannot be Void", nameof(type));
         if (locals.Count >= 1024) throw new InvalidDataException("local limit exceeded");
         var local = new LocalDefinition(bodyBuilder, locals.Count, type); locals.Add(local); return local;

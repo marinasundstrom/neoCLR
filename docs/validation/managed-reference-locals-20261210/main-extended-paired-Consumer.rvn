@@ -1,0 +1,13 @@
+public struct IndexedValue {
+    var Value: int = 40
+    var CountReads: int = 0
+    val Count: int { get { CountReads += 1; return 1 } }
+    var self[index: int]: int { get => Value; set => Value = value }
+}
+func Main() -> int {
+    var indexed = IndexedValue()
+    indexed[0] += 2
+    if indexed.Value != 42 { return -1 }
+    if indexed.CountReads != 0 { return -2 }
+    return indexed.Value
+}

@@ -1,0 +1,10 @@
+  NeoCLR.Metadata.Experimental -> /Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.Experimental/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll
+  NeoCLR.Metadata.CharacterFixture -> /Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.CharacterFixture/bin/Debug/net10.0/NeoCLR.Metadata.CharacterFixture.dll
+  NeoCLR.Metadata.ContractFixture -> /Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.ContractFixture/bin/Debug/net10.0/NeoCLR.Metadata.ContractFixture.dll
+  NeoCLR.Metadata.Experimental.Tests -> /Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.Experimental.Tests/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:05.85

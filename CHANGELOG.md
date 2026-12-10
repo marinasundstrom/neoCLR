@@ -6,6 +6,20 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-12-10
+
+- Integrate managed-reference locals from the archived Raven dependency into main,
+  including standard BYREF encoding in ordinary/extended CLI, native reads and
+  scoped runtime loading. CLR alias mutation, native/extended interpreter tests
+  and current Raven bootstrap captured-indexer probes pass. Raven main's control
+  runs in both formats/engines; JIT reference locals remain unsupported. No format
+  default or Runtime Contract change. Update the manual host API reference.
+- Reconcile old branches, preserve unique tips as archive tags and remove their
+  clean obsolete worktrees. Correct the stale main-to-port gate using retained
+  Raven evidence; coordinate with Bootstrapping Raven while preserving its live
+  work and dirty default-argument worktrees. A future neoCLR bootstrap worktree
+  remains a proposal, not a new feature branch created by this change.
+
 ### 2026-12-02
 
 - Preserve imported Scoped type arguments in shared metadata ancestry processing. CLR parity and 319 nominal/generic/variance/inheritance tests pass; production consumers advance to a cycle/depth rejection, still unqualified. Reconcile Raven main and its compiler port before any further porting or stabilization.

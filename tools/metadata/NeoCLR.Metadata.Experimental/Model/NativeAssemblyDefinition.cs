@@ -645,7 +645,7 @@ public sealed partial class NativeAssemblyDefinition
                 }
                 if (element.TryGetProperty("ByRef", out var target))
                 {
-                    Require(allowByReference, "byref only supported in method parameters");
+                    Require(allowByReference, "byref only supported in method parameters or locals");
                     Shape(element, "ByRef");
                     return SignatureType.ByReference(ReadType(target, false, allowSelf: allowSelf, allowComposition: allowComposition));
                 }
@@ -905,7 +905,7 @@ public sealed partial class NativeAssemblyDefinition
                 // Declaration reads preserve structural signatures independently of execution support.
                 var allowComposition = implementationAttributes == 0 && nativeImport is null;
                 if (method.TryGetProperty("locals", out _))
-                    foreach (var local in Array(method, "locals", 1024)) _ = ReadType(local, false, allowComposition: allowComposition);
+                    foreach (var local in Array(method, "locals", 1024)) _ = ReadType(local, false, allowByReference: true, allowComposition: allowComposition);
                 var parameters = Array(method, "parameters", 256);
                 var parameterTypes = parameters.Select(p => ReadType(p, false, allowByReference: true, allowSelf: ownerIndex >= 0 && types[ownerIndex].IsInterface, allowComposition: allowComposition)).ToArray();
                 var methodConstraints = new List<(int Parameter, SignatureType Type, int Owner, bool Structural)>();

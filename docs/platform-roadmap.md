@@ -1,6 +1,6 @@
 # neoCLR platform roadmap
 
-**Reconciliation gate (2026-12-02):** Author direction requires Raven main and Raven-compiler-port to be reconciled before further porting, semantic fixes or general stabilization. The completed scoped generic-ancestry slice has 319 passing tests; production consumers retain a cycle/depth rejection. [Evidence](validation/cli-generic-upcast-20261202/README.md). Further metadata work follows reconciliation.
+**Reconciliation and dependency integration (2026-12-10):** Raven main-to-port reconciliation completed with December 3 .NET parity evidence; final port-to-main integration remains pending. neoCLR main now includes the previously archived managed-reference-local dependency, adapted for extended CLI persistence/loading. Current Raven bootstrap captured-indexer consumers pass native/extended interpretation; Raven main's control passes both engines/formats. JIT reference locals remain unsupported; this is not full bootstrap/native qualification. [Branch audit](validation/archived-branches-20261210/README.md) and [paired validation](validation/managed-reference-locals-20261210/README.md).
 
 **Imported scalar calls (2026-12-02):** Exact-provider scalar receiver bindings now load and execute in both engines; 274 nominal tests pass. Fresh generic Logging consumers advance to imported interface ancestry conversion, with full Logging encoding still open. [Evidence](validation/cli-imported-scalar-20261202/README.md). Shared .NET metadata/IL conventions remain the baseline; finish integration before ordinary porting resumes.
 

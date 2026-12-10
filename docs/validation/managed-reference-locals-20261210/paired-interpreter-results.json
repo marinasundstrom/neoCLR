@@ -1,0 +1,40 @@
+[
+  {
+    "consumer": "bootstrap-extended-paired",
+    "engine": "interpreter",
+    "exit": 42,
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/tmp/neoclr-managed-locals-20261210/bootstrap-extended-paired/Consumer.dll",
+      "--module",
+      "/tmp/neoclr-managed-locals-20261210/bootstrap-extended-paired/LocalCore.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/tmp/neoclr-managed-locals-20261210/bootstrap-extended-paired/LocalCore.dll",
+      "--execution",
+      "interpreter",
+      "--show-result"
+    ]
+  },
+  {
+    "consumer": "main-extended-paired",
+    "engine": "interpreter",
+    "exit": 42,
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/tmp/neoclr-managed-locals-20261210/main-extended-paired/Consumer.dll",
+      "--module",
+      "/tmp/neoclr-managed-locals-20261210/main-extended-paired/LocalCore.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/tmp/neoclr-managed-locals-20261210/main-extended-paired/LocalCore.dll",
+      "--execution",
+      "interpreter",
+      "--show-result"
+    ]
+  }
+]

@@ -548,10 +548,10 @@ public interface IILGenerator
     /// <exception cref="InvalidDataException">The method already has 1024 locals.</exception>
     /// <remarks>Loads require a store or typed initialization on every path. No inheritance, boxing or external class locals are admitted.</remarks>
     LocalDefinition DeclareLocal(TypeBuilder type);
-    /// <summary>Declares a primitive, owned root-class or vector local with exact type identity.</summary>
-    /// <param name="type">Non-Void type; all classes must belong to this output.</param>
+    /// <summary>Declares a supported value or managed-reference local with exact type identity.</summary>
+    /// <param name="type">Non-Void storage signature with valid owners and generic parameter scopes. A managed-reference local aliases supported storage.</param>
     /// <exception cref="ArgumentNullException">Type is null.</exception>
-    /// <exception cref="ArgumentException">Void or foreign class type.</exception>
+    /// <exception cref="ArgumentException">Void, invalid owner or scope, or unsupported reference shape.</exception>
     /// <exception cref="InvalidDataException">Local limit exceeded.</exception>
     LocalDefinition DeclareLocal(SignatureType type);
     /// <summary>Loads a local previously stored or initialized in this body.</summary>

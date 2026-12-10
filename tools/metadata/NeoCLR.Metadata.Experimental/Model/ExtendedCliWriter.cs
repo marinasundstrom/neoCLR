@@ -337,7 +337,7 @@ public sealed partial class AssemblyBuilder
             if (depth > 32) throw new InvalidDataException("signature depth exceeds 32");
             if (type.ByReferenceElement is { } referenced)
             {
-                if (!allowByReference) throw new InvalidDataException("byref is supported only in method parameters");
+                if (!allowByReference) throw new InvalidDataException("byref is supported only in method parameters or locals");
                 blob.WriteByte(0x10);
                 Type(blob, referenced, false, depth + 1, allowSelf);
                 return;
@@ -1263,7 +1263,7 @@ public sealed partial class AssemblyBuilder
             if (persistedLocals.Count != 0)
             {
                 var blob = new BlobBuilder(); blob.WriteByte(7); blob.WriteCompressedInteger(persistedLocals.Count);
-                foreach (var local in persistedLocals) Type(blob, local, false);
+                foreach (var local in persistedLocals) Type(blob, local, false, allowByReference: true);
                 locals = md.AddStandaloneSignature(md.GetOrAddBlob(blob));
             }
             var rva = method.WriteCliBody(encoder, code, checked(Math.Max(method.MaxStack, method.IsConstructor && !method.DeclaringType!.IsValueType ? 1 : 0) + (method.Instructions.Any(i => i.Op == "function.bind") ? 2 : 0)), locals, MethodBodyAttributes.None, label => labels[label.Index]);

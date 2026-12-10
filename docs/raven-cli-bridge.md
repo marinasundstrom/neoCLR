@@ -21527,3 +21527,31 @@ ancestry substitution, matching local constructions and .NET generic inheritance
 No encoding or flag changes are needed. CLR fixture execution and 319 native tests
 pass; the production consumers now reach a cycle/depth inheritance rejection in
 both engines. Full integration is not qualified. [Evidence](validation/cli-generic-upcast-20261202/README.md). Further fixes wait for main-to-port reconciliation.
+
+
+## Managed-reference local dependency integration (2026-12-10)
+
+neoCLR main carries the metadata authoring/reader fix originally isolated at
+`ed3bcf4c2`. Native intent matches .NET: a captured reference aliases the original
+mutable struct receiver and preserves single evaluation of an implicit Index
+access. Raven owns binding/lowering and explicit `AllowsManagedReferences`
+admission; neoCLR owns local signature validation, CLI emission and native reads.
+No Runtime Contract configuration changes are required.
+
+The temporary CLI projection uses standard BYREF local signatures; native metadata
+already represents ByRef and the runtime already executes reference locals.
+There is no new encoding, format default or replacement instruction. Native
+metadata/backend evolution must preserve alias identity and initialization rules.
+Reference returns, nested references, array elements and generic arguments retain
+their existing restrictions; these are bounded API gaps, not permanent language
+rules. Existing Raven main behavior remains the compatibility baseline, with the
+bootstrap branch exercising the additional captured-reference path.
+
+See [current paired validation](validation/managed-reference-locals-20261210/README.md)
+for exact compiler inputs, tests, execution targets and limits. Bootstrap .NET
+parity alone is not evidence that emitted neoCLR programs run.
+
+The captured-reference consumer is qualified in the interpreter only: rebuilt
+JIT still rejects managed-reference locals. Raven main’s ordinary-indexer control
+passes both engines and formats. Broader bootstrap record emission remains a
+separate failing probe; neither limitation changes the supported metadata contract.

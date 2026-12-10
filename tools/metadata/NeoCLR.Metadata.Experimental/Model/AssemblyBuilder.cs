@@ -155,7 +155,7 @@ public sealed partial class AssemblyBuilder
                             !local.SignatureType.ContainsComposition || method.DeclaringType is not null || method.Signature.GenericParameterNames.Count != 0)
                             throw new InvalidDataException("invalid experimental composition result local");
                     }
-                    else local.SignatureType.ValidateOwner(this, method.Signature.GenericParameterNames.Count, arity, complete: true);
+                    else local.SignatureType.ValidateOwner(this, method.Signature.GenericParameterNames.Count, arity, complete: true, allowByReference: true);
                 }
                 foreach (var instruction in method.Instructions)
                 {
@@ -1016,7 +1016,11 @@ public sealed partial class AssemblyBuilder
             {
                 var signature = new BlobBuilder();
                 var variables = new BlobEncoder(signature).LocalVariableSignature(method.Locals.Count);
-                foreach (var local in method.Locals) EncodeType(variables.AddVariable().Type(), local.SignatureType);
+                foreach (var local in method.Locals)
+                {
+                    var referenced = local.SignatureType.ByReferenceElement;
+                    EncodeType(variables.AddVariable().Type(isByRef: referenced is not null), referenced ?? local.SignatureType);
+                }
                 locals = metadata.AddStandaloneSignature(metadata.GetOrAddBlob(signature));
             }
             int body = method.WriteCliBody(bodyEncoder, code, referenceOnly ? 1 : Math.Max(method.IsConstructor ? 1 : 0, method.MaxStack),

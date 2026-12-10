@@ -4,6 +4,9 @@ using System.Reflection.PortableExecutable;
 using NeoCLR.Metadata.Experimental.Model;
 using AssemblyDefinition = NeoCLR.Metadata.Experimental.Model.AssemblyDefinition;
 
+if (args is ["--managed-references"]) { ByReferenceChecks.Run(); Console.WriteLine("PASS managed-reference contracts"); return 0; }
+if (args is ["--managed-references", var managedReferenceOutput]) { ByReferenceChecks.Run(managedReferenceOutput); Console.WriteLine("PASS managed-reference contracts and fixtures"); return 0; }
+
 if (args is ["--extended-generic-upcasts", var genericUpcastOutput]) { ExtendedGenericUpcastChecks.Run(genericUpcastOutput); return 0; }
 if (args is ["--extended-primitive-call", var primitiveCallOutput]) { ExtendedPrimitiveCallChecks.Run(primitiveCallOutput); return 0; }
 if (args is ["--method-finality", var finalityCore]) { MethodFinalityChecks.Run(); MethodFinalityChecks.InspectCore(finalityCore); return 0; }

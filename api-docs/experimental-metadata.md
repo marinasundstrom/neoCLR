@@ -14510,3 +14510,25 @@ production consumers and full Logging reaches an incomplete generic signature.
 See [evidence](../docs/validation/cli-generic-final-20261202/README.md).
 This host-only C# API remains manually documented; guest reference selection and
 RavenDoc output do not change.
+
+
+## Managed-reference locals (2026-12-10, development)
+
+`IILGenerator.DeclareLocal(SignatureType)` now accepts
+`SignatureType.ByReference(element)` for supported storage, with the same owner
+and generic-scope validation as reference parameters. A stored reference aliases
+its original storage; loading or mutating through it does not copy the receiver.
+Local initialization/flow validation remains authoritative.
+
+`AssemblyBuilder.Write` and `WriteExtendedCliAssembly` encode the ordinary CLI
+BYREF local signature, matching .NET managed-reference locals.
+`WriteNativeAssembly` and the native reader preserve the existing ByRef type.
+This adds no format version, runtime instruction or Runtime Contract setting.
+Nested references, reference array elements, reference generic arguments and
+reference returns remain unsupported. This host C# facade uses this manual
+reference; guest RavenDoc type selection and signatures are unchanged.
+
+The Raven bootstrap compiler uses this contract for captured mutable struct
+indexer locations. These execute in the interpreter; JIT admission of reference
+locals remains unsupported. Raven main's existing value-local and reference-parameter
+contracts remain supported. See [integration validation](../docs/validation/managed-reference-locals-20261210/README.md).

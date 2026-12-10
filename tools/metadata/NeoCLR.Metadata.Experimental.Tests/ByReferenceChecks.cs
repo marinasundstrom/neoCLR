@@ -20,8 +20,10 @@ internal static class ByReferenceChecks
         var main = graph.EntryPoint!; main.ClearBody();
         var local = main.DeclareLocal(PrimitiveType.Int32);
         main.LoadConstant(0); main.StoreLocal(local);
-        main.LoadLocalAddress(local); main.LoadConstant(40); main.Call(copy.MakeGenericInstance(PrimitiveType.Int32));
-        main.LoadLocalAddress(local); main.Call(forward);
+        var alias = main.DeclareLocal(SignatureType.ByReference(PrimitiveType.Int32));
+        main.LoadLocalAddress(local); main.StoreLocal(alias);
+        main.LoadLocal(alias); main.LoadConstant(40); main.Call(copy.MakeGenericInstance(PrimitiveType.Int32));
+        main.LoadLocal(alias); main.Call(forward);
         main.LoadLocal(local); main.Return();
         return graph;
     }
@@ -39,11 +41,32 @@ internal static class ByReferenceChecks
         return consumer;
     }
 
-    internal static void Run()
+    internal static void Run() => Run(null);
+
+    internal static void Run(string? output)
     {
         var graph = Create();
         var loaded = Assembly.Load(graph.Write());
         if (!Equals(loaded.EntryPoint!.Invoke(null, null), 42)) throw new Exception("ref call execution");
+        if (!loaded.EntryPoint.GetMethodBody()!.LocalVariables.Any(local => local.LocalType == typeof(int).MakeByRefType()))
+            throw new Exception("missing CLI byref local signature");
+        var extended = graph.WriteExtendedCliAssembly();
+        if (!AssemblyDefinition.ReadExtendedCliAssembly(extended).WriteExtendedCliAssembly().SequenceEqual(extended))
+            throw new Exception("byref local extended snapshot differs");
+        var extendedContext = new System.Runtime.Loader.AssemblyLoadContext("byref-local-extended", true);
+        try
+        {
+            var extendedAssembly = extendedContext.LoadFromStream(new MemoryStream(extended));
+            if (!Equals(extendedAssembly.EntryPoint!.Invoke(null, null), 42))
+                throw new Exception("extended byref local alias mutation");
+        }
+        finally { extendedContext.Unload(); }
+        if (output is not null)
+        {
+            Directory.CreateDirectory(output);
+            File.WriteAllBytes(Path.Combine(output, "ByReference.extended.dll"), extended);
+            File.WriteAllBytes(Path.Combine(output, "ByReference.native.json"), graph.WriteNativeAssembly());
+        }
         var replace = loaded.ManifestModule.GetMethods().Single(m => m.Name == "Replace");
         if (!replace.GetParameters()[0].ParameterType.IsByRef) throw new Exception("missing CLI byref signature");
         var projected = RuntimeAssemblyContainer.ReadCliProjection(RuntimeAssemblyContainer.WriteBinary(graph.WriteNativeAssembly(), graph.CoreLibrary));
@@ -80,7 +103,6 @@ internal static class ByReferenceChecks
         Invalid(() => SignatureType.ByReference(PrimitiveType.Void));
         Invalid(() => SignatureType.ByReference(byref));
         Invalid(() => SignatureType.ArrayOf(byref));
-        Invalid(() => main.DeclareLocal(byref));
         Invalid(() => new MethodSignature(byref, []));
         Invalid(() => graph.Functions.Single(m => m.Name == "Replace").MakeGenericInstance(byref));
     }

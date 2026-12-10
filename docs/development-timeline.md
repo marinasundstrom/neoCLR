@@ -1,5 +1,76 @@
 # Development conversation record
 
+## 2026-12-10 — Old branches and metadata persistence context
+
+- **Author:** Asked to reconcile branches, expecting the latest work on main,
+  then explicitly requested removal of old branches.
+- **Assistant action:** Verified main matched origin/main; removed two fully
+  merged remote release branches and two local Raven branches. Preserved the
+  latter tips as local `archive/2026-12-10/raven-constructor-delegation`
+  (`ed3bcf4c2`) and `archive/2026-12-10/raven-two-target-integration`
+  (`6ed729907`) tags and retained their detached worktrees. Left the dirty
+  parameter-default worktree untouched.
+- **Assistant assessment:** Identified a unique managed-reference-local metadata
+  change and a unique compiler-consolidation documentation commit. Initially
+  recommended porting the former after validation and selectively recovering the
+  latter's historical evidence.
+- **Author clarification:** Recalled these branches as part of metadata
+  persistence work connected with Raven bootstrapping. The purpose was to align
+  Raven metadata and IL with .NET where relevant, including a similar persisted
+  metadata image. Many discoveries were fixed and implemented on main, after
+  which Raven bootstrapping continued; the author reports that bootstrap work is
+  now running on its own branch.
+- **Revised assistant recommendation:** Treat the archived changes as leftovers
+  from that integration effort, not an independently prioritized feature backlog.
+  A unique commit and main's current rejection of managed-reference locals do not
+  alone establish that the old patch should be restored. Compare its purpose and
+  implementation with the current bootstrap branch and persistence contracts
+  before proposing a port. That cross-repository assessment remains open; this
+  exchange does not establish completion of the earlier reconciliation gate or
+  authorize a new metadata implementation task.
+
+### Follow-up comparison
+
+- **Author:** Requested comparison with current Raven main and the bootstrap
+  branch; emphasized that both projects changed together and that current
+  bootstrapping is believed to test the .NET target.
+- **Assistant findings:** Raven main is contained in the bootstrap branch, whose
+  retained evidence marks the intermediate reconciliation complete on December 3.
+  The native adapter still requires the archived managed-reference-local fix;
+  a fresh consumer reproduces its rejection on neoCLR main. The documentation-only
+  archive contains no implementation, and Raven retains its substantive evidence.
+- **Outcome:** Corrected the stale roadmap gate and recorded the
+  [comparison](validation/archived-branches-20261210/README.md). Recommend a focused
+  port of the metadata fix with current cross-project validation; no implementation
+  was restored. .NET-hosted parity and neoCLR policy tests remain distinct from
+  native execution. Existing uncommitted bootstrap/default-parameter work is intact.
+
+### Integrate the dependency and coordinate bootstrap ownership
+
+- **Author:** Directed integration of the managed-reference-local fix into neoCLR
+  main, validation with the current bootstrap branch, and preservation of existing
+  bootstrap work. Clarified that neoCLR main should remain usable with Raven main
+  and asked to clean old workspaces. The goal is one stable neoCLR main with Raven
+  dependencies in order, while later Raven work may still improve it.
+- **Author proposal:** After stabilization, consider a separate neoCLR bootstrap
+  branch/worktree for the ongoing Raven task. Asked the assistant to observe and
+  coordinate with that task.
+- **Assistant action:** Adapted the archived fix, including the newer extended
+  CLI writer/reader and Rust decoder. Validated isolated current Raven compiler
+  inputs and preserved the original bootstrap source files. Removed only clean
+  archived worktrees containing build outputs; retained both dirty default-argument
+  worktrees and archive tags.
+- **Coordination:** Bootstrapping Raven confirmed its frozen .NET build does not
+  depend on the changing neoCLR main, reserved ownership of its existing worktree,
+  and supported a future neoCLR bootstrap worktree after this integration. No new
+  branch was created. It requested the validated revision and limitations.
+- **Outcome:** The [paired validation](validation/managed-reference-locals-20261210/README.md)
+  records passing metadata/alias tests and both compiler inputs' native/extended
+  interpreter consumers. Raven main's control also passes JIT; bootstrap captured
+  reference locals still fail JIT admission. The broader bootstrap record-emission
+  probe fails separately; neither issue was hidden by the metadata integration.
+  This is a bounded dependency integration, not full native bootstrap qualification.
+
 ## 2026-12-02 — Reconcile before continuing
 
 - **Author:** Asked whether main changes were being integrated into raven-compiler-port, then clarified that reconciliation is required before further porting, semantic fixes and general stabilization.

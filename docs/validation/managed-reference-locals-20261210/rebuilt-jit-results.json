@@ -1,0 +1,90 @@
+[
+  {
+    "consumer": "bootstrap-focused-native",
+    "engine": "jit",
+    "exit": 1,
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/tmp/neoclr-managed-locals-20261210/bootstrap-focused-native/Consumer.dll",
+      "--module",
+      "/tmp/neoclr-managed-locals-20261210/bootstrap-focused-native/LocalCore.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/tmp/neoclr-managed-locals-20261210/bootstrap-focused-native/LocalCore.dll",
+      "--execution",
+      "jit",
+      "--jit-compiler",
+      "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen",
+      "--jit-host",
+      "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib"
+    ]
+  },
+  {
+    "consumer": "bootstrap-extended-paired",
+    "engine": "jit",
+    "exit": 1,
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/tmp/neoclr-managed-locals-20261210/bootstrap-extended-paired/Consumer.dll",
+      "--module",
+      "/tmp/neoclr-managed-locals-20261210/bootstrap-extended-paired/LocalCore.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/tmp/neoclr-managed-locals-20261210/bootstrap-extended-paired/LocalCore.dll",
+      "--execution",
+      "jit",
+      "--jit-compiler",
+      "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen",
+      "--jit-host",
+      "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib"
+    ]
+  },
+  {
+    "consumer": "main-focused-native",
+    "engine": "jit",
+    "exit": 42,
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/tmp/neoclr-managed-locals-20261210/main-focused-native/Consumer.dll",
+      "--module",
+      "/tmp/neoclr-managed-locals-20261210/main-focused-native/LocalCore.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/tmp/neoclr-managed-locals-20261210/main-focused-native/LocalCore.dll",
+      "--execution",
+      "jit",
+      "--jit-compiler",
+      "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen",
+      "--jit-host",
+      "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib"
+    ]
+  },
+  {
+    "consumer": "main-extended-paired",
+    "engine": "jit",
+    "exit": 42,
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/tmp/neoclr-managed-locals-20261210/main-extended-paired/Consumer.dll",
+      "--module",
+      "/tmp/neoclr-managed-locals-20261210/main-extended-paired/LocalCore.dll",
+      "--system",
+      "/Users/robert/Projects/neoclr/target/cli-full-core-qualification-20261126/Seed.neoil",
+      "--object-root",
+      "/tmp/neoclr-managed-locals-20261210/main-extended-paired/LocalCore.dll",
+      "--execution",
+      "jit",
+      "--jit-compiler",
+      "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen",
+      "--jit-host",
+      "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib"
+    ]
+  }
+]

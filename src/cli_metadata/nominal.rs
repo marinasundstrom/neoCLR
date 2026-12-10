@@ -3809,7 +3809,7 @@ pub(super) fn collect<'a, 'image>(
         }
         let mut list = vec![];
         for _ in 0..count {
-            list.push(types.signature_method(&mut sig, false, 32, 32)?);
+            list.push(types.parameter_signature(&mut sig, 32, 32, false)?);
         }
         sig.end()?;
         locals.push(list);

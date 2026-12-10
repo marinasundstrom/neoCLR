@@ -5,6 +5,46 @@ mod fixture;
 use neoclr::{Limits, LoadedProgram, Value, metadata_container};
 
 #[test]
+fn managed_reference_locals_preserve_alias_mutation_in_both_formats() {
+    let (extended, seed, core, root) = fixture::context(
+        include_bytes!("fixtures/cli-managed-reference-locals/ByReference.extended.dll"),
+    );
+    let native = serde_json::from_slice(include_bytes!(
+        "fixtures/cli-managed-reference-locals/ByReference.native.json"
+    ))
+    .unwrap();
+    for app in [extended, native] {
+        let program = LoadedProgram::with_modules_and_object_root(
+            &app,
+            &seed,
+            std::slice::from_ref(&core),
+            &root,
+        )
+        .unwrap();
+        program.verify().unwrap();
+        assert_eq!(
+            program.run(Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+    }
+}
+
+#[test]
+fn managed_reference_locals_reject_void_and_nested_references() {
+    let image = include_bytes!("fixtures/cli-managed-reference-locals/ByReference.extended.dll");
+    let signature = [7, 3, 8, 8, 0x10, 8];
+    let offset = image
+        .windows(signature.len())
+        .position(|bytes| bytes == signature)
+        .unwrap();
+    for invalid_element in [1, 0x10] {
+        let mut malformed = image.to_vec();
+        malformed[offset + signature.len() - 1] = invalid_element;
+        assert!(metadata_container::decode(&malformed).is_err());
+    }
+}
+
+#[test]
 fn extended_cli_nominal_types_execute_with_selected_core_ancestry() {
     for (image, namespace) in fixture::images() {
         let (app, seed, core, root) = fixture::context(image);

@@ -1,0 +1,18 @@
+{
+  "/Users/robert/Projects/neoclr/target/debug/neoclr": "8a30016037fab97e2a2a64ac7e3a7550ac0bebda0be2361ea92d6ad4fd7764b9",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen": "8947ee40f64b7bfa2eaf8ed509a8735bf1e0b6edd13991a6171998cdacd9083b",
+  "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib": "20230b41e189333579a3705b6fa30bd37e3828367139633afe02e448d9050958",
+  "/Users/robert/Projects/neoclr/tools/metadata/NeoCLR.Metadata.Experimental/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll": "5224bd9768720f4a212b740b8e1077f8a6000fad89f3fc33f8bb212bafe28199",
+  "/tmp/neoclr-managed-locals-20261210/raven/src/Raven.CodeAnalysis/bin/Debug/net10.0/Raven.CodeAnalysis.dll": "3a8a3d4919bcb355de06dd09b25acaf97018d97decef41ed48151e2bffc485fb",
+  "/tmp/neoclr-managed-locals-20261210/raven/src/Raven.CodeAnalysis.NeoClr/bin/Debug/net10.0/Raven.CodeAnalysis.NeoClr.dll": "90ff250b30ea530ddd9cb61d3b721c1d1eb673a011b9e9d6202599f094dd65bf",
+  "/tmp/neoclr-managed-locals-20261210/raven-main/src/Raven.CodeAnalysis/bin/Debug/net10.0/Raven.CodeAnalysis.dll": "5577794312e851c521ee1ff4fb1f273bf0ed9ec04f648865254d617bfc7fd0bd",
+  "/tmp/neoclr-managed-locals-20261210/raven-main/src/Raven.CodeAnalysis.NeoClr/bin/Debug/net10.0/Raven.CodeAnalysis.NeoClr.dll": "c638025794fce966be1b5b09673ee2af67c3506d2e0ee457313a518c7e4a7710",
+  "/tmp/neoclr-managed-locals-20261210/bootstrap-focused-native/LocalCore.dll": "9bbb270c661d82c7501c2d998c5cd88aea537154afe3bfb93eb6d652658f0bfe",
+  "/tmp/neoclr-managed-locals-20261210/bootstrap-focused-native/Consumer.dll": "3bc5c85bdef5027aae697091976a7d91cd5bfe484ed3fbe96822bd809db4881d",
+  "/tmp/neoclr-managed-locals-20261210/bootstrap-extended-paired/LocalCore.dll": "c9b90a77044c8a4552c6deb38b89ef0efc0e6ed15bbd4b5ea42d51e32449b965",
+  "/tmp/neoclr-managed-locals-20261210/bootstrap-extended-paired/Consumer.dll": "3bdc7a8264af36dc77b7e00827ae479bf6da707121a656b40d9685161d8bd87f",
+  "/tmp/neoclr-managed-locals-20261210/main-focused-native/LocalCore.dll": "9bbb270c661d82c7501c2d998c5cd88aea537154afe3bfb93eb6d652658f0bfe",
+  "/tmp/neoclr-managed-locals-20261210/main-focused-native/Consumer.dll": "4f52f739f1a81d79ce64dc1cdc4351421576709c36dc9695302dfa0b14296c1b",
+  "/tmp/neoclr-managed-locals-20261210/main-extended-paired/LocalCore.dll": "1f70fc6ca2c74f8a1efebbc27b6aa19076b026f5a781c29258cd6b91c2844589",
+  "/tmp/neoclr-managed-locals-20261210/main-extended-paired/Consumer.dll": "94934f69d41b9ffa82063f4cd9c71d367f7a36ce05917dce6aa05a339645c675"
+}

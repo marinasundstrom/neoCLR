@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Raven.CodeAnalysis"><HintPath>$(RavenRoot)/src/Raven.CodeAnalysis/bin/Debug/net10.0/Raven.CodeAnalysis.dll</HintPath></Reference>
+    <Reference Include="Raven.CodeAnalysis.NeoClr"><HintPath>$(RavenRoot)/src/Raven.CodeAnalysis.NeoClr/bin/Debug/net10.0/Raven.CodeAnalysis.NeoClr.dll</HintPath></Reference>
+    <Reference Include="NeoCLR.Metadata.Experimental"><HintPath>../../../tools/metadata/NeoCLR.Metadata.Experimental/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll</HintPath></Reference>
+    <PackageReference Include="System.Reflection.MetadataLoadContext" Version="9.0.0" />
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+  </ItemGroup>
+</Project>

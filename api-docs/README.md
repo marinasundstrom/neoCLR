@@ -3871,3 +3871,10 @@ of this facade; no guest reference snapshot change is required.
 2026-12-02: Host-only `CreateMethodReference.isFinal` is covered in the XML contract
 and [manual metadata reference](experimental-metadata.md#symbol-authored-final-methods-2026-12-02-development). Guest API source/reference selection is unchanged; no RavenDoc
 generation or website publication is claimed. Native execution gaps are explicit.
+
+
+2026-12-10: Managed-reference locals expand the existing host-only
+`IILGenerator.DeclareLocal(SignatureType)` contract; the
+[manual metadata reference](experimental-metadata.md#managed-reference-locals-2026-12-10-development)
+covers storage, CLI/native persistence and retained restrictions. No guest API
+or RavenDoc selection changes; the reference snapshot check passes.

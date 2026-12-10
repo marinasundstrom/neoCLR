@@ -1,0 +1,25 @@
+namespace System
+public abstract class Object {
+    static func ReferenceEquals(left: Object?, right: Object?) -> bool => false
+    virtual func ToString() -> string => "object"
+    virtual func GetHashCode() -> int => 0
+    virtual func Equals(other: Object?) -> bool => false
+}
+public abstract class ValueType {}
+public abstract class Attribute {}
+public struct Byte { private var m_value: byte }
+public struct Void {}
+public struct Boolean { private var m_value: bool }
+public struct Int32 { private var m_value: int }
+public struct Int64 { private var m_value: long }
+public struct UInt64 { private var m_value: ulong }
+public class String { private var m_value: string }
+public struct RuntimeTypeHandle {}
+public struct Index {
+    private val value: int
+    private val fromEnd: bool
+    init(value: int, fromEnd: bool) { self.value = value; self.fromEnd = fromEnd }
+    static func FromEnd(value: int) -> Index => Index(value, true)
+    static func FromStart(value: int) -> Index => Index(value, false)
+    func GetOffset(length: int) -> int => if fromEnd { length - value } else { value }
+}

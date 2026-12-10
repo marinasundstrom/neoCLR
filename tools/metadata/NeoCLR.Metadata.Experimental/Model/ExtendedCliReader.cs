@@ -537,7 +537,7 @@ public sealed partial class AssemblyDefinition
             int tag = blob.ReadByte();
             if (tag == 0x10)
             {
-                Require(allowByReference, "byref is supported only in method parameters");
+                Require(allowByReference, "byref is supported only in method parameters or locals");
                 return new(null, 0, Element: Type(ref blob, false, depth + 1, allowSelf, typeArity, methodArity), IsByReference: true);
             }
             if (tag == 0x1e)
@@ -743,7 +743,7 @@ public sealed partial class AssemblyDefinition
             Require(local.ReadByte() == 7, "requires LOCAL_SIG");
             int localCount = Compressed(ref local);
             Require(localCount <= 256, "local limit");
-            for (int j = 0; j < localCount; j++) _ = Type(ref local, false, typeArity: 32, methodArity: 32);
+            for (int j = 0; j < localCount; j++) _ = Type(ref local, false, typeArity: 32, methodArity: 32, allowByReference: true);
             Require(local.RemainingBytes == 0, "trailing local signature bytes");
         }
         var specifications = new List<NativeSignatureTypeRow>();
@@ -1116,7 +1116,7 @@ public sealed partial class AssemblyDefinition
                     Require(local.ReadByte() == 7, "requires LOCAL_SIG");
                     int localCount = Compressed(ref local);
                     int arity = owner == 0 ? 0 : types[(int)(owner & 0xffffff) - 2].Arity;
-                    for (int j = 0; j < localCount; j++) _ = Type(ref local, false, typeArity: arity, methodArity: methodGenericNames.GetValueOrDefault(h)?.Count ?? 0);
+                    for (int j = 0; j < localCount; j++) _ = Type(ref local, false, typeArity: arity, methodArity: methodGenericNames.GetValueOrDefault(h)?.Count ?? 0, allowByReference: true);
                 }
             }
             var signature = Signature(m.Signature, instance, contract, owner == 0 ? 0 : types[(int)(owner & 0xffffff) - 2].Arity, allowInit: true, methodNames: methodGenericNames.GetValueOrDefault(h)?.ToArray());
