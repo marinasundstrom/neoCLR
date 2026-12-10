@@ -17,8 +17,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 - Reconcile old branches, preserve unique tips as archive tags and remove their
   clean obsolete worktrees. Correct the stale main-to-port gate using retained
   Raven evidence; coordinate with Bootstrapping Raven while preserving its live
-  work and dirty default-argument worktrees. A future neoCLR bootstrap worktree
-  remains a proposal, not a new feature branch created by this change.
+  work and dirty default-argument worktrees. Record the subsequent author direction:
+  neoCLR main must retain stable Raven-main compiler compatibility; all neoCLR
+  edits by the Raven bootstrap task require a separate branch/worktree based on
+  current main. No new bootstrap branch is created by this policy update.
 
 ### 2026-12-02
 

@@ -14,6 +14,17 @@
 
 ## Raven integration work
 
+- Keep neoCLR main compatible with the stable compiler from Raven main (author
+  direction, 2026-12-10). The integrated metadata-image work belongs on neoCLR
+  main; bootstrap-only compiler changes must not become required dependencies
+  of main. Validate stable Raven-main compatibility before integrating changes.
+- Any neoCLR changes made by the Raven bootstrapping task must use a separate
+  neoCLR bootstrapping branch/worktree based on current neoCLR main, including
+  its integrated metadata-image work (author direction, 2026-12-10). Establish
+  that workspace before the task's next neoCLR modification; preserve existing
+  dirty worktrees. This is a required ownership boundary, not an optional future
+  proposal. Integrate qualified changes back deliberately with compatibility
+  evidence; do not make bootstrap-driven changes directly on neoCLR main.
 - Develop Raven compiler work on unified main, which now contains both .NET and
   neoCLR targets (author clarification, 2026-10-31). This supersedes the earlier
   separate-branch direction. Preserve explicit target ownership and validate the

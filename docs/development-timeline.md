@@ -71,6 +71,22 @@
   probe fails separately; neither issue was hidden by the metadata integration.
   This is a bounded dependency integration, not full native bootstrap qualification.
 
+### Stable compiler compatibility and required bootstrap branch
+
+- **Author clarification:** neoCLR main must remain able to use the stable
+  compiler from Raven main. Any neoCLR changes made by the Raven bootstrapping
+  chat must use a separate neoCLR bootstrap branch based on neoCLR main with
+  the metadata-image work integrated.
+- **Assistant action:** Made the ownership boundary explicit in AGENTS.md and
+  the roadmap and relayed it to Bootstrapping Raven. The separate workspace is
+  required before that task's next neoCLR edit; this supersedes the earlier
+  optional proposal without rewriting that conversation history.
+- **Integration rule:** Require stable Raven-main compatibility evidence before
+  bringing bootstrap changes back. The focused controls recorded above are
+  bounded evidence, not proof that every production library is qualified.
+  No new branch or worktree was created in this policy update; existing frozen
+  .NET bootstrap work and dirty worktrees remain untouched.
+
 ## 2026-12-02 — Reconcile before continuing
 
 - **Author:** Asked whether main changes were being integrated into raven-compiler-port, then clarified that reconciliation is required before further porting, semantic fixes and general stabilization.
