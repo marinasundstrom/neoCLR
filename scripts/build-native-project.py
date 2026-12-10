@@ -659,7 +659,9 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
             if not dependencies or any(name.lower() not in allowed for name in dependencies):
                 raise RuntimeError('Unexpected native dependencies: ' + repr(dependencies))
         else:
-            run([clang, '-isysroot', sdk, '-arch', 'arm64', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+            # Discard unused archive sections, including prebuilt Rust unwind metadata
+            # that is unreachable in the panic-abort native text kernel.
+            run([clang, '-isysroot', sdk, '-arch', 'arm64', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-Wl,-dead_strip',
                  '-DNEOCLR_NATIVE_GC', *(['-DNEOCLR_FILE_WATCH'] if file_watch else []), *(['-pthread', '-DNEOCLR_HTTP_WORKERS=' + str(http_workers)] if http_workers else []), *(['-DNEOCLR_NO_DEFAULT_QUEUE'] if no_default_queue else []), *(['-DNEOCLR_RUNTIME_ASYNC', '-I', ROOT / 'runtime/native/async', '-Wno-deprecated-declarations'] if runtime_async else []), *(['-DNEOCLR_MANAGED_TLS'] if managed_tls else []), *(['-DNEOCLR_HTTPS_SERVER'] if https_server else []), '-DNEOCLR_HTTP_HEAP_BYTES=' + str(http_heap_bytes), '-DNEOCLR_NATIVE_BYTE_ARRAY_LIMIT=' + str(byte_array_limit), *(['-DNEOCLR_ENTRY_ARGUMENTS'] if selection.get('entryArguments') else []), '-I', base, *adapters, obj, *native_text, *native_tls, *native_crypto, *native_filewatch, *(['-framework', 'CoreFoundation'] if system_culture or file_watch else []), *(['-framework', 'CoreServices'] if file_watch else []), '-o', pending], phase='host-compile-link')
             dependencies = [line.split()[0] for line in run(['xcrun', 'otool', '-L', pending], phase='dependency-check').splitlines()[1:]]
             allowed = {'/usr/lib/libSystem.B.dylib'}

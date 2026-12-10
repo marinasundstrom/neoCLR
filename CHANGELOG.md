@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-10
 
+- Strip unused sections when linking macOS native projects, removing unreachable
+  unwind metadata from the panic-abort text archive. A standalone C text consumer
+  reproduces the previous missing symbol and returns 42 with the corrected link.
+  [Evidence](docs/validation/native-text-link-20261210/README.md).
+
 - Preserve native interface identity when generic helpers box value types through
   `box T`. Defer conformance pruning until specialization and reachability resolve
   the actual owner; qualify type tests, checked casts and dispatch independently.

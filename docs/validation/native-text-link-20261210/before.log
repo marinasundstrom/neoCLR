@@ -1,0 +1,5 @@
+Undefined symbols for architecture arm64:
+  "_rust_eh_personality", referenced from:
+      /Users/robert/Projects/neoclr/tools/aot-native-text/target/text-only/aarch64-apple-darwin/release/libneoclr_aot_native_text.a[188](compiler_builtins-7d3c5a9ad01e4f35.compiler_builtins.f7929b4604e45520-cgu.185.rcgu.o)
+ld: symbol(s) not found for architecture arm64
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
