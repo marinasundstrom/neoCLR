@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>
+<TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><AssemblyName>Collections</AssemblyName><EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+<RavenTargetPlatform>NeoCLR</RavenTargetPlatform><RavenMetadataFormat>NeoCLR</RavenMetadataFormat><RavenNeoClrOutputFormat>Native</RavenNeoClrOutputFormat>
+<RavenNeoClrNativeCoreReference>/tmp/neoclr-stable-main-20261210/Native/bin/neoclr/System.Runtime.dll</RavenNeoClrNativeCoreReference>
+<RavenNeoClrRuntimeContracts>/tmp/neoclr-stable-main-20261210/neoclr/runtime/System.Runtime/src/System.Runtime/ownership.json</RavenNeoClrRuntimeContracts><RavenNeoClrAsyncLibrary>System.Runtime</RavenNeoClrAsyncLibrary>
+</PropertyGroup><ItemGroup><Compile Include="/tmp/neoclr-stable-main-20261210/Collections.rvn" /></ItemGroup></Project>

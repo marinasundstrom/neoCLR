@@ -1,0 +1,32 @@
+  Determining projects to restore...
+  Restored /private/tmp/neoclr-stable-main-20261210/neoclr/tools/metadata/NeoCLR.Metadata.Experimental/NeoCLR.Metadata.Experimental.csproj (in 268 ms).
+  Restored /private/tmp/neoclr-stable-main-20261210/raven/src/Raven.CodeAnalysis/Raven.CodeAnalysis.csproj (in 468 ms).
+  Restored /private/tmp/neoclr-stable-main-20261210/raven/src/Raven.CodeAnalysis.Console/Raven.CodeAnalysis.Console.csproj (in 469 ms).
+  Restored /private/tmp/neoclr-stable-main-20261210/raven/src/Raven.CodeAnalysis.NeoClr/Raven.CodeAnalysis.NeoClr.csproj (in 452 ms).
+  Restored /private/tmp/neoclr-stable-main-20261210/raven/src/RavenDoc/RavenDoc.csproj (in 474 ms).
+  Restored /private/tmp/neoclr-stable-main-20261210/raven/src/Raven.Compiler/Raven.Compiler.csproj (in 472 ms).
+  Generation summary:
+    Green nodes: 255
+    Green factories: 229
+    Red nodes: 255
+    Red factories: 229
+    Token files: 2
+    Syntax facts: 2
+    Syntax kind: 1
+    Visitor files: 4
+    Rewriter files: 2
+  Total: 979
+  Generated 101 bound node files and 30 symbol files.
+  Generated 363 diagnostics.
+  Raven.CodeAnalysis -> /private/tmp/neoclr-stable-main-20261210/raven/src/Raven.CodeAnalysis/bin/Debug/net10.0/Raven.CodeAnalysis.dll
+  NeoCLR.Metadata.Experimental -> /private/tmp/neoclr-stable-main-20261210/neoclr/tools/metadata/NeoCLR.Metadata.Experimental/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll
+  Raven.CodeAnalysis.NeoClr -> /private/tmp/neoclr-stable-main-20261210/raven/src/Raven.CodeAnalysis.NeoClr/bin/Debug/net10.0/Raven.CodeAnalysis.NeoClr.dll
+  Raven.CodeAnalysis.Console -> /private/tmp/neoclr-stable-main-20261210/raven/src/Raven.CodeAnalysis.Console/bin/Debug/net10.0/Raven.CodeAnalysis.Console.dll
+  RavenDoc -> /private/tmp/neoclr-stable-main-20261210/raven/src/RavenDoc/bin/Debug/net10.0/RavenDoc.dll
+  Raven.Compiler -> /private/tmp/neoclr-stable-main-20261210/raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:01:09.85

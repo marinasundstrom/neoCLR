@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-10
 
+- Verify neoCLR main independently with the compiler built from Raven main:
+  complete System.Runtime builds in Native/ExtendedCli, and array/ArrayList
+  consumers return 42 in both engines/formats. The .NET control passes; no
+  bootstrap inputs or implementation changes. GitHub Actions remains disabled.
+
 - Integrate managed-reference locals from the archived Raven dependency into main,
   including standard BYREF encoding in ordinary/extended CLI, native reads and
   scoped runtime loading. CLR alias mutation, native/extended interpreter tests

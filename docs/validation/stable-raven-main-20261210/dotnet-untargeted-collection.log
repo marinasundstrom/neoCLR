@@ -1,0 +1,7 @@
+../../../../tmp/neoclr-stable-main-20261210/DotNetConsumer.rvn(5,5): error RAV0131: Assignment target must be settable
+
+../../../../tmp/neoclr-stable-main-20261210/DotNetConsumer.rvn(6,5): error RAV0131: Assignment target must be settable
+
+../../../../tmp/neoclr-stable-main-20261210/DotNetConsumer.rvn(7,5): error RAV0131: Assignment target must be settable
+
+Build failed with 3 error(s)

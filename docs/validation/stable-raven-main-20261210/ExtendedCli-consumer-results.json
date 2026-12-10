@@ -1,0 +1,108 @@
+[
+  {
+    "name": "Consumer-compile",
+    "command": [
+      "dotnet",
+      "/tmp/neoclr-stable-main-20261210/raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/tmp/neoclr-stable-main-20261210/ExtendedCli/Consumer.rvnproj"
+    ],
+    "exitCode": 0,
+    "seconds": 1.98
+  },
+  {
+    "name": "Consumer-interpreter",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/tmp/neoclr-stable-main-20261210/ExtendedCli/bin/neoclr/Consumer.dll",
+      "--module",
+      "/tmp/neoclr-stable-main-20261210/ExtendedCli/bin/neoclr/System.Runtime.dll",
+      "--system",
+      "/tmp/neoclr-stable-main-20261210/Seed.neoil",
+      "--object-root",
+      "/tmp/neoclr-stable-main-20261210/ExtendedCli/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "interpreter",
+      "--show-result"
+    ],
+    "exitCode": 42,
+    "seconds": 8.41
+  },
+  {
+    "name": "Consumer-jit",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/tmp/neoclr-stable-main-20261210/ExtendedCli/bin/neoclr/Consumer.dll",
+      "--module",
+      "/tmp/neoclr-stable-main-20261210/ExtendedCli/bin/neoclr/System.Runtime.dll",
+      "--system",
+      "/tmp/neoclr-stable-main-20261210/Seed.neoil",
+      "--object-root",
+      "/tmp/neoclr-stable-main-20261210/ExtendedCli/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "jit",
+      "--jit-compiler",
+      "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen",
+      "--jit-host",
+      "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib"
+    ],
+    "exitCode": 42,
+    "seconds": 6.83
+  },
+  {
+    "name": "Collections-compile",
+    "command": [
+      "dotnet",
+      "/tmp/neoclr-stable-main-20261210/raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll",
+      "neoclr",
+      "--project",
+      "/tmp/neoclr-stable-main-20261210/ExtendedCli/Collections.rvnproj"
+    ],
+    "exitCode": 0,
+    "seconds": 2.05
+  },
+  {
+    "name": "Collections-interpreter",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/tmp/neoclr-stable-main-20261210/ExtendedCli/bin/neoclr/Collections.dll",
+      "--module",
+      "/tmp/neoclr-stable-main-20261210/ExtendedCli/bin/neoclr/System.Runtime.dll",
+      "--system",
+      "/tmp/neoclr-stable-main-20261210/Seed.neoil",
+      "--object-root",
+      "/tmp/neoclr-stable-main-20261210/ExtendedCli/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "interpreter",
+      "--show-result"
+    ],
+    "exitCode": 42,
+    "seconds": 9.08
+  },
+  {
+    "name": "Collections-jit",
+    "command": [
+      "/Users/robert/Projects/neoclr/target/debug/neoclr",
+      "run",
+      "/tmp/neoclr-stable-main-20261210/ExtendedCli/bin/neoclr/Collections.dll",
+      "--module",
+      "/tmp/neoclr-stable-main-20261210/ExtendedCli/bin/neoclr/System.Runtime.dll",
+      "--system",
+      "/tmp/neoclr-stable-main-20261210/Seed.neoil",
+      "--object-root",
+      "/tmp/neoclr-stable-main-20261210/ExtendedCli/bin/neoclr/System.Runtime.dll",
+      "--execution",
+      "jit",
+      "--jit-compiler",
+      "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen",
+      "--jit-host",
+      "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib"
+    ],
+    "exitCode": 42,
+    "seconds": 7.28
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "/tmp/neoclr-stable-main-20261210/raven/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll": "33e99876479d29a928c9eb977091f17a4cbb6987c03d9b1cbccee680caee9fde",
+  "/tmp/neoclr-stable-main-20261210/raven/src/Raven.Compiler/bin/Debug/net10.0/Raven.CodeAnalysis.dll": "39d1cc7f4ccb1556d256556b605c52c948a22accdc629a0f525aa43a8209b24b",
+  "/tmp/neoclr-stable-main-20261210/raven/src/Raven.Compiler/bin/Debug/net10.0/Raven.CodeAnalysis.NeoClr.dll": "57601bdcdfbef244dbaa42b240e18e90003e1234849d4e820aed3df46e329dfd",
+  "/tmp/neoclr-stable-main-20261210/raven/src/Raven.Compiler/bin/Debug/net10.0/NeoCLR.Metadata.Experimental.dll": "3ac393b57121f2a208824036d3e061ad4372c76b14ebe5040592f4f6850802a0",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr": "52da0a689e925a3b4fa4506393048fb66551ff893fd869e31915b13643142590",
+  "/Users/robert/Projects/neoclr/target/debug/neoclr-codegen": "8947ee40f64b7bfa2eaf8ed509a8735bf1e0b6edd13991a6171998cdacd9083b",
+  "/Users/robert/Projects/neoclr/target/structural-value-20261114/staging-final/bundle/bin/neoclr-jit-host.dylib": "20230b41e189333579a3705b6fa30bd37e3828367139633afe02e448d9050958",
+  "/tmp/neoclr-stable-main-20261210/Native/bin/neoclr/Collections.dll": "79274d815341e09e73430a129a5f3bd2d2364244608537fe8215940bc40c00f3",
+  "/tmp/neoclr-stable-main-20261210/Native/bin/neoclr/System.Runtime.dll": "498d0abd718274259c5832da3044417760b63712e28a528b9b75c5ff3ab7b663",
+  "/tmp/neoclr-stable-main-20261210/Native/bin/neoclr/Consumer.dll": "63a20161f1736dfea4241f3b68bcdb18a56826b840e430d1de6d6512432c4bbe",
+  "/tmp/neoclr-stable-main-20261210/ExtendedCli/bin/neoclr/Collections.dll": "dce7b786147e3a141dc09625034c204971baabfb9fe88800b5c16ef0843c09c1",
+  "/tmp/neoclr-stable-main-20261210/ExtendedCli/bin/neoclr/System.Runtime.dll": "04b8493c1312846835a4c22269094f98a556849717edaa682f0172a6e3f46155",
+  "/tmp/neoclr-stable-main-20261210/ExtendedCli/bin/neoclr/Consumer.dll": "968807332cc9056e44c266945942e72e2440bd69b01d6492b48b9504de458610"
+}

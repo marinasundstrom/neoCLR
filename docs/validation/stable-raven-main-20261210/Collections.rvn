@@ -1,0 +1,13 @@
+module StableCollectionsCheck
+
+import System.Collections.*
+
+public func Main() -> int {
+    let values = ArrayList<int>()
+    values.Add(40)
+    values.Add(2)
+    if values.Count != 2 {
+        return 1
+    }
+    return values[0] + values[1]
+}

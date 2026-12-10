@@ -1,0 +1,7 @@
+{
+  "command": [
+    "dotnet",
+    "/tmp/neoclr-stable-main-20261210/DotNetConsumer.dll"
+  ],
+  "exitCode": 42
+}

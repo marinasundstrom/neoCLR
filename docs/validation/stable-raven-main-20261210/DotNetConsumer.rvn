@@ -1,0 +1,13 @@
+namespace StableCompilerCheck
+
+public func Main() -> int {
+    let values: int[] = [0, 0, 0]
+    values[0] = 10
+    values[1] = 20
+    values[2] = 12
+    var total = 0
+    for value in values {
+        total += value
+    }
+    return total
+}

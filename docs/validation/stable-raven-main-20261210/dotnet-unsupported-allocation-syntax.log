@@ -1,0 +1,11 @@
+../../../../tmp/neoclr-stable-main-20261210/DotNetConsumer.rvn(4,18): error RAV0021: Cannot apply indexing with [] to an expression of type 'int'.
+
+../../../../tmp/neoclr-stable-main-20261210/DotNetConsumer.rvn(5,5): error RAV0131: Assignment target must be settable
+
+../../../../tmp/neoclr-stable-main-20261210/DotNetConsumer.rvn(6,5): error RAV0131: Assignment target must be settable
+
+../../../../tmp/neoclr-stable-main-20261210/DotNetConsumer.rvn(7,5): error RAV0131: Assignment target must be settable
+
+../../../../tmp/neoclr-stable-main-20261210/DotNetConsumer.rvn(9,18): error RAV1503: Cannot convert from 'int' to 'IEnumerable'
+
+Build failed with 5 error(s)
