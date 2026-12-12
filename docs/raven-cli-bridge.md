@@ -21647,3 +21647,11 @@ helper transitions and continuation into a closed query; all eight focused contr
 pass. Existing selector faults and unsupported open relationships are preserved.
 This does not admit executable open types or change metadata encoding. See the
 [extended qualification](validation/native-descriptor-groups-20261210/README.md#open-descriptor-prefixes).
+
+### Native function capacity — 2026-12-12
+
+The neoCLR code generator and native root probe admit 12,288 selected functions.
+The 8,192 clone and raw linked declaration budgets remain separate, as does the
+16,384 intermediate function budget. These are native implementation bounds.
+Raven source semantics, Runtime Contract settings, temporary CLI encoding and
+native metadata are unchanged. [Evidence](validation/native-function-capacity-20261212/README.md).

@@ -1,0 +1,7 @@
+running 3 tests
+test limits::function_budget_matches_native_root_probe_contract ... ok
+test specialization::tests::host_roots_share_selected_function_budget_and_ignore_duplicates ... ok
+test specialization::tests::selected_function_budget_accepts_boundary_and_rejects_overflow has been running for over 60 seconds
+test specialization::tests::selected_function_budget_accepts_boundary_and_rejects_overflow ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 275 filtered out; finished in 192.53s

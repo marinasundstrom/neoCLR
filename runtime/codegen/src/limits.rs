@@ -4,10 +4,11 @@
 // Standard-outcome mapping and JSON responses exceed 2,048 closed shapes.
 pub const TYPES: usize = 4096;
 // Match NEOCLR_NATIVE_FUNCTION_LIMIT in the native root-probe header.
-// Neo.Web with JSON/environment settings and logging exceeds 4,096 methods.
-pub const FUNCTIONS: usize = 8192;
+// Negotiated web output with per-app JSON options exceeds 8,192 functions
+// after generated descriptor helpers are included.
+pub const FUNCTIONS: usize = 12288;
 // Every generic clone also counts toward FUNCTIONS.
-pub const FUNCTION_CLONES: usize = FUNCTIONS;
+pub const FUNCTION_CLONES: usize = 8192;
 // The intermediate inventory contains source declarations plus specialized
 // shapes. Selection still limits the executable image to TYPES. Raw linked
 // source remains separately bounded by MAX_LOAD_SET_TYPES.

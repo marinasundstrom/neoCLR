@@ -1,5 +1,9 @@
 # neoCLR platform roadmap
 
+**Native function capacity (2026-12-12)** supports larger generated web graphs
+with a 12,288-function selection bound. Generic clone and raw load limits remain
+independent. [Boundary evidence](validation/native-function-capacity-20261212/README.md).
+
 **Author-selected negotiated output (2026-12-10):** Continue Neo.Web with Accept-based
 output selection, enabled formatters, explicit payload representation constraints
 and strict 406 on conflict. Keep static formatter metadata separate from request-scoped

@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-12
 
+- Raise native selected function capacity to 12,288 with matching root probe
+  validation. Keep generic clones at 8,192 and intermediate functions at 16,384.
+  [Boundary tests](docs/validation/native-function-capacity-20261212/README.md).
+
 - Add Neo.Web output formatter registration and Accept negotiation for payload
   results, with quality/specificity, parameters, wildcards, 406 refusals and Vary.
   Explicit result content types constrain enabled representations while honoring
