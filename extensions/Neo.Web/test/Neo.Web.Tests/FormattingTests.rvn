@@ -191,3 +191,56 @@ async func CheckJsonApps(custom: InProcessServer, standard: InProcessServer) -> 
     _ = (await CheckMapping(standard, HttpMethod.Get, "/document", 200, "{\"id\":42}"))?
     return await CheckMapping(custom, HttpMethod.Get, "/document", 200, pretty)
 }
+
+public class XmlMessage {
+    var Text: string = "Å & <hello>"
+}
+
+func MessagePayload() -> XmlMessage => XmlMessage()
+func InvalidXmlText() -> string => "invalid\u0001"
+
+async func XmlFormattingContract() -> Task<Result<unit, TestFailure>> {
+    let endpoints = FormattingEndpoints()
+    let standard = InProcessServer()
+    let enabled = InProcessServer()
+    use first = WebApplication.CreateBuilder()
+    use second = WebApplication.CreateBuilder()
+    _ = first.Services.AddSingleton<WebServer>(standard)!
+    _ = second.Services.AddSingleton<WebServer>(enabled)!
+    _ = second.Services.AddSingleton<XmlHttpOutputFormatter>(XmlHttpOutputFormatter([typeof(XmlMessage)]))!
+    _ = Assert.True(second.Formatting.AddOutput<XmlHttpOutputFormatter>("application/xml; charset=utf-16") is Failure(_), "XML requires UTF-8")?
+    _ = second.Formatting.AddOutput<XmlHttpOutputFormatter>("application/xml; charset=utf-8")!
+    use defaultApp = first.Build()!
+    use xmlApp = second.Build()!
+    _ = defaultApp.MapGet("/number", endpoints.Number)!
+    _ = xmlApp.Use(endpoints.Vary)!
+    _ = xmlApp.MapGet("/number", endpoints.Number)!
+    _ = xmlApp.MapGet("/xml", endpoints.Xml)!
+    _ = xmlApp.MapGet("/message", MessagePayload)!
+    _ = xmlApp.MapGet("/document", JsonDocumentPayload)!
+    _ = xmlApp.MapGet("/invalid", InvalidXmlText)!
+    let firstLifetime = defaultApp.RunAsync()
+    let secondLifetime = xmlApp.RunAsync()
+    let outcome = await CheckXmlApps(standard, enabled)
+    defaultApp.Stop()
+    xmlApp.Stop()
+    _ = (await firstLifetime)!
+    _ = (await secondLifetime)!
+    standard.Dispose()
+    enabled.Dispose()
+    return outcome
+}
+
+async func CheckXmlApps(standard: InProcessServer, enabled: InProcessServer) -> Task<Result<unit, TestFailure>> {
+    let xml = "application/xml; charset=utf-8"
+    let json = "application/json; charset=utf-8"
+    _ = (await CheckFormat(standard, "/number", "application/xml", 406, "Not acceptable", null))?
+    _ = (await CheckFormat(enabled, "/number", null, 200, "42", json))?
+    _ = (await CheckFormat(enabled, "/number", "application/json;q=0.1, application/xml", 200, "<int>42</int>", xml))?
+    _ = (await CheckFormat(enabled, "/message", "application/xml", 200, "<XmlMessage><Text>Å &amp; &lt;hello&gt;</Text></XmlMessage>", xml))?
+    _ = (await CheckFormat(enabled, "/xml", null, 200, "<int>42</int>", xml))?
+    _ = (await CheckFormat(enabled, "/xml", "application/json", 406, "Not acceptable", null))?
+    _ = (await CheckFormat(enabled, "/document", "application/xml", 406, "Not acceptable", null))?
+    _ = (await CheckFormat(enabled, "/document", "application/xml, application/json;q=0.5", 200, "{\"id\":42}", json))?
+    return await CheckFormat(enabled, "/invalid", "application/xml", 500, "Internal server error", null)
+}

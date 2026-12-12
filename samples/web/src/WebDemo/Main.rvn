@@ -34,8 +34,8 @@ async func Main(arguments: string[]) -> Task<int> {
     _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpResultMapperKey(typeof(LookupError)), LookupErrorMapper())!
     _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpMethod.Post, DefaultHttpResultMapper(201))!
     _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpResultMapperKey(typeof(DownloadNote)), DownloadNoteMapper())!
-    _ = builder.Services.AddSingleton<NumberXmlFormatter>(NumberXmlFormatter())!
-    _ = builder.Formatting.AddOutput<NumberXmlFormatter>("application/xml; charset=utf-8")!
+    _ = builder.Services.AddSingleton<XmlHttpOutputFormatter>(XmlHttpOutputFormatter())!
+    _ = builder.Formatting.AddOutput<XmlHttpOutputFormatter>("application/xml; charset=utf-8")!
     let Ok(app) = builder.Build() else { return 1 }
     use application = app
     let logging = app.Services.GetRequiredService<LoggerFactory>()!

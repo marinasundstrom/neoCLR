@@ -5,12 +5,12 @@
     "url": "https://github.com/marinasundstrom/neoCLR",
     "revision": "main"
   },
-  "sha256": "b79bb66476314dbacd5d6f9188673b15306f4e32425328e115005f356514cb31",
-  "librarySourceRevision": "json-foundation-build-source-sha256:0cb230fa356d8bb8cbdb08c6206179570d79de33bf64621ccd845d8dc594b544",
+  "sha256": "d5e17a53c1be674254d0d767ba9cdda99eb9ebc4499c8b829d033a6e8be69b80",
+  "librarySourceRevision": "json-foundation-build-source-sha256:cbf0d70a0a14180ec9c7efb0c568c7e1e90ce3d079e0387049b50360710e6395",
   "compilerRevision": "binary-sha256:33e99876479d29a928c9eb977091f17a4cbb6987c03d9b1cbccee680caee9fde",
   "libraryBuildEvidence": {
     "file": "json-foundation-build.json",
-    "sha256": "04d2140dd63f20b8eb3240c032644034dbfbdc7559574e862d96ca53790b9960"
+    "sha256": "8c38e24466ae92599895360be696cb9b257afadcbbe1bfedbaca98002ead001f"
   },
   "rendererRevision": "544e0ed8a0f142596aad375d36778e46787817e0",
   "libraryArtifacts": {
@@ -28,9 +28,9 @@
     "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
     "Neo.Options.Configuration.dll": "5de858a4bbf8bacc50677147f27e51354ffa05a14104d760fef41ecfc9512448",
     "Neo.Options.dll": "229c6a38a57b4f6f5dba2c682441e2828de6335af7eb4625f715d409c2caedd6",
-    "Neo.Web.dll": "b2f897f55c1f7ba413f87c50de3b66c49ad8a794c9258ced3b7ddd3673b034cd",
+    "Neo.Web.dll": "1ef034d90c2be9ce58b0053977d42ab75c2e94d069ec2b1950b6312f3b8890d9",
     "System.Data.PostgreSql.dll": "a171b0755c9dd88a125928a8af7aa88e3f70b32cf81f91a31fe41b2686349c7f",
-    "System.Data.dll": "b9984545d7c5ef7bdd108db45c669f708ffeccaf5e8731f27acd31c436fdc457",
+    "System.Data.dll": "efbce7c060a6418c1fa84d58b30966292d1e4cf1dc14ba3e6feadd0034f874d9",
     "System.Networking.dll": "66adf11a0b293a75a7c9eb12503175311f8a6d295ca92782aefde1dfe8cf8986",
     "System.Runtime.dll": "5c530716bcf8546ba444360b565c8086a4459bbebfe1d8f5bc33d668554c0bbd",
     "System.Web.dll": "05695212d0a4b7a2de4353746b59442f26d35f1499b6046c4aeb7e1f45a684f1",
@@ -38,7 +38,7 @@
   },
   "renderingEvidence": {
     "normalized-sidecars.json": "699f43fdb747cd0820e7ebe5a8319b3e004a5f66e60aa720b9e159c5add0fe71",
-    "restored-xml-comments.json": "0c68eaa14aae870a1c01cd7177da867688b34a15dc1a7412ac35e46480c64804"
+    "restored-xml-comments.json": "2e8f5290e54aa5038dc87a992ac157b975e6482e1cf31228fc770b06f31805bd"
   },
   "scope": "Reviewed native API rendering; legacy coverage gaps remain explicitly marked by the website overlay."
 }

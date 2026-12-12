@@ -245,9 +245,22 @@ mappers resolve from the request scope and may await work before returning a res
 ### Negotiated representations
 
 `GET /number` returns JSON `42` by default. `Accept: application/xml` selects the
-explicitly registered NumberXmlFormatter and returns `<number>42</number>` with
-`application/xml; charset=utf-8`. `Accept: image/png` returns 406. This formatter
-supports an integer vocabulary only; it is not a general XML serializer.
+the `System.Data.Xml` serializer and returns `<int>42</int>` with
+`application/xml; charset=utf-8`. The same header on `GET /items/42` selects
+`<string>The answer</string>`. `Accept: image/png` returns 406.
+
+WebDemo opts in before Build with the following registrations.
+
+```raven
+_ = builder.Services.AddSingleton<XmlHttpOutputFormatter>(XmlHttpOutputFormatter())!
+_ = builder.Formatting.AddOutput<XmlHttpOutputFormatter>("application/xml; charset=utf-8")!
+```
+
+Remove both lines to disable XML. Only the registered media type is advertised.
+WebDemo enables scalar XML only. Pass explicit type tokens to the formatter
+constructor for [flat object mappings](../../api-docs/neo-web.md#negotiated-output-formatting-development)
+and retain those properties in native builds. The [XML API](../../api-docs/xml.md)
+is evolving and currently limits each document to 1,024 UTF-8 bytes after escaping.
 
 The sample registers the service separately from `builder.Formatting.AddOutput`,
 so format metadata remains inspectable without activating services. Request-body

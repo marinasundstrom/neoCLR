@@ -2,6 +2,10 @@
   "schemaVersion": 2,
   "types": [
     {
+      "name": "NeoClr.WebTests.XmlMessage",
+      "retain": ["properties"]
+    },
+    {
       "name": "NeoClr.WebTests.ScopedMiddleware",
       "retain": [
         "constructors"

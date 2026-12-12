@@ -3,9 +3,12 @@
 **Basic System.Data.Xml (2026-12-12)** follows the author's request for an
 independent XML serializer with familiar JSON-style operations. The first
 subset covers UTF-8 scalar and flat object documents. [Design](design/xml-serialization.md),
- [API limits](../api-docs/xml.md) and
-[validation](validation/xml-20261212/README.md). General XML parsing and
-Neo.Web formatter integration remain open.
+[API limits](../api-docs/xml.md) and
+[validation](validation/xml-20261212/README.md). General XML parsing remains open.
+
+**Neo.Web XML output (2026-12-12)** uses the serializer for opt-in negotiated
+responses. [Contract](../api-docs/neo-web.md#negotiated-output-formatting-development)
+and [validation](validation/web-xml-20261212/README.md). Input binding remains JSON-only.
 
 **Application JSON settings (2026-12-12)** follow the author's negotiation
 request. The default output formatter captures the app's indentation and
@@ -19,8 +22,7 @@ independent. [Boundary evidence](validation/native-function-capacity-20261212/RE
 output selection, enabled formatters, explicit payload representation constraints
 and strict 406 on conflict. Keep static formatter metadata separate from request-scoped
 instances and future endpoint/OpenAPI descriptions. General request formatters and
-OpenAPI generation remain later slices. The author selected System.Data.Xml as the
-next step; a tiny XML formatter consumer is not a general XML library.
+OpenAPI generation remain later slices. The initial sample used a local integer XML formatter.
 [Design](design/neo-web.md#negotiated-output-and-endpoint-metadata-direction-2026-12-10)
 and [qualification](validation/web-formatting-20261210/README.md).
 This bounded direction does not reprioritize bootstrapping.

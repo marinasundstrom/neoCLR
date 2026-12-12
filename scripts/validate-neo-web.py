@@ -139,7 +139,7 @@ def main():
                     command += ['--']
                 if name in ('tests', 'sample-tests'):
                     result = run(command, name + '-' + mode, timeout=600, require_success=False)
-                    expected = 17 if name == 'tests' else 4
+                    expected = 18 if name == 'tests' else 4
                     passed = result.returncode == 0 and f'Tests: {expected}, passed: {expected}, failed: 0, skipped: 0' in result.stdout
                     report['cases'].append(dict(name=name, mode=mode, passed=passed, stdout=result.stdout, stderr=result.stderr))
                 else:
@@ -196,8 +196,9 @@ def sample(command, env, mode, out):
         cases = [(*case, None, {}) for case in cases]
         cases += [
             ('GET', '/number', 200, '42', None, {}),
-            ('GET', '/number', 200, '<number>42</number>', None, {'Accept': 'application/xml'}),
-            ('GET', '/number', 200, '<number>42</number>', None, {'Accept': 'application/json;q=0, */*;q=1'}),
+            ('GET', '/number', 200, '<int>42</int>', None, {'Accept': 'application/xml'}),
+            ('GET', '/number', 200, '<int>42</int>', None, {'Accept': 'application/json;q=0, */*;q=1'}),
+            ('GET', '/items/42', 200, '<string>The answer</string>', None, {'Accept': 'application/xml'}),
             ('GET', '/number', 406, 'Not acceptable', None, {'Accept': 'image/png'}),
             ('GET', '/number', 400, 'Bad request', None, {'Accept': 'application/json;q=2'}),
             ('GET', '/search?q=Ada+Lovelace&page=2', 200, 'Hello, Ada Lovelace! Page 2', None, {}),

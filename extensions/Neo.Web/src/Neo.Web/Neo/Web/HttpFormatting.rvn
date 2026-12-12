@@ -4,6 +4,7 @@ import System.*
 import System.Collections.*
 import System.Concurrency.Tasks.*
 import System.Data.Json.*
+import System.Data.Xml.*
 import System.Introspection.*
 import System.Optional.*
 import System.Result.*
@@ -44,7 +45,9 @@ public class HttpFormattingOptions {
         let Ok(media) = MediaType.Parse(contentType) else {
             return Failure(WebError.InvalidOptions("Expected a concrete formatter content type"))
         }
-        if typeof(TFormatter).Equals(typeof(JsonHttpOutputFormatter)) || typeof(TFormatter).Equals(typeof(TextHttpOutputFormatter)) {
+        if typeof(TFormatter).Equals(typeof(JsonHttpOutputFormatter)) ||
+            typeof(TFormatter).Equals(typeof(TextHttpOutputFormatter)) ||
+            typeof(TFormatter).Equals(typeof(XmlHttpOutputFormatter)) {
             if let Some(charset) = media.CharSet {
                 if String.CompareOrdinalIgnoreCase(charset, "utf-8") != 0 {
                     return Failure(WebError.InvalidOptions("Built-in formatters support only UTF-8"))
@@ -78,6 +81,39 @@ public class JsonHttpOutputFormatter : HttpOutputFormatter {
             return Task.FromResult<Result<HttpContent, WebError>>(Result<HttpContent, WebError>.Failure(WebError.InvalidOptions("HTTP result serialization failed")))
         }
         return Task.FromResult<Result<HttpContent, WebError>>(Result<HttpContent, WebError>.Ok(HttpMemoryContent(bytes!, contentType)))
+    }
+}
+
+/// Opt-in UTF-8 XML output for scalar values and retained flat objects.
+public class XmlHttpOutputFormatter : HttpOutputFormatter {
+    private val mappings = ArrayList<TypeInfo>()
+
+    /// Enables strings, Int32 and Boolean.
+    init() {}
+
+    /// Also enables supported object types. Supply typeof tokens and retain public properties.
+    init(objectTypes: TypeInfo[]) {
+        for type in objectTypes {
+            if XmlSerializer.CanSerialize(type) { mappings.Add(type) }
+        }
+    }
+
+    /// Avoid reflection on arbitrary runtime payloads. Native metadata may be unavailable.
+    func CanWrite(type: TypeInfo) -> bool {
+        if type.Equals(typeof(string)) || type.Equals(typeof(int)) || type.Equals(typeof(bool)) { return true }
+        for mapping in mappings {
+            if mapping.Equals(type) { return true }
+        }
+        return false
+    }
+    /// Buffers one bounded document. Nulls and invalid values fail before response headers are committed.
+    func Write(context: HttpContext, value: Object?, contentType: MediaType) -> Task<Result<HttpContent, WebError>> {
+        if value is not null {
+            if let Ok(bytes) = XmlSerializer.SerializeToUtf8Bytes(value!) {
+                return Task.FromResult<Result<HttpContent, WebError>>(Result<HttpContent, WebError>.Ok(HttpMemoryContent(bytes, contentType)))
+            }
+        }
+        return Task.FromResult<Result<HttpContent, WebError>>(Result<HttpContent, WebError>.Failure(WebError.InvalidOptions("HTTP result serialization failed")))
     }
 }
 

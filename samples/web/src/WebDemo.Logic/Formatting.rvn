@@ -1,21 +1,3 @@
 module Examples.Web
 
-import System.*
-import System.Concurrency.Tasks.*
-import System.Introspection.*
-import System.Web.Http.*
-import Neo.Web.*
-import Neo.Web.Http.*
-import Neo.Web.HttpContext
-
 public func NegotiatedNumber() -> int => 42
-
-// A deliberately small XML vocabulary for this sample, not a general XML serializer.
-// Only numeric payloads are accepted, so arbitrary text never enters the XML document.
-public class NumberXmlFormatter : HttpOutputFormatter {
-    func CanWrite(type: TypeInfo) -> bool => type.Equals(typeof(int))
-    func Write(context: HttpContext, value: Object?, contentType: MediaType) -> Task<Result<HttpContent, WebError>> {
-        let text = "<number>" + ((int)value!).ToString() + "</number>"
-        return Task.FromResult<Result<HttpContent, WebError>>(Result<HttpContent, WebError>.Ok(HttpStringContent(text, contentType)))
-    }
-}

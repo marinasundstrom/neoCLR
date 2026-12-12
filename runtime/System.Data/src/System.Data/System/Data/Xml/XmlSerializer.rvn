@@ -20,6 +20,13 @@ public union XmlError {
 /// Serializes UTF-8 XML documents containing a scalar or a flat object of scalar properties.
 /// The document limit is 1024 bytes. DTDs, attributes, namespaces and mixed content reject.
 public static class XmlSerializer {
+    /// Checks the retained output mapping without reading values. Size and content can still reject.
+    static func CanSerialize(type: TypeInfo) -> bool {
+        if Scalar(type) { return true }
+        if Root(type) is Failure(_) { return false }
+        return Properties(type) is Ok(_)
+    }
+
     /// Writes a complete document. Retain the runtime type's public properties for native execution.
     static func Serialize(value: Object) -> Result<string, XmlError> {
         let type = value.GetType()

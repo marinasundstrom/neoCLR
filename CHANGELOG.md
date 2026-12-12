@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-12
 
+- Enable opt-in Neo.Web XML responses with `XmlHttpOutputFormatter` and
+  `XmlSerializer.CanSerialize`. Unsupported mappings allow another acceptable
+  representation or return 406. WebDemo now returns `<int>42</int>` for XML on
+  `/number`, replacing its sample-only `<number>` element.
+  [Registration](samples/web/README.md#negotiated-representations).
+
 - Add development System.Data.Xml serialization for String, Int32, Boolean and
   flat objects with scalar properties. Text and UTF-8 operations return Result.
   Enforce a 1,024-byte document limit and reject unsupported markup including DTDs.

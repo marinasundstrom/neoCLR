@@ -195,12 +195,13 @@ selection and still honors Accept. Unsatisfied requests receive 406; malformed A
 receives 400. Manual HttpResult/context responses can write HTML or other content directly.
 
 Register a formatter service and add its representation through builder.Formatting.
-The reference sample enables a small integer XML formatter alongside JSON; this is
-not a general XML serializer. Formatter services resolve in the request scope and
+The [reference sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/README.md#negotiated-representations)
+opts into `XmlHttpOutputFormatter` for `application/xml`. Requesting that format
+on `GET /number` returns `<int>42</int>` instead of JSON `42`. Formatter services resolve in the request scope and
 remain alive through awaited writing. Static registration metadata can be inspected
 without creating them. See the [API contract](/docs/neo-web.html#negotiated-output-formatting-development).
 
-System.Data.Xml is the next selected step. Request binding remains JSON-only.
+Request binding remains JSON-only.
 Input formatters, public endpoint descriptions
 and OpenAPI generation are future slices; endpoint descriptions must describe declared
 responses without invoking handlers or custom mappers.
@@ -210,6 +211,22 @@ Configure indentation or register converters on `options.SerializerOptions`.
 Each app starts with independent compact defaults.
 See [application JSON settings](/docs/neo-web.html#application-json-settings-development).
 
-The independent [System.Data.Xml serializer](/docs/xml.html) supports a small
-scalar and flat object vocabulary in development. Neo.Web still requires explicit
-registration of an XML output formatter.
+### XML output and current limits
+
+[System.Data.Xml](/docs/xml.html) is an evolving development API. Its supported
+types, element names and limits may change. Check the generated XML before using
+it as a long-lived wire format.
+
+- The entire document must fit in **1,024 UTF-8 bytes**, including tags and escaped text.
+- The default XML formatter handles strings, 32-bit integers and booleans.
+  [Register flat object types explicitly](/docs/neo-web.html#negotiated-output-formatting-development).
+  Their public read/write properties must use those scalar types. Native builds
+  need retained property metadata. Missing metadata can cause a runtime fault.
+- Nested objects, collections and nulls are unsupported.
+- The serializer uses simple elements. It does not support attributes, namespaces,
+  XML declarations, DTDs or mixed content.
+
+If a type has no XML mapping, Neo.Web tries another acceptable representation
+or returns 406. If a selected XML response exceeds the limit or contains invalid
+characters, the client receives a generic 500. Enabling XML output leaves
+request-body binding unchanged.

@@ -1,5 +1,23 @@
 # Development conversation record
 
+## 2026-12-12 — Negotiated XML responses
+
+- **Assistant** proposed integrating the new serializer with Neo.Web after
+  validating it independently.
+- **Author** requested an opt-in XmlHttpOutputFormatter, updated samples,
+  validation and synchronization with the bootstrap track.
+- **Assistant** replaced WebDemo's integer formatter with a registered
+  application/xml representation and added a serializer capability check so
+  unsupported types can fall back during negotiation. Request binding remains
+  JSON-only. [Design](design/neo-web.md#opt-in-xml-output-2026-12-12)
+  and [validation](validation/web-xml-20261212/README.md).
+- **Author** emphasized that System.Data.Xml will evolve and asked for visible
+  website limitations. **Assistant** documented the provisional wire format,
+  supported shapes, byte budget and failure behavior on the feature and API pages.
+- **Assistant** observed a native base-type metadata fault when probing runtime
+  types. Restricted object negotiation to declared mappings with retained metadata.
+  Scalar support remains available through the parameterless formatter.
+
 ## 2026-12-12 — Basic XML serialization
 
 - **Author** selected a basic System.Data.Xml serializer as the immediate focus,

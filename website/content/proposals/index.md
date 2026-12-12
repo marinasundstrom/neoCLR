@@ -17,11 +17,11 @@ preserves the proposal and subsequent policy decision. It is not a published rel
 
 ## Negotiated HTTP formatting
 
-Response negotiation has been selected for development implementation: enabled
-output formatters, Accept selection, explicit representation constraints and 406
-responses. See [Neo.Web](/features/neo-web/#negotiated-output-development).
+[Neo.Web development builds](/features/neo-web/#negotiated-output-development)
+negotiate responses using Accept and support opt-in
+[XML output with a limited vocabulary](/features/neo-web/#xml-output-and-current-limits).
 
-Follow-up work covers general input formatters and XML serialization. Public endpoint
+General input formatters remain open. Public endpoint
 descriptions should expose declared route, parameter, request-body and response contracts
 for future OpenAPI generation, without executing handlers or DI mappers. Formatter
 registrations provide static capabilities, not complete per-endpoint response contracts.

@@ -3943,3 +3943,9 @@ No new exclusions are needed.
 System.Data.Xml.XmlSerializer and XmlError are selected from System.Data.
 The [XML member reference](xml.md) describes the element vocabulary, errors,
 reflection requirements and UTF-8 limits. No new exclusions.
+
+## Neo.Web XML output (2026-12-12)
+
+The native selection covers Neo.Web.Http.XmlHttpOutputFormatter and
+System.Data.Xml.XmlSerializer.CanSerialize. See the [negotiation contract](neo-web.md#negotiated-output-formatting-development)
+and [mapping limits](xml.md). No new exclusions.

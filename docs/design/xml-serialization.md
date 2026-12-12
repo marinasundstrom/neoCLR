@@ -27,4 +27,6 @@ references and object graphs. An exact element reader rejects DTDs and mixed
 content without entity lookup. Parsing first avoids running constructors and
 setters on malformed input. The limit follows the current JSON document budget.
 A general XML reader, namespaces, numeric character references, streaming,
-collection mapping, options and Neo.Web integration require further work.
+collection mapping and options require further work. The
+[Neo.Web output formatter](neo-web.md#opt-in-xml-output-2026-12-12) uses the
+bounded serializer and its retained type mapping.

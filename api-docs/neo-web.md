@@ -520,6 +520,9 @@ representations before Build. These types belong to `Neo.Web.Http`:
 | `HttpOutputFormatter.CanWrite(type: TypeInfo) -> bool` | Tests type support for a candidate representation. It must not write response content. Non-null values use their runtime type; null retains its declared type. |
 | `HttpOutputFormatter.Write(context: HttpContext, value: Object?, contentType: MediaType) -> Task<Result<HttpContent, WebError>>` | Produces the selected representation. Honor RequestAborted. Successful content transfers to the response; do not dispose it afterward or retain context. The framework awaits completion within the request scope. |
 | `JsonHttpOutputFormatter.init()`, `CanWrite`, `Write` | Built-in bounded JSON serializer; null becomes JSON null. CanWrite admits types for serialization; unsupported values return InvalidOptions. Native DTO properties need reflection retention. UTF-8 only. |
+| `XmlHttpOutputFormatter.init()` | Enable string, int and bool mappings. Register the formatter and a media type before Build. |
+| `XmlHttpOutputFormatter.init(objectTypes: TypeInfo[])` | Also enable exact object types passing XmlSerializer.CanSerialize at construction. Supply explicit typeof tokens with retained public properties. Unsupported mappings are skipped. |
+| `XmlHttpOutputFormatter.CanWrite`, `Write` | CanWrite checks scalars and the captured mappings. After selection Write returns buffered UTF-8 HttpMemoryContent with the negotiated media type. Nulls and serialization errors return InvalidOptions and a sanitized 500. |
 | `TextHttpOutputFormatter.init()`, `CanWrite`, `Write` | Built-in UTF-8 formatter for strings; other types reject capability selection. |
 | `WebError.NotAcceptable` | No enabled, supported representation satisfies Accept and the explicit result constraint; the pipeline returns 406. |
 
@@ -527,11 +530,21 @@ JSON (`application/json; charset=utf-8`) and text
 (`text/plain; charset=utf-8`) start enabled. With no Accept, strings retain their
 text default and other values prefer JSON. With Accept, JSON can serialize a string
 as a JSON string. XML and other formats are enabled by registering a formatter
-service and adding its concrete media type. For example, the tested WebDemo
-registers `NumberXmlFormatter` and
-`builder.Formatting.AddOutput<NumberXmlFormatter>("application/xml; charset=utf-8")`.
-Its `<number>` vocabulary is intentionally limited to integers, not a general XML
-serializer. Built-in services use TryAdd so explicit service registrations survive.
+service and adding its concrete media type. WebDemo enables XML before Build.
+
+```raven
+_ = builder.Services.AddSingleton<XmlHttpOutputFormatter>(XmlHttpOutputFormatter())!
+_ = builder.Formatting.AddOutput<XmlHttpOutputFormatter>("application/xml; charset=utf-8")!
+```
+
+To add a flat object, supply its type to the registered instance, for example
+`XmlHttpOutputFormatter([typeof(XmlMessage)])`. Native builds must retain its
+public properties. Missing metadata can cause a runtime fault at registration.
+The [XML serializer](xml.md) checks the declared mapping once during registration.
+Negotiation skips unlisted objects without inspecting their properties. An acceptable JSON range can
+still win, otherwise the response is 406. Once selected, XML must fit the 1,024-byte
+document limit including escaped text and markup. A write failure never retries in
+another format. Register additional XML media types explicitly if needed.
 
 Matching uses the most specific applicable media range and parameters to determine
 each representation's quality; then the highest positive quality wins. Exact q=0

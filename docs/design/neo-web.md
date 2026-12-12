@@ -1167,3 +1167,26 @@ be able to select another JSON implementation. The current registry rejects
 duplicate media types, so registering a second application/json entry cannot
 replace the built-in formatter. A future explicit replacement contract should
 preserve a single advertised media type and request-scope resolution.
+
+### Opt-in XML output (2026-12-12)
+
+The author requested an XML formatter using System.Data.Xml and the existing
+negotiator. [ASP.NET Core 10 XmlSerializerOutputFormatter](https://github.com/dotnet/aspnetcore/blob/v10.0.0/src/Mvc/Mvc.Formatters.Xml/src/XmlSerializerOutputFormatter.cs)
+checks type support before writing, caches serializers and advertises multiple XML
+media types and encodings. Neo.Web keeps the same capability check. Its existing
+registry describes concrete media types, so WebDemo explicitly adds application/xml
+and UTF-8. This keeps JSON and string defaults intact and avoids implicitly claiming
+text/xml or vendor-specific XML support. Each alias requires registration.
+
+XmlSerializer.CanSerialize checks the same root and retained property rules as
+serialization. Calling it for arbitrary runtime types caused a native base-type
+metadata fault during validation. The formatter now accepts explicit typeof tokens
+for flat objects and checks their retained mappings at construction. Selection uses
+the captured list without invoking getters or probing unrelated types. Applications
+must supply property retention for those tokens. This adds configuration but keeps
+arbitrary payloads outside native reflection. Writing still discovers properties
+again to avoid a process-wide type cache. Nulls, invalid characters and the escaped byte
+limit are value checks. The formatter buffers the bounded document before handing
+it to the response. A serialization failure follows the existing sanitized 500
+path, with no second attempt that could invoke getters twice. Request binding
+remains independent. [Registration and limits](../../api-docs/neo-web.md#negotiated-output-formatting-development).
