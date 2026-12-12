@@ -1145,3 +1145,25 @@ as the next step. That library must establish XML representation/parsing/seriali
 contracts before a general XML formatter is integrated. The bounded integer formatter
 is only a consumer of the negotiation extension point. This explicit sequence takes
 precedence over the assistant's earlier suggestion to proceed directly to input formatters.
+
+### Application JSON output settings (2026-12-12)
+
+The author requested per-application defaults and configurable serialization.
+[ASP.NET Core 10](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis/responses?view=aspnetcore-10.0)
+offers ConfigureHttpJsonOptions. The [.NET serializer options guidance](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/configure-options)
+discusses reuse and copying (both reviewed 2026-12-12). Neo.Web follows the
+[ASP.NET Core service extension](https://github.com/dotnet/aspnetcore/blob/v10.0.0/src/Http/Http.Extensions/src/HttpJsonServiceExtensions.cs)
+and its own ConfigureWebServer pattern. A dedicated HttpJsonOptions wrapper isolates
+HTTP settings from unrelated serializer consumers. Neo.Options already composes
+ordered callbacks and caches the configured value per provider. The default singleton
+formatter copies settings once on activation. This avoids mutable process globals,
+repeated option copies and a second configuration path on WebApplicationBuilder.
+Converter instances are shared under the serializer copy contract. There is no live
+reload. Compact output remains the neoCLR default. Input binding uses its existing
+cached plan. A common application builder remains a future design question.
+
+System.Data.Json remains the canonical serializer. An application should also
+be able to select another JSON implementation. The current registry rejects
+duplicate media types, so registering a second application/json entry cannot
+replace the built-in formatter. A future explicit replacement contract should
+preserve a single advertised media type and request-scope resolution.

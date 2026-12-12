@@ -1,0 +1,31 @@
+module Neo.Web
+
+import System.*
+import System.Data.Json.*
+import System.Result.*
+import Neo.DependencyInjection.*
+import Neo.Options.*
+import Neo.Web.Http.*
+
+/// Application-specific settings for negotiated JSON responses.
+public class HttpJsonOptions {
+    /// Compact by default. Configure indentation and converters before first use.
+    val SerializerOptions = JsonSerializerOptions()
+    init() {}
+}
+
+/// Configures the default HTTP JSON formatter using the application's options services.
+public extension HttpJsonOptionsExtensions for ServiceCollection {
+    /// Registers an ordered callback before Build. Runs when default options are first requested.
+    func ConfigureHttpJsonOptions(configure: (HttpJsonOptions) -> Void) -> Result<unit, ServiceError> {
+        let options = self.AddOptions<HttpJsonOptions>(() => HttpJsonOptions())?
+        return options.Configure(configure)
+    }
+}
+
+internal static class HttpJsonConfiguration {
+    static func Create(provider: ServiceProvider) -> Result<JsonHttpOutputFormatter, ServiceError> {
+        let options = provider.GetRequiredService<Options<HttpJsonOptions>>()?
+        return Ok(JsonHttpOutputFormatter(options.Value.SerializerOptions))
+    }
+}

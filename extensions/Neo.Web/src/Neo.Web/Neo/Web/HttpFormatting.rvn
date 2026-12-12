@@ -65,11 +65,15 @@ public class HttpFormattingOptions {
 
 /// Default bounded JSON serializer; native DTO properties require reflection retention.
 public class JsonHttpOutputFormatter : HttpOutputFormatter {
-    init() {}
+    private val options: JsonSerializerOptions
+    /// Uses independent compact defaults.
+    init() { options = JsonSerializerOptions() }
+    /// Copies the supplied settings. Converter instances are shared with the source.
+    init(settings: JsonSerializerOptions) { options = JsonSerializerOptions(settings) }
     func CanWrite(type: TypeInfo) -> bool => true
     func Write(context: HttpContext, value: Object?, contentType: MediaType) -> Task<Result<HttpContent, WebError>> {
         let payload: Object = value ?? JsonNull()
-        let bytes = JsonSerializer.SerializeToUtf8Bytes(payload)
+        let bytes = JsonSerializer.SerializeToUtf8Bytes(payload, options)
         if let Failure(_) = bytes {
             return Task.FromResult<Result<HttpContent, WebError>>(Result<HttpContent, WebError>.Failure(WebError.InvalidOptions("HTTP result serialization failed")))
         }

@@ -2,12 +2,14 @@ module NeoClr.WebTests
 
 import System.*
 import System.Collections.*
+import System.Data.Json.*
 import System.Concurrency.Tasks.*
 import System.Introspection.*
 import System.Optional.*
 import System.Result.*
 import System.Web.Http.*
 import Neo.DependencyInjection.*
+import Neo.Options.*
 import Neo.Web.*
 import Neo.Web.Http.*
 import Neo.Web.HttpContext
@@ -152,4 +154,40 @@ async func CheckRepeatedFormat(server: InProcessServer) -> Task<Result<unit, Tes
     use response = (await server.Send(HttpMethod.Get, "/number", [HttpHeader("Accept", "application/json;q=0"), HttpHeader("Accept", "application/xml")]))!
     let body = (await HttpStringContent.Read(response.Content))!
     return Assert.Equal("<number>42</number>", body)
+}
+
+func JsonDocumentPayload() -> JsonValue => JsonSerializer.DeserializeNode("{\"id\":42}")!
+
+async func JsonOptionsContract() -> Task<Result<unit, TestFailure>> {
+    let custom = InProcessServer()
+    let standard = InProcessServer()
+    use first = WebApplication.CreateBuilder()
+    use second = WebApplication.CreateBuilder()
+    _ = first.Services.AddSingleton<WebServer>(custom)!
+    _ = second.Services.AddSingleton<WebServer>(standard)!
+    _ = first.Services.ConfigureHttpJsonOptions(options => { options.SerializerOptions.WriteIndented = false })!
+    _ = first.Services.ConfigureHttpJsonOptions(options => { options.SerializerOptions.WriteIndented = true })!
+    use firstApp = first.Build()!
+    use secondApp = second.Build()!
+    let configured = firstApp.Services.GetRequiredService<Options<HttpJsonOptions>>()!
+    _ = Assert.True(configured.Value.SerializerOptions.WriteIndented, "Configuration callbacks run in order")?
+    _ = firstApp.MapGet("/document", JsonDocumentPayload)!
+    _ = secondApp.MapGet("/document", JsonDocumentPayload)!
+    let firstLifetime = firstApp.RunAsync()
+    let secondLifetime = secondApp.RunAsync()
+    let outcome = await CheckJsonApps(custom, standard)
+    firstApp.Stop()
+    secondApp.Stop()
+    _ = (await firstLifetime)!
+    _ = (await secondLifetime)!
+    custom.Dispose()
+    standard.Dispose()
+    return outcome
+}
+
+async func CheckJsonApps(custom: InProcessServer, standard: InProcessServer) -> Task<Result<unit, TestFailure>> {
+    let pretty = "{\n  \"id\": 42\n}"
+    _ = (await CheckMapping(custom, HttpMethod.Get, "/document", 200, pretty))?
+    _ = (await CheckMapping(standard, HttpMethod.Get, "/document", 200, "{\"id\":42}"))?
+    return await CheckMapping(custom, HttpMethod.Get, "/document", 200, pretty)
 }

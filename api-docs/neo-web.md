@@ -556,3 +556,39 @@ directly. They own their negotiation and cache headers. This output contract doe
 not change JSON-only request binding. Public endpoint descriptions, general input
 formatters and OpenAPI document generation remain follow-up work. Formatter metadata
 is a capability catalog, not a claim that every endpoint produces every format.
+
+## Application JSON settings (development)
+
+Import `Neo.Web.*` and configure the service collection before Build, following
+the same pattern as ConfigureWebServer.
+
+```raven
+use builder = WebApplication.CreateBuilder()
+_ = builder.Services.ConfigureHttpJsonOptions(options => {
+    options.SerializerOptions.WriteIndented = true
+})!
+```
+
+`Neo.Web.HttpJsonOptions.init()` creates fresh, compact defaults. Its read-only
+`SerializerOptions: System.Data.Json.JsonSerializerOptions` property exposes mutable
+settings. Use `options.SerializerOptions.Converters.Add(converter)` to register a
+converter and handle its Result. The first matching converter wins.
+
+`HttpJsonOptionsExtensions.ConfigureHttpJsonOptions(configure: (HttpJsonOptions) -> Void) -> Result<unit, ServiceError>`
+appends a configuration callback to ServiceCollection. Registration errors return
+ServiceError. Build captures the service registrations. Callbacks run in order on
+first access to `Options<HttpJsonOptions>.Value`. Avoid resolving the same options
+recursively. Each app has its own default options and singleton JSON formatter.
+The formatter copies settings on activation. Configure options through callbacks
+before Build, since later mutations cannot update an active formatter.
+
+`JsonHttpOutputFormatter.init()` creates independent defaults.
+`JsonHttpOutputFormatter.init(settings: JsonSerializerOptions)` copies settings
+at construction. The serializer freezes that private copy on first use. Both
+constructors use the same negotiated output path and existing error handling.
+An explicit formatter service registration controls its own settings.
+
+These settings apply when JSON wins negotiation for mapped payloads, Ok and
+Created. Request binding, manual results and other formatters keep their own rules.
+
+[Native application isolation tests](../docs/validation/web-json-options-20261212/README.md)

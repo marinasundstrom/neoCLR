@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Application JSON settings (2026-12-12)** follow the author's negotiation
+request. The default output formatter captures the app's indentation and
+converter registrations on activation through Neo.Options. [Contract](../api-docs/neo-web.md#application-json-settings-development).
+System.Data.Xml remains the next library step.
+
 **Native function capacity (2026-12-12)** supports larger generated web graphs
 with a 12,288-function selection bound. Generic clone and raw load limits remain
 independent. [Boundary evidence](validation/native-function-capacity-20261212/README.md).

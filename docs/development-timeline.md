@@ -1,5 +1,24 @@
 # Development conversation record
 
+## 2026-12-12 — Application JSON output settings
+
+- **Author** requested default JsonSerializerOptions configurable per Neo.Web
+  application after output negotiation.
+- **Assistant** completed negotiation in 62bb530fe and proposed copying each
+  builder's settings at Build.
+- **Author** asked to learn from ASP.NET Core and remain consistent within Neo.Web,
+  mentioning common builder infrastructure as a future possibility.
+- **Assistant** replaced the initial builder-property approach with ordered
+  ConfigureHttpJsonOptions callbacks using Neo.Options, following ConfigureWebServer.
+  The singleton formatter copies configured settings on activation. The isolation
+  test alternates requests between two applications. Shared builder work remains open.
+  [Design](design/neo-web.md#application-json-output-settings-2026-12-12).
+
+- **Author** confirmed System.Data.Json as canonical while requesting room for
+  alternative serializers and identified basic System.Data.Xml as the immediate
+  priority. The assistant recorded the duplicate-media-type limitation for a
+  later formatter replacement API.
+
 ## 2026-12-10 — Negotiation, endpoint descriptions and XML sequencing
 
 - **Author:** Directed continuing after the committed result-mapping slice, while

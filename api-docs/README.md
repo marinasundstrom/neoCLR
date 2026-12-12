@@ -3930,3 +3930,10 @@ are covered in the [manual member reference](neo-web.md#negotiated-output-format
 The matching native snapshot includes all five new types and changed members;
 no new public API is excluded. Input formatters and public endpoint/OpenAPI metadata remain
 future work, distinct from the static formatter registration descriptors.
+
+## Application JSON settings (2026-12-12)
+
+The native reference and [member contract](neo-web.md#application-json-settings-development)
+cover Neo.Web.HttpJsonOptions, HttpJsonOptionsExtensions.ConfigureHttpJsonOptions
+and both Neo.Web.Http.JsonHttpOutputFormatter constructors.
+No new exclusions are needed.

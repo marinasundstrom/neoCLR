@@ -204,3 +204,8 @@ System.Data.Xml is the next selected step. Request binding remains JSON-only.
 Input formatters, public endpoint descriptions
 and OpenAPI generation are future slices; endpoint descriptions must describe declared
 responses without invoking handlers or custom mappers.
+
+For JSON responses, call `builder.Services.ConfigureHttpJsonOptions` before Build.
+Configure indentation or register converters on `options.SerializerOptions`.
+Each app starts with independent compact defaults.
+See [application JSON settings](/docs/neo-web.html#application-json-settings-development).
