@@ -1,0 +1,91 @@
+module NeoClr.WebTests
+
+import System.*
+import System.Collections.*
+import System.Concurrency.Tasks.*
+import System.Result.*
+import System.Web.Http.*
+import Neo.DependencyInjection.*
+import Neo.Web.*
+import Neo.Web.Http.*
+import Neo.Web.HttpContext
+import NeoClr.Testing.*
+
+func EchoBody([FromBody] value: string) -> Neo.Web.Http.Ok<string> => TypedResults.Ok(value)
+
+class CustomInputFormatter : HttpInputFormatter, Disposable {
+    private val counts: Counts
+    init(counts: Counts) {
+        self.counts = counts
+        counts.Created += 1
+    }
+    async func Read(context: HttpContext, binding: HttpBodyBinding) -> Task<Result<Object, WebError>> {
+        let read = await HttpStringContent.Read(context.Request.Content)
+        let Ok(value) = read else { return Failure(WebError.BadRequest("Invalid custom input")) }
+        if counts.Disposed != 0 { return Failure(WebError.InvalidState) }
+        return Ok("custom " + value)
+    }
+    func Dispose() { counts.Disposed += 1 }
+}
+
+async func InputFormattingContract() -> Task<Result<unit, TestFailure>> {
+    let counts = Counts()
+    let standard = InProcessServer()
+    let enabled = InProcessServer()
+    use first = WebApplication.CreateBuilder()
+    use second = WebApplication.CreateBuilder()
+    _ = first.Services.AddSingleton<WebServer>(standard)!
+    _ = first.Services.AddSingleton<XmlHttpOutputFormatter>(XmlHttpOutputFormatter())!
+    _ = first.Formatting.AddOutput<XmlHttpOutputFormatter>("application/xml; charset=utf-8")!
+    _ = second.Services.AddSingleton<WebServer>(enabled)!
+    _ = second.Services.AddSingleton<XmlHttpInputFormatter>(XmlHttpInputFormatter())!
+    _ = second.Formatting.AddInput<XmlHttpInputFormatter>("application/xml")!
+    _ = second.Services.AddScoped<CustomInputFormatter>(provider => Ok(CustomInputFormatter(counts)))!
+    _ = second.Formatting.AddInput<CustomInputFormatter>("application/demo+json")!
+    _ = Assert.Equal(1, first.Formatting.GetInputFormats().Count)?
+    _ = Assert.Equal(3, second.Formatting.GetInputFormats().Count)?
+    _ = Assert.True(second.Formatting.AddInput<CustomInputFormatter>("APPLICATION/JSON") is Failure(_), "Reject duplicate media types")?
+    _ = Assert.True(second.Formatting.AddInput<CustomInputFormatter>("text/plain; charset=utf-8") is Failure(_), "Register bare media types")?
+    use standardApp = first.Build()!
+    use enabledApp = second.Build()!
+    _ = Assert.True(second.Formatting.AddInput<XmlHttpInputFormatter>("text/xml") is Failure(_), "Freeze input formats")?
+    _ = standardApp.MapPost("/echo", EchoBody)!
+    _ = enabledApp.MapPost("/echo", EchoBody)!
+    let firstLifetime = standardApp.RunAsync()
+    let secondLifetime = enabledApp.RunAsync()
+    let outcome = await CheckInputs(standard, enabled, counts)
+    standardApp.Stop()
+    enabledApp.Stop()
+    _ = (await firstLifetime)!
+    _ = (await secondLifetime)!
+    standard.Dispose()
+    enabled.Dispose()
+    return outcome
+}
+
+async func CheckInputs(standard: InProcessServer, enabled: InProcessServer, counts: Counts) -> Task<Result<unit, TestFailure>> {
+    let xml = HttpHeader("Content-Type", "application/xml")
+    let json = HttpHeader("Content-Type", "application/json")
+    let document = "<string>A &amp; B</string>"
+    _ = (await CheckInput(standard, [json], "\"hello\"", 200, "hello"))?
+    _ = (await CheckInput(standard, [xml], document, 415, "Unsupported media type"))?
+    _ = (await CheckInput(enabled, HttpHeaderCollection.Empty, document, 415, "Unsupported media type"))?
+    _ = (await CheckInput(enabled, [json, xml], document, 415, "Unsupported media type"))?
+    _ = (await CheckInput(enabled, [HttpHeader("Content-Type", "bad")], document, 415, "Unsupported media type"))?
+    _ = (await CheckInput(enabled, [xml], document, 200, "A & B"))?
+    _ = (await CheckInput(enabled, [xml, HttpHeader("Accept", "application/json")], document, 200, "\"A & B\""))?
+    _ = (await CheckInput(enabled, [xml, HttpHeader("Accept", "application/xml")], document, 406, "Not acceptable"))?
+    _ = (await CheckInput(enabled, [json], document, 400, "Bad request"))?
+    _ = (await CheckInput(enabled, [xml], "<int>7</int>", 400, "Bad request"))?
+    _ = Assert.Equal(0, counts.Created)?
+    _ = (await CheckInput(enabled, [HttpHeader("Content-Type", "application/demo+json")], "value", 200, "custom value"))?
+    _ = Assert.Equal(1, counts.Created)?
+    return Assert.Equal(1, counts.Disposed)
+}
+
+async func CheckInput(server: InProcessServer, headers: Sequence<HttpHeader>, body: string, status: int, expected: string) -> Task<Result<unit, TestFailure>> {
+    use response = (await server.Send(HttpMethod.Post, "/echo", headers, HttpStringContent(body)))!
+    _ = Assert.Equal(status, (int)response.StatusCode)?
+    let text = (await HttpStringContent.Read(response.Content))!
+    return Assert.Equal(expected, text)
+}

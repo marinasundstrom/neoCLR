@@ -1,0 +1,319 @@
+[
+  {
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": "Hello, neoCLR!"
+  },
+  {
+    "method": "GET",
+    "path": "/hello/Ada",
+    "status": 200,
+    "body": "Hello, Ada!"
+  },
+  {
+    "method": "GET",
+    "path": "/hello/current",
+    "status": 200,
+    "body": "The current visitor is neoCLR"
+  },
+  {
+    "method": "POST",
+    "path": "/visits",
+    "status": 201,
+    "body": "Visit 1"
+  },
+  {
+    "method": "POST",
+    "path": "/visits",
+    "status": 201,
+    "body": "Visit 2"
+  },
+  {
+    "method": "GET",
+    "path": "/items/42",
+    "status": 200,
+    "body": "The answer"
+  },
+  {
+    "method": "GET",
+    "path": "/items/7",
+    "status": 404,
+    "body": ""
+  },
+  {
+    "method": "GET",
+    "path": "/items/-1",
+    "status": 400,
+    "body": ""
+  },
+  {
+    "method": "GET",
+    "path": "/items/nope",
+    "status": 400,
+    "body": "Bad request"
+  },
+  {
+    "method": "GET",
+    "path": "/download",
+    "status": 200,
+    "body": "A domain object became a download"
+  },
+  {
+    "method": "GET",
+    "path": "/mapped-items/42",
+    "status": 200,
+    "body": "The answer"
+  },
+  {
+    "method": "GET",
+    "path": "/mapped-items/7",
+    "status": 404,
+    "body": ""
+  },
+  {
+    "method": "GET",
+    "path": "/mapped-items/-1",
+    "status": 400,
+    "body": ""
+  },
+  {
+    "method": "POST",
+    "path": "/mapped-payload",
+    "status": 201,
+    "body": "Created payload"
+  },
+  {
+    "method": "GET",
+    "path": "/echo/hello",
+    "status": 200,
+    "body": "GET:hello"
+  },
+  {
+    "method": "POST",
+    "path": "/echo/hello",
+    "status": 200,
+    "body": "POST:hello"
+  },
+  {
+    "method": "GET",
+    "path": "/missing/path",
+    "status": 404,
+    "body": "No endpoint matched"
+  },
+  {
+    "method": "GET",
+    "path": "/number",
+    "status": 200,
+    "body": "42"
+  },
+  {
+    "method": "GET",
+    "path": "/number",
+    "status": 200,
+    "body": "<int>42</int>"
+  },
+  {
+    "method": "GET",
+    "path": "/number",
+    "status": 200,
+    "body": "<int>42</int>"
+  },
+  {
+    "method": "GET",
+    "path": "/items/42",
+    "status": 200,
+    "body": "<string>The answer</string>"
+  },
+  {
+    "method": "GET",
+    "path": "/number",
+    "status": 406,
+    "body": "Not acceptable"
+  },
+  {
+    "method": "GET",
+    "path": "/number",
+    "status": 400,
+    "body": "Bad request"
+  },
+  {
+    "method": "GET",
+    "path": "/search?q=Ada+Lovelace&page=2",
+    "status": 200,
+    "body": "Hello, Ada Lovelace! Page 2"
+  },
+  {
+    "method": "GET",
+    "path": "/search?Q=%C3%85sa&page=3",
+    "status": 200,
+    "body": "Hello, Åsa! Page 3"
+  },
+  {
+    "method": "GET",
+    "path": "/search?q=Ada",
+    "status": 400,
+    "body": "Bad request"
+  },
+  {
+    "method": "GET",
+    "path": "/search?q=Ada&page=bad",
+    "status": 400,
+    "body": "Bad request"
+  },
+  {
+    "method": "GET",
+    "path": "/search?q=Ada&page=1&page=2",
+    "status": 400,
+    "body": "Bad request"
+  },
+  {
+    "method": "GET",
+    "path": "/search?q=%FF&page=1",
+    "status": 400,
+    "body": "Bad request"
+  },
+  {
+    "method": "POST",
+    "path": "/greetings",
+    "status": 201,
+    "body": "Hello, Grace!"
+  },
+  {
+    "method": "POST",
+    "path": "/greetings",
+    "status": 201,
+    "body": "Hello, Ada!"
+  },
+  {
+    "method": "POST",
+    "path": "/greetings",
+    "status": 400,
+    "body": "Bad request"
+  },
+  {
+    "method": "POST",
+    "path": "/greetings",
+    "status": 415,
+    "body": "Unsupported media type"
+  },
+  {
+    "method": "POST",
+    "path": "/greetings",
+    "status": 201,
+    "body": "Hello, Å & Ada!"
+  },
+  {
+    "method": "POST",
+    "path": "/greetings",
+    "status": 201,
+    "body": "\"Hello, Ada!\""
+  },
+  {
+    "method": "POST",
+    "path": "/greetings",
+    "status": 201,
+    "body": "<string>Hello, Ada!</string>"
+  },
+  {
+    "method": "POST",
+    "path": "/greetings",
+    "status": 400,
+    "body": "Bad request"
+  },
+  {
+    "method": "POST",
+    "path": "/body-text",
+    "status": 200,
+    "body": "A & B"
+  },
+  {
+    "method": "POST",
+    "path": "/body-text",
+    "status": 415,
+    "body": "Unsupported media type"
+  },
+  {
+    "method": "POST",
+    "path": "/body-text",
+    "status": 400,
+    "body": "Bad request"
+  },
+  {
+    "method": "POST",
+    "path": "/body-text",
+    "status": 400,
+    "body": "Bad request"
+  },
+  {
+    "method": "POST",
+    "path": "/body-text",
+    "status": 400,
+    "body": "Bad request"
+  },
+  {
+    "method": "POST",
+    "path": "/json-text",
+    "status": 200,
+    "body": "plain value"
+  },
+  {
+    "method": "POST",
+    "path": "/body-text",
+    "status": 400,
+    "body": "Bad request"
+  },
+  {
+    "method": "GET",
+    "path": "/cached",
+    "status": 200,
+    "body": "Computed 894"
+  },
+  {
+    "method": "GET",
+    "path": "/cached",
+    "status": 200,
+    "body": "Computed 894"
+  },
+  {
+    "method": "GET",
+    "path": "/cache-stats",
+    "status": 200,
+    "body": "hits=1;misses=1;executions=1"
+  },
+  {
+    "method": "GET",
+    "path": "/uncached",
+    "status": 200,
+    "body": "Computed 894"
+  },
+  {
+    "method": "GET",
+    "path": "/cached",
+    "status": 200,
+    "body": "Computed 894"
+  },
+  {
+    "method": "GET",
+    "path": "/cache-stats",
+    "status": 200,
+    "body": "hits=1;misses=1;executions=3"
+  },
+  {
+    "method": "GET",
+    "path": "/cached",
+    "status": 200,
+    "body": "\"Computed 894\""
+  },
+  {
+    "method": "GET",
+    "path": "/cached",
+    "status": 406,
+    "body": "Not acceptable"
+  },
+  {
+    "method": "GET",
+    "path": "/wait-for-abort",
+    "outcome": "client disconnect observed"
+  }
+]

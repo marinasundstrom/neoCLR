@@ -1,0 +1,131 @@
+module Neo.Web.Http
+
+import System.*
+import System.Collections.*
+import System.Concurrency.*
+import System.Concurrency.Tasks.*
+import System.Data.Xml.*
+import System.IO.*
+import System.Introspection.*
+import System.Optional.*
+import System.Result.*
+import System.Text.*
+import System.Web.Http.*
+import System.Web.Http.Json.*
+import Neo.DependencyInjection.*
+import Neo.Web.*
+import Neo.Web.HttpContext
+
+/// Endpoint-owned body metadata shared by requests. The body is always required.
+public class HttpBodyBinding {
+    val BodyType: TypeInfo
+    internal val Json: JsonBodyPlan
+    internal init(type: TypeInfo, json: JsonBodyPlan) {
+        BodyType = type
+        Json = json
+    }
+}
+
+/// Reads a required request body once. Services resolve in the request scope.
+/// Return the declared type, BadRequest for invalid data or UnsupportedMediaType for unsupported bindings.
+public interface HttpInputFormatter {
+    func Read(context: HttpContext, binding: HttpBodyBinding) -> Task<Result<Object, WebError>>
+}
+
+/// Static request representation metadata. No formatter is activated during inspection.
+public class HttpInputFormat {
+    val ContentType: MediaType
+    val FormatterType: TypeInfo
+    internal init(contentType: MediaType, formatterType: TypeInfo) {
+        ContentType = contentType
+        FormatterType = formatterType
+    }
+}
+
+/// Default UTF-8 JSON reader. Uses the endpoint's cached constructor and property bindings.
+public class JsonHttpInputFormatter : HttpInputFormatter {
+    init() {}
+    async func Read(context: HttpContext, binding: HttpBodyBinding) -> Task<Result<Object, WebError>> {
+        let read = await context.Request.Content.ReadJsonNode(context.RequestAborted)
+        let Ok(value) = read else { return Failure(WebError.BadRequest("Invalid JSON body")) }
+        return binding.Json.Read(value)
+    }
+}
+
+/// Opt-in UTF-8 XML reader. The document may occupy at most 1,024 bytes.
+public class XmlHttpInputFormatter : HttpInputFormatter {
+    private val mappings: XmlMappings
+    /// Enables strings, Int32 and Boolean.
+    init() { mappings = XmlMappings() }
+    /// Also enables supported flat objects. Retain their properties and parameterless constructors.
+    init(objectTypes: TypeInfo[]) { mappings = XmlMappings(objectTypes) }
+
+    async func Read(context: HttpContext, binding: HttpBodyBinding) -> Task<Result<Object, WebError>> {
+        if !mappings.Supports(binding.BodyType) { return Failure(WebError.UnsupportedMediaType) }
+        let document = XmlBodyBuffer()
+        let copied = await context.Request.Content.CopyTo(document, context.RequestAborted)
+        if copied is Failure(_) { return Failure(WebError.BadRequest("Invalid XML body")) }
+        return document.Read(binding.BodyType)
+    }
+}
+
+// Stop consuming a streamed body as soon as the serializer's document budget is exceeded.
+internal class XmlBodyBuffer : OutputStream {
+    private val bytes = System.Array<byte>.Create(1024)
+    private var length = 0
+
+    func Write(buffer: byte[], offset: int, count: int, cancellationToken: CancellationToken = default) -> Task<Result<unit, StreamError>> {
+        if cancellationToken.IsCancellationRequested { return Cancelled() }
+        if count > bytes.Length - length {
+            return Task.FromResult<Result<unit, StreamError>>(Result<unit, StreamError>.Failure(StreamError.LimitExceeded))
+        }
+        for index in 0..count { bytes[length + index] = buffer[offset + index] }
+        length += count
+        return Flush(cancellationToken)
+    }
+
+    private func Cancelled() -> Task<Result<unit, StreamError>> {
+        let cancelled = Promise<Result<unit, StreamError>>()
+        _ = cancelled.Cancel()
+        return cancelled.Task
+    }
+
+    func Flush(cancellationToken: CancellationToken = default) -> Task<Result<unit, StreamError>> {
+        if cancellationToken.IsCancellationRequested { return Cancelled() }
+        return Task.FromResult<Result<unit, StreamError>>(Result<unit, StreamError>.Ok(()))
+    }
+
+    func Close() {}
+
+    func Read(type: TypeInfo) -> Result<Object, WebError> {
+        let view: ReadOnlySlice<byte> = bytes
+        let Ok(text) = Encodings.Utf8.Decode(view.Slice(0, length)) else {
+            return Failure(WebError.BadRequest("Invalid UTF-8 body"))
+        }
+        let result = XmlSerializer.Deserialize(text, type)
+        if let Ok(value) = result { return Ok(value) }
+        if result is Failure(XmlError.UnsupportedMapping(_)) {
+            return Failure(WebError.InvalidOptions("XML body mapping failed"))
+        }
+        return Failure(WebError.BadRequest("Invalid XML body"))
+    }
+}
+
+internal static class HttpInputFormatting {
+    static func Select(context: HttpContext) -> Result<HttpInputFormatter, WebError> {
+        let Ok(Some(media)) = context.Request.GetContentType() else { return Failure(WebError.UnsupportedMediaType) }
+        let options = context.Services.GetRequiredService<HttpFormattingOptions>()
+        if let Failure(error) = options { return Failure(WebError.Services(error)) }
+        let Some(format) = options!.FindInput(media) else { return Failure(WebError.UnsupportedMediaType) }
+        if format.FormatterType.Equals(typeof(JsonHttpInputFormatter)) || format.FormatterType.Equals(typeof(XmlHttpInputFormatter)) {
+            if let Some(charset) = media.CharSet {
+                if String.CompareOrdinalIgnoreCase(charset, "utf-8") != 0 { return Failure(WebError.UnsupportedMediaType) }
+            }
+        }
+        let service = context.Services.GetRequiredService(format.FormatterType)
+        if let Failure(error) = service { return Failure(WebError.Services(error)) }
+        let instance = service!
+        if instance is HttpInputFormatter formatter { return Ok(formatter) }
+        return Failure(WebError.InvalidOptions("Invalid input formatter registration"))
+    }
+}

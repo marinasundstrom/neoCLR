@@ -139,12 +139,12 @@ def main():
                     command += ['--']
                 if name in ('tests', 'sample-tests'):
                     result = run(command, name + '-' + mode, timeout=600, require_success=False)
-                    expected = 18 if name == 'tests' else 4
+                    expected = 19 if name == 'tests' else 4
                     passed = result.returncode == 0 and f'Tests: {expected}, passed: {expected}, failed: 0, skipped: 0' in result.stdout
                     report['cases'].append(dict(name=name, mode=mode, passed=passed, stdout=result.stdout, stderr=result.stderr))
                 else:
                     try:
-                        case = sample(command + ['0', '120' if mode == 'interpreter' else '60'], env, mode, out)
+                        case = sample(command + ['0', '120' if mode == 'interpreter' else '180'], env, mode, out)
                         case['passed'] = True
                     except Exception as error:
                         case = dict(name=name, mode=mode, passed=False, error=str(error))
@@ -211,8 +211,17 @@ def sample(command, env, mode, out):
             ('POST', '/greetings', 201, 'Hello, Ada!', b'{"name":"Ada","unused":42}', {'Content-Type': 'application/vnd.demo+json; charset=utf-8'}),
             ('POST', '/greetings', 400, 'Bad request', b'{', {'Content-Type': 'application/json'}),
             ('POST', '/greetings', 415, 'Unsupported media type', b'Grace', {'Content-Type': 'text/plain'}),
+            ('POST', '/greetings', 201, 'Hello, Å & Ada!', '<GreetingInput><Name>Å &amp; Ada</Name></GreetingInput>'.encode(), {'Content-Type': 'application/xml; charset=UTF-8'}),
+            ('POST', '/greetings', 201, '"Hello, Ada!"', b'<GreetingInput><Name>Ada</Name></GreetingInput>', {'Content-Type': 'application/vnd.demo+xml', 'Accept': 'application/json'}),
+            ('POST', '/greetings', 201, '<string>Hello, Ada!</string>', b'{"name":"Ada"}', {'Content-Type': 'application/json', 'Accept': 'application/xml'}),
+            ('POST', '/greetings', 400, 'Bad request', b'<GreetingInput></GreetingInput>', {'Content-Type': 'application/xml'}),
+            ('POST', '/body-text', 200, 'A & B', b'<string>A &amp; B</string>', {'Content-Type': 'application/xml'}),
+            ('POST', '/body-text', 415, 'Unsupported media type', b'<string>A</string>', {'Content-Type': 'application/xml; charset=utf-16'}),
+            ('POST', '/body-text', 400, 'Bad request', b'<string>\xff</string>', {'Content-Type': 'application/xml'}),
+            ('POST', '/body-text', 400, 'Bad request', b'<string>' + b'x' * 1024 + b'</string>', {'Content-Type': 'application/xml'}),
+            ('POST', '/body-text', 400, 'Bad request', b'"not XML"', {'Content-Type': 'application/xml'}),
             ('POST', '/json-text', 200, 'plain value', b'"plain value"', {'Content-Type': 'application/json'}),
-            ('POST', '/json-text', 400, 'Bad request', b'42', {'Content-Type': 'application/json'}),
+            ('POST', '/body-text', 400, 'Bad request', b'42', {'Content-Type': 'application/json'}),
         ]
         computed = 0
         for index in range(5000):

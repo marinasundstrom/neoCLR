@@ -374,6 +374,8 @@ async func Main() -> Task<int> {
     _ = await jsonOptions
     let xmlFormatting = XmlFormattingContract()
     _ = await xmlFormatting
+    let inputFormatting = InputFormattingContract()
+    _ = await inputFormatting
     let suite = TestSuite()
     suite.Add("web.environment", "Builder exposes selected environment and permits final configuration overrides", `Builder exposes selected environment and permits final configuration overrides`)
     suite.Add("web.results", "Typed results preserve content and restrict response alternatives", `Typed results preserve content and restrict response alternatives`)
@@ -392,6 +394,7 @@ async func Main() -> Task<int> {
     suite.Add("web.mapping-overrides", "DI mapper precedence and request ownership", () => overrides.GetResult())
     suite.Add("web.mapping-failure", "Mapper failure activation and cancellation release request scope", () => mappingFailure.GetResult())
     suite.Add("web.formatting", "Negotiated formatters honor Accept and retain request ownership", () => formatting.GetResult())
+    suite.Add("web.input", "Content-Type selects one request formatter independently of Accept", () => inputFormatting.GetResult())
     suite.Add("web.xml", "XML output is opt-in and negotiates supported payloads", () => xmlFormatting.GetResult())
     suite.Add("web.json-options", "Applications resolve independent JSON output settings through DI", () => jsonOptions.GetResult())
     return TestRunner.Run(suite, [])

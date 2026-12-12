@@ -3949,3 +3949,10 @@ reflection requirements and UTF-8 limits. No new exclusions.
 The native selection covers Neo.Web.Http.XmlHttpOutputFormatter and
 System.Data.Xml.XmlSerializer.CanSerialize. See the [negotiation contract](neo-web.md#negotiated-output-formatting-development)
 and [mapping limits](xml.md). No new exclusions.
+
+## Neo.Web request formatters (2026-12-12)
+
+The native selection includes Neo.Web.Http.HttpBodyBinding, HttpInputFormat,
+HttpInputFormatter, JsonHttpInputFormatter, XmlHttpInputFormatter and the input
+members of HttpFormattingOptions. See the [request contract](neo-web.md#request-formatters-development)
+for registration, matching, ownership, errors and limits. No new exclusions.

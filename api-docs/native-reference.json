@@ -5,7 +5,7 @@
     "url": "https://github.com/marinasundstrom/neoCLR",
     "revision": "main"
   },
-  "sha256": "d5e17a53c1be674254d0d767ba9cdda99eb9ebc4499c8b829d033a6e8be69b80",
+  "sha256": "1ab8d3c0f2b0facb5aecc6cbeff3ee3494914dc4b9c6c5ad5f2487475503e5f4",
   "librarySourceRevision": "json-foundation-build-source-sha256:cbf0d70a0a14180ec9c7efb0c568c7e1e90ce3d079e0387049b50360710e6395",
   "compilerRevision": "binary-sha256:33e99876479d29a928c9eb977091f17a4cbb6987c03d9b1cbccee680caee9fde",
   "libraryBuildEvidence": {
@@ -28,7 +28,7 @@
     "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
     "Neo.Options.Configuration.dll": "5de858a4bbf8bacc50677147f27e51354ffa05a14104d760fef41ecfc9512448",
     "Neo.Options.dll": "229c6a38a57b4f6f5dba2c682441e2828de6335af7eb4625f715d409c2caedd6",
-    "Neo.Web.dll": "1ef034d90c2be9ce58b0053977d42ab75c2e94d069ec2b1950b6312f3b8890d9",
+    "Neo.Web.dll": "f91cf9829a2159192b52bb03e9173088525c33bc53b5e8743d9a39fd54961aae",
     "System.Data.PostgreSql.dll": "a171b0755c9dd88a125928a8af7aa88e3f70b32cf81f91a31fe41b2686349c7f",
     "System.Data.dll": "efbce7c060a6418c1fa84d58b30966292d1e4cf1dc14ba3e6feadd0034f874d9",
     "System.Networking.dll": "66adf11a0b293a75a7c9eb12503175311f8a6d295ca92782aefde1dfe8cf8986",

@@ -1190,3 +1190,32 @@ limit are value checks. The formatter buffers the bounded document before handin
 it to the response. A serialization failure follows the existing sanitized 500
 path, with no second attempt that could invoke getters twice. Request binding
 remains independent. [Registration and limits](../../api-docs/neo-web.md#negotiated-output-formatting-development).
+
+### Request formatters (2026-12-12)
+
+The author requested JSON by default and opt-in XML, selected by Content-Type.
+ASP.NET Core 10's [BodyModelBinder](https://github.com/dotnet/aspnetcore/blob/v10.0.0/src/Mvc/Mvc.Core/src/ModelBinding/Binders/BodyModelBinder.cs)
+chooses a reader, handles unsupported content types and awaits the read.
+[InputFormatter](https://github.com/dotnet/aspnetcore/blob/v10.0.0/src/Mvc/Mvc.Core/src/Formatters/InputFormatter.cs)
+considers both model type and supported media types. These sources were reviewed
+on 2026-12-12. Neo.Web uses its existing request scope and recoverable WebError
+contract. No controller model-state layer is required.
+
+A separate input registry keeps request selection independent of the output
+negotiator. Concrete media types make duplicate checks and future endpoint
+metadata straightforward. Selection prefers exact matches, then considers JSON
+and XML structured suffixes in the application family. It resolves a single
+service after validating headers. The tradeoff is that competing readers for the
+same media type cannot be ordered by target type. A reader can reject the
+target with 415. There is no retry after consuming a single-use stream.
+
+HttpBodyBinding carries the declared type and keeps the existing JSON plan
+internal. This avoids repeating constructor and property discovery per request.
+The cost is that every body parameter still needs a shape admitted by that plan.
+Output JSON configuration remains separate. The XML reader shares the output
+formatter's explicit type mapping policy and uses cancellable HttpContent.CopyTo
+with a bounded destination. It allocates a fixed 1,024-byte buffer and a decoded
+string for the runtime-type overload. This bounds staging and avoids consuming
+the full body for oversized documents. Extending the serializer budget would
+require revisiting this buffer. XML input and output registration are independent.
+See the [request contracts](../../api-docs/neo-web.md#request-formatters-development).

@@ -79,7 +79,7 @@ the handler settles. VisitStore is a container-owned singleton. Factories avoid
 requiring constructor-reflection retention in this first sample. All responses are
 buffered text; no service-dependent stream outlives a scope.
 
-The listener is loopback-only by default. JSON request binding is bounded as described below;
+The listener is loopback-only by default. Request body binding is bounded as described below;
 authentication and persistent storage are not provided in this slice. Visit state is local to one
 process and uses the existing cooperative dispatcher model.
 
@@ -149,8 +149,33 @@ arguments and scoped service instances are never shared between requests.
 `GET /search?q=Ada+Lovelace&page=2` binds an aliased query string, an inferred
 integer query value and an inferred scoped GreetingService. `POST /greetings`
 with `Content-Type: application/json` and `{"name":"Grace"}` binds GreetingInput
-and the same service. `POST /json-text` demonstrates explicit FromBody for a JSON
-string. Direct tests call these functions with ordinary arguments.
+and the same service. `POST /body-text` uses explicit `FromBody` for a string.
+The existing `/json-text` route also calls this handler. Direct tests call the
+functions with ordinary arguments.
+
+### Request formats
+
+JSON input is enabled by default. WebDemo enables UTF-8 XML for scalar values
+and GreetingInput before Build, independently of its output formatters.
+
+```raven
+_ = builder.Services.AddSingleton<XmlHttpInputFormatter>(XmlHttpInputFormatter([typeof(GreetingInput)]))!
+_ = builder.Formatting.AddInput<XmlHttpInputFormatter>("application/xml")!
+```
+
+Send an XML request and ask for JSON in the response. Set PORT to the listening port.
+
+```sh
+curl -i "http://localhost:$PORT/greetings" \
+  -H 'Content-Type: application/xml' \
+  -H 'Accept: application/json' \
+  --data '<GreetingInput><Name>Ada</Name></GreetingInput>'
+```
+
+With the default greeting, the response is 201 with the JSON string `"Hello, Ada!"`.
+An XML request requires the exact root and property names. A malformed document
+returns 400. Removing the two input registrations makes XML requests return 415
+and leaves XML responses available. See [request format selection](../../api-docs/neo-web.md#request-formatters-development).
 
 DTO constructor/property retention is in WebDemo.retention.json. Binding plans
 are built at registration; malformed values fail before calling the handler.
@@ -256,15 +281,15 @@ _ = builder.Services.AddSingleton<XmlHttpOutputFormatter>(XmlHttpOutputFormatter
 _ = builder.Formatting.AddOutput<XmlHttpOutputFormatter>("application/xml; charset=utf-8")!
 ```
 
-Remove both lines to disable XML. Only the registered media type is advertised.
-WebDemo enables scalar XML only. Pass explicit type tokens to the formatter
+Remove both lines to disable XML output. Only the registered media type is advertised.
+WebDemo enables scalar XML output only. Pass explicit type tokens to the formatter
 constructor for [flat object mappings](../../api-docs/neo-web.md#negotiated-output-formatting-development)
 and retain those properties in native builds. The [XML API](../../api-docs/xml.md)
 is evolving and currently limits each document to 1,024 UTF-8 bytes after escaping.
 
 The sample registers the service separately from `builder.Formatting.AddOutput`,
 so format metadata remains inspectable without activating services. Request-body
-binding remains JSON-only. Custom results can write preformatted content directly.
+selection is independent. Custom results can write preformatted content directly.
 
 The text-only demo cache bypasses requests carrying Accept, allowing negotiation
 and refusal to run normally. Its default-text cache entries retain Vary: Accept;

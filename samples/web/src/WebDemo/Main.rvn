@@ -34,6 +34,8 @@ async func Main(arguments: string[]) -> Task<int> {
     _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpResultMapperKey(typeof(LookupError)), LookupErrorMapper())!
     _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpMethod.Post, DefaultHttpResultMapper(201))!
     _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpResultMapperKey(typeof(DownloadNote)), DownloadNoteMapper())!
+    _ = builder.Services.AddSingleton<XmlHttpInputFormatter>(XmlHttpInputFormatter([typeof(GreetingInput)]))!
+    _ = builder.Formatting.AddInput<XmlHttpInputFormatter>("application/xml")!
     _ = builder.Services.AddSingleton<XmlHttpOutputFormatter>(XmlHttpOutputFormatter())!
     _ = builder.Formatting.AddOutput<XmlHttpOutputFormatter>("application/xml; charset=utf-8")!
     let Ok(app) = builder.Build() else { return 1 }
@@ -75,7 +77,8 @@ func Configure(app: WebApplication) -> Result<unit, WebError> {
     app.MapPost("/visits", Visit)?
     app.MapGet("/search", Search)?
     app.MapPost("/greetings", CreateGreeting)?
-    app.MapPost("/json-text", JsonText)?
+    app.MapPost("/json-text", BodyText)?
+    app.MapPost("/body-text", BodyText)?
     app.MapGet("/items/{id}", Item)?
     app.MapGet("/mapped-items/{id}", MappedItem)?
     app.MapPost("/mapped-payload", MappedPayload)?

@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-12
 
+- Select Neo.Web request formatters by Content-Type independently of Accept.
+  Keep JSON enabled by default and opt into UTF-8 XML using a registered
+  XmlHttpInputFormatter. WebDemo accepts XML and JSON on the same handlers.
+  [Registration and limits](api-docs/neo-web.md#request-formatters-development).
+
 - Enable opt-in Neo.Web XML responses with `XmlHttpOutputFormatter` and
   `XmlSerializer.CanSerialize`. Unsupported mappings allow another acceptable
   representation or return 406. WebDemo now returns `<int>42</int>` for XML on

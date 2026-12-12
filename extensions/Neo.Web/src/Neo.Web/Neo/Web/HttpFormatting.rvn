@@ -30,15 +30,50 @@ public class HttpOutputFormat {
     }
 }
 
-/// Builder-owned output formats. Build freezes registration. JSON and UTF-8 text are enabled initially.
+/// Builder-owned request and response formats. Build freezes registration.
 /// Register formatter services separately with the desired DI lifetime.
 public class HttpFormattingOptions {
+    private val inputs = ArrayList<HttpInputFormat>()
     private val formats = ArrayList<HttpOutputFormat>()
     private var frozen = false
     internal init() {
+        _ = AddInput<JsonHttpInputFormatter>("application/json")!
         _ = AddOutput<JsonHttpOutputFormatter>("application/json; charset=utf-8")!
         _ = AddOutput<TextHttpOutputFormatter>("text/plain; charset=utf-8")!
     }
+    /// Registers one concrete request media type without parameters. The selected reader handles parameters.
+    func AddInput<TFormatter: HttpInputFormatter>(contentType: string) -> Result<unit, WebError> {
+        if frozen { return Failure(WebError.InvalidState) }
+        let Ok(media) = MediaType.Parse(contentType) else {
+            return Failure(WebError.InvalidOptions("Expected a concrete input content type"))
+        }
+        if media.Parameters.Count != 0 { return Failure(WebError.InvalidOptions("Register input types without parameters")) }
+        if inputs.Count >= 32 { return Failure(WebError.InvalidOptions("At most 32 input formats are supported")) }
+        for input in inputs {
+            if input.ContentType.Equals(media) { return Failure(WebError.InvalidOptions("Duplicate input content type")) }
+        }
+        inputs.Add(HttpInputFormat(media, typeof(TFormatter)))
+        return Ok(())
+    }
+
+    /// Returns an independent snapshot of request format registrations.
+    func GetInputFormats() -> Sequence<HttpInputFormat> => ArrayList<HttpInputFormat>(inputs)
+
+    internal func FindInput(media: MediaType) -> Optional<HttpInputFormat> {
+        var fallback: Optional<HttpInputFormat> = None()
+        for input in inputs {
+            let registered = input.ContentType
+            if registered.Type != media.Type { continue }
+            if registered.SubType == media.SubType { return Some(input) }
+            if media.Type == "application" && (registered.SubType == "json" || registered.SubType == "xml") {
+                if let Some(suffix) = media.Suffix {
+                    if suffix == registered.SubType { fallback = Some(input) }
+                }
+            }
+        }
+        return fallback
+    }
+
     /// Adds one concrete representation; duplicates and more than 32 representations reject.
     func AddOutput<TFormatter: HttpOutputFormatter>(contentType: string) -> Result<unit, WebError> {
         if frozen { return Failure(WebError.InvalidState) }
@@ -84,28 +119,35 @@ public class JsonHttpOutputFormatter : HttpOutputFormatter {
     }
 }
 
-/// Opt-in UTF-8 XML output for scalar values and retained flat objects.
-public class XmlHttpOutputFormatter : HttpOutputFormatter {
+internal class XmlMappings {
     private val mappings = ArrayList<TypeInfo>()
-
-    /// Enables strings, Int32 and Boolean.
     init() {}
-
-    /// Also enables supported object types. Supply typeof tokens and retain public properties.
     init(objectTypes: TypeInfo[]) {
         for type in objectTypes {
             if XmlSerializer.CanSerialize(type) { mappings.Add(type) }
         }
     }
 
-    /// Avoid reflection on arbitrary runtime payloads. Native metadata may be unavailable.
-    func CanWrite(type: TypeInfo) -> bool {
+    // Avoid reflection on arbitrary runtime payloads. Native metadata may be unavailable.
+    func Supports(type: TypeInfo) -> bool {
         if type.Equals(typeof(string)) || type.Equals(typeof(int)) || type.Equals(typeof(bool)) { return true }
         for mapping in mappings {
             if mapping.Equals(type) { return true }
         }
         return false
     }
+}
+
+/// Opt-in UTF-8 XML output for scalar values and retained flat objects.
+public class XmlHttpOutputFormatter : HttpOutputFormatter {
+    private val mappings: XmlMappings
+    /// Enables strings, Int32 and Boolean.
+    init() { mappings = XmlMappings() }
+    /// Also enables supported object types. Supply typeof tokens and retain public properties.
+    init(objectTypes: TypeInfo[]) { mappings = XmlMappings(objectTypes) }
+    /// Checks the registered mappings without inspecting the payload.
+    func CanWrite(type: TypeInfo) -> bool => mappings.Supports(type)
+
     /// Buffers one bounded document. Nulls and invalid values fail before response headers are committed.
     func Write(context: HttpContext, value: Object?, contentType: MediaType) -> Task<Result<HttpContent, WebError>> {
         if value is not null {

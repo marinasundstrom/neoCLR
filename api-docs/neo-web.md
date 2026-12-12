@@ -297,16 +297,16 @@ Parameters bind in this order:
    otherwise query values. Missing values and invalid conversions return 400.
 4. Registered reference services use the request scope. `ServiceProvider.IsService`
    probes the immutable catalog without activation, including scoped registrations.
-5. Other POST parameters infer a JSON body. GET requires explicit `FromBody`.
+5. Other POST parameters infer a request body. GET requires explicit `FromBody`.
 
 Migration: reference parameters previously defaulted to DI even when unregistered.
 They now infer DI only when the catalog reports a service; otherwise POST infers
 body and GET rejects implicit body binding. Use FromServices to force service
 resolution (and retain request-time missing-service failure).
 
-Only one body parameter is allowed. JSON content requires `application/json` or an
-`application/*+json` media type with absent or UTF-8 charset; unsupported/missing
-content type returns 415. Invalid JSON or incompatible input returns 400 before
+Only one body parameter is allowed. [Request formatters](#request-formatters-development)
+use Content-Type to select JSON by default or another enabled reader. Missing or
+unsupported media types return 415. Invalid input returns 400 before
 handler invocation. Explicit services are resolved even when not registered; a
 missing explicit service produces 500. Unsupported signatures and conflicting
 sources fail registration before publishing the endpoint.
@@ -326,6 +326,46 @@ apply (1024 UTF-8 bytes, four container levels); recursive models, arrays, nulla
 values, custom converters, default/optional parameter substitution and arbitrary
 result serialization remain unsupported. These are development gaps, not claimed
 ASP.NET Core parity. CancellationToken binds the transport-owned RequestAborted signal; unread socket bytes can delay disconnect detection.
+
+## Request formatters (development)
+
+The `Neo.Web.Http` input registry belongs to `builder.Formatting`. JSON input
+starts enabled. To read XML, register the reader in DI and advertise its
+media type before Build. WebDemo passes an explicit object mapping.
+
+```raven
+_ = builder.Services.AddSingleton<XmlHttpInputFormatter>(XmlHttpInputFormatter([typeof(GreetingInput)]))!
+_ = builder.Formatting.AddInput<XmlHttpInputFormatter>("application/xml")!
+```
+
+| Member | Contract |
+| --- | --- |
+| `HttpFormattingOptions.AddInput<TFormatter: HttpInputFormatter>(contentType: string) -> Result<unit, WebError>` | Register a concrete type/subtype without parameters. Duplicates, invalid values and more than 32 entries return InvalidOptions. After Build returns InvalidState. Register the corresponding service separately. |
+| `HttpFormattingOptions.GetInputFormats() -> Sequence<HttpInputFormat>` | Return an independent snapshot without activating readers. |
+| `HttpInputFormat.ContentType: MediaType`, `FormatterType: TypeInfo` | Framework-created descriptor for the registered request representation and service type. |
+| `HttpBodyBinding.BodyType: TypeInfo` | Declared parameter type from the framework-created endpoint binding. Binding metadata is shared across requests. |
+| `HttpInputFormatter.Read(context: HttpContext, binding: HttpBodyBinding) -> Task<Result<Object, WebError>>` | Read the borrowed request content once and return the exact declared type. Honor RequestAborted. Return BadRequest for invalid input or UnsupportedMediaType for unsupported bindings. Do not retain context or dispose request content. |
+| `JsonHttpInputFormatter.init()`, `Read` | UTF-8 JSON reader using the cached endpoint mapping described above. An explicit DI service registration survives Build. Output settings do not affect input. |
+| `XmlHttpInputFormatter.init()`, `Read` | UTF-8 XML reader for string, int and bool. Copy at most 1,024 bytes into a bounded buffer and decode strictly. |
+| `XmlHttpInputFormatter.init(objectTypes: TypeInfo[])` | Also enable supported flat object types. Use explicit typeof tokens and retain public properties and parameterless constructors in native builds. Missing metadata can fault. |
+
+One request Content-Type selects one service from the request scope before
+consuming content. Exact type/subtype matches take precedence over
+`application/*+json` and `application/*+xml` fallback to the corresponding
+registered application type. There is no content sniffing or reader retry.
+Built-in readers require an absent or UTF-8 charset. Custom services may inspect
+parameters through `context.Request.GetContentType()`.
+
+Missing, duplicate, malformed or unsupported Content-Type, unsupported charsets
+and unregistered XML target types return 415. A bad document or invalid UTF-8
+returns 400 before the handler runs. Activation errors, incorrect result types
+and failed object construction return a sanitized 500. Accept only governs the
+response. Endpoints without a body parameter bypass the input registry.
+
+Endpoint registration still validates the shared body shape using the existing
+JSON plan. Custom formats can change the wire representation within that set of
+types. [XML](xml.md) has stricter rules, including case-sensitive element names,
+required properties and no nested objects. Enabling XML input does not enable XML output.
 
 ## Binding attributes (development)
 
@@ -347,7 +387,7 @@ Unrelated attributes do not affect binding.
 | `FromServicesAttribute()` | `[FromServices]` resolves the declared reference type from the request scope, even if the parameter name matches a capture. Explicit string services are supported. |
 | `FromQueryAttribute()` | Selects a required query string/int/bool value even when a route capture has the same name. |
 | `var FromQueryAttribute.Name: string?` | Null uses the handler parameter name; otherwise uses the external query key. |
-| `FromBodyAttribute()` | Selects the endpoint's required JSON body, including explicitly on GET. No options in this slice. |
+| `FromBodyAttribute()` | Selects the endpoint's required request body, including explicitly on GET. No options in this slice. |
 
 Route names follow HttpServer's current case-sensitive capture contract. Open,
 ref/out, pointer, function and value-type service parameters remain unsupported.
@@ -565,9 +605,8 @@ propagates through the pipeline. Vary includes Accept while retaining existing
 fields and honoring `*`.
 
 Manual HttpResult and context handlers can write HTML, files or other representations
-directly. They own their negotiation and cache headers. This output contract does
-not change JSON-only request binding. Public endpoint descriptions, general input
-formatters and OpenAPI document generation remain follow-up work. Formatter metadata
+directly. They own their negotiation and cache headers. Request binding uses a separate registry.
+Public endpoint descriptions and OpenAPI document generation remain follow-up work. Formatter metadata
 is a capability catalog, not a claim that every endpoint produces every format.
 
 ## Application JSON settings (development)

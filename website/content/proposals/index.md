@@ -21,7 +21,7 @@ preserves the proposal and subsequent policy decision. It is not a published rel
 negotiate responses using Accept and support opt-in
 [XML output with a limited vocabulary](/features/neo-web/#xml-output-and-current-limits).
 
-General input formatters remain open. Public endpoint
+[Input formatters](/features/neo-web/#reading-request-bodies-development) now select JSON or opt-in XML by Content-Type. Public endpoint
 descriptions should expose declared route, parameter, request-body and response contracts
 for future OpenAPI generation, without executing handlers or DI mappers. Formatter
 registrations provide static capabilities, not complete per-endpoint response contracts.

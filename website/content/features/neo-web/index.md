@@ -54,7 +54,7 @@ WebDemo includes its own logic-test project; framework tests live under
 `extensions/Neo.Web/test`.
 
 Query parameters support required string/int/bool values and explicit `FromQuery(Name: ...)` aliases.
-POST handlers infer JSON DTO bodies; `FromBody` selects a body explicitly. Body plans cache
+POST handlers infer request bodies for unregistered object parameters; `FromBody` selects a body explicitly. Body plans cache
 constructors and writable properties at registration. Invalid input returns 400 and unsupported
 media types return 415. Current JSON reader size/depth bounds apply; optional parameters,
 array bodies and streaming remain gaps; JSON DTO output needs native reflection retention.
@@ -201,15 +201,32 @@ on `GET /number` returns `<int>42</int>` instead of JSON `42`. Formatter service
 remain alive through awaited writing. Static registration metadata can be inspected
 without creating them. See the [API contract](/docs/neo-web.html#negotiated-output-formatting-development).
 
-Request binding remains JSON-only.
-Input formatters, public endpoint descriptions
-and OpenAPI generation are future slices; endpoint descriptions must describe declared
-responses without invoking handlers or custom mappers.
+Public endpoint descriptions and OpenAPI generation remain future work.
 
 For JSON responses, call `builder.Services.ConfigureHttpJsonOptions` before Build.
 Configure indentation or register converters on `options.SerializerOptions`.
 Each app starts with independent compact defaults.
 See [application JSON settings](/docs/neo-web.html#application-json-settings-development).
+
+## Reading request bodies (development)
+
+`Content-Type` selects the request reader. `Accept` selects the response format.
+WebDemo can receive XML at `POST /greetings` and return JSON in the same request.
+Send `<GreetingInput><Name>Ada</Name></GreetingInput>` with
+`Content-Type: application/xml` and `Accept: application/json` to get
+a 201 response containing `"Hello, Ada!"` with the default greeting.
+
+JSON input is enabled by default. WebDemo opts into XML input before Build.
+
+```raven
+_ = builder.Services.AddSingleton<XmlHttpInputFormatter>(XmlHttpInputFormatter([typeof(GreetingInput)]))!
+_ = builder.Formatting.AddInput<XmlHttpInputFormatter>("application/xml")!
+```
+
+[Input formatters](/docs/neo-web.html#request-formatters-development) resolve
+from the request scope. The built-in readers accept UTF-8. A required body with
+a missing or unsupported Content-Type returns 415. Malformed JSON or XML returns
+400 before the handler runs. The reader never guesses the format from the data.
 
 ### XML output and current limits
 
@@ -218,15 +235,17 @@ types, element names and limits may change. Check the generated XML before using
 it as a long-lived wire format.
 
 - The entire document must fit in **1,024 UTF-8 bytes**, including tags and escaped text.
-- The default XML formatter handles strings, 32-bit integers and booleans.
+- Both XML formatters handle strings, 32-bit integers and booleans.
   [Register flat object types explicitly](/docs/neo-web.html#negotiated-output-formatting-development).
   Their public read/write properties must use those scalar types. Native builds
-  need retained property metadata. Missing metadata can cause a runtime fault.
+  need retained property metadata and a public parameterless constructor for input.
+  Missing metadata can cause a runtime fault.
 - Nested objects, collections and nulls are unsupported.
 - The serializer uses simple elements. It does not support attributes, namespaces,
   XML declarations, DTDs or mixed content.
 
-If a type has no XML mapping, Neo.Web tries another acceptable representation
+XML input requires exact element names and all mapped properties once.
+For output, if a type has no XML mapping, Neo.Web tries another acceptable representation
 or returns 406. If a selected XML response exceeds the limit or contains invalid
 characters, the client receives a generic 500. Enabling XML output leaves
 request-body binding unchanged.

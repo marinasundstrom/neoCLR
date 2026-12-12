@@ -1,0 +1,20 @@
+PASS Builder exposes selected environment and permits final configuration overrides
+PASS Typed results preserve content and restrict response alternatives
+PASS Builder snapshots options and transfers ownership once
+PASS Invalid options and ambiguous routes fail without registration
+PASS Server settings bind before callbacks and remain startup values
+PASS Malformed server configuration returns recoverable build failures
+PASS HTTP consumer covers routing scopes cancellation and joined shutdown
+PASS Middleware wraps routing and retains one scope through completion
+PASS Peer disconnect cancels the injected request token while normal completion does not
+PASS Custom server executes the endpoint pipeline without sockets
+PASS Server request factories validate targets and snapshot headers
+PASS Server selection preserves external ownership and validation failures
+PASS Result mapping preserves payload and outcome semantics
+PASS DI mapper precedence and request ownership
+PASS Mapper failure activation and cancellation release request scope
+PASS Negotiated formatters honor Accept and retain request ownership
+PASS Content-Type selects one request formatter independently of Accept
+PASS XML output is opt-in and negotiates supported payloads
+PASS Applications resolve independent JSON output settings through DI
+Tests: 19, passed: 19, failed: 0, skipped: 0

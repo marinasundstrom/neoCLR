@@ -12,15 +12,14 @@ import System.Web.Http.*
 import Neo.Web.HttpContext
 import Neo.Web.Http.*
 import Neo.DependencyInjection.*
-import System.Web.Http.Json.*
 
 // Registration-owned metadata. Request arguments are separate for concurrent requests.
 internal class HandlerParameter {
     val Kind: int
     val Name: string
     val Type: TypeInfo
-    val Body: JsonBodyPlan?
-    init(kind: int, name: string, type: TypeInfo, body: JsonBodyPlan?) {
+    val Body: HttpBodyBinding?
+    init(kind: int, name: string, type: TypeInfo, body: HttpBodyBinding?) {
         Kind = kind
         Name = name
         Type = type
@@ -125,8 +124,8 @@ internal class HandlerPlan {
                     return Failure(WebError.InvalidOptions("Unsupported body type: " + parameter.Name))
                 }
             }
-            var body: JsonBodyPlan? = null
-            if binding == 4 { body = JsonBodyPlan.Create(type)? }
+            var body: HttpBodyBinding? = null
+            if binding == 4 { body = HttpBodyBinding(type, JsonBodyPlan.Create(type)?) }
             bindings.Add(HandlerParameter(binding, name, type, body))
         }
         return Ok(HandlerPlan(handler, bindings, asynchronous, result))
@@ -155,20 +154,12 @@ internal class HandlerPlan {
                 }
                 arguments[index] = ConvertScalar(text, parameter)?
             } else if parameter.Kind == 4 {
-                let Ok(Some(media)) = context.Request.GetContentType() else {
-                    return Failure(WebError.UnsupportedMediaType)
+                let formatter = HttpInputFormatting.Select(context)?
+                let value = (await formatter.Read(context, parameter.Body!))?
+                if !value.GetType().Equals(parameter.Type) {
+                    return Failure(WebError.InvalidOptions("Input formatter returned the wrong type"))
                 }
-                if media.Type != "application" || media.SubType != "json" && !(media.Suffix is Some("json")) {
-                    return Failure(WebError.UnsupportedMediaType)
-                }
-                if let Some(charset) = media.CharSet {
-                    if String.CompareOrdinalIgnoreCase(charset, "utf-8") != 0 {
-                        return Failure(WebError.UnsupportedMediaType)
-                    }
-                }
-                let read = await context.Request.Content.ReadJsonNode(context.RequestAborted)
-                let Ok(value) = read else { return Failure(WebError.BadRequest("Invalid JSON body")) }
-                arguments[index] = parameter.Body!.Read(value)?
+                arguments[index] = value
             } else {
                 let resolved = context.Services.GetRequiredService(parameter.Type)
                 if let Failure(error) = resolved { return Failure(WebError.Services(error)) }

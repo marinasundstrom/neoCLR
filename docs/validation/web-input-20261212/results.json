@@ -1,0 +1,26 @@
+{
+  "sample": {
+    "executable": "0980a3a98ea76ed69b95b2bde56897f83744a57b209617f1259ebcd8cf21726b",
+    "compiler": "33e99876479d29a928c9eb977091f17a4cbb6987c03d9b1cbccee680caee9fde",
+    "codegen": "1703660e5ecadcd0991fdbd15f76732177eabac6ceb8d582ebee97179cf4b795",
+    "web": "e9f27a07caae7645709a688da3210adb4d06836f918521693ba0584c294909fe",
+    "data": "efbce7c060a6418c1fa84d58b30966292d1e4cf1dc14ba3e6feadd0034f874d9",
+    "sources": "d23d99c2a770c8aca812e270334f21f89f777e1b151f21e714a2e000cbfbf1e6"
+  },
+  "sample-tests": {
+    "executable": "b071f9f39377f258ed516c20b0cf408e968eac27b8e2b19ecdeb796f4c9aef25",
+    "compiler": "33e99876479d29a928c9eb977091f17a4cbb6987c03d9b1cbccee680caee9fde",
+    "codegen": "1703660e5ecadcd0991fdbd15f76732177eabac6ceb8d582ebee97179cf4b795",
+    "web": "0bbad1ba0fa4acca18110c1433b009cb13c9d8db6317786e094512959b8002c8",
+    "data": "efbce7c060a6418c1fa84d58b30966292d1e4cf1dc14ba3e6feadd0034f874d9",
+    "sources": "f9cd6a8a144d065978ba7d5ff4e7bacce48a6082ff4a42f40038dc4c3f5c1f15"
+  },
+  "tests": {
+    "executable": "59815ceadb27d884f1a7624ecf2ea6496cbfd24407233b359170220ac03d5908",
+    "compiler": "33e99876479d29a928c9eb977091f17a4cbb6987c03d9b1cbccee680caee9fde",
+    "codegen": "1703660e5ecadcd0991fdbd15f76732177eabac6ceb8d582ebee97179cf4b795",
+    "web": "f91cf9829a2159192b52bb03e9173088525c33bc53b5e8743d9a39fd54961aae",
+    "data": "efbce7c060a6418c1fa84d58b30966292d1e4cf1dc14ba3e6feadd0034f874d9",
+    "sources": "f9cd6a8a144d065978ba7d5ff4e7bacce48a6082ff4a42f40038dc4c3f5c1f15"
+  }
+}

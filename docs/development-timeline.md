@@ -1,5 +1,15 @@
 # Development conversation record
 
+## 2026-12-12 — Input formatters
+
+- **Author** requested JSON input by default, optional XML selected by Content-Type,
+  sample updates, validation and synchronization with the bootstrap track.
+- **Assistant** separated reader registration from response negotiation, kept
+  the cached JSON plan and added explicit XML object mappings and a bounded
+  request buffer. WebDemo exercises different request and response media types.
+  [Design](design/neo-web.md#request-formatters-2026-12-12) and
+  [validation](validation/web-input-20261212/README.md).
+
 ## 2026-12-12 — Negotiated XML responses
 
 - **Assistant** proposed integrating the new serializer with Neo.Web after

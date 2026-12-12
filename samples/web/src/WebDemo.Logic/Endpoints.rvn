@@ -103,12 +103,12 @@ public class GreetingInput {
     var Name: string = ""
 }
 
-// Unregistered complex POST input is inferred from JSON; the registered service is injected.
+// Unregistered complex POST input is inferred from the request body; the registered service is injected.
 public func CreateGreeting(input: GreetingInput, service: GreetingService) -> Created<string> {
     return TypedResults.Created(service.Greet(input.Name))
 }
 
-public func JsonText([FromBody] text: string) -> Http.Ok<string> => TypedResults.Ok(text)
+public func BodyText([FromBody] text: string) -> Http.Ok<string> => TypedResults.Ok(text)
 
 // Real work should pass this token to cancellable I/O. This diagnostic endpoint
 // waits for a disconnect so the reference consumer can demonstrate its lifetime.

@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Neo.Web request formatters (2026-12-12)** select a scoped reader by Content-Type.
+JSON is enabled by default. XML input is independent of XML output.
+[Contract](../api-docs/neo-web.md#request-formatters-development) and
+[validation](validation/web-input-20261212/README.md).
+
 **Basic System.Data.Xml (2026-12-12)** follows the author's request for an
 independent XML serializer with familiar JSON-style operations. The first
 subset covers UTF-8 scalar and flat object documents. [Design](design/xml-serialization.md),
@@ -8,7 +13,7 @@ subset covers UTF-8 scalar and flat object documents. [Design](design/xml-serial
 
 **Neo.Web XML output (2026-12-12)** uses the serializer for opt-in negotiated
 responses. [Contract](../api-docs/neo-web.md#negotiated-output-formatting-development)
-and [validation](validation/web-xml-20261212/README.md). Input binding remains JSON-only.
+and [validation](validation/web-xml-20261212/README.md).
 
 **Application JSON settings (2026-12-12)** follow the author's negotiation
 request. The default output formatter captures the app's indentation and
@@ -21,8 +26,8 @@ independent. [Boundary evidence](validation/native-function-capacity-20261212/RE
 **Author-selected negotiated output (2026-12-10):** Continue Neo.Web with Accept-based
 output selection, enabled formatters, explicit payload representation constraints
 and strict 406 on conflict. Keep static formatter metadata separate from request-scoped
-instances and future endpoint/OpenAPI descriptions. General request formatters and
-OpenAPI generation remain later slices. The initial sample used a local integer XML formatter.
+instances and future endpoint/OpenAPI descriptions. OpenAPI generation remains
+a later slice. The initial sample used a local integer XML formatter.
 [Design](design/neo-web.md#negotiated-output-and-endpoint-metadata-direction-2026-12-10)
 and [qualification](validation/web-formatting-20261210/README.md).
 This bounded direction does not reprioritize bootstrapping.
