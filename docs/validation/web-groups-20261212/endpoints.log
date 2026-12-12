@@ -1,0 +1,19 @@
+GET /cached 200
+GET /uncached 200
+GET /cache-stats 200
+GET / 200
+GET /wait-for-abort 200
+GET /hello/{name} 200
+GET /hello/current 200
+GET /teams/{team}/items/{id} 200
+POST /visits 201
+GET /search 200
+POST /greetings 201
+POST /json-text 200
+POST /body-text 200
+GET /items/{id} 200 400 404
+GET /mapped-items/{id} ?
+POST /mapped-payload ?
+GET /download ?
+GET /number ?
+* /echo/{value}

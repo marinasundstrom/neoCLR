@@ -1,9 +1,16 @@
 # neoCLR platform roadmap
 
+**Neo.Web route groups (2026-12-12)** compose shared prefixes at registration.
+Direct and grouped endpoints use one binding plan per handler registration and
+the same dispatch and discovery mechanisms. [API](../api-docs/neo-web.md#route-groups-development)
+and [validation](validation/web-groups-20261212/README.md). Group contracts and
+56 live checks passed. The separate framework HTTP consumer still has unresolved
+request failures.
+
 **Neo.Web endpoint discovery (2026-12-12)** describes mapped endpoints and
 their handlers through application and request snapshots. Direct request
 handling remains available without mapping. [API](../api-docs/neo-web.md#endpoint-discovery-development)
-and [validation](validation/web-endpoints-20261212/README.md). Route groups,
+and [validation](validation/web-endpoints-20261212/README.md). API
 version selection and OpenAPI generation remain [design topics](design/neo-web.md#api-versioning-considerations).
 
 **Neo.Web request formatters (2026-12-12)** select a scoped reader by Content-Type.

@@ -3963,3 +3963,10 @@ Neo.Web.WebApplication.GetEndpoints, HttpContext.GetEndpoint, EndpointDescriptor
 EndpointParameterSource and EndpointResponse are included in the native reference.
 The [discovery contract](neo-web.md#endpoint-discovery-development) covers
 ordering, inferred alternatives and unknown outcomes. No new exclusions.
+
+## Route groups (2026-12-12)
+
+The native reference includes Neo.Web.WebApplication.MapGroup and Neo.Web.RouteGroup.
+The [member contract](neo-web.md#route-groups-development) documents nested
+prefixes, joins, binding, conflict checks and the application lifetime.
+No new exclusions.

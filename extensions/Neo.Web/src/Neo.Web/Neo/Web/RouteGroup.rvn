@@ -1,0 +1,69 @@
+module Neo.Web
+
+import System.*
+import System.Concurrency.Tasks.*
+import System.Result.*
+import System.Text.*
+import System.Web.Http.*
+import Neo.Web.HttpContext
+
+/// A registration scope for routes sharing a prefix. A group never handles a request itself.
+public class RouteGroup {
+    private val application: WebApplication
+    /// The complete validated prefix, including any parent captures.
+    val Prefix: string
+
+    internal init(application: WebApplication, prefix: string) {
+        self.application = application
+        Prefix = prefix
+    }
+
+    // Compose encoded templates once, before parsing the effective route. Empty
+    // children select the exact prefix. Other children share one boundary slash.
+    private func Combine(pattern: string) -> Result<string, WebError> {
+        if !application.CanRegister { return Failure(WebError.InvalidState) }
+        if pattern.IsEmpty { return Ok(Prefix) }
+        if !pattern.StartsWithOrdinal("/") { return Failure(WebError.Routing("Grouped route must start with /")) }
+        let length = pattern.Utf8Bytes.Length
+        let shared = if Prefix.EndsWithOrdinal("/") { 1 } else { 0 }
+        if length - shared > 1024 - Prefix.Utf8Bytes.Length {
+            return Failure(WebError.Routing("Route exceeds 1024 bytes"))
+        }
+        if shared == 0 { return Ok(Prefix + pattern) }
+        if Prefix == "/" { return Ok(pattern) }
+        // The first byte is ASCII '/', so the remaining slice starts at a UTF-8 boundary.
+        let suffix = Encodings.Utf8.Decode(pattern.Utf8Bytes.Slice(1, length - 1))!
+        return Ok(Prefix + suffix)
+    }
+
+    /// Creates a nested scope. Prefix captures participate in child binding.
+    func MapGroup(prefix: string) -> Result<RouteGroup, WebError> {
+        return application.MapGroup(Combine(prefix)?)
+    }
+
+    /// Registers a typed GET handler at the composed route.
+    func MapGet<T: func>(pattern: string, handler: T) -> Result<unit, WebError> {
+        return application.Map(HttpMethod.Get, Combine(pattern)?, handler)
+    }
+
+    /// Registers a typed POST handler at the composed route.
+    func MapPost<T: func>(pattern: string, handler: T) -> Result<unit, WebError> {
+        return application.Map(HttpMethod.Post, Combine(pattern)?, handler)
+    }
+
+    /// Registers a typed handler for the supplied HTTP method.
+    func Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<unit, WebError> {
+        return application.Map(method, Combine(pattern)?, handler)
+    }
+
+    /// Registers a context handler for every method at this route.
+    func Map(pattern: string, handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError> {
+        return application.Map(Combine(pattern)?, handler)
+    }
+
+    /// Registers a method-specific context handler at the composed route.
+    func MapContext(method: string, pattern: string,
+        handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError> {
+        return application.MapContext(method, Combine(pattern)?, handler)
+    }
+}

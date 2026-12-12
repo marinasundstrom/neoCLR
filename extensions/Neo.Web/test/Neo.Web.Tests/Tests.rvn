@@ -398,6 +398,7 @@ async func Main() -> Task<int> {
     suite.Add("web.mapping-overrides", "DI mapper precedence and request ownership", () => overrides.GetResult())
     suite.Add("web.mapping-failure", "Mapper failure activation and cancellation release request scope", () => mappingFailure.GetResult())
     suite.Add("web.formatting", "Negotiated formatters honor Accept and retain request ownership", () => formatting.GetResult())
+    suite.Add("web.groups", "Route groups compose validated paths before binding and publication", `Route groups compose validated paths before binding and publication`)
     suite.Add("web.endpoints", "Endpoint snapshots expose bindings and outcomes without executing handlers", `Endpoint snapshots expose bindings and outcomes without executing handlers`)
     suite.Add("web.input", "Content-Type selects one request formatter independently of Accept", () => inputFormatting.GetResult())
     suite.Add("web.xml", "XML output is opt-in and negotiates supported payloads", () => xmlFormatting.GetResult())

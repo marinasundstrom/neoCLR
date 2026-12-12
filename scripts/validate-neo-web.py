@@ -139,14 +139,15 @@ def main():
                     command += ['--']
                 if name in ('tests', 'sample-tests'):
                     result = run(command, name + '-' + mode, timeout=600, require_success=False)
-                    expected = 20 if name == 'tests' else 4
+                    expected = 21 if name == 'tests' else 4
                     passed = result.returncode == 0 and f'Tests: {expected}, passed: {expected}, failed: 0, skipped: 0' in result.stdout
                     report['cases'].append(dict(name=name, mode=mode, passed=passed, stdout=result.stdout, stderr=result.stderr))
                 else:
                     if mode == 'native':
                         listing = run(command + ['--list-endpoints'], 'sample-endpoints')
                         routes = listing.stdout.splitlines()
-                        expected_routes = {'GET /items/{id} 200 400 404', 'POST /greetings 201',
+                        expected_routes = {'GET /teams/{team}/items/{id} 200', 'GET /hello/{name} 200',
+                                           'GET /items/{id} 200 400 404', 'POST /greetings 201',
                                            'GET /number ?', '* /echo/{value}'}
                         if not expected_routes.issubset(routes) or any(line.startswith('LISTENING ') for line in routes):
                             raise RuntimeError('Unexpected endpoint listing')
@@ -190,6 +191,9 @@ def sample(command, env, mode, out):
                 url = line.strip().split(' ', 1)[1]
                 break
         cases = [('GET', '/', 200, 'Hello, neoCLR!'),
+                ('GET', '/teams/Blue%20Sky/items/42', 200, 'Blue Sky item 42'),
+                ('GET', '/teams/Blue/items/nope', 400, 'Bad request'),
+                ('POST', '/teams/Blue/items/42', 405, 'Method not allowed'),
                 ('GET', '/hello/Ada', 200, 'Hello, Ada!'),
                 ('GET', '/hello/current', 200, 'The current visitor is neoCLR'),
                 ('POST', '/visits', 201, 'Visit 1'), ('POST', '/visits', 201, 'Visit 2'),

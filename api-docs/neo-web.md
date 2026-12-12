@@ -153,6 +153,7 @@ readiness, additional protocols and IIS/external-host implementations remain fut
 | `CreateBuilder() -> WebApplicationBuilder` | Static factory with the defaults above. |
 | `Services: ServiceProvider` | Root provider; resolve scoped services through request context instead. |
 | `Configuration: ConfigurationRoot` | Application-owned live root. |
+| `MapGroup(prefix: string) -> Result<RouteGroup, WebError>` | Validate a shared absolute prefix and create a [registration group](#route-groups-development). |
 | `GetEndpoints() -> Sequence<EndpointDescriptor>` | [Snapshot of mapped endpoints and their handler contracts](#endpoint-discovery-development), in registration order. |
 | `MapContext(method: string, pattern: string, handler: (Neo.Web.HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError>` | Registers one callback atomically; invalid method/pattern, ambiguous overlap or frozen/disposed state returns failure. |
 | `RunAsync(cancellationToken: CancellationToken = default) -> Task<Result<unit, WebError>>` | Freezes registration, opens a listener and returns its joined lifetime. A listen attempt consumes the single-run application. |
@@ -328,6 +329,47 @@ apply (1024 UTF-8 bytes, four container levels); recursive models, arrays, nulla
 values, custom converters, default/optional parameter substitution and arbitrary
 result serialization remain unsupported. These are development gaps, not claimed
 ASP.NET Core parity. CancellationToken binds the transport-owned RequestAborted signal; unread socket bytes can delay disconnect detection.
+
+## Route groups (development)
+
+`WebApplication.MapGroup(prefix: string) -> Result<RouteGroup, WebError>` creates
+a `Neo.Web.RouteGroup` for registering endpoints in this application. The prefix
+must start with `/`. Creating a group registers no endpoint. The group has no
+separate lifetime, middleware pipeline or service scope. In WebDemo's Configure
+function, `?` propagates registration errors.
+
+```raven
+let teams = app.MapGroup("/teams/{team}")?
+let items = teams.MapGroup("/items")?
+items.MapGet("/{id}", TeamItem)?
+```
+
+Both `app.GetEndpoints()` and `context.GetEndpoint()` describe the resulting
+`GET /teams/{team}/items/{id}` endpoint. Group and child captures participate
+in the same handler binding plan. A capture named `apiVersion` is an ordinary
+route parameter. It does not activate version selection.
+
+| RouteGroup member | Contract |
+| --- | --- |
+| `Prefix: string` | Complete encoded prefix, including all parent segments. |
+| `MapGroup(prefix: string) -> Result<RouteGroup, WebError>` | Validate the combined prefix and return a nested group. The parent stays unchanged. |
+| `MapGet<T: func>(pattern: string, handler: T) -> Result<unit, WebError>` | Register a typed GET endpoint. |
+| `MapPost<T: func>(pattern: string, handler: T) -> Result<unit, WebError>` | Register a typed POST endpoint. |
+| `Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<unit, WebError>` | Register a typed endpoint for a specific method. |
+| `Map(pattern: string, handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError>` | Register a context handler for every method at this path. |
+| `MapContext(method: string, pattern: string, handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError>` | Parse the method and register a method-specific context handler. |
+
+A child template or nested prefix must be empty or begin with `/`. Empty
+selects the exact prefix. When both sides supply the boundary slash, one is
+removed. A prefix of `/items` with child `/` maps `/items/`. All other separators
+and escapes retain their meaning. The full template must fit 16 segments and
+1,024 UTF-8 bytes and have unique capture names.
+
+Invalid patterns, duplicate captures and conflicts with any other registration
+return Routing. Invalid method text returns Transport. Signature and binding
+errors follow direct mapping. After startup or disposal, group creation and
+mapping return InvalidState. A failed operation publishes nothing and leaves
+earlier registrations intact. Groups add no precedence over direct routes.
 
 ## Endpoint discovery (development)
 

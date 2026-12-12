@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-12
 
+- Group Neo.Web routes with `MapGroup`. Nested prefixes and child captures
+  bind together. Dispatch and endpoint discovery use the same full pattern.
+  [Registration examples](samples/web/README.md#share-a-route-prefix).
+
 - Inspect mapped Neo.Web endpoints and their handler contracts with
   `WebApplication.GetEndpoints()` and `HttpContext.GetEndpoint()`. WebDemo
   accepts `--list-endpoints` to show methods, patterns and declared outcomes.

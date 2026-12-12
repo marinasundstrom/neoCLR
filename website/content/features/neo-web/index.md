@@ -201,6 +201,23 @@ a domain error mapper and a POST default of 201.
 See the [API contract](/docs/neo-web.html#result-mapping-middleware-development)
 and [sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/src/WebDemo.Logic/ResultMapping.rvn).
 
+## Route groups (development)
+
+Use [MapGroup](/docs/neo-web.html#route-groups-development) when several
+endpoints share a prefix. Groups can nest. In WebDemo, the parent supplies
+`team` and the child supplies `id`.
+
+```raven
+let teams = app.MapGroup("/teams/{team}")?
+let items = teams.MapGroup("/items")?
+items.MapGet("/{id}", TeamItem)?
+```
+
+A request to `GET /teams/Blue%20Sky/items/42` returns `Blue Sky item 42`.
+The endpoint descriptor shows the full pattern `/teams/{team}/items/{id}`.
+Groups share the application's routing, precedence and duplicate checks.
+An empty child pattern maps the prefix itself.
+
 ## Endpoint discovery (development)
 
 Run WebDemo with `--list-endpoints` to see the registered methods, paths and
@@ -213,7 +230,7 @@ Each descriptor describes a mapped endpoint and its handler.
 exposes binding sources, parameter aliases and known payload types. During a
 request, `context.GetEndpoint()` describes the selected endpoint. It returns
 null before routing and in the terminal fallback. Inspection does not call
-handlers or resolve request services. Route groups, API version
+handlers or resolve request services. API version
 selection and OpenAPI generation remain [design topics](/proposals/#endpoint-groups-and-api-versions).
 
 ## Negotiated output (development)

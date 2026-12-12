@@ -26,8 +26,8 @@ negotiate responses using Accept and support opt-in
 ## Endpoint groups and API versions
 
 [Endpoint discovery](/features/neo-web/#endpoint-discovery-development) exposes
-the currently registered routes. A proposed group could share a prefix such
-as `/{apiVersion}/items` across several handlers. A version policy could
+the currently registered routes. [Route groups](/features/neo-web/#route-groups-development)
+can share a prefix such as `/{apiVersion}/items` across handlers. A version policy could
 read the version from a path segment, query or header and match it against
 each registration's supported versions. Today a named capture is an ordinary
 route value. Literal `/v1` and `/v2` paths are separate routes.

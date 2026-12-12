@@ -47,6 +47,22 @@ Stop after the selected duration; Main awaits all started handlers before dispos
 the application and printing `STOPPED`. The timer is sample policy, not a hosting
 time limit. A production signal/lifetime adapter is separate work.
 
+## Share a route prefix
+
+WebDemo groups the two `/hello` routes. The literal `/current` still takes
+precedence over `/{name}`. A second example binds a capture from a parent group
+and a capture from the child route.
+
+```raven
+let teams = app.MapGroup("/teams/{team}")?
+let items = teams.MapGroup("/items")?
+items.MapGet("/{id}", TeamItem)?
+```
+
+`TeamItem(team: string, id: int)` receives both arguments. Use an empty child
+template to map a group prefix itself. See [RouteGroup](../../api-docs/neo-web.md#route-groups-development)
+for joining rules and registration errors.
+
 ## Inspect mapped endpoints
 
 Run `(cd samples/web && ../../target/web-demo/app --list-endpoints)` to configure
@@ -54,6 +70,7 @@ the app, inspect `app.GetEndpoints()` and exit without starting the listener.
 Selected lines from the listing follow.
 
 ```text
+GET /teams/{team}/items/{id} 200
 POST /greetings 201
 GET /items/{id} 200 400 404
 GET /number ?
@@ -77,6 +94,9 @@ curl -X POST http://127.0.0.1:8080/visits
 | Request | Response |
 | --- | --- |
 | `GET /` | 200, `Hello, neoCLR!` after queued asynchronous work |
+| `GET /teams/Blue%20Sky/items/42` | 200, `Blue Sky item 42` |
+| `GET /teams/Blue/items/nope` | 400, invalid integer capture |
+| `POST /teams/Blue/items/42` | 405, only GET is mapped |
 | `GET /hello/Ada` | 200, `Hello, Ada!` |
 | `GET /hello/current` | 200, `The current visitor is neoCLR`; literal wins over `{name}` |
 | First `POST /visits` | 201, `Visit 1`, with a log entry |

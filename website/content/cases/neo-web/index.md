@@ -31,12 +31,17 @@ The timer is a demonstration of application-controlled shutdown, not a hosting l
 
 Home receives an injected request-scoped service, awaits queued work, and returns
 a typed text result. The scope remains valid across await. Registration inspects
-the structural function contract and caches bindings. The sample does not import
-`System.Web.Http`. This follow-on development slice is under qualification.
+the structural function contract and caches bindings.
+
+WebDemo uses a [route group](/features/neo-web/#route-groups-development) for
+both greetings under `/hello`. Nested groups contribute the team and items
+prefixes to `/teams/{team}/items/{id}`. Run with `--list-endpoints` to see the
+effective routes before opening a listener.
 
 | Request | Result |
 | --- | --- |
 | `GET /` | `Hello, neoCLR!` |
+| `GET /teams/Blue%20Sky/items/42` | `Blue Sky item 42` from parent and child captures |
 | `GET /hello/Ada` | `Hello, Ada!` |
 | `GET /hello/current` | Literal route wins: `The current visitor is neoCLR` |
 | `POST /visits` | 201 with `Visit 1`, then `Visit 2`; a console log accompanies each visit |

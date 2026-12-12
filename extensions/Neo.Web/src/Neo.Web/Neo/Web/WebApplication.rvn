@@ -60,11 +60,21 @@ public class WebApplication : Disposable {
         return snapshot
     }
 
+    internal val CanRegister: bool => !started && !disposed
+
+    /// Validates a shared route prefix without publishing an endpoint.
+    /// Child registrations use the same route table and lifetime as direct registrations.
+    func MapGroup(prefix: string) -> Result<RouteGroup, WebError> {
+        if !CanRegister { return Failure(WebError.InvalidState) }
+        if let Failure(error) = RoutePattern.Parse(prefix) { return Failure(WebError.Routing(error)) }
+        return Ok(RouteGroup(self, prefix))
+    }
+
     /// Registers a context callback. Invalid methods/patterns and equal-precedence overlaps are rejected atomically.
     /// Registration freezes on RunAsync; literal segments outrank captures, independent of registration order.
     func MapContext(method: string, pattern: string,
         handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError> {
-        if started || disposed { return Failure(WebError.InvalidState) }
+        if !CanRegister { return Failure(WebError.InvalidState) }
         let parsedMethod = HttpMethod.Parse(method)
         if let Failure(error) = parsedMethod { return Failure(WebError.Transport(error)) }
         return Register(parsedMethod!, pattern, handler)
@@ -80,14 +90,14 @@ public class WebApplication : Disposable {
     /// This configures the request pipeline; RunAsync controls application lifetime.
     /// Only one terminal handler is allowed. Malformed targets and method mismatches retain 400/405.
     func Run(handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError> {
-        if started || disposed || terminal is not null { return Failure(WebError.InvalidState) }
+        if !CanRegister || terminal is not null { return Failure(WebError.InvalidState) }
         terminal = EndpointRegistration(null, validator, "/", handler, None())
         return Ok(())
     }
 
     private func Register(method: HttpMethod?, pattern: string,
         handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError> {
-        if started || disposed { return Failure(WebError.InvalidState) }
+        if !CanRegister { return Failure(WebError.InvalidState) }
         let parsed = RoutePattern.Parse(pattern)
         if let Failure(patternError) = parsed { return Failure(WebError.Routing(patternError)) }
         return Register(EndpointRegistration(method, parsed!, pattern, handler, None()))
@@ -112,7 +122,7 @@ public class WebApplication : Disposable {
     /// Pass the supplied context to next and await it at most once; do not retain the continuation.
     /// The request scope remains alive until the outermost middleware settles. Registration freezes on RunAsync.
     func Use(handler: (HttpContext, (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>>) -> Result<WebApplication, WebError> {
-        if started || disposed { return Failure(WebError.InvalidState) }
+        if !CanRegister { return Failure(WebError.InvalidState) }
         middleware.Add(WebMiddleware(handler))
         return Ok(self)
     }
@@ -122,7 +132,7 @@ public class WebApplication : Disposable {
     /// scope only when reached; activation errors follow the existing sanitized 500 path.
     /// Service lifetime and disposal follow DI registration. Registration freezes on RunAsync.
     func UseMiddleware<T: Middleware>() -> Result<WebApplication, WebError> {
-        if started || disposed { return Failure(WebError.InvalidState) }
+        if !CanRegister { return Failure(WebError.InvalidState) }
         let stage = ServiceMiddleware<T>()
         return Use(stage.InvokeAsync)
     }
@@ -141,7 +151,7 @@ public class WebApplication : Disposable {
     }
 
     /// Registers a GET function value. Reflection and binding planning happen once at registration.
-    /// Binds framework values, scalar route/query values, explicit JSON bodies and request-scoped services.
+    /// Binds framework values, scalar route/query values, request bodies and request-scoped services.
     func MapGet<T: func>(pattern: string, handler: T) -> Result<unit, WebError> {
         return Map(HttpMethod.Get, pattern, handler)
     }
@@ -153,7 +163,7 @@ public class WebApplication : Disposable {
 
     /// Registers a handler for an explicit HTTP method, including method-specific result mapping.
     func Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<unit, WebError> {
-        if started || disposed { return Failure(WebError.InvalidState) }
+        if !CanRegister { return Failure(WebError.InvalidState) }
         let parsed = RoutePattern.Parse(pattern)
         if let Failure(error) = parsed { return Failure(WebError.Routing(error)) }
         let plan = HandlerPlan.Create(parsed!, method, Services, handler, handler.Function)?

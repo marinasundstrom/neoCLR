@@ -53,6 +53,11 @@ public func Visit(visits: VisitStore, logging: LoggerFactory) -> Created<string>
     return TypedResults.Created("Visit " + count.ToString())
 }
 
+// The parent group supplies team and the child route supplies id.
+public func TeamItem(team: string, id: int) -> Http.Ok<string> {
+    return TypedResults.Ok(team + " item " + id.ToString())
+}
+
 public func Item(id: int) -> Results<Http.Ok<string>, BadRequest, NotFound> {
     if id < 0 { return TypedResults.BadRequest() }
     if id == 42 { return TypedResults.Ok("The answer") }

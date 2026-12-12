@@ -1328,3 +1328,36 @@ project the effective route, omit injected arguments and map declared status
 and payload types. Explicit declarations are still needed for runtime outcomes,
 content types, security requirements and other facts the signature cannot supply.
 A generator must surface those gaps to the application author.
+
+### Route groups at registration (2026-12-12)
+
+The author described grouping as an optional convenience above mapped handlers.
+The development implementation adds WebApplication.MapGroup and RouteGroup
+with the same typed and context mapping operations as the application.
+A group holds the application and its effective prefix. A new group validates
+a prefix and does not add a route. Each successful child registration immediately
+publishes one normal endpoint.
+
+[ASP.NET Core 10 RouteGroupBuilder](https://github.com/dotnet/aspnetcore/blob/v10.0.0/src/Http/Routing/src/RouteGroupBuilder.cs)
+combines route prefixes and conventions through grouped data sources.
+[RoutePatternFactory.Combine](https://github.com/dotnet/aspnetcore/blob/v10.0.0/src/Http/Routing/src/Patterns/RoutePatternFactory.cs)
+checks parameter names across parts and joins the raw templates after trimming
+boundary slashes. Neo.Web uses its existing case-sensitive route grammar.
+It shares one boundary slash and preserves any additional empty segments,
+because a trailing empty segment affects matching. An empty child selects
+the exact prefix. For example, grouping at /items and mapping an empty child
+or a slash child gives /items and /items/ respectively.
+
+The group combines encoded templates before parsing. This avoids decoding
+escaped braces into capture syntax. A UTF-8 length check bounds the joined
+string before allocation. The route parser still validates the effective
+pattern, including duplicate captures and segment limits. Repeating prefix
+parsing at registration keeps the ordinary route table, precedence checks,
+binder, dispatcher and descriptor projection unchanged. The cost is additional
+registration work. There is no request-time prefix rewrite or group lookup.
+
+Grouping alone supplies no version policy. A prefix like `/{apiVersion}` can
+bind a string today. Future version selection, group conventions, middleware
+and policy inheritance require explicit contracts. The immediate registration
+model would require those policies to be known when the child is mapped or
+a change to publication timing. See [the API](../../api-docs/neo-web.md#route-groups-development).

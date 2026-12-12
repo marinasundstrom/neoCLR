@@ -1,5 +1,17 @@
 # Development conversation record
 
+## 2026-12-12 — Shared route prefixes
+
+- **Author** connected API version prefixes to route groups and described
+  groups as optional convenience above endpoints and handlers.
+- **Assistant** proposed composing prefixes at registration. On continuation,
+  added nested groups with typed and context mappings, preserving direct
+  routing rules and exposing the complete pattern through both descriptor
+  APIs. The assistant chose an empty child to select the prefix itself and
+  retained significant trailing separators. Version selection remains open.
+  [Design](design/neo-web.md#route-groups-at-registration-2026-12-12)
+  and [validation](validation/web-groups-20261212/README.md).
+
 ## 2026-12-12 — Endpoints, handlers and descriptors
 
 - **Author** had requested consideration of descriptors for future OpenAPI.
