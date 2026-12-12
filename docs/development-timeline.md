@@ -1,5 +1,15 @@
 # Development conversation record
 
+## 2026-12-12 — Basic XML serialization
+
+- **Author** selected a basic System.Data.Xml serializer as the immediate focus,
+  following the structure of System.Data.Json where suitable.
+- **Assistant** selected static Result-returning operations for scalar and flat
+  object documents. Added text and UTF-8 paths, bounded element parsing, escaping,
+  and tests for round trips and rejected input. The first implementation reuses
+  retained property metadata. Broader XML features and Neo.Web integration remain
+  separate. [Design](design/xml-serialization.md).
+
 ## 2026-12-12 — Application JSON output settings
 
 - **Author** requested default JsonSerializerOptions configurable per Neo.Web
@@ -13,7 +23,6 @@
   The singleton formatter copies configured settings on activation. The isolation
   test alternates requests between two applications. Shared builder work remains open.
   [Design](design/neo-web.md#application-json-output-settings-2026-12-12).
-
 - **Author** confirmed System.Data.Json as canonical while requesting room for
   alternative serializers and identified basic System.Data.Xml as the immediate
   priority. The assistant recorded the duplicate-media-type limitation for a

@@ -1,0 +1,69 @@
+module NeoClr.XmlTests
+
+import System.*
+import System.Data.Xml.*
+import System.Result.*
+import NeoClr.Testing.*
+
+public class Item {
+    var Id: int = 0
+    var Label: string = ""
+    var Available: bool = false
+    init() {}
+}
+
+[Test]
+func `Scalar XML escapes once and preserves UTF-8 and line breaks`() -> Result<unit, TestFailure> {
+    let source = "Å雪 &amp; <a>\r\n"
+    let Ok(text) = XmlSerializer.Serialize(source) else { return Assert.True(false, "Encode") }
+    _ = Assert.Equal("<string>Å雪 &amp;amp; &lt;a&gt;&#13;\n</string>", text)?
+    let Ok(bytes) = XmlSerializer.SerializeToUtf8Bytes(source) else { return Assert.True(false, "UTF-8") }
+    let Ok(restored) = XmlSerializer.Deserialize<string>(bytes[..]) else { return Assert.True(false, "Decode") }
+    _ = Assert.Equal(source, restored)?
+    _ = Assert.Equal("", XmlSerializer.Deserialize<string>("<string/>")!)?
+    _ = Assert.Equal(-42, XmlSerializer.Deserialize<int>("<int>-42</int>")!)?
+    return Assert.True(XmlSerializer.Deserialize<bool>("<boolean>true</boolean>")!, "Boolean")
+}
+
+[Test]
+func `Object properties bind by name and round trip`() -> Result<unit, TestFailure> {
+    let xml = "<Item>\n<Available>true</Available><Label>A &amp; B</Label><Id>42</Id></Item>"
+    let result = XmlSerializer.Deserialize<Item>(xml)
+    if result is Failure(XmlError.InvalidXml(let message)) { return Assert.True(false, "XML: " + message) }
+    if result is Failure(XmlError.UnsupportedMapping(let message)) { return Assert.True(false, "Mapping: " + message) }
+    if result is Failure(XmlError.TypeMismatch(let message)) { return Assert.True(false, "Value: " + message) }
+    let item = result!
+    _ = Assert.Equal(42, item.Id)?
+    _ = Assert.Equal("A & B", item.Label)?
+    _ = Assert.True(item.Available, "Available")?
+    let Ok(text) = XmlSerializer.Serialize(item) else { return Assert.True(false, "Write item") }
+    _ = Assert.True(text.ContainsOrdinal("<Label>A &amp; B</Label>"), "Escaped member")?
+    let Ok(copy) = XmlSerializer.Deserialize<Item>(text) else { return Assert.True(false, "Read copy") }
+    _ = Assert.Equal(item.Id, copy.Id)?
+    _ = Assert.Equal(item.Label, copy.Label)?
+    return Assert.True(copy.Available, "Round trip")
+}
+
+[Test]
+func `Invalid documents and unsupported markup reject`() -> Result<unit, TestFailure> {
+    let invalid = ["<string>bad</int>", "<string>&unknown;</string>", "<string>]]></string>",
+        "<!DOCTYPE string><string/>", "<string x=\"x\"/>", "<string/><string/>", "<string>\u0001</string>"]
+    for input in invalid {
+        _ = Assert.True(XmlSerializer.Deserialize<string>(input) is Failure(_), input)?
+    }
+    _ = Assert.True(XmlSerializer.Deserialize<int>("<int>no</int>") is Failure(_), "Bad number")?
+    _ = Assert.True(XmlSerializer.Deserialize<Item>("<Item><Id>1</Id><Id>2</Id></Item>") is Failure(_), "Duplicate")?
+    _ = Assert.True(XmlSerializer.Deserialize<Item>("<Item><Id>1</Id></Item>") is Failure(_), "Missing")?
+    _ = Assert.True(XmlSerializer.Serialize("\u0000") is Failure(_), "Control")?
+    var large = "&&&&"
+    for index in 0..6 { large += large }
+    return Assert.True(XmlSerializer.Serialize(large) is Failure(XmlError.LimitExceeded), "Escaped byte limit")
+}
+
+func Main() -> int {
+    let suite = TestSuite()
+    suite.Add("xml.scalar", "Scalar XML escapes once and preserves UTF-8 and line breaks", `Scalar XML escapes once and preserves UTF-8 and line breaks`)
+    suite.Add("xml.object", "Object properties bind by name and round trip", `Object properties bind by name and round trip`)
+    suite.Add("xml.invalid", "Invalid documents and unsupported markup reject", `Invalid documents and unsupported markup reject`)
+    return TestRunner.Run(suite, [])
+}

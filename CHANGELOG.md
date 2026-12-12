@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-12
 
+- Add development System.Data.Xml serialization for String, Int32, Boolean and
+  flat objects with scalar properties. Text and UTF-8 operations return Result.
+  Enforce a 1,024-byte document limit and reject unsupported markup including DTDs.
+  [Supported XML subset](api-docs/xml.md) and
+  [native and interpreter results](docs/validation/xml-20261212/README.md).
+
 - Configure Neo.Web JSON responses through `builder.Services.ConfigureHttpJsonOptions`.
   Each application starts with compact defaults. DI supplies indentation and
   ordered converter registrations to the default JSON output formatter.

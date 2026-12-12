@@ -1,0 +1,4 @@
+PASS Scalar XML escapes once and preserves UTF-8 and line breaks
+PASS Object properties bind by name and round trip
+PASS Invalid documents and unsupported markup reject
+Tests: 3, passed: 3, failed: 0, skipped: 0

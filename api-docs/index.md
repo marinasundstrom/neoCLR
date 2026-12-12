@@ -46,6 +46,7 @@ Media type structure, typed presets and Content-Type parsing are available in th
 | Cryptography | [Hashing and secure random bytes](cryptography.md) · System.Security.Cryptography |
 | SQL databases | [SQL sessions and mapping](sql.md) · System.Data.Sql · System.Data.PostgreSql |
 | JSON | [System.Data.Json](xref:System.Data.Json) · [Serialization and HTTP content](json.md) |
+| XML | [System.Data.Xml](xref:System.Data.Xml) · [Scalar and object serialization](xml.md) |
 | Native libraries | [Foreign-function attributes](native-interop.md) · [NativeImportAttribute](xref:System.Runtime.InteropServices.NativeImportAttribute) · [MarshalAsAttribute](xref:System.Runtime.InteropServices.MarshalAsAttribute) |
 | Runtime diagnostics | [StackTrace](xref:System.Diagnostics.StackTrace) · [Capture and limits](stack-trace.md) · [GC](gc.md) |
 | Introspection and reflection | [System.Introspection](xref:System.Introspection) · [Descriptor contracts](introspection.md) · [Runtime reflection](reflection.md) · [Dynamic member requirements](dynamic-access.md) |

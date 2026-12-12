@@ -1,9 +1,15 @@
 # neoCLR platform roadmap
 
+**Basic System.Data.Xml (2026-12-12)** follows the author's request for an
+independent XML serializer with familiar JSON-style operations. The first
+subset covers UTF-8 scalar and flat object documents. [Design](design/xml-serialization.md),
+ [API limits](../api-docs/xml.md) and
+[validation](validation/xml-20261212/README.md). General XML parsing and
+Neo.Web formatter integration remain open.
+
 **Application JSON settings (2026-12-12)** follow the author's negotiation
 request. The default output formatter captures the app's indentation and
 converter registrations on activation through Neo.Options. [Contract](../api-docs/neo-web.md#application-json-settings-development).
-System.Data.Xml remains the next library step.
 
 **Native function capacity (2026-12-12)** supports larger generated web graphs
 with a 12,288-function selection bound. Generic clone and raw load limits remain

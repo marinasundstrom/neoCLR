@@ -1,0 +1,19 @@
+{
+  "sources": {
+    "runtime/System.Data/src/System.Data/System/Data/Xml/XmlSerializer.rvn": "ed0575088432c8919ef16af6ebcea18f159aeebce18193f1edf455c9c31baae6",
+    "runtime/System.Data/src/System.Data/System/Data/Xml/ElementReader.rvn": "f0f046206cae8b34b0fd39f2ef1575df1d01330923dabaa40e9241ff23eaef1f",
+    "runtime/System.Data/test/XmlSerializerTests/Tests.rvn": "e06780286d3f7056b4c4bca7e126edaae06540fed034f2fc501eae44905897ad",
+    "runtime/System.Data/test/XmlSerializerTests/XmlSerializerTests.retention.json": "e0b2c2357c53b4568c0d3d5575dc8f0f5c6efea654cc72f8cfdd6aaa91479c2f",
+    "runtime/System.Data/test/XmlSerializerTests/XmlSerializerTests.rvnproj": "7bb6c939f6ec96d7a8a613af49b2c4870268c75864eb07249765f41dfbf02f84"
+  },
+  "artifacts": {
+    "app.dll": "0c1f47d957d430a824504db6530311b5b9ab2cfa28d3b1d93e9efa41e352178a",
+    "app.o": "ff0ee8dca7e51ca3f661714db77634ba20c1981ae529c034fc4542bce815cea0",
+    "app": "4d20f29893c6e43f940356533bcf33f9190919d2b658dd9223d984efe405ee6c"
+  },
+  "originalManifestSha256": "5ecdae1e45ad9be48387d8c62bcd49f3ec25e5ea9f75a96080478c94148a16d2",
+  "originalLibraryManifestSha256": null,
+  "compilerSha256": "33e99876479d29a928c9eb977091f17a4cbb6987c03d9b1cbccee680caee9fde",
+  "runtimeSha256": "52da0a689e925a3b4fa4506393048fb66551ff893fd869e31915b13643142590",
+  "aotSha256": "52d791e45fac11c197bc896752230f3cdfdba936db636d87bfa270dfe01841fe"
+}

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "types": [
+    {
+      "name": "NeoClr.XmlTests.Item",
+      "retain": ["constructors", "properties"]
+    }
+  ]
+}

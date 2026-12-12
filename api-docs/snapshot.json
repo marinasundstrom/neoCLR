@@ -232,6 +232,8 @@
     "runtime/System.Data/src/System.Data/System/Data/Sql/SqlMapper.rvn": "5151f0b142d6fe1b4dc6dffd20c627a3656dc2843b61894df6d8ac652db539d6",
     "runtime/System.Data/src/System.Data/System/Data/Sql/SqlParameters.rvn": "545d0a9ee6152ee8a9178ec40874e908aee847310b2faf4dd7c4bd9ab4dafeb9",
     "runtime/System.Data/src/System.Data/System/Data/Sql/SqlValue.rvn": "36d24d801cfc15524e0567333bd3bd87f9968a6d0fa4fd4c050a6c83b5e01ade",
+    "runtime/System.Data/src/System.Data/System/Data/Xml/ElementReader.rvn": "f0f046206cae8b34b0fd39f2ef1575df1d01330923dabaa40e9241ff23eaef1f",
+    "runtime/System.Data/src/System.Data/System/Data/Xml/XmlSerializer.rvn": "ed0575088432c8919ef16af6ebcea18f159aeebce18193f1edf455c9c31baae6",
     "runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/PostgresConnection.rvn": "8cdaf8e329699239704f79575682ed3db2aa0389f98f1597ce78f7a4f2a49b54",
     "runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/PostgresDatabase.rvn": "8405ec29d4572816e6a26fff0714b44a0c7b5be08a048a50573c2eec84614fb7",
     "runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/PostgresNamedParameters.rvn": "460bdd6027ebe90eb2f8cacbe89e190646f35fbc03a10083269d4f175c1eeb4f",

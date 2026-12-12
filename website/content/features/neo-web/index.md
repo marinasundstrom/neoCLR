@@ -209,3 +209,7 @@ For JSON responses, call `builder.Services.ConfigureHttpJsonOptions` before Buil
 Configure indentation or register converters on `options.SerializerOptions`.
 Each app starts with independent compact defaults.
 See [application JSON settings](/docs/neo-web.html#application-json-settings-development).
+
+The independent [System.Data.Xml serializer](/docs/xml.html) supports a small
+scalar and flat object vocabulary in development. Neo.Web still requires explicit
+registration of an XML output formatter.

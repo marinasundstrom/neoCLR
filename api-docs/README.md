@@ -3937,3 +3937,9 @@ The native reference and [member contract](neo-web.md#application-json-settings-
 cover Neo.Web.HttpJsonOptions, HttpJsonOptionsExtensions.ConfigureHttpJsonOptions
 and both Neo.Web.Http.JsonHttpOutputFormatter constructors.
 No new exclusions are needed.
+
+## Basic XML serialization (2026-12-12)
+
+System.Data.Xml.XmlSerializer and XmlError are selected from System.Data.
+The [XML member reference](xml.md) describes the element vocabulary, errors,
+reflection requirements and UTF-8 limits. No new exclusions.

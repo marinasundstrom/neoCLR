@@ -1,0 +1,175 @@
+module System.Data.Xml
+
+import System.*
+import System.Collections.*
+import System.Diagnostics.CodeAnalysis.*
+import System.Introspection.*
+import System.Optional.*
+import System.Result.*
+import System.Runtime.Reflection.*
+import System.Text.*
+
+/// Recoverable failures for the bounded XML element and scalar mapping.
+public union XmlError {
+    case InvalidXml(message: string)
+    case UnsupportedMapping(message: string)
+    case LimitExceeded
+    case TypeMismatch(message: string)
+}
+
+/// Serializes UTF-8 XML documents containing a scalar or a flat object of scalar properties.
+/// The document limit is 1024 bytes. DTDs, attributes, namespaces and mixed content reject.
+public static class XmlSerializer {
+    /// Writes a complete document. Retain the runtime type's public properties for native execution.
+    static func Serialize(value: Object) -> Result<string, XmlError> {
+        let type = value.GetType()
+        let root = Root(type)?
+        if Scalar(type) { return Element(root, value) }
+        let properties = Properties(type)?
+        var result = "<" + root + ">"
+        for property in properties {
+            let Ok(item) = property.GetValue(value) else {
+                return Failure(XmlError.UnsupportedMapping(property.Name))
+            }
+            if item is null { return Failure(XmlError.UnsupportedMapping("Null property")) }
+            result += Element(property.Name, item!)?
+            if result.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
+        }
+        return Finish(result + "</" + root + ">")
+    }
+
+    /// Returns independent UTF-8 bytes without a byte order mark.
+    static func SerializeToUtf8Bytes(value: Object) -> Result<byte[], XmlError> {
+        let text = Serialize(value)?
+        let bytes = text.Utf8Bytes
+        let result = System.Array<byte>.Create(bytes.Length)
+        for index in 0..bytes.Length { result[index] = bytes[index] }
+        return Ok(result)
+    }
+
+    /// Reads one UTF-8 document, rejecting invalid encoding or trailing markup.
+    static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(bytes: ReadOnlySlice<byte>) -> Result<T, XmlError> {
+        if bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
+        let Ok(text) = Encodings.Utf8.Decode(bytes) else {
+            return Failure(XmlError.InvalidXml("Invalid UTF-8"))
+        }
+        return Deserialize<T>(text)
+    }
+
+    /// Reads one document. Every mapped property is required exactly once, in any order.
+    static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(text: string) -> Result<T, XmlError> {
+        let value = Deserialize(text, typeof(T))?
+        return Ok((T)value)
+    }
+
+    /// Reads a scalar or constructs a public parameterless object after validating its properties.
+    static func Deserialize(text: string, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, XmlError> {
+        if text.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
+        let reader = ElementReader(text)
+        let root = Root(type)?
+        reader.Space()
+        if Scalar(type) {
+            let scalar = reader.Read(root, type)?
+            _ = reader.End()?
+            return Ok(scalar)
+        }
+        let properties = Properties(type)?
+        if !reader.Take("<" + root + ">") { return Failure(XmlError.InvalidXml("Expected root " + root)) }
+        let values = ArrayList<Object>()
+        let ordered = ArrayList<PropertyInfo>()
+        for index in 0..properties.Count {
+            reader.Space()
+            var found = false
+            for property in properties {
+                if !reader.AtElement(property.Name) { continue }
+                for previous in ordered {
+                    if previous.Name == property.Name { return Failure(XmlError.InvalidXml("Duplicate property")) }
+                }
+                values.Add(reader.Read(property.Name, property.PropertyType)?)
+                ordered.Add(property)
+                found = true
+                break
+            }
+            if !found { return Failure(XmlError.InvalidXml("Missing or unknown property")) }
+        }
+        reader.Space()
+        if !reader.Take("</" + root + ">") { return Failure(XmlError.InvalidXml("Expected closing root")) }
+        _ = reader.End()?
+        let Ok(instance) = type.CreateInstance() else { return Failure(XmlError.UnsupportedMapping("Expected public parameterless constructor")) }
+        for index in 0..ordered.Count {
+            if ordered[index].SetValue(instance, values[index]) is Failure(_) {
+                return Failure(XmlError.UnsupportedMapping(ordered[index].Name))
+            }
+        }
+        return Ok(instance)
+    }
+
+    private static func Scalar(type: TypeInfo) -> bool {
+        return type.Equals(typeof(string)) || type.Equals(typeof(int)) || type.Equals(typeof(bool))
+    }
+
+    private static func Root(type: TypeInfo) -> Result<string, XmlError> {
+        if type.Equals(typeof(string)) { return Ok("string") }
+        if type.Equals(typeof(int)) { return Ok("int") }
+        if type.Equals(typeof(bool)) { return Ok("boolean") }
+        if type.IsValueType || type.IsArray || type.IsInterface || type.GenericArgumentCount != 0 {
+            return Failure(XmlError.UnsupportedMapping("Expected a simple object type"))
+        }
+        if type is NominalTypeInfo nominal {
+            // Some native descriptors expose the module-qualified name through Name.
+            let qualified = nominal.Name
+            let bytes = qualified.Utf8Bytes
+            var start = 0
+            for index in 0..bytes.Length {
+                if bytes[index] == 46 { start = index + 1 }
+            }
+            let local = qualified.SliceUtf8(start, bytes.Length - start)!
+            if Name(local) { return Ok(local) }
+        }
+        return Failure(XmlError.UnsupportedMapping("Invalid root name"))
+    }
+
+    private static func Name(text: string) -> bool {
+        let bytes = text.Utf8Bytes
+        for index in 0..bytes.Length {
+            let b = bytes[index]
+            if b == 95 || b >= 65 && b <= 90 || b >= 97 && b <= 122 { continue }
+            if index > 0 && (b == 45 || b == 46 || b >= 48 && b <= 57) { continue }
+            return false
+        }
+        return bytes.Length > 0
+    }
+
+    private static func Properties(type: TypeInfo) -> Result<Sequence<PropertyInfo>, XmlError> {
+        let Some(parent) = type.BaseType else { return Failure(XmlError.UnsupportedMapping("Expected a class")) }
+        if !parent.Equals(typeof(Object)) { return Failure(XmlError.UnsupportedMapping("Inherited members")) }
+        let properties = ArrayList<PropertyInfo>()
+        for property in type.GetProperties() {
+            if property.IsStatic { continue }
+            if property.GetGetMethod() is None || property.GetSetMethod() is None ||
+                property.GetIndexParameters().Count != 0 || !Name(property.Name) || !Scalar(property.PropertyType) {
+                return Failure(XmlError.UnsupportedMapping(property.Name))
+            }
+            properties.Add(property)
+        }
+        if properties.Count == 0 { return Failure(XmlError.UnsupportedMapping("No retained scalar properties")) }
+        return Ok(properties)
+    }
+
+    private static func Finish(text: string) -> Result<string, XmlError> {
+        if text.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
+        return Ok(text)
+    }
+
+    private static func Element(name: string, value: Object) -> Result<string, XmlError> {
+        var text = ""
+        if value is string content {
+            if content.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
+            if !ElementReader.Valid(content) { return Failure(XmlError.InvalidXml("Invalid XML character")) }
+            text = content.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\r", "&#13;")
+        } else if value is int number { text = number.ToString() }
+        else if value is bool flag { text = if flag { "true" } else { "false" } }
+        else { return Failure(XmlError.UnsupportedMapping(name)) }
+        return Finish("<" + name + ">" + text + "</" + name + ">")
+    }
+}

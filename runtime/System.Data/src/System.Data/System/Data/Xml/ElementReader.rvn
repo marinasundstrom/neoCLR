@@ -1,0 +1,87 @@
+module System.Data.Xml
+
+import System.*
+import System.Introspection.*
+import System.Result.*
+
+internal class ElementReader {
+    private val source: string
+    private var position = 0
+    init(text: string) { source = text }
+
+    static func Valid(text: string) -> bool {
+        let bytes = text.Utf8Bytes
+        for index in 0..bytes.Length {
+            let b = bytes[index]
+            if b < 32 && b != 9 && b != 10 && b != 13 { return false }
+        }
+        return !text.ContainsOrdinal("\uFFFE") && !text.ContainsOrdinal("\uFFFF")
+    }
+
+    func Space() {
+        let bytes = source.Utf8Bytes
+        while position < bytes.Length {
+            let b = bytes[position]
+            if b != 9 && b != 10 && b != 13 && b != 32 { break }
+            position += 1
+        }
+    }
+
+    private func At(token: string) -> bool {
+        let bytes = source.Utf8Bytes
+        let expected = token.Utf8Bytes
+        if position + expected.Length > bytes.Length { return false }
+        for index in 0..expected.Length {
+            if bytes[position + index] != expected[index] { return false }
+        }
+        return true
+    }
+
+    func AtElement(name: string) -> bool => At("<" + name + ">") || At("<" + name + "/>")
+
+    func Take(token: string) -> bool {
+        if !At(token) { return false }
+        position += token.Utf8Bytes.Length
+        return true
+    }
+
+    func End() -> Result<unit, XmlError> {
+        Space()
+        if position != source.Utf8Bytes.Length { return Failure(XmlError.InvalidXml("Trailing content")) }
+        return Ok(())
+    }
+
+    func Read(name: string, type: TypeInfo) -> Result<Object, XmlError> {
+        var text = ""
+        if !Take("<" + name + "/>") {
+            if !Take("<" + name + ">") { return Failure(XmlError.InvalidXml("Expected " + name)) }
+            text = Content()?
+            if !Take("</" + name + ">") { return Failure(XmlError.InvalidXml("Expected closing " + name)) }
+        }
+        if type.Equals(typeof(string)) { return Ok(text) }
+        if type.Equals(typeof(bool)) {
+            if text == "true" || text == "1" { return Ok(true) }
+            if text == "false" || text == "0" { return Ok(false) }
+        } else if type.Equals(typeof(int)) {
+            if let Ok(number) = Int32.Parse(text) { return Ok(number) }
+        }
+        return Failure(XmlError.TypeMismatch(name))
+    }
+
+    private func Content() -> Result<string, XmlError> {
+        let start = position
+        let bytes = source.Utf8Bytes
+        while position < bytes.Length && bytes[position] != 60 {
+            if bytes[position] == 38 {
+                if Take("&amp;") || Take("&lt;") || Take("&gt;") || Take("&quot;") || Take("&apos;") || Take("&#13;") { continue }
+                return Failure(XmlError.InvalidXml("Unsupported entity"))
+            }
+            position += 1
+        }
+        let raw = source.SliceUtf8(start, position - start)!
+        if !Valid(raw) || raw.ContainsOrdinal("]]>") { return Failure(XmlError.InvalidXml("Invalid character data")) }
+        // Normalize literal line breaks before expanding references. Decode ampersands last.
+        let lines = raw.Replace("\r\n", "\n").Replace("\r", "\n")
+        return Ok(lines.Replace("&lt;", "<").Replace("&gt;", ">").Replace("&quot;", "\"").Replace("&apos;", "'").Replace("&#13;", "\r").Replace("&amp;", "&"))
+    }
+}
