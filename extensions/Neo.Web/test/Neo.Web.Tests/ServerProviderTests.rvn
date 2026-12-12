@@ -1,6 +1,7 @@
 module NeoClr.WebTests
 
 import System.*
+import System.Collections.*
 import System.Result.*
 import System.Optional.*
 import System.Concurrency.*
@@ -44,9 +45,12 @@ class InProcessServer : WebServer {
         return lifetime.Task
     }
     func Send(method: HttpMethod, target: string) -> Task<Result<HttpServerResponse, HttpError>> {
+        return Send(method, target, HttpHeaderCollection.Empty)
+    }
+    func Send(method: HttpMethod, target: string, headers: Sequence<HttpHeader>) -> Task<Result<HttpServerResponse, HttpError>> {
         let Some(handler) = endpoint else { Panic("Server has not started") }
         if stopping { Panic("Server has stopped") }
-        let request = HttpServerRequest.Create(method, target, "test.local", HttpHeaderCollection.Empty, HttpStringContent(""))!
+        let request = HttpServerRequest.Create(method, target, "test.local", headers, HttpStringContent(""))!
         let response = HttpServerResponse()
         active += 1
         let pending = handler(request, response, aborted.Token)

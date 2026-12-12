@@ -1058,3 +1058,90 @@ manual application logic should remain able to override it. The assistant agreed
 that a custom HttpResult can apply its own status, headers, content type and body
 and bypass the default serialization/negotiation path. This remains a direction
 for the follow-up formatter work, not new negotiation behavior in this slice.
+
+### Negotiated output and endpoint metadata direction (2026-12-10)
+
+The author selected strict Accept handling: an object result's explicit media type
+constrains representations but does not override an incompatible Accept header.
+The author also asked for future OpenAPI support through endpoint descriptors,
+and room for a Neo.Web-specific design loosely modeled on ASP.NET Core. The
+assistant interpreted the author's phrase “with all the legacy from before” as
+“without carrying over the legacy”; that interpretation is not a verbatim correction.
+
+This bounded implementation selects **response formatting first**. Request body
+binding retains its JSON plan and 415 behavior. General input formatter registration,
+a reusable XML serializer, public endpoint metadata and OpenAPI generation remain
+separate follow-up slices. The XML consumer demonstrates opt-in formatters for a
+small integer vocabulary; it does not claim general XML DTO or schema support.
+
+Research retrieved 2026-12-10:
+
+- [RFC 9110 §§12.5.1 and 12.5.5](https://www.rfc-editor.org/rfc/rfc9110.html#name-accept)
+  supplies Accept quality, specificity and Vary semantics. A specific q=0 exclusion
+  overrides a positive wildcard. Output selection must not simply pick the largest
+  matching weight without first determining each representation's most specific range.
+- [ASP.NET Core 10 formatters](https://learn.microsoft.com/en-us/aspnet/core/web-api/advanced/formatting?view=aspnetcore-10.0)
+  offer configured serializers and optional 406 responses. Neo.Web deliberately uses
+  strict 406 and honors browser Accept/wildcards without a browser-specific switch.
+  This makes refusal predictable but can expose overly restrictive client headers.
+- [ASP.NET Core response contracts](https://learn.microsoft.com/en-us/aspnet/core/web-api/action-return-types?view=aspnetcore-10.0)
+  distinguish formatter-based controller responses from HttpResults. Neo.Web puts
+  negotiation behind payload HttpResult execution so mapped and explicit payload
+  results share one path; manual results can still write directly.
+- [Spring content types](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-config/content-negotiation.html)
+  defaults to Accept-based selection. Neo.Web similarly omits extension/query-based
+  format overrides; applications may implement explicit routing if needed.
+- [ServiceStack formats](https://docs.servicestack.net/formats) provide a .NET library
+  comparison for pluggable formats and serializer alternatives. Neo.Web retains a
+  smaller explicit registry instead of introducing its format URL conventions.
+- [ASP.NET Core endpoint metadata](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/include-metadata?view=aspnetcore-10.0)
+  shows declaration-based parameter, request-body and response information feeding
+  OpenAPI. Neo.Web should likewise avoid executing handlers to discover contracts.
+  The reported [problem-details negotiation scenario](https://github.com/dotnet/aspnetcore/issues/45051)
+  is a concrete reminder to qualify error paths separately, not evidence that every
+  current framework response is defective.
+
+`HttpFormattingOptions` retains concrete media types and formatter service types.
+Its metadata snapshot does not instantiate services, invoke CanWrite, or claim that
+all formats apply to every endpoint. Build freezes registration. The request scope
+resolves candidate formatters only when their quality can improve the selection;
+CanWrite checks payload-type support. Selected Write is awaited before content is
+attached and before scope disposal. Activation and serialization failures stay
+sanitized 500 responses. This costs bounded range parsing, descriptor iteration and
+DI lookup; no throughput improvement is claimed.
+
+Absent Accept preserves the established string/text default; other values prefer
+JSON. Present Accept selects the highest quality enabled representation supported
+by its formatter, after range specificity. Server registration order breaks quality
+ties; duplicate equally specific ranges use the first occurrence. Concrete media
+parameters constrain matches, charset comparisons ignore case, and quoted commas
+are not list separators. Empty Accept accepts nothing. Invalid syntax yields 400;
+no acceptable representation yields 406. Bounds are 32768 Accept bytes, 128 nonempty
+ranges and 32 configured representations. Parameter parsing reuses MediaType's
+existing bounds. q supports the RFC zero-to-three fractional digits, never floats.
+
+Explicit payload ContentType restricts selection to that type/subtype and supplied
+parameters. An unavailable explicit representation yields 406. It cannot merely
+relabel JSON bytes. Formatter output must carry the selected Content-Type or it is
+disposed and rejected as an application error. Vary includes Accept while preserving
+existing fields. Bodyless statuses skip negotiation. Direct context responses and
+custom results remain responsible for their own representation and cache headers.
+
+Future endpoint descriptions should be immutable application-owned declarations
+with route/method, parameter source/type/requiredness, request media types, and
+response status/payload/media types. Names, summaries, descriptions, tags and stable
+operation IDs can be layered onto that model. Closed Results alternatives and
+standard outcomes supply partial inference; DI mappers and arbitrary handlers must
+be able to declare additional outcomes. A formatter registry is a capability list,
+not an endpoint's Produces contract. Unknown responses must remain explicitly unknown.
+The existing internal EndpointDescriptor and cached HandlerPlan are the natural
+integration points; no controller/action-descriptor hierarchy or OpenAPI dependency
+is needed in core routing. Publishing this API and schema generation is not part
+of the output-formatting implementation.
+
+
+The author subsequently confirmed that System.Data.Xml is absent and selected it
+as the next step. That library must establish XML representation/parsing/serialization
+contracts before a general XML formatter is integrated. The bounded integer formatter
+is only a consumer of the negotiation extension point. This explicit sequence takes
+precedence over the assistant's earlier suggestion to proceed directly to input formatters.

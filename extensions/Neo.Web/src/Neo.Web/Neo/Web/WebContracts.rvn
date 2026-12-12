@@ -13,6 +13,7 @@ public union WebError {
     case InvalidOptions(message: string)
     case Routing(message: string)
     case BadRequest(message: string)
+    case NotAcceptable
     case UnsupportedMediaType
     case Services(error: ServiceError)
     case Transport(error: HttpError)

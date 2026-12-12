@@ -34,6 +34,8 @@ async func Main(arguments: string[]) -> Task<int> {
     _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpResultMapperKey(typeof(LookupError)), LookupErrorMapper())!
     _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpMethod.Post, DefaultHttpResultMapper(201))!
     _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpResultMapperKey(typeof(DownloadNote)), DownloadNoteMapper())!
+    _ = builder.Services.AddSingleton<NumberXmlFormatter>(NumberXmlFormatter())!
+    _ = builder.Formatting.AddOutput<NumberXmlFormatter>("application/xml; charset=utf-8")!
     let Ok(app) = builder.Build() else { return 1 }
     use application = app
     let logging = app.Services.GetRequiredService<LoggerFactory>()!
@@ -78,6 +80,7 @@ func Configure(app: WebApplication) -> Result<unit, WebError> {
     app.MapGet("/mapped-items/{id}", MappedItem)?
     app.MapPost("/mapped-payload", MappedPayload)?
     app.MapGet("/download", Download)?
+    app.MapGet("/number", NegotiatedNumber)?
     app.Map("/echo/{value}", Echo)?
     return app.Run(Unmatched)
 }

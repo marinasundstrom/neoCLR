@@ -40,6 +40,7 @@ Create with `WebApplication.CreateBuilder(environmentName: string? = null)` or t
 
 | Member | Contract |
 | --- | --- |
+| `Formatting: HttpFormattingOptions` | Output representation registration; Build freezes it. See negotiated output formatting below. |
 | `Services: ServiceCollection` | Mutable registrations, snapshotted at Build. Supplied instances stay caller-owned. |
 | `Configuration: ConfigurationBuilder` | Default JSON/environment sources plus explicit overrides; Build creates an owned root. |
 | `Logging: LoggerFactory` | Builder-owned default factory, Information threshold and no providers. Use AddConsole from Neo.Logging. |
@@ -369,12 +370,12 @@ there are no compatibility aliases.
 | Type | Members and response |
 | --- | --- |
 | `HttpResult` | `val StatusCode: int`; `ExecuteAsync(context: Neo.Web.HttpContext) -> Task<Result<unit, Neo.Web.WebError>>`. |
-| `Ok<TValue>` | `init(value: TValue)`, retained `val Value: TValue`, `Deconstruct(out value: TValue)`, status 200. |
-| `Created<TValue>` | `init(value: TValue)`, retained `val Value: TValue`, `Deconstruct(out value: TValue)`, status 201. |
+| `Ok<TValue>` | `init(value: TValue, contentType: MediaType? = null)`, retained `val Value: TValue`, `val ContentType: MediaType?`, `Deconstruct(out value: TValue)`, status 200. |
+| `Created<TValue>` | `init(value: TValue, contentType: MediaType? = null)`, retained `val Value: TValue`, `val ContentType: MediaType?`, `Deconstruct(out value: TValue)`, status 201. |
 | `BadRequest` | `init()`, status 400, empty body. |
 | `NotFound` | `init()`, status 404, empty body. |
 | `Results<TResult1, …>` | Implicit construction from a declared outcome; `val Result: HttpResult`, `val StatusCode: int`, and `ExecuteAsync`. |
-| `TypedResults` | `Ok<TValue>(value)`, `Created<TValue>(value)`, `BadRequest()` and `NotFound()` return concrete outcomes. |
+| `TypedResults` | `Ok<TValue>(value, contentType: MediaType? = null)`, `Created<TValue>(value, contentType: MediaType? = null)`, `BadRequest()` and `NotFound()` return concrete outcomes. |
 
 Every concrete outcome implements `HttpResult`. A result union preserves the active
 outcome's value and concrete type, projects its status, and delegates execution once.
@@ -413,8 +414,8 @@ and standard Result/Optional values. A null output is valid except for a declare
 HttpResult. The task callback only bridges erased completion; application handlers
 continue to use ordinary await.
 
-Ok<TValue> and Created<TValue> retain typed values and write UTF-8 strings or
-supported JSON payloads. Unsupported serialization returns WebError.InvalidOptions.
+Ok<TValue> and Created<TValue> retain typed values and delegate payload writing to
+negotiated output formatters (below), with text/JSON defaults. Unsupported serialization returns WebError.InvalidOptions.
 Custom results own their serialization contract. OpenAPI response metadata remains
 unimplemented. See result mapping below for normalization and DI policy.
 
@@ -497,3 +498,61 @@ request-scope disposal. Awaited work and cancellation retain existing task/pipel
 ownership. Manual responses and routes without a handler outcome skip mapping.
 See the [tested sample](../samples/web/src/WebDemo.Logic/ResultMapping.rvn) and
 [selection design](../docs/design/neo-web.md#built-in-result-mapping-author-selected-implementation-2026-12-10).
+
+## Negotiated output formatting (development)
+
+`Ok<TValue>` and `Created<TValue>` now accept
+`init(value: TValue, contentType: MediaType? = null)` and expose
+`val ContentType: MediaType?`. The corresponding `TypedResults.Ok` and `Created`
+factories accept the same optional argument. A non-null content type constrains
+formatter selection; it does not relabel an already serialized body or override
+Accept. Existing value/status/deconstruction behavior is unchanged.
+
+`WebApplicationBuilder.Formatting: HttpFormattingOptions` configures output
+representations before Build. These types belong to `Neo.Web.Http`:
+
+| Type/member | Contract |
+| --- | --- |
+| `HttpFormattingOptions.AddOutput<TFormatter: HttpOutputFormatter>(contentType: string) -> Result<unit, WebError>` | Adds a concrete media type and service type. Register TFormatter separately in Services. Returns InvalidState after Build; InvalidOptions for malformed/duplicate media types, unsupported built-in charset, or more than 32 formats. |
+| `HttpFormattingOptions.GetOutputFormats() -> Sequence<HttpOutputFormat>` | Independent snapshot of static registrations. Does not resolve services or invoke formatters; mutating a downcast snapshot cannot alter configuration. |
+| `HttpOutputFormat.ContentType: MediaType` | Concrete registered representation, including parameters. |
+| `HttpOutputFormat.FormatterType: TypeInfo` | Service type resolved from the current request scope. Descriptor construction is framework-owned. |
+| `HttpOutputFormatter.CanWrite(type: TypeInfo) -> bool` | Tests type support for a candidate representation. It must not write response content. Non-null values use their runtime type; null retains its declared type. |
+| `HttpOutputFormatter.Write(context: HttpContext, value: Object?, contentType: MediaType) -> Task<Result<HttpContent, WebError>>` | Produces the selected representation. Honor RequestAborted. Successful content transfers to the response; do not dispose it afterward or retain context. The framework awaits completion within the request scope. |
+| `JsonHttpOutputFormatter.init()`, `CanWrite`, `Write` | Built-in bounded JSON serializer; null becomes JSON null. CanWrite admits types for serialization; unsupported values return InvalidOptions. Native DTO properties need reflection retention. UTF-8 only. |
+| `TextHttpOutputFormatter.init()`, `CanWrite`, `Write` | Built-in UTF-8 formatter for strings; other types reject capability selection. |
+| `WebError.NotAcceptable` | No enabled, supported representation satisfies Accept and the explicit result constraint; the pipeline returns 406. |
+
+JSON (`application/json; charset=utf-8`) and text
+(`text/plain; charset=utf-8`) start enabled. With no Accept, strings retain their
+text default and other values prefer JSON. With Accept, JSON can serialize a string
+as a JSON string. XML and other formats are enabled by registering a formatter
+service and adding its concrete media type. For example, the tested WebDemo
+registers `NumberXmlFormatter` and
+`builder.Formatting.AddOutput<NumberXmlFormatter>("application/xml; charset=utf-8")`.
+Its `<number>` vocabulary is intentionally limited to integers, not a general XML
+serializer. Built-in services use TryAdd so explicit service registrations survive.
+
+Matching uses the most specific applicable media range and parameters to determine
+each representation's quality; then the highest positive quality wins. Exact q=0
+can exclude a representation even when a wildcard permits others. Equal quality
+uses server registration order; equally specific duplicate ranges use the first
+occurrence. Type/subtype and charset ignore case, other parameter values do not.
+No format is inferred from route suffixes or query parameters. Empty Accept accepts
+nothing. Malformed Accept produces 400; valid but unsatisfiable Accept produces
+406. Limits: 32768 total Accept bytes, 128 nonempty ranges and MediaType's existing
+parameter limits. Repeated Accept fields and quoted commas are supported.
+
+An explicit result type must match an enabled type/subtype and its supplied
+parameters. Unsupported explicit types also yield 406. Bodyless statuses skip
+selection. Selected content must declare exactly the registered Content-Type;
+omissions/mismatches are disposed and return a sanitized 500. DI activation and
+serialization failures also follow the existing sanitized 500 path. Cancellation
+propagates through the pipeline. Vary includes Accept while retaining existing
+fields and honoring `*`.
+
+Manual HttpResult and context handlers can write HTML, files or other representations
+directly. They own their negotiation and cache headers. This output contract does
+not change JSON-only request binding. Public endpoint descriptions, general input
+formatters and OpenAPI document generation remain follow-up work. Formatter metadata
+is a capability catalog, not a claim that every endpoint produces every format.

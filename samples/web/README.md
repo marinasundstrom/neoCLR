@@ -241,3 +241,18 @@ model from headers and response execution. See [ResultMapping.rvn](src/WebDemo.L
 Applications can register mappers by exact value type, optionally by method, or
 replace the method/global default. Registration uses ordinary DI lifetimes;
 mappers resolve from the request scope and may await work before returning a result.
+
+### Negotiated representations
+
+`GET /number` returns JSON `42` by default. `Accept: application/xml` selects the
+explicitly registered NumberXmlFormatter and returns `<number>42</number>` with
+`application/xml; charset=utf-8`. `Accept: image/png` returns 406. This formatter
+supports an integer vocabulary only; it is not a general XML serializer.
+
+The sample registers the service separately from `builder.Formatting.AddOutput`,
+so format metadata remains inspectable without activating services. Request-body
+binding remains JSON-only. Custom results can write preformatted content directly.
+
+The text-only demo cache bypasses requests carrying Accept, allowing negotiation
+and refusal to run normally. Its default-text cache entries retain Vary: Accept;
+it remains an application example, not a general representation-aware cache.

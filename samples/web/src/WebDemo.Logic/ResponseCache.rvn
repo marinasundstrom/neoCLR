@@ -41,18 +41,21 @@ public class DemoResponseCacheMiddleware : Middleware {
         let request = context.Request
         if request.Method.Method != "GET" || request.Target != "/cached" ||
             request.Headers.Contains(System.Web.Http.HttpHeaderNames.Authorization) || request.Headers.Contains(System.Web.Http.HttpHeaderNames.Cookie) ||
-            request.Headers.Contains(System.Web.Http.HttpHeaderNames.CacheControl) || request.Headers.Contains("Pragma") {
+            request.Headers.Contains(System.Web.Http.HttpHeaderNames.CacheControl) || request.Headers.Contains("Pragma") || request.Headers.Contains("Accept") {
             return await next(context)
         }
         if cache.TryGet() is string text {
             context.RespondText(text)
+            _ = context.Response.SetHeader("Vary", "Accept")!
             _ = context.Response.SetHeader("X-Demo-Cache", "hit")!
             return Ok(())
         }
         cache.RecordMiss()
         let result = await next(context)
         if result is Ok(_) && (int)context.Response.StatusCode == 200 && context.Response.Content.IsBuffered &&
-            context.Response.Content.Length <= 4096 && context.Response.Headers.Count == 1 &&
+            context.Response.Content.Length <= 4096 && context.Response.Headers.Count == 2 &&
+            context.Response.GetHeaderValues("Vary").Count == 1 &&
+            context.Response.GetHeaderValues("Vary")[0] == "Accept" &&
             context.Response.Headers[System.Web.Http.HttpHeaderNames.ContentType].Count == 1 &&
             context.Response.Headers[System.Web.Http.HttpHeaderNames.ContentType][0] == "text/plain; charset=utf-8" {
             let buffered = await System.Web.Http.HttpStringContent.Read(context.Response.Content)

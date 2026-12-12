@@ -1,5 +1,15 @@
 # neoCLR platform roadmap
 
+**Author-selected negotiated output (2026-12-10):** Continue Neo.Web with Accept-based
+output selection, enabled formatters, explicit payload representation constraints
+and strict 406 on conflict. Keep static formatter metadata separate from request-scoped
+instances and future endpoint/OpenAPI descriptions. General request formatters and
+OpenAPI generation remain later slices. The author selected System.Data.Xml as the
+next step; a tiny XML formatter consumer is not a general XML library.
+[Design](design/neo-web.md#negotiated-output-and-endpoint-metadata-direction-2026-12-10)
+and [qualification](validation/web-formatting-20261210/README.md).
+This bounded direction does not reprioritize bootstrapping.
+
 **Author-selected result mapping (2026-12-10):** Implemented built-in middleware
 with DI-resolved exact-type and per-method mappers. The selected default policy is
 payload 200, unit 204, absent Optional 404 and sanitized unmapped error 500.

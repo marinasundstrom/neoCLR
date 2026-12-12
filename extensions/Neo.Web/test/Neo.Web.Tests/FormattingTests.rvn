@@ -1,0 +1,155 @@
+module NeoClr.WebTests
+
+import System.*
+import System.Collections.*
+import System.Concurrency.Tasks.*
+import System.Introspection.*
+import System.Optional.*
+import System.Result.*
+import System.Web.Http.*
+import Neo.DependencyInjection.*
+import Neo.Web.*
+import Neo.Web.Http.*
+import Neo.Web.HttpContext
+import NeoClr.Testing.*
+
+class FormattingEndpoints {
+    func Vary(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
+        _ = context.Response.SetHeader("Vary", "Origin")!
+        return next(context)
+    }
+    func Number() -> int => 42
+    func Text() -> string => "hello"
+    func Xml() -> Neo.Web.Http.Ok<int> => TypedResults.Ok(42, MediaType.Parse("application/xml")!)
+    func Unit() -> unit {}
+    func Manual(context: HttpContext) -> Task<Result<unit, WebError>> {
+        context.Response.Respond(HttpStatusCode.OK, HttpStringContent("<b>manual</b>", MediaType.Parse("text/html")!))
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+    }
+}
+
+class IntegerXmlFormatter : HttpOutputFormatter, Disposable {
+    private val counts: Counts
+    init(counts: Counts) {
+        self.counts = counts
+        counts.Created += 1
+    }
+    func CanWrite(type: TypeInfo) -> bool => type.Equals(typeof(int))
+    async func Write(context: HttpContext, value: Object?, contentType: MediaType) -> Task<Result<HttpContent, WebError>> {
+        _ = await Task.Run(() => 1)
+        if counts.Disposed != counts.Created - 1 { return Failure(WebError.InvalidOptions("Formatter disposed before await")) }
+        return Ok(HttpStringContent("<number>" + ((int)value!).ToString() + "</number>", contentType))
+    }
+    func Dispose() { counts.Disposed += 1 }
+}
+
+async func FormattingContract() -> Task<Result<unit, TestFailure>> {
+    let server = InProcessServer()
+    let endpoints = FormattingEndpoints()
+    let counts = Counts()
+    use builder = WebApplication.CreateBuilder()
+    _ = builder.Services.AddSingleton<WebServer>(server)!
+    _ = builder.Services.AddScoped<IntegerXmlFormatter>(provider => Ok(IntegerXmlFormatter(counts)))!
+    _ = builder.Formatting.AddOutput<IntegerXmlFormatter>("application/xml; charset=utf-8")!
+    _ = builder.Services.AddSingleton<WrongContentFormatter>(WrongContentFormatter())!
+    _ = builder.Formatting.AddOutput<WrongContentFormatter>("application/wrong")!
+    _ = builder.Formatting.AddOutput<MissingOutputFormatter>("application/missing")!
+    _ = builder.Services.AddSingleton<CancelledOutputFormatter>(CancelledOutputFormatter())!
+    _ = builder.Formatting.AddOutput<CancelledOutputFormatter>("application/cancel")!
+    let formats = builder.Formatting.GetOutputFormats()
+    _ = Assert.Equal(6, formats.Count)?
+    _ = Assert.Equal(0, counts.Created)?
+    _ = Assert.True(builder.Formatting.AddOutput<IntegerXmlFormatter>("application/xml; charset=utf-8") is Failure(_), "Duplicate format rejects")?
+    _ = Assert.True(builder.Formatting.AddOutput<JsonHttpOutputFormatter>("application/json; charset=utf-16") is Failure(_), "Built-in charset rejects")?
+    use app = builder.Build()!
+    _ = app.Use(endpoints.Vary)!
+    _ = Assert.True(builder.Formatting.AddOutput<IntegerXmlFormatter>("text/xml") is Failure(_), "Build freezes formats")?
+    _ = app.MapGet("/number", endpoints.Number)!
+    _ = app.MapGet("/text", endpoints.Text)!
+    _ = app.MapGet("/xml", endpoints.Xml)!
+    _ = app.MapGet("/unit", endpoints.Unit)!
+    _ = app.MapContext("GET", "/manual", endpoints.Manual)!
+    let lifetime = app.RunAsync()
+    let outcome = await FormattingChecks(server, counts)
+    app.Stop()
+    _ = (await lifetime)!
+    server.Dispose()
+    return outcome
+}
+
+async func FormattingChecks(server: InProcessServer, counts: Counts) -> Task<Result<unit, TestFailure>> {
+    _ = (await CheckFormat(server, "/number", null, 200, "42", "application/json; charset=utf-8"))?
+    _ = (await CheckFormat(server, "/text", null, 200, "hello", "text/plain; charset=utf-8"))?
+    _ = (await CheckFormat(server, "/text", "application/json", 200, "\"hello\"", "application/json; charset=utf-8"))?
+    _ = (await CheckFormat(server, "/number", "application/xml", 200, "<number>42</number>", "application/xml; charset=utf-8"))?
+    _ = (await CheckFormat(server, "/number", "application/json;q=0.1, application/xml;q=0.9", 200, "<number>42</number>", "application/xml; charset=utf-8"))?
+    _ = (await CheckFormat(server, "/number", "application/json;q=0, */*;q=1", 200, "<number>42</number>", "application/xml; charset=utf-8"))?
+    _ = (await CheckFormat(server, "/number", "application/*", 200, "42", "application/json; charset=utf-8"))?
+    _ = (await CheckFormat(server, "/number", "*/*;q=0", 406, "Not acceptable", null))?
+    _ = (await CheckFormat(server, "/number", "image/png", 406, "Not acceptable", null))?
+    _ = (await CheckFormat(server, "/number", "application/json;charset=iso-8859-1", 406, "Not acceptable", null))?
+    _ = (await CheckFormat(server, "/number", "application/json;charset=\"UTF-8\"", 200, "42", "application/json; charset=utf-8"))?
+    _ = (await CheckFormat(server, "/number", "application/json;profile=\"a,b\"", 406, "Not acceptable", null))?
+    _ = (await CheckFormat(server, "/number", "application/json;q=1.1", 400, "Bad request", null))?
+    _ = (await CheckFormat(server, "/number", "application/json;q=0.1234", 400, "Bad request", null))?
+    _ = (await CheckFormat(server, "/number", "application/json;q=0;q=1", 400, "Bad request", null))?
+    _ = (await CheckFormat(server, "/number", "*/json", 400, "Bad request", null))?
+    _ = (await CheckFormat(server, "/number", "", 406, "Not acceptable", null))?
+    _ = (await CheckFormat(server, "/xml", null, 200, "<number>42</number>", "application/xml; charset=utf-8"))?
+    _ = (await CheckFormat(server, "/xml", "application/json", 406, "Not acceptable", null))?
+    _ = (await CheckFormat(server, "/text", "application/xml", 406, "Not acceptable", null))?
+    _ = (await CheckFormat(server, "/manual", "image/png", 200, "<b>manual</b>", "text/html"))?
+    _ = (await CheckFormat(server, "/unit", "image/png", 204, "", null))?
+    _ = (await CheckFormat(server, "/number", "application/wrong", 500, "Internal server error", null))?
+    _ = (await CheckFormat(server, "/number", "application/missing", 500, "Internal server error", null))?
+    _ = (await CheckFormat(server, "/number", "application/json;charset=utf-8;q=0, application/json;q=1, application/xml;q=0.5", 200, "<number>42</number>", "application/xml; charset=utf-8"))?
+    _ = (await CheckRepeatedFormat(server))?
+    let cancelled = server.Send(HttpMethod.Get, "/number", [HttpHeader("Accept", "application/cancel")])
+    let completed = Promise<unit>()
+    // Observe cancellation without cancelling the containing test task.
+    cancelled.OnCompleted(() => { _ = completed.Complete(()) })
+    _ = await completed.Task
+    _ = Assert.True(cancelled.IsCancelled, "Cancelled formatter cancels the request")?
+    return Assert.Equal(counts.Created, counts.Disposed)
+}
+
+async func CheckFormat(server: InProcessServer, path: string, accept: string?, status: int, body: string, contentType: string?) -> Task<Result<unit, TestFailure>> {
+    let headers = ArrayList<HttpHeader>()
+    if accept is string value { headers.Add(HttpHeader("Accept", value)) }
+    use response = (await server.Send(HttpMethod.Get, path, headers))!
+    if (int)response.StatusCode != status { return Failure(TestFailure(path + " Accept=" + (accept ?? "absent"), status.ToString(), response.StatusCode.ToString())) }
+    let text = (await HttpStringContent.Read(response.Content))!
+    _ = Assert.Equal(body, text)?
+    if contentType is string expected {
+        let Ok(Some(media)) = response.Content.GetContentType() else { return Failure(TestFailure(path, "Content-Type", "missing")) }
+        _ = Assert.Equal(expected, media.ToString())?
+        if path != "/manual" { _ = Assert.Equal("Origin, Accept", response.GetHeaderValues("Vary")[0])? }
+    }
+    return Ok(())
+}
+
+class WrongContentFormatter : HttpOutputFormatter {
+    func CanWrite(type: TypeInfo) -> bool => true
+    func Write(context: HttpContext, value: Object?, contentType: MediaType) -> Task<Result<HttpContent, WebError>> {
+        return Task.FromResult<Result<HttpContent, WebError>>(Result<HttpContent, WebError>.Ok(HttpStringContent("wrong")))
+    }
+}
+class MissingOutputFormatter : HttpOutputFormatter {
+    func CanWrite(type: TypeInfo) -> bool => true
+    func Write(context: HttpContext, value: Object?, contentType: MediaType) -> Task<Result<HttpContent, WebError>> {
+        return Task.FromResult<Result<HttpContent, WebError>>(Result<HttpContent, WebError>.Failure(WebError.InvalidState))
+    }
+}
+class CancelledOutputFormatter : HttpOutputFormatter {
+    func CanWrite(type: TypeInfo) -> bool => true
+    func Write(context: HttpContext, value: Object?, contentType: MediaType) -> Task<Result<HttpContent, WebError>> {
+        let pending = Promise<Result<HttpContent, WebError>>()
+        _ = pending.Cancel()
+        return pending.Task
+    }
+}
+async func CheckRepeatedFormat(server: InProcessServer) -> Task<Result<unit, TestFailure>> {
+    use response = (await server.Send(HttpMethod.Get, "/number", [HttpHeader("Accept", "application/json;q=0"), HttpHeader("Accept", "application/xml")]))!
+    let body = (await HttpStringContent.Read(response.Content))!
+    return Assert.Equal("<number>42</number>", body)
+}

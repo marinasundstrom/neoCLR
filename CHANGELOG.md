@@ -6,6 +6,18 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-12-12
+
+- Add Neo.Web output formatter registration and Accept negotiation for payload
+  results, with quality/specificity, parameters, wildcards, 406 refusals and Vary.
+  Explicit result content types constrain enabled representations while honoring
+  Accept; manual results retain direct response control. Resolve formatter services
+  in the request scope, keeping static registration metadata separately inspectable.
+  Update the API and sample with a limited integer XML formatter; general XML,
+  input formatter registration and OpenAPI generation remain follow-up work.
+  [Native results](docs/validation/web-formatting-20261210/README.md) cover 16 framework tests,
+  4 sample tests and 43 HTTP checks. The API snapshot passed.
+
 ### 2026-12-10
 
 - Bound native reflection descriptor identity groups and open metadata prefixes

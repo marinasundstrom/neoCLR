@@ -1,0 +1,173 @@
+module Neo.Web.Http
+
+import System.*
+import System.Collections.*
+import System.Concurrency.Tasks.*
+import System.Data.Json.*
+import System.Introspection.*
+import System.Optional.*
+import System.Result.*
+import System.Web.Http.*
+import Neo.DependencyInjection.*
+import Neo.Web.*
+import Neo.Web.HttpContext
+
+/// Serializes a payload to the selected representation. Resolved in the request scope.
+/// Returned content transfers to the response on success; implementations honor RequestAborted.
+public interface HttpOutputFormatter {
+    func CanWrite(type: TypeInfo) -> bool
+    func Write(context: HttpContext, value: Object?, contentType: MediaType) -> Task<Result<HttpContent, WebError>>
+}
+
+/// Static formatter metadata; inspecting it never resolves or invokes a formatter.
+public class HttpOutputFormat {
+    val ContentType: MediaType
+    val FormatterType: TypeInfo
+    internal init(contentType: MediaType, formatterType: TypeInfo) {
+        ContentType = contentType
+        FormatterType = formatterType
+    }
+}
+
+/// Builder-owned output formats. Build freezes registration. JSON and UTF-8 text are enabled initially.
+/// Register formatter services separately with the desired DI lifetime.
+public class HttpFormattingOptions {
+    private val formats = ArrayList<HttpOutputFormat>()
+    private var frozen = false
+    internal init() {
+        _ = AddOutput<JsonHttpOutputFormatter>("application/json; charset=utf-8")!
+        _ = AddOutput<TextHttpOutputFormatter>("text/plain; charset=utf-8")!
+    }
+    /// Adds one concrete representation; duplicates and more than 32 representations reject.
+    func AddOutput<TFormatter: HttpOutputFormatter>(contentType: string) -> Result<unit, WebError> {
+        if frozen { return Failure(WebError.InvalidState) }
+        let Ok(media) = MediaType.Parse(contentType) else {
+            return Failure(WebError.InvalidOptions("Expected a concrete formatter content type"))
+        }
+        if typeof(TFormatter).Equals(typeof(JsonHttpOutputFormatter)) || typeof(TFormatter).Equals(typeof(TextHttpOutputFormatter)) {
+            if let Some(charset) = media.CharSet {
+                if String.CompareOrdinalIgnoreCase(charset, "utf-8") != 0 {
+                    return Failure(WebError.InvalidOptions("Built-in formatters support only UTF-8"))
+                }
+            }
+        }
+        if formats.Count >= 32 { return Failure(WebError.InvalidOptions("At most 32 output formats are supported")) }
+        for format in formats {
+            if format.ContentType.Equals(media) { return Failure(WebError.InvalidOptions("Duplicate output content type")) }
+        }
+        formats.Add(HttpOutputFormat(media, typeof(TFormatter)))
+        return Ok(())
+    }
+    /// Returns an independent metadata snapshot, suitable for future endpoint documentation.
+    func GetOutputFormats() -> Sequence<HttpOutputFormat> => ArrayList<HttpOutputFormat>(formats)
+    internal func Freeze() { frozen = true }
+}
+
+/// Default bounded JSON serializer; native DTO properties require reflection retention.
+public class JsonHttpOutputFormatter : HttpOutputFormatter {
+    init() {}
+    func CanWrite(type: TypeInfo) -> bool => true
+    func Write(context: HttpContext, value: Object?, contentType: MediaType) -> Task<Result<HttpContent, WebError>> {
+        let payload: Object = value ?? JsonNull()
+        let bytes = JsonSerializer.SerializeToUtf8Bytes(payload)
+        if let Failure(_) = bytes {
+            return Task.FromResult<Result<HttpContent, WebError>>(Result<HttpContent, WebError>.Failure(WebError.InvalidOptions("HTTP result serialization failed")))
+        }
+        return Task.FromResult<Result<HttpContent, WebError>>(Result<HttpContent, WebError>.Ok(HttpMemoryContent(bytes!, contentType)))
+    }
+}
+
+/// UTF-8 text formatter for string payloads only.
+public class TextHttpOutputFormatter : HttpOutputFormatter {
+    init() {}
+    func CanWrite(type: TypeInfo) -> bool => type.Equals(typeof(string))
+    func Write(context: HttpContext, value: Object?, contentType: MediaType) -> Task<Result<HttpContent, WebError>> {
+        if value is string text {
+            return Task.FromResult<Result<HttpContent, WebError>>(Result<HttpContent, WebError>.Ok(HttpStringContent(text, contentType)))
+        }
+        return Task.FromResult<Result<HttpContent, WebError>>(Result<HttpContent, WebError>.Failure(WebError.InvalidOptions("Text formatter requires a string")))
+    }
+}
+
+internal static class HttpFormatting {
+    static async func Write(context: HttpContext, status: int, value: Object?, declaredType: TypeInfo, explicitType: MediaType?) -> Task<Result<unit, WebError>> {
+        let selection = Select(context, value, declaredType, explicitType)?
+        let content = (await selection.Formatter.Write(context, value, selection.Format.ContentType))?
+        // A formatter may not silently label bytes with a different representation.
+        let actual = content.GetContentType()
+        if actual is not Ok(Some(let actualType)) {
+            content.Dispose()
+            return Failure(WebError.InvalidOptions("Formatter omitted its content type"))
+        }
+        if !actualType.Equals(selection.Format.ContentType) {
+            content.Dispose()
+            return Failure(WebError.InvalidOptions("Formatter returned a different content type"))
+        }
+        context.Response.Respond((HttpStatusCode)status, content)
+        return Ok(())
+    }
+    private static func VariesOnAccept(value: string) -> bool {
+        let bytes = value.Utf8Bytes
+        var start = 0
+        for index in 0..(bytes.Length + 1) {
+            if index == bytes.Length || bytes[index] == 44 {
+                let name = value.SliceUtf8(start, index - start)!.Trim()
+                if name == "*" || String.CompareOrdinalIgnoreCase(name, "Accept") == 0 { return true }
+                start = index + 1
+            }
+        }
+        return false
+    }
+
+    private static func Select(context: HttpContext, value: Object?, declaredType: TypeInfo, explicitType: MediaType?) -> Result<HttpFormatSelection, WebError> {
+        let options = context.Services.GetRequiredService<HttpFormattingOptions>()
+        if let Failure(error) = options { return Failure(WebError.Services(error)) }
+        let ranges = AcceptRanges.Parse(context.Request.Headers)?
+        // Representation selection depends on Accept even when it is absent in this request.
+        let existing = context.Response.GetHeaderValues("Vary")
+        var vary = ""
+        for item in existing {
+            if !vary.IsEmpty { vary += ", " }
+            vary += item
+        }
+        if vary.IsEmpty { vary = "Accept" }
+        else if !VariesOnAccept(vary) { vary += ", Accept" }
+        _ = context.Response.SetHeader("Vary", vary)!
+        let type = if value is not null { value!.GetType() } else { declaredType }
+        var best: HttpOutputFormat? = null
+        var formatter: HttpOutputFormatter? = null
+        var bestQuality = -1
+        var bestPreference = -1
+        for candidate in options!.GetOutputFormats() {
+            let media = candidate.ContentType
+            if explicitType is not null && !AcceptRanges.MatchesExplicit(explicitType!, media) { continue }
+            let quality = ranges.Quality(media)
+            if quality <= 0 { continue }
+            // Preserve the established text default for strings; an explicit Accept chooses normally.
+            let preference = if ranges.Absent && value is string && media.Type == "text" && media.SubType == "plain" { 1 } else { 0 }
+            if quality < bestQuality || quality == bestQuality && preference <= bestPreference { continue }
+            let service = context.Services.GetRequiredService(candidate.FormatterType)
+            if let Failure(error) = service { return Failure(WebError.Services(error)) }
+            let instance = service!
+            if instance is not HttpOutputFormatter { return Failure(WebError.InvalidOptions("Invalid output formatter registration")) }
+            let selected = (HttpOutputFormatter)instance
+            if !selected.CanWrite(type) { continue }
+            best = candidate
+            formatter = selected
+            bestQuality = quality
+            bestPreference = preference
+        }
+        if best is null { return Failure(WebError.NotAcceptable) }
+        return Ok(HttpFormatSelection(best!, formatter!))
+    }
+
+}
+
+internal class HttpFormatSelection {
+    val Format: HttpOutputFormat
+    val Formatter: HttpOutputFormatter
+    init(format: HttpOutputFormat, formatter: HttpOutputFormatter) {
+        Format = format
+        Formatter = formatter
+    }
+}

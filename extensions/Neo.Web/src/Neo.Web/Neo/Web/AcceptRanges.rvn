@@ -1,0 +1,141 @@
+module Neo.Web.Http
+
+import System.*
+import System.Collections.*
+import System.Optional.*
+import System.Result.*
+import System.Web.Http.*
+import Neo.Web.*
+
+// RFC 9110 media ranges. A concrete MediaType supplies parameter grammar and decoding;
+// wildcard type names are represented separately and never escape as Content-Type values.
+internal class AcceptRange {
+    val Type: string
+    val SubType: string
+    val Parameters: MediaType
+    val Weight: int
+    val Specificity: int
+    init(type: string, subtype: string, parameters: MediaType, weight: int) {
+        Type = type
+        SubType = subtype
+        Parameters = parameters
+        Weight = weight
+        Specificity = (if type == "*" { 0 } else if subtype == "*" { 1000 } else { 2000 }) + parameters.Parameters.Count
+    }
+    func Matches(media: MediaType) -> bool {
+        if Type != "*" && Type != media.Type { return false }
+        if SubType != "*" && SubType != media.SubType { return false }
+        return AcceptRanges.ParametersMatch(Parameters, media)
+    }
+}
+
+internal class AcceptRanges {
+    private val ranges = ArrayList<AcceptRange>()
+    var Absent = true
+    func Quality(media: MediaType) -> int {
+        if Absent { return 1000 }
+        var specificity = -1
+        var weight = 0
+        for range in ranges {
+            if range.Matches(media) && range.Specificity > specificity {
+                specificity = range.Specificity
+                weight = range.Weight
+            }
+        }
+        return weight
+    }
+    static func ParametersMatch(requested: MediaType, offered: MediaType) -> bool {
+        for parameter in requested.Parameters {
+            let Some(actual) = offered.GetParameter(parameter.Key) else { return false }
+            if parameter.Key == "charset" {
+                if String.CompareOrdinalIgnoreCase(actual, parameter.Value) != 0 { return false }
+            } else if actual != parameter.Value { return false }
+        }
+        return true
+    }
+    static func MatchesExplicit(requested: MediaType, offered: MediaType) -> bool {
+        return requested.Type == offered.Type && requested.SubType == offered.SubType && ParametersMatch(requested, offered)
+    }
+    static func Parse(headers: HttpHeaderCollection) -> Result<AcceptRanges, WebError> {
+        let result = AcceptRanges()
+        var length = 0
+        for header in headers {
+            if String.CompareOrdinalIgnoreCase(header.Name, "Accept") != 0 { continue }
+            result.Absent = false
+            length += header.Value.Utf8Bytes.Length
+            if length > 32768 { return Failure(WebError.BadRequest("Accept exceeds 32768 bytes")) }
+            let parts = Split(header.Value, 44)?
+            for part in parts {
+                if part.IsEmpty { continue }
+                if result.ranges.Count >= 128 { return Failure(WebError.BadRequest("Accept exceeds 128 ranges")) }
+                result.ranges.Add(ParseRange(part)?)
+            }
+        }
+        return Ok(result)
+    }
+    private static func ParseRange(text: string) -> Result<AcceptRange, WebError> {
+        let parts = Split(text, 59)?
+        let name = parts[0].ToLowerInvariant()
+        let names = Split(name, 47)?
+        if names.Count != 2 { return Failure(WebError.BadRequest("Invalid Accept media range")) }
+        let type = names[0]
+        let subtype = names[1]
+        if type + "/" + subtype != name { return Failure(WebError.BadRequest("Invalid Accept whitespace")) }
+        if type == "*" && subtype != "*" { return Failure(WebError.BadRequest("Invalid Accept wildcard")) }
+        // Concrete parsing rejects partial wildcards and invalid token names.
+        var concrete = (if type == "*" { "application" } else { type }) + "/" + (if subtype == "*" { "x-range" } else { subtype })
+        var weight = 1000
+        var weighted = false
+        for index in 1..parts.Count {
+            let part = parts[index]
+            if part.IsEmpty { continue }
+            if part.ToLowerInvariant().StartsWith("q=") {
+                if weighted { return Failure(WebError.BadRequest("Duplicate Accept quality")) }
+                weighted = true
+                weight = ParseWeight(part.SliceUtf8(2, part.Utf8Bytes.Length - 2)!)?
+            } else {
+                if weighted { return Failure(WebError.BadRequest("Accept quality must follow media parameters")) }
+                concrete += ";" + part
+            }
+        }
+        let Ok(media) = MediaType.Parse(concrete) else { return Failure(WebError.BadRequest("Invalid Accept media range")) }
+        return Ok(AcceptRange(type, subtype, media, weight))
+    }
+    private static func ParseWeight(text: string) -> Result<int, WebError> {
+        let bytes = text.Utf8Bytes
+        if bytes.Length == 0 || bytes.Length > 5 || bytes[0] != 48 && bytes[0] != 49 {
+            return Failure(WebError.BadRequest("Invalid Accept quality"))
+        }
+        if bytes.Length == 1 { return Ok(if bytes[0] == 49 { 1000 } else { 0 }) }
+        if bytes[1] != 46 { return Failure(WebError.BadRequest("Invalid Accept quality")) }
+        var weight = if bytes[0] == 49 { 1000 } else { 0 }
+        var multiplier = 100
+        for index in 2..bytes.Length {
+            let digit = (int)bytes[index] - 48
+            if digit < 0 || digit > 9 || bytes[0] == 49 && digit != 0 { return Failure(WebError.BadRequest("Invalid Accept quality")) }
+            weight += digit * multiplier
+            multiplier /= 10
+        }
+        return Ok(weight)
+    }
+    private static func Split(text: string, delimiter: int) -> Result<Sequence<string>, WebError> {
+        let parts = ArrayList<string>()
+        let bytes = text.Utf8Bytes
+        var start = 0
+        var quoted = false
+        var escaped = false
+        for index in 0..bytes.Length {
+            let value = bytes[index]
+            if escaped { escaped = false }
+            else if quoted && value == 92 { escaped = true }
+            else if value == 34 { quoted = !quoted }
+            else if !quoted && value == delimiter {
+                parts.Add(text.SliceUtf8(start, index - start)!.Trim())
+                start = index + 1
+            }
+        }
+        if quoted || escaped { return Failure(WebError.BadRequest("Unterminated Accept parameter")) }
+        parts.Add(text.SliceUtf8(start, bytes.Length - start)!.Trim())
+        return Ok(parts)
+    }
+}

@@ -1,0 +1,364 @@
+{
+  "passed": true,
+  "qualification": "Native validation-v5 binaries. Final sample sources recorded by sample-v8 before the v5 sample build. Live checks rerun with the updated validator.",
+  "runs": [
+    {
+      "run": "validation-v5",
+      "originalRunPassed": true,
+      "sources": {
+        "extensions/Neo.Web/test/Neo.Web.Tests/Neo.Web.Tests.retention.json": "be62cce9d955e26b06c9d616e26da8f97cee36ac111bc54b40ca2a9ec04f8894",
+        "extensions/Neo.Web/test/Neo.Web.Tests/ServerProviderTests.rvn": "b9854f8e02c281fe74a9270b3c8c8438cb87495d1354e471c3e30a59349b7a2e",
+        "extensions/Neo.Web/test/Neo.Web.Tests/MappingTests.rvn": "89041f7f28875caf028cd90e46b65f45d274b031fd6e9e13209966080d8916e4",
+        "extensions/Neo.Web/test/Neo.Web.Tests/Tests.rvn": "59b4abde9a700f05d0c02f43c26739b35d9a5e64c2889b4afc002fedeb1fb4b8",
+        "extensions/Neo.Web/test/Neo.Web.Tests/ResultTests.rvn": "5d0ccefc9d702f3b34420b0b06a650f8a6f42456addf3f1c8343da1ee101a349",
+        "extensions/Neo.Web/test/Neo.Web.Tests/Neo.Web.Tests.rvnproj": "446c7a4dfa88a4304a6a80b70509d75649d0e624578f5a613c6a7d972a2f1e05",
+        "extensions/Neo.Web/test/Neo.Web.Tests/FormattingTests.rvn": "88032fd2505ecc8c268e064a7f8f033d78a923efabaf4aca3d3c3dfc6462faba",
+        "extensions/Neo.Web/test/Neo.Web.Tests/AbortTests.rvn": "511e141f4daecb1b77949f0f2f19fd0511c0217d6519f6c02dd3b794ca2e1840",
+        "extensions/Neo.Web/test/Neo.Web.Tests/MiddlewareTests.rvn": "35952a6a2c340c833ab2d3889b6937319b4c54270c34f812d558a15cf1dd5253",
+        "extensions/Neo.Web/src/Neo.Web/Neo.Web.rvnproj": "dab3685382db8658dc573a1d6e3822e199129b96420d872240106d3b00337238",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/WebServer.rvn": "b1b855250c60cb8409bbddf696b0433272f96cf4cb427098748999d1704227f8",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/BindingAttributes.rvn": "24633a7fe2841ae34f5912c89d38d8b67dc16f6a57617f1d108357859e79911b",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/AcceptRanges.rvn": "79bc28947080d7a9f27ace6c43453917bea3a679373a5ff5b7f0e538f99d50a2",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/HttpResults.rvn": "bd9a91f96006df525a74b325c997d959e3ddfd9cb908bcbde4d6ab0f190e2b45",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/WebApplication.rvn": "2714a29cd3118140ca2cbe49aeac1f66080f7ec6d9a0b470aaa6060ab9858f1b",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/HandlerPlan.rvn": "5a60b8ce691c7c1f6984766d9661ba53faa97557f4affc35b82b6f7e14ddb0f4",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/WebServerConfiguration.rvn": "d20935f7bf5201a680e2fa0eafc83dc38e68a5a5428526e25c066c4971a0f26d",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/EndpointDescriptor.rvn": "5f623e50e622992c320447669ae41412c15e0bbd8899b8176c4fa80cf37df24d",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/HttpFormatting.rvn": "dd185564f1fc040780d5a6131ffeae30b5a7481435767da973bf89ec915a76bb",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/Middleware.rvn": "a7f89aa2e6239b93253b33fd5df69b6fd52a636a39c0e2287b4777d081541dbd",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/JsonBodyPlan.rvn": "91584869aa837e07f0b49c45c0db3419a819ac93e17c1067d7c6483e7a7c70e9",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/WebApplicationBuilder.rvn": "299db1c4514ff4dfcee0563a03cde97f3ff574d871b8aa22778af33128030884",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/WebContracts.rvn": "91cc0d139c87665635b14d55d6cef4775e54849f28159bb3179f238efdf3b4a9",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/QueryValues.rvn": "d5467a857efe056d29f78cf6d14024df05f07da1a4b0fa3672743584bb2fd601",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/ResultMapping.rvn": "86000f5c17bdf5a6a877c2d212c9e5eed6f711a8fe62d89a436269a641263095"
+      },
+      "cases": [
+        {
+          "name": "tests",
+          "mode": "native",
+          "passed": true,
+          "stdout": "PASS Builder exposes selected environment and permits final configuration overrides\nPASS Typed results preserve content and restrict response alternatives\nPASS Builder snapshots options and transfers ownership once\nPASS Invalid options and ambiguous routes fail without registration\nPASS Server settings bind before callbacks and remain startup values\nPASS Malformed server configuration returns recoverable build failures\nPASS HTTP consumer covers routing scopes cancellation and joined shutdown\nPASS Middleware wraps routing and retains one scope through completion\nPASS Peer disconnect cancels the injected request token while normal completion does not\nPASS Custom server executes the endpoint pipeline without sockets\nPASS Server request factories validate targets and snapshot headers\nPASS Server selection preserves external ownership and validation failures\nPASS Result mapping preserves payload and outcome semantics\nPASS DI mapper precedence and request ownership\nPASS Mapper failure activation and cancellation release request scope\nPASS Negotiated formatters honor Accept and retain request ownership\nTests: 16, passed: 16, failed: 0, skipped: 0\n",
+          "stderr": ""
+        }
+      ],
+      "codegenSha256": "52d791e45fac11c197bc896752230f3cdfdba936db636d87bfa270dfe01841fe",
+      "originalManifestSha256": "2042f64d466b7ea7a39595e697401f66a1b7c6546ee27658b3ddbaafa2e80f09",
+      "compilerSha256": "33e99876479d29a928c9eb977091f17a4cbb6987c03d9b1cbccee680caee9fde"
+    },
+    {
+      "run": "validation-v5",
+      "originalRunPassed": true,
+      "sources": {
+        "extensions/Neo.Web/src/Neo.Web/Neo.Web.rvnproj": "dab3685382db8658dc573a1d6e3822e199129b96420d872240106d3b00337238",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/WebServer.rvn": "b1b855250c60cb8409bbddf696b0433272f96cf4cb427098748999d1704227f8",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/BindingAttributes.rvn": "24633a7fe2841ae34f5912c89d38d8b67dc16f6a57617f1d108357859e79911b",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/AcceptRanges.rvn": "79bc28947080d7a9f27ace6c43453917bea3a679373a5ff5b7f0e538f99d50a2",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/HttpResults.rvn": "bd9a91f96006df525a74b325c997d959e3ddfd9cb908bcbde4d6ab0f190e2b45",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/WebApplication.rvn": "2714a29cd3118140ca2cbe49aeac1f66080f7ec6d9a0b470aaa6060ab9858f1b",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/HandlerPlan.rvn": "5a60b8ce691c7c1f6984766d9661ba53faa97557f4affc35b82b6f7e14ddb0f4",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/WebServerConfiguration.rvn": "d20935f7bf5201a680e2fa0eafc83dc38e68a5a5428526e25c066c4971a0f26d",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/EndpointDescriptor.rvn": "5f623e50e622992c320447669ae41412c15e0bbd8899b8176c4fa80cf37df24d",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/HttpFormatting.rvn": "dd185564f1fc040780d5a6131ffeae30b5a7481435767da973bf89ec915a76bb",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/Middleware.rvn": "a7f89aa2e6239b93253b33fd5df69b6fd52a636a39c0e2287b4777d081541dbd",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/JsonBodyPlan.rvn": "91584869aa837e07f0b49c45c0db3419a819ac93e17c1067d7c6483e7a7c70e9",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/WebApplicationBuilder.rvn": "299db1c4514ff4dfcee0563a03cde97f3ff574d871b8aa22778af33128030884",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/WebContracts.rvn": "91cc0d139c87665635b14d55d6cef4775e54849f28159bb3179f238efdf3b4a9",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/QueryValues.rvn": "d5467a857efe056d29f78cf6d14024df05f07da1a4b0fa3672743584bb2fd601",
+        "extensions/Neo.Web/src/Neo.Web/Neo/Web/ResultMapping.rvn": "86000f5c17bdf5a6a877c2d212c9e5eed6f711a8fe62d89a436269a641263095",
+        "samples/web/appsettings.json": "49050e9e1eca2fb7197e04ca6c0bbfeaeb114a231001b81cd0d3205aea454ec7",
+        "samples/web/appsettings.Development.json": "0427e3878bfffbff496315d7e43aea92f28579c5627ccf2f572f4d511a6285b0",
+        "samples/web/test/WebDemo.Tests/Tests.rvn": "c4a904026980a1c1bfefe7df7f789b4de114a2124f564e95db154c4c9869bd05",
+        "samples/web/test/WebDemo.Tests/WebDemo.Tests.rvnproj": "7ce16d2f38a4b2af99f693fb0c1a091c3708f43d1411f39493e624d1dc075364",
+        "samples/web/src/WebDemo.Logic/WebDemo.Logic.rvnproj": "cb4cc7eea1373f61a4e947a02efa11e52c3032da8dd745f97f1e03a2baca4bc7",
+        "samples/web/src/WebDemo.Logic/Formatting.rvn": "6b170fdadc333b6d4f90969c42acf67ecda5705a8dba73bef4fb7152a8bae55f",
+        "samples/web/src/WebDemo.Logic/ResponseCache.rvn": "4eccb6efadd225a13ec210d8fa0cca034b2fe05bf5395794dc7f22e1c9fbbe74",
+        "samples/web/src/WebDemo.Logic/ResultMapping.rvn": "89536b9b5261183f25c0744a88070f0d9cb68c8e53ae078c7feaaeeb99f97bf7",
+        "samples/web/src/WebDemo.Logic/Endpoints.rvn": "448c708a6c60391e8aeb96fb25295773f83066f043fdaa4038f54ca9511f3d0f",
+        "samples/web/src/WebDemo/WebDemo.retention.json": "e84a7d5bad34f27087590af3dc562535a9ada416f9b41c289ec683a9f37ca3f8",
+        "samples/web/src/WebDemo/Main.rvn": "785b3af50477bf0586e24a69dcc6a8ce2c00b2737cad50b30fd608b4ab5faf4f",
+        "samples/web/src/WebDemo/WebDemo.rvnproj": "77ba19e05e39b3f2378c2fa8a1e61ca4712222c8333c6540a8af78438be4909c"
+      },
+      "cases": [
+        {
+          "name": "sample",
+          "mode": "native",
+          "exitCode": 0,
+          "stdout": "LISTENING http://127.0.0.1:61504\ninfo: WebDemo.Request[0] Request GET /\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /hello/Ada\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /hello/current\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /visits\ninfo: WebDemo[0] Recorded visit 1\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /visits\ninfo: WebDemo[0] Recorded visit 2\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /items/42\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /items/7\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /items/-1\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /items/nope\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /download\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /mapped-items/42\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /mapped-items/7\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /mapped-items/-1\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /mapped-payload\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /echo/hello\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /echo/hello\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /missing/path\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /number\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /number\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /number\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /number\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /number\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?q=Ada+Lovelace&page=2\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?Q=%C3%85sa&page=3\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?q=Ada\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?q=Ada&page=bad\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?q=Ada&page=1&page=2\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?q=%FF&page=1\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /greetings\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /greetings\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /greetings\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /greetings\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /json-text\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /json-text\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cached\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cached\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cache-stats\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /uncached\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cached\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cache-stats\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cached\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cached\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /wait-for-abort\nWAITING FOR REQUEST ABORT\nREQUEST ABORT OBSERVED\ninfo: WebDemo.Request[0] Request pipeline completed\nSTOPPED\n",
+          "stderr": "",
+          "responses": [
+            {
+              "method": "GET",
+              "path": "/",
+              "status": 200,
+              "body": "Hello, neoCLR!"
+            },
+            {
+              "method": "GET",
+              "path": "/hello/Ada",
+              "status": 200,
+              "body": "Hello, Ada!"
+            },
+            {
+              "method": "GET",
+              "path": "/hello/current",
+              "status": 200,
+              "body": "The current visitor is neoCLR"
+            },
+            {
+              "method": "POST",
+              "path": "/visits",
+              "status": 201,
+              "body": "Visit 1"
+            },
+            {
+              "method": "POST",
+              "path": "/visits",
+              "status": 201,
+              "body": "Visit 2"
+            },
+            {
+              "method": "GET",
+              "path": "/items/42",
+              "status": 200,
+              "body": "The answer"
+            },
+            {
+              "method": "GET",
+              "path": "/items/7",
+              "status": 404,
+              "body": ""
+            },
+            {
+              "method": "GET",
+              "path": "/items/-1",
+              "status": 400,
+              "body": ""
+            },
+            {
+              "method": "GET",
+              "path": "/items/nope",
+              "status": 400,
+              "body": "Bad request"
+            },
+            {
+              "method": "GET",
+              "path": "/download",
+              "status": 200,
+              "body": "A domain object became a download"
+            },
+            {
+              "method": "GET",
+              "path": "/mapped-items/42",
+              "status": 200,
+              "body": "The answer"
+            },
+            {
+              "method": "GET",
+              "path": "/mapped-items/7",
+              "status": 404,
+              "body": ""
+            },
+            {
+              "method": "GET",
+              "path": "/mapped-items/-1",
+              "status": 400,
+              "body": ""
+            },
+            {
+              "method": "POST",
+              "path": "/mapped-payload",
+              "status": 201,
+              "body": "Created payload"
+            },
+            {
+              "method": "GET",
+              "path": "/echo/hello",
+              "status": 200,
+              "body": "GET:hello"
+            },
+            {
+              "method": "POST",
+              "path": "/echo/hello",
+              "status": 200,
+              "body": "POST:hello"
+            },
+            {
+              "method": "GET",
+              "path": "/missing/path",
+              "status": 404,
+              "body": "No endpoint matched"
+            },
+            {
+              "method": "GET",
+              "path": "/number",
+              "status": 200,
+              "body": "42"
+            },
+            {
+              "method": "GET",
+              "path": "/number",
+              "status": 200,
+              "body": "<number>42</number>"
+            },
+            {
+              "method": "GET",
+              "path": "/number",
+              "status": 200,
+              "body": "<number>42</number>"
+            },
+            {
+              "method": "GET",
+              "path": "/number",
+              "status": 406,
+              "body": "Not acceptable"
+            },
+            {
+              "method": "GET",
+              "path": "/number",
+              "status": 400,
+              "body": "Bad request"
+            },
+            {
+              "method": "GET",
+              "path": "/search?q=Ada+Lovelace&page=2",
+              "status": 200,
+              "body": "Hello, Ada Lovelace! Page 2"
+            },
+            {
+              "method": "GET",
+              "path": "/search?Q=%C3%85sa&page=3",
+              "status": 200,
+              "body": "Hello, \u00c5sa! Page 3"
+            },
+            {
+              "method": "GET",
+              "path": "/search?q=Ada",
+              "status": 400,
+              "body": "Bad request"
+            },
+            {
+              "method": "GET",
+              "path": "/search?q=Ada&page=bad",
+              "status": 400,
+              "body": "Bad request"
+            },
+            {
+              "method": "GET",
+              "path": "/search?q=Ada&page=1&page=2",
+              "status": 400,
+              "body": "Bad request"
+            },
+            {
+              "method": "GET",
+              "path": "/search?q=%FF&page=1",
+              "status": 400,
+              "body": "Bad request"
+            },
+            {
+              "method": "POST",
+              "path": "/greetings",
+              "status": 201,
+              "body": "Hello, Grace!"
+            },
+            {
+              "method": "POST",
+              "path": "/greetings",
+              "status": 201,
+              "body": "Hello, Ada!"
+            },
+            {
+              "method": "POST",
+              "path": "/greetings",
+              "status": 400,
+              "body": "Bad request"
+            },
+            {
+              "method": "POST",
+              "path": "/greetings",
+              "status": 415,
+              "body": "Unsupported media type"
+            },
+            {
+              "method": "POST",
+              "path": "/json-text",
+              "status": 200,
+              "body": "plain value"
+            },
+            {
+              "method": "POST",
+              "path": "/json-text",
+              "status": 400,
+              "body": "Bad request"
+            },
+            {
+              "method": "GET",
+              "path": "/cached",
+              "status": 200,
+              "body": "Computed 894"
+            },
+            {
+              "method": "GET",
+              "path": "/cached",
+              "status": 200,
+              "body": "Computed 894"
+            },
+            {
+              "method": "GET",
+              "path": "/cache-stats",
+              "status": 200,
+              "body": "hits=1;misses=1;executions=1"
+            },
+            {
+              "method": "GET",
+              "path": "/uncached",
+              "status": 200,
+              "body": "Computed 894"
+            },
+            {
+              "method": "GET",
+              "path": "/cached",
+              "status": 200,
+              "body": "Computed 894"
+            },
+            {
+              "method": "GET",
+              "path": "/cache-stats",
+              "status": 200,
+              "body": "hits=1;misses=1;executions=3"
+            },
+            {
+              "method": "GET",
+              "path": "/cached",
+              "status": 200,
+              "body": "\"Computed 894\""
+            },
+            {
+              "method": "GET",
+              "path": "/cached",
+              "status": 406,
+              "body": "Not acceptable"
+            },
+            {
+              "method": "GET",
+              "path": "/wait-for-abort",
+              "outcome": "client disconnect observed"
+            }
+          ],
+          "configuredFile": "http-sample.log",
+          "fileLog": "debug: WebDemo[0] Sample application starting\ninfo: WebDemo.Request[0] Request GET /\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /hello/Ada\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /hello/current\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /visits\ninfo: WebDemo[0] Recorded visit 1\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /visits\ninfo: WebDemo[0] Recorded visit 2\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /items/42\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /items/7\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /items/-1\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /items/nope\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /download\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /mapped-items/42\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /mapped-items/7\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /mapped-items/-1\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /mapped-payload\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /echo/hello\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /echo/hello\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /missing/path\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /number\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /number\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /number\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /number\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /number\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?q=Ada+Lovelace&page=2\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?Q=%C3%85sa&page=3\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?q=Ada\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?q=Ada&page=bad\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?q=Ada&page=1&page=2\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /search?q=%FF&page=1\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /greetings\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /greetings\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /greetings\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /greetings\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /json-text\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request POST /json-text\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cached\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cached\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cache-stats\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /uncached\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cached\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cache-stats\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cached\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /cached\ninfo: WebDemo.Request[0] Request pipeline completed\ninfo: WebDemo.Request[0] Request GET /wait-for-abort\ninfo: WebDemo.Request[0] Request pipeline completed\n",
+          "passed": true
+        },
+        {
+          "name": "sample-tests",
+          "mode": "native",
+          "passed": true,
+          "stdout": "WAITING FOR REQUEST ABORT\nREQUEST ABORT OBSERVED\nPASS Greeting uses the supplied configuration and name\nPASS Visits retain application state and return created results\nPASS Item lookup chooses among the closed result alternatives\nPASS Awaited greeting returns a typed result\nTests: 4, passed: 4, failed: 0, skipped: 0\n",
+          "stderr": ""
+        }
+      ],
+      "codegenSha256": "52d791e45fac11c197bc896752230f3cdfdba936db636d87bfa270dfe01841fe",
+      "originalManifestSha256": "2042f64d466b7ea7a39595e697401f66a1b7c6546ee27658b3ddbaafa2e80f09",
+      "compilerSha256": "33e99876479d29a928c9eb977091f17a4cbb6987c03d9b1cbccee680caee9fde"
+    }
+  ]
+}

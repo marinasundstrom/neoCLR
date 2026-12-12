@@ -3920,3 +3920,13 @@ WebApplication.Map overload. Type/member pages and the
 [manual contract](neo-web.md#result-mapping-middleware-development) describe
 selection, null/error semantics, request-scope ownership, text/JSON output and
 status customization. All public APIs are selected; there are no new exclusions.
+
+## Negotiated output formatting (2026-12-10)
+
+Neo.Web.Http adds HttpOutputFormatter, HttpOutputFormat, HttpFormattingOptions,
+JsonHttpOutputFormatter and TextHttpOutputFormatter. WebApplicationBuilder.Formatting,
+Ok/Created ContentType and optional factory arguments, and WebError.NotAcceptable
+are covered in the [manual member reference](neo-web.md#negotiated-output-formatting-development).
+The matching native snapshot includes all five new types and changed members;
+no new public API is excluded. Input formatters and public endpoint/OpenAPI metadata remain
+future work, distinct from the static formatter registration descriptors.

@@ -185,3 +185,22 @@ outer middleware resumes and before request-scope disposal. The sample demonstra
 a domain error mapper and a POST default of 201.
 See the [API contract](/docs/neo-web.html#result-mapping-middleware-development)
 and [sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/src/WebDemo.Logic/ResultMapping.rvn).
+
+## Negotiated output (development)
+
+Payload results negotiate enabled representations using Accept. JSON is the default
+for objects; strings retain their text default when Accept is absent. Quality weights,
+wildcards and media parameters are supported. An explicit result ContentType constrains
+selection and still honors Accept. Unsatisfied requests receive 406; malformed Accept
+receives 400. Manual HttpResult/context responses can write HTML or other content directly.
+
+Register a formatter service and add its representation through builder.Formatting.
+The reference sample enables a small integer XML formatter alongside JSON; this is
+not a general XML serializer. Formatter services resolve in the request scope and
+remain alive through awaited writing. Static registration metadata can be inspected
+without creating them. See the [API contract](/docs/neo-web.html#negotiated-output-formatting-development).
+
+System.Data.Xml is the next selected step. Request binding remains JSON-only.
+Input formatters, public endpoint descriptions
+and OpenAPI generation are future slices; endpoint descriptions must describe declared
+responses without invoking handlers or custom mappers.

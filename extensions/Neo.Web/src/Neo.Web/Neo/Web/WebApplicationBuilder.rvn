@@ -42,6 +42,9 @@ public class WebApplicationBuilder : Disposable {
         _ = options.BindConfiguration("Server", WebServerConfiguration.Bind)!
     }
 
+    /// Output representations and static formatter metadata. Build freezes registration.
+    val Formatting = HttpFormattingOptions()
+
     /// Mutable service registrations; Build snapshots them. Supplied instances remain caller-owned.
     val Services: ServiceCollection => services
     /// Ordered default JSON/environment sources. Added sources override the defaults.
@@ -69,6 +72,10 @@ public class WebApplicationBuilder : Disposable {
         // Register the default only after application registrations; a custom server preserves its own options.
         _ = services.TryAddSingleton<WebServer>(HttpWebServerFactory.Create)!
         _ = ResultMappingDefaults.Register(services)!
+        Formatting.Freeze()
+        _ = services.AddSingleton<HttpFormattingOptions>(Formatting)!
+        _ = services.TryAddSingleton<JsonHttpOutputFormatter>(JsonHttpOutputFormatter())!
+        _ = services.TryAddSingleton<TextHttpOutputFormatter>(TextHttpOutputFormatter())!
         let result = services.Build()
         if let Ok(provider) = result {
             let configuredServer = provider.GetRequiredService<WebServer>()

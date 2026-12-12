@@ -271,6 +271,8 @@ public class WebApplication : Disposable {
                 if let Failure(error) = pending.GetResult() {
                     if error is WebError.BadRequest(_) {
                         completedResponse.Respond(HttpStatusCode.BadRequest, HttpStringContent("Bad request"))
+                    } else if error is WebError.NotAcceptable {
+                        completedResponse.Respond((HttpStatusCode)406, HttpStringContent("Not acceptable"))
                     } else if error is WebError.UnsupportedMediaType {
                         completedResponse.Respond((HttpStatusCode)415, HttpStringContent("Unsupported media type"))
                     } else {

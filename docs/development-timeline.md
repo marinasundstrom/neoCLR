@@ -1,5 +1,30 @@
 # Development conversation record
 
+## 2026-12-10 — Negotiation, endpoint descriptions and XML sequencing
+
+- **Author:** Directed continuing after the committed result-mapping slice, while
+  considering endpoint descriptors for future OpenAPI support.
+- **Assistant:** Proposed static endpoint contracts and formatter registrations
+  which can be inspected without running handlers or DI mappers. Asked whether
+  explicit payload content types should override incompatible Accept headers.
+- **Author:** Selected honoring Accept and returning 406 on a conflict.
+- **Author:** Encouraged a Neo.Web-specific design loosely modeled on ASP.NET Core,
+  saying “with all the legacy from before”.
+- **Assistant:** Stated its interpretation as avoiding inherited legacy structure;
+  kept HTTP semantics while separating outcome mapping, serialization and metadata.
+  This is the assistant's interpretation, not a quoted author correction.
+- **Assistant:** Implemented the output-negotiation slice, with static media/service
+  registrations, request-scoped formatters, text/JSON defaults and a small integer
+  XML formatter consumer. General request formatters and public endpoint contracts
+  remain follow-up work; OpenAPI is not implemented.
+- **Author:** Pointed out that System.Data.Xml is not implemented and selected it
+  as the next step.
+- **Assistant:** Confirmed the absence and kept the integer XML formatter as an
+  extension-point test, not a general XML implementation. System.Data.Xml precedes
+  general XML formatter integration. Validation is tracked in the
+  [output-formatting report](validation/web-formatting-20261210/README.md).
+  [Design and comparisons](design/neo-web.md#negotiated-output-and-endpoint-metadata-direction-2026-12-10).
+
 ## 2026-12-10 — Next direction: content negotiation
 
 - **Author:** Asked to review content negotiation after result mapping: default

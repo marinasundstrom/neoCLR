@@ -17,14 +17,15 @@ preserves the proposal and subsequent policy decision. It is not a published rel
 
 ## Negotiated HTTP formatting
 
-Next Neo.Web review requested on 2026-12-10: JSON by default, opt-in XML/custom
-formatters, consumer-selected response formats and unsupported-format responses.
-The proposed boundary keeps HttpResult responsible for applying status, headers
-and content to the response, with a formatter handling payload serialization and
-an input formatter handling request deserialization. Explicit HTML/content results
-remain part of that design discussion. Accept negotiation and formatter registration
-are not implemented by the result-mapping slice.
-See the [design questions](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/neo-web.md#next-proposal-negotiated-formatting-and-request-deserialization-2026-12-10).
+Response negotiation has been selected for development implementation: enabled
+output formatters, Accept selection, explicit representation constraints and 406
+responses. See [Neo.Web](/features/neo-web/#negotiated-output-development).
+
+Follow-up work covers general input formatters and XML serialization. Public endpoint
+descriptions should expose declared route, parameter, request-body and response contracts
+for future OpenAPI generation, without executing handlers or DI mappers. Formatter
+registrations provide static capabilities, not complete per-endpoint response contracts.
+See the [design direction](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/neo-web.md#negotiated-output-and-endpoint-metadata-direction-2026-12-10).
 
 ## Concurrency and scheduling
 

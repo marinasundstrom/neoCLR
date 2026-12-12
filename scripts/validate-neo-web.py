@@ -139,7 +139,7 @@ def main():
                     command += ['--']
                 if name in ('tests', 'sample-tests'):
                     result = run(command, name + '-' + mode, timeout=600, require_success=False)
-                    expected = 15 if name == 'tests' else 4
+                    expected = 16 if name == 'tests' else 4
                     passed = result.returncode == 0 and f'Tests: {expected}, passed: {expected}, failed: 0, skipped: 0' in result.stdout
                     report['cases'].append(dict(name=name, mode=mode, passed=passed, stdout=result.stdout, stderr=result.stderr))
                 else:
@@ -195,6 +195,11 @@ def sample(command, env, mode, out):
                 ('GET', '/missing/path', 404, 'No endpoint matched')]
         cases = [(*case, None, {}) for case in cases]
         cases += [
+            ('GET', '/number', 200, '42', None, {}),
+            ('GET', '/number', 200, '<number>42</number>', None, {'Accept': 'application/xml'}),
+            ('GET', '/number', 200, '<number>42</number>', None, {'Accept': 'application/json;q=0, */*;q=1'}),
+            ('GET', '/number', 406, 'Not acceptable', None, {'Accept': 'image/png'}),
+            ('GET', '/number', 400, 'Bad request', None, {'Accept': 'application/json;q=2'}),
             ('GET', '/search?q=Ada+Lovelace&page=2', 200, 'Hello, Ada Lovelace! Page 2', None, {}),
             ('GET', '/search?Q=%C3%85sa&page=3', 200, 'Hello, Åsa! Page 3', None, {}),
             ('GET', '/search?q=Ada', 400, 'Bad request', None, {}),
@@ -219,6 +224,8 @@ def sample(command, env, mode, out):
             ('GET', '/uncached', 200, cached_body, None, {}),
             ('GET', '/cached', 200, cached_body, None, {'Cache-Control': 'no-cache'}),
             ('GET', '/cache-stats', 200, 'hits=1;misses=1;executions=3', None, {}),
+            ('GET', '/cached', 200, json.dumps(cached_body), None, {'Accept': 'application/json'}),
+            ('GET', '/cached', 406, 'Not acceptable', None, {'Accept': 'image/png'}),
         ]
         for method, path, status, body, data, headers in cases:
             try:
@@ -231,6 +238,10 @@ def sample(command, env, mode, out):
                     raise RuntimeError('Reference app response mismatch: ' + actual)
                 if path == '/download' and response.headers.get('Content-Disposition') != 'attachment; filename=note.txt':
                     raise RuntimeError('Domain object mapper did not set download header')
+                if path == '/number' and status == 200:
+                    expected_type = 'application/xml; charset=utf-8' if actual.startswith('<') else 'application/json; charset=utf-8'
+                    if response.headers.get('Content-Type') != expected_type or response.headers.get('Vary') != 'Accept':
+                        raise RuntimeError('Negotiated response metadata mismatch')
                 responses.append(dict(method=method, path=path, status=status, body=actual))
         def wait_message(expected):
             deadline = time.monotonic() + 10
