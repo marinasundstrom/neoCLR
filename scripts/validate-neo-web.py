@@ -139,7 +139,7 @@ def main():
                     command += ['--']
                 if name in ('tests', 'sample-tests'):
                     result = run(command, name + '-' + mode, timeout=600, require_success=False)
-                    expected = 21 if name == 'tests' else 4
+                    expected = 22 if name == 'tests' else 4
                     passed = result.returncode == 0 and f'Tests: {expected}, passed: {expected}, failed: 0, skipped: 0' in result.stdout
                     report['cases'].append(dict(name=name, mode=mode, passed=passed, stdout=result.stdout, stderr=result.stderr))
                 else:
@@ -149,6 +149,9 @@ def main():
                         expected_routes = {'GET /teams/{team}/items/{id} 200', 'GET /hello/{name} 200',
                                            'GET /items/{id} 200 400 404', 'POST /greetings 201',
                                            'GET /number ?', '* /echo/{value}'}
+                        expected_routes.update({'GET /api/{apiVersion}/items/{id} version=1 200 400 404',
+                                                'GET /api/{apiVersion}/items/{id} version=2 200',
+                                                'POST /api/{apiVersion}/items/{id} version=2 200'})
                         if not expected_routes.issubset(routes) or any(line.startswith('LISTENING ') for line in routes):
                             raise RuntimeError('Unexpected endpoint listing')
                     try:
@@ -191,6 +194,11 @@ def sample(command, env, mode, out):
                 url = line.strip().split(' ', 1)[1]
                 break
         cases = [('GET', '/', 200, 'Hello, neoCLR!'),
+                ('GET', '/api/1/items/42', 200, 'The answer'),
+                ('GET', '/api/%32/items/42', 200, 'Version 2 item 42'),
+                ('POST', '/api/2/items/42', 200, 'Version 2 item 42'),
+                ('POST', '/api/1/items/42', 405, 'Method not allowed'),
+                ('GET', '/api/3/items/nope', 404, 'No endpoint matched'),
                 ('GET', '/teams/Blue%20Sky/items/42', 200, 'Blue Sky item 42'),
                 ('GET', '/teams/Blue/items/nope', 400, 'Bad request'),
                 ('POST', '/teams/Blue/items/42', 405, 'Method not allowed'),
@@ -257,6 +265,8 @@ def sample(command, env, mode, out):
                 actual = response.read().decode('utf-8')
                 if response.status != status or actual != body:
                     raise RuntimeError('Reference app response mismatch: ' + actual)
+                if path == '/api/1/items/42' and status == 405 and response.headers.get('Allow') != 'GET':
+                    raise RuntimeError('Allow must contain only methods available in version 1')
                 if path == '/download' and response.headers.get('Content-Disposition') != 'attachment; filename=note.txt':
                     raise RuntimeError('Domain object mapper did not set download header')
                 if path == '/number' and status == 200:

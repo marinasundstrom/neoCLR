@@ -6,6 +6,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-12-13
+
+- Select Neo.Web endpoints by an explicit `{apiVersion}` path segment with
+  `RouteGroup.WithApiVersion`. Endpoint descriptors and WebDemo's route
+  listing expose the version constraint. [Example](samples/web/README.md#select-an-api-version).
+
 ### 2026-12-12
 
 - Group Neo.Web routes with `MapGroup`. Nested prefixes and child captures

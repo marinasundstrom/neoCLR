@@ -125,3 +125,7 @@ public async func WaitForAbort(cancellationToken: CancellationToken) -> Task<Htt
     Console.WriteLine("REQUEST ABORT OBSERVED")
     return TypedResults.Ok("aborted")
 }
+
+public func VersionedItem(apiVersion: string, id: int) -> Http.Ok<string> {
+    return TypedResults.Ok("Version " + apiVersion + " item " + id.ToString())
+}

@@ -218,6 +218,24 @@ The endpoint descriptor shows the full pattern `/teams/{team}/items/{id}`.
 Groups share the application's routing, precedence and duplicate checks.
 An empty child pattern maps the prefix itself.
 
+## Route versions (development)
+
+WebDemo maps different handlers to the same template with
+[WithApiVersion](/docs/neo-web.html#route-versions-development).
+
+```raven
+let api = app.MapGroup("/api/{apiVersion}")?
+let first = api.WithApiVersion("1")?
+let second = api.WithApiVersion("2")?
+first.MapGet("/items/{id}", Item)?
+second.MapGet("/items/{id}", VersionedItem)?
+second.MapPost("/items/{id}", VersionedItem)?
+```
+
+`GET /api/1/items/42` returns `The answer`. `GET /api/2/items/42` returns
+`Version 2 item 42`. Each endpoint descriptor carries the exact version.
+Without an explicit constraint, `{apiVersion}` is an ordinary capture.
+
 ## Endpoint discovery (development)
 
 Run WebDemo with `--list-endpoints` to see the registered methods, paths and

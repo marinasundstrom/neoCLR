@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Neo.Web URL versions (2026-12-13)** select endpoints by a decoded
+`{apiVersion}` segment and expose the constraint through descriptors.
+[API](../api-docs/neo-web.md#route-versions-development) and
+[validation](validation/web-version-20261212/README.md). All 61 WebDemo
+checks passed. The separate framework HTTP timeout remains open.
+
 **Neo.Web route groups (2026-12-12)** compose shared prefixes at registration.
 Direct and grouped endpoints use one binding plan per handler registration and
 the same dispatch and discovery mechanisms. [API](../api-docs/neo-web.md#route-groups-development)
@@ -10,8 +16,8 @@ request failures.
 **Neo.Web endpoint discovery (2026-12-12)** describes mapped endpoints and
 their handlers through application and request snapshots. Direct request
 handling remains available without mapping. [API](../api-docs/neo-web.md#endpoint-discovery-development)
-and [validation](validation/web-endpoints-20261212/README.md). API
-version selection and OpenAPI generation remain [design topics](design/neo-web.md#api-versioning-considerations).
+and [validation](validation/web-endpoints-20261212/README.md). Alternative
+version readers and OpenAPI generation remain [design topics](design/neo-web.md#api-versioning-considerations).
 
 **Neo.Web request formatters (2026-12-12)** select a scoped reader by Content-Type.
 JSON is enabled by default. XML input is independent of XML output.

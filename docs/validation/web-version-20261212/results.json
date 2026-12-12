@@ -1,0 +1,26 @@
+{
+  "sample": {
+    "executable": "b2e075de8e90f3af0944fb889a41b8348cb672c7c921feaca2aaba2464d7822b",
+    "compiler": "33e99876479d29a928c9eb977091f17a4cbb6987c03d9b1cbccee680caee9fde",
+    "codegen": "1703660e5ecadcd0991fdbd15f76732177eabac6ceb8d582ebee97179cf4b795",
+    "web": "9287de0baab878451e021410fc7e1a600468b33af19457078fb37bb412425dd9",
+    "sources": "d66d4949373eac6bdda55b72179d6e9e6ca1f829e860ec4247c2ea592847ba73",
+    "passed": true
+  },
+  "tests": {
+    "executable": "6721b9b948c5cb9affb2c022c819070dadf4ceb98292864a5f815584a1e0ba32",
+    "compiler": "33e99876479d29a928c9eb977091f17a4cbb6987c03d9b1cbccee680caee9fde",
+    "codegen": "1703660e5ecadcd0991fdbd15f76732177eabac6ceb8d582ebee97179cf4b795",
+    "web": "dda7a564427ff954278ba1b9b399af5e62a65bb5013b48f803acbff06b3ca10a",
+    "sources": "3995e7879ea2f4248d089f9a3ec40f3318b3be729fec657c8415b50725336f1c",
+    "passed": false
+  },
+  "sample-tests": {
+    "executable": "5c71af444144a1e282df182e2f0d42cfb4d1d6150f3c1fd7774827be2e44a5ef",
+    "compiler": "33e99876479d29a928c9eb977091f17a4cbb6987c03d9b1cbccee680caee9fde",
+    "codegen": "1703660e5ecadcd0991fdbd15f76732177eabac6ceb8d582ebee97179cf4b795",
+    "web": "35d0fa8bc232d6eae7fe0f12f29302b801ffeb92458f840bf19ef3893dbc16e7",
+    "sources": "d66d4949373eac6bdda55b72179d6e9e6ca1f829e860ec4247c2ea592847ba73",
+    "passed": true
+  }
+}

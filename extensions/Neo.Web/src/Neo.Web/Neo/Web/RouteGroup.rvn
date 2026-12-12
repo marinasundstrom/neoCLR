@@ -13,7 +13,11 @@ public class RouteGroup {
     /// The complete validated prefix, including any parent captures.
     val Prefix: string
 
-    internal init(application: WebApplication, prefix: string) {
+    /// Exact decoded route version inherited by child endpoints, if constrained.
+    val ApiVersion: string?
+
+    internal init(application: WebApplication, prefix: string, version: string?) {
+        ApiVersion = version
         self.application = application
         Prefix = prefix
     }
@@ -38,32 +42,53 @@ public class RouteGroup {
 
     /// Creates a nested scope. Prefix captures participate in child binding.
     func MapGroup(prefix: string) -> Result<RouteGroup, WebError> {
-        return application.MapGroup(Combine(prefix)?)
+        return application.CreateGroup(Combine(prefix)?, ApiVersion)
+    }
+
+    /// Returns a new scope constrained to one {apiVersion} segment in the prefix.
+    /// Versions are case-sensitive ASCII tokens beginning with a letter or digit.
+    func WithApiVersion(version: string) -> Result<RouteGroup, WebError> {
+        if !application.CanRegister { return Failure(WebError.InvalidState) }
+        if ApiVersion is not null { return Failure(WebError.Routing("Version already specified")) }
+        let bytes = version.Utf8Bytes
+        if bytes.Length == 0 || bytes.Length > 64 { return Failure(WebError.Routing("Invalid API version length")) }
+        for index in 0..bytes.Length {
+            let value = bytes[index]
+            let alphanumeric = value >= 48 && value <= 57 || value >= 65 && value <= 90 || value >= 97 && value <= 122
+            if !alphanumeric && (index == 0 || value != 45 && value != 46 && value != 95) {
+                return Failure(WebError.Routing("Invalid API version token"))
+            }
+        }
+        for name in RoutePattern.Parse(Prefix)!.GetParameterNames() {
+            if name == "apiVersion" { return Ok(RouteGroup(application, Prefix, version)) }
+        }
+        return Failure(WebError.Routing("Versioned prefix requires {apiVersion}"))
     }
 
     /// Registers a typed GET handler at the composed route.
     func MapGet<T: func>(pattern: string, handler: T) -> Result<unit, WebError> {
-        return application.Map(HttpMethod.Get, Combine(pattern)?, handler)
+        return application.RegisterHandler(HttpMethod.Get, Combine(pattern)?, handler, ApiVersion)
     }
 
     /// Registers a typed POST handler at the composed route.
     func MapPost<T: func>(pattern: string, handler: T) -> Result<unit, WebError> {
-        return application.Map(HttpMethod.Post, Combine(pattern)?, handler)
+        return application.RegisterHandler(HttpMethod.Post, Combine(pattern)?, handler, ApiVersion)
     }
 
     /// Registers a typed handler for the supplied HTTP method.
     func Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<unit, WebError> {
-        return application.Map(method, Combine(pattern)?, handler)
+        return application.RegisterHandler(method, Combine(pattern)?, handler, ApiVersion)
     }
 
     /// Registers a context handler for every method at this route.
     func Map(pattern: string, handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError> {
-        return application.Map(Combine(pattern)?, handler)
+        let path = Combine(pattern)?
+        return application.Register(null, path, handler, ApiVersion)
     }
 
     /// Registers a method-specific context handler at the composed route.
     func MapContext(method: string, pattern: string,
         handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError> {
-        return application.MapContext(method, Combine(pattern)?, handler)
+        return application.RegisterContext(method, Combine(pattern)?, handler, ApiVersion)
     }
 }

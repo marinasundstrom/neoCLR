@@ -1,5 +1,18 @@
 # Development conversation record
 
+## 2026-12-12 — API versions on endpoint registrations
+
+- **Author** identified a route prefix such as `/{apiVersion}`, raised
+  alternative version sources, and emphasized that descriptors describe
+  endpoints for later OpenAPI transformation.
+- **Assistant** started with [explicit URL versions](design/neo-web.md#explicit-route-versions-2026-12-12)
+  inherited by nested groups. The exact token grammar, fixed capture name
+  and ordinary routing fallback are assistant choices. The sample maps
+  two versions to one template and lists each handler separately.
+  [Live checks](validation/web-version-20261212/README.md) passed after the
+  assistant split WebDemo registration to fit the native stack budget.
+  Query and header readers and document generation remain open.
+
 ## 2026-12-12 — Shared route prefixes
 
 - **Author** connected API version prefixes to route groups and described

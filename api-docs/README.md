@@ -3970,3 +3970,10 @@ The native reference includes Neo.Web.WebApplication.MapGroup and Neo.Web.RouteG
 The [member contract](neo-web.md#route-groups-development) documents nested
 prefixes, joins, binding, conflict checks and the application lifetime.
 No new exclusions.
+
+## Neo.Web route versions (2026-12-12)
+
+The existing Neo.Web.RouteGroup and Neo.Web.EndpointDescriptor selection covers
+both ApiVersion properties and RouteGroup.WithApiVersion. See the
+[route version contract](neo-web.md#route-versions-development) for matching,
+inheritance, registration errors and limits. No additional exclusions.

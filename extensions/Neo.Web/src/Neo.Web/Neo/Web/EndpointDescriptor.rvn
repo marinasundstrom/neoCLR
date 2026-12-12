@@ -62,6 +62,8 @@ public class EndpointDescriptor {
     val Method: HttpMethod?
     /// Original route template, including capture names.
     val Pattern: string
+    /// Required value of the {apiVersion} route capture, or null for unconstrained endpoints.
+    val ApiVersion: string?
     /// Whether a typed handler returns Task of its result.
     val IsAsync: bool
     /// Declared result after unwrapping Task, or null for a context callback.
@@ -74,6 +76,7 @@ public class EndpointDescriptor {
     internal init(endpoint: EndpointRegistration) {
         Method = endpoint.Method
         Pattern = endpoint.Source
+        ApiVersion = endpoint.ApiVersion
         let parameters = ArrayList<EndpointParameter>()
         let responses = ArrayList<EndpointResponse>()
         Parameters = parameters

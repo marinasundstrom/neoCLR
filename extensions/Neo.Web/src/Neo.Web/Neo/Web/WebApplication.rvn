@@ -65,9 +65,13 @@ public class WebApplication : Disposable {
     /// Validates a shared route prefix without publishing an endpoint.
     /// Child registrations use the same route table and lifetime as direct registrations.
     func MapGroup(prefix: string) -> Result<RouteGroup, WebError> {
+        return CreateGroup(prefix, null)
+    }
+
+    internal func CreateGroup(prefix: string, version: string?) -> Result<RouteGroup, WebError> {
         if !CanRegister { return Failure(WebError.InvalidState) }
         if let Failure(error) = RoutePattern.Parse(prefix) { return Failure(WebError.Routing(error)) }
-        return Ok(RouteGroup(self, prefix))
+        return Ok(RouteGroup(self, prefix, version))
     }
 
     /// Registers a context callback. Invalid methods/patterns and equal-precedence overlaps are rejected atomically.
@@ -75,15 +79,20 @@ public class WebApplication : Disposable {
     func MapContext(method: string, pattern: string,
         handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError> {
         if !CanRegister { return Failure(WebError.InvalidState) }
+        return RegisterContext(method, pattern, handler, null)
+    }
+
+    internal func RegisterContext(method: string, pattern: string,
+        handler: (HttpContext) -> Task<Result<unit, WebError>>, version: string?) -> Result<unit, WebError> {
         let parsedMethod = HttpMethod.Parse(method)
         if let Failure(error) = parsedMethod { return Failure(WebError.Transport(error)) }
-        return Register(parsedMethod!, pattern, handler)
+        return Register(parsedMethod!, pattern, handler, version)
     }
 
     /// Registers a fixed context handler for every HTTP method matching this route pattern.
     /// A method-specific endpoint wins at equal route precedence; equal all-method overlaps reject.
     func Map(pattern: string, handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError> {
-        return Register(null, pattern, handler)
+        return Register(null, pattern, handler, null)
     }
 
     /// Registers the terminal context handler for requests left unmatched by routing.
@@ -91,16 +100,16 @@ public class WebApplication : Disposable {
     /// Only one terminal handler is allowed. Malformed targets and method mismatches retain 400/405.
     func Run(handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError> {
         if !CanRegister || terminal is not null { return Failure(WebError.InvalidState) }
-        terminal = EndpointRegistration(null, validator, "/", handler, None())
+        terminal = EndpointRegistration(null, validator, "/", handler, None(), null)
         return Ok(())
     }
 
-    private func Register(method: HttpMethod?, pattern: string,
-        handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError> {
+    internal func Register(method: HttpMethod?, pattern: string,
+        handler: (HttpContext) -> Task<Result<unit, WebError>>, version: string?) -> Result<unit, WebError> {
         if !CanRegister { return Failure(WebError.InvalidState) }
         let parsed = RoutePattern.Parse(pattern)
         if let Failure(patternError) = parsed { return Failure(WebError.Routing(patternError)) }
-        return Register(EndpointRegistration(method, parsed!, pattern, handler, None()))
+        return Register(EndpointRegistration(method, parsed!, pattern, handler, None(), version))
     }
 
     private func Register(endpoint: EndpointRegistration) -> Result<unit, WebError> {
@@ -110,7 +119,8 @@ public class WebApplication : Disposable {
             if existing.Method is HttpMethod previous && method is HttpMethod current {
                 sameMethod = previous.Equals(current)
             }
-            if sameMethod && existing.Priority == endpoint.Priority && existing.Pattern.Overlaps(endpoint.Pattern) {
+            if sameMethod && existing.Priority == endpoint.Priority && existing.Pattern.Overlaps(endpoint.Pattern) &&
+                !existing.DisjointVersion(endpoint) {
                 return Failure(WebError.Routing("Ambiguous route: " + endpoint.Source))
             }
         }
@@ -163,11 +173,16 @@ public class WebApplication : Disposable {
 
     /// Registers a handler for an explicit HTTP method, including method-specific result mapping.
     func Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<unit, WebError> {
+        return RegisterHandler(method, pattern, handler, null)
+    }
+
+    internal func RegisterHandler<T: func>(method: HttpMethod, pattern: string, handler: T,
+        version: string?) -> Result<unit, WebError> {
         if !CanRegister { return Failure(WebError.InvalidState) }
         let parsed = RoutePattern.Parse(pattern)
         if let Failure(error) = parsed { return Failure(WebError.Routing(error)) }
         let plan = HandlerPlan.Create(parsed!, method, Services, handler, handler.Function)?
-        return Register(EndpointRegistration(method, parsed!, pattern, plan.Execute, Some(plan)))
+        return Register(EndpointRegistration(method, parsed!, pattern, plan.Execute, Some(plan), version))
     }
 
     /// Gets the selected provider's local TCP port while running; InvalidState if unsupported or unavailable.
@@ -230,6 +245,9 @@ public class WebApplication : Disposable {
         for endpoint in endpoints {
             let matched = endpoint.Pattern.Match(request.Target)!
             if let Some(route) = matched {
+                if endpoint.ApiVersion is string version {
+                    if String.CompareOrdinal(route.Get("apiVersion")!, version) != 0 { continue }
+                }
                 var matchesMethod = endpoint.Method is null
                 if endpoint.Method is HttpMethod required {
                     var present = false

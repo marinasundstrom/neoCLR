@@ -63,6 +63,23 @@ items.MapGet("/{id}", TeamItem)?
 template to map a group prefix itself. See [RouteGroup](../../api-docs/neo-web.md#route-groups-development)
 for joining rules and registration errors.
 
+## Select an API version
+
+```raven
+let api = app.MapGroup("/api/{apiVersion}")?
+let first = api.WithApiVersion("1")?
+let second = api.WithApiVersion("2")?
+first.MapGet("/items/{id}", Item)?
+second.MapGet("/items/{id}", VersionedItem)?
+second.MapPost("/items/{id}", VersionedItem)?
+```
+
+`GET /api/1/items/42` returns `The answer`. The same request under
+`/api/2/items/42` returns `Version 2 item 42`. Version 2 also supports POST.
+Version 1 returns 405 for POST. A request to `/api/3/items/42` reaches the
+sample's unmatched handler. The listing prints `version=1` or `version=2`
+after the shared pattern.
+
 ## Inspect mapped endpoints
 
 Run `(cd samples/web && ../../target/web-demo/app --list-endpoints)` to configure

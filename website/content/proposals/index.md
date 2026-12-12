@@ -27,12 +27,9 @@ negotiate responses using Accept and support opt-in
 
 [Endpoint discovery](/features/neo-web/#endpoint-discovery-development) exposes
 the currently registered routes. [Route groups](/features/neo-web/#route-groups-development)
-can share a prefix such as `/{apiVersion}/items` across handlers. A version policy could
-read the version from a path segment, query or header and match it against
-each registration's supported versions. Today a named capture is an ordinary
-route value. Literal `/v1` and `/v2` paths are separate routes.
-
-Version selection and per-version OpenAPI generation remain open. See the
+support [explicit route versions](/features/neo-web/#route-versions-development).
+Query and header readers, handling conflicts between readers, deprecation
+policy and per-version OpenAPI generation remain open. See the
 [design considerations](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/neo-web.md#api-versioning-considerations).
 
 ## Concurrency and scheduling

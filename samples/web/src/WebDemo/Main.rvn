@@ -48,6 +48,7 @@ async func Main(arguments: string[]) -> Task<int> {
             var method = "*"
             if endpoint.Method is HttpMethod verb { method = verb.Method }
             var line = method + " " + endpoint.Pattern
+            if endpoint.ApiVersion is string version { line += " version=" + version }
             for response in endpoint.Responses {
                 if let Some(status) = response.StatusCode { line += " " + status.ToString() }
                 else { line += " ?" }
@@ -88,12 +89,8 @@ func Configure(app: WebApplication) -> Result<unit, WebError> {
     app.MapGet("/cache-stats", CacheStatistics)?
     app.MapGet("/", Home)?
     app.MapGet("/wait-for-abort", WaitForAbort)?
-    let hello = app.MapGroup("/hello")?
-    hello.MapGet("/{name}", Greeting)?
-    hello.MapGet("/current", Current)?
-    let teams = app.MapGroup("/teams/{team}")?
-    let items = teams.MapGroup("/items")?
-    items.MapGet("/{id}", TeamItem)?
+    MapGroupedRoutes(app)?
+    MapVersionedItems(app)?
     app.MapPost("/visits", Visit)?
     app.MapGet("/search", Search)?
     app.MapPost("/greetings", CreateGreeting)?
@@ -106,4 +103,24 @@ func Configure(app: WebApplication) -> Result<unit, WebError> {
     app.MapGet("/number", NegotiatedNumber)?
     app.Map("/echo/{value}", Echo)?
     return app.Run(Unmatched)
+}
+
+func MapGroupedRoutes(app: WebApplication) -> Result<unit, WebError> {
+    let hello = app.MapGroup("/hello")?
+    hello.MapGet("/{name}", Greeting)?
+    hello.MapGet("/current", Current)?
+    let teams = app.MapGroup("/teams/{team}")?
+    let items = teams.MapGroup("/items")?
+    items.MapGet("/{id}", TeamItem)?
+    return Ok(())
+}
+
+func MapVersionedItems(app: WebApplication) -> Result<unit, WebError> {
+    let api = app.MapGroup("/api/{apiVersion}")?
+    let first = api.WithApiVersion("1")?
+    let second = api.WithApiVersion("2")?
+    first.MapGet("/items/{id}", Item)?
+    second.MapGet("/items/{id}", VersionedItem)?
+    second.MapPost("/items/{id}", VersionedItem)?
+    return Ok(())
 }

@@ -1264,7 +1264,7 @@ Version selection must precede body binding and service activation. If the reade
 uses a header, cache keys and Vary must account for it. If it uses a query value,
 route binding and documentation must agree on who consumes the key. Reader choice,
 missing or conflicting values, defaults, unsupported-version errors and deprecation
-policy remain open. No version selector or OpenAPI generator is implemented here.
+policy remain open. The discovery slice left selection and document generation open.
 
 The author specifically identified a route prefix such as `/{apiVersion}` and
 asked to align with ASP.NET Core while evaluating each layer independently.
@@ -1361,3 +1361,34 @@ bind a string today. Future version selection, group conventions, middleware
 and policy inheritance require explicit contracts. The immediate registration
 model would require those policies to be known when the child is mapped or
 a change to publication timing. See [the API](../../api-docs/neo-web.md#route-groups-development).
+
+### Explicit route versions (2026-12-12)
+
+The URL segment reader discussed [above](#api-versioning-considerations)
+separates extraction from selection. Neo.Web already decodes whole segments
+and retains their names. The first implementation reuses that match and opts
+in through [RouteGroup.WithApiVersion](../../api-docs/neo-web.md#route-versions-development).
+The parent remains reusable for sibling versions. Literal paths and raw
+captures keep working independently. This choice avoids a global reader
+and limits the current policy to one exact token per registration. To share
+a handler across versions, register it in each scope.
+
+After structural matching, compare the decoded apiVersion value ordinally
+before computing Allow, choosing a handler or binding its arguments. Other
+eligible routes and the ordinary terminal handler remain available on a miss.
+Handlers can still bind the capture. The constraint is stored separately so a
+descriptor can report the version even when no parameter consumes it. A future
+OpenAPI projection can substitute the token in the template and omit that
+fixed path parameter from the client arguments.
+
+Registration can prove two otherwise ambiguous routes disjoint only when
+different tokens constrain the same segment. Equal precedence implies equal
+capture positions, so comparing capture ordinals is sufficient. For example,
+`/{apiVersion}/{id}` for version 1 and `/{id}/{apiVersion}` for version 2
+both match `/1/2` and must be rejected together for the same method.
+
+The token grammar and exact comparison are provisional. They avoid imposing
+numeric normalization or a release calendar. They also mean clients cannot
+use 1 and 1.0 interchangeably. Query and header selection would need a source
+on the descriptor, cache handling, and explicit rules for missing or
+conflicting values. Neither is inferred from this route policy.

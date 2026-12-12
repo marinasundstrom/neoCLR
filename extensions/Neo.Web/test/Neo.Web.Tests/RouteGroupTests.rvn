@@ -52,3 +52,31 @@ func `Route groups compose validated paths before binding and publication`() -> 
     _ = Assert.Equal(6, app.GetEndpoints().Count)?
     return Assert.Equal(6, routes.Count)
 }
+
+[Test]
+func `Versioned scopes constrain one capture without changing their parent`() -> Result<unit, TestFailure> {
+    use builder = WebApplication.CreateBuilder()
+    use app = builder.Build()!
+    let root = app.MapGroup("/api")!
+    _ = Assert.True(root.WithApiVersion("1") is Failure(_), "Capture required")?
+    let versions = root.MapGroup("/{apiVersion}")!
+    _ = Assert.True(versions.WithApiVersion("") is Failure(_), "Empty version")?
+    _ = Assert.True(versions.WithApiVersion("../2") is Failure(_), "Invalid token")?
+    let first = versions.WithApiVersion("1")!
+    let second = versions.WithApiVersion("2.0-beta")!
+    _ = Assert.True(first.WithApiVersion("3") is Failure(_), "Cannot replace inherited constraint")?
+    let child = second.MapGroup("/{id}")!
+    _ = first.MapContext("GET", "/{key}", Empty)!
+    _ = child.MapContext("GET", "", Empty)!
+    _ = Assert.True(second.MapContext("GET", "/{x}", Empty) is Failure(_), "Same version")?
+    _ = Assert.True(versions.MapContext("GET", "/{x}", Empty) is Failure(_), "Unconstrained overlap")?
+    let shifted = root.MapGroup("/{id}/{apiVersion}")!
+    let third = shifted.WithApiVersion("3")!
+    _ = Assert.True(third.MapContext("GET", "", Empty) is Failure(_), "Different capture slots can overlap")?
+    _ = versions.Map("/info", Empty)!
+    let routes = app.GetEndpoints()
+    _ = Assert.Equal(3, routes.Count)?
+    _ = Assert.Equal("1", routes[0].ApiVersion!)?
+    _ = Assert.Equal("2.0-beta", routes[1].ApiVersion!)?
+    return Assert.True(routes[2].ApiVersion is null, "Parent stays unconstrained")
+}

@@ -351,6 +351,8 @@ route parameter. It does not activate version selection.
 
 | RouteGroup member | Contract |
 | --- | --- |
+| `ApiVersion: string?` | Exact version required by the group and descendants, or null. |
+| `WithApiVersion(version: string) -> Result<RouteGroup, WebError>` | Return a new [versioned scope](#route-versions-development) using the existing prefix. |
 | `Prefix: string` | Complete encoded prefix, including all parent segments. |
 | `MapGroup(prefix: string) -> Result<RouteGroup, WebError>` | Validate the combined prefix and return a nested group. The parent stays unchanged. |
 | `MapGet<T: func>(pattern: string, handler: T) -> Result<unit, WebError>` | Register a typed GET endpoint. |
@@ -370,6 +372,36 @@ return Routing. Invalid method text returns Transport. Signature and binding
 errors follow direct mapping. After startup or disposal, group creation and
 mapping return InvalidState. A failed operation publishes nothing and leaves
 earlier registrations intact. Groups add no precedence over direct routes.
+
+## Route versions (development)
+
+Use a whole segment named `{apiVersion}` in the group prefix. Call
+`WithApiVersion` on the original group once per supported value. Each call
+returns an independent group. Nested groups inherit that value. Typed and
+context handlers can still read the decoded capture.
+
+```raven
+let api = app.MapGroup("/api/{apiVersion}")?
+let first = api.WithApiVersion("1")?
+let second = api.WithApiVersion("2")?
+first.MapGet("/items/{id}", Item)?
+second.MapGet("/items/{id}", VersionedItem)?
+second.MapPost("/items/{id}", VersionedItem)?
+```
+
+The version is an exact, case-sensitive ASCII token of 1–64 bytes. Start
+with a letter or digit. Later characters can also include dots, underscores
+and hyphens. For example, `1` and `1.0` select different endpoints.
+A missing capture, invalid token or second constraint on a versioned scope
+returns `WebError.Routing`. Startup and disposal freeze the scope and return
+`WebError.InvalidState` on further configuration.
+
+Overlapping registrations for the same method and route precedence need
+distinct versions on the same segment. Selection uses the decoded segment
+before collecting allowed methods or binding arguments. A version miss
+follows ordinary routing, including other matching endpoints, the terminal
+handler or a default 404. A matching version with the wrong method can yield
+405. No version is inferred from headers, query parameters or registration order.
 
 ## Endpoint discovery (development)
 
@@ -405,6 +437,7 @@ Finish mapping before concurrent inspection.
 | EndpointDescriptor member | Meaning |
 | --- | --- |
 | `Method: HttpMethod?` | Parsed HTTP method. Null means the route accepts every method. |
+| `ApiVersion: string?` | Required decoded `{apiVersion}` value for this registration, or null. Available in both application and request snapshots. |
 | `Pattern: string` | Original route template including literal segments and capture names. |
 | `IsAsync: bool` | True for typed handlers returning Task of a result. False for direct results and opaque context callbacks. |
 | `ResultType: TypeInfo?` | Declared type after unwrapping Task. Null for context callbacks. |
@@ -424,8 +457,8 @@ Some(201) for Created, Some(400) for BadRequest and Some(404) for NotFound.
 `PayloadType: TypeInfo?` carries the Ok or Created type argument. Empty and
 unknown outcomes have null payload metadata. Runtime-mapped values, custom
 results and dynamic status codes keep their declared type and report None.
-The snapshot makes no predictions about middleware errors, media types, request
-versions or actual response values. See WebDemo's `--list-endpoints` example.
+The snapshot makes no predictions about middleware errors, media types
+or actual response values. See WebDemo's `--list-endpoints` example.
 
 ## Request formatters (development)
 

@@ -14,11 +14,34 @@ internal class EndpointRegistration {
     val Method: HttpMethod?
     val Pattern: RoutePattern
     val Plan: Optional<HandlerPlan>
+    val ApiVersion: string?
+
+    // At equal priority the literal/capture positions coincide. Different tokens
+    // are disjoint only if both registrations constrain the same capture slot.
+    private func VersionSlot() -> int {
+        let names = Pattern.GetParameterNames()
+        for index in 0..names.Count {
+            if names[index] == "apiVersion" { return index }
+        }
+        return -1
+    }
+
+    func DisjointVersion(other: EndpointRegistration) -> bool {
+        if ApiVersion is string left {
+            if other.ApiVersion is string right {
+                return left != right && VersionSlot() == other.VersionSlot()
+            }
+        }
+        return false
+    }
+
     val Priority: int
     val Handler: (HttpContext) -> Task<Result<unit, WebError>>
 
     init(method: HttpMethod?, pattern: RoutePattern, source: string,
-        handler: (HttpContext) -> Task<Result<unit, WebError>>, plan: Optional<HandlerPlan>) {
+        handler: (HttpContext) -> Task<Result<unit, WebError>>, plan: Optional<HandlerPlan>,
+        version: string?) {
+        ApiVersion = version
         Plan = plan
         Source = source
         Method = method
