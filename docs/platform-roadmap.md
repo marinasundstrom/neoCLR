@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Neo.Web endpoint discovery (2026-12-12)** describes mapped endpoints and
+their handlers through application and request snapshots. Direct request
+handling remains available without mapping. [API](../api-docs/neo-web.md#endpoint-discovery-development)
+and [validation](validation/web-endpoints-20261212/README.md). Route groups,
+version selection and OpenAPI generation remain [design topics](design/neo-web.md#api-versioning-considerations).
+
 **Neo.Web request formatters (2026-12-12)** select a scoped reader by Content-Type.
 JSON is enabled by default. XML input is independent of XML output.
 [Contract](../api-docs/neo-web.md#request-formatters-development) and

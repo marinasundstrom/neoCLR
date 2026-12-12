@@ -36,6 +36,7 @@ public class HttpContext {
     private val response: HttpServerResponse
     private var route: RouteMatch
     private var active = true
+    private var selectedEndpoint: EndpointRegistration? = null
     private var endpointResult: HttpResultMapping? = null
     /// The active response configuration; do not retain it beyond the pipeline.
     val Response: HttpServerResponse => response
@@ -102,8 +103,17 @@ public class HttpContext {
         if statusCode < 100 || statusCode > 599 { Panic("Expected HTTP status 100..599") }
     }
 
-    internal func SetRouteValues(route: RouteMatch) {
+    /// Describes the matched route during the request. Null before selection, on a miss or in Run.
+    /// Each call creates a detached snapshot without resolving any services.
+    func GetEndpoint() -> EndpointDescriptor? {
         EnsureActive()
+        if selectedEndpoint is EndpointRegistration endpoint { return EndpointDescriptor(endpoint) }
+        return null
+    }
+
+    internal func SetEndpoint(endpoint: EndpointRegistration, route: RouteMatch) {
+        EnsureActive()
+        selectedEndpoint = endpoint
         self.route = route
     }
 
@@ -114,6 +124,7 @@ public class HttpContext {
     }
 
     internal func Finish() -> HttpServerResponse {
+        selectedEndpoint = null
         active = false
         Services.Dispose()
         return response

@@ -153,6 +153,7 @@ readiness, additional protocols and IIS/external-host implementations remain fut
 | `CreateBuilder() -> WebApplicationBuilder` | Static factory with the defaults above. |
 | `Services: ServiceProvider` | Root provider; resolve scoped services through request context instead. |
 | `Configuration: ConfigurationRoot` | Application-owned live root. |
+| `GetEndpoints() -> Sequence<EndpointDescriptor>` | [Snapshot of mapped endpoints and their handler contracts](#endpoint-discovery-development), in registration order. |
 | `MapContext(method: string, pattern: string, handler: (Neo.Web.HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError>` | Registers one callback atomically; invalid method/pattern, ambiguous overlap or frozen/disposed state returns failure. |
 | `RunAsync(cancellationToken: CancellationToken = default) -> Task<Result<unit, WebError>>` | Freezes registration, opens a listener and returns its joined lifetime. A listen attempt consumes the single-run application. |
 | `Use(handler: (HttpContext, (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>>) -> Result<WebApplication, WebError>` | Adds middleware around routing and terminal handling, in registration order. Await next(context) to continue, or return to short-circuit. Frozen/disposed registration returns InvalidState. |
@@ -233,6 +234,7 @@ Service-dependent streaming responses are not yet qualified.
 | `Response: System.Web.Http.HttpServerResponse` | The response being configured; borrowed for the pipeline lifetime. |
 | `Request: System.Web.Http.HttpServerRequest` | Incoming request/body, borrowed for this handler's lifetime. |
 | `Services: ServiceProvider` | Per-request scope. The application owns disposal; handlers must not dispose it. |
+| `GetEndpoint() -> EndpointDescriptor?` | Detached snapshot of the matched endpoint or null before routing, without a match or in the terminal callback. Only valid while the request is active. |
 | `RouteValues: System.Web.Http.RouteMatch` | Decoded captures; use Get/GetInt32 for explicit binding. |
 | `RequestAborted: CancellationToken` | Transport-owned cancellation, observed peer closure/error, explicit context closure or server shutdown. Normal completion does not cancel it; unread socket bytes delay EOF detection. |
 | `ApplicationStopping: CancellationToken` | Application shutdown signal, not client-disconnect cancellation. |
@@ -326,6 +328,62 @@ apply (1024 UTF-8 bytes, four container levels); recursive models, arrays, nulla
 values, custom converters, default/optional parameter substitution and arbitrary
 result serialization remain unsupported. These are development gaps, not claimed
 ASP.NET Core parity. CancellationToken binds the transport-owned RequestAborted signal; unread socket bytes can delay disconnect detection.
+
+## Endpoint discovery (development)
+
+An application may use a single Run callback with no mapped endpoints. Mapping
+a handler associates it with a route. The descriptor describes this registration
+without exposing a callable handler. A single function mapped twice produces two
+descriptors, each with its own resolved bindings.
+
+Call `WebApplication.GetEndpoints() -> Sequence<EndpointDescriptor>` after mapping
+routes to inspect them without starting a listener. Each call creates a detached
+snapshot in registration order. A later registration is visible on the next call.
+Registration errors add nothing. The terminal Run callback is outside the route
+table. Disposal clears the table, and earlier snapshots remain usable.
+
+```raven
+for endpoint in app.GetEndpoints() {
+    Console.WriteLine(endpoint.Pattern)
+}
+```
+
+`HttpContext.GetEndpoint() -> EndpointDescriptor?` reads the route selected
+by dispatch. Selection and captures become available together before binding.
+Middleware can inspect the selected descriptor after awaiting next. A short
+circuit before routing, a routing miss, a method mismatch or a terminal Run
+handler leaves it null. Each call creates an independent snapshot. Access after
+the pipeline finishes is terminal misuse.
+
+All descriptor types belong to Neo.Web. Construction is framework-owned.
+Inspection uses the existing binding plan. It does not activate handlers, mappers,
+formatters or scoped services. Treat the returned sequences as read-only.
+Finish mapping before concurrent inspection.
+
+| EndpointDescriptor member | Meaning |
+| --- | --- |
+| `Method: HttpMethod?` | Parsed HTTP method. Null means the route accepts every method. |
+| `Pattern: string` | Original route template including literal segments and capture names. |
+| `IsAsync: bool` | True for typed handlers returning Task of a result. False for direct results and opaque context callbacks. |
+| `ResultType: TypeInfo?` | Declared type after unwrapping Task. Null for context callbacks. |
+| `Parameters: Sequence<EndpointParameter>` | Typed handler arguments in signature order, empty for context callbacks. |
+| `Responses: Sequence<EndpointResponse>` | Declared alternatives in order. Context callbacks have no typed alternatives. |
+
+`EndpointParameter.Name: string` is the declared parameter name.
+`BindingName: string` includes the resolved route or query alias.
+`ParameterType: TypeInfo` is the declared argument type.
+`Source: EndpointParameterSource` is the binder's decision. Route, Query and Body
+represent required client inputs. Service, Context, Request, Response and
+CancellationToken represent injected arguments.
+
+`EndpointResponse.ResultType: TypeInfo` describes a single alternative after
+expanding closed Results unions. `StatusCode: Optional<int>` is Some(200) for Ok,
+Some(201) for Created, Some(400) for BadRequest and Some(404) for NotFound.
+`PayloadType: TypeInfo?` carries the Ok or Created type argument. Empty and
+unknown outcomes have null payload metadata. Runtime-mapped values, custom
+results and dynamic status codes keep their declared type and report None.
+The snapshot makes no predictions about middleware errors, media types, request
+versions or actual response values. See WebDemo's `--list-endpoints` example.
 
 ## Request formatters (development)
 
@@ -606,7 +664,7 @@ fields and honoring `*`.
 
 Manual HttpResult and context handlers can write HTML, files or other representations
 directly. They own their negotiation and cache headers. Request binding uses a separate registry.
-Public endpoint descriptions and OpenAPI document generation remain follow-up work. Formatter metadata
+OpenAPI document generation remains follow-up work. Formatter metadata
 is a capability catalog, not a claim that every endpoint produces every format.
 
 ## Application JSON settings (development)

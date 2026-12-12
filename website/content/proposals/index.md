@@ -21,11 +21,19 @@ preserves the proposal and subsequent policy decision. It is not a published rel
 negotiate responses using Accept and support opt-in
 [XML output with a limited vocabulary](/features/neo-web/#xml-output-and-current-limits).
 
-[Input formatters](/features/neo-web/#reading-request-bodies-development) now select JSON or opt-in XML by Content-Type. Public endpoint
-descriptions should expose declared route, parameter, request-body and response contracts
-for future OpenAPI generation, without executing handlers or DI mappers. Formatter
-registrations provide static capabilities, not complete per-endpoint response contracts.
-See the [design direction](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/neo-web.md#negotiated-output-and-endpoint-metadata-direction-2026-12-10).
+[Input formatters](/features/neo-web/#reading-request-bodies-development) now select JSON or opt-in XML by Content-Type.
+
+## Endpoint groups and API versions
+
+[Endpoint discovery](/features/neo-web/#endpoint-discovery-development) exposes
+the currently registered routes. A proposed group could share a prefix such
+as `/{apiVersion}/items` across several handlers. A version policy could
+read the version from a path segment, query or header and match it against
+each registration's supported versions. Today a named capture is an ordinary
+route value. Literal `/v1` and `/v2` paths are separate routes.
+
+Version selection and per-version OpenAPI generation remain open. See the
+[design considerations](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/neo-web.md#api-versioning-considerations).
 
 ## Concurrency and scheduling
 

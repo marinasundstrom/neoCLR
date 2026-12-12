@@ -139,10 +139,17 @@ def main():
                     command += ['--']
                 if name in ('tests', 'sample-tests'):
                     result = run(command, name + '-' + mode, timeout=600, require_success=False)
-                    expected = 19 if name == 'tests' else 4
+                    expected = 20 if name == 'tests' else 4
                     passed = result.returncode == 0 and f'Tests: {expected}, passed: {expected}, failed: 0, skipped: 0' in result.stdout
                     report['cases'].append(dict(name=name, mode=mode, passed=passed, stdout=result.stdout, stderr=result.stderr))
                 else:
+                    if mode == 'native':
+                        listing = run(command + ['--list-endpoints'], 'sample-endpoints')
+                        routes = listing.stdout.splitlines()
+                        expected_routes = {'GET /items/{id} 200 400 404', 'POST /greetings 201',
+                                           'GET /number ?', '* /echo/{value}'}
+                        if not expected_routes.issubset(routes) or any(line.startswith('LISTENING ') for line in routes):
+                            raise RuntimeError('Unexpected endpoint listing')
                     try:
                         case = sample(command + ['0', '120' if mode == 'interpreter' else '180'], env, mode, out)
                         case['passed'] = True

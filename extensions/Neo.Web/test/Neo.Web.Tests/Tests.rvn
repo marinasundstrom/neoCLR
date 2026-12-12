@@ -133,6 +133,10 @@ class Handlers {
     val Release = Promise<unit>()
 
     async func Generic(id: int, probe: ScopedProbe, context: HttpContext, request: HttpServerRequest, response: HttpServerResponse) -> Task<Http.Ok<string>> {
+        let descriptor = context.GetEndpoint()!
+        if descriptor.Parameters.Count != 5 || descriptor.Responses[0].StatusCode is not Some(200) {
+            Panic("Missing selected handler metadata")
+        }
         if !Object.ReferenceEquals(request, context.Request) || !Object.ReferenceEquals(response, context.Response) {
             Panic("Framework parameter identity differs from context")
         }
@@ -394,6 +398,7 @@ async func Main() -> Task<int> {
     suite.Add("web.mapping-overrides", "DI mapper precedence and request ownership", () => overrides.GetResult())
     suite.Add("web.mapping-failure", "Mapper failure activation and cancellation release request scope", () => mappingFailure.GetResult())
     suite.Add("web.formatting", "Negotiated formatters honor Accept and retain request ownership", () => formatting.GetResult())
+    suite.Add("web.endpoints", "Endpoint snapshots expose bindings and outcomes without executing handlers", `Endpoint snapshots expose bindings and outcomes without executing handlers`)
     suite.Add("web.input", "Content-Type selects one request formatter independently of Accept", () => inputFormatting.GetResult())
     suite.Add("web.xml", "XML output is opt-in and negotiates supported payloads", () => xmlFormatting.GetResult())
     suite.Add("web.json-options", "Applications resolve independent JSON output settings through DI", () => jsonOptions.GetResult())

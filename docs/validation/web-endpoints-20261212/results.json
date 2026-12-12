@@ -1,0 +1,16 @@
+{
+  "sample": {
+    "executable": "d82ec1ccf08cb10c3ada19d53a970e3db9591d76461f26526bea921888d5dc7d",
+    "compiler": "33e99876479d29a928c9eb977091f17a4cbb6987c03d9b1cbccee680caee9fde",
+    "codegen": "1703660e5ecadcd0991fdbd15f76732177eabac6ceb8d582ebee97179cf4b795",
+    "web": "adcacc0d25cb5fa75545657647f208dd1b0a4e7d253c6d56fd471a79574d37fa",
+    "sources": "d3fa0b2b464f858fefa1b804f5cb91a1bb37ccb083d87304b0baefe552c9ffb8"
+  },
+  "tests": {
+    "executable": "23f7f28165474332da2584e06979ca99bba9b4b7c804ff105b56734b8f53cd26",
+    "compiler": "33e99876479d29a928c9eb977091f17a4cbb6987c03d9b1cbccee680caee9fde",
+    "codegen": "1703660e5ecadcd0991fdbd15f76732177eabac6ceb8d582ebee97179cf4b795",
+    "web": "a4aed3408e9544747a09657f19b24de653bdacdbfb1003176ddbb3db28167a20",
+    "sources": "d3fa0b2b464f858fefa1b804f5cb91a1bb37ccb083d87304b0baefe552c9ffb8"
+  }
+}

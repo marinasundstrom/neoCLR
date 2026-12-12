@@ -47,6 +47,23 @@ Stop after the selected duration; Main awaits all started handlers before dispos
 the application and printing `STOPPED`. The timer is sample policy, not a hosting
 time limit. A production signal/lifetime adapter is separate work.
 
+## Inspect mapped endpoints
+
+Run `(cd samples/web && ../../target/web-demo/app --list-endpoints)` to configure
+the app, inspect `app.GetEndpoints()` and exit without starting the listener.
+Selected lines from the listing follow.
+
+```text
+POST /greetings 201
+GET /items/{id} 200 400 404
+GET /number ?
+* /echo/{value}
+```
+
+The question mark means the status depends on runtime mapping. An asterisk
+matches all methods. Context handlers have no declared response alternatives.
+The unmatched fallback is excluded. See the [API contract](../../api-docs/neo-web.md#endpoint-discovery-development).
+
 ## Try the routes
 
 ```sh

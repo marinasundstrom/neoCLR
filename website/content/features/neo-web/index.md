@@ -6,8 +6,22 @@ A WebApplicationBuilder composes the services; a WebApplication registers routes
 and owns the server lifetime. This is an optional experimental development
 extension with provisional APIs, not a capability included in Preview 19 packages.
 
-The follow-on development slice adds generic `MapGet<T: func>` and `MapPost<T: func>`
-handlers, injected request services and typed buffered results. Focused framework
+## Start with one request handler
+
+Register `app.Run(handler)` and await `app.RunAsync()`. With no mapped routes,
+the handler receives every valid request that reaches dispatch. It can read
+`context.Request` and write `context.Response` directly. No endpoint table
+entries or version policy are required.
+
+Add routes when different requests need different handlers. `MapContext`
+associates a method and path with a context callback. `MapGet` and `MapPost`
+also bind function arguments and translate returned values into responses.
+The same Run handler can still serve unmatched paths.
+
+## Typed endpoint handlers
+
+Generic `MapGet<T: func>` and `MapPost<T: func>` handlers support injected
+request services and typed buffered results. Focused framework
 HTTP tests pass in interpreter, JIT and native execution on macOS ARM64 with the
 matching development compiler/runtime; the initial interpreter timeout is fixed.
 These checks are not a throughput or cross-platform qualification. Registration inspects
@@ -26,9 +40,10 @@ member, ownership and failure contract.
 ## Routing and lifetime
 
 Routes support literal segments and named captures. Literal routes win over
-capture routes; ambiguous registrations fail. Invalid targets return 400, missing
-paths 404, and unsupported methods 405 with an Allow header. Named string/int/bool parameters bind from route captures or query values; registered service parameters
-resolve from the request scope without activation during registration. Invalid integer text returns 400 before invocation.
+capture routes. Ambiguous registrations fail. Invalid targets return 400.
+Without a fallback, missing paths return 404. Unsupported methods return 405
+with an Allow header. Named string/int/bool parameters bind from route
+captures or query values. Registered services resolve from the request scope. Invalid integer text returns 400 before invocation.
 `[FromRoute(Name: "name")]` selects a differently named capture; `[FromServices]`
 explicitly selects a scoped dependency, overriding route-name inference. Binding
 attributes and signatures are inspected once when the endpoint is registered.
@@ -186,6 +201,21 @@ a domain error mapper and a POST default of 201.
 See the [API contract](/docs/neo-web.html#result-mapping-middleware-development)
 and [sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/src/WebDemo.Logic/ResultMapping.rvn).
 
+## Endpoint discovery (development)
+
+Run WebDemo with `--list-endpoints` to see the registered methods, paths and
+declared response alternatives without opening a listener. For example,
+`GET /items/{id} 200 400 404` reflects the handler's typed result union.
+A question mark indicates that the actual status depends on runtime behavior.
+
+Each descriptor describes a mapped endpoint and its handler.
+[WebApplication.GetEndpoints](/docs/neo-web.html#endpoint-discovery-development)
+exposes binding sources, parameter aliases and known payload types. During a
+request, `context.GetEndpoint()` describes the selected endpoint. It returns
+null before routing and in the terminal fallback. Inspection does not call
+handlers or resolve request services. Route groups, API version
+selection and OpenAPI generation remain [design topics](/proposals/#endpoint-groups-and-api-versions).
+
 ## Negotiated output (development)
 
 Payload results negotiate enabled representations using Accept. JSON is the default
@@ -201,7 +231,8 @@ on `GET /number` returns `<int>42</int>` instead of JSON `42`. Formatter service
 remain alive through awaited writing. Static registration metadata can be inspected
 without creating them. See the [API contract](/docs/neo-web.html#negotiated-output-formatting-development).
 
-Public endpoint descriptions and OpenAPI generation remain future work.
+The formatter registry lists available formats. A handler can constrain the
+representation for a particular response.
 
 For JSON responses, call `builder.Services.ConfigureHttpJsonOptions` before Build.
 Configure indentation or register converters on `options.SerializerOptions`.

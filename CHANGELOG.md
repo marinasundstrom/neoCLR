@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-12
 
+- Inspect mapped Neo.Web endpoints and their handler contracts with
+  `WebApplication.GetEndpoints()` and `HttpContext.GetEndpoint()`. WebDemo
+  accepts `--list-endpoints` to show methods, patterns and declared outcomes.
+  [Discovery API](api-docs/neo-web.md#endpoint-discovery-development).
+
 - Select Neo.Web request formatters by Content-Type independently of Accept.
   Keep JSON enabled by default and opt into UTF-8 XML using a registered
   XmlHttpInputFormatter. WebDemo accepts XML and JSON on the same handlers.

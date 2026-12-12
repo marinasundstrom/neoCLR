@@ -1,37 +1,106 @@
 module Neo.Web
 
 import System.*
-import System.Concurrency.Tasks.*
+import System.Collections.*
+import System.Introspection.*
+import System.Optional.*
 import System.Web.Http.*
-import Neo.Web.HttpContext
+import Neo.Web.Http.*
 
-// Immutable endpoint definition. Parsing, signature/attribute inspection and binder
-// selection finish before publication. The cached handler owns the binding plan;
-// argument arrays, route values and service instances remain request-owned.
-internal class EndpointDescriptor {
-    val Source: string
-    val Method: HttpMethod?
-    val Pattern: RoutePattern
-    val Priority: int
-    val Handler: (HttpContext) -> Task<Result<unit, WebError>>
+/// Where the handler binder obtains an argument. Route, Query and Body are required client inputs.
+public enum EndpointParameterSource { Service, Context, Route, Query, Body, Request, Response, CancellationToken }
 
-    init(method: HttpMethod?, pattern: RoutePattern, source: string,
-        handler: (HttpContext) -> Task<Result<unit, WebError>>) {
-        Source = source
-        Method = method
-        Pattern = pattern
-        Handler = handler
-        // The validated grammar has at most sixteen segments. A literal at the first
-        // differing position wins. Raw '{' starts a capture; escaped braces are literals.
-        let bytes = source.Utf8Bytes
-        var priority = 0
-        var segment = 0
-        for index in 1..bytes.Length {
-            if index == 1 || bytes[index - 1] == 47 {
-                if bytes[index] != 123 { priority += 1 << (15 - segment) }
-                segment += 1
+/// A handler parameter in declaration order, including its resolved binding source.
+public class EndpointParameter {
+    /// Name in the function signature.
+    val Name: string
+    /// External route or query alias when supplied, otherwise Name.
+    val BindingName: string
+    val ParameterType: TypeInfo
+    val Source: EndpointParameterSource
+
+    internal init(parameter: HandlerParameter) {
+        Name = parameter.DeclaredName
+        BindingName = parameter.Name
+        ParameterType = parameter.Type
+        Source = parameter.Kind
+    }
+}
+
+/// One declared result alternative. A missing status means the outcome depends on runtime behavior.
+public class EndpointResponse {
+    val ResultType: TypeInfo
+    val StatusCode: Optional<int>
+    /// Known payload type for Ok and Created. Null for empty or unknown responses.
+    val PayloadType: TypeInfo?
+
+    private init(type: TypeInfo, status: Optional<int>, payload: TypeInfo?) {
+        ResultType = type
+        StatusCode = status
+        PayloadType = payload
+    }
+
+    internal static func Describe(type: TypeInfo) -> EndpointResponse {
+        if type.Equals(typeof(NotFound)) { return EndpointResponse(type, Some(404), null) }
+        if type.Equals(typeof(BadRequest)) { return EndpointResponse(type, Some(400), null) }
+        if type.IsConstructedGenericType {
+            let definition = type.GetGenericTypeDefinition()
+            if definition.Equals(typeof(Neo.Web.Http.Ok<>)) {
+                return EndpointResponse(type, Some(200), type.GetGenericArguments()[0])
+            }
+            if definition.Equals(typeof(Created<>)) {
+                return EndpointResponse(type, Some(201), type.GetGenericArguments()[0])
             }
         }
-        Priority = priority
+        return EndpointResponse(type, None(), null)
+    }
+}
+
+/// A snapshot of one successful route registration. Context callbacks have no typed contract.
+public class EndpointDescriptor {
+    /// Null for an all-method route.
+    val Method: HttpMethod?
+    /// Original route template, including capture names.
+    val Pattern: string
+    /// Whether a typed handler returns Task of its result.
+    val IsAsync: bool
+    /// Declared result after unwrapping Task, or null for a context callback.
+    val ResultType: TypeInfo?
+    /// Handler parameters in declaration order, including injected arguments.
+    val Parameters: Sequence<EndpointParameter>
+    /// Declared alternatives in source order. No inferred middleware errors or mapper activation.
+    val Responses: Sequence<EndpointResponse>
+
+    internal init(endpoint: EndpointRegistration) {
+        Method = endpoint.Method
+        Pattern = endpoint.Source
+        let parameters = ArrayList<EndpointParameter>()
+        let responses = ArrayList<EndpointResponse>()
+        Parameters = parameters
+        Responses = responses
+        if let Some(plan) = endpoint.Plan {
+            IsAsync = plan.IsAsync
+            ResultType = plan.ResultType
+            for parameter in plan.Parameters { parameters.Add(EndpointParameter(parameter)) }
+            DescribeResponses(plan.ResultType, responses)
+        } else {
+            IsAsync = false
+            ResultType = null
+        }
+    }
+
+    private static func DescribeResponses(type: TypeInfo, responses: ArrayList<EndpointResponse>) {
+        if type.IsConstructedGenericType {
+            let definition = type.GetGenericTypeDefinition()
+            if definition.Equals(typeof(Results<,>)) || definition.Equals(typeof(Results<,,>)) ||
+                definition.Equals(typeof(Results<,,,>)) || definition.Equals(typeof(Results<,,,,>)) ||
+                definition.Equals(typeof(Results<,,,,,>)) {
+                for alternative in type.GetGenericArguments() {
+                    DescribeResponses(alternative, responses)
+                }
+                return
+            }
+        }
+        responses.Add(EndpointResponse.Describe(type))
     }
 }

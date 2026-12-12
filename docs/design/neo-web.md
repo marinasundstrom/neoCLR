@@ -1219,3 +1219,112 @@ string for the runtime-type overload. This bounds staging and avoids consuming
 the full body for oversized documents. Extending the serializer budget would
 require revisiting this buffer. XML input and output registration are independent.
 See the [request contracts](../../api-docs/neo-web.md#request-formatters-development).
+
+### Endpoint discovery and versioning direction (2026-12-12)
+
+The author asked to prepare for OpenAPI and to consider API versioning. The
+first slice gives tooling a detached snapshot through WebApplication.GetEndpoints.
+It preserves each original pattern and HTTP method, the signature's parameter
+names, external aliases and resolved sources, and the declared handler result.
+There is no public callback on a descriptor. The terminal Run fallback has no
+route and is omitted. Failed registrations never reach the snapshot.
+
+ASP.NET Core 10 exposes a live [EndpointDataSource](https://github.com/dotnet/aspnetcore/blob/v10.0.0/src/Http/Routing/src/EndpointDataSource.cs)
+and builds API descriptions from route metadata through its
+[API explorer](https://github.com/dotnet/aspnetcore/blob/v10.0.0/src/Mvc/Mvc.ApiExplorer/src/EndpointMetadataApiDescriptionProvider.cs).
+Neo.Web freezes routing at startup. A snapshot fits that lifetime without change
+tokens or a second registration mechanism. Inspection allocates descriptors and
+lists on demand. The handler plan retains declared names alongside binding names.
+One source enum drives both request binding and discovery, so an explicit service
+that happens to share a capture name cannot become a documented path input.
+
+Only fixed typed results establish a status at inspection time. Results alternatives
+are described individually, after removing the outer Task. Custom responses,
+status values selected at runtime and DI-mapped values remain unknown. Context
+callbacks expose no typed responses. A later API can attach explicit declarations
+for these cases. Request and response media types depend on formatter activation,
+the payload, and optional per-result constraints. Advertising every registered
+format on every route would be inaccurate.
+
+#### API versioning considerations
+
+Literal /v1 and /v2 paths work today as separate routes. No version is inferred
+from spelling, the first route registered, or a request's preferred response
+format. A capture named version remains an ordinary capture. The
+[Asp.Versioning query reader](https://github.com/dotnet/aspnet-api-versioning/blob/main/src/Common/src/Common/QueryStringApiVersionReader.cs)
+illustrates the separation between extracting a version and selecting a contract.
+Sources reviewed 2026-12-12.
+
+A future design should keep version declarations with each registration, including
+supported and deprecated versions and an explicit version-neutral option. Project
+those declarations into the same descriptors used for routing and per-version
+OpenAPI documents. A method and path alone would then be insufficient identity.
+Permit same-pattern registrations only when version constraints are disjoint.
+Version selection must precede body binding and service activation. If the reader
+uses a header, cache keys and Vary must account for it. If it uses a query value,
+route binding and documentation must agree on who consumes the key. Reader choice,
+missing or conflicting values, defaults, unsupported-version errors and deprecation
+policy remain open. No version selector or OpenAPI generator is implemented here.
+
+The author specifically identified a route prefix such as `/{apiVersion}` and
+asked to align with ASP.NET Core while evaluating each layer independently.
+The separate Asp.Versioning project provides [URL segment](https://github.com/dotnet/aspnet-api-versioning/blob/main/src/Common/src/Common/UrlSegmentApiVersionReader.cs)
+and [header](https://github.com/dotnet/aspnet-api-versioning/blob/main/src/Common/src/Common/HeaderApiVersionReader.cs)
+readers. Its [reader composition](https://github.com/dotnet/aspnet-api-versioning/blob/main/src/Common/src/Common/ApiVersionReader.cs)
+combines URL segments and query strings by default in the reviewed source.
+
+A candidate Neo.Web approach is to opt a route group into a named version
+capture, for example `/{apiVersion}/items/{id}`. Reuse the parsed capture from
+routing. Keep accepted versions on the registration, with a shared application
+policy for parsing and comparing values from routes, queries or headers. This
+avoids reparsing the path and lets tooling project a concrete path for each
+document. It requires a rule for version captures that handlers also bind.
+Unversioned registrations should retain ordinary capture behavior. A policy for
+multiple readers must distinguish repeated equal values from conflicts. These
+are design considerations, with no change to dispatch in the discovery slice.
+
+#### Route groups as a possible next step
+
+The author linked version prefixes to route groups. ASP.NET Core 10's
+[RouteGroupBuilder](https://github.com/dotnet/aspnetcore/blob/v10.0.0/src/Http/Routing/src/RouteGroupBuilder.cs)
+combines prefixes, grouped endpoint sources and conventions. For Neo.Web,
+a smaller first step could compose a prefix and child template when a child is
+registered. A group with prefix `/{apiVersion}/items` and child `/{id}` would
+yield `/{apiVersion}/items/{id}` in both routing and discovery. Captures from
+both parts would participate in the same validation, binding and precedence
+rules as a directly mapped route. Duplicate captures or collisions with a
+direct route would fail before publication. No group-specific dispatch stage
+or per-request path rewrite would be required.
+
+That model trades away late changes to already registered children. Group
+policies would need a clear inheritance order and a freeze point. Before adding
+nested groups or conventions, test root and trailing separators, escaped literals,
+capture aliases, combined segment limits, ambiguous siblings, rejected child
+registration and group use after startup. Group creation alone should not
+publish an endpoint. This is a proposal, separate from the current snapshot API.
+
+#### Endpoints and handlers are the application abstraction
+
+The author clarified the layering. At its simplest an application registers
+one Run callback and listens. When it maps a route, the endpoint and its handler
+are what the application runs. A descriptor describes that pair. The same handler
+can be bound at several paths with different argument sources. Groups could
+supply shared policy later without requiring a group for a single endpoint.
+
+ASP.NET Core Minimal APIs use [RouteEndpoint](https://github.com/dotnet/aspnetcore/blob/v10.0.0/src/Http/Routing/src/RouteEndpoint.cs)
+to associate a request delegate with route metadata and
+[RouteHandlerBuilder](https://github.com/dotnet/aspnetcore/blob/v10.0.0/src/Http/Routing/src/Builder/RouteHandlerBuilder.cs)
+to apply conventions. Neo.Web stores the executable callback, parsed route and
+optional handler plan in a private registration. GetEndpoints projects the
+catalog on demand. Dispatch records the selected registration with its captures.
+HttpContext.GetEndpoint projects that same registration only when requested.
+This keeps the callback private and avoids allocating descriptions for every
+request. Repeated inspection allocates repeated snapshots. No new convention
+builder or descriptor hierarchy is needed for this slice.
+
+The author confirmed that OpenAPI is a later transformation of descriptors.
+Keep document generation outside dispatch. A transformer can choose a version,
+project the effective route, omit injected arguments and map declared status
+and payload types. Explicit declarations are still needed for runtime outcomes,
+content types, security requirements and other facts the signature cannot supply.
+A generator must surface those gaps to the application author.

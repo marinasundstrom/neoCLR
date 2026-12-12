@@ -1,0 +1,63 @@
+module NeoClr.WebTests
+
+import System.*
+import System.Optional.*
+import System.Result.*
+import System.Web.Http.*
+import Neo.DependencyInjection.*
+import Neo.Web.*
+import Neo.Web.Http.*
+import NeoClr.Testing.*
+
+func DescribeInput([FromBody] message: string, [FromQuery(Name: "q")] term: string) -> Created<string> {
+    return TypedResults.Created(message + term)
+}
+
+[Test]
+func `Endpoint snapshots expose bindings and outcomes without executing handlers`() -> Result<unit, TestFailure> {
+    let handlers = Handlers()
+    let counts = Counts()
+    use builder = WebApplication.CreateBuilder()
+    _ = builder.Services.AddScoped<ScopedProbe>(provider => Ok(ScopedProbe(counts)))!
+    use app = builder.Build()!
+    _ = app.MapGet("/v1/items/{id}", handlers.Annotated)!
+    let first = app.GetEndpoints()
+    _ = app.MapGet("/v2/items/{id}", handlers.Choice)!
+    _ = Assert.True(app.MapGet("/v2/items/{id}", handlers.Choice) is Failure(_), "Reject ambiguous registration")?
+    _ = app.MapPost("/messages", DescribeInput)!
+    _ = app.MapGet("/custom", handlers.Custom)!
+    _ = app.MapGet("/number", handlers.Number)!
+    _ = app.MapGet("/service/{id}", handlers.Generic)!
+    _ = app.Map("/manual", Empty)!
+    _ = app.MapContext("POST", "/other", Empty)!
+    _ = app.Run(Empty)!
+    let routes = app.GetEndpoints()
+    _ = Assert.Equal(1, first.Count)?
+    _ = Assert.Equal(8, routes.Count)?
+    _ = Assert.Equal("/v1/items/{id}", routes[0].Pattern)?
+    _ = Assert.Equal("GET", routes[0].Method!.Method)?
+    let route = routes[0].Parameters[0]
+    _ = Assert.Equal("key", route.Name)?
+    _ = Assert.Equal("id", route.BindingName)?
+    _ = Assert.True(route.Source == EndpointParameterSource.Route && route.ParameterType.Equals(typeof(int)), "Aliased route capture")?
+    _ = Assert.True(routes[0].Parameters[1].Source == EndpointParameterSource.Service, "Explicit service overrides capture")?
+    let choice = routes[1]
+    _ = Assert.Equal("/v2/items/{id}", choice.Pattern)?
+    _ = Assert.True(choice.IsAsync && choice.ResultType!.Equals(typeof(Results<Neo.Web.Http.Ok<string>, NotFound>)), "Unwrapped async result")?
+    _ = Assert.Equal(2, choice.Responses.Count)?
+    _ = Assert.True(choice.Responses[0].StatusCode is Some(200) && choice.Responses[0].PayloadType!.Equals(typeof(string)), "OK payload")?
+    _ = Assert.True(choice.Responses[1].StatusCode is Some(404) && choice.Responses[1].PayloadType is null, "Empty not found")?
+    _ = Assert.True(routes[2].Parameters[0].Source == EndpointParameterSource.Body, "Body binding")?
+    _ = Assert.True(routes[2].Parameters[1].Source == EndpointParameterSource.Query, "Query binding")?
+    _ = Assert.Equal("q", routes[2].Parameters[1].BindingName)?
+    _ = Assert.True(routes[2].Responses[0].StatusCode is Some(201), "Created outcome")?
+    _ = Assert.True(routes[3].Responses[0].StatusCode is None && routes[3].Responses[1].StatusCode is Some(404), "Partially known union")?
+    _ = Assert.True(routes[4].Responses[0].StatusCode is None, "Runtime mapper outcome unknown")?
+    _ = Assert.True(routes[5].Parameters[1].Source == EndpointParameterSource.Service, "Inferred service")?
+    _ = Assert.True(routes[5].Parameters[2].Source == EndpointParameterSource.Context, "Context parameter")?
+    _ = Assert.True(routes[6].Method is null && routes[6].ResultType is null, "All-method context route")?
+    _ = Assert.Equal("POST", routes[7].Method!.Method)?
+    _ = Assert.Equal(0, routes[7].Responses.Count)?
+    _ = Assert.Equal(0, handlers.AnnotatedCalls)?
+    return Assert.Equal(0, counts.Created)
+}

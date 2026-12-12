@@ -17,9 +17,9 @@ import Neo.Web.Http.*
 public class WebApplication : Disposable {
     private var middleware = ArrayList<WebMiddleware>()
     private var pipeline: WebRequestPipeline? = null
-    private var endpoints = ArrayList<EndpointDescriptor>()
+    private var endpoints = ArrayList<EndpointRegistration>()
     private val emptyRoute: RouteMatch
-    private var terminal: EndpointDescriptor? = null
+    private var terminal: EndpointRegistration? = null
     private val validator: RoutePattern
     private val ownedLogging: LoggerFactory
     private val logger: Logger
@@ -50,6 +50,16 @@ public class WebApplication : Disposable {
     /// Providers remain explicitly registered; Build applies the Logging section's level settings.
     static func CreateBuilder(environmentName: string? = null) -> WebApplicationBuilder => WebApplicationBuilder(environmentName)
 
+    /// Returns a detached snapshot of mapped routes in registration order, excluding the terminal fallback.
+    /// Inspection does not execute handlers, activate services or start the server.
+    func GetEndpoints() -> Sequence<EndpointDescriptor> {
+        let snapshot = ArrayList<EndpointDescriptor>()
+        for endpoint in endpoints {
+            snapshot.Add(EndpointDescriptor(endpoint))
+        }
+        return snapshot
+    }
+
     /// Registers a context callback. Invalid methods/patterns and equal-precedence overlaps are rejected atomically.
     /// Registration freezes on RunAsync; literal segments outrank captures, independent of registration order.
     func MapContext(method: string, pattern: string,
@@ -71,7 +81,7 @@ public class WebApplication : Disposable {
     /// Only one terminal handler is allowed. Malformed targets and method mismatches retain 400/405.
     func Run(handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError> {
         if started || disposed || terminal is not null { return Failure(WebError.InvalidState) }
-        terminal = EndpointDescriptor(null, validator, "/", handler)
+        terminal = EndpointRegistration(null, validator, "/", handler, None())
         return Ok(())
     }
 
@@ -80,10 +90,10 @@ public class WebApplication : Disposable {
         if started || disposed { return Failure(WebError.InvalidState) }
         let parsed = RoutePattern.Parse(pattern)
         if let Failure(patternError) = parsed { return Failure(WebError.Routing(patternError)) }
-        return Register(EndpointDescriptor(method, parsed!, pattern, handler))
+        return Register(EndpointRegistration(method, parsed!, pattern, handler, None()))
     }
 
-    private func Register(endpoint: EndpointDescriptor) -> Result<unit, WebError> {
+    private func Register(endpoint: EndpointRegistration) -> Result<unit, WebError> {
         let method = endpoint.Method
         for existing in endpoints {
             var sameMethod = existing.Method is null && method is null
@@ -147,7 +157,7 @@ public class WebApplication : Disposable {
         let parsed = RoutePattern.Parse(pattern)
         if let Failure(error) = parsed { return Failure(WebError.Routing(error)) }
         let plan = HandlerPlan.Create(parsed!, method, Services, handler, handler.Function)?
-        return Register(EndpointDescriptor(method, parsed!, pattern, plan.Execute))
+        return Register(EndpointRegistration(method, parsed!, pattern, plan.Execute, Some(plan)))
     }
 
     /// Gets the selected provider's local TCP port while running; InvalidState if unsupported or unavailable.
@@ -204,7 +214,7 @@ public class WebApplication : Disposable {
             context.RespondText(400, "Bad request")
             return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
         }
-        var selected: EndpointDescriptor? = null
+        var selected: EndpointRegistration? = null
         var captured: RouteMatch? = null
         let allowed = ArrayList<string>()
         for endpoint in endpoints {
@@ -221,7 +231,7 @@ public class WebApplication : Disposable {
                 }
                 if matchesMethod {
                     var choose = true
-                    if selected is EndpointDescriptor previous {
+                    if selected is EndpointRegistration previous {
                         choose = endpoint.Priority > previous.Priority ||
                             endpoint.Priority == previous.Priority && previous.Method is null && endpoint.Method is not null
                     }
@@ -232,14 +242,14 @@ public class WebApplication : Disposable {
                 }
             }
         }
-        if selected is EndpointDescriptor chosen {
+        if selected is EndpointRegistration chosen {
             if captured is RouteMatch route {
-                context.SetRouteValues(route)
+                context.SetEndpoint(chosen, route)
                 return chosen.Handler(context)
             }
         }
         if allowed.Count == 0 {
-            if terminal is EndpointDescriptor fallback {
+            if terminal is EndpointRegistration fallback {
                 return fallback.Handler(context)
             }
             context.RespondText(404, "Not found")
@@ -291,7 +301,7 @@ public class WebApplication : Disposable {
         if disposed { return }
         if running { Panic("Stop and await RunAsync before disposing WebApplication") }
         disposed = true
-        endpoints = ArrayList<EndpointDescriptor>()
+        endpoints = ArrayList<EndpointRegistration>()
         terminal = null
         middleware = ArrayList<WebMiddleware>()
         pipeline = null

@@ -3956,3 +3956,10 @@ The native selection includes Neo.Web.Http.HttpBodyBinding, HttpInputFormat,
 HttpInputFormatter, JsonHttpInputFormatter, XmlHttpInputFormatter and the input
 members of HttpFormattingOptions. See the [request contract](neo-web.md#request-formatters-development)
 for registration, matching, ownership, errors and limits. No new exclusions.
+
+## Endpoint discovery (2026-12-12)
+
+Neo.Web.WebApplication.GetEndpoints, HttpContext.GetEndpoint, EndpointDescriptor, EndpointParameter,
+EndpointParameterSource and EndpointResponse are included in the native reference.
+The [discovery contract](neo-web.md#endpoint-discovery-development) covers
+ordering, inferred alternatives and unknown outcomes. No new exclusions.

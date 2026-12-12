@@ -1,5 +1,25 @@
 # Development conversation record
 
+## 2026-12-12 — Endpoints, handlers and descriptors
+
+- **Author** had requested consideration of descriptors for future OpenAPI.
+  **Assistant** selected a discovery slice after input formatting and proposed
+  snapshots of the registration and binding plan.
+- **Author** highlighted API versioning, including a prefix like `/{apiVersion}`
+  and alternative strategies. Asked to learn from ASP.NET Core while assessing
+  which structures Neo.Web needs, and connected prefixes to route groups.
+- **Assistant** proposed composing effective paths at registration and separating
+  version readers from version constraints. **Author** clarified that a single
+  request callback is the simplest usage, with mapped handlers and groups adding
+  convenience. Endpoints and their handlers are the abstractions being described.
+- **Assistant** added application discovery and on-demand inspection of the
+  selected endpoint on HttpContext. WebDemo lists registrations without listening.
+  [Versioning and grouping](design/neo-web.md#api-versioning-considerations)
+  remain proposals. [Validation](validation/web-endpoints-20261212/README.md).
+- **Author** confirmed that a later transformation can turn endpoint
+  descriptions into OpenAPI specifications. This leaves generation separate
+  from the framework's registration and dispatch.
+
 ## 2026-12-12 — Input formatters
 
 - **Author** requested JSON input by default, optional XML selected by Content-Type,
