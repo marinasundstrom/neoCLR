@@ -3983,4 +3983,5 @@ inheritance, registration errors and limits. No additional exclusions.
 The native selection includes Neo.Web.EndpointBuilder and its four metadata
 methods, the new EndpointDescriptor properties and the mapping return types
 on WebApplication and RouteGroup. See the [API and migration example](neo-web.md#endpoint-metadata-development).
-No new exclusions.
+The selection also covers Neo.Web.EndpointBuilderExtensions and its four
+forwarding methods on `Result<EndpointBuilder, WebError>`. No new exclusions.

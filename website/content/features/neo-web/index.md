@@ -238,16 +238,16 @@ Without an explicit constraint, `{apiVersion}` is an ordinary capture.
 
 ## Endpoint metadata (development)
 
-Keep the [EndpointBuilder](/docs/neo-web.html#endpoint-metadata-development)
-returned by a mapping call to name and describe that endpoint. WebDemo
-configures the version 2 GET above in one registration.
+Chain [endpoint metadata](/docs/neo-web.html#endpoint-metadata-development)
+directly on a mapping call. WebDemo configures the version 2 GET above
+with one final `?` to propagate any error.
 
 ```raven
-let read = second.MapGet("/items/{id}", VersionedItem)?
-read.WithName("ReadItemV2")?
-read.WithSummary("Read an item")?
-read.WithDescription("Return the item identifier and API version.")?
-read.WithTags(["Items"])?
+second.MapGet("/items/{id}", VersionedItem)
+    .WithName("ReadItemV2")
+    .WithSummary("Read an item")
+    .WithDescription("Return the item identifier and API version.")
+    .WithTags(["Items"])?
 ```
 
 Names are unique across the application. Descriptors expose the name,

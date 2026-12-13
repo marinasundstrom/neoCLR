@@ -91,3 +91,33 @@ func `Endpoint builders configure independent snapshots and reject duplicate nam
     _ = Assert.Equal("Read", after[0].Name!)?
     return Assert.Equal("Read", app.GetEndpoints()[1].Name!)
 }
+
+[Test]
+func `Endpoint metadata chains preserve the first failure and skip subsequent changes`() -> Result<unit, TestFailure> {
+    use builder = WebApplication.CreateBuilder()
+    use app = builder.Build()!
+    let read = app.MapGet("/read/{team}/{id}", GroupRead)
+        .WithName("Read")
+        .WithSummary("One")
+        .WithDescription("A single item")
+        .WithTags(["Items"])!
+    let duplicate = app.MapGet("/read/{team}/{id}", GroupRead).WithName("Unused")
+    _ = Assert.True(duplicate is Failure(WebError.Routing(_)), "Mapping failure propagates")?
+    let failed = app.Map("/other", Empty)
+        .WithSummary("Original")
+        .WithName("Read")
+        .WithDescription("Skipped")
+        .WithTags([" "])
+        .WithSummary("Skipped")
+    _ = Assert.True(failed is Failure(WebError.Routing("Duplicate endpoint name: Read")), "First error survives")?
+    let routes = app.GetEndpoints()
+    _ = Assert.Equal(2, routes.Count)?
+    _ = Assert.Equal("Read", routes[0].Name!)?
+    _ = Assert.Equal("One", routes[0].Summary!)?
+    _ = Assert.Equal("A single item", routes[0].Description!)?
+    _ = Assert.Equal("Items", routes[0].Tags[0])?
+    _ = Assert.Equal("Original", routes[1].Summary!)?
+    _ = Assert.True(routes[1].Description is null && routes[1].Name is null, "Later changes skipped")?
+    _ = read.WithSummary("Updated").WithName("Unused")!
+    return Assert.Equal("Unused", app.GetEndpoints()[0].Name!)
+}

@@ -82,16 +82,20 @@ after the shared pattern.
 
 ## Describe an endpoint
 
-WebDemo keeps the builder from the version 2 GET registration above.
-The full registration in `MapVersionedItems` looks like this.
+In `MapVersionedItems`, WebDemo chains metadata directly on the version 2
+GET mapping above. The final `?` propagates errors from the whole chain.
 
 ```raven
-let read = second.MapGet("/items/{id}", VersionedItem)?
-read.WithName("ReadItemV2")?
-read.WithSummary("Read an item")?
-read.WithDescription("Return the item identifier and API version.")?
-read.WithTags(["Items"])?
+second.MapGet("/items/{id}", VersionedItem)
+    .WithName("ReadItemV2")
+    .WithSummary("Read an item")
+    .WithDescription("Return the item identifier and API version.")
+    .WithTags(["Items"])?
 ```
+
+Use ordinary dots between calls. A question mark before a dot is conditional
+access in Raven, even across a line break. Use the final `?` to keep the
+resulting builder or propagate the first error from configuration.
 
 The listing now includes `GET /api/{apiVersion}/items/{id} version=2 200 name=ReadItemV2`.
 A name identifies one registration, even when a handler serves several routes.

@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-13
 
+- Chain `WithName`, `WithSummary`, `WithDescription` and `WithTags` directly
+  on Neo.Web mapping results. A single final `?` propagates the first error.
+  [WebDemo example](samples/web/README.md#describe-an-endpoint).
+
 - Configure endpoint names, summaries, descriptions and tags through
   [EndpointBuilder](api-docs/neo-web.md#endpoint-metadata-development).
   Neo.Web application and group mapping methods now return

@@ -1,5 +1,34 @@
 # Development conversation record
 
+## 2026-12-13 — Fluent endpoint registration
+
+- **Author** requested metadata chaining directly after MapGet and proposed
+  a question mark after each call, with compatible error types.
+- **Assistant** tested the multiline example. The compiler treated a question
+  mark and the next dot as conditional access. The original API failed member
+  lookup and the new extensions exposed a nested Result in that spelling.
+- **Author** recognized the combined operator and asked to adapt the API.
+- **Assistant** kept ordinary dots and a single final propagation operator,
+  with forwarding extensions on the endpoint mapping result. The revised
+  example compiled against stable Raven. See the [design](design/neo-web.md#fluent-registration-and-raven-propagation)
+  and [validation](validation/web-fluent-20261213/README.md).
+- **Author** considered a possible Raven proposal to treat a trailing
+  question mark followed by a newline and a dot as propagation, preserving
+  leading `?.` as conditional access. The author preferred ordinary fluent
+  calls for builders where appropriate.
+- **Assistant** noted that formatters would need to preserve the distinction.
+  The author clarified that they might propose a Raven change later.
+- **Author** asked to finish the web slice and suggested temporary leading
+  or trailing `?.` chains. **Assistant** tested both spellings. Both gave
+  nested results, so the sample keeps ordinary dots with a single trailing
+  `?`. Revisit the forwarding extensions if Raven gains direct propagation
+  between calls. No language change was made.
+- **Author** considered the conditional-access behavior likely intentional
+  and directed the assistant to use the workaround pending future language
+  support.
+- **Assistant** validated the chain with 24 passing framework tests,
+  four sample tests and 61 live checks.
+
 ## 2026-12-13 — Describing individual operations
 
 - **Author** asked for WithName and similar operations, suggested an

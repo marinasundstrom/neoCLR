@@ -406,20 +406,32 @@ handler or a default 404. A matching version with the wrong method can yield
 
 ## Endpoint metadata (development)
 
-Successful `MapGet`, `MapPost`, `Map` and `MapContext` calls on both
-WebApplication and RouteGroup return a `Neo.Web.EndpointBuilder`. The
-endpoint is registered immediately. Keep the builder to describe just
-that endpoint or discard it. No build step is required. For the version 2
-GET in the [route example](#route-versions-development), replace its mapping
-line with the following.
+`MapGet`, `MapPost`, `Map` and `MapContext` on WebApplication and RouteGroup
+return `Result<EndpointBuilder, WebError>`. Import `Neo.Web.*` to chain
+metadata calls directly. The final `?` propagates the first failure to the
+enclosing configuration function. WebDemo uses this for the version 2 GET
+in the [route example](#route-versions-development).
 
 ```raven
-let read = second.MapGet("/items/{id}", VersionedItem)?
-read.WithName("ReadItemV2")?
-read.WithSummary("Read an item")?
-read.WithDescription("Return the item identifier and API version.")?
-read.WithTags(["Items"])?
+second.MapGet("/items/{id}", VersionedItem)
+    .WithName("ReadItemV2")
+    .WithSummary("Read an item")
+    .WithDescription("Return the item identifier and API version.")
+    .WithTags(["Items"])?
 ```
+
+`Neo.Web.EndpointBuilderExtensions` exposes the four signatures below on
+`Result<EndpointBuilder, WebError>`. On success each forwards to the builder.
+On failure it passes the error through unchanged. Arguments are still
+evaluated as for any ordinary call. A successful mapping registers the
+endpoint immediately. If a later call fails, earlier changes remain in
+place. You can also unwrap and keep the builder for separate calls.
+
+To keep the builder, assign the whole expression to `let endpoint` and use
+one trailing `?` in a compatible Result-returning function. Use a final `!`
+only when failure should terminate execution. Omit both to inspect the
+Result yourself. Avoid `?` before the next dot, even on separate lines.
+Raven treats that as conditional access and wraps the method result again.
 
 | EndpointBuilder member | Contract |
 | --- | --- |

@@ -1,10 +1,14 @@
 # neoCLR platform roadmap
 
-**Neo.Web endpoint metadata (2026-12-13)** exposes names, summaries,
-descriptions and tags through application and request snapshots.
+**Neo.Web endpoint metadata (2026-12-13)** supports
+[fluent calls](../api-docs/neo-web.md#endpoint-metadata-development)
+directly on mapping results with one final propagation operator.
+All 24 framework tests and 61 live checks passed in the
+[fluent validation run](validation/web-fluent-20261213/README.md).
+Application and request snapshots expose names, summaries, descriptions
+and tags.
 Mapping methods return an [EndpointBuilder](../api-docs/neo-web.md#endpoint-metadata-development).
-See [validation](validation/web-builder-20261213/README.md) for the native
-consumer checks and the framework HTTP timeout.
+The [earlier HTTP timeout](validation/web-builder-20261213/README.md) remains intermittent.
 
 **Neo.Web URL versions (2026-12-13)** select endpoints by a decoded
 `{apiVersion}` segment and expose the constraint through descriptors.

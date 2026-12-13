@@ -1413,3 +1413,28 @@ Name checks scan existing registrations at configuration time. This avoids
 maintaining a reverse index before there is a consumer for one. Snapshots
 copy tags so callers cannot change the active registration. Freeze uses
 the same application lifetime as route mapping.
+
+### Fluent registration and Raven propagation (2026-12-13)
+
+The author asked for the direct chaining style of ASP.NET Core Minimal APIs.
+The [metadata operations](#describing-a-mapped-endpoint-2026-12-13) already
+share a return type. Neo.Web now provides matching extensions on
+`Result<EndpointBuilder, WebError>`. This lets each ordinary member call
+continue the same chain, with one propagation point at the end. Keeping
+the extensions specific to this type avoids adding web operations to
+unrelated results. The cost is maintaining four forwarding methods and
+evaluating call arguments even after an earlier failure.
+
+Raven's [carrier operators](https://github.com/marinasundstrom/Raven/blob/544e0ed8a0f142596aad375d36778e46787817e0/docs/lang/spec/async-and-error-propagation.md#result-and-optional-carrier-operators)
+distinguish propagation from conditional access. A question mark followed
+by a member-access dot, even across a newline, maps over a successful
+Result. A method returning another Result adds a layer. Compatible error
+types alone cannot flatten it. A single final `?` propagates through the
+enclosing function. A final `!` treats failure as terminal. Applications
+can also inspect the whole result before deciding what to do.
+
+[Compiler probes and validation](../validation/web-fluent-20261213/README.md)
+record the current stable target's limitations. These forwarding methods are a provisional
+way to chain operations while preserving recoverable errors on stable Raven.
+Revisit them if Raven supports propagating between consecutive member calls
+without nesting. Validation, freeze and snapshot rules stay on EndpointBuilder.

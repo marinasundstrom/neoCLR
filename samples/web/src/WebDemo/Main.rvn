@@ -121,11 +121,11 @@ func MapVersionedItems(app: WebApplication) -> Result<unit, WebError> {
     let first = api.WithApiVersion("1")?
     let second = api.WithApiVersion("2")?
     first.MapGet("/items/{id}", Item)?
-    let read = second.MapGet("/items/{id}", VersionedItem)?
-    read.WithName("ReadItemV2")?
-    read.WithSummary("Read an item")?
-    read.WithDescription("Return the item identifier and API version.")?
-    read.WithTags(["Items"])?
+    second.MapGet("/items/{id}", VersionedItem)
+        .WithName("ReadItemV2")
+        .WithSummary("Read an item")
+        .WithDescription("Return the item identifier and API version.")
+        .WithTags(["Items"])?
     second.MapPost("/items/{id}", VersionedItem)?
     return Ok(())
 }

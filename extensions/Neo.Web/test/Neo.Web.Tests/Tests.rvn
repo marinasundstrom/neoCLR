@@ -398,6 +398,7 @@ async func Main() -> Task<int> {
     suite.Add("web.mapping-overrides", "DI mapper precedence and request ownership", () => overrides.GetResult())
     suite.Add("web.mapping-failure", "Mapper failure activation and cancellation release request scope", () => mappingFailure.GetResult())
     suite.Add("web.formatting", "Negotiated formatters honor Accept and retain request ownership", () => formatting.GetResult())
+    suite.Add("web.fluent", "Endpoint metadata chains preserve the first failure and skip subsequent changes", `Endpoint metadata chains preserve the first failure and skip subsequent changes`)
     suite.Add("web.endpoint-metadata", "Endpoint builders configure independent snapshots and reject duplicate names", `Endpoint builders configure independent snapshots and reject duplicate names`)
     suite.Add("web.versions", "Versioned scopes constrain one capture without changing their parent", `Versioned scopes constrain one capture without changing their parent`)
     suite.Add("web.groups", "Route groups compose validated paths before binding and publication", `Route groups compose validated paths before binding and publication`)
