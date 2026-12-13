@@ -236,6 +236,23 @@ second.MapPost("/items/{id}", VersionedItem)?
 `Version 2 item 42`. Each endpoint descriptor carries the exact version.
 Without an explicit constraint, `{apiVersion}` is an ordinary capture.
 
+## Endpoint metadata (development)
+
+Keep the [EndpointBuilder](/docs/neo-web.html#endpoint-metadata-development)
+returned by a mapping call to name and describe that endpoint. WebDemo
+configures the version 2 GET above in one registration.
+
+```raven
+let read = second.MapGet("/items/{id}", VersionedItem)?
+read.WithName("ReadItemV2")?
+read.WithSummary("Read an item")?
+read.WithDescription("Return the item identifier and API version.")?
+read.WithTags(["Items"])?
+```
+
+Names are unique across the application. Descriptors expose the name,
+summary, description and tags. Configuration freezes at startup.
+
 ## Endpoint discovery (development)
 
 Run WebDemo with `--list-endpoints` to see the registered methods, paths and

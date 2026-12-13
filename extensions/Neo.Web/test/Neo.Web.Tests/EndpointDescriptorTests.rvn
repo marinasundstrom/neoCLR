@@ -61,3 +61,33 @@ func `Endpoint snapshots expose bindings and outcomes without executing handlers
     _ = Assert.Equal(0, handlers.AnnotatedCalls)?
     return Assert.Equal(0, counts.Created)
 }
+
+[Test]
+func `Endpoint builders configure independent snapshots and reject duplicate names`() -> Result<unit, TestFailure> {
+    use builder = WebApplication.CreateBuilder()
+    use app = builder.Build()!
+    let read = app.MapGet("/read/{team}/{id}", GroupRead)!
+    let other = app.Map("/other", Empty)!
+    let before = app.GetEndpoints()
+    let named = read.WithName("Read")!
+    _ = named.WithSummary("Read one")!
+    _ = named.WithDescription("Read the requested item")!
+    let tags: string[] = ["Items", "Public"]
+    _ = named.WithTags(tags)!
+    tags[0] = "Changed"
+    _ = Assert.True(other.WithName("Read") is Failure(_), "Names are unique across methods")?
+    _ = Assert.True(other.WithName(" ") is Failure(_), "Blank name")?
+    _ = Assert.True(read.WithTags(["New", " "]) is Failure(_), "Invalid tag leaves previous tags")?
+    let after = app.GetEndpoints()
+    _ = Assert.True(before[0].Name is null && before[0].Tags.Count == 0, "Previous snapshot preserved")?
+    _ = Assert.True(after[1].Name is null, "Failed naming leaves route intact")?
+    _ = Assert.Equal("Read", after[0].Name!)?
+    _ = Assert.Equal("Read one", after[0].Summary!)?
+    _ = Assert.Equal("Read the requested item", after[0].Description!)?
+    _ = Assert.Equal("Items", after[0].Tags[0])?
+    _ = Assert.Equal("Public", after[0].Tags[1])?
+    _ = read.WithName("ReadAgain")!
+    _ = other.WithName("Read")!
+    _ = Assert.Equal("Read", after[0].Name!)?
+    return Assert.Equal("Read", app.GetEndpoints()[1].Name!)
+}

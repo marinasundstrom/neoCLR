@@ -58,6 +58,14 @@ public class EndpointResponse {
 
 /// A snapshot of one successful route registration. Context callbacks have no typed contract.
 public class EndpointDescriptor {
+    /// Unique application endpoint name, or null if unnamed.
+    val Name: string?
+    /// Short operation summary, if supplied.
+    val Summary: string?
+    /// Detailed operation description, if supplied.
+    val Description: string?
+    /// Snapshot of the tags in declaration order.
+    val Tags: Sequence<string>
     /// Null for an all-method route.
     val Method: HttpMethod?
     /// Original route template, including capture names.
@@ -74,6 +82,12 @@ public class EndpointDescriptor {
     val Responses: Sequence<EndpointResponse>
 
     internal init(endpoint: EndpointRegistration) {
+        Name = endpoint.Name
+        Summary = endpoint.Summary
+        Description = endpoint.Description
+        let tags = ArrayList<string>()
+        for tag in endpoint.Tags { tags.Add(tag) }
+        Tags = tags
         Method = endpoint.Method
         Pattern = endpoint.Source
         ApiVersion = endpoint.ApiVersion

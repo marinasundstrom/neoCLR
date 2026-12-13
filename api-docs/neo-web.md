@@ -155,14 +155,15 @@ readiness, additional protocols and IIS/external-host implementations remain fut
 | `Configuration: ConfigurationRoot` | Application-owned live root. |
 | `MapGroup(prefix: string) -> Result<RouteGroup, WebError>` | Validate a shared absolute prefix and create a [registration group](#route-groups-development). |
 | `GetEndpoints() -> Sequence<EndpointDescriptor>` | [Snapshot of mapped endpoints and their handler contracts](#endpoint-discovery-development), in registration order. |
-| `MapContext(method: string, pattern: string, handler: (Neo.Web.HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError>` | Registers one callback atomically; invalid method/pattern, ambiguous overlap or frozen/disposed state returns failure. |
+| `MapContext(method: string, pattern: string, handler: (Neo.Web.HttpContext) -> Task<Result<unit, WebError>>) -> Result<EndpointBuilder, WebError>` | Registers one callback atomically; invalid method/pattern, ambiguous overlap or frozen/disposed state returns failure. |
 | `RunAsync(cancellationToken: CancellationToken = default) -> Task<Result<unit, WebError>>` | Freezes registration, opens a listener and returns its joined lifetime. A listen attempt consumes the single-run application. |
 | `Use(handler: (HttpContext, (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>>) -> Result<WebApplication, WebError>` | Adds middleware around routing and terminal handling, in registration order. Await next(context) to continue, or return to short-circuit. Frozen/disposed registration returns InvalidState. |
 | `UseMiddleware<T: Middleware>() -> Result<WebApplication, WebError>` | Adds a typed middleware stage; resolves its explicit DI registration from each request scope. Frozen/disposed registration returns InvalidState. |
-| `Map(pattern: string, handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError>` | Registers a fixed context handler for all HTTP methods at a route pattern. |
+| `Map(pattern: string, handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<EndpointBuilder, WebError>` | Registers a fixed context handler for all HTTP methods at a route pattern. |
 | `Run(handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError>` | Installs the single terminal handler for requests left unmatched by routing; does not start the server. Duplicate/frozen/disposed registration returns InvalidState. |
-| `MapGet<T: func>(pattern: string, handler: T) -> Result<unit, WebError>` | Registers a GET function value after inspecting its bound signature and caching its binding plan. |
-| `MapPost<T: func>(pattern: string, handler: T) -> Result<unit, WebError>` | Registers a POST function value under the same binding/result contract. |
+| `Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Register a typed handler for the supplied HTTP method. |
+| `MapGet<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Registers a GET function value after inspecting its bound signature and caching its binding plan. |
+| `MapPost<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Registers a POST function value under the same binding/result contract. |
 | `GetLocalPort() -> Result<int, WebError>` | Actual listener port while running; otherwise InvalidState. |
 | `Stop()` | Requests application cancellation and closes connections; no effect before running or after completion. |
 | `Dispose()` | Idempotent outside a run. Disposes root services, default logging and configuration. Active disposal is terminal misuse: Stop and await the lifetime first. |
@@ -355,11 +356,11 @@ route parameter. It does not activate version selection.
 | `WithApiVersion(version: string) -> Result<RouteGroup, WebError>` | Return a new [versioned scope](#route-versions-development) using the existing prefix. |
 | `Prefix: string` | Complete encoded prefix, including all parent segments. |
 | `MapGroup(prefix: string) -> Result<RouteGroup, WebError>` | Validate the combined prefix and return a nested group. The parent stays unchanged. |
-| `MapGet<T: func>(pattern: string, handler: T) -> Result<unit, WebError>` | Register a typed GET endpoint. |
-| `MapPost<T: func>(pattern: string, handler: T) -> Result<unit, WebError>` | Register a typed POST endpoint. |
-| `Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<unit, WebError>` | Register a typed endpoint for a specific method. |
-| `Map(pattern: string, handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError>` | Register a context handler for every method at this path. |
-| `MapContext(method: string, pattern: string, handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError>` | Parse the method and register a method-specific context handler. |
+| `MapGet<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Register a typed GET endpoint. |
+| `MapPost<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Register a typed POST endpoint. |
+| `Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Register a typed endpoint for a specific method. |
+| `Map(pattern: string, handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<EndpointBuilder, WebError>` | Register a context handler for every method at this path. |
+| `MapContext(method: string, pattern: string, handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<EndpointBuilder, WebError>` | Parse the method and register a method-specific context handler. |
 
 A child template or nested prefix must be empty or begin with `/`. Empty
 selects the exact prefix. When both sides supply the boundary slash, one is
@@ -403,6 +404,37 @@ follows ordinary routing, including other matching endpoints, the terminal
 handler or a default 404. A matching version with the wrong method can yield
 405. No version is inferred from headers, query parameters or registration order.
 
+## Endpoint metadata (development)
+
+Successful `MapGet`, `MapPost`, `Map` and `MapContext` calls on both
+WebApplication and RouteGroup return a `Neo.Web.EndpointBuilder`. The
+endpoint is registered immediately. Keep the builder to describe just
+that endpoint or discard it. No build step is required. For the version 2
+GET in the [route example](#route-versions-development), replace its mapping
+line with the following.
+
+```raven
+let read = second.MapGet("/items/{id}", VersionedItem)?
+read.WithName("ReadItemV2")?
+read.WithSummary("Read an item")?
+read.WithDescription("Return the item identifier and API version.")?
+read.WithTags(["Items"])?
+```
+
+| EndpointBuilder member | Contract |
+| --- | --- |
+| `WithName(name: string) -> Result<EndpointBuilder, WebError>` | Set a nonblank name unique within this application across methods, groups and versions. Comparison is ordinal and case-sensitive. Renaming releases the previous name. |
+| `WithSummary(summary: string) -> Result<EndpointBuilder, WebError>` | Replace the short operation summary. |
+| `WithDescription(description: string) -> Result<EndpointBuilder, WebError>` | Replace the detailed description. |
+| `WithTags(tags: string[]) -> Result<EndpointBuilder, WebError>` | Copy and replace the ordered tags. An empty array clears tags. Every tag must be nonblank. |
+
+Each operation returns the same builder on success. A duplicate name or blank
+name or tag returns `WebError.Routing`. Configuration after startup or disposal
+returns `WebError.InvalidState`. Failure leaves the existing registration and
+previous metadata intact. Changes appear in subsequent descriptors. Earlier
+snapshots retain their own tags and text. These methods do not change routing,
+argument binding or serialization. Terminal Run callbacks have no builder.
+
 ## Endpoint discovery (development)
 
 An application may use a single Run callback with no mapped endpoints. Mapping
@@ -438,6 +470,10 @@ Finish mapping before concurrent inspection.
 | --- | --- |
 | `Method: HttpMethod?` | Parsed HTTP method. Null means the route accepts every method. |
 | `ApiVersion: string?` | Required decoded `{apiVersion}` value for this registration, or null. Available in both application and request snapshots. |
+| `Name: string?` | Application-wide endpoint name, or null. |
+| `Summary: string?` | Configured operation summary, or null. |
+| `Description: string?` | Configured operation description, or null. |
+| `Tags: Sequence<string>` | Detached snapshot in supplied order, empty by default. |
 | `Pattern: string` | Original route template including literal segments and capture names. |
 | `IsAsync: bool` | True for typed handlers returning Task of a result. False for direct results and opaque context callbacks. |
 | `ResultType: TypeInfo?` | Declared type after unwrapping Task. Null for context callbacks. |

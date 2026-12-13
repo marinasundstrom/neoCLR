@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-13
 
+- Configure endpoint names, summaries, descriptions and tags through
+  [EndpointBuilder](api-docs/neo-web.md#endpoint-metadata-development).
+  Neo.Web application and group mapping methods now return
+  `Result<EndpointBuilder, WebError>`. Code that explicitly expects a unit
+  success value must consume or discard the builder.
+
 - Select Neo.Web endpoints by an explicit `{apiVersion}` path segment with
   `RouteGroup.WithApiVersion`. Endpoint descriptors and WebDemo's route
   listing expose the version constraint. [Example](samples/web/README.md#select-an-api-version).

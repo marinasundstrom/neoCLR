@@ -53,6 +53,7 @@ async func Main(arguments: string[]) -> Task<int> {
                 if let Some(status) = response.StatusCode { line += " " + status.ToString() }
                 else { line += " ?" }
             }
+            if endpoint.Name is string name { line += " name=" + name }
             Console.WriteLine(line)
         }
         return 0
@@ -120,7 +121,11 @@ func MapVersionedItems(app: WebApplication) -> Result<unit, WebError> {
     let first = api.WithApiVersion("1")?
     let second = api.WithApiVersion("2")?
     first.MapGet("/items/{id}", Item)?
-    second.MapGet("/items/{id}", VersionedItem)?
+    let read = second.MapGet("/items/{id}", VersionedItem)?
+    read.WithName("ReadItemV2")?
+    read.WithSummary("Read an item")?
+    read.WithDescription("Return the item identifier and API version.")?
+    read.WithTags(["Items"])?
     second.MapPost("/items/{id}", VersionedItem)?
     return Ok(())
 }

@@ -2,14 +2,19 @@ module Neo.Web
 
 import System.*
 import System.Optional.*
+import System.Collections.*
 import System.Concurrency.Tasks.*
 import System.Web.Http.*
 import Neo.Web.HttpContext
 
-// Immutable endpoint definition. Parsing, signature/attribute inspection and binder
+// Fixed dispatch plan with descriptive metadata configurable until startup. Parsing, signature/attribute inspection and binder
 // selection finish before publication. The cached handler owns the binding plan;
 // argument arrays, route values and service instances remain request-owned.
 internal class EndpointRegistration {
+    var Name: string? = null
+    var Summary: string? = null
+    var Description: string? = null
+    var Tags = ArrayList<string>()
     val Source: string
     val Method: HttpMethod?
     val Pattern: RoutePattern

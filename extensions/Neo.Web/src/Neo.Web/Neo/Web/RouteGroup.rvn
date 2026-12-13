@@ -66,29 +66,29 @@ public class RouteGroup {
     }
 
     /// Registers a typed GET handler at the composed route.
-    func MapGet<T: func>(pattern: string, handler: T) -> Result<unit, WebError> {
+    func MapGet<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError> {
         return application.RegisterHandler(HttpMethod.Get, Combine(pattern)?, handler, ApiVersion)
     }
 
     /// Registers a typed POST handler at the composed route.
-    func MapPost<T: func>(pattern: string, handler: T) -> Result<unit, WebError> {
+    func MapPost<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError> {
         return application.RegisterHandler(HttpMethod.Post, Combine(pattern)?, handler, ApiVersion)
     }
 
     /// Registers a typed handler for the supplied HTTP method.
-    func Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<unit, WebError> {
+    func Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<EndpointBuilder, WebError> {
         return application.RegisterHandler(method, Combine(pattern)?, handler, ApiVersion)
     }
 
     /// Registers a context handler for every method at this route.
-    func Map(pattern: string, handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError> {
+    func Map(pattern: string, handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<EndpointBuilder, WebError> {
         let path = Combine(pattern)?
         return application.Register(null, path, handler, ApiVersion)
     }
 
     /// Registers a method-specific context handler at the composed route.
     func MapContext(method: string, pattern: string,
-        handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError> {
+        handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<EndpointBuilder, WebError> {
         return application.RegisterContext(method, Combine(pattern)?, handler, ApiVersion)
     }
 }

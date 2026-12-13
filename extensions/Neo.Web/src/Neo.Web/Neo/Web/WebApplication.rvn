@@ -77,13 +77,13 @@ public class WebApplication : Disposable {
     /// Registers a context callback. Invalid methods/patterns and equal-precedence overlaps are rejected atomically.
     /// Registration freezes on RunAsync; literal segments outrank captures, independent of registration order.
     func MapContext(method: string, pattern: string,
-        handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError> {
+        handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<EndpointBuilder, WebError> {
         if !CanRegister { return Failure(WebError.InvalidState) }
         return RegisterContext(method, pattern, handler, null)
     }
 
     internal func RegisterContext(method: string, pattern: string,
-        handler: (HttpContext) -> Task<Result<unit, WebError>>, version: string?) -> Result<unit, WebError> {
+        handler: (HttpContext) -> Task<Result<unit, WebError>>, version: string?) -> Result<EndpointBuilder, WebError> {
         let parsedMethod = HttpMethod.Parse(method)
         if let Failure(error) = parsedMethod { return Failure(WebError.Transport(error)) }
         return Register(parsedMethod!, pattern, handler, version)
@@ -91,7 +91,7 @@ public class WebApplication : Disposable {
 
     /// Registers a fixed context handler for every HTTP method matching this route pattern.
     /// A method-specific endpoint wins at equal route precedence; equal all-method overlaps reject.
-    func Map(pattern: string, handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError> {
+    func Map(pattern: string, handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<EndpointBuilder, WebError> {
         return Register(null, pattern, handler, null)
     }
 
@@ -105,14 +105,14 @@ public class WebApplication : Disposable {
     }
 
     internal func Register(method: HttpMethod?, pattern: string,
-        handler: (HttpContext) -> Task<Result<unit, WebError>>, version: string?) -> Result<unit, WebError> {
+        handler: (HttpContext) -> Task<Result<unit, WebError>>, version: string?) -> Result<EndpointBuilder, WebError> {
         if !CanRegister { return Failure(WebError.InvalidState) }
         let parsed = RoutePattern.Parse(pattern)
         if let Failure(patternError) = parsed { return Failure(WebError.Routing(patternError)) }
         return Register(EndpointRegistration(method, parsed!, pattern, handler, None(), version))
     }
 
-    private func Register(endpoint: EndpointRegistration) -> Result<unit, WebError> {
+    private func Register(endpoint: EndpointRegistration) -> Result<EndpointBuilder, WebError> {
         let method = endpoint.Method
         for existing in endpoints {
             var sameMethod = existing.Method is null && method is null
@@ -125,7 +125,16 @@ public class WebApplication : Disposable {
             }
         }
         endpoints.Add(endpoint)
-        return Ok(())
+        return Ok(EndpointBuilder(self, endpoint))
+    }
+
+    internal func HasEndpointName(name: string) -> bool {
+        for endpoint in endpoints {
+            if endpoint.Name is string current {
+                if String.CompareOrdinal(current, name) == 0 { return true }
+            }
+        }
+        return false
     }
 
     /// Returns this application on success. Adds middleware in registration order. Await next(context) to continue, or return to short-circuit.
@@ -162,22 +171,22 @@ public class WebApplication : Disposable {
 
     /// Registers a GET function value. Reflection and binding planning happen once at registration.
     /// Binds framework values, scalar route/query values, request bodies and request-scoped services.
-    func MapGet<T: func>(pattern: string, handler: T) -> Result<unit, WebError> {
+    func MapGet<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError> {
         return Map(HttpMethod.Get, pattern, handler)
     }
 
     /// Registers a POST function value with the same binding and typed-result contract as MapGet.
-    func MapPost<T: func>(pattern: string, handler: T) -> Result<unit, WebError> {
+    func MapPost<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError> {
         return Map(HttpMethod.Post, pattern, handler)
     }
 
     /// Registers a handler for an explicit HTTP method, including method-specific result mapping.
-    func Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<unit, WebError> {
+    func Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<EndpointBuilder, WebError> {
         return RegisterHandler(method, pattern, handler, null)
     }
 
     internal func RegisterHandler<T: func>(method: HttpMethod, pattern: string, handler: T,
-        version: string?) -> Result<unit, WebError> {
+        version: string?) -> Result<EndpointBuilder, WebError> {
         if !CanRegister { return Failure(WebError.InvalidState) }
         let parsed = RoutePattern.Parse(pattern)
         if let Failure(error) = parsed { return Failure(WebError.Routing(error)) }

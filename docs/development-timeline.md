@@ -1,5 +1,16 @@
 # Development conversation record
 
+## 2026-12-13 — Describing individual operations
+
+- **Author** asked for WithName and similar operations, suggested an
+  EndpointBuilder and directed the assistant to learn from Minimal APIs.
+- **Assistant** selected WithName, WithSummary, WithDescription and WithTags.
+  Mapping returns the builder for that registration. The assistant chose
+  application-wide unique names and immediate validation, retaining
+  separate [endpoint snapshots](../api-docs/neo-web.md#endpoint-metadata-development).
+  The [sample and metadata tests](validation/web-builder-20261213/README.md)
+  passed. Generating OpenAPI documents remains separate.
+
 ## 2026-12-12 — API versions on endpoint registrations
 
 - **Author** identified a route prefix such as `/{apiVersion}`, raised

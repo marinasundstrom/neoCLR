@@ -3977,3 +3977,10 @@ The existing Neo.Web.RouteGroup and Neo.Web.EndpointDescriptor selection covers
 both ApiVersion properties and RouteGroup.WithApiVersion. See the
 [route version contract](neo-web.md#route-versions-development) for matching,
 inheritance, registration errors and limits. No additional exclusions.
+
+## Neo.Web endpoint metadata (2026-12-13)
+
+The native selection includes Neo.Web.EndpointBuilder and its four metadata
+methods, the new EndpointDescriptor properties and the mapping return types
+on WebApplication and RouteGroup. See the [API and migration example](neo-web.md#endpoint-metadata-development).
+No new exclusions.

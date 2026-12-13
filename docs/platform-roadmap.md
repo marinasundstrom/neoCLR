@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**Neo.Web endpoint metadata (2026-12-13)** exposes names, summaries,
+descriptions and tags through application and request snapshots.
+Mapping methods return an [EndpointBuilder](../api-docs/neo-web.md#endpoint-metadata-development).
+See [validation](validation/web-builder-20261213/README.md) for the native
+consumer checks and the framework HTTP timeout.
+
 **Neo.Web URL versions (2026-12-13)** select endpoints by a decoded
 `{apiVersion}` segment and expose the constraint through descriptors.
 [API](../api-docs/neo-web.md#route-versions-development) and

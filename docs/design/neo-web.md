@@ -1392,3 +1392,24 @@ numeric normalization or a release calendar. They also mean clients cannot
 use 1 and 1.0 interchangeably. Query and header selection would need a source
 on the descriptor, cache handling, and explicit rules for missing or
 conflicting values. Neither is inferred from this route policy.
+
+### Describing a mapped endpoint (2026-12-13)
+
+[ASP.NET Core Minimal API metadata](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/include-metadata?view=aspnetcore-10.0)
+connects WithName to operationId and supports summaries, descriptions and
+tags. Neo.Web adopts this vocabulary on [EndpointBuilder](../../api-docs/neo-web.md#endpoint-metadata-development).
+A future document generator can project those fields from EndpointDescriptor.
+No OpenAPI dependency or link generator is required for registration.
+
+The earlier RouteHandlerBuilder proposal included deferred binding and
+parameter positions. Typed binding already validates the signature at mapping
+time. Keeping the dispatch plan fixed preserves that feedback and lets a
+small builder change just the descriptive fields. The builder is optional to
+use and costs one object per mapped endpoint. Each operation returns a Result
+so errors remain recoverable. A failed operation leaves an already registered
+route in place. Applications can propagate the error from configuration.
+
+Name checks scan existing registrations at configuration time. This avoids
+maintaining a reverse index before there is a consumer for one. Snapshots
+copy tags so callers cannot change the active registration. Freeze uses
+the same application lifetime as route mapping.

@@ -80,6 +80,23 @@ Version 1 returns 405 for POST. A request to `/api/3/items/42` reaches the
 sample's unmatched handler. The listing prints `version=1` or `version=2`
 after the shared pattern.
 
+## Describe an endpoint
+
+WebDemo keeps the builder from the version 2 GET registration above.
+The full registration in `MapVersionedItems` looks like this.
+
+```raven
+let read = second.MapGet("/items/{id}", VersionedItem)?
+read.WithName("ReadItemV2")?
+read.WithSummary("Read an item")?
+read.WithDescription("Return the item identifier and API version.")?
+read.WithTags(["Items"])?
+```
+
+The listing now includes `GET /api/{apiVersion}/items/{id} version=2 200 name=ReadItemV2`.
+A name identifies one registration, even when a handler serves several routes.
+See [endpoint metadata](../../api-docs/neo-web.md#endpoint-metadata-development).
+
 ## Inspect mapped endpoints
 
 Run `(cd samples/web && ../../target/web-demo/app --list-endpoints)` to configure

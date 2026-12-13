@@ -100,6 +100,7 @@ class InProcessEndpoint {
     val Release = Promise<unit>()
     var Trace = ""
     var SelectedPattern = ""
+    var SelectedName = ""
     var Aborted: CancellationToken = default
     async func Around(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
         _ = context.Services.GetRequiredService<ScopedProbe>()!
@@ -107,7 +108,10 @@ class InProcessEndpoint {
         Trace += "before>"
         let result = await next(context)
         SelectedPattern = ""
-        if context.GetEndpoint() is EndpointDescriptor selected { SelectedPattern = selected.Pattern }
+        if context.GetEndpoint() is EndpointDescriptor selected {
+            SelectedPattern = selected.Pattern
+            SelectedName = selected.Name ?? ""
+        }
         Trace += "<after"
         return result
     }
@@ -145,7 +149,8 @@ async func InProcessServerContract() -> Task<Result<unit, TestFailure>> {
     _ = Assert.True(server.Validated, "Selected provider validates at Build")?
     _ = app.Use(endpoint.Around)!
     let items = app.MapGroup("/items")!
-    _ = items.MapContext("GET", "/{id}", endpoint.Handle)!
+    let item = items.MapContext("GET", "/{id}", endpoint.Handle)!
+    _ = item.WithName("ReadItem")!
     _ = app.MapContext("GET", "/hold", endpoint.Handle)!
     _ = app.MapContext("GET", "/bad", endpoint.Bad)!
     use cancelled = CancellationTokenSource()
@@ -153,12 +158,14 @@ async func InProcessServerContract() -> Task<Result<unit, TestFailure>> {
     let early = app.RunAsync(cancelled.Token)
     _ = Assert.True(early.IsCancelled && server.ServeCalls == 0, "Pre-cancellation does not invoke provider")?
     let lifetime = app.RunAsync()
+    _ = Assert.True(item.WithName("Late") is Failure(WebError.InvalidState), "Metadata freezes with app")?
     _ = Assert.True(items.Map("/late", Empty) is Failure(WebError.InvalidState), "Group registration freezes with app")?
     _ = Assert.True(app.MapGroup("/late") is Failure(WebError.InvalidState), "New groups freeze with app")?
     _ = Assert.True(app.GetLocalPort() is Failure(_), "Port is an optional provider capability")?
     use response = (await server.Send(HttpMethod.Get, "/items/42"))!
     _ = Assert.Equal(200, (int)response.StatusCode)?
     _ = Assert.Equal("/items/{id}", endpoint.SelectedPattern)?
+    _ = Assert.Equal("ReadItem", endpoint.SelectedName)?
     _ = Assert.Equal("42", response.GetHeaderValues("X-Route")[0])?
     _ = Assert.Equal("before>endpoint<after", endpoint.Trace)?
     _ = Assert.Equal(1, endpoint.Tracker.Created)?
