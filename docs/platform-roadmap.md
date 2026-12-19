@@ -1,5 +1,8 @@
 # neoCLR platform roadmap
 
+**LINQ inspection (2026-12-20)** observes elements during enumeration.
+See the [contract and validation](collection-contracts.md#observing-an-iterable).
+
 **Collection materialization (2026-12-20)** exposes read and write capabilities
 through paired LINQ operations for lists, sets and maps. See the
 [contracts and validation](collection-contracts.md#materializing-through-interfaces).

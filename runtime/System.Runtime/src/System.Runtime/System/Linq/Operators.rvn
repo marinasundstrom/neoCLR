@@ -15,6 +15,18 @@ public extension Operators<T> for Iterable<T> {
         return WhereSequence<T>(self, predicate)
     }
 
+    /// <summary>Observes each element as it passes through a deferred query.</summary>
+    /// <param name="self">Input to enumerate on demand.</param>
+    /// <param name="action">Called once per successful advance, before the element is exposed.</param>
+    /// <returns>The same elements in input order. Each enumeration runs the action again.</returns>
+    /// <remarks>Reading Current repeatedly does not repeat the action. Early disposal stops observation.</remarks>
+    func Inspect(action: (T) -> Void) -> Iterable<T> {
+        return SelectSequence<T, T>(self, item => {
+            action(item)
+            return item
+        })
+    }
+
     func Map<U>(selector: (T) -> U) -> Iterable<U> {
         return SelectSequence<T, U>(self, selector)
     }

@@ -1,5 +1,12 @@
 # Development conversation record
 
+## 2026-12-20 — Observing a query
+
+- **Author** requested Inspect as a separate step between Filter and
+  materialization, with a logging callback.
+- **Assistant** reused the projection iterator with a callback that returns
+  the original element. See [the lazy contract](collection-contracts.md#observing-an-iterable).
+
 ## 2026-12-20 — Choosing collection capabilities
 
 - **Author** asked for paired ToList and ToMutableList operations and the

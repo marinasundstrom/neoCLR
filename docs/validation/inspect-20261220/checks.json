@@ -1,0 +1,9 @@
+{
+  "compiler": "33e99876479d29a928c9eb977091f17a4cbb6987c03d9b1cbccee680caee9fde",
+  "codegen": "1703660e5ecadcd0991fdbd15f76732177eabac6ceb8d582ebee97179cf4b795",
+  "runtime": "1cfaf72631fa4fc8304604e4947126eb9a3fd861ad69023d2dde21b76054b34b",
+  "consumer": "a2d35139636291c9f15323b0d2d2601ac4b06a02774878bc915609c7eedf9a2d",
+  "native": "befd2b03e5cd4359630d11968ea122949d79ffa1a845a096d4a9da4de88f7164",
+  "nativeOutput": "collections passed\n",
+  "interpreterOutput": "collections passed\n"
+}

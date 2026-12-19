@@ -119,9 +119,32 @@ class Program {
         if !CheckMaterializers() {
             return 31
         }
+        if !CheckInspect() {
+            return 32
+        }
         Console.WriteLine("collections passed")
         return 0
     }
+    static func CheckInspect() -> bool {
+        let input = ObservedNumbers()
+        let seen = ArrayList<int>()
+        let query = input.Filter(value => value > 1)
+            .Inspect(value => seen.Add(value))
+        if input.Requests != 0 || seen.Count != 0 { return false }
+        let iterator = query.GetIterator()
+        if seen.Count != 0 || !iterator.MoveNext() { return false }
+        if seen.Count != 1 || iterator.Current != 2 || iterator.Current != 2 { return false }
+        iterator.Dispose()
+        if !Counts(input, 2, 2) || seen.Count != 1 { return false }
+        let all = query.ToSequence()
+        if all.Count != 3 || all[0] != 2 || all[1] != 3 || all[2] != 4 { return false }
+        if seen.Count != 4 || seen[0] != 2 || seen[1] != 2 || seen[2] != 3 || seen[3] != 4 { return false }
+        if input.Requests != 2 || input.Disposals != 2 { return false }
+        let empty = ObservedNumbers()
+        empty.Limit = 0
+        return empty.Inspect(value => seen.Add(value)).Count() == 0 && seen.Count == 4 && Counts(empty, 1, 0)
+    }
+
     static func CheckMaterializers() -> bool {
         let words: string[] = ["Red", "red", "Blue"]
         let items = words.Filter(word => !word.IsEmpty)

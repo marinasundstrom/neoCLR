@@ -3991,3 +3991,8 @@ forwarding methods on `Result<EndpointBuilder, WebError>`. No new exclusions.
 System.Linq.Operators covers ToSequence, ToMutableList, ToSet, ToMutableSet
 and the selector overloads of ToMap and ToMutableMap. MapOperators covers
 both pair overloads. See the [interface choices](../docs/collection-contracts.md#materializing-through-interfaces).
+
+## Inspect (2026-12-20)
+
+System.Linq.Operators.Inspect is included in the native reference.
+See [enumeration and disposal](../docs/collection-contracts.md#observing-an-iterable).

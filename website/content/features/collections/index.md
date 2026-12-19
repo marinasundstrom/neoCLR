@@ -87,6 +87,23 @@ empty and multiple matches.
 [Complete query example](/samples/library-query-names.rvn) ·
 [Query API](xref:System.Linq)
 
+## Observe a query (development)
+
+Use `Inspect` to log or collect values as they pass a point in the query.
+The following example uses a filtered source and a separate list of seen
+values, as in the [collections sample](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/native-collections/Main.rvn).
+
+```raven
+let seen = ArrayList<int>()
+let query = input.Filter(value => value > 1)
+    .Inspect(value => seen.Add(value))
+let all = query.ToSequence()
+```
+
+Creating the query leaves `seen` empty. Each successful advance observes
+one item and passes it on. Enumerating again repeats the action. Stopping
+early only observes items reached so far.
+
 ## Choose the result interface (development)
 
 Each materializer makes a new shallow copy. Choose the interface according

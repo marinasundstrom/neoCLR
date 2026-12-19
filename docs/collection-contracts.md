@@ -569,3 +569,22 @@ lists before changing the interface hierarchy. These are design questions.
   committing to an API.
 
 A read interface alone cannot guarantee either kind of immutability.
+
+## Observing an iterable
+
+Development, 2026-12-20. `Inspect(action: (T) -> Void) -> Iterable<T>`
+runs the action once for each successful advance and yields that element
+in source order. The action can mutate a referenced object. Later operators
+see those changes. Each iterator enumerates its own input. Repeated Current
+reads use the cached element. Even a consumer that only advances, such as
+Count, runs the action. Early disposal and exhaustion release the upstream
+iterator through the existing projection iterator. Callback Faults are
+terminal, with no rollback guarantee.
+
+A [.NET Select projection](https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.select?view=net-10.0)
+can observe and return its argument. Inspect names that intent and restricts
+the callback to an action. Reusing the Map iterator adds a forwarding callback
+and keeps caching and disposal behavior consistent. The [consumer](experiments/native-collections/Main.rvn)
+checks deferred acquisition, a filtered source, repeated Current, early
+disposal, re-enumeration, ordering and empty input.
+See [execution evidence](validation/inspect-20261220/checks.json).

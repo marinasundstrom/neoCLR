@@ -8,6 +8,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Observe elements lazily with `System.Linq.Inspect`. Each successful
+  advance calls the action once and preserves the element for downstream use.
+
 - Materialize LINQ queries through collection interfaces. `ToSequence`
   replaces `ToList` and returns `Sequence<T>`. Both `ToMap` overloads
   return `Map<K, V>`.
