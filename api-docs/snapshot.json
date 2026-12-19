@@ -259,6 +259,7 @@
     "runtime/System.Runtime/src/System.Runtime/System/AttributeTargets.rvn": "5a921efd1775faf4d2431d19ac824569b34ad560a6047c6f0c09203b3bce8b1b",
     "runtime/System.Runtime/src/System.Runtime/System/AttributeUsageAttribute.rvn": "bc98c636ee2aded70179789b34c0c5e1fa677c88b322c4ddbb20d0281f13009e",
     "runtime/System.Runtime/src/System.Runtime/System/Boolean.rvn": "75b530780ceff0537e688fa3f364b90a0e358b07255d1d382498463b9fcfcdeb",
+    "runtime/System.Runtime/src/System.Runtime/System/BooleanExtensions.rvn": "fd8cb6ebf05e3597e9590361e9924db57f1f96f42e1db2c8419c2f4c49a0d99a",
     "runtime/System.Runtime/src/System.Runtime/System/BooleanParseError.rvn": "d73021f4a603a98b337aa6b3479aa1cc19a775e24501449a701e2924791b135c",
     "runtime/System.Runtime/src/System.Runtime/System/Byte.rvn": "7a3e4393ebb10b2c92c8b1fa976f051ba8bfef6e887963c6e7a4f62db8b4239d",
     "runtime/System.Runtime/src/System.Runtime/System/Character.rvn": "11bd5d13698d98a15d45cdbbeccc01feb27e37d8dff8fca2fc4b3f36a4fa114a",

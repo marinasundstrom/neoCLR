@@ -1,5 +1,12 @@
 # Development conversation record
 
+## 2026-12-20 — Conditional boolean callbacks
+
+- **Author** requested OnTrue and OnFalse in their own commit and showed
+  logging a successful status while returning it.
+- **Assistant** added System extensions with a parameterless action and
+  the same boolean result. See the [consumer](experiments/boolean-callbacks/README.md).
+
 ## 2026-12-20 — Observing a query
 
 - **Author** requested Inspect as a separate step between Filter and

@@ -1,5 +1,8 @@
 # neoCLR platform roadmap
 
+**Boolean callbacks (2026-12-20)** preserve the receiver across OnTrue
+and OnFalse. See the [sample and validation](experiments/boolean-callbacks/README.md).
+
 **LINQ inspection (2026-12-20)** observes elements during enumeration.
 See the [contract and validation](collection-contracts.md#observing-an-iterable).
 

@@ -17,6 +17,19 @@ Neither kind of assignment performs a deep clone. Copying a struct containing an
 array reference does not copy the array's elements. Readonly access prevents writes
 through that access path; it does not make every referenced object immutable.
 
+## Boolean callbacks (development)
+
+Import `System.*` for `OnTrue` and `OnFalse`. Each runs a parameterless
+action once if the value matches, then returns the original boolean.
+The [sample](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/boolean-callbacks/Main.rvn)
+reports success without evaluating the check twice.
+
+```raven
+func Report(code: int) -> bool {
+    return CheckStatus(code).OnTrue(() => WriteLine("Status OK"))
+}
+```
+
 ## A small value, with an optional Object view
 
 This struct represents two numbers:

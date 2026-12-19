@@ -3996,3 +3996,8 @@ both pair overloads. See the [interface choices](../docs/collection-contracts.md
 
 System.Linq.Operators.Inspect is included in the native reference.
 See [enumeration and disposal](../docs/collection-contracts.md#observing-an-iterable).
+
+## Boolean callbacks (2026-12-20)
+
+System.BooleanExtensions.OnTrue and OnFalse are included in the native
+selection. See the [sample and contract](../docs/experiments/boolean-callbacks/README.md).

@@ -1,0 +1,27 @@
+import System.*
+import System.Console.*
+
+func CheckStatus(code: int) -> bool => code == 42
+
+func Report(code: int) -> bool {
+    return CheckStatus(code).OnTrue(() => WriteLine("Status OK"))
+}
+
+class Calls {
+    var Matches = 0
+    var Misses = 0
+}
+
+func Main() -> int {
+    let calls = Calls()
+    let ok = CheckStatus(42)
+        .OnTrue(() => { calls.Matches += 1 })
+        .OnFalse(() => { calls.Misses += 1 })
+    if !ok || calls.Matches != 1 || calls.Misses != 0 { return 1 }
+    let failed = CheckStatus(0)
+        .OnFalse(() => { calls.Misses += 1 })
+        .OnTrue(() => { calls.Matches += 1 })
+    if failed || calls.Matches != 1 || calls.Misses != 1 { return 2 }
+    if !Report(42) || Report(0) { return 3 }
+    return 0
+}

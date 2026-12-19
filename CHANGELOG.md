@@ -8,6 +8,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Chain `OnTrue` and `OnFalse` on booleans. Each calls the matching action
+  once and returns the original boolean.
+
 - Observe elements lazily with `System.Linq.Inspect`. Each successful
   advance calls the action once and preserves the element for downstream use.
 

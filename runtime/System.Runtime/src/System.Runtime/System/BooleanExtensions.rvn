@@ -1,0 +1,16 @@
+module System
+
+/// Conditional callbacks that preserve the input boolean.
+public extension BooleanExtensions for bool {
+    /// Invokes action once when the receiver is true and returns the original value.
+    func OnTrue(action: () -> Void) -> bool {
+        if self { action() }
+        return self
+    }
+
+    /// Invokes action once when the receiver is false and returns the original value.
+    func OnFalse(action: () -> Void) -> bool {
+        if !self { action() }
+        return self
+    }
+}
