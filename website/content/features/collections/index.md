@@ -104,6 +104,25 @@ Creating the query leaves `seen` empty. Each successful advance observes
 one item and passes it on. Enumerating again repeats the action. Stopping
 early only observes items reached so far.
 
+## Enumerate positions (development)
+
+Use `Index()` after filtering to number the remaining items from zero.
+Each `IndexedItem<T>` exposes `Index` and `Item`.
+A loop can also deconstruct the pair.
+
+```raven
+let words: string[] = ["skip", "red", "red", "blue"]
+let indexed = words.Filter(word => word != "skip").Index()
+for let (index, item) in indexed {
+    Console.WriteLine(index)
+    Console.WriteLine(item)
+}
+```
+
+The two red entries get positions 0 and 1. Blue gets position 2.
+Each new enumeration starts at zero. To keep original positions,
+call `Index()` before filtering.
+
 ## Choose the result interface (development)
 
 Each materializer makes a new shallow copy. Choose the interface according

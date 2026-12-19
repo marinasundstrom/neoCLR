@@ -1,5 +1,8 @@
 # neoCLR platform roadmap
 
+**LINQ indexing (2026-12-20)** pairs each element with its zero-based
+position on demand. See the [contract and validation](collection-contracts.md#indexing-an-iterable).
+
 **Boolean callbacks (2026-12-20)** preserve the receiver across OnTrue
 and OnFalse. See the [sample and validation](experiments/boolean-callbacks/README.md).
 

@@ -6,6 +6,11 @@ import System.Collections.*
 import System.Optional.*
 import System.Result.*
 
+/// <summary>An element and its zero-based position, deconstructable in enumeration order.</summary>
+/// <param name="Index">Position in this enumeration.</param>
+/// <param name="Item">Original element at that position.</param>
+public record struct IndexedItem<T>(val Index: int, val Item: T)
+
 public extension Operators<T> for Iterable<T> {
     func OfType<U>() -> Iterable<U> {
         return OfTypeSequence<T, U>(self)
@@ -25,6 +30,14 @@ public extension Operators<T> for Iterable<T> {
             action(item)
             return item
         })
+    }
+
+    /// <summary>Pairs each item with its zero-based position in this enumeration.</summary>
+    /// <param name="self">Input to enumerate on demand.</param>
+    /// <returns>Index and Item pairs in input order. Each iterator starts at zero.</returns>
+    /// <remarks>An index beyond Int32.MaxValue causes a terminal Fault after iterator disposal.</remarks>
+    func Index() -> Iterable<IndexedItem<T>> {
+        return IndexedSequence<T>(self)
     }
 
     func Map<U>(selector: (T) -> U) -> Iterable<U> {
@@ -241,6 +254,58 @@ public extension Operators<T> for Iterable<T> {
     }
 }
 
+
+internal class IndexedSequence<T> : Iterable<IndexedItem<T>> {
+    private val source: Iterable<T>
+
+    init(source: Iterable<T>) {
+        self.source = source
+    }
+
+    func GetIterator() -> Iterator<IndexedItem<T>> {
+        return IndexedIterator<T>(source.GetIterator())
+    }
+}
+
+internal class IndexedIterator<T> : Iterator<IndexedItem<T>> {
+    private val source: Iterator<T>
+    private var index = -1
+    private var finished = false
+    private var cached: T[] = System.Array<T>.Create(1)
+
+    init(source: Iterator<T>) {
+        self.source = source
+    }
+
+    func MoveNext() -> bool {
+        if finished { return false }
+        if !source.MoveNext() {
+            Dispose()
+            return false
+        }
+        if index == 2147483647 {
+            Dispose()
+            Panic("Query index exceeds Int32 capacity")
+        }
+        index += 1
+        cached[0] = source.Current
+        return true
+    }
+
+    val Current: IndexedItem<T> {
+        get {
+            if index < 0 || finished { Panic("Query iterator has no current element") }
+            return IndexedItem<T>(index, cached[0])
+        }
+    }
+
+    func Dispose() {
+        if finished { return }
+        finished = true
+        cached = System.Array<T>.Create(0)
+        source.Dispose()
+    }
+}
 
 internal class WhereSequence<T> : Iterable<T> {
     private field source: Iterable<T>

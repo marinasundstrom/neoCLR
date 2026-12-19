@@ -11,6 +11,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 - Chain `OnTrue` and `OnFalse` on booleans. Each calls the matching action
   once and returns the original boolean.
 
+- Enumerate zero-based positions with LINQ `Index()`. Each
+  `IndexedItem<T>` deconstructs into its index and original item.
+
 - Observe elements lazily with `System.Linq.Inspect`. Each successful
   advance calls the action once and preserves the element for downstream use.
 

@@ -122,9 +122,44 @@ class Program {
         if !CheckInspect() {
             return 32
         }
+        if !CheckIndex() { return 33 }
         Console.WriteLine("collections passed")
         return 0
     }
+    static func CheckIndex() -> bool {
+        let words: string[] = ["skip", "red", "red", "blue"]
+        let indexed = words.Filter(word => word != "skip").Index()
+        var count = 0
+        for let (index, item) in indexed {
+            if index != count || item != words[count + 1] { return false }
+            count += 1
+        }
+        if count != 3 { return false }
+        let early = ObservedNumbers()
+        for let (position, value) in early.Index() {
+            if position != 0 || value != 1 { return false }
+            break
+        }
+        if !Counts(early, 1, 1) { return false }
+        let source = ObservedNumbers()
+        let query = source.Index()
+        if source.Requests != 0 { return false }
+        let iterator = query.GetIterator()
+        if !iterator.MoveNext() || iterator.Current.Index != 0 || iterator.Current.Item != 1 { return false }
+        iterator.Dispose()
+        iterator.Dispose()
+        if iterator.MoveNext() || !Counts(source, 1, 1) { return false }
+        var total = 0
+        for let (position, value) in query {
+            if value != position + 1 { return false }
+            total += value
+        }
+        if total != 10 || source.Disposals != 2 { return false }
+        let empty = ObservedNumbers()
+        empty.Limit = 0
+        return !empty.Index().Any() && Counts(empty, 1, 0)
+    }
+
     static func CheckInspect() -> bool {
         let input = ObservedNumbers()
         let seen = ArrayList<int>()

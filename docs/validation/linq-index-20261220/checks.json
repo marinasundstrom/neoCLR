@@ -1,0 +1,12 @@
+{
+  "sha256": {
+    "compiler": "33e99876479d29a928c9eb977091f17a4cbb6987c03d9b1cbccee680caee9fde",
+    "runtime": "ebc73902b4b74fc2044745f66a3e14fbae3365f07e62a2e18e97e1ecbf1a35be",
+    "codegen": "1703660e5ecadcd0991fdbd15f76732177eabac6ceb8d582ebee97179cf4b795",
+    "native": "9d9246c10109a8e17e9f0ff00955b6a9ea6aad2fdd0eaaaf6631182e947b57cc",
+    "consumer": "e731d4c904844517105aba73fe105b1c72b5aa8f8d6d489577a49988258291ab"
+  },
+  "nativeOutput": "collections passed\n",
+  "interpreterOutput": "collections passed\n",
+  "exampleOutput": "0\nred\n1\nred\n2\nblue\n"
+}

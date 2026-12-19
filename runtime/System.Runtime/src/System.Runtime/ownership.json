@@ -262,6 +262,7 @@
         "System.Linq.FlatMapSequence`2",
         "System.Linq.OfTypeIterator`2",
         "System.Linq.OfTypeSequence`2",
+        "System.Linq.IndexedItem`1",
         "System.Linq.Operators",
         "System.Linq.SelectIterator`2",
         "System.Linq.SelectSequence`2",

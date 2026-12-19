@@ -1,5 +1,13 @@
 # Development conversation record
 
+## 2026-12-20 — Indexing a query
+
+- **Author** requested the equivalent of .NET Enumerable.Index, with
+  positions and items that deconstruct in a loop.
+- **Assistant** tested a named tuple and encountered a native emission
+  limitation. Chose a value record with Index and Item and independent
+  counters per enumeration. See [the design and validation](collection-contracts.md#indexing-an-iterable).
+
 ## 2026-12-20 — Conditional boolean callbacks
 
 - **Author** requested OnTrue and OnFalse in their own commit and showed

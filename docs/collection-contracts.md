@@ -588,3 +588,28 @@ and keeps caching and disposal behavior consistent. The [consumer](experiments/n
 checks deferred acquisition, a filtered source, repeated Current, early
 disposal, re-enumeration, ordering and empty input.
 See [execution evidence](validation/inspect-20261220/checks.json).
+
+## Indexing an iterable
+
+Development, 2026-12-20. Import `System.Linq.*` to call
+`Index() -> Iterable<IndexedItem<T>>`. Each iterator starts at zero.
+It advances the input once per output and caches the current element.
+Index after Filter for consecutive positions in the filtered result.
+Index before Filter to preserve positions in the original input.
+No sorting or random access is required.
+
+[.NET 10 Enumerable.Index](https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/System.Linq/src/System/Linq/Index.cs)
+projects each element to a named tuple with a checked Int32 index.
+NeoCLR uses `IndexedItem<T>(Index: int, Item: T)`, a value record with the
+same property names and deconstruction order. This adds a nominal type
+and requires explicit conversion for an API expecting a tuple. The stable
+native compiler could not emit the open tuple in this generic signature.
+Reconsider representation when the target supports that shape.
+
+Before the first successful move and after disposal, Current faults.
+Completion or early disposal releases the source once. If another element
+exists after Int32.MaxValue, the iterator disposes its source and raises
+a terminal Fault following the query Count convention. No index wraps.
+
+See [the loop example](experiments/native-collections/Main.rvn) and
+[validation](validation/linq-index-20261220/README.md).

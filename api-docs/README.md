@@ -4001,3 +4001,10 @@ See [enumeration and disposal](../docs/collection-contracts.md#observing-an-iter
 
 System.BooleanExtensions.OnTrue and OnFalse are included in the native
 selection. See the [sample and contract](../docs/experiments/boolean-callbacks/README.md).
+
+## LINQ indexing (2026-12-20)
+
+The development reference includes `System.Linq.Operators.Index` and
+`System.Linq.IndexedItem<T>`. RavenDoc renders the record constructor,
+`Index`, `Item` and `Deconstruct`. See [indexing an iterable](../docs/collection-contracts.md#indexing-an-iterable)
+for the loop example and the difference from .NET's tuple representation.
