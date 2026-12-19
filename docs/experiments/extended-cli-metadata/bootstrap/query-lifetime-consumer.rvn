@@ -40,10 +40,10 @@ func Main() -> int {
     let source = Source()
     let query = source.Filter(value => value > 1).Map(value => value * 10)
     if source.Moves != 0 { return 1 }
-    let first = query.Take(1).ToList()
+    let first = query.Take(1).ToSequence()
     if first.Count != 1 || first[0] != 20 { return 2 }
     if source.Moves != 2 || source.Disposals != 1 { return 3 }
-    let all = query.ToList()
+    let all = query.ToSequence()
     if all.Count != 2 || all[0] != 20 || all[1] != 30 { return 4 }
     if source.Moves != 6 || source.Disposals != 2 { return 5 }
     let iterator = query.GetIterator()

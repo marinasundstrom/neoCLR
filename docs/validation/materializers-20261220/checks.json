@@ -1,0 +1,33 @@
+{
+  "compiler": "33e99876479d29a928c9eb977091f17a4cbb6987c03d9b1cbccee680caee9fde",
+  "codegen": "1703660e5ecadcd0991fdbd15f76732177eabac6ceb8d582ebee97179cf4b795",
+  "runtime": "a8814330df1cea74d9d243a55b59c2973f123c03bc2770c388d9be84b976f144",
+  "consumer": "ef4de1824514f9891cfd2d1c84d11d5d9c993eb3d60ca067ecbc54260f97ac85",
+  "native": "f9b646dbba55684e9a8512b54d241f1da8cff0a96f7db133a77a04d432448e38",
+  "nativeOutput": "collections passed\n",
+  "interpreterOutput": "collections passed\n",
+  "rejections": [
+    "RAV0117: 'Sequence' has no member 'Add'.",
+    "RAV0117: 'Set' has no member 'Add'.",
+    "RAV0117: 'Map' has no member 'Set'.",
+    "RAV0117: 'Map' has no member 'Set'."
+  ],
+  "duplicates": {
+    "dup-pairs-read": [
+      "disposed",
+      "UserFault: HashMap input contains a duplicate key"
+    ],
+    "dup-pairs-mutable": [
+      "disposed",
+      "UserFault: HashMap input contains a duplicate key"
+    ],
+    "dup-selectors-read": [
+      "disposed",
+      "UserFault: HashMap input contains a duplicate key"
+    ],
+    "dup-selectors-mutable": [
+      "disposed",
+      "UserFault: HashMap input contains a duplicate key"
+    ]
+  }
+}

@@ -518,3 +518,54 @@ promise that Sequence indexing is constant time. Custom List implementers must a
 the new contracts; arrays retain MutableSequence and use the sequence fallback when
 viewed through that interface. [API details](../api-docs/sequence-access.md) and
 [design/qualification](design/index-range.md) describe invalid bounds and copying.
+
+## Materializing through interfaces
+
+Development, 2026-12-20. The [native collections sample](experiments/native-collections/Main.rvn)
+exercises the following System.Linq operations.
+
+| Read interface | Mutable interface | Input and policy |
+| --- | --- | --- |
+| ToSequence → Sequence | ToMutableList → List | Preserve enumeration order and duplicates. List adds replacement and growth. |
+| ToSet → Set | ToMutableSet → MutableSet | Explicit comparer. Keep the first equal element. |
+| ToMap → Map | ToMutableMap → MutableMap | Pairs and a comparer, or key selector, value selector and comparer. |
+
+All operations consume the input once into fresh shallow storage. Read
+interfaces restrict the operations visible to the caller. Referenced
+objects remain shared. There is no deep immutability or synchronization
+guarantee. Both map forms retain the [duplicate policy](#iterable-construction-and-tomap--development-2026-10-10)
+and key-before-value evaluation order. The selector overloads share one loop.
+
+[.NET 10 LINQ materializers](https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/System.Linq/src/System/Linq/ToCollection.cs)
+expose concrete mutable collections. The author requested explicit capability
+selection. NeoCLR uses its existing interface names, including List for
+a growable collection. Replace ToList with ToSequence and recompile consumers of ToMap.
+Use the mutable forms for writes or a constructor to access concrete members.
+Queue and Stack have no separate read interface with queue or stack semantics.
+
+[Focused validation](validation/materializers-20261220/README.md) includes
+consumer execution, rejected writes and duplicate-key iterator disposal.
+
+### Open questions for ordering and ownership
+
+The author asked to consider ordering, sorting, immutable lists and frozen
+lists before changing the interface hierarchy. These are design questions.
+
+- Sequence provides positions. A read-only List could add direct Index and
+  Range access. A possible MutableList would inherit that interface and
+  MutableSequence. Check how directional setters, range copies, variance
+  and fixed-size arrays fit before introducing either change.
+- An ordered query could retain sort criteria so a secondary key refines
+  ties. Compare [.NET IOrderedEnumerable](https://learn.microsoft.com/en-us/dotnet/api/system.linq.iorderedenumerable-1?view=net-10.0).
+  A collection that maintains sorted order across edits needs a separate
+  contract for its comparer, duplicates and valid mutations. Copying an
+  enumeration to a sequence preserves its observed order only.
+- An immutable list could offer operations returning a new value while
+  preserving the old one, as in [.NET IImmutableList](https://learn.microsoft.com/en-us/dotnet/api/system.collections.immutable.iimmutablelist-1?view=net-10.0).
+  Investigate whether a frozen list would justify a distinct construction
+  and read model. [.NET FrozenSet](https://learn.microsoft.com/en-us/dotnet/api/system.collections.frozen.frozenset-1?view=net-10.0)
+  is a comparison for build-once storage. Indexed list reads have different
+  costs from set lookups. Measure construction, memory and read costs before
+  committing to an API.
+
+A read interface alone cannot guarantee either kind of immutability.

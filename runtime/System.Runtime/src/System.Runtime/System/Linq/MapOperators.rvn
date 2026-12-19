@@ -9,7 +9,16 @@ public extension MapOperators<K, V> for Iterable<KeyValuePair<K, V>> {
     /// <param name="comparer">Explicit stable key equality and hash policy.</param>
     /// <returns>An independently stored shallow map; empty for empty input.</returns>
     /// <remarks>Native development API. Eager. Duplicate keys cause a terminal Fault after iterator disposal. Provider/comparer Faults do not guarantee cleanup. Source policy is not inferred. No concurrent snapshot guarantee.</remarks>
-    func ToMap(comparer: EqualityComparer<K>) -> HashMap<K, V> {
+    func ToMap(comparer: EqualityComparer<K>) -> Map<K, V> {
+        return HashMap<K, V>(self, comparer)
+    }
+
+    /// <summary>Copies pairs into an independent mutable map.</summary>
+    /// <param name="self">Pairs to enumerate once.</param>
+    /// <param name="comparer">Stable key equality and hash policy.</param>
+    /// <returns>A shallow copy supporting insertion and replacement.</returns>
+    /// <remarks>Duplicate keys cause a terminal Fault after iterator disposal.</remarks>
+    func ToMutableMap(comparer: EqualityComparer<K>) -> MutableMap<K, V> {
         return HashMap<K, V>(self, comparer)
     }
 }

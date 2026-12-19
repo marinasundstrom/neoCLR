@@ -1,5 +1,23 @@
 # Development conversation record
 
+## 2026-12-20 — Choosing collection capabilities
+
+- **Author** asked for paired ToList and ToMutableList operations and the
+  same choice for other collections, preferring interfaces.
+- **Assistant** used Sequence for indexed reads and List for growth and
+  replacement. Both map overloads and explicit-comparer sets follow the
+  existing read and mutable interface pairs. See the
+  [contract](collection-contracts.md#materializing-through-interfaces).
+- **Author** renamed the read operation to ToSequence and raised the
+  possibility of separate List and MutableList interfaces.
+- **Assistant** suggested direct Index and Range reads as a possible
+  distinction from Sequence. The interface hierarchy remains unchanged.
+- **Author** asked to consider ordering and sorting interfaces together
+  with future immutable and frozen lists. **Assistant** separated indexed
+  access, sort criteria, sorted mutation and ownership in the
+  [open design questions](collection-contracts.md#open-questions-for-ordering-and-ownership).
+  The [materializer checks](validation/materializers-20261220/README.md) passed.
+
 ## 2026-12-13 — Fluent endpoint registration
 
 - **Author** requested metadata chaining directly after MapGet and proposed

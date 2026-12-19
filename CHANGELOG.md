@@ -6,6 +6,14 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-12-20
+
+- Materialize LINQ queries through collection interfaces. `ToSequence`
+  replaces `ToList` and returns `Sequence<T>`. Both `ToMap` overloads
+  return `Map<K, V>`.
+  Recompile callers and use `ToMutableList` or `ToMutableMap` for writes.
+  Added `ToSet` and `ToMutableSet` with explicit equality comparers.
+
 ### 2026-12-13
 
 - Chain `WithName`, `WithSummary`, `WithDescription` and `WithTags` directly

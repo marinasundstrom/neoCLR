@@ -216,7 +216,7 @@ ITERATION_NAMES = [
     'NeoClr.RuntimeTests.Predicate Last retains the final match',
     'NeoClr.RuntimeTests.Predicate Single scans for a unique match',
     'NeoClr.RuntimeTests.Single rejects multiple values without reading the second',
-    'NeoClr.RuntimeTests.ToList materializes and disposes its input',
+    'NeoClr.RuntimeTests.ToSequence materializes and disposes its input',
 ]
 
 JSON_NAMES = [

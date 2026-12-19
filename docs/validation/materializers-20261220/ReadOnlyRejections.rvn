@@ -1,0 +1,12 @@
+import System.*
+import System.Collections.*
+import System.Linq.*
+
+func Main() {
+    let words: string[] = ["one"]
+    words.ToSequence().Add("two")
+    words.ToSet(StringComparer.Ordinal).Add("two")
+    words.ToMap(word => word, word => 1, StringComparer.Ordinal).Set("two", 2)
+    let pairs = ArrayList<KeyValuePair<string, int>>()
+    pairs.ToMap(StringComparer.Ordinal).Set("two", 2)
+}

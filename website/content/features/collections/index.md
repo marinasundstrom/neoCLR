@@ -80,12 +80,36 @@ Import the query operators to compose iterable work:
 ```
 
 Filter and Map correspond to .NET LINQ's Where and Select. Lazy operators defer work
-until iteration; ToList and ToMap materialize a new collection. Any and All
+until iteration; ToSequence and ToMap materialize a new collection. Any and All
 short-circuit. First and Last return Optional; Single returns a Result that distinguishes
 empty and multiple matches.
 
 [Complete query example](/samples/library-query-names.rvn) ·
 [Query API](xref:System.Linq)
+
+## Choose the result interface (development)
+
+Each materializer makes a new shallow copy. Choose the interface according
+to what the caller needs to do with that copy.
+
+| Collection | Read access | Write access |
+| --- | --- | --- |
+| List | `ToSequence() → Sequence<T>` | `ToMutableList() → List<T>` |
+| Set | `ToSet(comparer) → Set<T>` | `ToMutableSet(comparer) → MutableSet<T>` |
+| Map | `ToMap(…) → Map<K, V>` | `ToMutableMap(…) → MutableMap<K, V>` |
+
+```raven
+let words: string[] = ["Red", "red", "Blue"]
+let items = words.Filter(word => !word.IsEmpty)
+let list = items.ToSequence()
+let edits = items.ToMutableList()
+edits.Add("Green")
+```
+
+The original list still has three entries. Sets ignore duplicates under
+the comparer. Map operations accept pairs or key and value selectors.
+Both require an explicit key comparer and fault on duplicate keys.
+Use concrete constructors when you need implementation-specific operations.
 
 ## Index and slice carefully
 

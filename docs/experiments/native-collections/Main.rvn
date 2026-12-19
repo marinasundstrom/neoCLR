@@ -116,9 +116,43 @@ class Program {
         if !CheckMaps() || !CheckMapConstruction() || !CheckCollectionConstruction() || !CheckForCleanup() || !CheckQueryCleanup() {
             return 30
         }
+        if !CheckMaterializers() {
+            return 31
+        }
         Console.WriteLine("collections passed")
         return 0
     }
+    static func CheckMaterializers() -> bool {
+        let words: string[] = ["Red", "red", "Blue"]
+        let items = words.Filter(word => !word.IsEmpty)
+        let list = items.ToSequence()
+        let edits = items.ToMutableList()
+        let distinct = items.ToSet(StringComparer.OrdinalIgnoreCase)
+        let membership = items.ToMutableSet(StringComparer.OrdinalIgnoreCase)
+        words[0] = "Changed"
+        edits[0] = "New"
+        edits.Add("Green")
+        if list.Count != 3 || list[0] != "Red" || list[1] != "red" || edits.Count != 4 || edits[0] != "New" {
+            return false
+        }
+        if membership.Add("RED") || !membership.Remove("blue") || !membership.Add("Green") {
+            return false
+        }
+        if distinct.Count != 2 || !distinct.Contains("BLUE") || distinct.Contains("Green") {
+            return false
+        }
+        let pairs = ArrayList<KeyValuePair<string, int>>()
+        pairs.Add(KeyValuePair<string, int>("Red", 1))
+        let original = pairs.ToMap(StringComparer.OrdinalIgnoreCase)
+        let copy = pairs.ToMutableMap(StringComparer.OrdinalIgnoreCase)
+        copy.Set("RED", 2)
+        let selected = pairs.ToMutableMap(pair => pair.Key, pair => pair.Value + 1, StringComparer.Ordinal)
+        if !selected.TryAdd("RED", 3) || selected["Red"] != 2 || selected.Count != 2 {
+            return false
+        }
+        return original["red"] == 1 && copy["red"] == 2 && copy.Count == 1 && pairs[0].Value == 1
+    }
+
     static func CheckSnapshots() -> bool {
         let queue: Queue<int> = ArrayQueue<int>(3)
         queue.Enqueue(1)
@@ -277,7 +311,11 @@ class Program {
             return false
         }
         let list = ObservedNumbers()
-        if list.ToList().Count != 4 || !Counts(list, 5, 4) {
+        if list.ToSequence().Count != 4 || !Counts(list, 5, 4) {
+            return false
+        }
+        let mutable = ObservedNumbers()
+        if mutable.ToMutableList().Count != 4 || !Counts(mutable, 5, 4) {
             return false
         }
         let empty = ObservedNumbers()

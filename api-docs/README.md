@@ -3985,3 +3985,9 @@ methods, the new EndpointDescriptor properties and the mapping return types
 on WebApplication and RouteGroup. See the [API and migration example](neo-web.md#endpoint-metadata-development).
 The selection also covers Neo.Web.EndpointBuilderExtensions and its four
 forwarding methods on `Result<EndpointBuilder, WebError>`. No new exclusions.
+
+## LINQ collection materializers (2026-12-20)
+
+System.Linq.Operators covers ToSequence, ToMutableList, ToSet, ToMutableSet
+and the selector overloads of ToMap and ToMutableMap. MapOperators covers
+both pair overloads. See the [interface choices](../docs/collection-contracts.md#materializing-through-interfaces).

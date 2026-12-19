@@ -1,5 +1,9 @@
 # neoCLR platform roadmap
 
+**Collection materialization (2026-12-20)** exposes read and write capabilities
+through paired LINQ operations for lists, sets and maps. See the
+[contracts and validation](collection-contracts.md#materializing-through-interfaces).
+
 **Neo.Web endpoint metadata (2026-12-13)** supports
 [fluent calls](../api-docs/neo-web.md#endpoint-metadata-development)
 directly on mapping results with one final propagation operator.

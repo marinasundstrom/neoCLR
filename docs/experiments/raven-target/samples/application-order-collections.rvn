@@ -89,7 +89,7 @@ func Main() {
 
     // Interface queries compose; array iteration uses the same Iterable contract.
     let numbers = batch.Filter((order: Order) -> bool => order.Pending)
-        .Map((order: Order) -> int => order.Number).ToList()
+        .Map((order: Order) -> int => order.Number).ToSequence()
     for number in numbers {
         WriteLine(number)
     }

@@ -11,7 +11,7 @@ from tuples, unions, intersections and functions.
 
 ## Array aliasing and copying
 
-The array holds three readings. A second name changes the same storage, and a Sequence view sees that correction. ToList then copies the integer elements into a separate collection, preserving those readings while the original array changes.
+The array holds three readings. A second name changes the same storage, and a Sequence view sees that correction. ToSequence then copies the integer elements into a separate collection, preserving those readings while the original array changes.
 
 ```raven
 {{ARRAY_TOUR}}

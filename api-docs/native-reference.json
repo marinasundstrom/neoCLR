@@ -5,7 +5,7 @@
     "url": "https://github.com/marinasundstrom/neoCLR",
     "revision": "main"
   },
-  "sha256": "f350949588ba88c2c51e33ca674587df1aa7270fe79e73e21133a54af42ae8eb",
+  "sha256": "8b0d9a20cd536a69c0ec4a223e3289f54b440873ee0b3f61448742c1964419f9",
   "librarySourceRevision": "json-foundation-build-source-sha256:cbf0d70a0a14180ec9c7efb0c568c7e1e90ce3d079e0387049b50360710e6395",
   "compilerRevision": "binary-sha256:33e99876479d29a928c9eb977091f17a4cbb6987c03d9b1cbccee680caee9fde",
   "libraryBuildEvidence": {
@@ -32,13 +32,13 @@
     "System.Data.PostgreSql.dll": "a171b0755c9dd88a125928a8af7aa88e3f70b32cf81f91a31fe41b2686349c7f",
     "System.Data.dll": "efbce7c060a6418c1fa84d58b30966292d1e4cf1dc14ba3e6feadd0034f874d9",
     "System.Networking.dll": "66adf11a0b293a75a7c9eb12503175311f8a6d295ca92782aefde1dfe8cf8986",
-    "System.Runtime.dll": "5c530716bcf8546ba444360b565c8086a4459bbebfe1d8f5bc33d668554c0bbd",
+    "System.Runtime.dll": "a8814330df1cea74d9d243a55b59c2973f123c03bc2770c388d9be84b976f144",
     "System.Web.dll": "05695212d0a4b7a2de4353746b59442f26d35f1499b6046c4aeb7e1f45a684f1",
     "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b"
   },
   "renderingEvidence": {
-    "normalized-sidecars.json": "699f43fdb747cd0820e7ebe5a8319b3e004a5f66e60aa720b9e159c5add0fe71",
-    "restored-xml-comments.json": "2e8f5290e54aa5038dc87a992ac157b975e6482e1cf31228fc770b06f31805bd"
+    "normalized-sidecars.json": "13e2282c864af2faebcd9531df0a4b2ca3c93d4f8bb1c35e03fbe0d7ecb1f631",
+    "restored-xml-comments.json": "7204bae2e1904916e5f7c6d22861e1d40424a9a6aa1f38b223053ce3a54ec3b7"
   },
   "scope": "Reviewed native API rendering; legacy coverage gaps remain explicitly marked by the website overlay."
 }
