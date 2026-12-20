@@ -554,15 +554,24 @@ come from descriptors. Service and context parameters stay private. All-method
 routes, unsupported verbs, the terminal fallback and document endpoints are
 omitted. Document endpoints still appear in GetEndpoints.
 
-Schemas describe strings, booleans, Int32 and writable input properties up to
-four object levels. Retain property metadata for input types in JIT and native
-builds, including nested types. See GreetingInput in WebDemo.retention.json.
-Complex output schemas remain unconstrained. Payloads
-sharing a status use anyOf. Dynamic outcomes use default. Media types reflect
-registered formatter candidates, with built-in plain text limited to strings.
-Runtime converters, XML allowlists, result mappers and manual responses can
-narrow or change the actual representation. Reusable
-component schemas and document transformers remain open.
+Object schemas are derived from public instance properties on declared,
+nongeneric DTO types. Each document keeps single-use objects inline and
+places repeated objects in `components.schemas`. A recursive reference
+uses the same component key as its parent. Keys start with the type name,
+with numeric suffixes for collisions. Unusable names fall back to Schema.
+Strings, booleans, Int32 and arrays have inline schemas. Getter-only and
+setter-only properties carry readOnly and writeOnly respectively. Static
+properties and indexers are omitted. Retain property metadata for input,
+output and nested DTOs in JIT and native builds.
+
+WebDemo's `POST /greetings/echo` references
+`#/components/schemas/GreetingInput` in its request body and its 200
+response. The same definition describes the body of `POST /greetings`.
+Typed HTTP result alternatives sharing a status use anyOf. System.Result
+and System.Optional handlers use default when DI determines the outcome.
+Enums, generic collections, unions and custom converter representations
+need additional schema support. Media types reflect registered formatter
+candidates, with built-in plain text limited to strings.
 
 ## Request formatters (development)
 

@@ -1466,3 +1466,19 @@ depth and value limits. This keeps JSON escaping centralized while requiring
 structural tests for the manually assembled objects and arrays. See the
 [API limits](../../api-docs/neo-web.md#openapi-development) and
 [validation](../validation/neo-web-openapi-20261220/README.md).
+
+### Reusable schemas (2026-12-20)
+
+Neo.Web follows ASP.NET Core's default object reuse policy. It inlines a
+single-use DTO and gives repeated types a document-local component ID.
+Arrays keep their inline shape and may reference a component for items.
+Discovery follows only operations selected for this document. It records
+each type identity before inspecting properties so recursive DTOs terminate.
+A second pass emits the references and definitions. This adds traversal work
+while preserving the generator's bounded UTF-8 output.
+[ASP.NET Core schema reuse](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/customize-openapi#customize-schema-reuse).
+
+HTTP Results alternatives supply declared payload types. System.Result and
+System.Optional pass through the application's result mapper. Their precise
+wire schemas require additional mapper metadata. Enum components and custom
+schema ID callbacks are further gaps relative to ASP.NET Core.

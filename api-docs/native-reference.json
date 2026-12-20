@@ -6,11 +6,11 @@
     "revision": "main"
   },
   "sha256": "ca45a0c6e1c5a237fd18e9242684ed8cc6547b2837939c910e7bcef2ef1ecb15",
-  "librarySourceRevision": "e5c534df1044cf9bc803ca28d826c87d523011bd + Neo.Web sources sha256:a50a3f36c4d2ab46ef9d0c81958c8c8f3b95d286f5c1c37125f1bb7fbbd78351",
+  "librarySourceRevision": "e5c534df1044cf9bc803ca28d826c87d523011bd + Neo.Web sources sha256:d2b1e487c4dbc78feb4eb668ed01283863a86e3f2f43e0cfae75df7b18870d88",
   "compilerRevision": "afe025c10eb9a03becb9aa4e0bddf3c9c970c601",
   "libraryBuildEvidence": {
     "file": "build-evidence.json",
-    "sha256": "efbd82d4f7aa0ac47df0a5a1221fa4bf98fd3e92542f8d23286793029f2838fb"
+    "sha256": "e433a89dcce0398d44f867726a0f417fca35759545fbfbcb5153649a714aa74a"
   },
   "rendererRevision": "544e0ed8a0f142596aad375d36778e46787817e0",
   "libraryArtifacts": {
@@ -34,7 +34,7 @@
     "Neo.Options.Configuration.dll": "5de858a4bbf8bacc50677147f27e51354ffa05a14104d760fef41ecfc9512448",
     "System.Data.PostgreSql.dll": "32a929413dc01917368bb350c1ba4e98e49548acec8df3f54c41669ede1b74de",
     "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
-    "Neo.Web.dll": "ef2584db6085a3f6f2ebf1bb4f21e1ca89cd552dcfa09892335d6ca09a565a9f"
+    "Neo.Web.dll": "ac58e8248e7317c8a6ce30008fbbc4f921781ff9e19297dadeb26e3cb9680de7"
   },
   "renderingEvidence": {
     "normalized-sidecars.json": "bb9eb831e800084bb335953df4e2c1a15209e4235438ced9b7cad3d22896becb",

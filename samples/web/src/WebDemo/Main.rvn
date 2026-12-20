@@ -103,6 +103,7 @@ func Configure(app: WebApplication) -> Result<unit, WebError> {
     MapVersionedItems(app)?
     app.MapPost("/visits", Visit)?
     app.MapGet("/search", Search)?
+    app.MapPost("/greetings/echo", EchoGreeting)?
     app.MapPost("/greetings", CreateGreeting)?
     app.MapPost("/json-text", BodyText)?
     app.MapPost("/body-text", BodyText)?

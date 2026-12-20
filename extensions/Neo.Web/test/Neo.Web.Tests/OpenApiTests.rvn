@@ -13,6 +13,18 @@ func SameStatus() -> Results<NumberResult, TextResult> {
     return TypedResults.Ok(42)
 }
 
+class SchemaTree {
+    var Children: SchemaTree[] = []
+    val Label: string => "node"
+}
+
+class SchemaLeaf {
+    var Value = 0
+}
+
+func TreeResponse() -> Neo.Web.Http.Ok<SchemaTree> => TypedResults.Ok(SchemaTree())
+func LeafResponse() -> Neo.Web.Http.Ok<SchemaLeaf> => TypedResults.Ok(SchemaLeaf())
+
 [Test]
 func `OpenAPI documents describe later mappings and omit their own routes`() -> Result<unit, TestFailure> {
     use builder = WebApplication.CreateBuilder()
@@ -36,7 +48,12 @@ func `OpenAPI documents describe later mappings and omit their own routes`() -> 
     let api = app.MapGroup("/api/{apiVersion}")!
     let v2 = api.WithApiVersion("v2")!
     _ = v2.MapGet("/choice", SameStatus)!
+    _ = app.MapGet("/tree", TreeResponse)!
+    _ = v2.MapGet("/leaf", LeafResponse)!
     let selected = app.GenerateOpenApi("Test", "release", "v2")!
+    _ = Assert.True(selected.Contains("#/components/schemas/SchemaTree"), "Recursive array items reference their parent")?
+    _ = Assert.True(selected.Contains("\"readOnly\":true"), "Annotate getter-only properties")?
+    _ = Assert.True(selected.Contains("\"Value\":") && !selected.Contains("#/components/schemas/SchemaLeaf"), "Inline a single-use output object")?
     let other = app.GenerateOpenApi("Test", "release", "V2")!
     _ = Assert.True(selected.Contains("/api/v2/choice") && selected.Contains("\"version\":\"release\""), "Preserve explicit document metadata")?
     _ = Assert.True(!other.Contains("/api/v2/choice") && other.Contains("/messages"), "Match tokens exactly and retain shared routes")?

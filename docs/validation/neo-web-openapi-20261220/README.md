@@ -44,6 +44,18 @@ and version 2 documents returned byte-identical JSON to the interpreter.
 RavenDoc rendered both optional parameters
 and the refreshed snapshot passed the source fingerprint check.
 
+## Reusable DTO schemas
+
+The echo sample returns the same GreetingInput type it accepts. The aggregate
+document contains 21 paths and the version 2 document contains 20. Both use a
+single component for GreetingInput, referenced from JSON and XML request and
+response entries. Both live interpreter documents passed OpenAPI 3.1.1 schema
+validation. A JSON POST round-tripped the Name property through the handler.
+The focused executable covers a recursive array of DTOs, readOnly metadata
+and an inline single-use object. Both focused tests passed on the interpreter
+and JIT. The live JIT documents matched the interpreter byte for byte for
+both URLs. The refreshed API snapshot passed.
+
 ## Scope
 
 [Design comparison](../../design/neo-web.md#openapi-from-endpoint-descriptors-2026-12-20)

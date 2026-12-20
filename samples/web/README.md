@@ -104,6 +104,11 @@ See [endpoint metadata](../../api-docs/neo-web.md#endpoint-metadata-development)
 
 ## Export OpenAPI
 
+In the document, `POST /greetings/echo` uses the same
+`#/components/schemas/GreetingInput` reference for the request body and
+the typed HTTP 200 response. Inspect `components.schemas.GreetingInput`
+to see the Name property.
+
 WebDemo also serves `/openapi/items-v2.json`. Its `apiVersion: "2"` mapping
 includes the version 2 item operations and every shared endpoint.
 

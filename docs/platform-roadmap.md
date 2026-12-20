@@ -3,7 +3,8 @@
 **Neo.Web OpenAPI (2026-12-20)** adds opt-in HTTP and offline JSON documents
 from endpoint descriptors at the author's request. [API](../api-docs/neo-web.md#openapi-development)
 and [qualification](validation/neo-web-openapi-20261220/README.md). Per-version
-documents include shared endpoints and the selected route version. This leaves milestone ordering unchanged.
+documents include shared endpoints and the selected route version. Repeated
+request and response DTOs share component schemas. This leaves milestone ordering unchanged.
 
 **Native value arrays (2026-12-20)** admit inactive inline unions
 inside zero-initialized records. [Validation](validation/native-value-arrays-20261210/README.md)

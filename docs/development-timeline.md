@@ -1,5 +1,13 @@
 # Development conversation record
 
+## 2026-12-20 — OpenAPI component schemas
+
+The author requested reusable request and response schemas, with ASP.NET Core
+as the behavioral and API baseline, adapted to Raven's Result and Optional.
+The assistant used ASP.NET Core's single-use versus repeated-object policy
+and preserved the existing distinction between declared HTTP payloads and
+DI-mapped outcomes. [Design](design/neo-web.md#reusable-schemas-2026-12-20).
+
 ## 2026-12-20 — Version-specific OpenAPI documents
 
 The author asked to continue OpenAPI work with version support. The assistant

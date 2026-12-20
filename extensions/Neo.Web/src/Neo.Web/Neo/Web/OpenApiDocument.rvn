@@ -21,10 +21,23 @@ internal class OpenApiPath {
     }
 }
 
+internal class OpenApiComponent {
+    val Type: TypeInfo
+    val Name: string
+    var Shared = false
+
+    init(type: TypeInfo, name: string) {
+        Type = type
+        Name = name
+    }
+}
+
 // Use the JSON writer for untrusted strings. Its whole-document depth and value
 // limits are too small for OpenAPI, so assemble the fixed structure separately.
 internal class OpenApiDocument {
     private val text = StringBuilder()
+    private val components = ArrayList<OpenApiComponent>()
+    private var discovering = false
     private var exceeded = false
     private val inputs: Sequence<HttpInputFormat>
     private val outputs: Sequence<HttpOutputFormat>
@@ -35,7 +48,7 @@ internal class OpenApiDocument {
     }
 
     private func Append(value: string) {
-        if exceeded { return }
+        if exceeded || discovering { return }
         if value.Utf8Bytes.Length > text.MaxUtf8Bytes - text.Utf8ByteCount {
             exceeded = true
             return
@@ -44,7 +57,7 @@ internal class OpenApiDocument {
     }
 
     private func Quote(value: string) {
-        if exceeded { return }
+        if exceeded || discovering { return }
         let writer = Utf8JsonWriter()
         if writer.WriteStringValue(value) is Failure(_) {
             exceeded = true
@@ -92,6 +105,11 @@ internal class OpenApiDocument {
             }
             group!.Operations.Add(endpoint)
         }
+        discovering = true
+        for path in paths {
+            for endpoint in path.Operations { Operation(endpoint)? }
+        }
+        discovering = false
         Append("{\"openapi\":\"3.1.1\",\"info\":{\"title\":")
         Quote(title)
         Append(",\"version\":")
@@ -108,7 +126,9 @@ internal class OpenApiDocument {
             }
             Append("}")
         }
-        Append("}}")
+        Append("}")
+        WriteComponents()
+        Append("}")
         if exceeded { return Failure(WebError.InvalidOptions("OpenAPI document or JSON string exceeds the UTF-8 limit")) }
         return Ok(text.ToString())
     }
@@ -173,7 +193,7 @@ internal class OpenApiDocument {
                     let media = inputs[index].ContentType
                     Quote(media.Type + "/" + media.SubType)
                     Append(":{\"schema\":")
-                    Schema(parameter.ParameterType, true, 0)
+                    Schema(parameter.ParameterType)
                     Append("}")
                 }
                 Append("}},")
@@ -190,28 +210,112 @@ internal class OpenApiDocument {
         Append(",\"in\":")
         Quote(location)
         Append(",\"required\":true,\"schema\":")
-        Schema(type, false, 0)
+        Schema(type)
         Append("}")
     }
 
-    private func Schema(type: TypeInfo, input: bool, depth: int) {
+    private func Schema(type: TypeInfo) {
+        Append("{")
+        SchemaMembers(type)
+        Append("}")
+    }
+
+    private func SchemaMembers(type: TypeInfo) {
         if exceeded { return }
-        if type.Equals(typeof(string)) { Append("{\"type\":\"string\"}") }
-        else if type.Equals(typeof(int)) { Append("{\"type\":\"integer\",\"format\":\"int32\"}") }
-        else if type.Equals(typeof(bool)) { Append("{\"type\":\"boolean\"}") }
-        else if input && depth < 4 {
-            Append("{\"type\":\"object\",\"properties\":{")
-            var first = true
-            for property in type.GetProperties() {
-                if property.IsStatic || property.GetSetMethod() is None { continue }
-                if !first { Append(",") }
-                Quote(property.Name)
-                Append(":")
-                Schema(property.PropertyType, true, depth + 1)
-                first = false
+        if type.Equals(typeof(string)) { Append("\"type\":\"string\"") }
+        else if type.Equals(typeof(int)) { Append("\"type\":\"integer\",\"format\":\"int32\"") }
+        else if type.Equals(typeof(bool)) { Append("\"type\":\"boolean\"") }
+        else if type.IsArray {
+            if let Some(element) = type.GetElementType() {
+                Append("\"type\":\"array\",\"items\":")
+                Schema(element)
             }
-            Append("}}")
-        } else { Append("{}") }
+        } else if type is NominalTypeInfo nominal && !type.IsEnum && !type.IsUnion && !type.IsInterface &&
+            !type.IsGenericType && !type.Equals(typeof(Object)) {
+            for component in components {
+                if component.Type.Equals(type) {
+                    if discovering {
+                        component.Shared = true
+                    } else if component.Shared {
+                        Append("\"\$ref\":")
+                        Quote("#/components/schemas/" + component.Name)
+                    } else { ObjectMembers(type) }
+                    return
+                }
+            }
+            components.Add(OpenApiComponent(type, ComponentName(nominal.Name)))
+            ObjectMembers(type)
+        }
+    }
+
+    private func ComponentName(original: string) -> string {
+        let bytes = original.Utf8Bytes
+        var start = 0
+        for index in 0..bytes.Length {
+            if bytes[index] == 46 { start = index + 1 }
+        }
+        var baseName = original.SliceUtf8(start, bytes.Length - start)!
+        for index in start..bytes.Length {
+            let value = bytes[index]
+            let letter = value >= 65 && value <= 90 || value >= 97 && value <= 122
+            if !letter && !(value >= 48 && value <= 57) && value != 46 && value != 95 && value != 45 {
+                baseName = "Schema"
+                break
+            }
+        }
+        var name = baseName
+        var suffix = 2
+        while HasComponentName(name) {
+            name = baseName + "_" + suffix.ToString()
+            suffix += 1
+        }
+        return name
+    }
+
+    private func HasComponentName(name: string) -> bool {
+        for component in components {
+            if component.Name == name { return true }
+        }
+        return false
+    }
+
+    private func WriteComponents() {
+        var first = true
+        for component in components {
+            if !component.Shared { continue }
+            if first { Append(",\"components\":{\"schemas\":{") }
+            else { Append(",") }
+            Quote(component.Name)
+            Append(":{")
+            ObjectMembers(component.Type)
+            Append("}")
+            first = false
+        }
+        if !first { Append("}}") }
+    }
+
+    private func ObjectMembers(type: TypeInfo) {
+        Append("\"type\":\"object\",\"properties\":{")
+        var first = true
+        for property in type.GetProperties() {
+            if property.IsStatic || property.GetIndexParameters().Count != 0 { continue }
+            let readable = property.GetGetMethod() is Some(_)
+            let writable = property.GetSetMethod() is Some(_)
+            if !readable && !writable { continue }
+            if !first { Append(",") }
+            Quote(property.Name)
+            Append(":{")
+            let start = text.Utf8ByteCount
+            SchemaMembers(property.PropertyType)
+            if !readable || !writable {
+                if text.Utf8ByteCount > start { Append(",") }
+                if readable { Append("\"readOnly\":true") }
+                else { Append("\"writeOnly\":true") }
+            }
+            Append("}")
+            first = false
+        }
+        Append("}")
     }
 
     private func Responses(endpoint: EndpointDescriptor) {
@@ -271,7 +375,7 @@ internal class OpenApiDocument {
             if types.Count > 1 { Append("{\"anyOf\":[") }
             for index in 0..types.Count {
                 if index > 0 { Append(",") }
-                Schema(types[index], false, 0)
+                Schema(types[index])
             }
             if types.Count > 1 { Append("]}") }
             Append("}")

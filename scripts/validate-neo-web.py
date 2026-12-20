@@ -173,6 +173,8 @@ def check_openapi(document):
     item = paths['/api/2/items/{id}']
     read = item['get']
     body = paths['/greetings']['post']['requestBody']['content']
+    component = {'$ref': '#/components/schemas/GreetingInput'}
+    echo = paths['/greetings/echo']['post']
     if not (
         document['openapi'] == '3.1.1' and document['info'] == {'title': 'WebDemo', 'version': '1.0'}
         and '/openapi/v1.json' not in paths and '/echo/{value}' not in paths
@@ -182,7 +184,11 @@ def check_openapi(document):
                                     'schema': {'type': 'integer', 'format': 'int32'}}]
         and [p['name'] for p in paths['/search']['get']['parameters']] == ['q', 'page']
         and set(body) == {'application/json', 'application/xml'}
-        and body['application/json']['schema']['properties']['Name'] == {'type': 'string'}
+        and all(media['schema'] == component for media in body.values())
+        and all(media['schema'] == component for media in echo['requestBody']['content'].values())
+        and all(media['schema'] == component for media in echo['responses']['200']['content'].values())
+        and document['components']['schemas']['GreetingInput'] == {
+            'type': 'object', 'properties': {'Name': {'type': 'string'}}}
         and set(paths['/items/{id}']['get']['responses']) == {'200', '400', '404'}
         and 'default' in paths['/number']['get']['responses']
     ):
@@ -199,8 +205,13 @@ def check_openapi_endpoint(url):
         selected = json.load(response)
     expected = dict(document['paths'])
     del expected['/api/1/items/{id}']
-    if selected['paths'] != expected or selected['info'] != {'title': 'WebDemo', 'version': '2'}:
+    if selected['components'] != document['components'] or selected['paths'] != expected or selected['info'] != {'title': 'WebDemo', 'version': '2'}:
         raise RuntimeError('Unexpected version 2 OpenAPI document')
+    echo = urllib.request.Request(url + '/greetings/echo', data=b'{"Name":"Ada"}',
+                                headers={'Content-Type': 'application/json', 'Accept': 'application/json'})
+    with urllib.request.urlopen(echo, timeout=60) as response:
+        if response.status != 200 or json.load(response) != {'Name': 'Ada'}:
+            raise RuntimeError('Greeting echo did not round-trip its documented payload')
     return document
 
 

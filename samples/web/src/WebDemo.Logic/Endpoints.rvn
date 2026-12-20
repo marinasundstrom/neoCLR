@@ -113,6 +113,8 @@ public func CreateGreeting(input: GreetingInput, service: GreetingService) -> Cr
     return TypedResults.Created(service.Greet(input.Name))
 }
 
+public func EchoGreeting(input: GreetingInput) -> Http.Ok<GreetingInput> => TypedResults.Ok(input)
+
 public func BodyText([FromBody] text: string) -> Http.Ok<string> => TypedResults.Ok(text)
 
 // Real work should pass this token to cancellable I/O. This diagnostic endpoint
