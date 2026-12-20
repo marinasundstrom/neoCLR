@@ -11,6 +11,7 @@ import Neo.Web.HttpContext
 // selection finish before publication. The cached handler owns the binding plan;
 // argument arrays, route values and service instances remain request-owned.
 internal class EndpointRegistration {
+    var IsOpenApi = false
     var Name: string? = null
     var Summary: string? = null
     var Description: string? = null

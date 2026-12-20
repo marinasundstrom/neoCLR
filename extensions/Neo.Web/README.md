@@ -6,8 +6,12 @@ context and generic minimal API handlers, and supports function middleware plus
 `UseMiddleware<T: Middleware>()`. Generic handlers currently bind context, named
 string/int route values and scoped services through a registration-owned descriptor.
 FromRoute and FromServices override inference during registration.
-API names and assembly boundaries remain provisional; query/body binding, streaming
-results and a general host remain later work.
+API names and assembly boundaries remain provisional.
+
+Register `builder.Services.AddOpenApi()` before Build and call `app.MapOpenApi()`
+to expose the [OpenAPI document](../../api-docs/neo-web.md#openapi-development)
+at `/openapi/v1.json`. [WebDemo](../../samples/web/README.md#export-openapi)
+also shows offline export.
 
 Start with the [reference app](../../samples/web/README.md), which will evolve with
 Neo.Web. Its application code imports `Neo.Web.*`; it does not need to import the

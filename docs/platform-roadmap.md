@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Neo.Web OpenAPI (2026-12-20)** adds opt-in HTTP and offline JSON documents
+from endpoint descriptors at the author's request. [API](../api-docs/neo-web.md#openapi-development)
+and [qualification](validation/neo-web-openapi-20261220/README.md). Separate
+documents per version remain open. This leaves milestone ordering unchanged.
+
 **Native value arrays (2026-12-20)** admit inactive inline unions
 inside zero-initialized records. [Validation](validation/native-value-arrays-20261210/README.md)
 covers the packaged asynchronous JSON result that exposed this gap.
@@ -68,7 +73,7 @@ request failures.
 their handlers through application and request snapshots. Direct request
 handling remains available without mapping. [API](../api-docs/neo-web.md#endpoint-discovery-development)
 and [validation](validation/web-endpoints-20261212/README.md). Alternative
-version readers and OpenAPI generation remain [design topics](design/neo-web.md#api-versioning-considerations).
+version readers remain [design topics](design/neo-web.md#api-versioning-considerations).
 
 **Neo.Web request formatters (2026-12-12)** select a scoped reader by Content-Type.
 JSON is enabled by default. XML input is independent of XML output.
@@ -96,8 +101,7 @@ independent. [Boundary evidence](validation/native-function-capacity-20261212/RE
 **Author-selected negotiated output (2026-12-10):** Continue Neo.Web with Accept-based
 output selection, enabled formatters, explicit payload representation constraints
 and strict 406 on conflict. Keep static formatter metadata separate from request-scoped
-instances and future endpoint/OpenAPI descriptions. OpenAPI generation remains
-a later slice. The initial sample used a local integer XML formatter.
+instances and endpoint/OpenAPI descriptions. The initial sample used a local integer XML formatter.
 [Design](design/neo-web.md#negotiated-output-and-endpoint-metadata-direction-2026-12-10)
 and [qualification](validation/web-formatting-20261210/README.md).
 This bounded direction does not reprioritize bootstrapping.

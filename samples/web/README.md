@@ -102,6 +102,19 @@ The listing now includes `GET /api/{apiVersion}/items/{id} version=2 200 name=Re
 A name identifies one registration, even when a handler serves several routes.
 See [endpoint metadata](../../api-docs/neo-web.md#endpoint-metadata-development).
 
+## Export OpenAPI
+
+WebDemo opts in with `builder.Services.AddOpenApi("WebDemo", "1.0")` and
+`app.MapOpenApi()`. Fetch `GET /openapi/v1.json` on the listening URL, or
+export the same document without starting a server.
+
+```sh
+(cd samples/web && ../../target/web-demo/app --openapi) > openapi.json
+```
+
+Look for `ReadItemV2` under `/api/2/items/{id}` and the JSON and XML request
+schemas for `POST /greetings`. See [projection limits](../../api-docs/neo-web.md#openapi-development).
+
 ## Inspect mapped endpoints
 
 Run `(cd samples/web && ../../target/web-demo/app --list-endpoints)` to configure

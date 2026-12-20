@@ -23,6 +23,7 @@ public class WebApplication : Disposable {
     private val validator: RoutePattern
     private val ownedLogging: LoggerFactory
     private val logger: Logger
+    private val formatting: HttpFormattingOptions
     private val server: WebServer
     private val stopping = CancellationTokenSource()
     private var started = false
@@ -35,7 +36,8 @@ public class WebApplication : Disposable {
     val Configuration: ConfigurationRoot
 
     internal init(services: ServiceProvider, configuration: ConfigurationRoot, logging: LoggerFactory,
-        logger: Logger, server: WebServer) {
+        logger: Logger, server: WebServer, formatting: HttpFormattingOptions) {
+        self.formatting = formatting
         Services = services
         Configuration = configuration
         ownedLogging = logging
@@ -53,11 +55,41 @@ public class WebApplication : Disposable {
     /// Returns a detached snapshot of mapped routes in registration order, excluding the terminal fallback.
     /// Inspection does not execute handlers, activate services or start the server.
     func GetEndpoints() -> Sequence<EndpointDescriptor> {
+        return Snapshot(true)
+    }
+
+    private func Snapshot(includeOpenApi: bool) -> Sequence<EndpointDescriptor> {
         let snapshot = ArrayList<EndpointDescriptor>()
         for endpoint in endpoints {
+            if !includeOpenApi && endpoint.IsOpenApi { continue }
             snapshot.Add(EndpointDescriptor(endpoint))
         }
         return snapshot
+    }
+
+    /// Generates OpenAPI 3.1.1 JSON from the current descriptor snapshot without invoking handlers or resolving services.
+    /// Title and version are required document metadata. Constrained route versions become literal path segments.
+    /// Omits all-method and nonstandard operations. Dynamic responses use default.
+    /// Returns InvalidOptions for blank metadata or size limits, and Routing for ambiguous operations.
+    func GenerateOpenApi(title: string, version: string) -> Result<string, WebError> {
+        return OpenApiDocument(formatting).Generate(Snapshot(false), title, version)
+    }
+
+    /// Maps GET /openapi/v1.json or a custom route. Requires Services.AddOpenApi before Build.
+    /// The first request snapshots all ordinary endpoints and caches the JSON for later requests.
+    /// Returns the endpoint builder or a service, metadata, routing or application state error.
+    func MapOpenApi(pattern: string = "/openapi/v1.json") -> Result<EndpointBuilder, WebError> {
+        if !CanRegister { return Failure(WebError.InvalidState) }
+        let registration = Services.GetRequiredService<OpenApiOptions>()
+        if let Failure(error) = registration { return Failure(WebError.Services(error)) }
+        let options = registration!
+        if options.Title.Trim().IsEmpty || options.Version.Trim().IsEmpty {
+            return Failure(WebError.InvalidOptions("OpenAPI title and version are required"))
+        }
+        let handler = OpenApiEndpoint(self, options)
+        let mapped = Register(HttpMethod.Get, pattern, handler.Handle, null)?
+        mapped.MarkOpenApi()
+        return Ok(mapped)
     }
 
     internal val CanRegister: bool => !started && !disposed

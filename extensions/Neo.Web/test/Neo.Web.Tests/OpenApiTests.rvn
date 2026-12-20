@@ -1,0 +1,50 @@
+module NeoClr.WebTests
+
+import System.*
+import System.Result.*
+import Neo.Web.*
+import Neo.Web.Http.*
+import NeoClr.Testing.*
+
+alias NumberResult = Neo.Web.Http.Ok<int>
+alias TextResult = Neo.Web.Http.Ok<string>
+
+func SameStatus() -> Results<NumberResult, TextResult> {
+    return TypedResults.Ok(42)
+}
+
+[Test]
+func `OpenAPI documents describe later mappings and omit their own routes`() -> Result<unit, TestFailure> {
+    use builder = WebApplication.CreateBuilder()
+    _ = builder.Services.AddOpenApi()!
+    use app = builder.Build()!
+    _ = app.MapOpenApi()!
+    _ = app.MapOpenApi("/spec")!
+    _ = Assert.Equal("/openapi/v1.json", app.GetEndpoints()[0].Pattern)?
+    _ = Assert.True(app.MapOpenApi("/spec") is Failure(_), "Reject a duplicate GET")?
+    let empty = app.GenerateOpenApi("Test", "v1")!
+    _ = Assert.True(empty.Contains("\"paths\":{}"), "Exclude document endpoints")?
+    _ = app.MapGet("/choice", SameStatus)!.WithSummary("With \"quotes\"")!
+    _ = app.MapPost("/messages", DescribeInput)!
+    _ = app.Map("/wildcard", Empty)!
+    let doc = app.GenerateOpenApi("Test", "v1")!
+    _ = Assert.True(doc.Contains("With \\\"quotes\\\""), "Escape operation text")?
+    _ = Assert.True(doc.Contains("\"anyOf\""), "Combine payloads for a shared status")?
+    _ = Assert.True(doc.Contains("\"name\":\"q\"") && doc.Contains("\"requestBody\""), "Describe query alias and body")?
+    return Assert.True(!doc.Contains("wildcard") && !doc.Contains("application/xml"), "Omit wildcard routes and disabled XML")
+}
+
+[Test]
+func `OpenAPI reports missing services and conflicting templates`() -> Result<unit, TestFailure> {
+    use builder = WebApplication.CreateBuilder()
+    use app = builder.Build()!
+    _ = Assert.True(app.MapOpenApi() is Failure(_), "Require service registration")?
+    _ = Assert.Equal(0, app.GetEndpoints().Count)?
+    _ = Assert.True(app.GenerateOpenApi(" ", "1") is Failure(_), "Require a title")?
+    var title = "x"
+    for index in 0..11 { title = title + title }
+    _ = Assert.True(app.GenerateOpenApi(title, "1") is Failure(_), "Reject oversized tokens")?
+    _ = app.MapContext("GET", "/items/{id}", Empty)!
+    _ = app.MapContext("POST", "/items/{key}", Empty)!
+    return Assert.True(app.GenerateOpenApi("Test", "1") is Failure(_), "Equivalent paths must use the same capture names")
+}

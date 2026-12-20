@@ -269,8 +269,17 @@ Each descriptor describes a mapped endpoint and its handler.
 exposes binding sources, parameter aliases and known payload types. During a
 request, `context.GetEndpoint()` describes the selected endpoint. It returns
 null before routing and in the terminal fallback. Inspection does not call
-handlers or resolve request services. API version
-selection and OpenAPI generation remain [design topics](/proposals/#endpoint-groups-and-api-versions).
+handlers or resolve request services. See
+[versioning proposals](/proposals/#endpoint-groups-and-api-versions).
+
+## OpenAPI (development)
+
+WebDemo calls `builder.Services.AddOpenApi("WebDemo", "1.0")` before Build and
+`app.MapOpenApi()` during route setup. Fetch `/openapi/v1.json` or run WebDemo
+with `--openapi` for offline export. Both describe the mapped endpoints,
+including the named `ReadItemV2` operation at `/api/2/items/{id}`.
+[OpenAPI 3.1.1 generation](/docs/neo-web.html#openapi-development) uses
+provisional schemas and a default response for runtime outcomes.
 
 ## Negotiated output (development)
 

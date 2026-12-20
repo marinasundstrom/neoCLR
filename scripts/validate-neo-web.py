@@ -139,11 +139,12 @@ def main():
                     command += ['--']
                 if name in ('tests', 'sample-tests'):
                     result = run(command, name + '-' + mode, timeout=600, require_success=False)
-                    expected = 24 if name == 'tests' else 4
+                    expected = 26 if name == 'tests' else 4
                     passed = result.returncode == 0 and f'Tests: {expected}, passed: {expected}, failed: 0, skipped: 0' in result.stdout
                     report['cases'].append(dict(name=name, mode=mode, passed=passed, stdout=result.stdout, stderr=result.stderr))
                 else:
                     if mode == 'native':
+                        check_openapi(json.loads(run(command + ['--openapi'], 'sample-openapi').stdout))
                         listing = run(command + ['--list-endpoints'], 'sample-endpoints')
                         routes = listing.stdout.splitlines()
                         expected_routes = {'GET /teams/{team}/items/{id} 200', 'GET /hello/{name} 200',
@@ -165,6 +166,36 @@ def main():
             raise RuntimeError('One or more execution checks failed; see results.json and mode logs')
     finally:
         (out / 'results.json').write_text(json.dumps(report, indent=2) + '\n')
+
+
+def check_openapi(document):
+    paths = document['paths']
+    item = paths['/api/2/items/{id}']
+    read = item['get']
+    body = paths['/greetings']['post']['requestBody']['content']
+    if not (
+        document['openapi'] == '3.1.1' and document['info'] == {'title': 'WebDemo', 'version': '1.0'}
+        and '/openapi/v1.json' not in paths and '/echo/{value}' not in paths
+        and set(item) == {'get', 'post'} and read['operationId'] == 'ReadItemV2'
+        and read['summary'] == 'Read an item' and read['tags'] == ['Items']
+        and read['parameters'] == [{'name': 'id', 'in': 'path', 'required': True,
+                                    'schema': {'type': 'integer', 'format': 'int32'}}]
+        and [p['name'] for p in paths['/search']['get']['parameters']] == ['q', 'page']
+        and set(body) == {'application/json', 'application/xml'}
+        and body['application/json']['schema']['properties']['Name'] == {'type': 'string'}
+        and set(paths['/items/{id}']['get']['responses']) == {'200', '400', '404'}
+        and 'default' in paths['/number']['get']['responses']
+    ):
+        raise RuntimeError('Unexpected WebDemo OpenAPI document')
+
+
+def check_openapi_endpoint(url):
+    with urllib.request.urlopen(url + '/openapi/v1.json', timeout=60) as response:
+        if response.status != 200 or response.headers.get_content_type() != 'application/json':
+            raise RuntimeError('Unexpected OpenAPI response')
+        document = json.load(response)
+        check_openapi(document)
+        return document
 
 
 def sample(command, env, mode, out):
@@ -193,6 +224,7 @@ def sample(command, env, mode, out):
             if line.startswith('LISTENING '):
                 url = line.strip().split(' ', 1)[1]
                 break
+        check_openapi_endpoint(url)
         cases = [('GET', '/', 200, 'Hello, neoCLR!'),
                 ('GET', '/api/1/items/42', 200, 'The answer'),
                 ('GET', '/api/%32/items/42', 200, 'Version 2 item 42'),

@@ -1377,8 +1377,8 @@ After structural matching, compare the decoded apiVersion value ordinally
 before computing Allow, choosing a handler or binding its arguments. Other
 eligible routes and the ordinary terminal handler remain available on a miss.
 Handlers can still bind the capture. The constraint is stored separately so a
-descriptor can report the version even when no parameter consumes it. A future
-OpenAPI projection can substitute the token in the template and omit that
+descriptor can report the version even when no parameter consumes it. The
+OpenAPI projection substitutes the token in the template and omits that
 fixed path parameter from the client arguments.
 
 Registration can prove two otherwise ambiguous routes disjoint only when
@@ -1398,7 +1398,7 @@ conflicting values. Neither is inferred from this route policy.
 [ASP.NET Core Minimal API metadata](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/include-metadata?view=aspnetcore-10.0)
 connects WithName to operationId and supports summaries, descriptions and
 tags. Neo.Web adopts this vocabulary on [EndpointBuilder](../../api-docs/neo-web.md#endpoint-metadata-development).
-A future document generator can project those fields from EndpointDescriptor.
+The document generator projects those fields from EndpointDescriptor.
 No OpenAPI dependency or link generator is required for registration.
 
 The earlier RouteHandlerBuilder proposal included deferred binding and
@@ -1438,3 +1438,30 @@ record the current stable target's limitations. These forwarding methods are a p
 way to chain operations while preserving recoverable errors on stable Raven.
 Revisit them if Raven supports propagating between consecutive member calls
 without nesting. Validation, freeze and snapshot rules stay on EndpointBuilder.
+
+### OpenAPI from endpoint descriptors (2026-12-20)
+
+[ASP.NET Core's OpenAPI support](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi)
+separates service registration from exposing a document route. Neo.Web follows
+that split. AddOpenApi stores document metadata in DI. MapOpenApi resolves
+it and registers a normal GET handler returning JSON. An application can
+omit the mapping or put middleware in front of it. The handler generates
+once after routing freezes. This lets applications map the document first
+and avoids invoking business handlers. The cost is first-request work and
+a retained string per document endpoint. GenerateOpenApi also supports
+startup validation and offline export from a fresh snapshot.
+
+The [OpenAPI 3.1.1 Paths Object](https://spec.openapis.org/oas/v3.1.1.html#paths-object)
+identifies operations by path and method. Neo.Web substitutes constrained
+version segments to preserve sibling registrations and rejects template
+conflicts. One document includes all versions. A static default URL keeps
+the route independent of info.version and avoids a document-name resolver.
+Multiple named documents and transformers remain open. No automatic route
+is published by service registration.
+
+The generator uses the existing JSON writer for each string and a bounded
+UTF-8 builder for the structure. A full document exceeds the current writer's
+depth and value limits. This keeps JSON escaping centralized while requiring
+structural tests for the manually assembled objects and arrays. See the
+[API limits](../../api-docs/neo-web.md#openapi-development) and
+[validation](../validation/neo-web-openapi-20261220/README.md).

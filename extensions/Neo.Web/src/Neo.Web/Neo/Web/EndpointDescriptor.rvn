@@ -70,6 +70,7 @@ public class EndpointDescriptor {
     val Method: HttpMethod?
     /// Original route template, including capture names.
     val Pattern: string
+    internal val ParsedPattern: RoutePattern
     /// Required value of the {apiVersion} route capture, or null for unconstrained endpoints.
     val ApiVersion: string?
     /// Whether a typed handler returns Task of its result.
@@ -90,6 +91,7 @@ public class EndpointDescriptor {
         Tags = tags
         Method = endpoint.Method
         Pattern = endpoint.Source
+        ParsedPattern = endpoint.Pattern
         ApiVersion = endpoint.ApiVersion
         let parameters = ArrayList<EndpointParameter>()
         let responses = ArrayList<EndpointResponse>()

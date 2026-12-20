@@ -403,6 +403,8 @@ async func Main() -> Task<int> {
     suite.Add("web.versions", "Versioned scopes constrain one capture without changing their parent", `Versioned scopes constrain one capture without changing their parent`)
     suite.Add("web.groups", "Route groups compose validated paths before binding and publication", `Route groups compose validated paths before binding and publication`)
     suite.Add("web.endpoints", "Endpoint snapshots expose bindings and outcomes without executing handlers", `Endpoint snapshots expose bindings and outcomes without executing handlers`)
+    suite.Add("web.openapi", "OpenAPI documents describe later mappings and omit their own routes", `OpenAPI documents describe later mappings and omit their own routes`)
+    suite.Add("web.openapi-errors", "OpenAPI reports missing services and conflicting templates", `OpenAPI reports missing services and conflicting templates`)
     suite.Add("web.input", "Content-Type selects one request formatter independently of Accept", () => inputFormatting.GetResult())
     suite.Add("web.xml", "XML output is opt-in and negotiates supported payloads", () => xmlFormatting.GetResult())
     suite.Add("web.json-options", "Applications resolve independent JSON output settings through DI", () => jsonOptions.GetResult())

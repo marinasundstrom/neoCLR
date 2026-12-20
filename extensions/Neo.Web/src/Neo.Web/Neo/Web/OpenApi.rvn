@@ -1,0 +1,52 @@
+module Neo.Web
+
+import System.*
+import System.Concurrency.Tasks.*
+import System.Result.*
+import System.Web.Http.*
+import Neo.DependencyInjection.*
+import Neo.Web.HttpContext
+
+/// Registers document metadata for the application's OpenAPI endpoint.
+public extension OpenApiServiceCollectionExtensions for ServiceCollection {
+    /// Call before Build. Title and version describe the API, independent of the endpoint URL.
+    /// Returns service registration errors. MapOpenApi rejects blank metadata.
+    func AddOpenApi(title: string = "API", version: string = "v1") -> Result<unit, ServiceError> {
+        return self.AddSingleton<OpenApiOptions>(OpenApiOptions(title, version))
+    }
+}
+
+internal class OpenApiOptions {
+    val Title: string
+    val Version: string
+
+    init(title: string, version: string) {
+        Title = title
+        Version = version
+    }
+}
+
+internal class OpenApiEndpoint {
+    private val app: WebApplication
+    private val options: OpenApiOptions
+    private var document: string? = null
+
+    init(app: WebApplication, options: OpenApiOptions) {
+        self.app = app
+        self.options = options
+    }
+
+    func Handle(context: HttpContext) -> Task<Result<unit, WebError>> {
+        return Task.FromResult<Result<unit, WebError>>(Write(context))
+    }
+
+    private func Write(context: HttpContext) -> Result<unit, WebError> {
+        // Routing is frozen by the time the first request arrives.
+        if document is null {
+            document = app.GenerateOpenApi(options.Title, options.Version)?
+        }
+        let media = MediaType.Parse("application/json; charset=utf-8")!
+        context.Response.Respond(HttpStatusCode.OK, HttpStringContent(document!, media))
+        return Ok(())
+    }
+}

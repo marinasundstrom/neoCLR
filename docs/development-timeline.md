@@ -1,5 +1,15 @@
 # Development conversation record
 
+## 2026-12-20 — Serving OpenAPI from Neo.Web
+
+- **Author** asked to generate OpenAPI from endpoint descriptors and specified
+  the ASP.NET Core-style AddOpenApi and MapOpenApi sequence.
+- **Assistant** proposed a default GET route at `/openapi/v1.json` and direct
+  export. The implementation uses the same descriptor projection for both.
+  The HTTP route includes subsequent mappings and excludes document routes.
+  Two requests matched WebDemo's offline export. See [qualification and open
+  limits](validation/neo-web-openapi-20261220/README.md).
+
 ## 2026-12-20 — Preview 20 publication
 
 - **Author** asked for the shortest route to publication with known issues

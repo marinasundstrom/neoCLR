@@ -154,6 +154,8 @@ readiness, additional protocols and IIS/external-host implementations remain fut
 | `Services: ServiceProvider` | Root provider; resolve scoped services through request context instead. |
 | `Configuration: ConfigurationRoot` | Application-owned live root. |
 | `MapGroup(prefix: string) -> Result<RouteGroup, WebError>` | Validate a shared absolute prefix and create a [registration group](#route-groups-development). |
+| `MapOpenApi(pattern: string = "/openapi/v1.json") -> Result<EndpointBuilder, WebError>` | [Serve a document](#openapi-development) after AddOpenApi. |
+| `GenerateOpenApi(title: string, version: string) -> Result<string, WebError>` | [Export the current document](#openapi-development) without starting the listener. |
 | `GetEndpoints() -> Sequence<EndpointDescriptor>` | [Snapshot of mapped endpoints and their handler contracts](#endpoint-discovery-development), in registration order. |
 | `MapContext(method: string, pattern: string, handler: (Neo.Web.HttpContext) -> Task<Result<unit, WebError>>) -> Result<EndpointBuilder, WebError>` | Registers one callback atomically; invalid method/pattern, ambiguous overlap or frozen/disposed state returns failure. |
 | `RunAsync(cancellationToken: CancellationToken = default) -> Task<Result<unit, WebError>>` | Freezes registration, opens a listener and returns its joined lifetime. A listen attempt consumes the single-run application. |
@@ -507,6 +509,53 @@ results and dynamic status codes keep their declared type and report None.
 The snapshot makes no predictions about middleware errors, media types
 or actual response values. See WebDemo's `--list-endpoints` example.
 
+## OpenAPI (development)
+
+Import `Neo.Web.*`. WebDemo registers metadata before Build and maps a GET
+endpoint during route setup. Only map it when clients may inspect the API.
+
+```raven
+use builder = WebApplication.CreateBuilder()
+_ = builder.Services.AddOpenApi("WebDemo", "1.0")!
+use app = builder.Build()!
+_ = app.MapOpenApi()!
+```
+
+- `OpenApiServiceCollectionExtensions.AddOpenApi(title: string = "API", version: string = "v1") -> Result<unit, ServiceError>`
+  stores application metadata. Service registration errors propagate to the caller.
+  The version labels the document independently of the route and API version groups.
+- `app.MapOpenApi()` registers `GET /openapi/v1.json`. Pass a pattern such as
+  `"/spec"` to change the URL. The returned builder supports ordinary endpoint
+  metadata. Missing registration gives a services error. Blank metadata, invalid
+  routes, duplicates and frozen registration fail before publication. The first
+  request generates JSON after routing freezes and subsequent requests reuse it.
+  The endpoint writes UTF-8 application/json directly. Generation errors follow
+  the normal request error path.
+- `app.GenerateOpenApi("WebDemo", "1.0")` takes a fresh snapshot with explicit
+  metadata. This works without AddOpenApi, DI activation or handler execution.
+  WebDemo's `--openapi` prints this JSON and exits. Blank metadata, encoded JSON
+  strings over 1,024 bytes or documents over 65,536 UTF-8 bytes return
+  `WebError.InvalidOptions`. Duplicate operations, equivalent path templates
+  with different capture names and duplicate query names return `WebError.Routing`.
+
+The OpenAPI 3.1.1 document groups standard methods by path. Constrained
+`{apiVersion}` segments become literal values in one document. Endpoint names
+supply operationId. Summary, description, tags, required route and query
+parameters (including aliases), body bindings and declared response statuses
+come from descriptors. Service and context parameters stay private. All-method
+routes, unsupported verbs, the terminal fallback and document endpoints are
+omitted. Document endpoints still appear in GetEndpoints.
+
+Schemas describe strings, booleans, Int32 and writable input properties up to
+four object levels. Retain property metadata for input types in JIT and native
+builds, including nested types. See GreetingInput in WebDemo.retention.json.
+Complex output schemas remain unconstrained. Payloads
+sharing a status use anyOf. Dynamic outcomes use default. Media types reflect
+registered formatter candidates, with built-in plain text limited to strings.
+Runtime converters, XML allowlists, result mappers and manual responses can
+narrow or change the actual representation. Per-version documents, reusable
+component schemas and document transformers remain open.
+
 ## Request formatters (development)
 
 The `Neo.Web.Http` input registry belongs to `builder.Formatting`. JSON input
@@ -636,8 +685,8 @@ continue to use ordinary await.
 
 `Ok<TValue>` and `Created<TValue>` retain typed values and delegate payload writing to
 negotiated output formatters (below), with text/JSON defaults. Unsupported serialization returns WebError.InvalidOptions.
-Custom results own their serialization contract. OpenAPI response metadata remains
-unimplemented. See result mapping below for normalization and DI policy.
+Custom results own their serialization contract. OpenAPI uses a default response for
+unknown outcomes. See result mapping below for normalization and DI policy.
 
 Framework behavior is tested in `extensions/Neo.Web/test`. WebDemo's separate test
 project references the sample and calls its ordinary handler functions directly,
@@ -786,7 +835,7 @@ fields and honoring `*`.
 
 Manual HttpResult and context handlers can write HTML, files or other representations
 directly. They own their negotiation and cache headers. Request binding uses a separate registry.
-OpenAPI document generation remains follow-up work. Formatter metadata
+[OpenAPI](#openapi-development) uses formatter metadata. This
 is a capability catalog, not a claim that every endpoint produces every format.
 
 ## Application JSON settings (development)

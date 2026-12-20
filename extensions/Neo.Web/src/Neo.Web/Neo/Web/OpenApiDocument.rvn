@@ -1,0 +1,282 @@
+module Neo.Web
+
+import System.*
+import System.Collections.*
+import System.Data.Json.*
+import System.Introspection.*
+import System.Optional.*
+import System.Result.*
+import System.Text.*
+import System.Web.Http.*
+import Neo.Web.Http.*
+
+internal class OpenApiPath {
+    val Path: string
+    val Shape: string
+    val Operations = ArrayList<EndpointDescriptor>()
+
+    init(path: string, shape: string) {
+        Path = path
+        Shape = shape
+    }
+}
+
+// Use the JSON writer for untrusted strings. Its whole-document depth and value
+// limits are too small for OpenAPI, so assemble the fixed structure separately.
+internal class OpenApiDocument {
+    private val text = StringBuilder()
+    private var exceeded = false
+    private val inputs: Sequence<HttpInputFormat>
+    private val outputs: Sequence<HttpOutputFormat>
+
+    init(formatting: HttpFormattingOptions) {
+        inputs = formatting.GetInputFormats()
+        outputs = formatting.GetOutputFormats()
+    }
+
+    private func Append(value: string) {
+        if exceeded { return }
+        if value.Utf8Bytes.Length > text.MaxUtf8Bytes - text.Utf8ByteCount {
+            exceeded = true
+            return
+        }
+        text.Append(value)
+    }
+
+    private func Quote(value: string) {
+        if exceeded { return }
+        let writer = Utf8JsonWriter()
+        if writer.WriteStringValue(value) is Failure(_) {
+            exceeded = true
+            return
+        }
+        Append(writer.Finish()!)
+    }
+
+    private static func Supported(method: string) -> bool {
+        return method == "get" || method == "put" || method == "post" || method == "delete" ||
+            method == "options" || method == "head" || method == "patch" || method == "trace"
+    }
+
+    func Generate(endpoints: Sequence<EndpointDescriptor>, title: string, version: string) -> Result<string, WebError> {
+        if title.Trim().IsEmpty || version.Trim().IsEmpty {
+            return Failure(WebError.InvalidOptions("OpenAPI title and version are required"))
+        }
+        let paths = ArrayList<OpenApiPath>()
+        for endpoint in endpoints {
+            if endpoint.Method is null { continue }
+            let method = endpoint.Method!.Method.ToLowerInvariant()
+            if !Supported(method) { continue }
+            var path = endpoint.Pattern
+            if endpoint.ApiVersion is string token { path = path.Replace("{apiVersion}", token) }
+            var shape = path
+            for name in endpoint.ParsedPattern.GetParameterNames() {
+                shape = shape.Replace("{" + name + "}", "{}")
+            }
+            var group: OpenApiPath? = null
+            for existing in paths {
+                if existing.Shape != shape { continue }
+                if existing.Path != path {
+                    return Failure(WebError.Routing("Conflicting OpenAPI path templates: " + existing.Path + " and " + path))
+                }
+                group = existing
+            }
+            if group is null {
+                group = OpenApiPath(path, shape)
+                paths.Add(group!)
+            }
+            for other in group!.Operations {
+                if other.Method!.Equals(endpoint.Method!) {
+                    return Failure(WebError.Routing("Duplicate OpenAPI operation: " + method + " " + path))
+                }
+            }
+            group!.Operations.Add(endpoint)
+        }
+        Append("{\"openapi\":\"3.1.1\",\"info\":{\"title\":")
+        Quote(title)
+        Append(",\"version\":")
+        Quote(version)
+        Append("},\"paths\":{")
+        for index in 0..paths.Count {
+            if index > 0 { Append(",") }
+            let path = paths[index]
+            Quote(path.Path)
+            Append(":{")
+            for slot in 0..path.Operations.Count {
+                if slot > 0 { Append(",") }
+                Operation(path.Operations[slot])?
+            }
+            Append("}")
+        }
+        Append("}}")
+        if exceeded { return Failure(WebError.InvalidOptions("OpenAPI document or JSON string exceeds the UTF-8 limit")) }
+        return Ok(text.ToString())
+    }
+
+    private func Operation(endpoint: EndpointDescriptor) -> Result<unit, WebError> {
+        Quote(endpoint.Method!.Method.ToLowerInvariant())
+        Append(":{")
+        if endpoint.Name is string name {
+            Append("\"operationId\":")
+            Quote(name)
+            Append(",")
+        }
+        if endpoint.Summary is string summary {
+            Append("\"summary\":")
+            Quote(summary)
+            Append(",")
+        }
+        if endpoint.Description is string description {
+            Append("\"description\":")
+            Quote(description)
+            Append(",")
+        }
+        if endpoint.Tags.Count > 0 {
+            Append("\"tags\":[")
+            for index in 0..endpoint.Tags.Count {
+                if index > 0 { Append(",") }
+                Quote(endpoint.Tags[index])
+            }
+            Append("],")
+        }
+        Append("\"parameters\":[")
+        var count = 0
+        for capture in endpoint.ParsedPattern.GetParameterNames() {
+            if endpoint.ApiVersion is not null && capture == "apiVersion" { continue }
+            if count > 0 { Append(",") }
+            var type = typeof(string)
+            for parameter in endpoint.Parameters {
+                if parameter.Source == EndpointParameterSource.Route && parameter.BindingName == capture {
+                    type = parameter.ParameterType
+                }
+            }
+            Parameter(capture, "path", type)
+            count += 1
+        }
+        let queries = ArrayList<string>()
+        for parameter in endpoint.Parameters {
+            if parameter.Source != EndpointParameterSource.Query { continue }
+            for previous in queries {
+                if previous == parameter.BindingName { return Failure(WebError.Routing("Duplicate query parameter: " + previous)) }
+            }
+            if count > 0 { Append(",") }
+            Parameter(parameter.BindingName, "query", parameter.ParameterType)
+            queries.Add(parameter.BindingName)
+            count += 1
+        }
+        Append("],")
+        for parameter in endpoint.Parameters {
+            if parameter.Source == EndpointParameterSource.Body {
+                Append("\"requestBody\":{\"required\":true,\"content\":{")
+                for index in 0..inputs.Count {
+                    if index > 0 { Append(",") }
+                    let media = inputs[index].ContentType
+                    Quote(media.Type + "/" + media.SubType)
+                    Append(":{\"schema\":")
+                    Schema(parameter.ParameterType, true, 0)
+                    Append("}")
+                }
+                Append("}},")
+            }
+        }
+        Responses(endpoint)
+        Append("}")
+        return Ok(())
+    }
+
+    private func Parameter(name: string, location: string, type: TypeInfo) {
+        Append("{\"name\":")
+        Quote(name)
+        Append(",\"in\":")
+        Quote(location)
+        Append(",\"required\":true,\"schema\":")
+        Schema(type, false, 0)
+        Append("}")
+    }
+
+    private func Schema(type: TypeInfo, input: bool, depth: int) {
+        if exceeded { return }
+        if type.Equals(typeof(string)) { Append("{\"type\":\"string\"}") }
+        else if type.Equals(typeof(int)) { Append("{\"type\":\"integer\",\"format\":\"int32\"}") }
+        else if type.Equals(typeof(bool)) { Append("{\"type\":\"boolean\"}") }
+        else if input && depth < 4 {
+            Append("{\"type\":\"object\",\"properties\":{")
+            var first = true
+            for property in type.GetProperties() {
+                if property.IsStatic || property.GetSetMethod() is None { continue }
+                if !first { Append(",") }
+                Quote(property.Name)
+                Append(":")
+                Schema(property.PropertyType, true, depth + 1)
+                first = false
+            }
+            Append("}}")
+        } else { Append("{}") }
+    }
+
+    private func Responses(endpoint: EndpointDescriptor) {
+        Append("\"responses\":{")
+        let statuses = ArrayList<int>()
+        var dynamic = endpoint.Responses.Count == 0
+        for response in endpoint.Responses {
+            if let Some(status) = response.StatusCode {
+                var found = false
+                for previous in statuses {
+                    if previous == status { found = true }
+                }
+                if !found { statuses.Add(status) }
+            } else { dynamic = true }
+        }
+        for index in 0..statuses.Count {
+            if index > 0 { Append(",") }
+            let status = statuses[index]
+            Quote(status.ToString())
+            Append(":{\"description\":")
+            Quote("HTTP " + status.ToString())
+            let payloads = ArrayList<TypeInfo>()
+            for response in endpoint.Responses {
+                if let Some(code) = response.StatusCode {
+                    if code == status && response.PayloadType is TypeInfo payload { payloads.Add(payload) }
+                }
+            }
+            if payloads.Count > 0 { Content(payloads) }
+            Append("}")
+        }
+        if dynamic {
+            if statuses.Count > 0 { Append(",") }
+            Append("\"default\":{\"description\":\"Response determined at runtime\"}")
+        }
+        Append("}")
+    }
+
+    private func Content(payloads: Sequence<TypeInfo>) {
+        Append(",\"content\":{")
+        let written = ArrayList<string>()
+        for format in outputs {
+            let media = format.ContentType.Type + "/" + format.ContentType.SubType
+            var duplicate = false
+            for previous in written {
+                if previous == media { duplicate = true }
+            }
+            if duplicate { continue }
+            let types = ArrayList<TypeInfo>()
+            for payload in payloads {
+                if format.FormatterType.Equals(typeof(TextHttpOutputFormatter)) && !payload.Equals(typeof(string)) { continue }
+                types.Add(payload)
+            }
+            if types.Count == 0 { continue }
+            if written.Count > 0 { Append(",") }
+            Quote(media)
+            Append(":{\"schema\":")
+            if types.Count > 1 { Append("{\"anyOf\":[") }
+            for index in 0..types.Count {
+                if index > 0 { Append(",") }
+                Schema(types[index], false, 0)
+            }
+            if types.Count > 1 { Append("]}") }
+            Append("}")
+            written.Add(media)
+        }
+        Append("}")
+    }
+}

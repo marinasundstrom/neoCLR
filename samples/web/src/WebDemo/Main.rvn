@@ -17,11 +17,13 @@ import System.Web.Http.*
 // A finite timer makes shutdown explicit and testable without a process signal adapter.
 async func Main(arguments: string[]) -> Task<int> {
     let listEndpoints = arguments.Length == 1 && arguments[0] == "--list-endpoints"
+    let openApi = arguments.Length == 1 && arguments[0] == "--openapi"
     var seconds = 60
     if arguments.Length > 1 { seconds = Int32.Parse(arguments[1])! }
     if seconds < 1 || seconds > 3600 { return 1 }
     use builder = WebApplication.CreateBuilder()
-    if arguments.Length > 0 && !listEndpoints {
+    _ = builder.Services.AddOpenApi("WebDemo", "1.0")!
+    if arguments.Length > 0 && !listEndpoints && !openApi {
         let port = Int32.Parse(arguments[0])!
         _ = builder.Services.ConfigureWebServer(options => { options.Port = port })!
     }
@@ -42,8 +44,13 @@ async func Main(arguments: string[]) -> Task<int> {
     _ = builder.Formatting.AddOutput<XmlHttpOutputFormatter>("application/xml; charset=utf-8")!
     let Ok(app) = builder.Build() else { return 1 }
     use application = app
-    if listEndpoints {
+    if listEndpoints || openApi {
         if Configure(app) is Failure(_) { return 1 }
+        if openApi {
+            let Ok(document) = app.GenerateOpenApi("WebDemo", "1.0") else { return 1 }
+            Console.WriteLine(document)
+            return 0
+        }
         for endpoint in app.GetEndpoints() {
             var method = "*"
             if endpoint.Method is HttpMethod verb { method = verb.Method }
@@ -82,6 +89,7 @@ async func Main(arguments: string[]) -> Task<int> {
 }
 
 func Configure(app: WebApplication) -> Result<unit, WebError> {
+    _ = app.MapOpenApi()?
     app.Use(LogRequest)?
     app.UseMiddleware<MaintenanceMiddleware>()?
     app.UseMiddleware<DemoResponseCacheMiddleware>()?
