@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Keep the VS Code build probe open and verify its saved source before
+  testing failure and artifact preservation. Restore the valid source
+  even if the build assertion fails.
+
 - Recorded Preview 20 candidate checksums, website deployment and the
   open Windows editor build failure. Preview 19 remains public.
 

@@ -52,7 +52,7 @@ exports.run = async function () {
     await vscode.extensions.getExtension('raven.raven-vscode').activate();
     const uri = vscode.Uri.file(path.join(root, 'Probe.rvn'));
     probe = await vscode.workspace.openTextDocument(uri);
-    await vscode.window.showTextDocument(probe);
+    await vscode.window.showTextDocument(probe, { preview: false });
     const position = probe.positionAt(probe.getText().indexOf('VersionOne') + 2);
     const hover = await until(async () => {
       const result = await measuredHover(uri, position);
@@ -236,10 +236,24 @@ exports.run = async function () {
     const artifact = path.join(root, 'bin/neoclr/App.dll');
     const sha = () => crypto.createHash('sha256').update(fs.readFileSync(artifact)).digest('hex');
     const before = sha();
-    await edit('func EditorProbe() -> int => EditorApi.Missing()\n'); await probe.save();
-    assert.strictEqual(await taskExit(build), 1);
-    assert.strictEqual(sha(), before); record('failed build preserves last successful artifact');
-    await edit('func EditorProbe() -> int => EditorApi.VersionTwo()\n'); await probe.save();
+    // Opening Main can close a preview tab. Save the live document and check
+    // the actual compiler input before interpreting the build task's exit code.
+    report.probeWasClosed = probe.isClosed;
+    async function saveProbe(method) {
+      probe = await vscode.workspace.openTextDocument(uri);
+      const source = `func EditorProbe() -> int => EditorApi.${method}()\n`;
+      await edit(source);
+      assert(await probe.save(), 'Could not save Probe.rvn');
+      assert.strictEqual(normalizeLines(fs.readFileSync(uri.fsPath, 'utf8')), source);
+      record(`verified EditorApi.${method}() on disk`);
+    }
+    await saveProbe('Missing');
+    try {
+      assert.strictEqual(await taskExit(build), 1);
+      assert.strictEqual(sha(), before); record('failed build preserves last successful artifact');
+    } finally {
+      await saveProbe('VersionTwo');
+    }
     const dotnetFolder = vscode.workspace.workspaceFolders.find(f => f.name === 'DotNet');
     if (dotnetFolder) {
       const doc = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(dotnetFolder.uri, 'Main.rvn'));
