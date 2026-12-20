@@ -22,6 +22,9 @@ on:
       staged_run:
         description: Optional main run with the interpreter bundle to use for a fresh JIT build
         required: false
+      refresh_editor_sha256:
+        description: With bundle_run, rebuild the editor for this archive SHA-256 using raven_revision and package_version
+        required: false
       runtime_only_sha256:
         description: With bundle_run, verify this archive SHA-256 and rerun only runtime and SDK contracts
         required: false
@@ -45,6 +48,16 @@ jobs:
       PYTHONUTF8: '1'
       PACKAGE_VERSION: ${{ inputs.package_version || '0.1.20-neoclr.20261220.1' }}
     steps:
+      - name: Validate editor refresh inputs
+        if: inputs.refresh_editor_sha256
+        shell: pwsh
+        env:
+          HASH: ${{ inputs.refresh_editor_sha256 }}
+          RUN_ID: ${{ inputs.bundle_run }}
+          REVISION: ${{ inputs.raven_revision }}
+          RUNTIME_ONLY: ${{ inputs.runtime_only_sha256 }}
+        run: |
+          if ($env:HASH -notmatch '^[0-9a-f]{64}$' -or $env:RUN_ID -notmatch '^[0-9]+$' -or $env:REVISION -notmatch '^[0-9a-f]{40}$' -or $env:RUNTIME_ONLY) { throw 'Expected a pinned bundle and Raven revision for full editor qualification' }
       - name: Validate focused runtime recheck
         if: inputs.runtime_only_sha256
         shell: pwsh
@@ -57,7 +70,7 @@ jobs:
         with:
           path: neoclr
       - uses: actions/checkout@v4
-        if: ${{ !inputs.bundle_run && !inputs.staged_run }}
+        if: ${{ inputs.refresh_editor_sha256 || (!inputs.bundle_run && !inputs.staged_run) }}
         with:
           repository: marinasundstrom/raven
           ref: ${{ inputs.raven_revision || 'afe025c10eb9a03becb9aa4e0bddf3c9c970c601' }}
@@ -72,7 +85,7 @@ jobs:
         with:
           python-version: '3.12'
       - uses: actions/setup-node@v4
-        if: ${{ !inputs.bundle_run && !inputs.staged_run }}
+        if: ${{ inputs.refresh_editor_sha256 || (!inputs.bundle_run && !inputs.staged_run) }}
         with:
           node-version: '22'
       - name: Install ZIP for SDK packaging
@@ -188,6 +201,7 @@ jobs:
           path: neoclr/target/reused
       - name: Extract previously qualified bundle
         env:
+          EDITOR_BASE: ${{ inputs.refresh_editor_sha256 }}
           EXPECTED: ${{ inputs.runtime_only_sha256 }}
           RUN_ID: ${{ inputs.bundle_run }}
         if: ${{ inputs.bundle_run != '' }}
@@ -199,14 +213,46 @@ jobs:
           $archive = $archives[0].FullName
           $hash = (Get-FileHash $archive -Algorithm SHA256).Hash
           if ($env:EXPECTED -and $hash -ne $env:EXPECTED) { throw 'Runtime recheck archive mismatch' }
+          if ($env:EDITOR_BASE -and $hash -ne $env:EDITOR_BASE) { throw 'Editor base archive mismatch' }
           @{ packageRun = $env:RUN_ID; qualificationRevision = $env:GITHUB_SHA; archiveSha256 = $hash; runtimeOnly = [bool]$env:EXPECTED } | ConvertTo-Json | Set-Content target/windows-native-acceptance-inputs.json
           New-Item -ItemType Directory 'target/extracted bundle'
           tar -xzf $archive -C 'target/extracted bundle'
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          if (!$env:EXPECTED) {
+          if ($env:EDITOR_BASE) {
+            # Keep only the refreshed archive under the upload root.
+            Move-Item $archive target/previous.tar.gz
+            Move-Item 'target/extracted bundle' target/previous
+          } elseif (!$env:EXPECTED) {
             python 'target/extracted bundle/neoclr-native-poc/tools/verify-native-bundle.py' --report target/windows-native-acceptance-reused.json
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
+      - name: Rebuild editor against the extracted SDK and verify the refreshed archive
+        if: inputs.refresh_editor_sha256
+        shell: pwsh
+        working-directory: neoclr
+        run: |
+          $base = "$PWD/target/previous/neoclr-native-poc"
+          $editor = "$PWD/target/raven-vscode.vsix"
+          Push-Location ../raven/src/Raven.VSCode
+          $revision = git rev-parse HEAD
+          npm ci --ignore-scripts
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm audit --omit=dev
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm run package:extension
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item "$base/sdk/tools/language-server" server -Recurse
+          npx --no-install vsce package "$env:PACKAGE_VERSION" --no-update-package-json --no-dependencies --out "$editor"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Pop-Location
+          $archive = "target/jit-package/neoclr-native-poc.tar.gz"
+          python scripts/refresh-native-editor.py --bundle "$base" --vsix "$editor" --revision "$revision" --archive "$archive" | Tee-Object target/windows-native-acceptance-editor.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory 'target/extracted bundle'
+          tar -xzf $archive -C 'target/extracted bundle'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python 'target/extracted bundle/neoclr-native-poc/tools/verify-native-bundle.py' --report target/windows-native-acceptance-refreshed.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Qualify watcher and configuration reload on the extracted package
         if: ${{ !inputs.runtime_only_sha256 }}
         shell: pwsh

@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Refresh a candidate editor against the existing SDK, checking language
+  server bytes and retaining separate editor provenance. The macOS editor
+  acceptance workspace opts into Raven metadata polling for live refresh.
+
 - Recorded passing Windows editor and runtime rechecks on the original
   Preview 20 archive and separate Raven editor rebuilds. Tracked the open
   macOS Markdown refresh check and remaining packaging audit findings.

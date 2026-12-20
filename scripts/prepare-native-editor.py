@@ -2,6 +2,7 @@
 """Prepare an explicit native VS Code project from already validated bootstrap artifacts."""
 import argparse
 import json
+import platform
 from pathlib import Path
 import shutil
 import xml.etree.ElementTree as X
@@ -70,6 +71,9 @@ else:
 vscode = out / '.vscode'
 vscode.mkdir()
 editor_settings = {'raven.trace.server': 'verbose'}
+if platform.system() == 'Darwin':
+    # Exercise Raven's fallback for hosts that lose recursive FSEvents.
+    editor_settings['raven.metadataPolling'] = True
 if not a.installed_editor:
     editor_settings['raven.languageServerPath'] = str(server)
 (vscode / 'settings.json').write_text(json.dumps(editor_settings, indent=2))
