@@ -65,21 +65,54 @@ requires explicit registration.
 
 Use [XmlElement](/docs/api/System/Data/Xml/XmlElement/) for an in-memory tree of elements, attributes and text.
 The [executable sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/xml-elements)
-constructs a catalog, parses it back and edits the title.
+constructs a contacts tree. Each `?` propagates a nested construction failure
+to the caller. Compiling this expression on neoCLR requires Raven main
+45a30f5dc or a compiler with the equivalent array-initializer fix.
+XML names are case-sensitive, so the two phone elements
+keep the spellings `Phone` and `phone`.
 
 ```raven
-let root = XmlElement.Create("catalog")!
-let book = root.AddElement("book")!
-_ = book.SetAttributeValue("id", "42")!
-_ = book.SetElementValue("title", "Raven & XML")!
-let xml = XmlSerializer.SerializeNode(root)!
+func Contacts() -> Result<XmlElement, XmlError> {
+    return XmlElement.Create("Contacts", [
+        XmlElement.Create("Contact", [
+            XmlElement.Create("Name", ["Patrick Hines"])?,
+            XmlElement.Create("Phone", [
+                "206-555-0144",
+                XmlAttribute.Create("Type", "Home")?
+            ])?,
+            XmlElement.Create("phone", [
+                "425-555-0145",
+                XmlAttribute.Create("Type", "Work")?
+            ])?,
+            XmlElement.Create("Address", [
+                XmlElement.Create("Street1", ["123 Main St"])?,
+                XmlElement.Create("City", ["Mercer Island"])?,
+                XmlElement.Create("State", ["WA"])?,
+                XmlElement.Create("Postal", ["68042"])?
+            ])?
+        ])?
+    ])
+}
 ```
 
-This produces `<catalog><book id="42"><title>Raven &amp; XML</title></book></catalog>`.
+The first phone serializes as `<Phone Type="Home">206-555-0144</Phone>`
+even though the attribute follows the number in the construction expression.
+String and text-node content retains its position relative to child elements.
+Attribute order follows the order of the supplied attributes.
+
+Each `Create` call validates its entire content before attaching any child.
+A repeated child, an already attached child, a duplicate attribute name or
+invalid XML text causes failure. A successful call adopts detached child
+elements by identity. Attributes are immutable values and may be reused.
+Unsupported item types return `UnsupportedMapping`. Atomicity applies per
+factory call, including when several successful calls are nested in an
+expression.
 
 | Member | Behavior |
 | --- | --- |
 | `XmlElement.Create(name)` | Returns a detached empty element or InvalidXml for an invalid name. Name is read-only. |
+| `XmlElement.Create(name: string, content: Object[])` | Returns a detached element built from strings, XmlText values, detached XmlElement children and XmlAttribute values. |
+| `XmlAttribute.Create(name: string, value: string)` | Returns a validated attribute or InvalidXml. Supply decoded text and an unqualified name. The name xmlns is reserved. |
 | `Add(child)` and `AddElement(name)` | Append a detached child or create and return a new one. Add rejects cycles and an already attached child. |
 | `Remove()` | Detach this element with its subtree. The operation also works on a detached root. |
 | `Element(name)` and `Elements(name = null)` | Look up the first direct child as Optional or get an ordered snapshot of matching child references. Omitting the filter returns all children. |

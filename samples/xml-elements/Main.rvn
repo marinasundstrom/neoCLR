@@ -3,24 +3,29 @@ module XmlElementsDemo
 import System.*
 import System.Data.Xml.*
 
+func Contacts() -> Result<XmlElement, XmlError> {
+    return XmlElement.Create("Contacts", [
+        XmlElement.Create("Contact", [
+            XmlElement.Create("Name", ["Patrick Hines"])?,
+            XmlElement.Create("Phone", [
+                "206-555-0144",
+                XmlAttribute.Create("Type", "Home")?
+            ])?,
+            XmlElement.Create("phone", [
+                "425-555-0145",
+                XmlAttribute.Create("Type", "Work")?
+            ])?,
+            XmlElement.Create("Address", [
+                XmlElement.Create("Street1", ["123 Main St"])?,
+                XmlElement.Create("City", ["Mercer Island"])?,
+                XmlElement.Create("State", ["WA"])?,
+                XmlElement.Create("Postal", ["68042"])?
+            ])?
+        ])?
+    ])
+}
+
 func Main() -> int {
-    let root = XmlElement.Create("catalog")!
-    let book = root.AddElement("book")!
-    _ = book.SetAttributeValue("id", "42")!
-    _ = book.SetElementValue("title", "Raven & XML")!
-    let declaration = XmlDeclaration.Parse("<?xml version='1.0' encoding='utf-8'?>")!
-    let document = XmlDocument.Create(root, declaration)!
-    let parsed = XmlSerializer.DeserializeDocument(XmlSerializer.SerializeDocument(document)!)!
-    let selected = parsed.Root.Element("book")!
-    for attribute in selected.Attributes() {
-        Console.WriteLine(attribute.Name + "=" + attribute.Value)
-    }
-    _ = selected.SetElementValue("title", selected.Element("title")!.Value + " guide")!
-    _ = selected.AddText(" in print")!
-    for node in selected.Nodes() {
-        if node is XmlText text { Console.WriteLine(text.Value) }
-        if node is XmlElement element { Console.WriteLine(element.Name) }
-    }
-    Console.WriteLine(XmlSerializer.SerializeDocument(parsed)!)
+    Console.WriteLine(XmlSerializer.SerializeNode(Contacts()!)!)
     return 0
 }

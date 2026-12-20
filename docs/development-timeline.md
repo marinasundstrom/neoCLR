@@ -20,6 +20,18 @@ XmlElement and XmlText. The implemented document owns one root and preserves
 the original declaration when supplied. Nodes() exposes ordered mixed content.
 Comments remain outside the supported XML subset.
 
+The author supplied a LINQ to XML contacts example and requested the same
+nested construction style, with atomic ownership changes. The factories
+accept attributes interspersed with text and child elements. Each call checks
+all content before adopting child elements. The sample preserves the original
+case of the Home and Work phone elements.
+Compiling the original nested expression exposed an emitter restriction on
+both propagation and unwrap-or-fail inside array literals. The author asked
+for the compiler fix and selected a separate worktree for the published Raven
+bootstrap branch to preserve local compiler-port work. The sample uses
+ordinary propagation at each fallible nested call.
+[Contacts sample](../samples/xml-elements/Main.rvn).
+
 The author suggested exploring HTML later, possibly through serializer
 presets. The assistant proposed evaluating a dedicated HTML parser with a
 shared tree API, since HTML parsing includes implied elements and tree

@@ -30,6 +30,35 @@ public class XmlElement : XmlNode {
         return Ok(XmlElement(name))
     }
 
+    /// Builds a detached element from ordered strings, text nodes, detached elements and attributes.
+    /// A recoverable failure leaves every supplied child with its original owner.
+    static func Create(name: string, content: Object[]) -> Result<XmlElement, XmlError> {
+        let element = Create(name)?
+        for item in content {
+            if item is XmlElement child {
+                if child.parent is not null { return Failure(XmlError.InvalidXml("Element already has a parent")) }
+                for existing in element.nodes {
+                    if Object.ReferenceEquals(existing, child) { return Failure(XmlError.InvalidXml("Repeated child element")) }
+                }
+                element.nodes.Add(child)
+            } else if item is XmlAttribute attribute {
+                if element.AttributeValue(attribute.Name) is Some(_) { return Failure(XmlError.InvalidXml("Duplicate attribute")) }
+                element.attributes.Add(KeyValuePair<string, string>(attribute.Name, attribute.Value))
+            } else if item is string value {
+                element.AddText(value)?
+            } else if item is XmlText text {
+                element.AddText(text.Value)?
+            } else {
+                return Failure(XmlError.UnsupportedMapping("Unsupported element content"))
+            }
+        }
+        // Publish ownership only after all content has passed validation.
+        for node in element.nodes {
+            if node is XmlElement child { child.parent = element }
+        }
+        return Ok(element)
+    }
+
     /// Appends a detached child. Remove an attached child before moving it.
     func Add(child: XmlElement) -> Result<unit, XmlError> {
         if child.parent is not null { return Failure(XmlError.InvalidXml("Element already has a parent")) }
@@ -150,8 +179,7 @@ public class XmlElement : XmlNode {
 
     /// Adds or updates an unqualified attribute. Null removes it.
     func SetAttributeValue(name: string, value: string?) -> Result<unit, XmlError> {
-        if !XmlSerializer.Name(name) || name == "xmlns" { return Failure(XmlError.InvalidXml("Invalid attribute name")) }
-        if value is string text && !ElementReader.Valid(text) { return Failure(XmlError.InvalidXml("Invalid XML character")) }
+        XmlAttribute.Validate(name, value)?
         let updated = ArrayList<KeyValuePair<string, string>>()
         var found = false
         for pair in attributes {

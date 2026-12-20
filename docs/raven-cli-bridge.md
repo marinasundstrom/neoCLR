@@ -21698,3 +21698,13 @@ The 8,192 clone and raw linked declaration budgets remain separate, as does the
 16,384 intermediate function budget. These are native implementation bounds.
 Raven source semantics, Runtime Contract settings, temporary CLI encoding and
 native metadata are unchanged. [Evidence](validation/native-function-capacity-20261212/README.md).
+
+### Early exits from array literals in call arguments (2026-12-20)
+
+The nested XML contacts sample exercises Raven main’s shared lowering of
+propagation in array elements. An initializer with a method exit evaluates
+its items into typed locals, in order, before materializing the array.
+Both propagation and terminal failure skip the remaining items and enclosing
+call. The ordinary .NET and native backends use their existing local and array
+instructions. Runtime Contract configuration and CLI bridge metadata are
+unchanged. [Consumer and validation](validation/xml-elements-20261220/README.md).

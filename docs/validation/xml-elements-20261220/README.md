@@ -41,3 +41,25 @@ identity, snapshot membership, declaration presence, exact spelling, strict UTF-
 byte round trips, malformed declarations, document ownership and the combined
 byte limit. The sample printed the same mixed content and declared document
 on both engines. RavenDoc verified the native snapshot and source fingerprints.
+
+### Nested construction
+
+The contacts example uses the nested shape of LINQ to XML functional
+construction. Raven propagates invalid input through Result. Each factory call
+adopts detached element references only after validating every input, so a failed
+construction leaves ownership unchanged. Elements keep identity and immutable
+attributes can be reused. Duplicate attributes and repeated children reject.
+[.NET functional construction](https://learn.microsoft.com/en-us/dotnet/standard/linq/functional-construction).
+
+On macOS ARM64, all nine XML tests passed on the interpreter and JIT.
+The atomicity case reuses a detached child after duplicate attributes,
+repeated or attached children, invalid text, and unsupported content. Both
+engines serialized the full contacts sample with the exact phone names,
+attribute values, address fields and order supplied by the author.
+
+The sample uses Raven main 45a30f5dc for propagation inside nested array
+literals. A separate native probe evaluated numbered arguments and elements.
+Both engines produced the sequence 1, 2, 3 followed by the enclosing call on
+success. A failure at 2 skipped 3 and the call. Propagation preserved error 2
+and unwrap-or-fail reported a carrier fault. The generated API reference and
+source fingerprints passed the snapshot check.

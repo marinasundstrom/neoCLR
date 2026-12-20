@@ -179,8 +179,30 @@ func `XML declaration grammar and document limits are checked`() -> Result<unit,
     return Assert.True(XmlSerializer.SerializeDocument(document) is Failure(XmlError.LimitExceeded), "Count declaration bytes")
 }
 
+[Test]
+func `Nested construction preserves order and adopts detached children only on success`() -> Result<unit, TestFailure> {
+    let child = XmlElement.Create("child")!
+    let type = XmlAttribute.Create("Type", "A&B")!
+    let owner = XmlElement.Create("owner")!
+    let attached = owner.AddElement("attached")!
+    _ = Assert.True(XmlAttribute.Create("xmlns", "x") is Failure(_), "Reserved name")?
+    _ = Assert.True(XmlAttribute.Create("x", "\u0000") is Failure(_), "Invalid attribute value")?
+    _ = Assert.True(XmlElement.Create("root", [child, type, type]) is Failure(_), "Duplicate attribute")?
+    _ = Assert.True(XmlElement.Create("root", [child, child]) is Failure(_), "Repeated child")?
+    _ = Assert.True(XmlElement.Create("root", [child, attached]) is Failure(_), "Attached child")?
+    _ = Assert.True(XmlElement.Create("root", [child, "\u0000"]) is Failure(_), "Invalid text")?
+    _ = Assert.True(XmlElement.Create("root", [child, 1]) is Failure(_), "Unsupported content")?
+    _ = Assert.True(Object.ReferenceEquals(owner.Element("attached")!, attached), "Existing ownership preserved")?
+    let text = XmlElement.Create("p", ["<"])!.Nodes()[0]
+    let root = XmlElement.Create("root", ["start", child, type, text])!
+    _ = Assert.True(Object.ReferenceEquals(root.Element("child")!, child), "Adopted by identity")?
+    _ = Assert.True(owner.Add(child) is Failure(_), "Successful construction attaches child")?
+    return Assert.Equal("<root Type=\"A&amp;B\">start<child/>&lt;</root>", XmlSerializer.SerializeNode(root)!)
+}
+
 func Main() -> int {
     let suite = TestSuite()
+    suite.Add("xml.tree.construct", "Nested construction preserves order and adopts detached children only on success", `Nested construction preserves order and adopts detached children only on success`)
     suite.Add("xml.document.nodes", "Documents preserve declarations and expose ordered mixed nodes", `Documents preserve declarations and expose ordered mixed nodes`)
     suite.Add("xml.document.errors", "XML declaration grammar and document limits are checked", `XML declaration grammar and document limits are checked`)
     suite.Add("xml.tree.attributes", "Attribute enumeration snapshots names and decoded values in insertion order", `Attribute enumeration snapshots names and decoded values in insertion order`)

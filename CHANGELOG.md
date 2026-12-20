@@ -9,7 +9,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 ### 2026-12-20
 
 - System.Data.Xml adds editable element trees with ordered child elements,
-  text and attributes. Attributes() returns an insertion-ordered snapshot of
+  text and attributes. XmlElement.Create accepts nested content and adopts
+  children atomically. XmlAttribute.Create validates standalone attributes.
+  Attributes() returns an insertion-ordered snapshot of
   XmlAttribute names and decoded values. XmlDocument, XmlElement and XmlText
   share XmlNode.Nodes() for ordered mixed-content traversal. Document reads
   and writes preserve an optional XML 1.0 declaration. The tree codec enforces a
