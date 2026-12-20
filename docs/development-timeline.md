@@ -251,6 +251,9 @@ document alongside the aggregate document. See the [API guide](../api-docs/neo-w
   caller’s element type. This keeps widened read views and independently writable
   range copies. The author also clarified that local code may use concrete
   collections, while boundaries should express required capabilities through interfaces.
+  The author extended the same materializer policy to other collections,
+  including comparer selection. The assistant retained read-returning ToMap and
+  ToSet, and renamed the concrete forms to ToHashMap and ToHashSet.
   See the [implemented contract](collection-contracts.md#list-hierarchy-development).
 
 ## 2026-12-13 — Fluent endpoint registration

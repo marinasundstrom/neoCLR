@@ -15,3 +15,10 @@ A negative compilation rejected Add and directional assignment on List, RemoveAt
 on MutableSequence, and the removed ToMutableList extension. The native JSON
 sample also compiled and passed on the interpreter, including deserialization
 into MutableList and mutation through that interface.
+
+The same sample passed on both engines after the hash materializer rename.
+It assigns both ToHashMap overloads and ToHashSet to their concrete types and
+supplies ordinal or ordinal-ignore-case comparers. Running the duplicate-pairs
+and duplicate-selectors fixtures with ToHashMap on each engine printed one
+disposal marker and reported the duplicate-key fault. RavenDoc regenerated the
+new member pages and the API snapshot check passed.

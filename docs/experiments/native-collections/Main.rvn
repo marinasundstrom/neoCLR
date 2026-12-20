@@ -205,7 +205,7 @@ class Program {
         mutable.RemoveAt(mutable.Count - 1)
         if edits.Count != 3 || edits[1] != "red" || edits.Capacity < edits.Count { return false }
         let distinct = items.ToSet(StringComparer.OrdinalIgnoreCase)
-        let membership = items.ToMutableSet(StringComparer.OrdinalIgnoreCase)
+        let membership: HashSet<string> = items.ToHashSet(StringComparer.OrdinalIgnoreCase)
         words[0] = "Changed"
         edits[0] = "New"
         edits.Add("Green")
@@ -221,9 +221,9 @@ class Program {
         let pairs = ArrayList<KeyValuePair<string, int>>()
         pairs.Add(KeyValuePair<string, int>("Red", 1))
         let original = pairs.ToMap(StringComparer.OrdinalIgnoreCase)
-        let copy = pairs.ToMutableMap(StringComparer.OrdinalIgnoreCase)
+        let copy: HashMap<string, int> = pairs.ToHashMap(StringComparer.OrdinalIgnoreCase)
         copy.Set("RED", 2)
-        let selected = pairs.ToMutableMap(pair => pair.Key, pair => pair.Value + 1, StringComparer.Ordinal)
+        let selected: HashMap<string, int> = pairs.ToHashMap(pair => pair.Key, pair => pair.Value + 1, StringComparer.Ordinal)
         if !selected.TryAdd("RED", 3) || selected["Red"] != 2 || selected.Count != 2 {
             return false
         }

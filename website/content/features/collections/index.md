@@ -131,8 +131,8 @@ to what the caller needs to do with that copy.
 | Collection | Read access | Write access |
 | --- | --- | --- |
 | List | `ToSequence() → Sequence<T>` | `ToArrayList() → ArrayList<T>` |
-| Set | `ToSet(comparer) → Set<T>` | `ToMutableSet(comparer) → MutableSet<T>` |
-| Map | `ToMap(…) → Map<K, V>` | `ToMutableMap(…) → MutableMap<K, V>` |
+| Set | `ToSet(comparer) → Set<T>` | `ToHashSet(comparer) → HashSet<T>` |
+| Map | `ToMap(…) → Map<K, V>` | `ToHashMap(…) → HashMap<K, V>` |
 
 ```raven
 let words: string[] = ["Red", "red", "Blue"]
@@ -149,7 +149,10 @@ replacement, so callers can supply other implementations.
 The original list still has three entries. Sets ignore duplicates under
 the comparer. Map operations accept pairs or key and value selectors.
 Both require an explicit key comparer and fault on duplicate keys.
-Use concrete constructors when you need implementation-specific operations.
+For example, materialize a set that treats "Red" and "red" as equal with
+`items.ToHashSet(StringComparer.OrdinalIgnoreCase)`. A key/value pair sequence
+can use `pairs.ToHashMap(StringComparer.OrdinalIgnoreCase)`. The concrete result
+can be passed to any consumer accepting the corresponding read or mutable interface.
 
 ## Index and slice carefully
 

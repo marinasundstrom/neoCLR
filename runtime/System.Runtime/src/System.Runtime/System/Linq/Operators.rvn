@@ -138,7 +138,7 @@ public extension Operators<T> for Iterable<T> {
     }
 
     /// Copies distinct elements into an independent mutable set using the supplied equality policy.
-    func ToMutableSet(comparer: EqualityComparer<T>) -> MutableSet<T> {
+    func ToHashSet(comparer: EqualityComparer<T>) -> HashSet<T> {
         return HashSet<T>(self, comparer)
     }
 
@@ -150,7 +150,7 @@ public extension Operators<T> for Iterable<T> {
     /// <returns>A new shallow map; empty for empty input.</returns>
     /// <remarks>Native development API. Eager and single-pass. Duplicate keys cause a terminal Fault after iterator disposal. Provider/callback Faults do not guarantee cleanup or rollback. No concurrent snapshot guarantee.</remarks>
     func ToMap<K, V>(keySelector: (T) -> K, valueSelector: (T) -> V, comparer: EqualityComparer<K>) -> Map<K, V> {
-        return self.ToMutableMap(keySelector, valueSelector, comparer)
+        return self.ToHashMap(keySelector, valueSelector, comparer)
     }
 
     /// <summary>Copies selected keys and values into an independent mutable map.</summary>
@@ -160,7 +160,7 @@ public extension Operators<T> for Iterable<T> {
     /// <param name="comparer">Stable key equality and hash policy.</param>
     /// <returns>A shallow copy supporting insertion and replacement.</returns>
     /// <remarks>Duplicate keys cause a terminal Fault after iterator disposal.</remarks>
-    func ToMutableMap<K, V>(keySelector: (T) -> K, valueSelector: (T) -> V, comparer: EqualityComparer<K>) -> MutableMap<K, V> {
+    func ToHashMap<K, V>(keySelector: (T) -> K, valueSelector: (T) -> V, comparer: EqualityComparer<K>) -> HashMap<K, V> {
         let result = HashMap<K, V>(comparer)
         // Duplicate rejection must dispose before raising a terminal Fault.
         let iterator = self.GetIterator()

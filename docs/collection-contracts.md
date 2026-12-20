@@ -530,8 +530,8 @@ exercises the following System.Linq operations.
 | Read result | Mutable result | Input and policy |
 | --- | --- | --- |
 | ToSequence → Sequence | ToArrayList → ArrayList | Preserve enumeration order and duplicates. ArrayList supports replacement and growth. |
-| ToSet → Set | ToMutableSet → MutableSet | Explicit comparer. Keep the first equal element. |
-| ToMap → Map | ToMutableMap → MutableMap | Pairs and a comparer, or key selector, value selector and comparer. |
+| ToSet → Set | ToHashSet → HashSet | Explicit comparer. Keep the first equal element. |
+| ToMap → Map | ToHashMap → HashMap | Pairs and a comparer, or key selector, value selector and comparer. |
 
 All operations consume the input once into fresh shallow storage. Read
 interfaces restrict the operations visible to the caller. Referenced
@@ -544,6 +544,9 @@ expose concrete mutable collections. The author requested explicit capability
 selection. Use ToSequence for indexed reads and ToArrayList for independent growable
 storage with a concrete return type. Migrate calls to the former ToMutableList
 method to ToArrayList and use MutableList in signatures that require structural edits.
+Use ToHashMap and ToHashSet for concrete hash collections. Each accepts the
+explicit key or element comparer. Boundaries that only need insertion or removal
+can still take MutableMap or MutableSet.
 Queue and Stack have no separate read interface with queue or stack semantics.
 
 [Focused validation](validation/materializers-20261220/README.md) includes

@@ -164,8 +164,9 @@ results and superseded decisions. The release notes describe the final scope.
 - Materialize LINQ queries through collection interfaces. `ToSequence`
   replaces `ToList` and returns `Sequence<T>`. Both `ToMap` overloads
   return `Map<K, V>`.
-  Recompile callers and use `ToArrayList` or `ToMutableMap` for writes.
-  Added `ToSet` and `ToMutableSet` with explicit equality comparers.
+  Replace `ToMutableMap` and `ToMutableSet` with `ToHashMap` and `ToHashSet`
+  for concrete collections. Both map overloads and both set materializers
+  take an explicit equality comparer.
 
 ### 2026-12-13
 

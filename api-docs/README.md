@@ -3990,8 +3990,8 @@ access. No new exclusions.
 
 ## LINQ collection materializers (2026-12-20)
 
-System.Linq.Operators covers ToSequence, ToArrayList, ToSet, ToMutableSet
-and the selector overloads of ToMap and ToMutableMap. MapOperators covers
+System.Linq.Operators covers ToSequence, ToArrayList, ToSet, ToHashSet
+and the selector overloads of ToMap and ToHashMap. MapOperators covers
 both pair overloads. See the [interface choices](../docs/collection-contracts.md#materializing-through-interfaces).
 
 ## Inspect (2026-12-20)
