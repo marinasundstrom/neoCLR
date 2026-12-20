@@ -27,6 +27,7 @@ pub(crate) enum Binding {
     SystemTimeZoneName,
     EnvironmentPlatformInfo,
     EnvironmentArguments,
+    ChildProcess,
     EnvironmentCurrentDirectory,
     EnvironmentVariable,
     EnvironmentSnapshot,
@@ -597,6 +598,9 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
         }
         ("neoCLR.Runtime.SystemTimeZoneName", []) => (Binding::SystemTimeZoneName, Type::String),
         ("neoCLR.Runtime.SystemCultureName", []) => (Binding::SystemCultureName, Type::String),
+        ("neoCLR.Runtime.ChildProcess", [Type::Int32, Type::Int64, Type::String]) => {
+            (Binding::ChildProcess, Type::Int64)
+        }
         ("neoCLR.Runtime.EnvironmentArguments", []) => (
             Binding::EnvironmentArguments,
             if function.returns == Type::ArrayRef(Box::new(Type::String)) {
@@ -1619,6 +1623,16 @@ impl Binding {
                     .map(|text| Value::String(text.into()))
                     .collect(),
             }),
+            (Self::ChildProcess, [Value::Int32(op), Value::Int64(handle), Value::String(data)]) => {
+                Ok(Value::Int64(
+                    options
+                        .child_processes
+                        .as_ref()
+                        .map_or(crate::child_process::UNAVAILABLE, |processes| {
+                            processes.call(*op, *handle, data.as_str())
+                        }),
+                ))
+            }
             (Self::EnvironmentCurrentDirectory, []) => {
                 let payload = std::env::current_dir()
                     .ok()

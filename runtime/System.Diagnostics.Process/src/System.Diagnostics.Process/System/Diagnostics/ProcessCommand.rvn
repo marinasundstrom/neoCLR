@@ -1,0 +1,63 @@
+module System.Diagnostics
+
+import System.*
+import System.Collections.*
+
+/// An immutable description of an executable, its arguments and its child environment.
+public class ProcessCommand {
+    internal val Data: string
+    internal val IsValid: bool
+
+    /// Snapshot arguments in order. Each string is one argument, including an empty string.
+    init(executable: string, arguments: Sequence<string>) {
+        var encoded = Field(executable)
+        let valid = executable != ""
+        for argument in arguments {
+            encoded = encoded + "a" + Field(argument)
+        }
+        Data = encoded
+        IsValid = valid
+    }
+
+    private init(data: string, valid: bool) {
+        Data = data
+        IsValid = valid
+    }
+
+    /// Set the working directory for a new command.
+    func WithWorkingDirectory(path: string) -> ProcessCommand =>
+        ProcessCommand(Data + "d" + Field(path), IsValid)
+
+    /// Override a child variable. Empty values are preserved.
+    func WithEnvironmentVariable(name: string, value: string) -> ProcessCommand =>
+        ProcessCommand(Data + "e" + Field(name) + Field(value), IsValid && ValidName(name))
+
+    /// Remove one inherited or supplied variable from the child environment.
+    func WithoutEnvironmentVariable(name: string) -> ProcessCommand =>
+        ProcessCommand(Data + "r" + Field(name), IsValid && ValidName(name))
+
+    /// Clear the inherited environment and all preceding overrides.
+    func WithEmptyEnvironment() -> ProcessCommand => ProcessCommand(Data + "c", IsValid)
+
+    private static func Field(value: string) -> string => "${value.Utf8Bytes.Length}:" + value
+
+    private static func ValidName(name: string) -> bool =>
+        name != "" && !name.Contains("=")
+}
+
+/// The exit status observed by the operating system.
+public union ProcessExit {
+    case Exited(code: int)
+    case Signaled(signal: int)
+}
+
+/// A recoverable failure to start or control a child.
+public union ProcessError {
+    case InvalidCommand
+    case ExecutableNotFound
+    case InvalidWorkingDirectory
+    case AccessDenied
+    case Closed
+    case Unavailable
+    case OsError(operation: string, nativeCode: int)
+}

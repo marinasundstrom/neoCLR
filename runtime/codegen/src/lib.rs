@@ -832,6 +832,7 @@ fn run_internal(
                 bind_character_text,
                 bind_system_culture,
                 bind_environment_platform,
+                bind_child_process: managed_jit == 1,
                 bind_time_zone_rules,
                 bind_integer_text,
                 bind_socket_listener,

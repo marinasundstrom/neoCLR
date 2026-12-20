@@ -18,6 +18,8 @@
       href: features/web/index.md
     - name: "SQL databases"
       href: features/sql/index.md
+    - name: "Running a child process (development)"
+      href: docs/process.md
     - name: "Tasks and async"
       href: features/tasks/index.md
     - name: "Files and storage"

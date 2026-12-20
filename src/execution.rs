@@ -46,6 +46,8 @@ impl CancellationToken {
 pub struct ExecutionOptions {
     /// Fixed before heap creation; inherited by isolated workers.
     pub garbage_collector: crate::GarbageCollector,
+    /// Grant this execution access to its own child process handle table.
+    pub child_processes: Option<crate::child_process::ChildProcesses>,
     /// Guest-visible argv; CLI includes the input path first. Empty by default.
     /// String-array entry points receive elements after argv[0]; Environment retains all.
     pub arguments: Vec<String>,
@@ -61,6 +63,7 @@ impl From<Limits> for ExecutionOptions {
         Self {
             garbage_collector: crate::GarbageCollector::default(),
             arguments: Vec::new(),
+            child_processes: None,
             debugger: None,
             limits,
             cancellation: None,

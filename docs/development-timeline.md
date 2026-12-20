@@ -1,5 +1,14 @@
 # Development conversation record
 
+## 2026-12-20 — Process API design
+
+The author requested a modern Process API. The assistant proposed a reusable
+command with separate run, bounded capture and live child operations, including
+explicit ownership and cancellation rules. The [design](design/process-api.md)
+records the proposed capture and pipe slices. The author selected inherited-stream
+launch and wait first. The assistant implemented that slice with a shared native
+child table and [documented its lifetime and cancellation behavior](../api-docs/process.md).
+
 ## 2026-12-20 — Matching nested collections
 
 The author asked to extract fields from JSON objects and arrays in one Raven

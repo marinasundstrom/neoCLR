@@ -372,7 +372,7 @@ pub(super) fn prepare(
         .map_err(|_| "lazy JIT preparation worker failed")??;
     Ok(PreparedManaged {
         worker: Some(worker),
-        _code: CodeOwner(None),
+        _code: CodeOwner(None, None),
         _library: library,
         run,
         entry: entry as *const u8,
@@ -566,7 +566,7 @@ mod tests {
             .unwrap();
         let mut builder = JITBuilder::with_isa(isa, cranelift_module::default_libcall_names());
         builder.symbol("neoclr_lazy_resolve_v1", resolve as *const u8);
-        let mut owner = CodeOwner(Some(crate::jit_memory::new_module(builder)));
+        let mut owner = CodeOwner(Some(crate::jit_memory::new_module(builder)), None);
         let module = owner.0.as_mut().unwrap();
         let mut signature = module.make_signature();
         signature.params.extend([AbiParam::new(types::I64); 12]);

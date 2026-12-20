@@ -7,7 +7,7 @@ documentation paths, not production inputs.
 System.Runtime selects `RavenNeoClrSourceCore=true` and the explicit
 `RavenNeoClrRuntimeContracts` manifest. It owns primitive declarations, core bases,
 Self/method markers, managed array reservation and runtime-service declarations.
-Data, Networking, Web and optional PostgreSql consume its native metadata through
+Diagnostics.Process, Data, Networking, Web and optional PostgreSql consume its native metadata through
 `RavenNeoClrNativeCoreReference`. No Core.dll, CLI projection, translator or retained
 service bodies are required. Ordinary Raven/.NET projects are unchanged.
 

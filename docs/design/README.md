@@ -11,6 +11,7 @@ See the [original proposals](../proposals/README.md) for the supplied source mat
 - [ARM64 JIT/AOT and mode-independent hot reload investigation](../native-execution-investigation.md)
 - [Platform roadmap: themed milestones and sample products](../platform-roadmap.md)
 - [HTTP application POC: first milestone details](../http-poc-roadmap.md)
+- [Child process API proposal](process-api.md)
 - [Runtime library API design](../api-design.md)
 - [Familiar concepts, deliberate platform contracts](../api-policy.md)
 - [Assembler expressiveness](../assembler-design.md)

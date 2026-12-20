@@ -857,6 +857,11 @@ fn compile_with_driver<M: Module>(
     // literal evaluations receive fresh arena storage; image data remains a template.
     // String Object views retain that pointer; no arbitrary host/escaping String is admitted.
     // A default neoCLR Char is the single NUL grapheme, never a null pointer.
+    let process_scope = if details.is_some_and(|d| !d.child_process.is_empty()) {
+        Some(module.declare_data("neoclr_process_scope_v1", Linkage::Import, false, false)?)
+    } else {
+        None
+    };
     let default_character =
         module.declare_data("neoclr_default_character", Linkage::Local, false, false)?;
     let mut character_data = DataDescription::new();
@@ -1793,6 +1798,11 @@ fn compile_with_driver<M: Module>(
                     "neoclr_environment_platform_v1"
                 },
                 vec![types::I32, types::I64, types::I64],
+            ),
+            (
+                &d.child_process,
+                "neoclr_child_process_v1",
+                vec![types::I64, types::I32, types::I64, types::I64, types::I64],
             ),
             (
                 &d.environment_snapshot,
@@ -4355,6 +4365,10 @@ fn compile_with_driver<M: Module>(
                     {
                         let arena = b.ins().iadd_imm(fault_context.unwrap(), 1048);
                         vec![parameters[0], parameters[1], parameters[2], arena, output]
+                    } else if details.unwrap().child_process.contains(&i) {
+                        let data = module.declare_data_in_func(process_scope.unwrap(), b.func);
+                        let scope = b.ins().global_value(types::I64, data);
+                        vec![scope, parameters[0], parameters[1], parameters[2], output]
                     } else if details.unwrap().environment_snapshot.contains(&i)
                         || details.unwrap().system_culture.contains(&i)
                         || details.unwrap().time_zone_version.contains(&i)

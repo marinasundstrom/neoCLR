@@ -1,0 +1,5 @@
+import System.Runtime.CompilerServices.*
+module neoCLR.Runtime
+
+[MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func ChildProcess(operation: int, handle: long, data: string) -> long;

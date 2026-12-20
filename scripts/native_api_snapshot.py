@@ -11,6 +11,8 @@ import zipfile
 
 
 SOURCE_LINK_CHECKS = {
+    'System/Diagnostics/Process/method_Start.html': 'runtime/System.Diagnostics.Process/src/System.Diagnostics.Process/System/Diagnostics/Process.rvn',
+    'System/Diagnostics/ProcessCommand/index.html': 'runtime/System.Diagnostics.Process/src/System.Diagnostics.Process/System/Diagnostics/ProcessCommand.rvn',
     'Neo/Web/WebServer/index.html': 'extensions/Neo.Web/src/Neo.Web/Neo/Web/WebServer.rvn',
     'Neo/Web/HttpWebServer/index.html': 'extensions/Neo.Web/src/Neo.Web/Neo/Web/WebServer.rvn',
     'System/Web/Http/HttpServerRequest/method_Create.html': 'runtime/System.Web/src/System.Web/System/Web/Http/HttpServerRequest.rvn',

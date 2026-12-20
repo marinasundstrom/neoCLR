@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Added System.Diagnostics.Process for direct child execution with inherited
+  streams. ProcessCommand snapshots arguments and supports child-only directory
+  and environment overrides. Start returns a disposable handle with cancellable
+  WaitForExit. Run owns the child through exit or cancellation.
+
 - System.Data.Json adds atomic `JsonObject.Create` and `JsonArray.Create`
   factories. Objects accept a `Map<string, JsonValue>`; arrays accept JSON nodes,
   strings, booleans, Int32 values and null. Both preserve input iteration order

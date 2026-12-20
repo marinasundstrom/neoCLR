@@ -1,0 +1,148 @@
+module System.Diagnostics
+
+import System.*
+import System.Result.*
+import System.Concurrency.*
+import System.Concurrency.Tasks.*
+import System.Time.*
+
+/// An owned handle to a direct child with inherited standard streams.
+public class Process : Disposable {
+    private val handle: long
+    private var closed = false
+    private var waiters = 0
+
+    /// OS process identifier for diagnostics. Operations use the owned child handle.
+    val Id: long
+
+    private init(handle: long) {
+        self.handle = handle
+        Id = neoCLR.Runtime.ChildProcess(4, handle, "")
+    }
+
+    /// Directly launch the executable and inherit all three host standard streams.
+    static func Start(command: ProcessCommand) -> Result<Process, ProcessError> {
+        if !command.IsValid { return Failure(ProcessError.InvalidCommand) }
+        let result = neoCLR.Runtime.ChildProcess(0, 0, command.Data)
+        if result < 0 { return Failure(Error("start", result)) }
+        return Ok(Process(result))
+    }
+
+    /// Launch, wait and release the child. Cancelling an owned run requests direct-child termination.
+    static func Run(command: ProcessCommand, cancellationToken: CancellationToken = default) -> Task<Result<ProcessExit, ProcessError>> {
+        if cancellationToken.IsCancellationRequested {
+            let completion = Promise<Result<ProcessExit, ProcessError>>()
+            completion.Cancel()
+            return completion.Task
+        }
+        return match Start(command) {
+            Ok(let child) => child.BeginWait(cancellationToken, true)
+            Failure(let error) => Task.FromResult(Result<ProcessExit, ProcessError>.Failure(error))
+        }
+    }
+
+    /// Wait for exit. Cancelling this wait leaves the child and other waiters running.
+    func WaitForExit(cancellationToken: CancellationToken = default) -> Task<Result<ProcessExit, ProcessError>> =>
+        BeginWait(cancellationToken, false)
+
+    private func BeginWait(token: CancellationToken, owned: bool) -> Task<Result<ProcessExit, ProcessError>> {
+        if closed { return Task.FromResult(Result<ProcessExit, ProcessError>.Failure(ProcessError.Closed)) }
+        waiters += 1
+        return ProcessWait(self, token, owned).Start()
+    }
+
+    /// Request termination of this direct child. Wait for exit to observe its final status.
+    func Kill() -> Result<unit, ProcessError> {
+        if closed { return Failure(ProcessError.Closed) }
+        let result = neoCLR.Runtime.ChildProcess(2, handle, "")
+        if result < 0 { return Failure(Error("kill", result)) }
+        return Ok(())
+    }
+
+    /// Release ownership. Existing waits complete and a running child continues.
+    func Dispose() {
+        if closed { return }
+        closed = true
+        if waiters == 0 { neoCLR.Runtime.ChildProcess(3, handle, "") }
+    }
+
+    internal func Poll() -> long => neoCLR.Runtime.ChildProcess(1, handle, "")
+
+    internal func EndWait(owned: bool) {
+        waiters -= 1
+        if owned { closed = true }
+        if closed && waiters == 0 { neoCLR.Runtime.ChildProcess(3, handle, "") }
+    }
+
+    internal static func Error(operation: string, status: long) -> ProcessError {
+        return match status {
+            -1L => ProcessError.InvalidCommand
+            -2L => ProcessError.ExecutableNotFound
+            -3L => ProcessError.InvalidWorkingDirectory
+            -4L => ProcessError.AccessDenied
+            -5L => ProcessError.Closed
+            -6L => ProcessError.Unavailable
+            _ => ProcessError.OsError(operation, (int)(-4294967296L - status))
+        }
+    }
+}
+
+// Completion runs on the invocation queue. Waits retain the handle until they settle.
+internal class ProcessWait {
+    private val child: Process
+    private val token: CancellationToken
+    private val owned: bool
+
+    init(child: Process, token: CancellationToken, owned: bool) {
+        self.child = child
+        self.token = token
+        self.owned = owned
+    }
+
+    private val completion = Promise<Result<ProcessExit, ProcessError>>()
+    private var clock: Timer? = null
+    private var stopping = false
+
+    func Start() -> Task<Result<ProcessExit, ProcessError>> {
+        clock = Timer(Tick)
+        Tick()
+        return completion.Task
+    }
+
+    private func Finish() {
+        if clock is Timer timer { timer.Dispose() }
+        clock = null
+        child.EndWait(owned)
+    }
+
+    private func Tick() {
+        if token.IsCancellationRequested && !stopping {
+            if !owned {
+                Finish()
+                completion.Cancel()
+                return
+            }
+            if child.Kill() is Failure(let error) {
+                Finish()
+                completion.Complete(Failure(error))
+                return
+            }
+            stopping = true
+        }
+        let status = child.Poll()
+        if status == 0 {
+            if clock is Timer timer { timer.Start(Duration.FromTicks(100000L)) }
+            return
+        }
+        Finish()
+        if status < 0 {
+            completion.Complete(Failure(Process.Error("wait", status)))
+        } else if stopping {
+            completion.Cancel()
+        } else if status >= 8589934592L {
+            completion.Complete(Ok(ProcessExit.Signaled((int)status)))
+        } else {
+            completion.Complete(Ok(ProcessExit.Exited((int)status)))
+        }
+    }
+}

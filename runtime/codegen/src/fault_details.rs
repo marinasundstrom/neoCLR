@@ -114,6 +114,7 @@ pub struct Options {
     pub string_scalars: Vec<usize>,
     pub system_culture: Vec<usize>,
     pub environment_platform: Vec<usize>,
+    pub child_process: Vec<usize>,
     pub environment_snapshot: Vec<usize>,
     pub time_zone_exists: Vec<usize>,
     pub clock_unix_ticks: Vec<usize>,
@@ -1263,6 +1264,13 @@ impl Options {
                 .into_iter()
                 .flatten()
                 .filter(|r| r["implementation"] == "environment-platform-v1")
+                .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
+                .collect(),
+            child_process: report
+                .and_then(|r| r["nativeBindings"].as_array())
+                .into_iter()
+                .flatten()
+                .filter(|r| r["implementation"] == "child-process-v1")
                 .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
                 .collect(),
             environment_snapshot: report

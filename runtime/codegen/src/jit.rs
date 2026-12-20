@@ -25,7 +25,10 @@ type EntryChar = std::ffi::c_char;
 
 // JITModule requires explicit memory reclamation. This owner never exposes a callable
 // outside execute(), including when compilation or finalization returns an error.
-struct CodeOwner(Option<JITModule>);
+struct CodeOwner(
+    Option<JITModule>,
+    #[allow(dead_code)] Option<Box<neoclr::child_process::ChildProcesses>>,
+);
 impl Drop for CodeOwner {
     fn drop(&mut self) {
         if let Some(module) = self.0.take() {
@@ -87,7 +90,7 @@ pub(super) fn execute(
         );
     }
     // Shared validation rejects other external services before finalization.
-    let mut owner = CodeOwner(Some(crate::jit_memory::new_module(builder)));
+    let mut owner = CodeOwner(Some(crate::jit_memory::new_module(builder)), None);
     let module = owner.0.as_mut().expect("owned module");
     if native_imports {
         crate::compiler::compile_scalar_with_imports(
@@ -212,6 +215,12 @@ fn new_managed_module(
     let isa = isa::lookup(target.triple().parse().expect("fixed triple"))?
         .finish(settings::Flags::new(flags))?;
     let mut builder = JITBuilder::with_isa(isa, cranelift_module::default_libcall_names());
+    let processes = (!details.child_process.is_empty())
+        .then(|| Box::new(neoclr::child_process::ChildProcesses::default()));
+    if let Some(scope) = &processes {
+        builder.symbol("neoclr_process_scope_v1", &**scope as *const _ as *const u8);
+        builder.symbol("neoclr_child_process_v1", child_process_call as *const u8);
+    }
     builder.symbol("neoclr_lazy_resolve_v1", lazy::resolve as *const u8);
     let symbols = library.clone();
     builder.symbol_lookup_fn(Box::new(move |name| unsafe {
@@ -222,21 +231,54 @@ fn new_managed_module(
     }));
     let run = *run;
     Ok((
-        CodeOwner(Some(if lazy {
-            crate::jit_memory::new_lazy_module(builder)
-        } else {
-            crate::jit_memory::new_module(builder)
-        })),
+        CodeOwner(
+            Some(if lazy {
+                crate::jit_memory::new_lazy_module(builder)
+            } else {
+                crate::jit_memory::new_module(builder)
+            }),
+            processes,
+        ),
         library,
         run,
     ))
+}
+
+// The checked guest signature supplies a rooted, length-prefixed UTF-8 string.
+unsafe extern "C" fn child_process_call(
+    scope: *const neoclr::child_process::ChildProcesses,
+    op: i32,
+    handle: i64,
+    text: *const u64,
+    output: *mut i64,
+) -> i32 {
+    if scope.is_null() || text.is_null() || output.is_null() {
+        return 3;
+    }
+    unsafe {
+        let Ok(len) = usize::try_from(*text) else {
+            return 3;
+        };
+        if len > isize::MAX as usize {
+            return 3;
+        }
+        let bytes = std::slice::from_raw_parts(text.add(1).cast::<u8>(), len);
+        let Ok(data) = std::str::from_utf8(bytes) else {
+            return 3;
+        };
+        *output = (*scope).call(op, handle, data);
+    }
+    0
 }
 
 fn validate_imports(module: &JITModule, library: &libloading::Library) -> Result<(), Error> {
     // Bind every declared import explicitly. Missing helpers fail before any guest
     // code runs; do not let default process-symbol lookup hide a host mismatch.
     for (_, declaration) in module.declarations().get_functions() {
-        if declaration.name.as_deref() == Some("neoclr_lazy_resolve_v1") {
+        if matches!(
+            declaration.name.as_deref(),
+            Some("neoclr_lazy_resolve_v1" | "neoclr_child_process_v1")
+        ) {
             continue;
         }
         if declaration.linkage == cranelift_module::Linkage::Import {

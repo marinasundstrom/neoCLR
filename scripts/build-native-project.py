@@ -376,6 +376,8 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         core_assemblies = ['System.Runtime', 'System.Data', 'System.Networking', 'System.Web']
         # Neo.Web is an optional final extension; all catalog hashes are still checked.
         selection = catalog.get('assemblyNames', [])
+        if 'System.Diagnostics.Process' in selection:
+            core_assemblies.insert(1, 'System.Diagnostics.Process')
         options = ('Neo.Options.Abstractions', 'Neo.Options', 'Neo.Options.Configuration')
         if any(name in selection for name in options):
             if any(selection.count(name) != 1 for name in options) or not all(

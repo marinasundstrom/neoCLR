@@ -458,6 +458,7 @@ fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String
             let execution = unsafe {
                 program.run_with_native(ExecutionOptions {
                     garbage_collector: garbage_collector.unwrap_or_default(),
+                    child_processes: Some(Default::default()),
                     arguments: guest_arguments,
                     limits: neoclr::Limits {
                         array_elements: array_element_limit

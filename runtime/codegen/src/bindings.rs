@@ -741,6 +741,63 @@ pub fn environment_platform(
     Ok(bindings)
 }
 
+pub fn child_process(
+    input: &mut neoclr::Module,
+    selection: &Value,
+    enabled: bool,
+) -> Result<Vec<Value>, Error> {
+    let mut bindings = vec![];
+    for row in selection["functions"]
+        .as_array()
+        .ok_or("missing selection inventory")?
+    {
+        if row["name"] != "neoCLR.Runtime.ChildProcess" {
+            continue;
+        }
+        let index = row["compiledIndex"]
+            .as_u64()
+            .ok_or("missing compiled index")? as usize;
+        let f = &mut input.functions[index];
+        if f.name != "neoCLR.Runtime.ChildProcess"
+            || f.owner.is_some()
+            || f.instance
+            || f.parameters != [Type::Int32, Type::Int64, Type::String]
+            || f.returns != Type::Int64
+            || f.no_result
+            || f.impl_flags != 0x1000
+            || !f.body.is_empty()
+            || !f.locals.is_empty()
+            || f.pinvoke.is_some()
+            || f.receiver_byref
+            || f.receiver_readonly
+            || f.is_virtual
+            || f.is_override
+            || f.is_abstract
+            || !f.generic_parameters.is_empty()
+            || !f.generic_arguments.is_empty()
+            || !f.generic_constraints.is_empty()
+            || !f.interface_implementations.is_empty()
+            || !f.out_parameters.is_empty()
+            || !f.out_when_true.is_empty()
+            || !f.readonly_parameters.is_empty()
+        {
+            return Err("native platform binding requires exact ChildProcess(Int32, Int64, String) -> Int64 InternalCall contract".into());
+        }
+        f.impl_flags = 0;
+        // An object-file host has no invocation-owned launcher in this slice.
+        f.body = vec![Op::Int64(neoclr::child_process::UNAVAILABLE), Op::Return];
+        if !enabled {
+            continue;
+        }
+        bindings.push(
+            json!({"definition":row["definition"],"name":row["name"],"compiledIndex":index,
+            "implementation":"child-process-v1","symbol":"neoclr_child_process_v1"}),
+        );
+    }
+    Ok(bindings)
+}
+
+/// Explicit pure pinned-rule bindings; no machine timezone or clock is consulted.
 pub fn environment_snapshot(
     input: &mut neoclr::Module,
     selection: &Value,

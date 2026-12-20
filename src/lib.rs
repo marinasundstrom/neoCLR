@@ -20,6 +20,7 @@ mod runtime_lookup;
 mod self_types;
 pub use assembler::assemble;
 mod access;
+pub mod child_process;
 mod clock;
 mod console;
 pub mod debugger;

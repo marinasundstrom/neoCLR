@@ -1,0 +1,68 @@
+module ProcessTests
+
+import System.*
+import System.Collections.*
+import System.Concurrency.*
+import System.Concurrency.Tasks.*
+import System.Diagnostics.*
+import System.Result.*
+
+async func Main(args: string[]) -> Task<int> {
+    let exe = args[0]
+    let location = args[1]
+    let empty: string[] = []
+    let arguments = ArrayList<string>()
+    arguments.Add("-c")
+    arguments.Add("import os,sys;sys.exit(23 if os.getcwd()==sys.argv[1] and os.environ.get('NEO_CHILD')=='' and 'NEO_REMOVED' not in os.environ and sys.argv[2:]==['','a b','雪'] else 24)")
+    arguments.Add(location)
+    arguments.Add("")
+    arguments.Add("a b")
+    arguments.Add("雪")
+    let command = ProcessCommand(exe, arguments)
+        .WithWorkingDirectory(location)
+        .WithEnvironmentVariable("NEO_CHILD", "")
+        .WithEnvironmentVariable("NEO_REMOVED", "remove me")
+        .WithoutEnvironmentVariable("NEO_REMOVED")
+    arguments[1] = "raise SystemExit(25)"
+    let child = Process.Start(command)!
+    if child.Id <= 0 { return 1 }
+    let first = child.WaitForExit()
+    let second = child.WaitForExit()
+    child.Dispose()
+    child.Dispose()
+    if (await first) is not Ok(ProcessExit.Exited(23)) { return 2 }
+    if (await second) is not Ok(ProcessExit.Exited(23)) { return 3 }
+    if (await child.WaitForExit()) is not Failure(ProcessError.Closed) { return 4 }
+    if Process.Start(ProcessCommand("", empty)) is not Failure(ProcessError.InvalidCommand) { return 5 }
+    if Process.Start(ProcessCommand("neo-process-missing-tool", empty).WithEmptyEnvironment()) is not Failure(ProcessError.ExecutableNotFound) { return 6 }
+    if Process.Start(command.WithWorkingDirectory(location + "/missing-child-dir")) is not Failure(ProcessError.InvalidWorkingDirectory) { return 7 }
+    let cancelled = CancellationTokenSource()
+    cancelled.Cancel()
+    let skipped = Process.Run(ProcessCommand("", empty), cancelled.Token)
+    if skipped.State != TaskState.Cancelled { return 8 }
+    let slow = ProcessCommand(exe, ["-c", "import time;time.sleep(30)"])
+    let live = Process.Start(slow)!
+    if live.WaitForExit(cancelled.Token).State != TaskState.Cancelled { return 9 }
+    let observer = live.WaitForExit()
+    let cancelWait = CancellationTokenSource()
+    let detached = live.WaitForExit(cancelWait.Token)
+    let observed = Promise<unit>()
+    detached.OnCompleted(() => { observed.Complete(()) })
+    cancelWait.Cancel()
+    await observed.Task
+    if detached.State != TaskState.Cancelled || observer.State == TaskState.Completed { return 14 }
+    if live.Kill() is not Ok(_) { return 10 }
+    if (await observer) is not Ok(_) { return 11 }
+    if live.Kill() is not Ok(_) { return 12 }
+    live.Dispose()
+    let stop = CancellationTokenSource()
+    let owned = Process.Run(slow, stop.Token)
+    stop.Cancel()
+    // Observe the cancelled task without propagating cancellation out of the test entry point.
+    let settled = Promise<unit>()
+    owned.OnCompleted(() => { settled.Complete(()) })
+    await settled.Task
+    if owned.State != TaskState.Cancelled { return 13 }
+    Console.WriteLine("process checks passed")
+    return 0
+}

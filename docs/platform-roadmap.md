@@ -1,5 +1,8 @@
 # neoCLR platform roadmap
 
+**Child processes (2026-12-20)** support direct launch and asynchronous wait with
+inherited host streams, an author-directed first slice. [Development API](../api-docs/process.md) and [qualification](validation/process-20261220/README.md).
+
 **Nested JSON construction (2026-12-20)** adds atomic object and array factories
 to the editable JSON DOM. [Contacts example and supported values](../api-docs/json.md#nested-json-construction-development). The sample also demonstrates
 [nested patterns and typed rest captures](../api-docs/json.md#extracting-phone-numbers-with-patterns).

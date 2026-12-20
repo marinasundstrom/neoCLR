@@ -23,6 +23,7 @@ pub enum RuntimeService {
     WallClock,
     /// Conversions through the pinned IANA database, without reading the clock.
     TimeZoneRules,
+    ChildProcesses,
     ProcessEnvironment,
     PathOperations,
     FileInput,
@@ -142,6 +143,7 @@ pub(crate) fn uses(module: &crate::Module, function: &Function) -> Result<Vec<Se
             crate::native::Binding::NativeMultiplyChecked | crate::native::Binding::Fault => {
                 return Ok(vec![]);
             }
+            crate::native::Binding::ChildProcess => RuntimeService::ChildProcesses,
             crate::native::Binding::EnvironmentPlatformInfo
             | crate::native::Binding::EnvironmentArguments
             | crate::native::Binding::EnvironmentCurrentDirectory

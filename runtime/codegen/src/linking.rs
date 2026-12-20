@@ -23,6 +23,7 @@ pub struct RuntimeContext {
     pub bind_character_text: bool,
     pub bind_system_culture: bool,
     pub bind_environment_platform: bool,
+    pub bind_child_process: bool,
     pub bind_time_zone_rules: bool,
     pub bind_integer_text: bool,
     pub bind_socket_listener: bool,
@@ -906,6 +907,17 @@ pub fn prepare(
     let bind_system_culture = context.is_some_and(|c| c.bind_system_culture);
     if bind_system_culture {
         let rows = super::bindings::system_culture(&mut selected, &report)?;
+        report["nativeBindings"]
+            .as_array_mut()
+            .unwrap()
+            .extend(rows);
+    }
+    if context.is_some() {
+        let rows = super::bindings::child_process(
+            &mut selected,
+            &report,
+            context.is_some_and(|c| c.bind_child_process),
+        )?;
         report["nativeBindings"]
             .as_array_mut()
             .unwrap()

@@ -5,12 +5,12 @@
     "url": "https://github.com/marinasundstrom/neoCLR",
     "revision": "main"
   },
-  "sha256": "5a882936b6adab52cc5915945bfc52a6d449cd0972ff924bfddbc9dd32e0f441",
-  "librarySourceRevision": "e5c534df1044cf9bc803ca28d826c87d523011bd + Neo.Web and System.Data sources sha256:c7d44e823cdfb4d81a7bc161c27319c39b65abebaa06dc3735f190beba52bd66",
-  "compilerRevision": "afe025c10eb9a03becb9aa4e0bddf3c9c970c601",
+  "sha256": "5aae792c2a5ef5db9a8070347d1d58982b00597ff7f24351dd48452cb42a24ca",
+  "librarySourceRevision": "e5c534df1044cf9bc803ca28d826c87d523011bd + Neo.Web and System.Data sources sha256:c7d44e823cdfb4d81a7bc161c27319c39b65abebaa06dc3735f190beba52bd66 + System.Diagnostics.Process source sha256:d0546832905d94fff95a9e98bfc9fcd4a68899f49bfe2b0d64e991e336ec6c8a",
+  "compilerRevision": "afe025c10eb9a03becb9aa4e0bddf3c9c970c601 + Process compiler binary sha256:02d8c1e402b054a59897f454fcf7440fb81c82d4ef09db764cc7f8d63b38316e",
   "libraryBuildEvidence": {
     "file": "build-evidence.json",
-    "sha256": "a0041eba94a95ac85e942189f3e33ce1c0e92bcd85140dc90a6c7586f051ab73"
+    "sha256": "cd700bfb27018b4b6f343920c8214db033361073103ca44f540bd192048dbeb7"
   },
   "rendererRevision": "544e0ed8a0f142596aad375d36778e46787817e0",
   "libraryArtifacts": {
@@ -33,11 +33,12 @@
     "Neo.Options.Configuration.dll": "5de858a4bbf8bacc50677147f27e51354ffa05a14104d760fef41ecfc9512448",
     "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
     "Neo.Web.dll": "d2b2d335859e5742b62455f71a1888b37bf85f6bf3997d76912ceb7f3ce611b5",
-    "System.Data.dll": "82841bb4018ef2a6c1c7203c81059f45dde2fab09f6bf7c20d54a1d9d43431f4"
+    "System.Data.dll": "82841bb4018ef2a6c1c7203c81059f45dde2fab09f6bf7c20d54a1d9d43431f4",
+    "System.Diagnostics.Process.dll": "ec6d56f352f82a4b04adefd62bf309a686754a628c07e4c2027a17892e720bd7"
   },
   "renderingEvidence": {
     "normalized-sidecars.json": "667e79df4e3cfd1830e3568299b077032eba8532d5359249c6455f9ac85da5ce",
-    "restored-xml-comments.json": "91994889cb053ee2dddf6ee2ddc460a4226babfc9d5d4a4a99bb199f60038ee5"
+    "restored-xml-comments.json": "38c6ffe63cf317e5d421223eb4ff43989238f5c4cf1011272eeedcd40588401b"
   },
   "scope": "Reviewed native API rendering; legacy coverage gaps remain explicitly marked by the website overlay."
 }

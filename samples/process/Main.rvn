@@ -1,0 +1,29 @@
+module ProcessDemo
+
+import System.*
+import System.Collections.*
+import System.Concurrency.Tasks.*
+import System.Diagnostics.*
+import System.Result.*
+
+/// Run a tool with inherited input, output and error, forwarding each argument separately.
+async func Main(args: string[]) -> Task<int> {
+    if args.Length == 0 {
+        Console.WriteLine("Usage: ProcessDemo <executable> [arguments...]")
+        return 2
+    }
+    let arguments = ArrayList<string>()
+    for i in 1..args.Length { arguments.Add(args[i]) }
+    let result = await Process.Run(ProcessCommand(args[0], arguments))
+    return match result {
+        Ok(ProcessExit.Exited(let code)) => code
+        Ok(ProcessExit.Signaled(let signal)) => {
+            Console.WriteLine("Child terminated by signal ${signal}")
+            1
+        }
+        Failure(let error) => {
+            Console.WriteLine("Unable to run child: ${error}")
+            1
+        }
+    }
+}

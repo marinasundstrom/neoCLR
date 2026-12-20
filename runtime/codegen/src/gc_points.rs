@@ -112,6 +112,7 @@ pub(super) fn native_body(
                 &d.string_scalars,
                 &d.system_culture,
                 &d.environment_platform,
+                &d.child_process,
                 &d.environment_snapshot,
                 &d.time_zone_exists,
                 &d.clock_unix_ticks,
