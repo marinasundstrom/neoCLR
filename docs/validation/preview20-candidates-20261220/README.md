@@ -1,9 +1,54 @@
 # Preview 20 candidate evidence — 2026-12-20
 
-Both archives contain Raven SDK and editor `0.1.20-neoclr.20261220.1`
-from Raven main `afe025c10eb9a03becb9aa4e0bddf3c9c970c601`.
-The SDK and VSIX language servers matched on each platform.
-Public release is on hold. Preview 19 remains the download target.
+## Current candidates
+
+Public release remains on hold. Preview 19 remains the download target.
+Both archives retain Raven SDK `0.1.20-neoclr.20261220.1` from
+`afe025c10eb9a03becb9aa4e0bddf3c9c970c601` and now include editor
+`0.1.20-neoclr.20261220.3` from Raven main
+`b8e64c8f78c7341d16506468454ac76e7e58949c`.
+
+- neoCLR `8258b06f5` refreshed the editor using the original SDK for
+  each platform. Local checks verified 3,166 macOS and 3,161 Windows
+  catalog entries. Only the VSIX and provenance changed in each file
+  catalog. The two extensions contain identical JavaScript. All bundled
+  language server files match their corresponding SDK. Production npm
+  audits reported zero findings. Seven moderate packaging findings remain.
+- Both extracted extensions passed 28 VS Code checks, inlay hints and
+  two rounds of ten configuration invalidation and recovery cycles.
+  On macOS, directory events were missing even outside Raven. Enabling
+  `raven.metadataPolling` in the generated acceptance workspace made
+  Markdown hover refresh, XML fallback after deletion, library replacement
+  and project diagnostics work. Polling is off by default and adds periodic
+  local I/O. See the [extension guide](https://github.com/marinasundstrom/raven/blob/b8e64c8f78c7341d16506468454ac76e7e58949c/src/Raven.VSCode/README.md#refreshing-references-and-documentation).
+- macOS passed extracted interpreter and default JIT verification including
+  live HTTP/JSON. The separate build kit at `82027aef0` contains the same
+  updated VSIX. Its HTTP test originally tried to rebuild the missing file
+  watcher provider. Packaging its static library and header restored
+  standalone console and HTTP builds without Cargo. The verifier also
+  rejected modified provider and header inputs.
+- [Windows qualification](https://github.com/marinasundstrom/neoCLR/actions/runs/50608535585)
+  used ordinary file events. The refreshed archive passed samples, file
+  watching, configuration reload, editor tests, GC, 24 async, three JSON
+  and 132 HTTP header cases. GitHub Actions was restored to disabled.
+
+### Current SHA-256 values
+
+```text
+19812228ed07f5ae2914ed49c1b95910f83c52e11b4afe97a28e0a9062e472f9  neoclr-native-build-kit-osx-arm64.tar.gz
+371afdba31b5f0f95d3db4630887785cdf1198a981d204c08ef200811ae2c9a2  neoclr-preview20-osx-arm64.tar.gz
+83dc00904a48a9ab4d24559ab0f16021a9a3e1b33ebb601a2c89a8e47494008f  neoclr-preview20-win-x64.tar.gz
+ddd6c0a6484fbf59394d699eecb6080396f0456ac7a0baf135a2019f25671edd  raven-0.1.20-neoclr.20261220.3-osx-arm64.vsix
+dedb6354e699150db14efe2a157c60f2584a4bf65951fcb79ef824a1c22c4489  raven-0.1.20-neoclr.20261220.3-win-x64.vsix
+40ca05e61c638f5d8a0d1ef991619fab2281dc233ff50205e181927519cdb338  raven-sdk-0.1.20-neoclr.20261220.1-osx-arm64.tar.gz
+bbeea2f9af50b2307b662aae4f533f5db1ed432b911134e0778c83d3690293c8  raven-sdk-0.1.20-neoclr.20261220.1-win-x64.zip
+390920607427c287dc0b85f22005b4a43349525ebc5ecb85b62f9bc2b7ed22a9  candidate-manifest.json
+```
+
+## Original candidate history
+
+The following checks and earlier hashes describe the original archives
+with the `.1` editor and the intermediate standalone `.2` builds.
 
 ## Packaged checks
 
@@ -29,7 +74,7 @@ control accepted VersionOne and rejected Missing with RAV0117 and exit 1.
 
 ## Windows rechecks
 
-All rechecks used the Windows archive listed below. After pinning the
+These rechecks used the original Windows archive listed below. After pinning the
 editor tab and verifying the saved source, the [first recheck](https://github.com/marinasundstrom/neoCLR/actions/runs/50602601798)
 passed 28 editor checks, including invalid build exit 1 and preservation
 of the previous assembly. Inlay hints and both configuration runs passed.
@@ -51,11 +96,11 @@ modes. Async, JSON and headers each ran under AOT, interpreter and JIT.
 This run reused earlier editor, sample, watcher and reload evidence.
 Actions was restored to disabled.
 
-## Standalone editor rebuilds and open checks
+## Intermediate standalone editor rebuilds
 
 These standalone VSIX builds use Raven main `b66f62904` with updated
 npm dependencies. The original runtime archives retain their initial
-`.1` editors. Rebuild and requalify the full packages before promotion.
+`.1` editors. The updated archives above supersede these builds.
 
 The original minified JavaScript was reproduced byte for byte with esbuild.
 Its input report showed both semver and brace-expansion contributing code.
@@ -75,10 +120,9 @@ exit 1, checked the prior assembly hash and restored the valid probe.
 The full macOS test timed out waiting for a Markdown edit to update hover.
 An independent VS Code workspace without Raven observed zero file events
 for Markdown create, change and delete operations. A separate recursive
-Node watcher also received no events. Retest on a functioning watcher host.
+Node watcher also received no events.
 
-The Windows workflow exercised the original editor. Requalify the new
-Windows VSIX before promotion. SHA-256 values for the separate rebuilds follow.
+The initial Windows workflow exercised the original editor. SHA-256 values for the separate rebuilds follow.
 
 ```text
 2cc2c9595ebc2bd91e6295b59e2622cfae70f4df698207382ae72bfd0c0ede09  raven-0.1.20-neoclr.20261220.2-osx-arm64.vsix
@@ -92,7 +136,7 @@ deployed `e5c534df1`. The homepage, Neo.Web feature and guide, and
 EndpointBuilder reference returned HTTP 200. GitHub Actions was restored
 to disabled after the authorized workflows.
 
-## Local candidate SHA-256 values
+## Original candidate SHA-256 values
 
 ```text
 06e57147d893dae80228c19d2c975ada87eb967e3b1523030dbf3dfc8113ab0f  neoclr-native-build-kit-osx-arm64.tar.gz

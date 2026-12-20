@@ -15,7 +15,15 @@
   an invalid build probe. After the author asked to continue, the assistant
   verified the saved probe and corrected native profile selection. Windows
   checks passed across rechecks. Separate editor rebuilds cleared production
-  audit findings. macOS Markdown refresh and public release remain open.
+  audit findings. macOS Markdown refresh was still open.
+- **Author** asked to fix macOS refresh, qualify the rebuilt Windows
+  extension, update both candidates and keep public release on hold.
+  **Assistant** reproduced missing directory events independently of
+  Raven, added optional metadata polling and refreshed both packages
+  against unchanged SDKs. Both editor suites passed. Standalone HTTP
+  qualification also exposed a missing provider in the macOS build kit.
+  The assistant packaged it and verified checkout-free builds. No tag
+  or public release was created.
 
 ## 2026-12-20 — Returning to fluent endpoint metadata
 

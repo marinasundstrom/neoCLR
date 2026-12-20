@@ -6,17 +6,14 @@ The author requested macOS ARM64 and Windows x64 candidates, a website
 refresh and a hold on public release. The [draft notes](../next-preview-release-notes.md)
 summarize migration. Preview 19 remains published.
 
-- Runtime candidate `0.1.0-preview.20`, Raven SDK and editor
-  `0.1.20-neoclr.20261220.1`, Raven main
-  `afe025c10eb9a03becb9aa4e0bddf3c9c970c601`.
+- Runtime candidate `0.1.0-preview.20` retains Raven SDK
+  `0.1.20-neoclr.20261220.1` from `afe025c10`. Both packages and the
+  macOS build kit now include editor `0.1.20-neoclr.20261220.3` from
+  `b8e64c8f7` with matching SDK language servers.
 - [Candidate checks and hashes](../validation/preview20-candidates-20261220/README.md)
-  cover both packages and the live site. Windows editor and runtime
-  checks passed across rechecks of the original archive.
-- The original editor bundles two dependencies with audit findings.
-  Standalone editor rebuilds `0.1.20-neoclr.20261220.2` from Raven
-  `b66f62904` cleared production audit findings. Seven moderate build
-  findings remain. Retest macOS Markdown refresh, qualify the rebuilt
-  Windows extension and integrate the new editors before promotion.
+  cover both refreshed archives. macOS editor checks passed with opt-in
+  metadata polling. Windows passed with ordinary file events. Production
+  npm audits were clean. Seven moderate build dependency findings remain.
 - [Qualification](../next-preview-validation.md) remains open. Building
   candidates or deploying documentation does not authorize a tag, a
   public asset upload or a change to the website's release links.

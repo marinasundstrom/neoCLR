@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Verified refreshed Preview 20 editors on macOS ARM64 and Windows x64.
+  Updated candidate hashes and documented the opt-in macOS refresh setting.
+  Public release remains on hold.
+
 - Include the prebuilt file watcher provider and header in the macOS
   native build kit so HTTP consumers can link without Cargo. Verify both
   inputs against the kit catalog before building.

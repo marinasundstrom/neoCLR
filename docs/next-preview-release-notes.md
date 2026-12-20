@@ -5,6 +5,14 @@ Preview 20 is in preparation for macOS ARM64 and Windows x64.
 There is no publication date. See the [candidate inputs](tracking/toolchain-release.md)
 and [Unreleased changelog](../CHANGELOG.md#unreleased).
 
+## Editor refresh
+
+Both candidates pair the `.1` Raven SDK with the `.3` VS Code extension.
+If imported Markdown hover text stays stale on macOS, set
+`"raven.metadataPolling": true` in VS Code workspace settings. This
+restarts the language server and adds a periodic scan of local metadata
+and documentation. Leave it off when normal file events work.
+
 ## Migration highlights
 
 - Build the native libraries and applications with the matching Raven SDK.
