@@ -6,7 +6,9 @@ covers the packaged asynchronous JSON result that exposed this gap.
 
 **Preview 20 candidates (2026-12-20)** were
 [packaged](validation/preview20-candidates-20261220/README.md) for macOS
-ARM64 and Windows x64. Windows editor qualification remains open. Public release remains on hold.
+ARM64 and Windows x64. Windows checks passed across rechecks. macOS live
+documentation refresh and rebuilt editor qualification remain open.
+Public release remains on hold.
 
 **Neo.Web fluent metadata (2026-12-20)** uses Raven conditional access
 between steps. This supersedes the December 13 forwarding extensions.

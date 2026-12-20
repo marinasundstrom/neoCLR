@@ -10,13 +10,13 @@ summarize migration. Preview 19 remains published.
   `0.1.20-neoclr.20261220.1`, Raven main
   `afe025c10eb9a03becb9aa4e0bddf3c9c970c601`.
 - [Candidate checks and hashes](../validation/preview20-candidates-20261220/README.md)
-  cover both packages and the live website. Windows VS Code returned
-  success on the invalid build probe. Later checks remain open.
-- macOS editor packaging completed. The VSIX language server matches
-  the SDK byte for byte. npm reported 17 dependency findings including
-  one critical across the build tree. Its production-only audit reported
-  one moderate and one high finding across brace-expansion and semver.
-  Review the shipped dependency paths before promotion.
+  cover both packages and the live site. Windows editor and runtime
+  checks passed across rechecks of the original archive.
+- The original editor bundles two dependencies with audit findings.
+  Standalone editor rebuilds `0.1.20-neoclr.20261220.2` from Raven
+  `b66f62904` cleared production audit findings. Seven moderate build
+  findings remain. Retest macOS Markdown refresh, qualify the rebuilt
+  Windows extension and integrate the new editors before promotion.
 - [Qualification](../next-preview-validation.md) remains open. Building
   candidates or deploying documentation does not authorize a tag, a
   public asset upload or a change to the website's release links.

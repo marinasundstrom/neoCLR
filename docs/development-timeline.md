@@ -12,7 +12,10 @@
   to stable Raven main and retained Preview 19 download links. The assistant
   [verified both archives and the live site](validation/preview20-candidates-20261220/README.md)
   and restored disabled Actions. Windows VS Code unexpectedly accepted
-  an invalid build probe. Public release remains on hold.
+  an invalid build probe. After the author asked to continue, the assistant
+  verified the saved probe and corrected native profile selection. Windows
+  checks passed across rechecks. Separate editor rebuilds cleared production
+  audit findings. macOS Markdown refresh and public release remain open.
 
 ## 2026-12-20 — Returning to fluent endpoint metadata
 

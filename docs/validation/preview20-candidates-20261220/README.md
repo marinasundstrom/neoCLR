@@ -18,17 +18,72 @@ Public release is on hold. Preview 19 remains the download target.
   configuration reload. Local verification covered 3,161 archive files.
   All 208 bundled SDK tool files matched the standalone ZIP byte for byte.
 
-## Open qualification
+## Initial Windows failure
 
 Windows VS Code installed the VSIX and ran the broad sample with exact
 output. The configured build task then returned 0 instead of 1 after the
 test edited Probe.rvn to call `EditorApi.Missing()`. The test stopped
 before checking preservation of the prior artifact. Later editor, GC
-and runtime/SDK checks remain unverified. A direct macOS packaged CLI
+and runtime/SDK checks were skipped in that run. A direct macOS packaged CLI
 control accepted VersionOne and rejected Missing with RAV0117 and exit 1.
-Check the saved Windows source and task invocation before attributing the
-failure to the compiler. Review the [editor dependency audit](../../tracking/toolchain-release.md)
-before promotion.
+
+## Windows rechecks
+
+All rechecks used the Windows archive listed below. After pinning the
+editor tab and verifying the saved source, the [first recheck](https://github.com/marinasundstrom/neoCLR/actions/runs/50602601798)
+passed 28 editor checks, including invalid build exit 1 and preservation
+of the previous assembly. Inlay hints and both configuration runs passed.
+The original editor failure's cause remains unconfirmed.
+
+The Windows console backend rejected an unsupported file-output flag.
+After removing it for that profile, the [second recheck](https://github.com/marinasundstrom/neoCLR/actions/runs/50604189860)
+passed the editor again and exposed a separate dependency on SocketClose
+in async cleanup. The same failure reproduced on macOS. Qualify cleanup
+with the HTTP profile because disposable dispatch retains networking code.
+The state-machine controls retain the console profile. Both cleanup and
+the explicit state-machine control passed locally under AOT, interpreter
+and JIT. Ten focused build and async validator tests passed.
+
+The [focused runtime run](https://github.com/marinasundstrom/neoCLR/actions/runs/50606366249)
+at `f84e86588` verified the archive SHA-256 before extraction and passed
+GC, eight async cases, JSON and 44 HTTP header cases across the applicable
+modes. Async, JSON and headers each ran under AOT, interpreter and JIT.
+This run reused earlier editor, sample, watcher and reload evidence.
+Actions was restored to disabled.
+
+## Standalone editor rebuilds and open checks
+
+These standalone VSIX builds use Raven main `b66f62904` with updated
+npm dependencies. The original runtime archives retain their initial
+`.1` editors. Rebuild and requalify the full packages before promotion.
+
+The original minified JavaScript was reproduced byte for byte with esbuild.
+Its input report showed both semver and brace-expansion contributing code.
+The updated lockfile passed a clean install, TypeScript checking, production
+bundling and VSIX packaging. The production audit reported zero findings.
+The full audit reported seven moderate packaging dependency findings.
+Neither result establishes exploitability.
+
+Compared to each matching original VSIX, the only changed entries are
+the manifest, package.json and extension.js. All 96 paths match and
+all language server bytes are unchanged. Both files were packaged on
+macOS with their respective SDK language servers.
+
+The focused macOS VS Code 1.148.0 build test passed with both editors.
+It saved a call to a missing member, verified the source on disk, observed
+exit 1, checked the prior assembly hash and restored the valid probe.
+The full macOS test timed out waiting for a Markdown edit to update hover.
+An independent VS Code workspace without Raven observed zero file events
+for Markdown create, change and delete operations. A separate recursive
+Node watcher also received no events. Retest on a functioning watcher host.
+
+The Windows workflow exercised the original editor. Requalify the new
+Windows VSIX before promotion. SHA-256 values for the separate rebuilds follow.
+
+```text
+2cc2c9595ebc2bd91e6295b59e2622cfae70f4df698207382ae72bfd0c0ede09  raven-0.1.20-neoclr.20261220.2-osx-arm64.vsix
+1658abfe169a214c03fc992202090eae25a93dfc0544a1ce3a9f081234096651  raven-0.1.20-neoclr.20261220.2-win-x64.vsix
+```
 
 ## Deployment
 

@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Recorded passing Windows editor and runtime rechecks on the original
+  Preview 20 archive and separate Raven editor rebuilds. Tracked the open
+  macOS Markdown refresh check and remaining packaging audit findings.
+
 - Qualify async cleanup with the networking services retained by
   disposable dispatch. Allow focused Windows runtime rechecks of a
   previous bundle with a matching SHA-256. Full checks remain the default.
