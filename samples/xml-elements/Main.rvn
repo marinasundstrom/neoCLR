@@ -2,6 +2,7 @@ module XmlElementsDemo
 
 import System.*
 import System.Data.Xml.*
+import System.Optional.*
 
 func Contacts() -> Result<XmlElement, XmlError> {
     return XmlElement.Create("Contacts", [
@@ -25,7 +26,22 @@ func Contacts() -> Result<XmlElement, XmlError> {
     ])
 }
 
+func PrintPhones(contact: XmlElement) {
+    for node in contact.Nodes() {
+        match node {
+            XmlElement { Name: let name, Value: let number } phone when name == "Phone" || name == "phone" => {
+                if phone.AttributeValue("Type") is Some(let kind) {
+                    Console.WriteLine("${kind}: ${number}")
+                }
+            }
+            _ => ()
+        }
+    }
+}
+
 func Main() -> int {
-    Console.WriteLine(XmlSerializer.SerializeNode(Contacts()!)!)
+    let contacts = Contacts()!
+    Console.WriteLine(XmlSerializer.SerializeNode(contacts)!)
+    for contact in contacts.Elements("Contact") { PrintPhones(contact) }
     return 0
 }

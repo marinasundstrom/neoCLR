@@ -2,6 +2,7 @@ module JsonContactsDemo
 
 import System.*
 import System.Data.Json.*
+import System.Optional.*
 
 func Phone(kind: string, number: string) -> Result<JsonObject, JsonError> {
     return JsonObject.Create(["Type": JsonString(kind), "Number": JsonString(number)])
@@ -25,7 +26,22 @@ func Contacts() -> Result<JsonArray, JsonError> {
     ])
 }
 
+func PrintPhones(contact: JsonValue) {
+    if contact is not JsonObject person { return }
+    if person.Find("Phones") is not Some(JsonArray phones) { return }
+    for node in phones {
+        if node is not JsonObject phone { continue }
+        if phone.Find("Type") is not Some(JsonString { Value: let kind }) { continue }
+        match phone.Find("Number") {
+            Some(JsonString { Value: let number }) => Console.WriteLine("${kind}: ${number}")
+            _ => ()
+        }
+    }
+}
+
 func Main() -> int {
-    Console.WriteLine(Contacts()!.ToJsonString()!)
+    let contacts = Contacts()!
+    Console.WriteLine(contacts.ToJsonString()!)
+    for contact in contacts { PrintPhones(contact) }
     return 0
 }

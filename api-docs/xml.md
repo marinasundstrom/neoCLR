@@ -148,6 +148,35 @@ This evolving subset excludes namespaces, processing
 instructions, comments, CDATA, DTDs and general character references.
 Mapping a DTO still uses the scalar and flat-object rules above.
 
+## Extracting phone numbers with patterns
+
+The [contacts sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/xml-elements)
+also reads the tree by matching its child nodes. The property pattern binds the
+element name and text. The guard selects the two exact phone spellings in this
+document, and `Some(let kind)` extracts the decoded `Type` attribute when present.
+
+```raven
+func PrintPhones(contact: XmlElement) {
+    for node in contact.Nodes() {
+        match node {
+            XmlElement { Name: let name, Value: let number } phone when name == "Phone" || name == "phone" => {
+                if phone.AttributeValue("Type") is Some(let kind) {
+                    Console.WriteLine("${kind}: ${number}")
+                }
+            }
+            _ => ()
+        }
+    }
+}
+```
+
+The sample prints both phone numbers in document order.
+
+```text
+Home: 206-555-0144
+Work: 425-555-0145
+```
+
 ## Documents, nodes and declarations (development)
 
 [XmlNode](/docs/api/System/Data/Xml/XmlNode/) is the base of

@@ -12,7 +12,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   factories. Objects accept a `Map<string, JsonValue>`; arrays accept JSON nodes,
   strings, booleans, Int32 values and null. Both preserve input iteration order
   and share child nodes. The contacts sample uses Raven's target-typed dictionary
-  entries with ordinal string keys.
+  entries with ordinal string keys. The JSON and XML contacts samples also use
+  node patterns to extract phone numbers and their labels.
 
 - System.Data.Xml adds editable element trees with ordered child elements,
   text and attributes. XmlElement.Create accepts nested content and adopts

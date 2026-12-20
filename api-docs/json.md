@@ -406,6 +406,35 @@ func Contacts() -> Result<JsonArray, JsonError> {
 }
 ```
 
+## Extracting phone numbers with patterns
+
+In the [contacts sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/json-contacts),
+`Find` and the node pattern work together. `Some(JsonString { Value: let number })`
+extracts the text only when the field exists and holds a string. Missing fields,
+JSON null, and other node kinds are skipped.
+
+```raven
+func PrintPhones(contact: JsonValue) {
+    if contact is not JsonObject person { return }
+    if person.Find("Phones") is not Some(JsonArray phones) { return }
+    for node in phones {
+        if node is not JsonObject phone { continue }
+        if phone.Find("Type") is not Some(JsonString { Value: let kind }) { continue }
+        match phone.Find("Number") {
+            Some(JsonString { Value: let number }) => Console.WriteLine("${kind}: ${number}")
+            _ => ()
+        }
+    }
+}
+```
+
+The sample prints both phone numbers in document order.
+
+```text
+Home: 206-555-0144
+Work: 425-555-0145
+```
+
 ## DOM collection views
 
 JsonObject implements `Map<string, JsonValue>`; JsonArray implements
