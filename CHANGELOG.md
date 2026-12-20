@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- **Breaking** Remove Neo.Web's `EndpointBuilderExtensions` forwarding
+  methods. Use `?.WithName(...)` or end the preceding line with `?`
+  before `.WithName(...)`. A standalone final `?` propagates failure.
+  Recompile with matching Raven main or bootstrap.
+
 - Allow native constructors to stage integer, Boolean and string
   literals or parameterless constructions in temporary locals before
   calling the base constructor. Receiver access and branches back into

@@ -1,5 +1,15 @@
 # Development conversation record
 
+## 2026-12-20 — Returning to fluent endpoint metadata
+
+- **Author** asked to remove the temporary forwarding API now that Raven
+  supports multiline chains, check both engines and synchronize bootstrap.
+- **Assistant** found that Raven bound the chain but its portable emitter
+  rejected the body. Added same-carrier lowering on both compiler tracks,
+  migrated the [web demo](../samples/web) and checked that a failed step
+  skips later argument evaluation. Bootstrap also stages initializers before
+  base calls. See [the focused checks](validation/web-chain-20261220/README.md).
+
 ## 2026-12-20 — Passing typed pointers to C
 
 - **Author** asked to support Ptr<T> directly in native import signatures

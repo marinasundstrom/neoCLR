@@ -413,25 +413,24 @@ enclosing configuration function. WebDemo uses this for the version 2 GET
 in the [route example](#route-versions-development).
 
 ```raven
-second.MapGet("/items/{id}", VersionedItem)
-    .WithName("ReadItemV2")
-    .WithSummary("Read an item")
-    .WithDescription("Return the item identifier and API version.")
+second.MapGet("/items/{id}", VersionedItem)?
+    .WithName("ReadItemV2")?
+    .WithSummary("Read an item")?
+    .WithDescription("Return the item identifier and API version.")?
     .WithTags(["Items"])?
 ```
 
-`Neo.Web.EndpointBuilderExtensions` exposes the four signatures below on
-`Result<EndpointBuilder, WebError>`. On success each forwards to the builder.
-On failure it passes the error through unchanged. Arguments are still
-evaluated as for any ordinary call. A successful mapping registers the
-endpoint immediately. If a later call fails, earlier changes remain in
-place. You can also unwrap and keep the builder for separate calls.
+Raven treats a `?` followed by a line break and a dot as `?.`.
+It calls each member on the successful builder and keeps one
+`Result<EndpointBuilder, WebError>`. A failure skips later calls and
+their arguments. Successful registration and earlier metadata remain
+in place. The former `EndpointBuilderExtensions` forwarding methods
+have been removed. Migrate ordinary dots on mapping results to this
+syntax or unwrap the builder first.
 
-To keep the builder, assign the whole expression to `let endpoint` and use
-one trailing `?` in a compatible Result-returning function. Use a final `!`
-only when failure should terminate execution. Omit both to inspect the
-Result yourself. Avoid `?` before the next dot, even on separate lines.
-Raven treats that as conditional access and wraps the method result again.
+Only the standalone final `?` propagates to the enclosing function.
+Assign the chain to `let endpoint` with that suffix to keep the builder.
+Omit the suffix to inspect the Result or use `!` to terminate on failure.
 
 | EndpointBuilder member | Contract |
 | --- | --- |
@@ -628,14 +627,14 @@ explicit `System.Result.*` import, while still inferring `string`. Reading `.Res
 The union's standard generated `Value`, conversions and inspection members follow
 [Raven union semantics](unions.md); prefer patterns for typed extraction.
 
-The handler adapter accepts closed owned values and Task<T>, including concrete
+The handler adapter accepts closed owned values and `Task<T>`, including concrete
 HttpResult implementations and result unions. It preserves task cancellation
 through TaskCompletion; the built-in result mapping stage handles ordinary payloads
 and standard Result/Optional values. A null output is valid except for a declared
 HttpResult. The task callback only bridges erased completion; application handlers
 continue to use ordinary await.
 
-Ok<TValue> and Created<TValue> retain typed values and delegate payload writing to
+`Ok<TValue>` and `Created<TValue>` retain typed values and delegate payload writing to
 negotiated output formatters (below), with text/JSON defaults. Unsupported serialization returns WebError.InvalidOptions.
 Custom results own their serialization contract. OpenAPI response metadata remains
 unimplemented. See result mapping below for normalization and DI policy.
@@ -673,7 +672,7 @@ in the [.NET hosting guide](https://learn.microsoft.com/en-us/aspnet/core/fundam
 
 ## Result mapping middleware (development)
 
-Generic endpoint handlers now accept any closed owned return value or Task<T>.
+Generic endpoint handlers now accept any closed owned return value or `Task<T>`.
 `app.Map<T: func>(method: HttpMethod, pattern: string, handler: T)` also exposes the
 same typed registration path for custom HTTP methods. Ref/pointer/open signatures
 are rejected during registration. Existing parameter binding contracts still apply.
@@ -709,7 +708,7 @@ iterations are allowed. A whole-carrier registration precedes unwrapping. Errors
 which themselves implement HttpResult preserve that response. Unsupported errors
 produce an empty 500. Null and Some(null) produce JSON null; unit produces 204.
 Strings use text/plain and other supported values use JSON through the existing
-bounded serializer. Explicit Ok<T>/Created<T> use this same writer. Reflection
+bounded serializer. Explicit `Ok<T>`/`Created<T>` use this same writer. Reflection
 retention is required for DTO serialization. Serialization/DI failures become
 WebError and the existing pipeline returns sanitized responses. Null mapper output
 is invalid. Body-forbidden statuses skip serialization; 201 does not add Location.

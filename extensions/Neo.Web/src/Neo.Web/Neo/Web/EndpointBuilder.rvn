@@ -52,30 +52,3 @@ public class EndpointBuilder {
         return Ok(self)
     }
 }
-
-/// Chains endpoint metadata on a mapping result, preserving the first registration or configuration error.
-public extension EndpointBuilderExtensions for Result<EndpointBuilder, WebError> {
-    /// Names the mapped endpoint if all previous operations succeeded.
-    func WithName(name: string) -> Result<EndpointBuilder, WebError> {
-        let builder = self?
-        return builder.WithName(name)
-    }
-
-    /// Sets the summary if all previous operations succeeded.
-    func WithSummary(summary: string) -> Result<EndpointBuilder, WebError> {
-        let builder = self?
-        return builder.WithSummary(summary)
-    }
-
-    /// Sets the description if all previous operations succeeded.
-    func WithDescription(description: string) -> Result<EndpointBuilder, WebError> {
-        let builder = self?
-        return builder.WithDescription(description)
-    }
-
-    /// Replaces the tags if all previous operations succeeded.
-    func WithTags(tags: string[]) -> Result<EndpointBuilder, WebError> {
-        let builder = self?
-        return builder.WithTags(tags)
-    }
-}

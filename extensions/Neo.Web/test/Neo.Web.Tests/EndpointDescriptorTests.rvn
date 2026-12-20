@@ -92,32 +92,55 @@ func `Endpoint builders configure independent snapshots and reject duplicate nam
     return Assert.Equal("Read", app.GetEndpoints()[1].Name!)
 }
 
+class MetadataArguments {
+    var Calls = 0
+
+    func Description() -> string {
+        Calls += 1
+        return "A single item"
+    }
+}
+
+func MetadataItem(id: int) -> Results<Neo.Web.Http.Ok<string>, NotFound> {
+    if id == 0 { return TypedResults.NotFound() }
+    return TypedResults.Ok(id.ToString())
+}
+
+func ConfigureMetadata(app: WebApplication, arguments: MetadataArguments) -> Result<EndpointBuilder, WebError> {
+    let endpoint = app.MapGet("/read/{id}", MetadataItem)?
+        .WithName("Read")?
+        .WithSummary("One")?
+        .WithDescription(arguments.Description())?
+        .WithTags(["Items"])?
+    return Ok(endpoint)
+}
+
 [Test]
 func `Endpoint metadata chains preserve the first failure and skip subsequent changes`() -> Result<unit, TestFailure> {
     use builder = WebApplication.CreateBuilder()
     use app = builder.Build()!
-    let read = app.MapGet("/read/{team}/{id}", GroupRead)
-        .WithName("Read")
-        .WithSummary("One")
-        .WithDescription("A single item")
-        .WithTags(["Items"])!
-    let duplicate = app.MapGet("/read/{team}/{id}", GroupRead).WithName("Unused")
+    let arguments = MetadataArguments()
+    let read = ConfigureMetadata(app, arguments)!
+    let duplicate = ConfigureMetadata(app, arguments)
     _ = Assert.True(duplicate is Failure(WebError.Routing(_)), "Mapping failure propagates")?
-    let failed = app.Map("/other", Empty)
-        .WithSummary("Original")
-        .WithName("Read")
-        .WithDescription("Skipped")
-        .WithTags([" "])
+    let failed = app.Map("/other", Empty)?
+        .WithSummary("Original")?
+        .WithName("Read")?
+        .WithDescription(arguments.Description())?
+        .WithTags([" "])?
         .WithSummary("Skipped")
     _ = Assert.True(failed is Failure(WebError.Routing("Duplicate endpoint name: Read")), "First error survives")?
     let routes = app.GetEndpoints()
+    _ = Assert.Equal(1, arguments.Calls)?
     _ = Assert.Equal(2, routes.Count)?
+    _ = Assert.Equal(2, routes[0].Responses.Count)?
+    _ = Assert.True(routes[0].Responses[0].StatusCode is Some(200) && routes[0].Responses[1].StatusCode is Some(404), "Typed outcomes preserved")?
     _ = Assert.Equal("Read", routes[0].Name!)?
     _ = Assert.Equal("One", routes[0].Summary!)?
     _ = Assert.Equal("A single item", routes[0].Description!)?
     _ = Assert.Equal("Items", routes[0].Tags[0])?
     _ = Assert.Equal("Original", routes[1].Summary!)?
     _ = Assert.True(routes[1].Description is null && routes[1].Name is null, "Later changes skipped")?
-    _ = read.WithSummary("Updated").WithName("Unused")!
+    _ = read.WithSummary("Updated")?.WithName("Unused")!
     return Assert.Equal("Unused", app.GetEndpoints()[0].Name!)
 }

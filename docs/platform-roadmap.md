@@ -1,5 +1,9 @@
 # neoCLR platform roadmap
 
+**Neo.Web fluent metadata (2026-12-20)** uses Raven conditional access
+between steps. This supersedes the December 13 forwarding extensions.
+See [compiler and runtime checks](validation/web-chain-20261220/README.md).
+
 **Typed native imports (2026-12-20)** extend the interpreter profile at
 the author's request. [The C import example](experiments/native-pointers/imports)
 uses System.Ptr<T> for parameters and results. The scalar backend still

@@ -86,16 +86,17 @@ In `MapVersionedItems`, WebDemo chains metadata directly on the version 2
 GET mapping above. The final `?` propagates errors from the whole chain.
 
 ```raven
-second.MapGet("/items/{id}", VersionedItem)
-    .WithName("ReadItemV2")
-    .WithSummary("Read an item")
-    .WithDescription("Return the item identifier and API version.")
+second.MapGet("/items/{id}", VersionedItem)?
+    .WithName("ReadItemV2")?
+    .WithSummary("Read an item")?
+    .WithDescription("Return the item identifier and API version.")?
     .WithTags(["Items"])?
 ```
 
-Use ordinary dots between calls. A question mark before a dot is conditional
-access in Raven, even across a line break. Use the final `?` to keep the
-resulting builder or propagate the first error from configuration.
+Each `?` followed by a line break and a dot is conditional access.
+Raven passes the successful builder to the next call and skips later
+arguments and calls after a failure. Only the last `?` propagates
+the error to the enclosing function.
 
 The listing now includes `GET /api/{apiVersion}/items/{id} version=2 200 name=ReadItemV2`.
 A name identifies one registration, even when a handler serves several routes.

@@ -1,3 +1,13 @@
+> **Multiline endpoint chains, 2026-12-20.** Raven main `afe025c10` and
+> compiler port `b79e22856` lower conditional access when the input,
+> member return and output have the same closed Result or Optional type.
+> Raven tests the carrier once and branches around member arguments on
+> failure. The original failure reaches the join. The CLI bridge and native
+> image need only existing locals, calls and branches. The source spelling
+> is erased. Neither Runtime Contract settings nor metadata change.
+> Type-changing chains remain outside this portable lowering.
+> See [Neo.Web validation](validation/web-chain-20261220/README.md).
+
 > **Typed native imports, 2026-12-20.** Raven main `9adf033df` and
 > compiler port `27db7e88a` preserve closed System.Ptr<T> parameters and
 > results on the managed declaration. The neoCLR emitter calls Pointer

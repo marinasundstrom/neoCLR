@@ -243,12 +243,16 @@ directly on a mapping call. WebDemo configures the version 2 GET above
 with one final `?` to propagate any error.
 
 ```raven
-second.MapGet("/items/{id}", VersionedItem)
-    .WithName("ReadItemV2")
-    .WithSummary("Read an item")
-    .WithDescription("Return the item identifier and API version.")
+second.MapGet("/items/{id}", VersionedItem)?
+    .WithName("ReadItemV2")?
+    .WithSummary("Read an item")?
+    .WithDescription("Return the item identifier and API version.")?
     .WithTags(["Items"])?
 ```
+
+Raven reads `?` before a continued dot as `?.`. A failure skips later
+calls and their arguments. Earlier metadata stays in place. Only the
+final `?` propagates the error to the enclosing function.
 
 Names are unique across the application. Descriptors expose the name,
 summary, description and tags. Configuration freezes at startup.

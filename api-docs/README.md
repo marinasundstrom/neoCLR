@@ -3983,8 +3983,9 @@ inheritance, registration errors and limits. No additional exclusions.
 The native selection includes Neo.Web.EndpointBuilder and its four metadata
 methods, the new EndpointDescriptor properties and the mapping return types
 on WebApplication and RouteGroup. See the [API and migration example](neo-web.md#endpoint-metadata-development).
-The selection also covers Neo.Web.EndpointBuilderExtensions and its four
-forwarding methods on `Result<EndpointBuilder, WebError>`. No new exclusions.
+The 2026-12-20 snapshot removes the former EndpointBuilderExtensions
+forwarders. Raven now chains the builder's own methods through conditional
+access. No new exclusions.
 
 ## LINQ collection materializers (2026-12-20)
 
