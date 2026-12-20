@@ -5,16 +5,16 @@
     "url": "https://github.com/marinasundstrom/neoCLR",
     "revision": "main"
   },
-  "sha256": "97d1776e3a0172921275265f881c72b0a59f27f4aabff4d53e3d661507ffacd6",
-  "librarySourceRevision": "e5c534df1044cf9bc803ca28d826c87d523011bd + Neo.Web and System.Data sources sha256:c7d44e823cdfb4d81a7bc161c27319c39b65abebaa06dc3735f190beba52bd66 + System.Diagnostics.Process source sha256:d0546832905d94fff95a9e98bfc9fcd4a68899f49bfe2b0d64e991e336ec6c8a + System.Runtime source sha256:45cf4a913aaeae2c9915731cb49a972697e2703cce86e5b6ba334f3fd061e2b9 + System.Runtime source sha256:2ab467d3ea938e4ac0f410aa817b9f4266b5e5b50dcb125f643f99ef492afb23 + System.Runtime source sha256:190329a874a5eee665560c99bce602413fb1aa7a24b13d7811a3d252bf8f7e4b + System.Runtime source sha256:96b9c83b31fc4907b992071b832f14fc37619d066570a866eb65f01d31b11840 + System.Runtime source sha256:edaf7e00a94e1b078ea589412cb0d51917ebd7b46993e265ea974ddc5fa654c0 + System.Runtime source sha256:b53ba63462b2d756de23fcab047b115c76d8a5f370c668bef37cdd85d2420f1a + System.Runtime source sha256:25cd4e3dea666841c0f7a015a55d1b8ce2837b4696779abe2e570e2cff3b8526",
+  "sha256": "66fedd4ab038dcee6bd87fb0ba5db4afc555df8e81d0f4fd5996d0cc613071f1",
+  "librarySourceRevision": "e5c534df1044cf9bc803ca28d826c87d523011bd + Neo.Web and System.Data sources sha256:c7d44e823cdfb4d81a7bc161c27319c39b65abebaa06dc3735f190beba52bd66 + System.Diagnostics.Process source sha256:d0546832905d94fff95a9e98bfc9fcd4a68899f49bfe2b0d64e991e336ec6c8a + System.Runtime source sha256:45cf4a913aaeae2c9915731cb49a972697e2703cce86e5b6ba334f3fd061e2b9 + System.Runtime source sha256:2ab467d3ea938e4ac0f410aa817b9f4266b5e5b50dcb125f643f99ef492afb23 + System.Runtime source sha256:190329a874a5eee665560c99bce602413fb1aa7a24b13d7811a3d252bf8f7e4b + System.Runtime source sha256:96b9c83b31fc4907b992071b832f14fc37619d066570a866eb65f01d31b11840 + System.Runtime source sha256:edaf7e00a94e1b078ea589412cb0d51917ebd7b46993e265ea974ddc5fa654c0 + System.Runtime source sha256:b53ba63462b2d756de23fcab047b115c76d8a5f370c668bef37cdd85d2420f1a + System.Runtime source sha256:25cd4e3dea666841c0f7a015a55d1b8ce2837b4696779abe2e570e2cff3b8526 + System.Runtime source sha256:5cb198269701762b43754b75bfd0a1f3b8e17eff924c2eb27edb2d08c5d0a7a7",
   "compilerRevision": "afe025c10eb9a03becb9aa4e0bddf3c9c970c601 + Process compiler binary sha256:02d8c1e402b054a59897f454fcf7440fb81c82d4ef09db764cc7f8d63b38316e",
   "libraryBuildEvidence": {
     "file": "build-evidence.json",
-    "sha256": "15071bd7861e31aca67229d3914b8f743f61a4425d1a7de9d4621854e64d005b"
+    "sha256": "ce5eceddc67111b4a7866fe98458f51d325b03b861c4c9e762f329741bfbc4e2"
   },
   "rendererRevision": "544e0ed8a0f142596aad375d36778e46787817e0",
   "libraryArtifacts": {
-    "System.Runtime.dll": "c84b5e69f86dab1e436d979df4854ff4044989077aa20929e11ae8147bf1dfe3",
+    "System.Runtime.dll": "d693cfa36f80598eddf045e31a5d29700c0f0aaed7581d6ab97a991fb927b75f",
     "System.Networking.dll": "6516f5ac7de7d7cd0a342d3b2806721f12bd2960dcdb6763d55941d9222e2961",
     "System.Web.dll": "2523a69b1a4644b3599388612991178a55883766e5926c96974f642633e03317",
     "Neo.DependencyInjection.Abstractions.dll": "8895b8b79f880c0564119d07c9b3488dfaba6b7940c744fa586b98a0bdd38dee",
@@ -38,7 +38,7 @@
   },
   "renderingEvidence": {
     "normalized-sidecars.json": "2b4afaec576ec5e661ad8cc93b5c6f38aa415b742343d0a03ddbbbc2e1d25f1a",
-    "restored-xml-comments.json": "f36d56d07c09c94ca211435e1131cb23b0f85483d695ba3f733035b92ac9ef98"
+    "restored-xml-comments.json": "90f12cbb22b790a5bfd1950bb8b57d04ab4c5dcd10555e7ac317a8cd3cef3bf2"
   },
   "scope": "Reviewed native API rendering; legacy coverage gaps remain explicitly marked by the website overlay."
 }

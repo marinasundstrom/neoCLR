@@ -116,6 +116,7 @@ class Program {
         if !CheckMaps() || !CheckMapConstruction() || !CheckCollectionConstruction() || !CheckForCleanup() || !CheckQueryCleanup() {
             return 30
         }
+        if !CheckFrozenSets() { return 52 }
         if !CheckFrozenLists() { return 51 }
         if !CheckImmutableLists() { return 50 }
         let defaultCheck = CheckDefaultComparers()
@@ -182,6 +183,29 @@ class Program {
         let empty = ObservedNumbers()
         empty.Limit = 0
         return empty.Inspect(value => seen.Add(value)).Count() == 0 && seen.Count == 4 && Counts(empty, 1, 0)
+    }
+
+    static func CheckFrozenSets() -> bool {
+        let routes: string[] = ["/Items", "/items", "/status"]
+        let frozen = routes.ToFrozenSet(StringComparer.OrdinalIgnoreCase)
+        let allowed: Set<string> = frozen
+        routes[0] = "/changed"
+        if allowed.Count != 2 || !allowed.Contains("/ITEMS") || allowed.Contains("/changed") { return false }
+        let exact = frozen.ToFrozenSet()
+        if !exact.Contains("/Items") || exact.Contains("/items") { return false }
+        let spellings: string[] = ["é", "é"]
+        if spellings.ToFrozenSet(null).Count != 1 || spellings.ToFrozenSet(StringComparer.Ordinal).Count != 2 { return false }
+
+        let source = ObservedNumbers()
+        let collisions = source.ToFrozenSet(CollidingIntegers())
+        if !Counts(source, 5, 4) || collisions.Count != 4 || collisions.Contains(5) { return false }
+        var seen = 0
+        for item in collisions {
+            if !collisions.Contains(item) { return false }
+            seen += 1
+        }
+        let empty: int[] = []
+        return seen == 4 && !empty.ToFrozenSet().Contains(0)
     }
 
     static func CheckFrozenLists() -> bool {

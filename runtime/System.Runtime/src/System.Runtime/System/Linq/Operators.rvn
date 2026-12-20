@@ -143,6 +143,12 @@ public extension Operators<T> for Iterable<T> {
         return HashSet<T>(self, comparer ?? EqualityComparer.Default<T>())
     }
 
+    /// Captures distinct elements in a frozen set. Omission or null selects default equality.
+    /// The first representative of each equal group is retained; source comparers are not inherited.
+    func ToFrozenSet(comparer: EqualityComparer<T>? = null) -> FrozenSet<T> {
+        return FrozenSet<T>(self, comparer ?? EqualityComparer.Default<T>())
+    }
+
     /// <summary>Copies selected keys and values into an independent mutable map.</summary>
     /// <param name="self">Input to enumerate once.</param>
     /// <param name="keySelector">Called before the value selector for each element.</param>

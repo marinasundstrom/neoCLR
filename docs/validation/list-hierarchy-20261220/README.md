@@ -58,3 +58,12 @@ sharing, reuse of a frozen instance and independent range copies through a widen
 List view. Mutating a source array or removing an item from a source ArrayList
 left the frozen list’s membership intact. A separate compilation rejected index
 assignment, Add and SetItem on FrozenList.
+
+## FrozenSet
+
+On macOS ARM64, both interpreter and JIT ran the source-built collections
+sample. It checked empty input, source isolation, collision chains, comparer
+selection including null, retention of the first equal value, enumeration and
+single-pass iterator disposal. Re-freezing with default equality checked that
+the source set's case-insensitive comparer was not inherited. The generated
+reference includes FrozenSet, its three read members and ToFrozenSet.

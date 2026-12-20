@@ -132,6 +132,7 @@ Each materializer returns a concrete collection. Freezing or materializing an im
 | `ToArrayList()` | `ArrayList<T>` | `Sequence<T>` or `List<T>` |
 | `ToFrozenList()` | `FrozenList<T>` | `Sequence<T>` or `List<T>` |
 | `ToImmutableList()` | `ImmutableList<T>` | `Sequence<T>` or `List<T>` |
+| `ToFrozenSet()` | `FrozenSet<T>` | `Set<T>` |
 | `ToHashSet()` | `HashSet<T>` | `Set<T>` |
 | `ToHashMap(…)` | `HashMap<K, V>` | `Map<K, V>` |
 
@@ -183,6 +184,19 @@ routes[0] = "/replaced"
 Both `read[0]` and `read[^1]` still return `"/items"`. Freezing captures the
 source order and duplicates. Its private storage fixes which objects occupy each
 position. Changes to a referenced object are visible through the frozen list.
+
+## Freeze a set for membership checks
+
+```raven
+let routes: string[] = ["/Items", "/items", "/status"]
+let frozen = routes.ToFrozenSet(StringComparer.OrdinalIgnoreCase)
+let allowed: Set<string> = frozen
+```
+
+Here `allowed.Count` is two and `allowed.Contains("/ITEMS")` is true.
+Enumeration retains the original "/Items" spelling. Omit the comparer or pass
+null to use default equality. Stored elements and the comparer must keep stable
+equality and hashes while the set is in use.
 
 ## Index and slice carefully
 

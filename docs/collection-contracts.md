@@ -535,6 +535,7 @@ exercises the following System.Linq operations.
 | ToArrayList | ArrayList | Preserve enumeration order and duplicates. |
 | ToFrozenList | FrozenList | Build once for indexed reads. Preserve order and duplicates. |
 | ToImmutableList | ImmutableList | Preserve order and duplicates in a shallow immutable snapshot. |
+| ToFrozenSet | FrozenSet | Capture the first representative of each distinct value for membership reads. |
 | ToHashSet | HashSet | Optional element comparer. Keep the first equal element. |
 | ToHashMap | HashMap | Pairs or key/value selectors, with an optional key comparer. |
 
@@ -550,7 +551,7 @@ collection it constructs. Use ToArrayList, ToHashSet and ToHashMap in place of
 ToSequence, ToSet and ToMap respectively. Assign the result to Sequence, Set or
 Map when a boundary only needs read access. ToImmutableList and ToFrozenList follow the same naming rule.
 
-ToHashMap and ToHashSet accept an optional final comparer.
+ToHashMap, ToHashSet and ToFrozenSet accept an optional final comparer.
 Omitting it or passing null selects `EqualityComparer.Default<T>()` for the
 key or element type. Passing a comparer replaces that policy for the entire copy.
 The source collection's comparer is never inferred.
@@ -653,6 +654,22 @@ independent array at the caller's element type, including through a widened list
 view. The build-once contract follows the use case of
 [.NET frozen collections](https://learn.microsoft.com/en-us/dotnet/api/system.collections.frozen);
 FrozenList addresses positional reads and preserves duplicates.
+
+### Frozen sets
+
+`ToFrozenSet(comparer: EqualityComparer<T>? = null) -> FrozenSet<T>` enumerates
+the source once. Omission or null selects the element type’s default equality.
+An explicit comparer applies to both construction and subsequent membership
+tests. Freezing an existing set applies the requested policy to its remaining
+representatives. The source's comparer is never inferred.
+
+FrozenSet implements Set. It retains the first representative of each equal
+group, offers Count and Contains, and enumerates in unspecified order. Like
+[.NET FrozenSet](https://learn.microsoft.com/en-us/dotnet/api/system.collections.frozen.frozenset-1),
+it trades construction work for a fixed membership index. neoCLR uses private
+arrays and hash bucket chains. Enumeration traverses the stored representatives
+directly. The snapshot is shallow: equality and hashes of stored elements must
+remain stable for the lifetime of the set.
 
 ## Observing an iterable
 

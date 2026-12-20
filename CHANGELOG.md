@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Added FrozenSet<T> and ToFrozenSet(comparer). The build-once Set<T> captures
+  distinct elements under an optional equality comparer and retains the first
+  representative of each equal group.
+
 - Added FrozenList<T> and ToFrozenList() for build-once indexed reads. The
   shallow snapshot preserves order and duplicates and implements List<T>.
 

@@ -1,0 +1,49 @@
+module System.Collections
+
+import System.*
+
+/// A shallow snapshot of distinct elements under a fixed equality policy.
+public class FrozenSet<T> : Set<T> {
+    private val comparer: EqualityComparer<T>
+    private val items: T[]
+    // Zero terminates a bucket chain. Other links are one-based indexes into items.
+    private val buckets: int[]
+    private val next: int[]
+
+    internal init(source: Iterable<T>, comparer: EqualityComparer<T>) {
+        self.comparer = comparer
+        let distinct = HashSet<T>(source, comparer)
+        let count = distinct.Count
+        items = System.Array<T>.Create(count)
+        buckets = System.Array<int>.Create(count)
+        next = System.Array<int>.Create(count)
+        var index = 0
+        for item in distinct {
+            let bucket = Bucket(item)
+            items[index] = item
+            next[index] = buckets[bucket]
+            buckets[bucket] = index + 1
+            index += 1
+        }
+    }
+
+    private func Bucket(value: T) -> int => (comparer.GetHashCode(value) & 2147483647) % buckets.Length
+
+    /// The number of distinct elements captured from the source.
+    val Count: int => items.Length
+
+    /// Reports whether a stored element compares equal to value.
+    func Contains(value: T) -> bool {
+        if Count == 0 { return false }
+        var link = buckets[Bucket(value)]
+        while link != 0 {
+            let index = link - 1
+            if comparer.Equals(items[index], value) { return true }
+            link = next[index]
+        }
+        return false
+    }
+
+    /// Enumerates the first representative of each equivalence class. Order is unspecified.
+    func GetIterator() -> Iterator<T> => items.GetIterator()
+}

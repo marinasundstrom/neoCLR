@@ -264,7 +264,9 @@ document alongside the aggregate document. See the [API guide](../api-docs/neo-w
   assistant added shallow snapshot construction and four edits returning new
   versions. The author then chose FrozenList as the next build-once collection.
   The assistant added concrete ToFrozenList materialization with private storage
-  and read-only List access. Frozen maps and sets remain future work.
+  and read-only List access. The author next requested FrozenSet with an optional
+  comparer. The assistant used a private membership index and retained the first
+  representative of equal values. Frozen maps remain future work.
   See the [implemented contract](collection-contracts.md#list-hierarchy-development).
 
 ## 2026-12-13 — Fluent endpoint registration
