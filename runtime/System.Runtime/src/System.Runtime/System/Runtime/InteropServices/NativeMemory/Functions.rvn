@@ -2,17 +2,27 @@ module System.Runtime.InteropServices.NativeMemory
 
 import System.Runtime.CompilerServices.NativeAllocation
 
-public unsafe func Alloc(byteCount: nuint) -> *System.Void {
-    return NativeAllocation.Allocate(byteCount)
+/// <summary>Allocates uninitialized native storage and returns its byte address.</summary>
+/// <param name="byteCount">Number of bytes requested.</param>
+/// <returns>A non-owning address. Release the allocation once with Free.</returns>
+public unsafe func Alloc(byteCount: nuint) -> System.Ptr<byte> {
+    return System.Ptr<byte>((*byte)NativeAllocation.Allocate(byteCount))
 }
 
-public unsafe func Alloc(elementCount: nuint, elementSize: nuint) -> *System.Void {
+/// <summary>Allocates uninitialized storage for a checked product of element count and size.</summary>
+/// <param name="elementCount">Number of elements.</param>
+/// <param name="elementSize">Size of each element in bytes.</param>
+/// <returns>The base byte address. An overflowing byte count faults before allocation.</returns>
+public unsafe func Alloc(elementCount: nuint, elementSize: nuint) -> System.Ptr<byte> {
     let byteCount = NativeAllocation.MultiplyChecked(elementCount, elementSize)
     return Alloc(byteCount)
 }
 
-public unsafe func Free(pointer: *System.Void) {
-    NativeAllocation.Release(pointer)
+/// <summary>Releases storage allocated by Alloc. A null address is a no-op.</summary>
+/// <param name="pointer">The original base address, possibly reinterpreted with a different element type.</param>
+/// <remarks>All aliases become invalid. Foreign addresses and repeated releases fault.</remarks>
+public unsafe func Free<T>(pointer: System.Ptr<T>) where T: struct {
+    NativeAllocation.Release(pointer.Pointer)
 }
 
 /// <summary>Copies source bytes into a native allocation without an intermediate array.</summary>
@@ -21,16 +31,16 @@ public unsafe func Free(pointer: *System.Void) {
 /// <param name="destinationByteCount">Available destination bytes; must contain the entire source.</param>
 /// <remarks>Development interpreter support. Validates capacity before writing. Empty copies do not dereference pointers.
 /// Does not retain either buffer, pin managed storage, or transfer ownership. Arbitrary foreign-owned pointers are not admitted.</remarks>
-public unsafe func Copy(source: System.ReadOnlySpan<byte>, destination: *System.Void, destinationByteCount: nuint) {
-    neoCLR.Runtime.NativeCopyTo(source, destination, destinationByteCount)
+public unsafe func Copy(source: System.ReadOnlySpan<byte>, destination: System.Ptr<byte>, destinationByteCount: nuint) {
+    neoCLR.Runtime.NativeCopyTo(source, destination.Pointer, destinationByteCount)
 }
 
-/// <summary>Copies initialized native bytes into a writable slice without an intermediate array.</summary>
+/// <summary>Copies initialized native bytes into a writable span without an intermediate array.</summary>
 /// <param name="source">Live initialized storage owned by NativeMemory.Alloc.</param>
 /// <param name="sourceByteCount">Number of bytes to copy; must fit destination.</param>
 /// <param name="destination">Borrowed output. Bytes after sourceByteCount remain unchanged.</param>
 /// <remarks>Development interpreter support. Validates both ranges and source initialization before writing.
 /// Empty copies do not dereference pointers. Does not retain either buffer or transfer ownership; concurrent mutation is unsupported.</remarks>
-public unsafe func Copy(source: *System.Void, sourceByteCount: nuint, destination: System.Span<byte>) {
-    neoCLR.Runtime.NativeCopyFrom(source, sourceByteCount, destination)
+public unsafe func Copy(source: System.Ptr<byte>, sourceByteCount: nuint, destination: System.Span<byte>) {
+    neoCLR.Runtime.NativeCopyFrom(source.Pointer, sourceByteCount, destination)
 }

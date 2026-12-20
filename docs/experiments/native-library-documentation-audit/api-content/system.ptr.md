@@ -1,5 +1,5 @@
 ---
-uid: T:System.Runtime.InteropServices.Ptr`1
+uid: T:System.Ptr`1
 ---
 ## Address equality and lifetime
 

@@ -1,5 +1,18 @@
 # Development conversation record
 
+## 2026-12-20 — Generic native addresses
+
+- **Author** asked whether Ptr<T> should replace IntPtr and related types.
+- **Assistant** proposed putting typed addresses in System and keeping
+  native-sized integers for quantities and integer contracts.
+- **Author** requested the move, keeping IntPtr and UIntPtr, and clarified
+  “Ptr<T> allows you to generalize over T as long as T is a struct.”
+- **Assistant** changed NativeMemory, tested generic forwarding and release
+  and kept raw pointers at foreign imports. Buffer validation exposed a
+  span literal regression after the rename. Raven now lowers these through
+  the array conversion. [Evidence](experiments/native-pointers/README.md)
+  covers the interpreter. Automatic ABI projection remains open.
+
 ## 2026-12-20 — Slice a buffer to obtain a span
 
 - **Author** reconsidered the earlier Slice names in light of C# and C++.
@@ -589,7 +602,7 @@
 
 - **Author:** While native-integer persistence was being implemented, said, “We are thinking about using Ptr<T> instead of IntPtr etc”.
 - **Assistant proposal:** Prefer typed pointers for memory addresses while keeping the distinction from native-width integers used for sizes, offsets and interop. Continue the current persistence slice without replacing existing public types or changing Raven semantics.
-- **Evidence:** The existing `System.Runtime.InteropServices.Ptr<T>` is a non-owning wrapper over `*T`, with caller-managed lifetime and a struct constraint. See [the implementation](../runtime/System.Runtime/src/System.Runtime/System/Runtime/InteropServices/Ptr.rvn).
+- **Evidence:** The existing `System.Runtime.InteropServices.Ptr<T>` is a non-owning wrapper over `*T`, with caller-managed lifetime and a struct constraint. See [the implementation](../runtime/System.Runtime/src/System.Runtime/System/Ptr.rvn).
 - **Open:** No replacement design or migration decision was made in this exchange. Native-integer persistence does not settle the future consumer-facing pointer API.
 
 ## 2026-11-14 — Default to CLR instructions and semantics

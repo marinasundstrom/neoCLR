@@ -104,7 +104,7 @@
         "runtime/System.Runtime/src/System.Runtime/System/Runtime/CompilerServices/UnionAttribute.rvn",
         "runtime/System.Runtime/src/System.Runtime/System/Runtime/GC.rvn",
         "runtime/System.Runtime/src/System.Runtime/System/Runtime/InteropServices/NativeMemory/Functions.rvn",
-        "runtime/System.Runtime/src/System.Runtime/System/Runtime/InteropServices/Ptr.rvn",
+        "runtime/System.Runtime/src/System.Runtime/System/Ptr.rvn",
         "runtime/System.Runtime/src/System.Runtime/System/Runtime/Reflection/ArrayReflection.rvn",
         "runtime/System.Runtime/src/System.Runtime/System/Runtime/Reflection/ReflectionError.rvn",
         "runtime/System.Runtime/src/System.Runtime/System/Runtime/Reflection/ReflectionExtensions.rvn",

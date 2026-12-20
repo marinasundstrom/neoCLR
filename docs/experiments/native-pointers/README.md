@@ -1,5 +1,26 @@
 # Typed native pointer foundation — 2026-10-21
 
+## System.Ptr<T> migration — 2026-12-20
+
+Build [Native.rvnproj](Native.rvnproj) with a matching development bundle
+and unsafe support. [Main.rvn](Main.rvn) forwards a typed address through
+a struct-constrained generic function, copies three bytes in each direction
+and releases the original allocation once via its alias. The interpreter
+printed `typed pointer round trip passed`.
+
+The System.Runtime build used stable Raven main `e4b5a17a9`. With the
+[span literal fix](../../raven-cli-bridge.md), run
+`python3 scripts/test-runtime-library.py --bundle "$NeoClrBundleRoot" --suite native-pointers --suite native-buffers --mode interpreter`.
+All three pointer and four buffer cases passed, including the C import
+and repeated transfers. A bootstrap compiler probe copied a nonempty
+ReadOnlySpan literal into a writable Span via NativeMemory. Separate checks
+rejected Ptr<string> (RAV0320) and Copy with Ptr<int> (RAV1501). A second
+Free faulted in NativeAllocation.Release. The native API render and
+`python3 scripts/build-api-docs.py --check` passed. This evidence covers
+the development interpreter only.
+
+## Original foundation
+
 Author-directed native interop work. `Ptr<T>` is a non-owning constrained struct,
 not an allocation owner or a managed reference. Its `==`, `!=`, typed Equals and
 boxed Equals compare addresses for the same closed type. Default value hashing

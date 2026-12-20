@@ -130,17 +130,27 @@ remaining managed frame budget. See [the tested example and complete boundaries]
 
 <a id="native-byte-copies"></a>
 
-## NativeMemory.Copy (development)
+## NativeMemory allocation and byte copies (development)
 
-The `System.Runtime.InteropServices.NativeMemory` module adds two unsafe overloads,
-implemented by `System.Runtime.dll` and currently executable in the interpreter:
+Import `System.Runtime.InteropServices.NativeMemory.*` for these unsafe
+functions and `System.*` for [Ptr<T>](typed-pointers.md).
 
 ```raven
-unsafe func Copy(source: ReadOnlySpan<byte>, destination: *System.Void, destinationByteCount: nuint)
-unsafe func Copy(source: *System.Void, sourceByteCount: nuint, destination: Span<byte>)
+unsafe func Alloc(byteCount: nuint) -> Ptr<byte>
+unsafe func Alloc(elementCount: nuint, elementSize: nuint) -> Ptr<byte>
+unsafe func Free<T>(pointer: Ptr<T>) where T: struct
+unsafe func Copy(source: ReadOnlySpan<byte>, destination: Ptr<byte>, destinationByteCount: nuint)
+unsafe func Copy(source: Ptr<byte>, sourceByteCount: nuint, destination: Span<byte>)
 ```
 
-The first copies all source bytes; destinationByteCount is the available capacity
+Alloc returns the base address of uninitialized storage. Multiplication
+overflow faults before allocation. Release that address exactly once with
+Free, even if you reinterpret the address as a different element type.
+Free accepts a null pointer. Repeated release and foreign addresses fault.
+Use `.Pointer` only at a raw pointer boundary. These APIs are qualified
+in the interpreter.
+
+The first Copy overload copies all source bytes; destinationByteCount is the available capacity
 and must be at least source.Length. The second copies exactly sourceByteCount bytes
 and leaves the rest of the destination unchanged. Memory windows project through
 existing slice conversions; String.Utf8Bytes can be used as read-only input. These

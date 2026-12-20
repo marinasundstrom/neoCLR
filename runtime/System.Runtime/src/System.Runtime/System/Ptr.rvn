@@ -1,9 +1,9 @@
-module System.Runtime.InteropServices
+module System
 
 /// A non-owning typed native pointer. Copying this value copies the address, not its storage.
 /// Native use requires an unsafe context and a live allocation with a compatible layout.
 /// The default value contains a null pointer. This type neither keeps storage alive nor frees it.
-public struct Ptr<T> : System.EquatableTo<Ptr<T>> where T: struct {
+public struct Ptr<T> : EquatableTo<Ptr<T>> where T: struct {
     private val pointer: *T
 
     /// Wraps an unmanaged pointer without copying memory or acquiring ownership.
@@ -20,7 +20,7 @@ public struct Ptr<T> : System.EquatableTo<Ptr<T>> where T: struct {
     func Equals(other: Ptr<T>) -> bool => pointer == other.Pointer
 
     /// Compares a boxed pointer of the same element type by address.
-    override func Equals(other: System.Object?) -> bool => other is Ptr<T> value && Equals(value)
+    override func Equals(other: Object?) -> bool => other is Ptr<T> value && Equals(value)
 
     /// Tests whether two pointers of the same element type contain the same address.
     static func ==(left: Ptr<T>, right: Ptr<T>) -> bool => left.Equals(right)

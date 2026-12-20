@@ -267,7 +267,7 @@ Reference subclasses may inherit value contracts (notably IPv4Address/IPv6Addres
 | [System.Runtime.InteropServices.NativeImportAttribute](../../runtime/System.Runtime/src/System.Runtime/System/Runtime/InteropServices/NativeImportAttribute.rvn#L22) | Reference | — |
 | [System.Runtime.InteropServices.NativeStringMarshalling](../../runtime/System.Runtime/src/System.Runtime/System/Runtime/InteropServices/NativeImportAttribute.rvn#L12) | Enum | — |
 | [System.Runtime.InteropServices.NativeType](../../runtime/System.Runtime/src/System.Runtime/System/Runtime/InteropServices/NativeImportAttribute.rvn#L46) | Enum | — |
-| [System.Runtime.InteropServices.Ptr<T>](../../runtime/System.Runtime/src/System.Runtime/System/Runtime/InteropServices/Ptr.rvn#L6) | Value | Et, Eo* |
+| [System.Ptr<T>](../../runtime/System.Runtime/src/System.Runtime/System/Ptr.rvn#L6) | Value | Et, Eo* |
 | [System.Runtime.InteropServices.StructLayoutAttribute](../../runtime/System.Runtime/src/System.Runtime/System/Runtime/InteropServices/StructLayoutAttribute.rvn#L16) | Reference | — |
 | [System.Runtime.Reflection.ArrayReflection](../../runtime/System.Runtime/src/System.Runtime/System/Runtime/Reflection/ArrayReflection.rvn#L9) | Static | — |
 | [System.Runtime.Reflection.FunctionReflection](../../runtime/System.Runtime/src/System.Runtime/System/Runtime/Reflection/FunctionReflection.rvn#L11) | Static | — |

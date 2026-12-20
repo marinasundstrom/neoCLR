@@ -91,7 +91,7 @@ needs a disposal/lease contract. Neither bridge is implemented yet. Imported
 functions do not need to accept Span or Memory themselves: a library wrapper can
 provide the managed API around a conventional C ABI.
 
-Development interpreter `NativeMemory.Copy` overloads connect byte slices, Memory
+Development interpreter `NativeMemory.Copy` overloads connect byte spans, Memory
 windows and String.Utf8Bytes to live tracked native allocations without an
 intermediate managed transfer array. They copy bytes explicitly and do not pin
 managed storage. Native output must be initialized before the call under the current
@@ -138,12 +138,40 @@ not implemented yet.
 
 ## Typed pointers in development
 
-[`System.Runtime.InteropServices.Ptr<T>`](/docs/typed-pointers.html) wraps a borrowed native `*T`, with
+[`System.Ptr<T>`](/docs/typed-pointers.html) wraps a borrowed native `*T`, with
 `T: struct`. It supports typed address equality through `==`, `!=` and `Equals`,
 with consistent value hashing. Copying it copies only the pointer; callers retain
 responsibility for allocation lifetime and the matching release operation.
 `Pointer` exposes the raw address for native calls. The built-in native-pointer
 suite tests aliases, null defaults and equality/hashing across boxing and collection.
+
+The [NativeMemory API](/docs/native-interop.html#native-byte-copies) returns
+`Ptr<byte>` from `Alloc`. Use `Copy` for byte transfers and release the
+allocation once, even when several aliases refer to it.
+
+```raven
+import System.*
+import System.Runtime.InteropServices.NativeMemory.*
+
+func Forward<T>(address: Ptr<T>) -> Ptr<T> where T: struct => address
+
+unsafe func Main() -> int {
+    let source: byte[] = [10b, 20b, 30b]
+    let output = Array<byte>.Create(source.Length)
+    let count = (nuint)source.Length
+    let address: Ptr<byte> = Alloc(count)
+    let alias = Forward(address)
+    Copy(source, alias, count)
+    Copy(address, count, output)
+    Free(alias)
+
+    if output[0] != 10b || output[1] != 20b || output[2] != 30b {
+        return 1
+    }
+    Console.WriteLine("typed pointer round trip passed")
+    return 0
+}
+```
 
 A struct constraint does not establish an unmanaged layout. Native layout checks
 still apply. Pointer arithmetic and safe native Span borrowing remain future work;

@@ -1,3 +1,15 @@
+> **Typed native addresses and span literals, 2026-12-20.** The library
+> exposes System.Ptr<T> as an ordinary struct with a struct constraint.
+> NativeMemory passes its raw Pointer to runtime helpers. Foreign imports
+> still require the raw ABI signature. The historical CLI probe has no typed
+> projection. Use the rebuilt native System.Runtime and its native metadata.
+> Raven main `9f98a5dcc` admits nonempty span literals through the neoCLR
+> capability for source-core and tagged imported spans. Portable lowering
+> creates a backing array and invokes the library conversion. No Runtime
+> Contract setting, CLI encoding or runtime opcode changed. The bootstrap
+> port `893b1356f` mirrors the capability in Raven. Its byte-copy probe used
+> the patch on `f1f9bb6f3`. See [interpreter evidence](experiments/native-pointers/README.md).
+
 > **Borrowed spans, 2026-12-20.** Raven main `e4b5a17a9` keeps the neoCLR
 > Runtime Contract helper `GetSlice<T>`. Array ranges bind to `System.Span<T>`.
 > Source-core admission and native emission require Span and ReadOnlySpan

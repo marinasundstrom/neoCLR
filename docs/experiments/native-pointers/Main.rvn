@@ -1,0 +1,21 @@
+import System.*
+import System.Runtime.InteropServices.NativeMemory.*
+
+func Forward<T>(address: Ptr<T>) -> Ptr<T> where T: struct => address
+
+unsafe func Main() -> int {
+    let source: byte[] = [10b, 20b, 30b]
+    let output = Array<byte>.Create(source.Length)
+    let count = (nuint)source.Length
+    let address: Ptr<byte> = Alloc(count)
+    let alias = Forward(address)
+    Copy(source, alias, count)
+    Copy(address, count, output)
+    Free(alias)
+
+    if output[0] != 10b || output[1] != 20b || output[2] != 30b {
+        return 1
+    }
+    Console.WriteLine("typed pointer round trip passed")
+    return 0
+}

@@ -1,6 +1,6 @@
 # Typed native pointers
 
-Development API in `System.Runtime.InteropServices`, declared by `System.Runtime.dll`.
+Development API in `System`, declared by `System.Runtime.dll`.
 
 ```raven
 public struct Ptr<T> : EquatableTo<Ptr<T>> where T: struct {
@@ -18,6 +18,21 @@ returns that address. The default value is null. Wrapping, copying and comparing
 pointers do not validate that their storage is still alive. Free storage through
 its original allocator; copying this value does not retain storage or duplicate
 ownership. Using the raw pointer requires an unsafe context.
+
+## Typed addresses
+
+Import `System.*` for `Ptr<T>`. The previous InteropServices type has moved.
+Rebuild callers. Native-sized integer arithmetic continues to use `IntPtr`
+and `UIntPtr` (Raven `nint` and `nuint`). A generic method can carry the
+pointee type without dereferencing the address.
+
+```raven
+func Forward<T>(address: Ptr<T>) -> Ptr<T> where T: struct => address
+```
+
+[NativeMemory](native-interop.md#native-byte-copies) allocates and copies
+bytes. Its generic Free accepts the original base address through any
+supported struct pointee type. Releasing it invalidates every alias.
 
 ## Equality operators
 

@@ -2885,7 +2885,7 @@ record-class equality uses it after null guards. The opt-in interpreter allocati
 test measures repeated equality; public GC counters remain unsupported by native/JIT
 bindings, so that test does not establish native allocation counts or throughput.
 
-Development (2026-10-21): `System.Runtime.InteropServices.Ptr<T>` is selected in
+Development (2026-12-20). `System.Ptr<T>` is selected in
 the native reference, including its struct constraint and pointer getter. RavenDoc
 sanitizes both equality operators to `operator_operator___.html`, so the generated
 type page links the complete [manual pointer reference](typed-pointers.md).
@@ -2907,7 +2907,7 @@ snapshot and its matching compiler revision define the development contract.
 
 ### Native byte-copy bridge (2026-10-22)
 
-NativeMemory.Copy's two slice/pointer overloads are included through the existing
+NativeMemory.Copy's two span/pointer overloads are included through the existing
 NativeMemory type selection. The native snapshot is refreshed from
 `target/native-buffer-library-20261022` (producer Raven 255906ffe, renderer 21c279632),
 with XML summaries, parameters and lifetime limitations. The manual
@@ -4008,3 +4008,13 @@ The development reference includes `System.Linq.Operators.Index` and
 `System.Linq.IndexedItem<T>`. RavenDoc renders the record constructor,
 `Index`, `Item` and `Deconstruct`. See [indexing an iterable](../docs/collection-contracts.md#indexing-an-iterable)
 for the loop example and the difference from .NET's tuple representation.
+
+
+## Typed native allocation addresses (2026-12-20)
+
+The production reference selects System.Ptr and the NativeMemory module.
+Alloc returns Ptr<byte>, Copy takes Ptr<byte> plus a byte span, and Free
+accepts Ptr<T> with the struct constraint. The [manual entry](native-interop.md#native-byte-copies)
+documents null, invalid addresses and lifetime. The legacy CoreProbe scaffold
+retains its raw void-pointer declarations for CLI experiments. Those signatures
+are historical and do not describe the native public API.

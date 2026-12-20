@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Typed native addresses (2026-12-20)** move to System.Ptr<T> at the
+author's request. NativeMemory uses byte addresses for copies and supports
+generic release of the original allocation. [Interpreter evidence and
+limits](experiments/native-pointers/README.md) cover this change.
+
 **Borrowed spans (2026-12-20)** supersede the earlier Slice type names.
 Array ranges return Span, and Slice remains the operation. Native support
 for general element types remains open. See [validation](validation/span-20261220/README.md).

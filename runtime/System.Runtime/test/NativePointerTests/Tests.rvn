@@ -5,27 +5,27 @@ import System.Runtime.InteropServices.*
 
 [Test]
 unsafe func `Typed native pointers compare addresses and preserve borrowed storage`() -> Result<unit, TestFailure> {
-    let raw = NativeMemory.Alloc((nuint)4)
-    let first = Ptr<int>((*int)raw)
+    let storage: Ptr<byte> = NativeMemory.Alloc((nuint)1, (nuint)4)
+    let first = Ptr<int>((*int)storage.Pointer)
     let copy = Ptr<int>(first.Pointer)
     let empty = default(Ptr<int>)
     let equal = first == copy && first.Equals(copy) && !(first != copy)
     let distinct = first != empty && !(first == empty)
-    NativeMemory.Free(first.Pointer)
+    NativeMemory.Free(first)
     return Assert.True(equal && distinct, "Aliases compare by address; null differs")
 }
 
 [Test]
 unsafe func `Typed native pointer hashes match aliases without reading storage`() -> Result<unit, TestFailure> {
-    let raw = NativeMemory.Alloc((nuint)4)
-    let first = Ptr<int>((*int)raw)
+    let storage: Ptr<byte> = NativeMemory.Alloc((nuint)1, (nuint)4)
+    let first = Ptr<int>((*int)storage.Pointer)
     let copy = Ptr<int>(first.Pointer)
     let hash = first.GetHashCode()
     System.Runtime.GC.Collect()
     let same = hash == copy.GetHashCode()
     let boxed: Object = copy
     let boxedEqual = first.Equals(boxed) && boxed.GetHashCode() == hash
-    NativeMemory.Free(raw)
+    NativeMemory.Free(storage)
     return Assert.True(same && boxedEqual, "Typed and boxed contracts agree without dereferencing uninitialized storage")
 }
 
@@ -33,7 +33,7 @@ unsafe func `Typed native pointer hashes match aliases without reading storage`(
 unsafe func `Default typed native pointers preserve null and generic forwarding`() -> Result<unit, TestFailure> {
     let empty = default(Ptr<int>)
     let copy = Forward(empty)
-    NativeMemory.Free(copy.Pointer)
+    NativeMemory.Free(copy)
     return Assert.True(empty == copy && empty.GetHashCode() == copy.GetHashCode(), "Default and copied null pointers agree")
 }
 

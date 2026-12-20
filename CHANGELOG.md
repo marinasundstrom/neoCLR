@@ -8,6 +8,13 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- **Breaking** Move `Ptr<T>` to `System`. Rebuild callers and use
+  `Ptr<byte>` with NativeMemory.Alloc and Copy. Free accepts `Ptr<T>`
+  for struct pointees. Pass `.Pointer` to raw imports. IntPtr and UIntPtr
+  remain native-sized integers.
+- Use matching Raven for nonempty Span and ReadOnlySpan literals. Its
+  portable emitter now lowers them through the library's array conversion.
+
 - **Breaking** Rename `System.Slice<T>` and `System.ReadOnlySlice<T>` to
   `Span<T>` and `ReadOnlySpan<T>`, including the corresponding MemoryViewKind
   members and the SpanOperations extension. Update type annotations and rebuild
