@@ -127,17 +127,21 @@ public class JsonHttpOutputFormatter : HttpOutputFormatter {
 }
 
 internal class XmlMappings {
-    private val mappings = ArrayList<TypeInfo>()
-    init() {}
+    private val mappings: Collection<TypeInfo>
+    init() { mappings = ArrayList<TypeInfo>() }
     init(objectTypes: TypeInfo[]) {
+        let supported = ArrayList<TypeInfo>()
         for type in objectTypes {
-            if XmlSerializer.CanSerialize(type) { mappings.Add(type) }
+            if XmlSerializer.CanSerialize(type) { supported.Add(type) }
         }
+        // Keep small allowlists cheap to construct. Larger lists benefit on misses and late hits.
+        mappings = if supported.Count >= 8 { supported.ToFrozenSet() } else { supported }
     }
 
     // Avoid reflection on arbitrary runtime payloads. Native metadata may be unavailable.
     func Supports(type: TypeInfo) -> bool {
         if type.Equals(typeof(string)) || type.Equals(typeof(int)) || type.Equals(typeof(bool)) { return true }
+        if mappings is FrozenSet<TypeInfo> indexed { return indexed.Contains(type) }
         for mapping in mappings {
             if mapping.Equals(type) { return true }
         }

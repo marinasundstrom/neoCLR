@@ -10,7 +10,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Neo.Web freezes output formatter registrations at Build. Negotiation and
   metadata readers reuse one ordered list. Pre-build reads still return
-  independent snapshots.
+  independent snapshots. XML input and output formatters now index allowlists
+  with eight or more supported entries in a FrozenSet.
 
 - HashMap.Keys lazily reuses a FrozenList until insertion. Older snapshots
   remain independent of structural changes, and value updates retain the

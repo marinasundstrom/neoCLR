@@ -1,0 +1,67 @@
+import System.*
+import System.Collections.*
+import System.Introspection.*
+import System.Linq.*
+import System.Time.*
+
+func Scan(mappings: ArrayList<TypeInfo>, query: TypeInfo) -> bool {
+    for mapping in mappings {
+        if mapping.Equals(query) { return true }
+    }
+    return false
+}
+
+func Measure(clock: SystemClock, readCount: () -> long, name: string, repetitions: int, expected: bool, action: () -> bool) {
+    var hits = 0
+    let start = clock.Now.UnixTimeTicks
+    let before = readCount()
+    for i in 0..repetitions {
+        if action() { hits += 1 }
+    }
+    let allocations = readCount() - before
+    let ticks = clock.Now.UnixTimeTicks - start
+    if hits != (if expected { repetitions } else { 0 }) { Panic(name) }
+    if before < 0 { Console.WriteLine("${name} ${ticks}") }
+    else { Console.WriteLine("${name} ${ticks} ${allocations}") }
+}
+
+func Run(readCount: () -> long) -> int {
+    let tokens: TypeInfo[] = [typeof(Contact), typeof(Address), typeof(Phone), typeof(Company),
+        typeof(Product), typeof(Order), typeof(Customer), typeof(Invoice), typeof(Payment),
+        typeof(Category), typeof(Receipt), typeof(Shipment), typeof(Account), typeof(Region),
+        typeof(Store), typeof(Vendor)]
+    let values: Object[] = [Contact(), Address(), Phone(), Company(), Product(), Order(),
+        Customer(), Invoice(), Payment(), Category(), Receipt(), Shipment(), Account(),
+        Region(), Store(), Vendor()]
+    let comparer = EqualityComparer.Default<TypeInfo>()
+    for i in 0..tokens.Length {
+        let runtimeType = values[i].GetType()
+        for j in 0..tokens.Length {
+            let token = tokens[j]
+            if token.Equals(runtimeType) != (i == j) || comparer.Equals(token, runtimeType) != (i == j) {
+                Panic("TypeInfo equality")
+            }
+            if i == j && comparer.GetHashCode(token) != comparer.GetHashCode(runtimeType) {
+                Panic("TypeInfo hash")
+            }
+        }
+        let duplicates: TypeInfo[] = [tokens[i], runtimeType]
+        let distinct = duplicates.ToFrozenSet()
+        if distinct.Count != 1 || !distinct.Contains(values[i].GetType()) { Panic("Descriptor lookup") }
+    }
+    let clock = SystemClock()
+    let sizes: int[] = [1, 4, 8, 16]
+    for size in sizes {
+        let mappings = ArrayList<TypeInfo>()
+        for i in 0..size { mappings.Add(tokens[i]) }
+        let queries: TypeInfo[] = [values[0].GetType(), values[size - 1].GetType(), Unregistered().GetType()]
+        let frozen = mappings.ToFrozenSet()
+        Measure(clock, readCount, "freeze ${size}", 8, true, () => mappings.ToFrozenSet().Count == size)
+        for q in 0..queries.Length {
+            let query = queries[q]
+            Measure(clock, readCount, "scan ${size} ${q}", 128, q != 2, () => Scan(mappings, query))
+            Measure(clock, readCount, "set ${size} ${q}", 128, q != 2, () => frozen.Contains(query))
+        }
+    }
+    return 0
+}

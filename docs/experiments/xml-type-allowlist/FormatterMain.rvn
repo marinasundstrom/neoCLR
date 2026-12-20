@@ -1,0 +1,22 @@
+import System.*
+import System.Introspection.*
+import Neo.Web.Http.*
+
+func Main() -> int {
+    let source: TypeInfo[] = [typeof(Contact), typeof(Address), typeof(Phone), typeof(Company),
+        typeof(Product), typeof(Order), typeof(Customer), typeof(Invoice), typeof(Address), typeof(int[])]
+    let large = XmlHttpOutputFormatter(source)
+    source[0] = typeof(Unregistered)
+    let small = XmlHttpOutputFormatter([typeof(Contact), typeof(int[])])
+    let empty = XmlHttpOutputFormatter()
+    if !large.CanWrite(Contact().GetType()) || !large.CanWrite(Invoice().GetType()) { return 1 }
+    if !small.CanWrite(Contact().GetType()) || small.CanWrite(Invoice().GetType()) { return 2 }
+    if empty.CanWrite(Contact().GetType()) { return 3 }
+    let formatters: XmlHttpOutputFormatter[] = [empty, small, large]
+    for formatter in formatters {
+        if formatter.CanWrite(typeof(int[])) || formatter.CanWrite(Unregistered().GetType()) { return 4 }
+        if !formatter.CanWrite(typeof(string)) || !formatter.CanWrite(typeof(int)) || !formatter.CanWrite(typeof(bool)) { return 5 }
+    }
+    Console.WriteLine("XML formatter allowlist passed")
+    return 0
+}

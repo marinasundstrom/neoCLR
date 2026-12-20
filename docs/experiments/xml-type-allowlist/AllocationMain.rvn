@@ -1,0 +1,3 @@
+import System.Runtime.*
+
+func Main() -> int => Run(() => GC.AllocatedObjectCount)

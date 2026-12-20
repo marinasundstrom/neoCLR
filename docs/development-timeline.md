@@ -272,7 +272,10 @@ document alongside the aggregate document. See the [API guide](../api-docs/neo-w
   recorded [measurements and remaining candidates](experiments/map-key-snapshots/README.md).
   The author selected Neo.Web output registration next. The assistant froze the
   registry at Build and [measured allocations during negotiation](experiments/formatter-registry/README.md)
-  with both the default and extended registrations.
+  with both the default and extended registrations. The author then requested an
+  equality check and a measured decision for XML formatter allowlists. The
+  assistant compared token and runtime descriptors, measured first and last hits
+  and misses, and kept scans below [the eight-entry cutoff](experiments/xml-type-allowlist/README.md).
   See the [implemented contract](collection-contracts.md#list-hierarchy-development).
 
 ## 2026-12-13 — Fluent endpoint registration

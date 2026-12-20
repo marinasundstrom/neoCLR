@@ -1,0 +1,17 @@
+class Contact { var Name: string = "" }
+class Address { var Street: string = "" }
+class Phone { var Number: string = "" }
+class Company { var Name: string = "" }
+class Product { var Label: string = "" }
+class Order { var Number: int = 0 }
+class Customer { var Name: string = "" }
+class Invoice { var Number: int = 0 }
+class Payment { var Amount: int = 0 }
+class Category { var Name: string = "" }
+class Receipt { var Number: int = 0 }
+class Shipment { var Number: int = 0 }
+class Account { var Name: string = "" }
+class Region { var Name: string = "" }
+class Store { var Name: string = "" }
+class Vendor { var Name: string = "" }
+class Unregistered { var Name: string = "" }
