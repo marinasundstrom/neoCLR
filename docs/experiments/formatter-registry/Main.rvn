@@ -1,0 +1,37 @@
+module NeoClr.WebTests
+
+import System.*
+import System.Concurrency.Tasks.*
+import System.Optional.*
+import System.Result.*
+import System.Web.Http.*
+import Neo.DependencyInjection.*
+import Neo.Web.*
+import Neo.Web.Http.*
+
+func Number() -> int => 42
+
+async func Main(args: string[]) -> Task<int> {
+    let server = InProcessServer()
+    use builder = WebApplication.CreateBuilder()
+    _ = builder.Services.AddSingleton<WebServer>(server)!
+    if args[0] == "extended" {
+        for i in 0..8 {
+            _ = builder.Formatting.AddOutput<JsonHttpOutputFormatter>("application/test" + i.ToString())!
+        }
+    }
+    use app = builder.Build()!
+    _ = app.MapGet("/number", Number)!
+    let lifetime = app.RunAsync()
+    let count = if args[1] == "one" { 1 } else { 9 }
+    for i in 0..count {
+        use response = (await server.Send(HttpMethod.Get, "/number", [HttpHeader("Accept", "application/*")]))!
+        let Ok(Some(media)) = response.Content.GetContentType() else { return 1 }
+        if response.StatusCode != HttpStatusCode.OK || media.SubType != "json" { return 1 }
+        if (await HttpStringContent.Read(response.Content))! != "42" { return 1 }
+    }
+    app.Stop()
+    _ = (await lifetime)!
+    server.Dispose()
+    return 0
+}

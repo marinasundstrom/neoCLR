@@ -270,6 +270,9 @@ document alongside the aggregate document. See the [API guide](../api-docs/neo-w
   opportunities for immutable and frozen collections. The assistant found repeated
   key snapshot copying during JSON serialization, implemented lazy reuse and
   recorded [measurements and remaining candidates](experiments/map-key-snapshots/README.md).
+  The author selected Neo.Web output registration next. The assistant froze the
+  registry at Build and [measured allocations during negotiation](experiments/formatter-registry/README.md)
+  with both the default and extended registrations.
   See the [implemented contract](collection-contracts.md#list-hierarchy-development).
 
 ## 2026-12-13 — Fluent endpoint registration

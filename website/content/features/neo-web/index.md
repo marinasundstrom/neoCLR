@@ -308,8 +308,9 @@ on `GET /number` returns `<int>42</int>` instead of JSON `42`. Formatter service
 remain alive through awaited writing. Static registration metadata can be inspected
 without creating them. See the [API contract](/docs/neo-web.html#negotiated-output-formatting-development).
 
-The formatter registry lists available formats. A handler can constrain the
-representation for a particular response.
+At build time Neo.Web freezes the registrations in order. Negotiation reuses
+this list for each response. Earlier registrations win when quality and
+preference are tied.
 
 For JSON responses, call `builder.Services.ConfigureHttpJsonOptions` before Build.
 Configure indentation or register converters on `options.SerializerOptions`.

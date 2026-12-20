@@ -6,6 +6,7 @@ import System.Concurrency.Tasks.*
 import System.Data.Json.*
 import System.Data.Xml.*
 import System.Introspection.*
+import System.Linq.*
 import System.Optional.*
 import System.Result.*
 import System.Web.Http.*
@@ -34,8 +35,7 @@ public class HttpOutputFormat {
 /// Register formatter services separately with the desired DI lifetime.
 public class HttpFormattingOptions {
     private val inputs = ArrayList<HttpInputFormat>()
-    private val formats = ArrayList<HttpOutputFormat>()
-    private var frozen = false
+    private var formats: List<HttpOutputFormat> = ArrayList<HttpOutputFormat>()
     internal init() {
         _ = AddInput<JsonHttpInputFormatter>("application/json")!
         _ = AddOutput<JsonHttpOutputFormatter>("application/json; charset=utf-8")!
@@ -43,7 +43,7 @@ public class HttpFormattingOptions {
     }
     /// Registers one concrete request media type without parameters. The selected reader handles parameters.
     func AddInput<TFormatter: HttpInputFormatter>(contentType: string) -> Result<unit, WebError> {
-        if frozen { return Failure(WebError.InvalidState) }
+        if formats is FrozenList<HttpOutputFormat> { return Failure(WebError.InvalidState) }
         let Ok(media) = MediaType.Parse(contentType) else {
             return Failure(WebError.InvalidOptions("Expected a concrete input content type"))
         }
@@ -76,7 +76,7 @@ public class HttpFormattingOptions {
 
     /// Adds one concrete representation; duplicates and more than 32 representations reject.
     func AddOutput<TFormatter: HttpOutputFormatter>(contentType: string) -> Result<unit, WebError> {
-        if frozen { return Failure(WebError.InvalidState) }
+        if formats is not ArrayList<HttpOutputFormat> registrations { return Failure(WebError.InvalidState) }
         let Ok(media) = MediaType.Parse(contentType) else {
             return Failure(WebError.InvalidOptions("Expected a concrete formatter content type"))
         }
@@ -93,12 +93,19 @@ public class HttpFormattingOptions {
         for format in formats {
             if format.ContentType.Equals(media) { return Failure(WebError.InvalidOptions("Duplicate output content type")) }
         }
-        formats.Add(HttpOutputFormat(media, typeof(TFormatter)))
+        registrations.Add(HttpOutputFormat(media, typeof(TFormatter)))
         return Ok(())
     }
-    /// Returns an independent metadata snapshot, suitable for future endpoint documentation.
-    func GetOutputFormats() -> Sequence<HttpOutputFormat> => ArrayList<HttpOutputFormat>(formats)
-    internal func Freeze() { frozen = true }
+    /// Returns registrations in selection order. Before Build each call takes a snapshot.
+    /// After Build all readers share the frozen registrations.
+    func GetOutputFormats() -> Sequence<HttpOutputFormat> {
+        if formats is FrozenList<HttpOutputFormat> { return formats }
+        return ArrayList<HttpOutputFormat>(formats)
+    }
+
+    internal func Freeze() {
+        if formats is ArrayList<HttpOutputFormat> { formats = formats.ToFrozenList() }
+    }
 }
 
 /// Default bounded JSON serializer; native DTO properties require reflection retention.

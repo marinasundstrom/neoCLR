@@ -51,6 +51,7 @@ async func FormattingContract() -> Task<Result<unit, TestFailure>> {
     let counts = Counts()
     use builder = WebApplication.CreateBuilder()
     _ = builder.Services.AddSingleton<WebServer>(server)!
+    let defaults = builder.Formatting.GetOutputFormats()
     _ = builder.Services.AddScoped<IntegerXmlFormatter>(provider => Ok(IntegerXmlFormatter(counts)))!
     _ = builder.Formatting.AddOutput<IntegerXmlFormatter>("application/xml; charset=utf-8")!
     _ = builder.Services.AddSingleton<WrongContentFormatter>(WrongContentFormatter())!
@@ -64,6 +65,14 @@ async func FormattingContract() -> Task<Result<unit, TestFailure>> {
     _ = Assert.True(builder.Formatting.AddOutput<IntegerXmlFormatter>("application/xml; charset=utf-8") is Failure(_), "Duplicate format rejects")?
     _ = Assert.True(builder.Formatting.AddOutput<JsonHttpOutputFormatter>("application/json; charset=utf-16") is Failure(_), "Built-in charset rejects")?
     use app = builder.Build()!
+    let built = builder.Formatting.GetOutputFormats()
+    _ = Assert.Equal(2, defaults.Count)?
+    _ = Assert.Equal(formats.Count, built.Count)?
+    _ = Assert.True(built is FrozenList<HttpOutputFormat>, "Build publishes frozen registrations")?
+    _ = Assert.True(Object.ReferenceEquals(built, builder.Formatting.GetOutputFormats()), "Built registrations are shared")?
+    for i in 0..formats.Count {
+        _ = Assert.True(Object.ReferenceEquals(formats[i], built[i]), "Build preserves registration order")?
+    }
     _ = app.Use(endpoints.Vary)!
     _ = Assert.True(builder.Formatting.AddOutput<IntegerXmlFormatter>("text/xml") is Failure(_), "Build freezes formats")?
     _ = app.MapGet("/number", endpoints.Number)!

@@ -811,7 +811,7 @@ representations before Build. These types belong to `Neo.Web.Http`:
 | Type/member | Contract |
 | --- | --- |
 | `HttpFormattingOptions.AddOutput<TFormatter: HttpOutputFormatter>(contentType: string) -> Result<unit, WebError>` | Adds a concrete media type and service type. Register TFormatter separately in Services. Returns InvalidState after Build; InvalidOptions for malformed/duplicate media types, unsupported built-in charset, or more than 32 formats. |
-| `HttpFormattingOptions.GetOutputFormats() -> Sequence<HttpOutputFormat>` | Independent snapshot of static registrations. Does not resolve services or invoke formatters; mutating a downcast snapshot cannot alter configuration. |
+| `HttpFormattingOptions.GetOutputFormats() -> Sequence<HttpOutputFormat>` | Returns static registrations in selection order without resolving formatter services. Each pre-build call captures an independent snapshot. After Build, calls share the same read-only FrozenList. |
 | `HttpOutputFormat.ContentType: MediaType` | Concrete registered representation, including parameters. |
 | `HttpOutputFormat.FormatterType: TypeInfo` | Service type resolved from the current request scope. Descriptor construction is framework-owned. |
 | `HttpOutputFormatter.CanWrite(type: TypeInfo) -> bool` | Tests type support for a candidate representation. It must not write response content. Non-null values use their runtime type; null retains its declared type. |

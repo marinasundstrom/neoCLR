@@ -1,0 +1,91 @@
+module NeoClr.WebTests
+
+import System.*
+import System.Collections.*
+import System.Result.*
+import System.Optional.*
+import System.Concurrency.*
+import System.Concurrency.Tasks.*
+import Neo.Web.*
+import System.Web.Http.*
+
+// Test-only server provider: no socket, listener, client or HttpServer instance.
+class InProcessServer : WebServer {
+    private var endpoint: Optional<(HttpServerRequest, HttpServerResponse, CancellationToken) -> Task<Result<unit, HttpError>>> = None
+    private val lifetime = Promise<Result<unit, WebError>>()
+    private val aborted = CancellationTokenSource()
+    private var registration: Disposable? = null
+    private var token: CancellationToken = default
+    private var stopping = false
+    private var active = 0
+    var Disposed = false
+    var Validated = false
+    var ServeCalls = 0
+    var RejectStartup = false
+    func Validate() -> Result<unit, WebError> {
+        Validated = true
+        if RejectStartup { return Failure(WebError.InvalidOptions("test rejection")) }
+        return Ok(())
+    }
+    func Serve(handler: (HttpServerRequest, HttpServerResponse, CancellationToken) -> Task<Result<unit, HttpError>>,
+        cancellationToken: CancellationToken = default) -> Task<Result<unit, WebError>> {
+        if cancellationToken.IsCancellationRequested {
+            let cancelled = Promise<Result<unit, WebError>>()
+            _ = cancelled.Cancel()
+            return cancelled.Task
+        }
+        ServeCalls += 1
+        token = cancellationToken
+        endpoint = Some(handler)
+        registration = token.Register(self.Stop)
+        return lifetime.Task
+    }
+    func Send(method: HttpMethod, target: string) -> Task<Result<HttpServerResponse, HttpError>> {
+        return Send(method, target, HttpHeaderCollection.Empty)
+    }
+    func Send(method: HttpMethod, target: string, headers: Sequence<HttpHeader>) -> Task<Result<HttpServerResponse, HttpError>> {
+        return Send(method, target, headers, HttpStringContent(""))
+    }
+    func Send(method: HttpMethod, target: string, headers: Sequence<HttpHeader>, content: HttpContent) -> Task<Result<HttpServerResponse, HttpError>> {
+        let Some(handler) = endpoint else { Panic("Server has not started") }
+        if stopping { Panic("Server has stopped") }
+        let request = HttpServerRequest.Create(method, target, "test.local", headers, content)!
+        let response = HttpServerResponse()
+        active += 1
+        let pending = handler(request, response, aborted.Token)
+        let result = Promise<Result<HttpServerResponse, HttpError>>()
+        // Outcome adapter: retain messages and join dispatch even when the handler task is cancelled.
+        pending.OnCompleted(() => {
+            request.Dispose()
+            active -= 1
+            if pending.IsCancelled {
+                response.Dispose()
+                _ = result.Cancel()
+            } else if pending.GetResult() is Failure(let error) {
+                response.Dispose()
+                _ = result.Complete(Failure(error))
+            } else { _ = result.Complete(Ok(response)) }
+            CompleteStop()
+        })
+        return result.Task
+    }
+    func Stop() {
+        if stopping || endpoint is None { return }
+        stopping = true
+        aborted.Cancel()
+        CompleteStop()
+    }
+    private func CompleteStop() {
+        if !stopping || active != 0 { return }
+        if registration is Disposable owned { owned.Dispose() }
+        registration = null
+        endpoint = None
+        if token.IsCancellationRequested { _ = lifetime.Cancel() }
+        else { _ = lifetime.Complete(Ok(())) }
+    }
+    func Dispose() {
+        if active != 0 { Panic("Request still active") }
+        Disposed = true
+        aborted.Dispose()
+    }
+}

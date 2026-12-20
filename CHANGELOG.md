@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Neo.Web freezes output formatter registrations at Build. Negotiation and
+  metadata readers reuse one ordered list. Pre-build reads still return
+  independent snapshots.
+
 - HashMap.Keys lazily reuses a FrozenList until insertion. Older snapshots
   remain independent of structural changes, and value updates retain the
   cached keys. This avoids repeated copying during JSON map serialization.
