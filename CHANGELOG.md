@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- System.Data.Json adds atomic `JsonObject.Create` and `JsonArray.Create`
+  factories. Objects accept a `Map<string, JsonValue>`; arrays accept JSON nodes,
+  strings, booleans, Int32 values and null. Both preserve input iteration order
+  and share child nodes.
+
 - System.Data.Xml adds editable element trees with ordered child elements,
   text and attributes. XmlElement.Create accepts nested content and adopts
   children atomically. XmlAttribute.Create validates standalone attributes.

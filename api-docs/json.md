@@ -353,6 +353,65 @@ property identifies the effective POST, including client default headers.
 
 <a id="dom-collection-views-development"></a>
 
+## Nested JSON construction (development)
+
+`JsonObject.Create(fields: Map<string, JsonValue>)` copies fields in the
+map's iteration order. Any implementation of the read-only map interface is
+accepted, including a `HashMap` or another `JsonObject`. Changing a source
+mapping afterward leaves the new object's fields intact. The values themselves
+are shared JSON nodes. If a map enumerates a name twice under ordinal comparison,
+the factory returns `JsonError.DuplicateField`.
+
+`JsonArray.Create(items: Object?[])` accepts JSON nodes, strings, booleans,
+Int32 values and null in input order. For other JSON numbers pass a `JsonNumber`
+to preserve the original spelling. Unsupported content yields
+`JsonError.UnsupportedMapping`. Both factories return a `Result`; use `?` to
+propagate a nested failure. Neither factory modifies its inputs or exposes a
+partial container. Serialization checks the writer's four-container depth limit.
+
+The .NET node constructors also build objects from named nodes and arrays from
+items. neoCLR uses its read-only map interface for object input and returns
+recoverable construction errors through `Result`.
+[.NET JsonObject constructors](https://learn.microsoft.com/dotnet/api/system.text.json.nodes.jsonobject.-ctor)
+and [JsonArray constructors](https://learn.microsoft.com/dotnet/api/system.text.json.nodes.jsonarray.-ctor).
+
+The contacts sample uses a top-level array, with each contact's phone numbers
+in an ordered array and its address in an object.
+
+Raven's current neoCLR target requires an explicit map here. A dictionary literal
+such as `["Type": JsonString("Work")]` cannot yet target `Map<string, JsonValue>`.
+
+```raven
+func Phone(kind: string, number: string) -> Result<JsonObject, JsonError> {
+    let fields = HashMap<string, JsonValue>(StringComparer.Ordinal)
+    fields["Type"] = JsonString(kind)
+    fields["Number"] = JsonString(number)
+    return JsonObject.Create(fields)
+}
+
+func Address() -> Result<JsonObject, JsonError> {
+    let fields = HashMap<string, JsonValue>(StringComparer.Ordinal)
+    fields["Street1"] = JsonString("123 Main St")
+    fields["City"] = JsonString("Mercer Island")
+    fields["State"] = JsonString("WA")
+    fields["Postal"] = JsonString("68042")
+    return JsonObject.Create(fields)
+}
+
+func Contacts() -> Result<JsonArray, JsonError> {
+    let fields = HashMap<string, JsonValue>(StringComparer.Ordinal)
+    fields["Name"] = JsonString("Patrick Hines")
+    let phones = JsonArray.Create([
+        Phone("Home", "206-555-0144")?,
+        Phone("Work", "425-555-0145")?
+    ])?
+    fields["Phones"] = phones
+    let address = Address()?
+    fields["Address"] = address
+    return JsonArray.Create([JsonObject.Create(fields)?])
+}
+```
+
 ## DOM collection views
 
 JsonObject implements `Map<string, JsonValue>`; JsonArray implements

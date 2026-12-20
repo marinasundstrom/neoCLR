@@ -229,7 +229,7 @@
     "runtime/System.Data/src/System.Data/System/Data/Json/JsonStringEnumConverter.rvn": "ac2d209e97ef05349ee69b89a298612f83dc9d8784bac82da77b2deb08116aa7",
     "runtime/System.Data/src/System.Data/System/Data/Json/JsonSyntax.rvn": "7477f730419972bb576af9312b6d5d4391583216bcfdf0bd553fc8aef61464a7",
     "runtime/System.Data/src/System.Data/System/Data/Json/JsonUnionContract.rvn": "a0777733c4f548c0e1307a62bd45907dbb94999266882eb9d3bf6b56a2d10a59",
-    "runtime/System.Data/src/System.Data/System/Data/Json/JsonValue.rvn": "617a1468e1a101aed17e86ba3c57b09d32f33594d017e6e6a838c2e59f543ffe",
+    "runtime/System.Data/src/System.Data/System/Data/Json/JsonValue.rvn": "8e9a6aa8568db31b8adaf8fd3017dc1494636d6385fc061eedd104dc16fcc705",
     "runtime/System.Data/src/System.Data/System/Data/Json/ObjectMapper.rvn": "d1b1d7b32f7836460bdb769aba39c244261bb7b6dd6744deaa6bd6eef23261ff",
     "runtime/System.Data/src/System.Data/System/Data/Json/StringMapReader.rvn": "9504a8ff654d68c7dd1cd2ab43866c40c2b2f73ac7e23c9324bc18add51b0e7f",
     "runtime/System.Data/src/System.Data/System/Data/Json/Utf8JsonReader.rvn": "b6b03585883ce79250edf2a6eef5392895082f9947b04a3355f4272b7e2c5e6d",

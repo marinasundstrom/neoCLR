@@ -232,6 +232,7 @@ JSON_NAMES = [
     'NeoClr.RuntimeTests.JSON map views keep JSON node serialization precedence',
     'NeoClr.RuntimeTests.JSON map snapshots preserve insertion order and node identity',
     'NeoClr.RuntimeTests.JSON numbers preserve spelling and reject fractional Int32 conversion',
+    'NeoClr.RuntimeTests.JSON factories preserve order and leave supplied nodes intact on failure',
     'NeoClr.RuntimeTests.JSON duplicate insertion preserves the original value',
     'NeoClr.RuntimeTests.JSON objects distinguish present null from missing fields',
     'NeoClr.RuntimeTests.JSON object indexed access preserves insertion order',
@@ -871,9 +872,12 @@ unsafe extern func Identity(buffer: Ptr<int>) -> Ptr<int>;
             interpreter = [args.runtime.resolve(), 'run', build / 'app.dll', '--system', lib / catalog['runtimeSeed'],
                            *[arg for a in catalog['assemblyNames'] for arg in ('--module', lib / (a + '.dll'))],
                            '--object-root', lib / 'System.Runtime.dll', '--instructions', '100000000']
-            if name in ("encoding-buffer-limits", "http-text", "gzip", "localization"):
+            if name in ("encoding-buffer-limits", "http-text", "gzip", "localization", "json-dom"):
                 interpreter += ["--array-elements", "1048576", "--array-bytes", "268435456"]
-                report["gzipBufferBudgets" if name == "gzip" else "encodingBufferBudgets"] = dict(nativeByteArrayElements=65536 if name == "gzip" else 131072, interpretedLiveArrayElements=1048576, interpretedLogicalArrayBytes=268435456)
+                if name == "json-dom":
+                    report["jsonDomArrayBudgets"] = dict(interpretedLiveArrayElements=1048576, interpretedLogicalArrayBytes=268435456)
+                else:
+                    report["gzipBufferBudgets" if name == "gzip" else "encodingBufferBudgets"] = dict(nativeByteArrayElements=65536 if name == "gzip" else 131072, interpretedLiveArrayElements=1048576, interpretedLogicalArrayBytes=268435456)
             env = {k: v for k, v in os.environ.items() if k.upper() in ('SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP')}
             executions = []
             for mode in modes:

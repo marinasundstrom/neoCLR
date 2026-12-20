@@ -1,0 +1,39 @@
+module JsonContactsDemo
+
+import System.*
+import System.Collections.*
+import System.Data.Json.*
+
+func Phone(kind: string, number: string) -> Result<JsonObject, JsonError> {
+    let fields = HashMap<string, JsonValue>(StringComparer.Ordinal)
+    fields["Type"] = JsonString(kind)
+    fields["Number"] = JsonString(number)
+    return JsonObject.Create(fields)
+}
+
+func Address() -> Result<JsonObject, JsonError> {
+    let fields = HashMap<string, JsonValue>(StringComparer.Ordinal)
+    fields["Street1"] = JsonString("123 Main St")
+    fields["City"] = JsonString("Mercer Island")
+    fields["State"] = JsonString("WA")
+    fields["Postal"] = JsonString("68042")
+    return JsonObject.Create(fields)
+}
+
+func Contacts() -> Result<JsonArray, JsonError> {
+    let fields = HashMap<string, JsonValue>(StringComparer.Ordinal)
+    fields["Name"] = JsonString("Patrick Hines")
+    let phones = JsonArray.Create([
+        Phone("Home", "206-555-0144")?,
+        Phone("Work", "425-555-0145")?
+    ])?
+    fields["Phones"] = phones
+    let address = Address()?
+    fields["Address"] = address
+    return JsonArray.Create([JsonObject.Create(fields)?])
+}
+
+func Main() -> int {
+    Console.WriteLine(Contacts()!.ToJsonString()!)
+    return 0
+}

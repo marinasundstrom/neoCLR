@@ -2,6 +2,7 @@ module NeoClr.RuntimeTests
 
 import System.*
 import System.Data.Json.*
+import System.Collections.*
 import System.Result.*
 import NeoClr.Testing.*
 
@@ -396,4 +397,29 @@ func `JSON parsing supports large containers and long UTF-8 escaped strings`() -
         return Assert.True(false, "Long escaped string")
     }
     return Assert.Equal("\t" + content + "😀", ((JsonString)escaped).Value)
+}
+
+[Test]
+func `JSON factories preserve order and leave supplied nodes intact on failure`() -> Result<unit, TestFailure> {
+    let number = JsonNumber.Parse("1.00")!
+    let child = JsonArray.Create([null, true, -12, number])!
+    let fields = HashMap<string, JsonValue>(StringComparer.Ordinal)
+    let emptyObject = JsonObject.Create(fields)!.ToJsonString()!
+    _ = Assert.Equal("{}", emptyObject)?
+    fields["name"] = JsonString("sample")
+    fields["Name"] = child
+    let document = JsonObject.Create(fields)!
+    fields["name"] = JsonNull()
+
+    let repeated = HashMap<string, JsonValue>((left, right) => false, key => 0)
+    repeated["x"] = child
+    repeated["x"] = JsonNull()
+    _ = Assert.True(JsonObject.Create(repeated) is Failure(JsonError.DuplicateField("x")), "Reject duplicate ordinal name")?
+    _ = Assert.True(JsonArray.Create([child, JsonSerializerOptions()]) is Failure(JsonError.UnsupportedMapping(_)),
+        "Reject unsupported array content")?
+    let emptyArray = JsonArray.Create([])!.ToJsonString()!
+    _ = Assert.Equal("[]", emptyArray)?
+    child.Add(JsonString("shared"))!
+    let json = document.ToJsonString()!
+    return Assert.Equal("{\"name\":\"sample\",\"Name\":[null,true,-12,1.00,\"shared\"]}", json)
 }

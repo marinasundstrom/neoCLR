@@ -11,6 +11,10 @@ See [JSON](/docs/json.html) for supported shapes and limits, and
 [error payloads](/docs/json-error-payloads.html) for inspecting failures.
 System.Web.Http.Json adds HTTP integration on top of these contracts.
 
+Build nested objects from maps of field names to JSON nodes with `JsonObject.Create`, and
+arrays with `JsonArray.Create`. Both factories report construction errors through
+`Result`. See the [contacts example](/docs/json.html#nested-json-construction-development).
+
 `JsonObject` implements `Map<string, JsonValue>`. Use `value["name"]`
 for an existing field; a missing field causes a terminal Fault. Prefer `Find`
 (`Some`/`None`) or `Field` (typed JSON error) when absence is expected. A present

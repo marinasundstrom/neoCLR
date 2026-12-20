@@ -8,6 +8,18 @@ import System.Result.*
 public sealed class JsonValue {
     protected init() { }
 
+    internal static func FromContent(value: Object?) -> Result<JsonValue, JsonError> {
+        if value is null { return Ok(JsonNull()) }
+        if value is JsonValue node { return Ok(node) }
+        if value is string text { return Ok(JsonString(text)) }
+        if value is bool flag { return Ok(JsonBoolean(flag)) }
+        if value is int number {
+            let node = JsonNumber.Parse(number.ToString())?
+            return Ok(node)
+        }
+        return Failure(JsonError.UnsupportedMapping("Expected a JSON node, string, Int32, Boolean or null"))
+    }
+
     /// <summary>Converts this node to compact JSON text, including JSON quoting and escaping for strings.</summary>
     /// <returns>JSON text or a validation/quota error. This does not return an unquoted scalar display value.</returns>
     func ToJsonString() -> Result<string, JsonError> {
@@ -29,6 +41,17 @@ public class JsonObject : JsonValue, Map<string, JsonValue> {
     private var values: ArrayList<JsonValue> = ArrayList<JsonValue>()
 
     init(): base() { }
+
+    /// <summary>Creates an object from a map of field names to JSON nodes in map iteration order.</summary>
+    /// <param name="fields">Fields to copy. Child nodes retain their identity.</param>
+    /// <returns>A new object, or DuplicateField if the source enumerates an ordinal name twice.</returns>
+    static func Create(fields: Map<string, JsonValue>) -> Result<JsonObject, JsonError> {
+        let result = JsonObject()
+        for entry in fields {
+            result.Add(entry.Key, entry.Value)?
+        }
+        return Ok(result)
+    }
 
     val Count: int => values.Count
 
@@ -116,6 +139,17 @@ public class JsonArray : JsonValue, Sequence<JsonValue> {
     private var values: ArrayList<JsonValue> = ArrayList<JsonValue>()
 
     init(): base() { }
+
+    /// Creates an array in input order. Unsupported values fail without publishing a partial array.
+    /// Values may be JSON nodes, strings, Int32, Boolean or null. Existing nodes retain identity.
+    static func Create(items: Object?[]) -> Result<JsonArray, JsonError> {
+        let result = JsonArray()
+        for item in items {
+            let node = JsonValue.FromContent(item)?
+            result.Add(node)?
+        }
+        return Ok(result)
+    }
 
     val Count: int => values.Count
 

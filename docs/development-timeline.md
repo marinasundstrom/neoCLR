@@ -1,5 +1,14 @@
 # Development conversation record
 
+## 2026-12-20 — Nested JSON construction
+
+After the XML contacts example, the author asked for equivalent atomic construction
+in System.Data.Json. The assistant initially proposed a property helper. The author
+suggested accepting a dictionary directly, and the object factory now takes
+`Map<string, JsonValue>`. Arrays accept ordered values. Both retain the JSON
+DOM's existing child sharing semantics. The [contacts example](../samples/json-contacts/Main.rvn)
+uses a top-level array to fit the JSON writer's four-container nesting limit.
+
 ## 2026-12-20 — Building and editing XML elements
 
 The author requested an XML counterpart to the JSON node API and suggested
