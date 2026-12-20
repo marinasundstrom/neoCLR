@@ -223,6 +223,12 @@ pub(super) fn semantic_token(
         .iter()
         .find(|r| r["compiledTypeIndex"] == index)
         .ok_or("missing source token descriptor")?;
+    source_type(row)
+}
+
+// Use semantic Type equality when matching arguments. For example, tuple
+// element names are preserved for display but do not participate in identity.
+fn source_type(row: &Value) -> Result<Type, Error> {
     let definition = row["name"]
         .as_str()
         .ok_or("missing source type name")?
@@ -277,10 +283,26 @@ fn native_token(input: &neoclr::Module, report: &Value, semantic: &Type) -> Resu
             input, report, element,
         )?)));
     }
-    for t in &input.types {
-        let token = Type::Named(t.name.clone());
-        if semantic_token(input, report, &token).ok().as_ref() == Some(semantic) {
-            return Ok(token);
+    // Looking up every compiled type by name and then by index rescanned
+    // both tables for each candidate. Filter by source identity first.
+    // Catalogue order can differ from compiled order. Keep the lowest
+    // matching index and verify the full round trip, including arguments.
+    if let Type::Named(name)
+    | Type::Constructed {
+        definition: name, ..
+    } = semantic
+    {
+        let first = report["sourceMetadata"]["types"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|row| row["name"] == name.as_str())
+            .filter(|row| source_type(row).as_ref().ok() == Some(semantic))
+            .filter_map(|row| usize::try_from(row["compiledTypeIndex"].as_u64()?).ok())
+            .filter(|&index| index < input.types.len())
+            .min();
+        if let Some(index) = first {
+            return Ok(Type::Named(input.types[index].name.clone()));
         }
     }
     Err(format!("generic argument type metadata was not retained: {semantic:?}").into())
@@ -1336,6 +1358,49 @@ mod tests {
                     .any(|op| matches!(op, Op::Bool(false)))
             );
         }
+    }
+
+    #[test]
+    fn native_token_uses_compiled_order_and_exact_arguments_for_shuffled_rows() {
+        let (mut input, mut report) = query();
+        for name in ["First", "Second"] {
+            let mut ty = input.types[0].clone();
+            ty.name = name.into();
+            input.types.push(ty);
+        }
+        let count = input.types.len();
+        let rows = report["sourceMetadata"]["types"].as_array_mut().unwrap();
+        for index in [count, count - 1, count - 2] {
+            rows.push(json!({"compiledTypeIndex": index, "name": "Original", "typeArguments": [Type::Int32]}));
+        }
+        let semantic = Type::Constructed {
+            definition: "Original".into(),
+            arguments: vec![Type::Int32],
+        };
+        assert_eq!(
+            native_token(&input, &report, &semantic).unwrap(),
+            Type::Named("First".into())
+        );
+    }
+
+    #[test]
+    fn native_token_ignores_tuple_element_names_in_generic_arguments() {
+        let (input, mut report) = query();
+        let elements = vec![Type::Int32, Type::Int32];
+        let named = neoclr::metadata::TupleSignature::new(
+            elements.clone(),
+            vec![Some("start".into()), Some("end".into())],
+        )
+        .unwrap();
+        report["sourceMetadata"]["types"][0]["typeArguments"] = json!([Type::Tuple(named)]);
+        let semantic = Type::Constructed {
+            definition: "Original".into(),
+            arguments: vec![Type::Tuple(elements.into())],
+        };
+        assert_eq!(
+            native_token(&input, &report, &semantic).unwrap(),
+            Type::Named(input.types[0].name.clone())
+        );
     }
 
     #[test]

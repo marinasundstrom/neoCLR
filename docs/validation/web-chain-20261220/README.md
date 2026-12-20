@@ -40,3 +40,16 @@ accepts balanced pairs for selected literals or a parameterless
 construction followed by a local store. Reentry and access to the
 uninitialized receiver remain rejected. The JIT checks also include
 the coordinated source token lookup change.
+
+## Reflection lookup
+
+Profiling the original WebDemo JIT run found repeated scans of both the
+compiled inventory and the source catalogue in native_token. The revised
+lookup scans the source catalogue and decodes matching names. It compares
+semantic arguments, since tuple labels are descriptive. All 23 tests
+filtered by reflection_metadata passed, including out-of-order rows and
+named versus unnamed tuple arguments. On this machine the original
+WebDemo JIT process consumed over 450 CPU seconds before finishing.
+The revised run used 243 seconds of user CPU and 7 seconds of system CPU
+including the harness. These are diagnostic observations under concurrent
+load. They do not establish a general startup guarantee.

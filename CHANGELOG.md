@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Narrow native reflection token lookup to matching source names
+  and compare generic arguments by type identity, including tuples
+  whose element names differ. Preserve compiled type order.
+
 - **Breaking** Remove Neo.Web's `EndpointBuilderExtensions` forwarding
   methods. Use `?.WithName(...)` or end the preceding line with `?`
   before `.WithName(...)`. A standalone final `?` propagates failure.
