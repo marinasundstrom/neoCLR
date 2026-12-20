@@ -91,7 +91,9 @@ def main():
             helper_text = '   ' if name == 'state-machine-whitespace' else ''
             fallback = f'<RavenNeoClrRuntimeAsyncHelper>{helper_text}</RavenNeoClrRuntimeAsyncHelper>' if state_machine else ''
             (project / 'App.rvnproj').write_text('<Project Sdk="Microsoft.NET.Sdk"><Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props"/><PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><AssemblyName>SdkAwait</AssemblyName>' + fallback + '</PropertyGroup></Project>')
-            profile = 'console' if name == 'cleanup' or state_machine else 'http'
+            # Disposable dispatch in cleanup retains System.Networking's
+            # SocketClose binding in the full SDK, even without network I/O.
+            profile = 'console' if state_machine else 'http'
             run([sys.executable, ROOT / 'scripts/build-native-project.py', '--profile', ('windows-' if windows else '') + profile,
                  '--project', project / 'App.rvnproj', '--bundle', bundle, '--aot', a.aot.resolve(), '--output', project / 'native'])
             assembly = project / 'native/app.dll'

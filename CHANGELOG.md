@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Qualify async cleanup with the networking services retained by
+  disposable dispatch. Allow focused Windows runtime rechecks of a
+  previous bundle with a matching SHA-256. Full checks remain the default.
+
 - Stop requesting unsupported file output in Windows console AOT builds.
   Keep file input there and retain output in Windows HTTP and macOS builds.
 

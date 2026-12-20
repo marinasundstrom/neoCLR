@@ -22,6 +22,9 @@ on:
       staged_run:
         description: Optional main run with the interpreter bundle to use for a fresh JIT build
         required: false
+      runtime_only_sha256:
+        description: With bundle_run, verify this archive SHA-256 and rerun only runtime and SDK contracts
+        required: false
       bundle_run:
         description: Optional prior run whose packaged bundle should receive runtime-contract and editor requalification
         required: false
@@ -42,6 +45,14 @@ jobs:
       PYTHONUTF8: '1'
       PACKAGE_VERSION: ${{ inputs.package_version || '0.1.20-neoclr.20261220.1' }}
     steps:
+      - name: Validate focused runtime recheck
+        if: inputs.runtime_only_sha256
+        shell: pwsh
+        env:
+          EXPECTED: ${{ inputs.runtime_only_sha256 }}
+          RUN_ID: ${{ inputs.bundle_run }}
+        run: |
+          if ($env:EXPECTED -notmatch '^[0-9a-f]{64}$' -or $env:RUN_ID -notmatch '^[0-9]+$') { throw 'Expected a bundle run ID and SHA-256' }
       - uses: actions/checkout@v4
         with:
           path: neoclr
@@ -176,6 +187,9 @@ jobs:
           name: windows-native-qualification
           path: neoclr/target/reused
       - name: Extract previously qualified bundle
+        env:
+          EXPECTED: ${{ inputs.runtime_only_sha256 }}
+          RUN_ID: ${{ inputs.bundle_run }}
         if: ${{ inputs.bundle_run != '' }}
         shell: pwsh
         working-directory: neoclr
@@ -183,13 +197,18 @@ jobs:
           $archives = @(Get-ChildItem target/reused -Recurse -Filter neoclr-native-poc.tar.gz)
           if ($archives.Count -ne 1) { throw 'Expected exactly one packaged bundle in the selected run' }
           $archive = $archives[0].FullName
-          @{ packageRun = '${{ inputs.bundle_run }}'; qualificationRevision = '${{ github.sha }}'; archiveSha256 = (Get-FileHash $archive -Algorithm SHA256).Hash } | ConvertTo-Json | Set-Content target/windows-native-acceptance-inputs.json
+          $hash = (Get-FileHash $archive -Algorithm SHA256).Hash
+          if ($env:EXPECTED -and $hash -ne $env:EXPECTED) { throw 'Runtime recheck archive mismatch' }
+          @{ packageRun = $env:RUN_ID; qualificationRevision = $env:GITHUB_SHA; archiveSha256 = $hash; runtimeOnly = [bool]$env:EXPECTED } | ConvertTo-Json | Set-Content target/windows-native-acceptance-inputs.json
           New-Item -ItemType Directory 'target/extracted bundle'
           tar -xzf $archive -C 'target/extracted bundle'
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python 'target/extracted bundle/neoclr-native-poc/tools/verify-native-bundle.py' --report target/windows-native-acceptance-reused.json
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (!$env:EXPECTED) {
+            python 'target/extracted bundle/neoclr-native-poc/tools/verify-native-bundle.py' --report target/windows-native-acceptance-reused.json
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
       - name: Qualify watcher and configuration reload on the extracted package
+        if: ${{ !inputs.runtime_only_sha256 }}
         shell: pwsh
         working-directory: neoclr
         run: |
@@ -203,6 +222,7 @@ jobs:
           cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && python scripts/validate-configuration-reload.py --bundle `"$bundle`" --runtime `"$bundle/bin/neoclr.exe`" --aot `"$aot`" --output target/release-configuration-reload"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Verify packaged extension in VS Code
+        if: ${{ !inputs.runtime_only_sha256 }}
         shell: pwsh
         working-directory: neoclr
         run: |
