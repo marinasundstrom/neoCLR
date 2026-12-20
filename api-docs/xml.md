@@ -6,9 +6,9 @@ title: XML serialization
 **Evolving development API.** The supported mappings, wire format and size limit
 may change. Check compatibility before storing documents or publishing a schema.
 
-[XmlSerializer](xref:System.Data.Xml.XmlSerializer) in
+[XmlSerializer](/docs/api/System/Data/Xml/XmlSerializer/) in
 `System.Data.dll` writes and reads a small XML vocabulary for scalar values
-and flat objects. It uses [XmlError](xref:System.Data.Xml.XmlError) for recoverable
+and flat objects. It uses [XmlError](/docs/api/System/Data/Xml/XmlError/) for recoverable
 failures. The document limit is 1,024 UTF-8 bytes including markup and escaping.
 
 ## Operations

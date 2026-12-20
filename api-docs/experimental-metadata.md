@@ -10817,7 +10817,7 @@ TypeUnionCases service. It preserves source-scoped case type definitions and ope
 case parameters without executing constructors. The backend materializes this recipe
 through the scoped UnionCaseInfo provider and explicit declaration retention.
 This is a build-time integration helper, not an additional managed reflection API.
-See [UnionCaseInfo and GetUnionCases](unions.md#converter-prerequisites--development-2026-11-14).
+See [UnionCaseInfo and GetUnionCases](unions.md#converter-prerequisites-development-2026-11-14).
 
 ## Extended CLI persistence
 
@@ -12200,7 +12200,7 @@ Unmanaged pointers remain outside this authoring contract.
 
 The Raven sample in neoCLR, `samples/metadata-forwarding/generic-fields/Library.rvn`,
 contains generic class/struct constructors, getters, replacements, defaults and a
-concrete Identity<int> field reader. Runtime hosts execute the actual extended images
+concrete `Identity<int>` field reader. Runtime hosts execute the actual extended images
 with Int32 and structural-tuple arguments in both engines. Authored field-address
 initialization also runs on both engines and .NET. No Raven compiler source, Runtime
 Contract configuration or target-mapping changes are required.
@@ -12399,7 +12399,7 @@ Native integer conversions from I4/I8/native values preserve opcode signedness a
 host target width. Unsigned storage shares the CLI native stack category. Unsupported
 mixed-width arithmetic, native shift counts, floating/native conversions and unmanaged
 pointer signatures remain extended-profile gaps, not new CLI semantics. Existing
-InvalidDataException admission/emission errors apply. No Ptr<T> API is changed.
+InvalidDataException admission/emission errors apply. No `Ptr<T>` API is changed.
 See [tested examples and limits](../docs/validation/cli-native-integers-20261121/README.md).
 
 ### Development: static fields and type initializers (2026-11-21)
@@ -12937,7 +12937,7 @@ gap. Full-library execution and default-format qualification remain open.
 ## Method-scoped constructed owners (2026-11-26)
 
 GENERICINST TypeSpecs may now contain MVAR arguments, such as Box<!!0> inside a
-method Roundtrip<T>. Both readers admit the open signature; executable use-site
+method `Roundtrip<T>`. Both readers admit the open signature; executable use-site
 scope verification remains required and rejects out-of-range method parameters.
 The host reader also preserves this scope while validating executable MemberRef
 owners. MemberRef signatures still describe the open type declaration using VAR;
@@ -13085,8 +13085,8 @@ while checking the same shape and retains executable use-site scope validation.
 Invoke does not become a generic method: its ordinary instance signature refers to
 the enclosing method's parameters. No writer encoding or Raven semantics change.
 
-Authored/Raven Apply<T>((T)->T, T) invokes a generic callback that constructs and reads
-Box<T>. Both engines return 42. The equivalent ordinary CLI projection passes the CLR
+Authored/Raven `Apply<T>`((T)->T, T) invokes a generic callback that constructs and reads
+`Box<T>`. Both engines return 42. The equivalent ordinary CLI projection passes the CLR
 control. Wrong constructed-owner and coherently mutated callable-owner/Invoke scopes
 are rejected before execution. Snapshot checks and API fingerprints pass.
 
@@ -13586,7 +13586,7 @@ each entry independently, including consumers with no matching box producer.
 The existing standard newarr/ldelem/stelem encoding now has explicit imported Int32
 enum qualification: provider-scoped TypeRefs retain nominal array storage, zero
 initialization and undefined enum values. C# snapshot and .NET controls, focused
-interpreter/native tests and a full-core Raven Array<StringComparison> consumer cover
+interpreter/native tests and a full-core Raven `Array<StringComparison>` consumer cover
 these paths. Null and empty-array indexed reads preserve NullReference and
 IndexOutOfRange faults. Native newarr now admits Int32 enums and allocates initialized
 pointer-free scalar storage, retaining nominal array and element identities. Typed
@@ -13781,7 +13781,7 @@ report OverflowException for the tested invalid values; neoCLR retains terminal 
 Byte, Int32, String and jagged-array controls pass both engines, including zero/one,
 ldlen-to-newarr and a high count whose low 32 bits are zero. A metadata-authored
 caller allocates using a Raven nint-returning provider and passes both engines.
-Array<T>.Create retains its existing Int32 public parameter; no new source overload,
+`Array<T>`.Create retains its existing Int32 public parameter; no new source overload,
 compiler emission, Runtime Contract or format-default change is implied.
 
 Full-library compiler blockers, array covariance/store checks and default-format/
@@ -14432,7 +14432,7 @@ Full-platform gates remain open.
 
 ## Return-type projection fields (2026-12-02)
 
-Extended stored fields and authored field references now admit existing ReturnType<T>
+Extended stored fields and authored field references now admit existing `ReturnType<T>`
 projections. Imported constructed fields substitute their function operand and reduce
 the result, matching local fields. Signature extension 0x55 and ordinary field IL
 preserve the existing runtime type expression. Function constraints and owner scopes
@@ -14447,7 +14447,7 @@ Full-platform gates remain open.
 Extended intersection signatures now preserve scoped VAR/MVAR arguments inside
 nominal reference constituents, including standalone TypeSpecs. Existing declaration
 and use-site scope validation remains; structural method constraints still require
-closed bounds. Existing First<T> & Second field/forwarding signatures and API-authored casts use the
+closed bounds. Existing `First<T>` & Second field/forwarding signatures and API-authored casts use the
 same 0x52 extension and standard generic/cast/field IL. No new type category, runtime
 representation, compiler source, Runtime Contract or format default. Full-platform
 gates remain open.

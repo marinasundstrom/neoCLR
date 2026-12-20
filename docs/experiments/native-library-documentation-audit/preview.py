@@ -118,8 +118,9 @@ def main():
             check = checks.PageCheck()
             check.feed(page.read_text())
             pages[page.resolve()] = check
+        page_paths = {str(page) for page in pages}
         for page, check in pages.items():
-            check.check(page, pages)
+            check.check(page, pages, page_paths)
         # Update only after the integrated copy passes the same local-link checks.
         shutil.copytree(staging, destination, dirs_exist_ok=True)
         (args.audit / 'website-validation.json').write_text(json.dumps({'checkedPages': len(pages), 'legacyCoverageGaps': gaps, 'result': 'PASS HTML, local links, Math XML, native ownership, Object member route and assembly-member navigation'}, indent=2) + '\n')

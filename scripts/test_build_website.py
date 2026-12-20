@@ -27,6 +27,13 @@ class LegacyApiContent(unittest.TestCase):
 
 
 class PageLinks(unittest.TestCase):
+    def test_repository_links_keep_source_extensions_and_fragments(self):
+        repository = dict(url='https://example.org/repo', revision='main')
+        links = '[guide](arrays.md) [record](../../docs/platform-roadmap.md#history) [missing](../docs/missing.md)'
+        self.assertEqual(build.repository_links(links, repository),
+                         '[guide](arrays.md) [record](https://example.org/repo/blob/main/docs/platform-roadmap.md#history) [missing](../docs/missing.md)')
+
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)

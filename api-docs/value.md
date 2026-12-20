@@ -21,11 +21,11 @@ conversion does not perform numeric coercion, reference downcasts or active-unio
 projection. First extract the represented type, then use its ordinary conversions.
 Explicit casts exclude Void and borrowed/pointer targets; generic APIs support unit.
 There are no implicit conversions to Value. Use From to pack, including when explicit
-nesting is intended: From<Value>(existing) stores another carrier. Ordinary assignment
+nesting is intended: `From<Value>`(existing) stores another carrier. Ordinary assignment
 and a cast from Value to Value preserve the existing carrier unchanged.
 
-A structural union containing 42 remains a union after packing: Is<int>() is false;
-Is<int | bool>() is true when that is its declared type. Tuples retain their ordered
+A structural union containing 42 remains a union after packing: `Is<int>()` is false;
+`Is<int | bool>()` is true when that is its declared type. Tuples retain their ordered
 shape. Intersections preserve their declared view and underlying reference identity.
 Nominal types retain declaration identity even when their fields have equal shapes.
 

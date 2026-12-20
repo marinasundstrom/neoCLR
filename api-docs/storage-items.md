@@ -80,6 +80,11 @@ UTF-8 and preserve a BOM as text.
 `FileText.ReadAllTextSync(path: string, maxBytes: int) -> Result<string, FileReadError>`
 is covered by the generated member reference.
 
+## WriteAllText
+
+The earlier synchronous `FileText.WriteAllText` is now
+[`WriteAllTextSync`](#writealltextsync). Update callers before recompiling.
+
 ## WriteAllTextSync
 
 `FileText.WriteAllTextSync(path: string, text: string, maxBytes: int) -> Result<unit, FileWriteError>`

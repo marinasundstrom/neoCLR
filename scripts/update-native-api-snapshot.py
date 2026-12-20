@@ -46,7 +46,13 @@ def main():
                 info = zipfile.ZipInfo('site/docs/api/' + path.relative_to(source).as_posix())
                 info.compress_type = zipfile.ZIP_DEFLATED
                 info.external_attr = 0o100644 << 16
-                output.writestr(info, path.read_bytes())
+                content = path.read_bytes()
+                if path.suffix == '.html':
+                    # The pinned renderer passes Markdown generic names in
+                    # summaries through as raw tags. Preserve the visible text.
+                    content = content.replace(b'Task<T>', b'Task&lt;T&gt;')
+                    content = content.replace(b'Optional<T>', b'Optional&lt;T&gt;')
+                output.writestr(info, content)
     manifest = dict(format=1, archive=archive.name,
                     sourceRepository={key: repository[key] for key in ('url', 'revision')},
                     sha256=hashlib.sha256(archive.read_bytes()).hexdigest(),

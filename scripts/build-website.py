@@ -97,6 +97,18 @@ def render(page, samples, html=False):
     return page
 
 
+def repository_links(markdown, repository):
+    """Keep links to source files and validation records out of the site tree."""
+    def source(match):
+        path = match[1]
+        if '..' in Path(path).parts or not (ROOT / path).is_file():
+            return match[0]
+        return f"({repository['url']}/blob/{repository['revision']}/{path}{match[2] or ''})"
+
+    return re.sub(r'(?<=\])\((?:\.\./)+((?:docs|samples|tests|tools)/[^)#?\s]+)([#?][^)]*)?\)',
+                  source, markdown)
+
+
 def make_reference_links_relative():
     # DocFX treats links into the surrounding site as external root-relative URLs.
     # Relativize HTML and the client-side navigation data for Pages project paths.
@@ -234,6 +246,10 @@ def check_api_coverage():
 def write_legacy_routes():
     xrefs = {uid.replace('+', '.').replace('..ctor', '.#ctor'): path
              for uid, path in json.loads((OUTPUT / 'xref-map.json').read_text()).items()}
+    # The former CLI type moved to System.Runtime in the native library.
+    # Its migration guide exists in both the standalone and overlaid site.
+    if (OUTPUT / 'docs/value.html').is_file():
+        xrefs.setdefault('T:System.Value', 'docs/value.html')
     routes = json.loads((ROOT / 'api-docs/legacy-routes.json').read_text())
     for name, route in routes.items():
         if route['uid'] not in xrefs:
@@ -618,6 +634,8 @@ def main():
     for source, relative in sources:
         template = source.read_text().replace('{{TOUR_OUTPUT}}', output_text).replace('{{ARRAY_OUTPUT}}', array_output)
         markdown = render(template, samples, html=source.suffix == '.html')
+        if source.suffix == '.md' and config.get('sourceRepository'):
+            markdown = repository_links(markdown, config['sourceRepository'])
         # Conceptual Markdown links keep their existing published .html routes.
         markdown = re.sub(r'(?<=\])\(([^):]+)\.md([#?][^)]*)?\)',
                           lambda m: '(' + m[1] + '.html' + (m[2] or '') + ')', markdown)

@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Repair site publication by separating native-only sidecars from
+  the CLI projection, preserving old reference links, escaping generic
+  types and linking repository evidence to its source files.
+
 - Narrow native reflection token lookup to matching source names
   and compare generic arguments by type identity, including tuples
   whose element names differ. Preserve compiled type order.

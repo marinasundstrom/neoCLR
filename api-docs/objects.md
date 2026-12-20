@@ -38,9 +38,9 @@ It cannot be instantiated directly; both Raven and raw runtime construction reje
 it. This differs from .NET's concrete Object. A future synchronization API should
 provide a purpose-specific type rather than an empty Object as a lock token.
 
-## System.Value is a different facility
+## System.Runtime.Value is a different facility
 
-[System.Value](xref:System.Value) stores a complete payload with its exact erased type.
+[System.Runtime.Value](value.md) stores a complete payload with its exact erased type.
 It is temporary interpreter support used by Optional, Result, TaskOutcome and native/host
 boundaries. Applications should use typed values and those higher-level contracts.
 It is not the .NET System.ValueType base class, nor an alternative spelling of Object.
@@ -134,7 +134,7 @@ nullable string/value and arbitrary component types are not supported by this ta
 [Object contract](https://learn.microsoft.com/en-us/dotnet/api/system.object?view=net-10.0)
 for the comparison baseline; neoCLR does not yet provide that entire surface.
 
-System.Value remains the explicit erased-payload carrier described above. Shallow
+System.Runtime.Value remains the explicit erased-payload carrier described above. Shallow
 cloning, finalization and broad implicit boxing remain outside the supported surface.
 
 Application classes retain Object as their metadata base. A class
@@ -224,7 +224,7 @@ primitive policies use bounded intrinsics for the selected Object slots. This do
 not add typed GetHashCode members for other primitives, general struct equality, nullable
 boxing, or general primitive formatting. Integral and Boolean boxed ToString
 use the bounded display contract above. Remaining primitive types still require
-explicit implementation. Named structs dispatch their explicit overrides. System.Value is not involved in this dispatch.
+explicit implementation. Named structs dispatch their explicit overrides. System.Runtime.Value is not involved in this dispatch.
 The [Object equality sample](/samples/object-equality.zip) demonstrates the behavior.
 
 

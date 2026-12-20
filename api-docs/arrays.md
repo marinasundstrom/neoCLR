@@ -78,7 +78,7 @@ Native code generation now supports `Array<T>.Create` for nominal value records
 whose managed default has an all-zero representation. Every element is readable
 immediately; allocation does not call element constructors. Existing bounds,
 snapshot copying and nested-reference tracing apply. This closes the source-core
-Optional<T> array allocation gap used by collections.
+`Optional<T>` array allocation gap used by collections.
 
 Records containing graphemes, erased values or raw structural unions that require
 another default representation remain unsupported in this native path. Element

@@ -40,7 +40,7 @@ The generated type/member reference includes all five types; no API is excluded.
 
 ## Typed pointer imports (development)
 
-Raven accepts a closed [System.Ptr<T>](typed-pointers.md) for a by-value
+Raven accepts a closed [`System.Ptr<T>`](typed-pointers.md) for a by-value
 parameter or return value on a neoCLR native import. Pass the wrapper directly.
 
 ```raven
@@ -167,7 +167,7 @@ remaining managed frame budget. See [the tested example and complete boundaries]
 ## NativeMemory allocation and byte copies (development)
 
 Import `System.Runtime.InteropServices.NativeMemory.*` for these unsafe
-functions and `System.*` for [Ptr<T>](typed-pointers.md).
+functions and `System.*` for [`Ptr<T>`](typed-pointers.md).
 
 ```raven
 unsafe func Alloc(byteCount: nuint) -> Ptr<byte>

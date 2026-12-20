@@ -104,6 +104,12 @@
   items:
     - name: "Public reference coverage"
       href: docs/reference-support.md
+    - name: "GUIDs"
+      href: docs/guid.md
+    - name: "Erased values"
+      href: docs/value.md
+    - name: "Nullable metadata"
+      href: docs/nullable-attribute.md
     - name: "Mutable collection helpers"
       href: docs/collection-entries.md
     - name: "Key/value pair equality"
@@ -114,8 +120,14 @@
       href: docs/localization.md
     - name: "Dependency injection"
       href: docs/dependency-injection.md
+    - name: "Options"
+      href: docs/options.md
     - name: "JSON serialization"
       href: docs/json.md
+    - name: "JSON converters"
+      href: docs/json-converters.md
+    - name: "XML serialization"
+      href: docs/xml.md
     - name: "Streams"
       href: docs/streams.md
     - name: "Gzip compression"

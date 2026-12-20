@@ -155,7 +155,7 @@ terminal runtime Faults; these methods do not return ReflectionError. Supported 
 are the runtime's built-in numeric/Boolean/Character scalars, Int32-backed enums and
 object-reference types, including arrays. Enum elements require exact enum boxes; an
 Int32 box is not interchangeable with an enum box. Native enum vectors retain verified
-Array<T> backing and exact element identity through Object views. Custom structs/unions and multidimensional arrays are unsupported.
+`Array<T>` backing and exact element identity through Object views. Custom structs/unions and multidimensional arrays are unsupported.
 
 Compared with [.NET Array](https://learn.microsoft.com/en-us/dotnet/api/system.array),
 which supplies instance GetValue/GetLength and length-based CreateInstance overloads,

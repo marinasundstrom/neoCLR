@@ -91,7 +91,7 @@ it require matching readers. No managed API or CLI table encoding changes.
 `normalize_scoped_types` returns a copy with scoped type uses bound against the
 context's original definition identities using the runtime binder. Unknown/mismatched
 scopes and invalid type expressions return Fault. It preserves source artifacts and
-definition IDs and retains existing nominal Array<T> signatures for the compiler's
+definition IDs and retains existing nominal `Array<T>` signatures for the compiler's
 separate array handling. It does not add array conversions. Native codegen calls it
 **after** original load-set verification and
 **before** relocation; it does not replace reference/access/ancestry/body checks or

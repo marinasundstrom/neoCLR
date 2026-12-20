@@ -144,7 +144,7 @@ implemented; null object values still fail. Do not infer nullable or union mappi
 from converter availability. Future work includes, following a .NET 11 comparison, union, closed-hierarchy
 and inheritance-hierarchy converters. The existing JsonValue node hierarchy is unchanged in this slice.
 
-## JsonStringEnumConverter<TEnum>
+## `JsonStringEnumConverter<TEnum>`
 
 Development enum-name conversion is explicit: add
 `JsonStringEnumConverter<MyEnum>()` to `options.Converters` before first use.
