@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Split covariant List reads from MutableList replacement, insertion and removal.
+  List ranges use an extension so a widened list produces independent array storage
+  at the requested element type. Replace ToMutableList() with ToArrayList() for a
+  concrete ArrayList; ToSequence() keeps its indexed read contract.
+
 - Added System.Diagnostics.Process for direct child execution with inherited
   streams. ProcessCommand snapshots arguments and supports child-only directory
   and environment overrides. Start returns a disposable handle with cancellable
@@ -159,7 +164,7 @@ results and superseded decisions. The release notes describe the final scope.
 - Materialize LINQ queries through collection interfaces. `ToSequence`
   replaces `ToList` and returns `Sequence<T>`. Both `ToMap` overloads
   return `Map<K, V>`.
-  Recompile callers and use `ToMutableList` or `ToMutableMap` for writes.
+  Recompile callers and use `ToArrayList` or `ToMutableMap` for writes.
   Added `ToSet` and `ToMutableSet` with explicit equality comparers.
 
 ### 2026-12-13

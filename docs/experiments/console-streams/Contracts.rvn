@@ -14,7 +14,7 @@ func Check(value: bool) {
 }
 
 class ShortOutput : OutputStream {
-    private var bytes: List<byte> = ArrayList<byte>()
+    private var bytes: MutableList<byte> = ArrayList<byte>()
     private var closed: bool = false
     val Closed: bool => closed
     val Count: int => bytes.Count

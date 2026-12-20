@@ -8,7 +8,7 @@ import System.Concurrency.*
 
 // Provisional, bounded managed storage. All stream capabilities share one cursor.
 public class MemoryStream : InputStream, OutputStream, SeekableStream, SyncInputStream, SyncOutputStream {
-    private var bytes: List<byte> = ArrayList<byte>()
+    private var bytes: MutableList<byte> = ArrayList<byte>()
     private var position: int = 0
     private var closed: bool = false
 

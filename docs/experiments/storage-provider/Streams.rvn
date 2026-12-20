@@ -70,10 +70,10 @@ class MemoryInput : InputStream, SeekableStream {
 }
 
 class MemoryOutput : OutputStream {
-    private field bytes: List<byte>
+    private field bytes: MutableList<byte>
     private field closed: bool = false
 
-    init(bytes: List<byte>) {
+    init(bytes: MutableList<byte>) {
         self.bytes = bytes
     }
 

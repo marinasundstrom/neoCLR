@@ -128,7 +128,7 @@ public extension Operators<T> for Iterable<T> {
     }
 
     /// Copies the input once in enumeration order into an independent growable list.
-    func ToMutableList() -> List<T> {
+    func ToArrayList() -> ArrayList<T> {
         return ArrayList<T>(self)
     }
 

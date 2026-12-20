@@ -47,7 +47,7 @@ class ShortInput : InputStream {
 }
 
 class ShortOutput : OutputStream {
-    private var bytes: List<byte> = ArrayList<byte>()
+    private var bytes: MutableList<byte> = ArrayList<byte>()
     private val failAt: int
     private val zeroProgress: bool
     private var closed: bool = false
@@ -288,7 +288,7 @@ func Main() {
     ReadFailure(ShortInput(Utf8.Encode("{}"), 1), "IoFailure")
     let invalid: byte[] = [(byte)34, (byte)195, (byte)34]
     ReadFailure(ShortInput(invalid, -1), "InvalidUtf8")
-    let tooLarge: List<byte> = ArrayList<byte>()
+    let tooLarge: MutableList<byte> = ArrayList<byte>()
     for index in 0..1025 {
         tooLarge.Add((byte)32)
     }

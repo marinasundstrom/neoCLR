@@ -5,16 +5,16 @@
     "url": "https://github.com/marinasundstrom/neoCLR",
     "revision": "main"
   },
-  "sha256": "5aae792c2a5ef5db9a8070347d1d58982b00597ff7f24351dd48452cb42a24ca",
-  "librarySourceRevision": "e5c534df1044cf9bc803ca28d826c87d523011bd + Neo.Web and System.Data sources sha256:c7d44e823cdfb4d81a7bc161c27319c39b65abebaa06dc3735f190beba52bd66 + System.Diagnostics.Process source sha256:d0546832905d94fff95a9e98bfc9fcd4a68899f49bfe2b0d64e991e336ec6c8a",
+  "sha256": "8755fd2283d8377f656475f5e108da135d0c29ab873b803141835bcb019fbe9f",
+  "librarySourceRevision": "e5c534df1044cf9bc803ca28d826c87d523011bd + Neo.Web and System.Data sources sha256:c7d44e823cdfb4d81a7bc161c27319c39b65abebaa06dc3735f190beba52bd66 + System.Diagnostics.Process source sha256:d0546832905d94fff95a9e98bfc9fcd4a68899f49bfe2b0d64e991e336ec6c8a + System.Runtime source sha256:45cf4a913aaeae2c9915731cb49a972697e2703cce86e5b6ba334f3fd061e2b9 + System.Runtime source sha256:2ab467d3ea938e4ac0f410aa817b9f4266b5e5b50dcb125f643f99ef492afb23",
   "compilerRevision": "afe025c10eb9a03becb9aa4e0bddf3c9c970c601 + Process compiler binary sha256:02d8c1e402b054a59897f454fcf7440fb81c82d4ef09db764cc7f8d63b38316e",
   "libraryBuildEvidence": {
     "file": "build-evidence.json",
-    "sha256": "cd700bfb27018b4b6f343920c8214db033361073103ca44f540bd192048dbeb7"
+    "sha256": "b548ac759cf98e6873fa60890d2e5baeab98a0edbe5c0213b5f9a6f05a4a4dbd"
   },
   "rendererRevision": "544e0ed8a0f142596aad375d36778e46787817e0",
   "libraryArtifacts": {
-    "System.Runtime.dll": "24126a19c44f1161780be5a8162aa9a0b46339429e0476ed1c8de4f50b91a6b4",
+    "System.Runtime.dll": "468cc97be44330f4e1ab587c440bd7d773f97426616465ffbeebab5b31031728",
     "System.Networking.dll": "6516f5ac7de7d7cd0a342d3b2806721f12bd2960dcdb6763d55941d9222e2961",
     "System.Web.dll": "2523a69b1a4644b3599388612991178a55883766e5926c96974f642633e03317",
     "Neo.DependencyInjection.Abstractions.dll": "8895b8b79f880c0564119d07c9b3488dfaba6b7940c744fa586b98a0bdd38dee",
@@ -38,7 +38,7 @@
   },
   "renderingEvidence": {
     "normalized-sidecars.json": "667e79df4e3cfd1830e3568299b077032eba8532d5359249c6455f9ac85da5ce",
-    "restored-xml-comments.json": "38c6ffe63cf317e5d421223eb4ff43989238f5c4cf1011272eeedcd40588401b"
+    "restored-xml-comments.json": "08e04d8ce4be3330e6787cadde227fb7cc4f184e5eee343196f32675de7fa5df"
   },
   "scope": "Reviewed native API rendering; legacy coverage gaps remain explicitly marked by the website overlay."
 }

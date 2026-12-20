@@ -149,8 +149,9 @@ func `Read-only value fields use defensive copies for method calls`() -> Result<
 }
 
 [Test]
-func `Array safe access returns options and results for invalid bounds`() -> Result<unit, TestFailure> {
-    let values: int[] = [10, 20, 30]
+func `Sequence access over an array returns options and results for invalid bounds`() -> Result<unit, TestFailure> {
+    let array: int[] = [10, 20, 30]
+    let values: Sequence<int> = array
     _ = Assert.True(values.Get(-1) is None, "Negative index")?
     _ = Assert.True(values.Get(3) is None, "Past end")?
     _ = Assert.True(values.Get(Index.End) is None, "End boundary is not an element")?
@@ -171,7 +172,8 @@ func `Array safe access returns options and results for invalid bounds`() -> Res
     } else {
         return Assert.True(false, "Valid slice missing")
     }
-    let empty: int[] = []
+    let emptyArray: int[] = []
+    let empty: Sequence<int> = emptyArray
     if empty.Slice(Range.All) is Ok(let copy) {
         return Assert.Equal(0, copy.Length)
     }
@@ -365,14 +367,14 @@ func `Sequence extension indexers provide default access and independent slices`
 }
 
 [Test]
-func `Sequence slicing delegates to the list range contract`() -> Result<unit, TestFailure> {
+func `Sequence slicing copies list elements through indexed reads`() -> Result<unit, TestFailure> {
     let observed = DirectList()
     let list: List<int> = observed
-    list[^1] = 30
+    observed[^1] = 30
     _ = Assert.Equal(30, list[^1])?
     let sequence: Sequence<int> = list
     if sequence.Slice(1..) is Ok(let copy) {
-        _ = Assert.Equal(1, observed.Slices)?
+        _ = Assert.Equal(2, observed.Reads)?
         _ = Assert.Equal(2, copy.Length)?
         copy[0] = 99
         _ = Assert.Equal(20, list[1])?
@@ -380,31 +382,26 @@ func `Sequence slicing delegates to the list range contract`() -> Result<unit, T
         return Assert.True(false, "Expected list slice")
     }
     let fullCopy = sequence[..]
-    _ = Assert.Equal(2, observed.Slices)?
+    _ = Assert.Equal(6, observed.Reads)?
     return Assert.Equal(3, fullCopy.Length)
 }
 
 class DirectList : List<int> {
     private val values: int[] = [10, 20, 3]
-    var Slices: int = 0
+    var Reads: int = 0
     val Count: int => values.Length
-    var self[index: int]: int {
-        get => values[index]
-        set { values[index] = value }
+    val self[index: int]: int {
+        get {
+            Reads += 1
+            return values[index]
+        }
     }
     var self[index: Index]: int {
         get => values[index]
         set { values[index] = value }
     }
-    val self[range: Range]: int[] {
-        get {
-            Slices += 1
-            return values[range]
-        }
-    }
-    func Add(value: int) { Panic("Fixed test list") }
     func GetIterator() -> Iterator<int> {
-        Panic("List slicing must use the range indexer")
+        Panic("List slicing must use indexed reads")
     }
 }
 

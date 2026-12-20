@@ -59,7 +59,7 @@ class ShortInput : InputStream {
 }
 
 class ShortOutput : OutputStream {
-    private val bytes: List<byte> = ArrayList<byte>()
+    private val bytes: MutableList<byte> = ArrayList<byte>()
     private val failAt: int
     private val zeroProgress: bool
     private var closed = false

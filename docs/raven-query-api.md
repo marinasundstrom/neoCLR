@@ -1,7 +1,7 @@
 # Prototype query API for Raven
 
 For the current native library, see [interface materializers](collection-contracts.md#materializing-through-interfaces).
-Use `ToSequence()` for indexed reads and `ToMutableList()` for growth and
+Use `ToSequence()` for indexed reads and `ToArrayList()` for growth and
 replacement. The historical prototype below uses its original ToList name.
 
 The Raven-target runtime library now exposes `System.Linq.Operators` extension

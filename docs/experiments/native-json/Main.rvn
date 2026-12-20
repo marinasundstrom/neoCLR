@@ -59,7 +59,7 @@ func CheckCollections() -> Result<bool, JsonError> {
     if JsonSerializer.Serialize(settings)? != "{\"enabled\":true}" {
         return Ok(false)
     }
-    let integers = JsonSerializer.Deserialize<List<int>>("[1,-2,0]")?
+    let integers = JsonSerializer.Deserialize<MutableList<int>>("[1,-2,0]")?
     if integers.Count != 3 || integers[1] != -2 {
         return Ok(false)
     }

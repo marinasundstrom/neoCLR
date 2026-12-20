@@ -79,7 +79,7 @@ func `Media type parameter views cannot mutate the value`() -> Result<unit, Test
     let value = ParseMedia("text/plain; x=one")
     let parameters = value.Parameters
     _ = Assert.True(Object.ReferenceEquals(parameters, value.Parameters), "View retained")?
-    _ = Assert.True(!(parameters is List<KeyValuePair<string, string>>), "No mutable list exposure")?
+    _ = Assert.True(!(parameters is MutableList<KeyValuePair<string, string>>), "No mutable list exposure")?
     _ = Assert.Equal("x", parameters[0].Key)?
     let Ok(changed) = value.WithParameter("X", "two; three") else { return Assert.True(false, "Parameter replacement") }
     _ = Assert.Equal("text/plain; x=one", value.ToString())?

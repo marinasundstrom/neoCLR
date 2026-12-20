@@ -1,5 +1,9 @@
 # neoCLR platform roadmap
 
+**List hierarchy (2026-12-20)** separates covariant list reads and mutable structural edits.
+ToSequence retains indexed reads and ToArrayList materializes a concrete growable copy.
+[Collection contracts](collection-contracts.md#list-hierarchy-development).
+
 **Child processes (2026-12-20)** support direct launch and asynchronous wait with
 inherited host streams, an author-directed first slice. [Development API](../api-docs/process.md) and [qualification](validation/process-20261220/README.md).
 

@@ -5,7 +5,7 @@ import System.*
 import System.Optional.*
 import System.Result.*
 
-public open class ArrayList<T> : List<T> {
+public open class ArrayList<T> : MutableList<T> {
     private field data: T[]
     private field count: int
 
@@ -101,6 +101,30 @@ public open class ArrayList<T> : List<T> {
         buffer[extent] = value
         data = buffer
         count = extent + 1
+    }
+
+    func Insert(index: int, value: T) {
+        if index < 0 || index > count { Panic("ArrayList insertion index out of range") }
+        let extent = count
+        Add(value)
+        var position = extent
+        while position > index {
+            data[position] = data[position - 1]
+            position -= 1
+        }
+        data[index] = value
+    }
+
+    func RemoveAt(index: int) {
+        if index < 0 || index >= count { Panic("ArrayList removal index out of range") }
+        let last = count - 1
+        var position = index
+        while position < last {
+            data[position] = data[position + 1]
+            position += 1
+        }
+        data[last] = default
+        count = last
     }
 
     func Copy() -> ArrayList<T> {

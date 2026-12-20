@@ -35,6 +35,7 @@ pub(crate) fn shape(
         (
             "System.Collections.Sequence"
             | "System.Collections.List"
+            | "System.Collections.MutableList"
             | "System.Collections.ArrayList",
             [element],
         ) => (1, element.clone(), "System.Collections.ArrayList"),

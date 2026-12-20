@@ -1,14 +1,14 @@
 # Collections and queries
 
 Choose a collection by the operations you need. Interfaces describe capabilities:
-Sequence adds count and indexed reads, MutableSequence adds replacement, and List
-adds growth. A read-only view can still observe changes through another alias.
+Sequence supplies count and indexed reads. List adds directional reads.
+MutableSequence supports replacement, and MutableList adds insertion and removal. A read-only view can still observe changes through another alias.
 
 ## Choose a collection
 
 | Need | Implementation | Contract |
 | --- | --- | --- |
-| Grow an ordered list | ArrayList | List / Sequence |
+| Grow an ordered list | ArrayList | MutableList / List |
 | Look up values by key | HashMap | MutableMap / Map |
 | Keep unique elements | HashSet | MutableSet / Set |
 | First-in, first-out work | ArrayQueue | Queue |
@@ -46,7 +46,7 @@ removal clears references and Clear retains storage for reuse. See the
 ```
 
 The complete sample reads arrays and lists, replaces elements through MutableSequence
-and grows a List. [Download it](/samples/library-collection-capabilities.rvn).
+and grows a MutableList. [Download it](/samples/library-collection-capabilities.rvn).
 
 <a id="fluent-mutable-access-development"></a>
 
@@ -123,14 +123,14 @@ The two red entries get positions 0 and 1. Blue gets position 2.
 Each new enumeration starts at zero. To keep original positions,
 call `Index()` before filtering.
 
-## Choose the result interface (development)
+## Choose the materialized collection (development)
 
-Each materializer makes a new shallow copy. Choose the interface according
+Each materializer makes a new shallow copy. Choose the result type according
 to what the caller needs to do with that copy.
 
 | Collection | Read access | Write access |
 | --- | --- | --- |
-| List | `ToSequence() → Sequence<T>` | `ToMutableList() → List<T>` |
+| List | `ToSequence() → Sequence<T>` | `ToArrayList() → ArrayList<T>` |
 | Set | `ToSet(comparer) → Set<T>` | `ToMutableSet(comparer) → MutableSet<T>` |
 | Map | `ToMap(…) → Map<K, V>` | `ToMutableMap(…) → MutableMap<K, V>` |
 
@@ -138,9 +138,13 @@ to what the caller needs to do with that copy.
 let words: string[] = ["Red", "red", "Blue"]
 let items = words.Filter(word => !word.IsEmpty)
 let list = items.ToSequence()
-let edits = items.ToMutableList()
+let edits = items.ToArrayList()
 edits.Add("Green")
 ```
+
+Local code can use the concrete ArrayList returned by ToArrayList. Across a
+boundary, accept MutableList for structural edits or MutableSequence for
+replacement, so callers can supply other implementations.
 
 The original list still has three entries. Sets ignore duplicates under
 the comparer. Map operations accept pairs or key and value selectors.

@@ -13,7 +13,7 @@ internal class GZipDecoder {
     private var bits: int = 0
     private var bitCount: int = 0
     private var invalid: bool = false
-    private var output: List<byte> = ArrayList<byte>()
+    private var output: MutableList<byte> = ArrayList<byte>()
 
     init(source: ReadOnlyMemory<byte>) {
         self.source = source

@@ -1,0 +1,15 @@
+module System.Collections
+
+import System.*
+
+/// A list that supports positional replacement and structural edits.
+public interface MutableList<T> : List<T>, MutableSequence<T> {
+    /// Gets or replaces an element using a directional index. Invalid bounds fault.
+    var self[index: Index]: T { get; set }
+    /// Appends an element.
+    func Add(value: T)
+    /// Inserts at a position from zero through Count. Invalid bounds fault.
+    func Insert(index: int, value: T)
+    /// Removes the element at an existing position. Invalid bounds fault.
+    func RemoveAt(index: int)
+}

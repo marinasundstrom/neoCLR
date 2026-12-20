@@ -75,7 +75,7 @@ public class GZipStream : InputStream, OutputStream {
         }
         if !self.finished {
             self.failed = true
-            let bytes: List<byte> = ArrayList<byte>()
+            let bytes: MutableList<byte> = ArrayList<byte>()
             let chunk = System.Array<byte>.Create(4096)
             var eof = false
             while !eof {

@@ -1,4 +1,7 @@
-# Collection contracts: candidates for review
+# Collection contracts
+
+For the current read, replacement and structural-edit interfaces, see the
+[list hierarchy](#list-hierarchy-development). Earlier proposals below record its evolution.
 
 Recorded 2026-09-13. The [first generic-array slice](generic-managed-arrays.md) now implements the managed shape and its explicit Iterable<T> declaration in the Raven profile. The author wants to review collection/enumerable APIs before
 accumulating readonly, immutable and frozen contracts. The following proposals are
@@ -508,7 +511,7 @@ Terminal Faults do not unwind scopes.
 
 ## Index/Range access — 2026-10-11 development
 
-List<T> now requires Index read/write and Range read indexers in addition to its
+The October prototype required Index read/write and Range read indexers in addition to its
 integer indexer and Add. A Range result is an independent shallow array copy.
 ArrayList provides direct implementations against Count, ignoring spare capacity.
 SequenceAccess supplies read-only Index/Range extension indexers plus validated
@@ -524,9 +527,9 @@ viewed through that interface. [API details](../api-docs/sequence-access.md) and
 Development, 2026-12-20. The [native collections sample](experiments/native-collections/Main.rvn)
 exercises the following System.Linq operations.
 
-| Read interface | Mutable interface | Input and policy |
+| Read result | Mutable result | Input and policy |
 | --- | --- | --- |
-| ToSequence → Sequence | ToMutableList → List | Preserve enumeration order and duplicates. List adds replacement and growth. |
+| ToSequence → Sequence | ToArrayList → ArrayList | Preserve enumeration order and duplicates. ArrayList supports replacement and growth. |
 | ToSet → Set | ToMutableSet → MutableSet | Explicit comparer. Keep the first equal element. |
 | ToMap → Map | ToMutableMap → MutableMap | Pairs and a comparer, or key selector, value selector and comparer. |
 
@@ -538,9 +541,9 @@ and key-before-value evaluation order. The selector overloads share one loop.
 
 [.NET 10 LINQ materializers](https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/System.Linq/src/System/Linq/ToCollection.cs)
 expose concrete mutable collections. The author requested explicit capability
-selection. NeoCLR uses its existing interface names, including List for
-a growable collection. Replace ToList with ToSequence and recompile consumers of ToMap.
-Use the mutable forms for writes or a constructor to access concrete members.
+selection. Use ToSequence for indexed reads and ToArrayList for independent growable
+storage with a concrete return type. Migrate calls to the former ToMutableList
+method to ToArrayList and use MutableList in signatures that require structural edits.
 Queue and Stack have no separate read interface with queue or stack semantics.
 
 [Focused validation](validation/materializers-20261220/README.md) includes
@@ -569,6 +572,30 @@ lists before changing the interface hierarchy. These are design questions.
   committing to an API.
 
 A read interface alone cannot guarantee either kind of immutability.
+
+### List hierarchy (development)
+
+| Interface | Inherits | Additional capability |
+| --- | --- | --- |
+| `Sequence<out T>` | `Collection<T>` | Integer-indexed reads in enumeration order. |
+| `List<out T>` | `Sequence<T>` | Directional Index reads. The range extension returns an independent shallow array at the caller's element type. |
+| `MutableSequence<T>` | `Sequence<T>` | Integer-indexed replacement, including fixed-size storage. |
+| `MutableList<T>` | `List<T>` and `MutableSequence<T>` | Directional replacement, Add, Insert and RemoveAt. |
+
+`ArrayList<T>` implements MutableList. ToArrayList returns the concrete type.
+Use concrete types for local construction when their behavior is useful. At a
+boundary, accept the narrowest interface that expresses the operations required.
+For example, a handler that calls Insert accepts MutableList, allowing any
+implementation, while a handler that only replaces elements accepts MutableSequence.
+Read interfaces permit aliases to observe structural changes. An immutable or frozen
+implementation can supply List without providing mutable operations.
+Arrays are invariant. When a list is widened, its range copy must be writable at
+the widened element type. The extension allocates the result at that type.
+
+Position does not imply sorting by a key. Future OrderBy belongs on Iterable and
+would produce an ordered query supporting ThenBy. In-place sorting would only
+require MutableSequence. Neither ordering API is part of this change.
+[Validation](validation/list-hierarchy-20261220/README.md).
 
 ## Observing an iterable
 

@@ -184,7 +184,7 @@ internal class LocalDirectory : Directory {
             return Failure(StorageLookupError.IoFailure())
         }
         let names = neoCLR.Runtime.StorageNames(payload)
-        let items: List<StorageItem> = ArrayList<StorageItem>()
+        let items: MutableList<StorageItem> = ArrayList<StorageItem>()
         for name in names {
             match FileAt(name) {
                 Ok(let address) => {

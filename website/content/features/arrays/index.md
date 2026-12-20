@@ -36,7 +36,7 @@ The array holds three readings. A second name changes the same storage, and a Se
 | Element access | Zero-based vectors have checked indices. Invalid indexing throws `IndexOutOfRangeException`. | Zero-based vectors have runtime bounds checks. Invalid indexing causes a terminal Fault, not a catchable guest exception. |
 | API shape | T[] derives from nongeneric System.Array; vector arrays also expose generic collection interfaces. | T[] and System.Array&lt;T&gt; resolve to the same intrinsic array. The generic spelling does not wrap or copy it. |
 | Element-type conversion | Reference arrays allow covariance, with runtime store checks. Value-element arrays do not have that covariance. | Mutable arrays are invariant. An array of derived elements cannot become an array of base elements. |
-| Replacement versus growth | Vectors implement IList&lt;T&gt;, although fixed-size arrays reject growth operations. | MutableSequence&lt;T&gt; permits replacement. Arrays do not implement the growable List&lt;T&gt; contract. |
+| Replacement versus growth | Vectors implement IList&lt;T&gt;, although fixed-size arrays reject growth operations. | MutableSequence&lt;T&gt; permits replacement. Arrays do not implement the growable MutableList&lt;T&gt; contract. |
 | Helpers | Array.Empty&lt;T&gt;() and static Array.ForEach(array, action). | Array&lt;T&gt;.Empty and instance array.ForEach(action). Empty-array identity caching is not promised. |
 | Dimensions | Vectors, rectangular multidimensional arrays and jagged arrays. | The documented Raven subset is vectors and nested arrays; rectangular multidimensional arrays are outside this subset. |
 

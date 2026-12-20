@@ -238,6 +238,21 @@ document alongside the aggregate document. See the [API guide](../api-docs/neo-w
   [open design questions](collection-contracts.md#open-questions-for-ordering-and-ownership).
   The [materializer checks](validation/materializers-20261220/README.md) passed.
 
+- **Author** asked to settle the list hierarchy and materializer contracts.
+  **Assistant** recommended preserving Sequence's integer indexing, moving the
+  richer read indexers to a covariant List, and combining list reads, replacement
+  and growth in MutableList. The [design](collection-contracts.md#list-hierarchy-development)
+  places query ordering and in-place sorting on their minimum required capabilities.
+  This records design direction ahead of implementation.
+
+- **Author** chose the concrete ToArrayList result and retained ToSequence.
+  When the native metadata verifier rejected returning an invariant array from a
+  covariant List member, the author selected an extension that allocates at the
+  caller’s element type. This keeps widened read views and independently writable
+  range copies. The author also clarified that local code may use concrete
+  collections, while boundaries should express required capabilities through interfaces.
+  See the [implemented contract](collection-contracts.md#list-hierarchy-development).
+
 ## 2026-12-13 — Fluent endpoint registration
 
 - **Author** requested metadata chaining directly after MapGet and proposed

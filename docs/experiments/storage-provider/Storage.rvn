@@ -233,8 +233,8 @@ class HostStorage : StorageProvider {
 
 // Bounded application-owned provider: one byte payload per logical address.
 class MemoryStorage : StorageProvider {
-    private field keys: List<string> = ArrayList<string>()
-    private field contents: List<List<byte>> = ArrayList<List<byte>>()
+    private field keys: MutableList<string> = ArrayList<string>()
+    private field contents: MutableList<MutableList<byte>> = ArrayList<MutableList<byte>>()
 
     private func Key(path: Path) -> string {
         if path.Text == "." {
@@ -270,7 +270,7 @@ class MemoryStorage : StorageProvider {
         if Key(path) != "/" {
             return Failure<StorageLookupError>(StorageLookupError.NotFound)
         }
-        let items: List<StorageItem> = ArrayList<StorageItem>()
+        let items: MutableList<StorageItem> = ArrayList<StorageItem>()
         for key in keys {
             match System.Storage.Path.Parse(key) {
                 Ok(let child) => {
@@ -348,7 +348,7 @@ class MemoryStorage : StorageProvider {
         if keys.Count >= 8 {
             return Failure<StreamError>(StreamError.LimitExceeded)
         }
-        let bytes: List<byte> = ArrayList<byte>()
+        let bytes: MutableList<byte> = ArrayList<byte>()
         keys.Add(Key(path))
         contents.Add(bytes)
         let stream: OutputStream = MemoryOutput(bytes)
@@ -393,7 +393,7 @@ class MemoryStorage : StorageProvider {
             return Failure<FileWriteError>(FileWriteError.WriteFailed)
         }
         let encoded = Utf8.Encode(text)
-        let bytes: List<byte> = ArrayList<byte>()
+        let bytes: MutableList<byte> = ArrayList<byte>()
         var position = 0
         while position < encoded.Count {
             bytes.Add(encoded[position])

@@ -63,7 +63,7 @@ corpus; it passes macOS interpreter/native execution with the rebuilt libraries.
 
 ## Built-in collections (development)
 
-Exit code 27 identifies the collection corpus. It exercises List<int> mutation,
+Exit code 27 identifies the collection corpus. It exercises MutableList<int> mutation,
 serialization-only ArrayList<bool>/HashMap<string, bool> construction,
 a Sequence<Report> model property, Map<string, JsonValue> dynamic content,
 empty ArrayList/HashMap, MutableMap and nested Map<string, Sequence<int>>.

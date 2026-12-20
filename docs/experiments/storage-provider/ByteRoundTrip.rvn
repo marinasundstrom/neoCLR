@@ -37,7 +37,7 @@ func WriteMessage(output: OutputStream) -> Result<unit, StreamError> {
 }
 
 func ReadMessage(input: InputStream) -> Result<List<byte>, StreamError> {
-    let bytes: List<byte> = ArrayList<byte>()
+    let bytes: MutableList<byte> = ArrayList<byte>()
     let buffer: byte[] = [(byte)0, (byte)0, (byte)0]
     var finished = false
     while !finished {

@@ -2,11 +2,8 @@ module System.Collections
 
 import System.*
 
-public interface List<T> : MutableSequence<T> {
-    /// Gets or replaces an element using a directional index. Invalid bounds fault.
-    var self[index: Index]: T { get; set }
-    /// Copies a range into independent storage. Invalid bounds fault.
-    val self[range: Range]: T[] { get }
-
-    func Add(value: T)
+/// A counted sequence with directional indexing and independent range copies.
+public interface List<out T> : Sequence<T> {
+    /// Gets an element using a directional index. Invalid bounds fault.
+    val self[index: Index]: T { get }
 }

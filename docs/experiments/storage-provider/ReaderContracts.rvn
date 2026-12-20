@@ -7,7 +7,7 @@ import System.Result.*
 import System.Text.*
 
 func TextInput(text: string) -> MemoryInput {
-    let bytes: List<byte> = ArrayList<byte>()
+    let bytes: MutableList<byte> = ArrayList<byte>()
     for value in Utf8.Encode(text) {
         bytes.Add(value)
     }
@@ -120,7 +120,7 @@ func Main() {
         Ok(let disk) => ReaderAndSeek(disk, disk)
         Failure(let error) => Panic(error.ToString())
     }
-    let invalid: List<byte> = ArrayList<byte>()
+    let invalid: MutableList<byte> = ArrayList<byte>()
     invalid.Add((byte)195)
     let bad = StreamReader(MemoryInput(invalid))
     match bad.ReadToEnd(1) {

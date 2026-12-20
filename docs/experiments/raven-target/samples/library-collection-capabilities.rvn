@@ -13,7 +13,7 @@ func Replace(values: MutableSequence<int>, value: int) {
     values[0] = value
 }
 
-func Append(values: List<int>) {
+func Append(values: MutableList<int>) {
     values.Add(11)
 }
 

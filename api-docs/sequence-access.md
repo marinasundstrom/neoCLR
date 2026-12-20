@@ -9,13 +9,13 @@ Development API in System.Collections. Import `System.*` and `System.Collections
 | `Get(index: int): Optional<T>` | None for negative or past-end indices, Some(element) otherwise. |
 | `Get(index: Index): Optional<T>` | Resolves against Count, then returns the same validated result. ^0 is past the final element. |
 | `Slice(range: Range): Result<T[], InvalidRangeError>` | Validates half-open bounds, including empty end slices. Error for invalid bounds or an iterator ending before the requested range. |
-| `List<T>.self[index: Index]: T` | Read/write instance contract. Invalid bounds fault. |
-| `List<T>.self[range: Range]: T[]` | Read-only instance contract returning an independent shallow copy. Invalid bounds fault. |
-| `ArrayList<T>.self[index: Index]: T` | Implements List directional read/write against Count. |
+| `List<T>.self[index: Index]: T` | Read-only instance contract. Invalid bounds fault. |
+| `List<T>.self[range: Range]: T[]` | Extension returning an independent shallow copy at the caller’s element type. Invalid bounds fault. |
+| `MutableList<T>.self[index: Index]: T` | Directional replacement. ArrayList resolves the index against Count. |
 | `ArrayList<T>.self[range: Range]: T[]` | Implements List copying directly from backing storage, bounded by Count rather than Capacity. |
 
-Instance members take precedence over extensions. Sequence.Slice delegates to a
-List's range indexer when available. Otherwise it uses one iterator, skips the
+Instance members take precedence over extensions. Sequence.Slice uses ArrayList’s typed copy when the element type matches,
+copies other lists by index, or uses one iterator for other sequences. The iterator skips the
 prefix without reading Current, and copies the requested elements. The fallback
 acquires no iterator for empty or invalid ranges. Iterators are disposed on normal
 completion and premature exhaustion. Provider faults are terminal; these APIs do

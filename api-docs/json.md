@@ -218,7 +218,7 @@ elements; syntax validation still precedes all model code.
 
 | Declared type | JSON shape | Deserialized implementation |
 | --- | --- | --- |
-| `Sequence<T>`, `List<T>`, `ArrayList<T>` | Array | `ArrayList<T>` |
+| `Sequence<T>`, `List<T>`, `MutableList<T>`, `ArrayList<T>` | Array | `ArrayList<T>` |
 | `Map<string, T>`, `MutableMap<string, T>`, `HashMap<string, T>` | Object | `HashMap<string, T>(StringComparer.Ordinal)` |
 
 These exact built-in families work at roots, properties and recursively as elements.

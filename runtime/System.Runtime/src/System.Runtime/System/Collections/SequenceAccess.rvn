@@ -38,11 +38,20 @@ public extension SequenceAccess<T> for Sequence<T> {
     /// Uses one iterator and does not require constant-time indexed access. No concurrent snapshot guarantee.
     func Slice(range: Range) -> Result<T[], InvalidRangeError> {
         if range.TryGetOffsetAndLength(self.Count) is Ok(let bounds) {
-            if self is List<T> list {
-                return Ok(list[range])
+            if self is ArrayList<T> list {
+                return list.Slice(range)
             }
             let result = System.Array<T>.Create(bounds.Item2)
             if bounds.Item2 == 0 {
+                return Ok(result)
+            }
+            // Allocate at the caller's T, including when a List was widened.
+            if self is List<T> list {
+                var index = 0
+                while index < bounds.Item2 {
+                    result[index] = list[bounds.Item1 + index]
+                    index += 1
+                }
                 return Ok(result)
             }
             use iterator = self.GetIterator()

@@ -7,7 +7,7 @@ import System.Runtime.CompilerServices.*
 // RFC 1951 fixed Huffman blocks, with a bounded single-candidate LZ77 matcher.
 // State is per operation; history need not span blocks for interoperable DEFLATE.
 internal class GZipEncoder {
-    private var bytes: List<byte> = ArrayList<byte>()
+    private var bytes: MutableList<byte> = ArrayList<byte>()
     private var bits: int = 0
     private var bitCount: int = 0
 
