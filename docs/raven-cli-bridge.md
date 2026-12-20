@@ -1,3 +1,14 @@
+> **String-key map literals, 2026-12-20.** Raven main `bf1b51bb3` and
+> bootstrap `8134619bd` resolve the
+> collection types from the iteration contract's assembly and materializes
+> explicit entries through the checked HashMap constructor and StringComparer.Ordinal.
+> Existing locals and calls represent evaluation order and nested propagation
+> in both CLI and native images. The literal syntax is erased. Empty literals
+> are supported when target-typed. Spreads of collections and comprehensions
+> require additional target support. Both compilers produced the same contacts JSON
+> on the interpreter and JIT. All 25 JSON DOM tests passed on both engines with
+> Raven main. See the [contacts sample](../samples/json-contacts/Main.rvn).
+
 > **Multiline endpoint chains, 2026-12-20.** Raven main `afe025c10` and
 > compiler port `b79e22856` lower conditional access when the input,
 > member return and output have the same closed Result or Optional type.

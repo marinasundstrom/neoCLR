@@ -11,7 +11,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 - System.Data.Json adds atomic `JsonObject.Create` and `JsonArray.Create`
   factories. Objects accept a `Map<string, JsonValue>`; arrays accept JSON nodes,
   strings, booleans, Int32 values and null. Both preserve input iteration order
-  and share child nodes.
+  and share child nodes. The contacts sample uses Raven's target-typed dictionary
+  entries with ordinal string keys.
 
 - System.Data.Xml adds editable element trees with ordered child elements,
   text and attributes. XmlElement.Create accepts nested content and adopts

@@ -9,6 +9,11 @@ suggested accepting a dictionary directly, and the object factory now takes
 DOM's existing child sharing semantics. The [contacts example](../samples/json-contacts/Main.rvn)
 uses a top-level array to fit the JSON writer's four-container nesting limit.
 
+The author then requested a compiler fix for dictionary literals passed to the
+map interface. The author preferred .NET-compatible equality and suggested
+possible comparer syntax later. The compiler uses ordinal string equality for
+these literals. Explicit maps continue to support other comparers.
+
 ## 2026-12-20 — Building and editing XML elements
 
 The author requested an XML counterpart to the JSON node API and suggested

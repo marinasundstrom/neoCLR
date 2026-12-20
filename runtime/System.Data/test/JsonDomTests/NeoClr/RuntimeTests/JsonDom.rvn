@@ -401,6 +401,11 @@ func `JSON parsing supports large containers and long UTF-8 escaped strings`() -
 
 [Test]
 func `JSON factories preserve order and leave supplied nodes intact on failure`() -> Result<unit, TestFailure> {
+    let unicode = JsonObject.Create(["é": JsonString("composed"), "é": JsonString("decomposed")])!
+    _ = Assert.Equal(2, unicode.Count)?
+    _ = Assert.True(unicode.ContainsKey("é") && unicode.ContainsKey("é"), "Literal keys use ordinal equality")?
+    let empty = JsonObject.Create([])!
+    _ = Assert.Equal(0, empty.Count)?
     let number = JsonNumber.Parse("1.00")!
     let child = JsonArray.Create([null, true, -12, number])!
     let fields = HashMap<string, JsonValue>(StringComparer.Ordinal)

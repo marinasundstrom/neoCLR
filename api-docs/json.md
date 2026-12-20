@@ -378,37 +378,31 @@ and [JsonArray constructors](https://learn.microsoft.com/dotnet/api/system.text.
 The contacts sample uses a top-level array, with each contact's phone numbers
 in an ordered array and its address in an object.
 
-Raven's current neoCLR target requires an explicit map here. A dictionary literal
-such as `["Type": JsonString("Work")]` cannot yet target `Map<string, JsonValue>`.
+A dictionary literal targeting `Map<string, JsonValue>` uses ordinal string keys.
+Pass an explicit map to choose its comparer. A duplicate literal key faults
+while Raven constructs the map, before `JsonObject.Create` receives it.
 
 ```raven
 func Phone(kind: string, number: string) -> Result<JsonObject, JsonError> {
-    let fields = HashMap<string, JsonValue>(StringComparer.Ordinal)
-    fields["Type"] = JsonString(kind)
-    fields["Number"] = JsonString(number)
-    return JsonObject.Create(fields)
-}
-
-func Address() -> Result<JsonObject, JsonError> {
-    let fields = HashMap<string, JsonValue>(StringComparer.Ordinal)
-    fields["Street1"] = JsonString("123 Main St")
-    fields["City"] = JsonString("Mercer Island")
-    fields["State"] = JsonString("WA")
-    fields["Postal"] = JsonString("68042")
-    return JsonObject.Create(fields)
+    return JsonObject.Create(["Type": JsonString(kind), "Number": JsonString(number)])
 }
 
 func Contacts() -> Result<JsonArray, JsonError> {
-    let fields = HashMap<string, JsonValue>(StringComparer.Ordinal)
-    fields["Name"] = JsonString("Patrick Hines")
-    let phones = JsonArray.Create([
-        Phone("Home", "206-555-0144")?,
-        Phone("Work", "425-555-0145")?
-    ])?
-    fields["Phones"] = phones
-    let address = Address()?
-    fields["Address"] = address
-    return JsonArray.Create([JsonObject.Create(fields)?])
+    return JsonArray.Create([
+        JsonObject.Create([
+            "Name": JsonString("Patrick Hines"),
+            "Phones": JsonArray.Create([
+                Phone("Home", "206-555-0144")?,
+                Phone("Work", "425-555-0145")?
+            ])?,
+            "Address": JsonObject.Create([
+                "Street1": JsonString("123 Main St"),
+                "City": JsonString("Mercer Island"),
+                "State": JsonString("WA"),
+                "Postal": JsonString("68042")
+            ])?
+        ])?
+    ])
 }
 ```
 
