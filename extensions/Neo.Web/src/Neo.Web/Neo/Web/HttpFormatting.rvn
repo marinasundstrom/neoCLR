@@ -34,7 +34,7 @@ public class HttpOutputFormat {
 /// Builder-owned request and response formats. Build freezes registration.
 /// Register formatter services separately with the desired DI lifetime.
 public class HttpFormattingOptions {
-    private val inputs = ArrayList<HttpInputFormat>()
+    private var inputs: List<HttpInputFormat> = ArrayList<HttpInputFormat>()
     private var formats: List<HttpOutputFormat> = ArrayList<HttpOutputFormat>()
     internal init() {
         _ = AddInput<JsonHttpInputFormatter>("application/json")!
@@ -43,7 +43,7 @@ public class HttpFormattingOptions {
     }
     /// Registers one concrete request media type without parameters. The selected reader handles parameters.
     func AddInput<TFormatter: HttpInputFormatter>(contentType: string) -> Result<unit, WebError> {
-        if formats is FrozenList<HttpOutputFormat> { return Failure(WebError.InvalidState) }
+        if inputs is not ArrayList<HttpInputFormat> registrations { return Failure(WebError.InvalidState) }
         let Ok(media) = MediaType.Parse(contentType) else {
             return Failure(WebError.InvalidOptions("Expected a concrete input content type"))
         }
@@ -52,12 +52,15 @@ public class HttpFormattingOptions {
         for input in inputs {
             if input.ContentType.Equals(media) { return Failure(WebError.InvalidOptions("Duplicate input content type")) }
         }
-        inputs.Add(HttpInputFormat(media, typeof(TFormatter)))
+        registrations.Add(HttpInputFormat(media, typeof(TFormatter)))
         return Ok(())
     }
 
-    /// Returns an independent snapshot of request format registrations.
-    func GetInputFormats() -> Sequence<HttpInputFormat> => ArrayList<HttpInputFormat>(inputs)
+    /// Returns request registrations in order. After Build callers share the frozen snapshot.
+    func GetInputFormats() -> Sequence<HttpInputFormat> {
+        if inputs is FrozenList<HttpInputFormat> { return inputs }
+        return ArrayList<HttpInputFormat>(inputs)
+    }
 
     internal func FindInput(media: MediaType) -> Optional<HttpInputFormat> {
         var fallback: Optional<HttpInputFormat> = None()
@@ -104,6 +107,7 @@ public class HttpFormattingOptions {
     }
 
     internal func Freeze() {
+        if inputs is ArrayList<HttpInputFormat> { inputs = inputs.ToFrozenList() }
         if formats is ArrayList<HttpOutputFormat> { formats = formats.ToFrozenList() }
     }
 }

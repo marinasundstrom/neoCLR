@@ -1,5 +1,14 @@
 # Development conversation record
 
+## 2026-12-21 — Collection builders and formatter metadata
+
+The author requested an ImmutableList editing builder whose later edits preserve
+published snapshots, then deferred builders in favor of applying immutable and
+frozen collections where ownership warrants them. They also identified Raven
+collection-expression builders as a future need. The assistant selected the
+built input formatter registry, shared by successive OpenAPI documents once
+registration closes. [Allocation comparison](experiments/formatter-registry/README.md#input-registrations-during-openapi-generation).
+
 ## 2026-12-21 — Collection ownership and HTTP header indexes
 
 The author asked to measure repeated header lookups and use a frozen map if the

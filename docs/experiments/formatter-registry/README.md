@@ -47,3 +47,31 @@ quality weights, charset constraints and rejected requests.
 On 2026-12-20 the formatting contract passed on both the interpreter and JIT.
 The JIT reported its existing dynamic-member retention warnings for DI and
 request binding while compiling the test.
+
+## Input registrations during OpenAPI generation
+
+Build also freezes the input registrations. Request binding and OpenAPI see
+the same registration order. Each OpenAPI document can reuse the built
+sequence, while a snapshot obtained before Build remains independent of
+later registrations.
+
+The [versioned OpenAPI experiment](../route-parameter-names/README.md) ran
+with the default JSON input registration on macOS ARM64. The same interpreter,
+guest and modules ran in both cases, substituting only Neo.Web.dll. The
+baseline bundle corresponds to neoCLR main at `26d0b23a6`. Counts include setup.
+
+| Workload | Allocated objects before | After |
+| --- | ---: | ---: |
+| Register routes | 1,178 | 1,184 |
+| Generate two documents | 1,819 | 1,817 |
+| Generate eight documents | 3,559 | 3,533 |
+
+Freezing costs six objects at setup and avoids four per generated document.
+The v1 and v2 JSON matched the baseline byte for byte. The measured saving
+applies to document generation. Request body binding already scanned its
+registry directly.
+
+The input formatting contract passed on the interpreter and JIT, including
+pre-build isolation, post-build reuse, ordering, XML opt-in and scoped custom
+readers. The focused JIT harness retained module custom attributes for its
+FromBody handler, matching the Neo.Web test project's retention policy.

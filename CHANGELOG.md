@@ -8,6 +8,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-21
 
+- Neo.Web freezes input formatter registrations at Build. Repeated OpenAPI
+  generation reuses the ordered snapshot. Pre-build snapshots remain independent.
+
 - Stable HTTP header collections with at least 12 entries build a FrozenMap
   index on the 16th valid named lookup. Repeated values retain their wire order.
   Live header views continue to reflect changes to their source.

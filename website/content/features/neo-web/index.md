@@ -334,7 +334,8 @@ _ = builder.Formatting.AddInput<XmlHttpInputFormatter>("application/xml")!
 ```
 
 [Input formatters](/docs/neo-web.html#request-formatters-development) resolve
-from the request scope. The built-in readers accept UTF-8. A required body with
+from the request scope. Build freezes the ordered request registrations so OpenAPI
+can inspect them across documents without copying the list. The built-in readers accept UTF-8. A required body with
 a missing or unsupported Content-Type returns 415. Malformed JSON or XML returns
 400 before the handler runs. The reader never guesses the format from the data.
 

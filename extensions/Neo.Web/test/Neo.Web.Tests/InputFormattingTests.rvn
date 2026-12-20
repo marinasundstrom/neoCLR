@@ -39,15 +39,25 @@ async func InputFormattingContract() -> Task<Result<unit, TestFailure>> {
     _ = first.Formatting.AddOutput<XmlHttpOutputFormatter>("application/xml; charset=utf-8")!
     _ = second.Services.AddSingleton<WebServer>(enabled)!
     _ = second.Services.AddSingleton<XmlHttpInputFormatter>(XmlHttpInputFormatter())!
+    let defaults = second.Formatting.GetInputFormats()
     _ = second.Formatting.AddInput<XmlHttpInputFormatter>("application/xml")!
     _ = second.Services.AddScoped<CustomInputFormatter>(provider => Ok(CustomInputFormatter(counts)))!
     _ = second.Formatting.AddInput<CustomInputFormatter>("application/demo+json")!
     _ = Assert.Equal(1, first.Formatting.GetInputFormats().Count)?
-    _ = Assert.Equal(3, second.Formatting.GetInputFormats().Count)?
+    let configured = second.Formatting.GetInputFormats()
+    _ = Assert.Equal(3, configured.Count)?
     _ = Assert.True(second.Formatting.AddInput<CustomInputFormatter>("APPLICATION/JSON") is Failure(_), "Reject duplicate media types")?
     _ = Assert.True(second.Formatting.AddInput<CustomInputFormatter>("text/plain; charset=utf-8") is Failure(_), "Register bare media types")?
     use standardApp = first.Build()!
     use enabledApp = second.Build()!
+    let built = second.Formatting.GetInputFormats()
+    _ = Assert.Equal(1, defaults.Count)?
+    _ = Assert.Equal(configured.Count, built.Count)?
+    _ = Assert.True(built is FrozenList<HttpInputFormat>, "Build freezes request registrations")?
+    _ = Assert.True(Object.ReferenceEquals(built, second.Formatting.GetInputFormats()), "Built registrations are shared")?
+    for i in 0..configured.Count {
+        _ = Assert.True(Object.ReferenceEquals(configured[i], built[i]), "Build preserves request registration order")?
+    }
     _ = Assert.True(second.Formatting.AddInput<XmlHttpInputFormatter>("text/xml") is Failure(_), "Freeze input formats")?
     _ = standardApp.MapPost("/echo", EchoBody)!
     _ = enabledApp.MapPost("/echo", EchoBody)!

@@ -5,6 +5,7 @@ ToArrayList, ToImmutableList, ToFrozenList, ToFrozenSet, ToHashSet and ToHashMap
 ImmutableList edits preserve prior versions. FrozenList captures a single version for repeated reads.
 Map and set materializers now use default equality when the comparer is omitted.
 HashMap reuses frozen key snapshots during JSON serialization. [Allocation measurements and other collection candidates](experiments/map-key-snapshots/README.md).
+Neo.Web freezes input and output format registrations at Build for reuse by OpenAPI.
 FrozenMap now indexes repeatedly searched, stable HTTP fields. [Header lookup qualification](experiments/header-name-index/README.md).
 [Collection contracts](collection-contracts.md#list-hierarchy-development).
 

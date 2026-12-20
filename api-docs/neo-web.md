@@ -599,7 +599,7 @@ _ = builder.Formatting.AddInput<XmlHttpInputFormatter>("application/xml")!
 | Member | Contract |
 | --- | --- |
 | `HttpFormattingOptions.AddInput<TFormatter: HttpInputFormatter>(contentType: string) -> Result<unit, WebError>` | Register a concrete type/subtype without parameters. Duplicates, invalid values and more than 32 entries return InvalidOptions. After Build returns InvalidState. Register the corresponding service separately. |
-| `HttpFormattingOptions.GetInputFormats() -> Sequence<HttpInputFormat>` | Return an independent snapshot without activating readers. |
+| `HttpFormattingOptions.GetInputFormats() -> Sequence<HttpInputFormat>` | Before Build, return an independent snapshot. After Build, share one frozen sequence in registration order without activating readers. |
 | `HttpInputFormat.ContentType: MediaType`, `FormatterType: TypeInfo` | Framework-created descriptor for the registered request representation and service type. |
 | `HttpBodyBinding.BodyType: TypeInfo` | Declared parameter type from the framework-created endpoint binding. Binding metadata is shared across requests. |
 | `HttpInputFormatter.Read(context: HttpContext, binding: HttpBodyBinding) -> Task<Result<Object, WebError>>` | Read the borrowed request content once and return the exact declared type. Honor RequestAborted. Return BadRequest for invalid input or UnsupportedMediaType for unsupported bindings. Do not retain context or dispose request content. |
