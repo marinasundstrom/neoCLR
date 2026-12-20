@@ -122,6 +122,15 @@ public class XmlElement {
         return Ok(())
     }
 
+    /// Returns a snapshot of this element's attributes in insertion order.
+    func Attributes() -> Sequence<XmlAttribute> {
+        let result = ArrayList<XmlAttribute>()
+        for pair in attributes {
+            result.Add(XmlAttribute(pair.Key, pair.Value))
+        }
+        return result
+    }
+
     /// Gets the unescaped attribute value. An empty attribute is present.
     func AttributeValue(name: string) -> Optional<string> {
         for pair in attributes {

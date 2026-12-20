@@ -1,7 +1,7 @@
 # neoCLR platform roadmap
 
 **Editable XML elements (2026-12-20)** extend the bounded System.Data.Xml
-serializer with construction and editing of element trees at the author's
+serializer with construction, editing and ordered attribute enumeration of element trees at the author's
 request. [Supported vocabulary](../api-docs/xml.md#editable-element-trees-development).
 
 **JSON union contracts (2026-12-20)** support explicit closed union converters,

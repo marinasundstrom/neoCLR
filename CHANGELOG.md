@@ -9,7 +9,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 ### 2026-12-20
 
 - System.Data.Xml adds editable element trees with ordered child elements,
-  text and attributes. XmlSerializer reads and writes these trees within a
+  text and attributes. Attributes() returns an insertion-ordered snapshot of
+  XmlAttribute names and decoded values. XmlSerializer reads and writes these trees within a
   1,024-byte document limit and a maximum nesting depth of 32 elements.
 
 - System.Data.Json supports explicit closed JSON union contracts, including

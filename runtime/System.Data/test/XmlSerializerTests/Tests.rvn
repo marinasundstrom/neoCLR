@@ -112,8 +112,29 @@ func `XML tree inputs and edits reject unsupported markup atomically`() -> Resul
     return Assert.True(XmlSerializer.SerializeNode(root) is Failure(_), "Bound escaped document size")
 }
 
+[Test]
+func `Attribute enumeration snapshots names and decoded values in insertion order`() -> Result<unit, TestFailure> {
+    let element = XmlSerializer.DeserializeNode("<item code='A&amp;B' empty=''><child id='1'/></item>")!
+    let original = element.Attributes()
+    _ = element.SetAttributeValue("code", "updated")!
+    _ = element.SetAttributeValue("empty", null)!
+    _ = element.SetAttributeValue("new", "value")!
+    _ = element.SetAttributeValue("empty", "last")!
+    _ = Assert.Equal(2, original.Count)?
+    _ = Assert.Equal("code", original[0].Name)?
+    _ = Assert.Equal("A&B", original[0].Value)?
+    _ = Assert.Equal("empty", original[1].Name)?
+    _ = Assert.Equal("", original[1].Value)?
+    var names = ""
+    for attribute in element.Attributes() { names += attribute.Name + ";" }
+    _ = Assert.Equal("code;new;empty;", names)?
+    _ = Assert.Equal("updated", element.Attributes()[0].Value)?
+    return Assert.Equal(0, XmlElement.Create("empty")!.Attributes().Count)
+}
+
 func Main() -> int {
     let suite = TestSuite()
+    suite.Add("xml.tree.attributes", "Attribute enumeration snapshots names and decoded values in insertion order", `Attribute enumeration snapshots names and decoded values in insertion order`)
     suite.Add("xml.tree.edit", "Editable XML preserves mixed content and attribute values", `Editable XML preserves mixed content and attribute values`)
     suite.Add("xml.tree.errors", "XML tree inputs and edits reject unsupported markup atomically", `XML tree inputs and edits reject unsupported markup atomically`)
     suite.Add("xml.scalar", "Scalar XML escapes once and preserves UTF-8 and line breaks", `Scalar XML escapes once and preserves UTF-8 and line breaks`)

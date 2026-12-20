@@ -9,6 +9,12 @@ A child has one owner. Moving an attached node requires an explicit removal.
 The author asked whether XmlAttribute was needed. The assistant recommended
 keeping named attribute access for this slice and revisiting an attribute type
 when callers need enumeration or independently editable attribute objects.
+The author then requested enumeration of unfamiliar attribute names. The resulting
+Attributes() method returns immutable name/value snapshots. Changes still go
+through the owning element, so edits during enumeration are well-defined.
+The author also raised a possible XmlDocument node. The assistant proposed
+revisiting it with support for document-level content such as declarations
+and comments outside the root element. This remains an open design question.
 [Design and executable evidence](validation/xml-elements-20261220/README.md).
 
 ## 2026-12-20 — JSON union contracts and classifier coverage

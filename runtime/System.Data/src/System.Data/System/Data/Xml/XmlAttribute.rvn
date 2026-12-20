@@ -1,0 +1,15 @@
+module System.Data.Xml
+
+/// An immutable snapshot of an unqualified XML attribute.
+public class XmlAttribute {
+    /// The unqualified attribute name.
+    val Name: string
+
+    /// The decoded attribute value, including the empty string.
+    val Value: string
+
+    internal init(name: string, value: string) {
+        Name = name
+        Value = value
+    }
+}

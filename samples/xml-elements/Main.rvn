@@ -10,6 +10,9 @@ func Main() -> int {
     _ = book.SetElementValue("title", "Raven & XML")!
     let parsed = XmlSerializer.DeserializeNode(XmlSerializer.SerializeNode(root)!)!
     let selected = parsed.Element("book")!
+    for attribute in selected.Attributes() {
+        Console.WriteLine(attribute.Name + "=" + attribute.Value)
+    }
     _ = selected.SetElementValue("title", selected.Element("title")!.Value + " guide")!
     Console.WriteLine(XmlSerializer.SerializeNode(parsed)!)
     return 0

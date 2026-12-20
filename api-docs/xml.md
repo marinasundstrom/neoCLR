@@ -85,9 +85,22 @@ This produces `<catalog><book id="42"><title>Raven &amp; XML</title></book></cat
 | `Element(name)` and `Elements(name = null)` | Look up the first direct child as Optional or get an ordered snapshot of matching child references. Omitting the filter returns all children. |
 | `AddText(value)`, `SetValue(value)`, `Value` | Append character data, replace content, or read the concatenated descendant text. SetValue detaches the old children and preserves attributes. |
 | `SetElementValue(name, value)` | Set the first matching child's text or append a new child. Passing null removes the first match. |
+| `Attributes() -> Sequence<XmlAttribute>` | Enumerate this element’s attributes in insertion order. Each [XmlAttribute](/docs/api/System/Data/Xml/XmlAttribute/) exposes read-only `Name: string` and decoded `Value: string`. |
 | `SetAttributeValue(name, value)` and `AttributeValue(name)` | Insert, update, remove with null, or read the logical value as Optional. Empty strings are present. |
 | `XmlSerializer.SerializeNode(element)` | Write one compact element tree using UTF-8 byte accounting and escaping. Serialize and SerializeToUtf8Bytes also accept elements. |
 | `XmlSerializer.DeserializeNode(text)` | Return one editable element tree. Deserialize&lt;XmlElement&gt; also accepts the existing strict UTF-8 byte entry point. |
+
+To inspect an element with unknown attribute names, iterate the snapshot.
+An element with no attributes returns an empty sequence.
+
+```raven
+for attribute in selected.Attributes() {
+    Console.WriteLine(attribute.Name + "=" + attribute.Value)
+}
+```
+
+Later edits through `SetAttributeValue` leave the snapshot intact. Updating
+an attribute keeps its position. Removing and adding it again places it last.
 
 Tree parsing and writing support up to 1,024 UTF-8 bytes and 32 element levels.
 Names use the existing ASCII unqualified name grammar. Attributes keep insertion
