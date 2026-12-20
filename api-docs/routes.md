@@ -6,7 +6,7 @@ existing HttpServer handler. It does not own dispatch or response completion.
 | API | Result |
 | --- | --- |
 | [RoutePattern.Parse](xref:System.Web.Http.RoutePattern) `(pattern: string)` | `Result<RoutePattern, string>`; validate and compile a pattern once |
-| `pattern.GetParameterNames()` | `Sequence<string>`; independent capture-name snapshot in path order |
+| `pattern.GetParameterNames()` | `Sequence<string>`; cached, read-only capture names in path order |
 | `pattern.Overlaps(other: RoutePattern)` | `bool`; conservative structural overlap using decoded segments |
 | `pattern.Match(target: string)` | `Result<Optional<RouteMatch>, string>`; captured values, no match, or malformed input |
 | [RouteMatch.Get](xref:System.Web.Http.RouteMatch) `(name: string)` | `Result<string, string>`; decoded named value or missing-name error |
@@ -47,4 +47,6 @@ Overlaps is symmetric and ignores HTTP methods, typed conversion domains and the
 combined encoded target byte limit. It conservatively rejects structurally
 intersecting patterns even when conversion or the byte limit would prevent an
 actual shared request. Empty literals cannot overlap parameters, which require
-nonempty segments. GetParameterNames exposes copies, not the pattern's private storage.
+nonempty segments. On the first call, GetParameterNames freezes the capture names into a
+FrozenList. Later calls on the same pattern reuse it. Call ToArrayList() when
+you need a mutable copy.

@@ -1,0 +1,55 @@
+import System.*
+import System.Collections.*
+import System.Concurrency.Tasks.*
+import System.Optional.*
+import System.Result.*
+import System.Web.Http.*
+import Neo.Web.*
+import Neo.Web.HttpContext
+
+func Empty(context: HttpContext) -> Task<Result<unit, WebError>> {
+    return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+}
+
+func CheckSnapshot() -> int {
+    let paths: string[] = ["/", "/health", "/items/{id}/pages/{Page}"]
+    for path in paths {
+        let pattern = RoutePattern.Parse(path)!
+        let names = pattern.GetParameterNames()
+        if names is not FrozenList<string> || !Object.ReferenceEquals(names, pattern.GetParameterNames()) { return 1 }
+        if path == paths[2] {
+            if names.Count != 2 || names[0] != "id" || names[1] != "Page" { return 2 }
+            let Some(captures) = pattern.Match("/items/17/pages/3")! else { return 3 }
+            if captures.Get("id")! != "17" || captures.Get("Page")! != "3" { return 3 }
+        } else if names.Count != 0 { return 4 }
+    }
+    return 0
+}
+
+func Main(args: string[]) -> int {
+    if args[0] == "verify" && CheckSnapshot() != 0 { return 1 }
+    use builder = WebApplication.CreateBuilder()
+    use app = builder.Build()!
+    _ = app.MapContext("GET", "/health", Empty)!
+    _ = app.MapContext("GET", "/teams/{team}/items/{item}", Empty)!
+    let api = app.MapGroup("/api/{apiVersion}")!
+    let versions: string[] = ["v1", "v2"]
+    for version in versions {
+        let group = api.WithApiVersion(version)!
+        _ = group.MapContext("GET", "/items/{id}", Empty)!
+    }
+    if args[0] == "setup" { return 0 }
+    let rounds = if args[0] == "once" { 1 } else { 4 }
+    let first = ArrayList<string>()
+    for round in 0..rounds {
+        for i in 0..versions.Length {
+            let version = versions[i]
+            let document = app.GenerateOpenApi("Routes", version, version)!
+            if round == 0 {
+                first.Add(document)
+                Console.WriteLine(document)
+            } else if document != first[i] { return 5 }
+        }
+    }
+    return 0
+}

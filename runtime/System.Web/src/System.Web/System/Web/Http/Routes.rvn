@@ -2,6 +2,7 @@ module System.Web.Http
 
 import System.*
 import System.Collections.*
+import System.Linq.*
 import System.Optional.*
 import System.Result.*
 import System.Text.*
@@ -38,8 +39,9 @@ public class RouteMatch {
 
 /// A reusable literal/single-segment parameter pattern, independent of dispatch.
 public class RoutePattern {
-    private var storedParts: Sequence<string>
-    private var storedNames: Sequence<string>
+    private val storedParts: Sequence<string>
+    private val storedNames: Sequence<string>
+    private var parameterNames: FrozenList<string>? = null
 
     private init(parts: Sequence<string>, names: Sequence<string>) {
         storedParts = parts
@@ -165,15 +167,12 @@ public class RoutePattern {
         return Ok(RoutePattern(parts, names))
     }
 
-    /// Returns an independent snapshot of capture names in path order.
+    /// Returns the pattern's read-only capture names in path order, cached on first use.
     func GetParameterNames() -> Sequence<string> {
-        let result = ArrayList<string>()
-        for name in storedNames {
-            if name != "" {
-                result.Add(name)
-            }
-        }
-        return result
+        if parameterNames is FrozenList<string> cached { return cached }
+        let names = storedNames.Filter(name => name != "").ToFrozenList()
+        parameterNames = names
+        return names
     }
 
     /// Checks structural overlap, before target byte limits or typed conversion.

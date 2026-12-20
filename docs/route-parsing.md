@@ -149,8 +149,10 @@ against capture names, rejects structural overlaps, and retains compiled pattern
 and case/carrier constructors. A thin application facade returns a typed union.
 No generator is needed; source generation remains an alternative for later work.
 
-RoutePattern now exposes independent GetParameterNames snapshots and a symmetric
-Overlaps query. Overlap is conservative at the segment level: it ignores combined
+RoutePattern exposes capture names in path order through GetParameterNames and
+a symmetric Overlaps query. The first metadata read caches a FrozenList for
+subsequent readers, including [versioned OpenAPI document generation](experiments/route-parameter-names/README.md).
+Overlap is conservative at the segment level: it ignores combined
 target byte limits and conversion domains. This intentionally rejects a literal
 route alongside a parameter route when their paths overlap. ASP.NET Core's
 [route-template precedence](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/routing?view=aspnetcore-10.0#route-template-precedence-and-endpoint-selection-order)

@@ -73,10 +73,9 @@ public func CheckPatterns() {
     Check(!Pattern("/").Overlaps(Pattern("//")), "Root and empty segments differ")
     Check(Pattern("/{left}/fixed").Overlaps(Pattern("/literal/{right}")), "Crossed parameters overlap")
     Check(!Pattern("/left/{id}").Overlaps(Pattern("/right/{id}")), "Distinct literals")
-    let names = (System.Collections.ArrayList<string>)parameter.GetParameterNames()
+    let names = parameter.GetParameterNames()
     Check(names.Count == 1 && names[0] == "id", "Capture names")
-    names[0] = "changed"
-    Check(parameter.GetParameterNames()[0] == "id", "Capture names are snapshots")
+    Check(Object.ReferenceEquals(names, parameter.GetParameterNames()), "Capture names are reused")
     Check(RouteUnionMapper.Create(typeof(string)) is Failure(_), "Non-union rejected")
     Check(RouteUnionMapper.Create(typeof(System.Optional<int>)) is Failure(_), "Generic union rejected")
 }
