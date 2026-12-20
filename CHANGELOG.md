@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Use the checked Windows wide-path file open call for native writes
+  and appends. Preserve sharing and deferred truncation. Retain the
+  interpreter bundle independently during Windows qualification.
+
 - Start Preview 20 candidate preparation for macOS ARM64 and Windows x64.
   Pin Raven main `afe025c10` and include Neo.Web in Windows packaging.
   Preview 19 remains the public download.

@@ -120,6 +120,13 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python scripts/package-native-poc.py --sdk $sdk --vsix ../packages/raven-vscode.vsix --libraries target/libraries --runtime $runtime --runtime-revision $runtimeRevision --output target/distribution
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Retain the staged interpreter bundle for independent diagnostics
+        if: ${{ !inputs.bundle_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-interpreter-bundle
+          path: neoclr/target/distribution/neoclr-native-poc.tar.gz
+          if-no-files-found: error
       - name: Package default JIT and run extracted samples
         if: ${{ !inputs.bundle_run }}
         shell: pwsh

@@ -14,6 +14,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <io.h>
+#include <share.h>
 #else
 #include <unistd.h>
 #endif
@@ -67,12 +68,14 @@ static int32_t output_utf8(const neoclr_aot_text *path,
     if (!_wstat64(wide, &before) && (before.st_mode & _S_IFMT) != _S_IFREG) {
         free(wide); free(name); *output = 5; return 0;
     }
-    fd = _wopen(wide, _O_WRONLY | _O_CREAT | _O_BINARY | (append ? _O_APPEND : 0), _S_IREAD | _S_IWRITE);
+    int saved_error = _wsopen_s(&fd, wide,
+        _O_WRONLY | _O_CREAT | _O_BINARY | (append ? _O_APPEND : 0),
+        _SH_DENYNO, _S_IREAD | _S_IWRITE);
     free(wide);
 #else
     do { fd = open(name, O_WRONLY | O_CREAT | (append ? O_APPEND | O_NONBLOCK : 0), 0666); } while (fd < 0 && errno == EINTR);
-#endif
     int saved_error = errno;
+#endif
     free(name);
     if (fd < 0) { *output = io_status(saved_error); return 0; }
     int32_t status = 0;
