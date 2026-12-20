@@ -1,0 +1,49 @@
+module System.Data.Xml
+
+import System.*
+import System.Collections.*
+import System.Result.*
+
+/// An XML document containing one root element and an optional declaration.
+public class XmlDocument : XmlNode {
+    /// The document's single root element.
+    val Root: XmlElement
+    /// The original XML declaration when supplied.
+    val Declaration: XmlDeclaration?
+
+    private init(root: XmlElement, declaration: XmlDeclaration?): base() {
+        Root = root
+        Declaration = declaration
+    }
+
+    /// Creates a document owning the supplied detached root element.
+    static func Create(root: XmlElement, declaration: XmlDeclaration? = null) -> Result<XmlDocument, XmlError> {
+        let document = XmlDocument(root, declaration)
+        root.AttachDocument(document)?
+        return Ok(document)
+    }
+
+    /// Returns a snapshot containing the root element.
+    override func Nodes() -> Sequence<XmlNode> {
+        let result = ArrayList<XmlNode>()
+        result.Add(Root)
+        return result
+    }
+}
+
+/// Validated XML 1.0 declaration for a UTF-8 document.
+public class XmlDeclaration {
+    /// The original declaration including delimiters, quoting and spacing.
+    val Text: string
+
+    internal init(text: string) { Text = text }
+
+    /// Reads exactly one XML declaration, including its opening and closing delimiters.
+    static func Parse(text: string) -> Result<XmlDeclaration, XmlError> {
+        if text.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
+        let reader = ElementReader(text)
+        let declaration = reader.ReadDeclaration()?
+        if !reader.AtEnd { return Failure(XmlError.InvalidXml("Trailing declaration content")) }
+        return Ok(declaration)
+    }
+}

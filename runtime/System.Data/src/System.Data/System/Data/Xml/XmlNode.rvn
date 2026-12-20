@@ -1,0 +1,22 @@
+module System.Data.Xml
+
+import System.Collections.*
+
+/// Base class for document, element and text nodes in an XML tree.
+public abstract class XmlNode {
+    internal init() { }
+
+    /// Returns a shallow snapshot of direct child nodes in document order.
+    abstract func Nodes() -> Sequence<XmlNode>
+}
+
+/// Character data within an element. Value contains decoded text.
+public class XmlText : XmlNode {
+    /// The decoded character data before XML escaping.
+    val Value: string
+
+    internal init(value: string): base() { Value = value }
+
+    /// Text is a leaf with no children.
+    override func Nodes() -> Sequence<XmlNode> => ArrayList<XmlNode>()
+}

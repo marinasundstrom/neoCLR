@@ -14,7 +14,17 @@ Attributes() method returns immutable name/value snapshots. Changes still go
 through the owning element, so edits during enumeration are well-defined.
 The author also raised a possible XmlDocument node. The assistant proposed
 revisiting it with support for document-level content such as declarations
-and comments outside the root element. This remains an open design question.
+and comments outside the root element. The author clarified that a document
+carries an optional declaration, then requested XmlNode with XmlDocument,
+XmlElement and XmlText. The implemented document owns one root and preserves
+the original declaration when supplied. Nodes() exposes ordered mixed content.
+Comments remain outside the supported XML subset.
+
+The author suggested exploring HTML later, possibly through serializer
+presets. The assistant proposed evaluating a dedicated HTML parser with a
+shared tree API, since HTML parsing includes implied elements and tree
+construction rules. No HTML API was selected.
+[HTML parsing model](https://html.spec.whatwg.org/multipage/parsing.html).
 [Design and executable evidence](validation/xml-elements-20261220/README.md).
 
 ## 2026-12-20 — JSON union contracts and classifier coverage

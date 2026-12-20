@@ -132,8 +132,57 @@ func `Attribute enumeration snapshots names and decoded values in insertion orde
     return Assert.Equal(0, XmlElement.Create("empty")!.Attributes().Count)
 }
 
+[Test]
+func `Documents preserve declarations and expose ordered mixed nodes`() -> Result<unit, TestFailure> {
+    let declaration = "<?xml version='1.0' encoding = 'UTF-8' standalone='no' ?>"
+    let body = "<p>A&amp;<b/>!</p>"
+    let doc = XmlSerializer.DeserializeDocument(declaration + body)!
+    let documentNode: XmlNode = doc
+    _ = Assert.Equal(1, documentNode.Nodes().Count)?
+    _ = Assert.True(Object.ReferenceEquals(doc.Root, documentNode.Nodes()[0]), "Document contains its root")?
+    _ = Assert.Equal(declaration, doc.Declaration!.Text)?
+    let nodes = doc.Root.Nodes()
+    _ = Assert.Equal(3, nodes.Count)?
+    _ = Assert.Equal("A&", ((XmlText)nodes[0]).Value)?
+    _ = Assert.Equal(0, nodes[0].Nodes().Count)?
+    _ = Assert.Equal("b", ((XmlElement)nodes[1]).Name)?
+    _ = Assert.Equal("!", ((XmlText)nodes[2]).Value)?
+    _ = Assert.Equal(declaration + body, XmlSerializer.Serialize(doc)!)?
+    let bytes = XmlSerializer.SerializeToUtf8Bytes(doc)!
+    _ = Assert.Equal(declaration, XmlSerializer.Deserialize<XmlDocument>(bytes[..])!.Declaration!.Text)?
+    _ = Assert.Equal(body, XmlSerializer.SerializeNode(doc.Root)!)?
+    _ = Assert.True(XmlDocument.Create(doc.Root) is Failure(_), "A document owns its root")?
+    _ = doc.Root.SetValue("new")!
+    _ = Assert.Equal(3, nodes.Count)?
+    _ = Assert.Equal(1, doc.Root.Nodes().Count)?
+    let plain = XmlSerializer.DeserializeDocument(body)!
+    _ = Assert.True(plain.Declaration is null, "Missing declaration stays absent")?
+    return Assert.Equal(body, XmlSerializer.SerializeDocument(plain)!)
+}
+
+[Test]
+func `XML declaration grammar and document limits are checked`() -> Result<unit, TestFailure> {
+    let header = "<?xml version='1.0'?>"
+    for invalid in [" <?xml version='1.0'?><r/>", "<?xml version='1.1'?><r/>",
+        "<?xml encoding='utf-8' version='1.0'?><r/>", "<?xml version='1.0'encoding='utf-8'?><r/>",
+        "<?xml version='1.0' encoding='utf-16'?><r/>", "<?xml version='1.0' standalone='true'?><r/>",
+        "<r><?xml version='1.0'?></r>", header + header + "<r/>", header, header + "<r/><s/>"] {
+        _ = Assert.True(XmlSerializer.DeserializeDocument(invalid) is Failure(_), invalid)?
+    }
+    _ = Assert.True(XmlDeclaration.Parse(header + " ") is Failure(_), "Reject trailing data")?
+    let root = XmlElement.Create("r")!
+    let document = XmlDocument.Create(root, XmlDeclaration.Parse(header)!)!
+    var text = "aaaaaaaaaa"
+    for index in 0..6 { text += text }
+    _ = root.SetValue(text + text.SliceUtf8(0, 360)!)!
+    _ = Assert.True(XmlSerializer.SerializeNode(root) is Ok(_), "Element fits alone")?
+    return Assert.True(XmlSerializer.SerializeDocument(document) is Failure(XmlError.LimitExceeded), "Count declaration bytes")
+}
+
 func Main() -> int {
     let suite = TestSuite()
+    suite.Add("xml.document.nodes", "Documents preserve declarations and expose ordered mixed nodes", `Documents preserve declarations and expose ordered mixed nodes`)
+    suite.Add("xml.document.errors", "XML declaration grammar and document limits are checked", `XML declaration grammar and document limits are checked`)
     suite.Add("xml.tree.attributes", "Attribute enumeration snapshots names and decoded values in insertion order", `Attribute enumeration snapshots names and decoded values in insertion order`)
     suite.Add("xml.tree.edit", "Editable XML preserves mixed content and attribute values", `Editable XML preserves mixed content and attribute values`)
     suite.Add("xml.tree.errors", "XML tree inputs and edits reject unsupported markup atomically", `XML tree inputs and edits reject unsupported markup atomically`)

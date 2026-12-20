@@ -46,6 +46,51 @@ internal class ElementReader {
         return true
     }
 
+    val AtEnd: bool => position == source.Utf8Bytes.Length
+    val HasDeclaration: bool => At("<?xml")
+
+    private func MoreAfterSpace() -> bool {
+        let before = position
+        Space()
+        return position > before
+    }
+
+    private func DeclarationValue(name: string) -> Result<string, XmlError> {
+        if !Take(name) { return Failure(XmlError.InvalidXml("Expected " + name)) }
+        Space()
+        if !Take("=") { return Failure(XmlError.InvalidXml("Expected declaration assignment")) }
+        Space()
+        var quote = "\""
+        if !Take(quote) {
+            quote = "'"
+            if !Take(quote) { return Failure(XmlError.InvalidXml("Expected quoted declaration value")) }
+        }
+        let start = position
+        while !AtEnd && !At(quote) { position += 1 }
+        let value = source.SliceUtf8(start, position - start)!
+        if !Take(quote) { return Failure(XmlError.InvalidXml("Unclosed declaration value")) }
+        return Ok(value)
+    }
+
+    func ReadDeclaration() -> Result<XmlDeclaration, XmlError> {
+        if !Take("<?xml") || !MoreAfterSpace() { return Failure(XmlError.InvalidXml("Expected XML declaration")) }
+        let version = DeclarationValue("version")?
+        if version != "1.0" { return Failure(XmlError.InvalidXml("Expected XML version 1.0")) }
+        var separated = MoreAfterSpace()
+        if separated && At("encoding") {
+            let encoding = DeclarationValue("encoding")?
+            if encoding.ToLowerInvariant() != "utf-8" { return Failure(XmlError.InvalidXml("Expected UTF-8 encoding")) }
+            separated = MoreAfterSpace()
+        }
+        if separated && At("standalone") {
+            let standalone = DeclarationValue("standalone")?
+            if standalone != "yes" && standalone != "no" { return Failure(XmlError.InvalidXml("Invalid standalone value")) }
+            Space()
+        }
+        if !Take("?>") { return Failure(XmlError.InvalidXml("Expected end of declaration")) }
+        return Ok(XmlDeclaration(source.SliceUtf8(0, position)!))
+    }
+
     private func ReadName() -> Result<string, XmlError> {
         let start = position
         let bytes = source.Utf8Bytes

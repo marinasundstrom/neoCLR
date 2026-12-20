@@ -16,7 +16,7 @@ failures. The document limit is 1,024 UTF-8 bytes including markup and escaping.
 | Member | Behavior |
 | --- | --- |
 | `CanSerialize(type: TypeInfo) -> bool` | Check the retained type mapping without reading an instance. For native objects, pass an explicit typeof token and retain public properties. Missing metadata can cause a runtime fault. A true result cannot guarantee valid characters, non-null values or document size. |
-| `Serialize(value: Object) -> Result<string, XmlError>` | Write one element, without a declaration or BOM. |
+| `Serialize(value: Object) -> Result<string, XmlError>` | Write one root, including the declaration when supplied by an XmlDocument, without a BOM. |
 | `SerializeToUtf8Bytes(value: Object) -> Result<byte[], XmlError>` | Copy the serialized text into a new owned array. |
 | `Deserialize<T>(text: string) -> Result<T, XmlError>` | Require the root for T and consume the complete document. |
 | `Deserialize<T>(bytes: ReadOnlySpan<byte>) -> Result<T, XmlError>` | Decode strict UTF-8, then apply the same mapping. |
@@ -111,6 +111,46 @@ carriage-return reference `&#13;`. Attribute values additionally support
 breaks in text and literal whitespace in attributes. The writer emits compact
 empty tags. Quote style and source formatting are not preserved.
 
-This evolving subset excludes namespaces, declarations, processing
+This evolving subset excludes namespaces, processing
 instructions, comments, CDATA, DTDs and general character references.
 Mapping a DTO still uses the scalar and flat-object rules above.
+
+## Documents, nodes and declarations (development)
+
+[XmlNode](/docs/api/System/Data/Xml/XmlNode/) is the base of
+[XmlDocument](/docs/api/System/Data/Xml/XmlDocument/),
+[XmlElement](/docs/api/System/Data/Xml/XmlElement/) and
+[XmlText](/docs/api/System/Data/Xml/XmlText/).
+`Nodes() -> Sequence<XmlNode>` returns a shallow snapshot of direct children.
+A document contains its single root element. An element contains elements
+and decoded text in order. A text node has a read-only string `Value` and
+zero children. Attributes and the declaration have separate accessors.
+
+For `<p>Hello <b>Raven</b>!</p>`, the paragraph’s `Nodes()` contains the text
+`Hello `, the `b` element, and the text `!`. Its `Elements()` contains only
+`b`. Editing the paragraph after calling `Nodes()` preserves the snapshot’s
+membership. Edits to a referenced element remain visible through that reference.
+
+```raven
+let declaration = XmlDeclaration.Parse("<?xml version='1.0' encoding='utf-8'?>")!
+let document = XmlDocument.Create(root, declaration)!
+let parsed = XmlSerializer.DeserializeDocument(XmlSerializer.SerializeDocument(document)!)!
+```
+
+`XmlDocument.Create(root, declaration = null)` takes ownership of a detached
+element. Passing an attached child or an existing document root returns
+`InvalidXml`. The root remains attached for the lifetime of the document.
+Use `Root` to edit it or serialize it separately.
+
+[XmlDeclaration.Parse](/docs/api/System/Data/Xml/XmlDeclaration/) validates
+a complete declaration. Its `Text` preserves the original spelling, quotes
+and whitespace inside the delimiters. The version must be 1.0. Optional
+`encoding` must specify UTF-8 (case-insensitive), followed by optional
+`standalone='yes'` or `'no'`. Either optional field may be omitted.
+
+`DeserializeDocument(text)` accepts one root and an optional declaration
+at the start of the input. `SerializeDocument(document)` writes the declaration
+only when present. Whitespace between the declaration and root is discarded.
+The 1,024-byte limit includes both. Typed `Deserialize<XmlDocument>` and
+`SerializeToUtf8Bytes` use the same contract. The element-only entry points
+continue to read and write a bare root.

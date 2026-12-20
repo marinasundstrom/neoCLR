@@ -7,13 +7,22 @@ import System.Result.*
 import System.Text.*
 
 /// Mutable, unqualified XML element with ordered attributes and mixed text/element content.
-public class XmlElement {
+public class XmlElement : XmlNode {
     val Name: string
-    private var parent: XmlElement? = null
-    private var nodes = ArrayList<Object>()
+    private var parent: XmlNode? = null
+    private var nodes = ArrayList<XmlNode>()
     private var attributes = ArrayList<KeyValuePair<string, string>>()
 
-    private init(name: string) { Name = name }
+    private init(name: string): base() { Name = name }
+
+    /// Returns direct text and element children in their original order.
+    override func Nodes() -> Sequence<XmlNode> => nodes.Copy()
+
+    internal func AttachDocument(document: XmlDocument) -> Result<unit, XmlError> {
+        if parent is not null { return Failure(XmlError.InvalidXml("Root already has a parent")) }
+        parent = document
+        return Ok(())
+    }
 
     /// Creates a detached empty element. Names use the serializer's ASCII name syntax.
     static func Create(name: string) -> Result<XmlElement, XmlError> {
@@ -24,7 +33,7 @@ public class XmlElement {
     /// Appends a detached child. Remove an attached child before moving it.
     func Add(child: XmlElement) -> Result<unit, XmlError> {
         if child.parent is not null { return Failure(XmlError.InvalidXml("Element already has a parent")) }
-        var ancestor: XmlElement? = self
+        var ancestor: XmlNode? = self
         while ancestor is XmlElement element {
             if Object.ReferenceEquals(element, child) { return Failure(XmlError.InvalidXml("Element cycle")) }
             ancestor = element.parent
@@ -44,7 +53,7 @@ public class XmlElement {
     /// Detaches this node, preserving its subtree. Has no effect on a detached element.
     func Remove() {
         if parent is XmlElement owner {
-            let kept = ArrayList<Object>()
+            let kept = ArrayList<XmlNode>()
             for node in owner.nodes {
                 if !Object.ReferenceEquals(node, self) { kept.Add(node) }
             }
@@ -56,7 +65,7 @@ public class XmlElement {
     /// Appends character data at the end of the current content.
     func AddText(value: string) -> Result<unit, XmlError> {
         if !ElementReader.Valid(value) { return Failure(XmlError.InvalidXml("Invalid XML character")) }
-        if !value.IsEmpty { nodes.Add(value) }
+        if !value.IsEmpty { nodes.Add(XmlText(value)) }
         return Ok(())
     }
 
@@ -64,8 +73,8 @@ public class XmlElement {
     func SetValue(value: string) -> Result<unit, XmlError> {
         if !ElementReader.Valid(value) { return Failure(XmlError.InvalidXml("Invalid XML character")) }
         for node in nodes { if node is XmlElement child { child.parent = null } }
-        nodes = ArrayList<Object>()
-        if !value.IsEmpty { nodes.Add(value) }
+        nodes = ArrayList<XmlNode>()
+        if !value.IsEmpty { nodes.Add(XmlText(value)) }
         return Ok(())
     }
 
@@ -73,7 +82,7 @@ public class XmlElement {
     val Value: string {
         get {
             var value = ""
-            let pending = ArrayStack<Object>()
+            let pending = ArrayStack<XmlNode>()
             pending.Push(self)
             while pending.Count > 0 {
                 let item = pending.Pop()!
@@ -83,7 +92,7 @@ public class XmlElement {
                         index -= 1
                         pending.Push(node.nodes[index])
                     }
-                } else { value += (string)item }
+                } else { value += ((XmlText)item).Value }
             }
             return value
         }
@@ -171,7 +180,7 @@ public class XmlElement {
         Append(output, ">")?
         for node in nodes {
             if node is XmlElement child { child.Write(output, depth + 1)? }
-            else { Escape(output, (string)node, false)? }
+            else { Escape(output, ((XmlText)node).Value, false)? }
         }
         Append(output, "</")?
         Append(output, Name)?

@@ -351,7 +351,10 @@ it as a long-lived wire format.
 - Nested objects, collections and nulls are unsupported.
 - DTOs use simple elements. For attributes or mixed content, build or parse
   an [editable XML element tree](/docs/xml.html#editable-element-trees-development).
-  Trees support 32 levels. Namespaces, XML declarations and DTDs remain unsupported.
+  Trees support 32 element levels. Use the
+  [document API](/docs/xml.html#documents-nodes-and-declarations-development)
+  to preserve an optional XML declaration. DTO binding still uses bare roots.
+  Namespaces and DTDs remain unsupported.
 
 XML input requires exact element names and all mapped properties once.
 For output, if a type has no XML mapping, Neo.Web tries another acceptable representation

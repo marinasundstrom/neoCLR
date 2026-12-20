@@ -27,6 +27,26 @@ public static class XmlSerializer {
         return Ok(output.ToString())
     }
 
+    /// Writes the optional declaration followed by the root, within the document byte limit.
+    static func SerializeDocument(document: XmlDocument) -> Result<string, XmlError> {
+        let output = StringBuilder()
+        if document.Declaration is XmlDeclaration declaration { output.Append(declaration.Text) }
+        document.Root.Write(output, 1)?
+        return Ok(output.ToString())
+    }
+
+    /// Reads one root and preserves an optional leading XML declaration.
+    static func DeserializeDocument(text: string) -> Result<XmlDocument, XmlError> {
+        if text.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
+        let reader = ElementReader(text)
+        var declaration: XmlDeclaration? = null
+        if reader.HasDeclaration { declaration = reader.ReadDeclaration()? }
+        reader.Space()
+        let root = reader.ReadElement(1)?
+        reader.End()?
+        return XmlDocument.Create(root, declaration)
+    }
+
     /// Parses one unqualified element tree with attributes, text and child elements.
     static func DeserializeNode(text: string) -> Result<XmlElement, XmlError> {
         if text.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
@@ -39,13 +59,14 @@ public static class XmlSerializer {
 
     /// Checks the retained output mapping without reading values. Size and content can still reject.
     static func CanSerialize(type: TypeInfo) -> bool {
-        if type.Equals(typeof(XmlElement)) || Scalar(type) { return true }
+        if type.Equals(typeof(XmlElement)) || type.Equals(typeof(XmlDocument)) || Scalar(type) { return true }
         if Root(type) is Failure(_) { return false }
         return Properties(type) is Ok(_)
     }
 
     /// Writes a complete document. Retain the runtime type's public properties for native execution.
     static func Serialize(value: Object) -> Result<string, XmlError> {
+        if value is XmlDocument document { return SerializeDocument(document) }
         if value is XmlElement element { return SerializeNode(element) }
         let type = value.GetType()
         let root = Root(type)?
@@ -90,6 +111,10 @@ public static class XmlSerializer {
     /// Reads a scalar or constructs a public parameterless object after validating its properties.
     static func Deserialize(text: string, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, XmlError> {
         if text.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
+        if type.Equals(typeof(XmlDocument)) {
+            let document = DeserializeDocument(text)?
+            return Ok(document)
+        }
         if type.Equals(typeof(XmlElement)) {
             let element = DeserializeNode(text)?
             return Ok(element)

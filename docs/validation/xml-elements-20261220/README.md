@@ -24,3 +24,20 @@ count and lets callers inspect the original values while updating the tree.
 [Tests](../../../runtime/System.Data/test/XmlSerializerTests/Tests.rvn).
 [Consumer](../../../samples/xml-elements/Main.rvn).
 [Supported XML syntax and bounds](../../../api-docs/xml.md#editable-element-trees-development).
+
+### Document and mixed-node contract
+
+Like LINQ to XML, the document exposes its declaration separately from the
+child-node sequence. neoCLR requires one root at construction and supports
+XML 1.0 with optional UTF-8 encoding and optional standalone. Preserving the
+validated declaration spelling allows a round trip without manufacturing a
+declaration for bare input. Element serialization remains available separately.
+[.NET XDocument.Declaration](https://learn.microsoft.com/en-us/dotnet/api/system.xml.linq.xdocument.declaration).
+[XML declaration grammar](https://www.w3.org/TR/xml/#NT-XMLDecl).
+
+Stable Raven main compiled the document API and updated sample on macOS ARM64.
+All eight XML tests passed on the interpreter and JIT, including node order and
+identity, snapshot membership, declaration presence, exact spelling, strict UTF-8
+byte round trips, malformed declarations, document ownership and the combined
+byte limit. The sample printed the same mixed content and declared document
+on both engines. RavenDoc verified the native snapshot and source fingerprints.
