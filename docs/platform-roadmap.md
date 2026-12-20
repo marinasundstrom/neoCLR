@@ -1,5 +1,9 @@
 # neoCLR platform roadmap
 
+**Preview 20 candidates (2026-12-20)** are in
+[preparation](tracking/toolchain-release.md) for macOS ARM64 and Windows
+x64 at the author's request. Public release remains on hold.
+
 **Neo.Web fluent metadata (2026-12-20)** uses Raven conditional access
 between steps. This supersedes the December 13 forwarding extensions.
 See [compiler and runtime checks](validation/web-chain-20261220/README.md).

@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Start Preview 20 candidate preparation for macOS ARM64 and Windows x64.
+  Pin Raven main `afe025c10` and include Neo.Web in Windows packaging.
+  Preview 19 remains the public download.
+
 - Repair site publication by separating native-only sidecars from
   the CLI projection, preserving old reference links, escaping generic
   types and linking repository evidence to its source files.

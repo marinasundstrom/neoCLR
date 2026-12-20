@@ -1,5 +1,17 @@
 # Development conversation record
 
+## 2026-12-20 — Preview 20 candidates
+
+- **Author** requested a release procedure with the matching Raven SDK
+  and an updated live website after the endpoint work.
+- **Assistant** asked about candidate scope and flagged disabled Actions.
+  **Author** selected macOS ARM64 and Windows x64, held public release
+  and authorized temporary enablement for Windows qualification and Pages
+  with restoration afterward.
+- **Assistant** pinned [candidate inputs](tracking/toolchain-release.md)
+  to stable Raven main and retained Preview 19 download links. Deployment
+  and platform qualification require separate evidence.
+
 ## 2026-12-20 — Returning to fluent endpoint metadata
 
 - **Author** asked to remove the temporary forwarding API now that Raven

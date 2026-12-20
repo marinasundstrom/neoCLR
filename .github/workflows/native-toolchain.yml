@@ -10,11 +10,11 @@ on:
       raven_revision:
         description: Exact Raven commit to qualify with this neoCLR revision
         required: true
-        default: 6ceeb1be8790e105a1394cb99fded41fafad5b4c
+        default: afe025c10eb9a03becb9aa4e0bddf3c9c970c601
       package_version:
         description: Internal SDK and VSIX version; does not select or publish a release tag
         required: true
-        default: 0.1.19-neoclr.20261030.1
+        default: 0.1.20-neoclr.20261220.1
       delta_only:
         description: Reuse qualified SDK/runtime and check only JSON/editor release deltas
         type: boolean
@@ -37,7 +37,7 @@ jobs:
     timeout-minutes: 90
     env:
       PYTHONUTF8: '1'
-      PACKAGE_VERSION: ${{ inputs.package_version || '0.1.19-neoclr.20261030.1' }}
+      PACKAGE_VERSION: ${{ inputs.package_version || '0.1.20-neoclr.20261220.1' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,14 +46,14 @@ jobs:
         if: ${{ !inputs.bundle_run }}
         with:
           repository: marinasundstrom/raven
-          ref: ${{ inputs.raven_revision || '6ceeb1be8790e105a1394cb99fded41fafad5b4c' }}
+          ref: ${{ inputs.raven_revision || 'afe025c10eb9a03becb9aa4e0bddf3c9c970c601' }}
           path: raven
       - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
             10.0.x
-            11.0.100-rc.1.26425.128
+            11.0.x
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -98,6 +98,14 @@ jobs:
           Copy-Item "$env:GITHUB_WORKSPACE/packages/raven-sdk-$env:PACKAGE_VERSION-win-x64/tools/language-server" server -Recurse -Force
           npx --no-install vsce package "$env:PACKAGE_VERSION" --no-update-package-json --no-dependencies --out "$env:GITHUB_WORKSPACE/packages/raven-vscode.vsix"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Retain the matching Raven SDK and editor for candidate checks
+        if: ${{ always() && !inputs.bundle_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-raven-sdk
+          path: |
+            packages/raven-sdk-*-win-x64.zip
+            packages/raven-vscode.vsix
       - name: Compile libraries and stage the SDK bundle
         if: ${{ !inputs.bundle_run }}
         shell: pwsh
@@ -108,7 +116,7 @@ jobs:
           $ravenRevision = git -C ../raven rev-parse HEAD
           $runtimeRevision = git rev-parse HEAD
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python scripts/build-native-class-library.py --compiler "$sdk/tools/rvnc/rvnc.dll" --compiler-revision $ravenRevision --runtime $runtime --output target/libraries
+          python scripts/build-native-class-library.py --compiler "$sdk/tools/rvnc/rvnc.dll" --compiler-revision $ravenRevision --runtime $runtime --output target/libraries --with-web
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python scripts/package-native-poc.py --sdk $sdk --vsix ../packages/raven-vscode.vsix --libraries target/libraries --runtime $runtime --runtime-revision $runtimeRevision --output target/distribution
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

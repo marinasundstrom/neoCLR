@@ -1,8 +1,29 @@
 # Toolchain and release tracking
 
-## Active release preparation — 2026-10-30
+## Preview 20 candidate preparation — 2026-12-20
 
-[Preview 19 candidate qualification](../validation/release-preparation-20261030/README.md) owns current release gates. [Draft notes](../next-preview-release-notes.md) define scope and migration. Earlier sections below retain historical checkpoints and do not certify this candidate.
+The author requested macOS ARM64 and Windows x64 candidates, a website
+refresh and a hold on public release. The [draft notes](../next-preview-release-notes.md)
+summarize migration. Preview 19 remains published.
+
+- Runtime candidate `0.1.0-preview.20`, Raven SDK and editor
+  `0.1.20-neoclr.20261220.1`, Raven main
+  `afe025c10eb9a03becb9aa4e0bddf3c9c970c601`.
+- Include Neo.Web on both platforms and preserve the macOS PostgreSQL
+  selection. Build both libraries and editor against the packaged compiler.
+- macOS editor packaging completed. The VSIX language server matches
+  the SDK byte for byte. npm reported 17 dependency findings including
+  one critical across the build tree. Its production-only audit reported
+  one moderate and one high finding across brace-expansion and semver.
+  Review the shipped dependency paths before promotion.
+- [Qualification](../next-preview-validation.md) remains open. Building
+  candidates or deploying documentation does not authorize a tag, a
+  public asset upload or a change to the website's release links.
+
+## Preview 19 published — 2026-10-31
+
+[Preparation and publication evidence](../validation/release-preparation-20261030/README.md)
+and [release notes](../preview-19-release-notes.md) describe that release.
 
 **Consolidated 2026-09-27.** Follow the [platform roadmap](../platform-roadmap.md).
 This page owns shared integration/delivery status. The [HTTP tracker](../http-capabilities.md#finish-this-poc)
