@@ -1,0 +1,16 @@
+module XmlElementsDemo
+
+import System.*
+import System.Data.Xml.*
+
+func Main() -> int {
+    let root = XmlElement.Create("catalog")!
+    let book = root.AddElement("book")!
+    _ = book.SetAttributeValue("id", "42")!
+    _ = book.SetElementValue("title", "Raven & XML")!
+    let parsed = XmlSerializer.DeserializeNode(XmlSerializer.SerializeNode(root)!)!
+    let selected = parsed.Element("book")!
+    _ = selected.SetElementValue("title", selected.Element("title")!.Value + " guide")!
+    Console.WriteLine(XmlSerializer.SerializeNode(parsed)!)
+    return 0
+}

@@ -349,8 +349,9 @@ it as a long-lived wire format.
   need retained property metadata and a public parameterless constructor for input.
   Missing metadata can cause a runtime fault.
 - Nested objects, collections and nulls are unsupported.
-- The serializer uses simple elements. It does not support attributes, namespaces,
-  XML declarations, DTDs or mixed content.
+- DTOs use simple elements. For attributes or mixed content, build or parse
+  an [editable XML element tree](/docs/xml.html#editable-element-trees-development).
+  Trees support 32 levels. Namespaces, XML declarations and DTDs remain unsupported.
 
 XML input requires exact element names and all mapped properties once.
 For output, if a type has no XML mapping, Neo.Web tries another acceptable representation

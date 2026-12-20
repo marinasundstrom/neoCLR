@@ -3940,7 +3940,8 @@ No new exclusions are needed.
 
 ## Basic XML serialization (2026-12-12)
 
-System.Data.Xml.XmlSerializer and XmlError are selected from System.Data.
+System.Data.Xml.XmlElement, XmlSerializer and XmlError are included from System.Data.
+The [XML reference](xml.md) describes the element editing and ownership contract.
 The [XML member reference](xml.md) describes the element vocabulary, errors,
 reflection requirements and UTF-8 limits. No new exclusions.
 

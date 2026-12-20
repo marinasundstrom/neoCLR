@@ -60,8 +60,62 @@ func `Invalid documents and unsupported markup reject`() -> Result<unit, TestFai
     return Assert.True(XmlSerializer.Serialize(large) is Failure(XmlError.LimitExceeded), "Escaped byte limit")
 }
 
+[Test]
+func `Editable XML preserves mixed content and attribute values`() -> Result<unit, TestFailure> {
+    let root = XmlSerializer.DeserializeNode("<p id='old'>Hello <b>Raven</b>!</p>")!
+    _ = Assert.Equal("Hello Raven!", root.Value)?
+    let bold = root.Element("b")!
+    _ = bold.SetValue("neoCLR")!
+    _ = root.SetAttributeValue("id", "A\t\"&")!
+    let snapshot = root.Elements()
+    let last = root.AddElement("br")!
+    _ = Assert.Equal(1, snapshot.Count)?
+    _ = Assert.Equal(2, root.Elements().Count)?
+    _ = Assert.True(last.Add(root) is Failure(_), "Reject a cycle")?
+    _ = Assert.True(root.Add(bold) is Failure(_), "Reject attaching twice")?
+    let xml = XmlSerializer.SerializeNode(root)!
+    _ = Assert.Equal("<p id=\"A&#9;&quot;&amp;\">Hello <b>neoCLR</b>!<br/></p>", xml)?
+    let copy = XmlSerializer.DeserializeNode(xml)!
+    _ = Assert.Equal("A\t\"&", copy.AttributeValue("id")!)?
+    _ = Assert.Equal("Hello neoCLR!", copy.Value)?
+    bold.Remove()
+    _ = last.Add(bold)!
+    _ = root.SetAttributeValue("id", null)!
+    _ = root.SetElementValue("title", "first")!
+    _ = root.SetElementValue("title", "second")!
+    _ = Assert.Equal("second", root.Element("title")!.Value)?
+    _ = root.SetElementValue("title", null)!
+    _ = Assert.Equal(0, root.Elements("title").Count)?
+    _ = Assert.Equal(XmlSerializer.SerializeNode(root)!, XmlSerializer.Serialize(root)!)?
+    _ = Assert.Equal(root.Value, XmlSerializer.Deserialize<XmlElement>(XmlSerializer.Serialize(root)!)!.Value)?
+    _ = root.SetValue("done")!
+    _ = Assert.Equal(0, root.Elements().Count)?
+    return Assert.Equal("<p>done</p>", XmlSerializer.SerializeNode(root)!)
+}
+
+[Test]
+func `XML tree inputs and edits reject unsupported markup atomically`() -> Result<unit, TestFailure> {
+    let root = XmlElement.Create("root")!
+    _ = root.AddText("keep")!
+    _ = Assert.True(root.SetValue("\u0000") is Failure(_), "Invalid edit rejects")?
+    _ = Assert.Equal("keep", root.Value)?
+    _ = Assert.True(XmlElement.Create("x:y") is Failure(_), "Reject prefixed names")?
+    _ = Assert.True(XmlSerializer.DeserializeNode("<a x='1' x='2'/>") is Failure(_), "Reject duplicate attributes")?
+    _ = Assert.True(XmlSerializer.DeserializeNode("<a xmlns='u'/>") is Failure(_), "Reject namespaces")?
+    _ = Assert.True(XmlSerializer.DeserializeNode("<a></b>") is Failure(_), "Require matching end tags")?
+    _ = Assert.True(XmlSerializer.DeserializeNode("<a/><b/>") is Failure(_), "Require one root")?
+    _ = Assert.True(XmlSerializer.DeserializeNode("<a>&unknown;</a>") is Failure(_), "Reject unknown entities")?
+    _ = Assert.True(XmlSerializer.DeserializeNode("<!DOCTYPE a><a/>") is Failure(_), "Reject unsupported markup")?
+    var text = "a"
+    for index in 0..10 { text += text }
+    _ = root.SetValue(text)!
+    return Assert.True(XmlSerializer.SerializeNode(root) is Failure(_), "Bound escaped document size")
+}
+
 func Main() -> int {
     let suite = TestSuite()
+    suite.Add("xml.tree.edit", "Editable XML preserves mixed content and attribute values", `Editable XML preserves mixed content and attribute values`)
+    suite.Add("xml.tree.errors", "XML tree inputs and edits reject unsupported markup atomically", `XML tree inputs and edits reject unsupported markup atomically`)
     suite.Add("xml.scalar", "Scalar XML escapes once and preserves UTF-8 and line breaks", `Scalar XML escapes once and preserves UTF-8 and line breaks`)
     suite.Add("xml.object", "Object properties bind by name and round trip", `Object properties bind by name and round trip`)
     suite.Add("xml.invalid", "Invalid documents and unsupported markup reject", `Invalid documents and unsupported markup reject`)

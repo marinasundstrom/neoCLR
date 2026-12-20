@@ -8,7 +8,7 @@ may change. Check compatibility before storing documents or publishing a schema.
 
 [XmlSerializer](/docs/api/System/Data/Xml/XmlSerializer/) in
 `System.Data.dll` writes and reads a small XML vocabulary for scalar values
-and flat objects. It uses [XmlError](/docs/api/System/Data/Xml/XmlError/) for recoverable
+and flat objects, as well as editable element trees. It uses [XmlError](/docs/api/System/Data/Xml/XmlError/) for recoverable
 failures. The document limit is 1,024 UTF-8 bytes including markup and escaping.
 
 ## Operations
@@ -56,7 +56,48 @@ are skipped. Serialization order follows reflected property order.
 | `UnsupportedMapping(message)` | Unsupported type or member, null member, missing metadata or failed reflection operation. |
 | `LimitExceeded` | Input or escaped output exceeds the document bound. |
 
-This first subset excludes declarations, attributes, namespaces, DTDs, external
+The scalar and DTO mapping excludes declarations, attributes, namespaces, DTDs, external
 references, comments, CDATA, nested objects, arrays, mixed content and nulls.
 It does not resolve external resources. [Neo.Web XML output](neo-web.md#negotiated-output-formatting-development)
 requires explicit registration.
+
+## Editable element trees (development)
+
+Use [XmlElement](/docs/api/System/Data/Xml/XmlElement/) for an in-memory tree of elements, attributes and text.
+The [executable sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/xml-elements)
+constructs a catalog, parses it back and edits the title.
+
+```raven
+let root = XmlElement.Create("catalog")!
+let book = root.AddElement("book")!
+_ = book.SetAttributeValue("id", "42")!
+_ = book.SetElementValue("title", "Raven & XML")!
+let xml = XmlSerializer.SerializeNode(root)!
+```
+
+This produces `<catalog><book id="42"><title>Raven &amp; XML</title></book></catalog>`.
+
+| Member | Behavior |
+| --- | --- |
+| `XmlElement.Create(name)` | Returns a detached empty element or InvalidXml for an invalid name. Name is read-only. |
+| `Add(child)` and `AddElement(name)` | Append a detached child or create and return a new one. Add rejects cycles and an already attached child. |
+| `Remove()` | Detach this element with its subtree. The operation also works on a detached root. |
+| `Element(name)` and `Elements(name = null)` | Look up the first direct child as Optional or get an ordered snapshot of matching child references. Omitting the filter returns all children. |
+| `AddText(value)`, `SetValue(value)`, `Value` | Append character data, replace content, or read the concatenated descendant text. SetValue detaches the old children and preserves attributes. |
+| `SetElementValue(name, value)` | Set the first matching child's text or append a new child. Passing null removes the first match. |
+| `SetAttributeValue(name, value)` and `AttributeValue(name)` | Insert, update, remove with null, or read the logical value as Optional. Empty strings are present. |
+| `XmlSerializer.SerializeNode(element)` | Write one compact element tree using UTF-8 byte accounting and escaping. Serialize and SerializeToUtf8Bytes also accept elements. |
+| `XmlSerializer.DeserializeNode(text)` | Return one editable element tree. Deserialize&lt;XmlElement&gt; also accepts the existing strict UTF-8 byte entry point. |
+
+Tree parsing and writing support up to 1,024 UTF-8 bytes and 32 element levels.
+Names use the existing ASCII unqualified name grammar. Attributes keep insertion
+order, and mixed text and child elements keep document order. The reader
+supports single and double quotes, the five predefined entities and the
+carriage-return reference `&#13;`. Attribute values additionally support
+`&#9;` and `&#10;` for escaped tabs and newlines. It normalizes literal line
+breaks in text and literal whitespace in attributes. The writer emits compact
+empty tags. Quote style and source formatting are not preserved.
+
+This evolving subset excludes namespaces, declarations, processing
+instructions, comments, CDATA, DTDs and general character references.
+Mapping a DTO still uses the scalar and flat-object rules above.

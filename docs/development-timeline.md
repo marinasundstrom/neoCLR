@@ -1,5 +1,16 @@
 # Development conversation record
 
+## 2026-12-20 — Building and editing XML elements
+
+The author requested an XML counterpart to the JSON node API and suggested
+learning from LINQ to XML. The assistant implemented construction, child
+lookup, value and attribute editing, detachment and compact serialization.
+A child has one owner. Moving an attached node requires an explicit removal.
+The author asked whether XmlAttribute was needed. The assistant recommended
+keeping named attribute access for this slice and revisiting an attribute type
+when callers need enumeration or independently editable attribute objects.
+[Design and executable evidence](validation/xml-elements-20261220/README.md).
+
 ## 2026-12-20 — JSON union contracts and classifier coverage
 
 The author requested serializer contracts first and their use in OpenAPI,

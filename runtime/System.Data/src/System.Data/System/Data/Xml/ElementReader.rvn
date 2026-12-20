@@ -2,6 +2,7 @@ module System.Data.Xml
 
 import System.*
 import System.Introspection.*
+import System.Optional.*
 import System.Result.*
 
 internal class ElementReader {
@@ -45,6 +46,77 @@ internal class ElementReader {
         return true
     }
 
+    private func ReadName() -> Result<string, XmlError> {
+        let start = position
+        let bytes = source.Utf8Bytes
+        while position < bytes.Length {
+            let b = bytes[position]
+            if b <= 32 || b == 47 || b == 62 || b == 61 { break }
+            position += 1
+        }
+        let name = source.SliceUtf8(start, position - start)!
+        if !XmlSerializer.Name(name) { return Failure(XmlError.InvalidXml("Expected unqualified XML name")) }
+        return Ok(name)
+    }
+
+    private func AttributeText() -> Result<string, XmlError> {
+        var quote = "\""
+        if !Take(quote) {
+            quote = "'"
+            if !Take(quote) { return Failure(XmlError.InvalidXml("Expected quoted attribute")) }
+        }
+        let bytes = source.Utf8Bytes
+        let start = position
+        while position < bytes.Length && !At(quote) {
+            if bytes[position] == 60 { return Failure(XmlError.InvalidXml("Unexpected markup in attribute")) }
+            if bytes[position] == 38 {
+                if Take("&amp;") || Take("&lt;") || Take("&gt;") || Take("&quot;") || Take("&apos;") ||
+                    Take("&#13;") || Take("&#9;") || Take("&#10;") { continue }
+                return Failure(XmlError.InvalidXml("Unsupported entity"))
+            }
+            position += 1
+        }
+        let raw = source.SliceUtf8(start, position - start)!
+        if !Take(quote) || !Valid(raw) { return Failure(XmlError.InvalidXml("Invalid attribute value")) }
+        let text = raw.Replace("\r\n", " ").Replace("\r", " ").Replace("\n", " ").Replace("\t", " ")
+        return Ok(Decode(text.Replace("&#9;", "\t").Replace("&#10;", "\n")))
+    }
+
+    func ReadElement(depth: int) -> Result<XmlElement, XmlError> {
+        if depth > 32 { return Failure(XmlError.LimitExceeded) }
+        if !Take("<") { return Failure(XmlError.InvalidXml("Expected XML element")) }
+        let name = ReadName()?
+        let element = XmlElement.Create(name)?
+        while true {
+            let before = position
+            Space()
+            if Take("/>") { return Ok(element) }
+            if Take(">") { break }
+            if before == position { return Failure(XmlError.InvalidXml("Expected space before attribute")) }
+            let key = ReadName()?
+            if element.AttributeValue(key) is Some(_) { return Failure(XmlError.InvalidXml("Duplicate attribute")) }
+            Space()
+            if !Take("=") { return Failure(XmlError.InvalidXml("Expected attribute assignment")) }
+            Space()
+            element.SetAttributeValue(key, AttributeText()?)?
+        }
+        while position < source.Utf8Bytes.Length {
+            if Take("</") {
+                if ReadName()? != name { return Failure(XmlError.InvalidXml("Mismatched end tag")) }
+                Space()
+                if !Take(">") { return Failure(XmlError.InvalidXml("Expected end tag")) }
+                return Ok(element)
+            }
+            if At("<") {
+                let child = ReadElement(depth + 1)?
+                element.Add(child)?
+            } else {
+                element.AddText(Content()?)?
+            }
+        }
+        return Failure(XmlError.InvalidXml("Unclosed element"))
+    }
+
     func End() -> Result<unit, XmlError> {
         Space()
         if position != source.Utf8Bytes.Length { return Failure(XmlError.InvalidXml("Trailing content")) }
@@ -82,6 +154,8 @@ internal class ElementReader {
         if !Valid(raw) || raw.ContainsOrdinal("]]>") { return Failure(XmlError.InvalidXml("Invalid character data")) }
         // Normalize literal line breaks before expanding references. Decode ampersands last.
         let lines = raw.Replace("\r\n", "\n").Replace("\r", "\n")
-        return Ok(lines.Replace("&lt;", "<").Replace("&gt;", ">").Replace("&quot;", "\"").Replace("&apos;", "'").Replace("&#13;", "\r").Replace("&amp;", "&"))
+        return Ok(Decode(lines))
     }
+
+    private static func Decode(text: string) -> string => text.Replace("&lt;", "<").Replace("&gt;", ">").Replace("&quot;", "\"").Replace("&apos;", "'").Replace("&#13;", "\r").Replace("&amp;", "&")
 }

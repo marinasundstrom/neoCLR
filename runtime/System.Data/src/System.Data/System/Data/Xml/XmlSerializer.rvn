@@ -17,18 +17,36 @@ public union XmlError {
     case TypeMismatch(message: string)
 }
 
-/// Serializes UTF-8 XML documents containing a scalar or a flat object of scalar properties.
-/// The document limit is 1024 bytes. DTDs, attributes, namespaces and mixed content reject.
+/// Reads and writes UTF-8 XML for editable element trees, scalars and flat objects.
+/// Documents are limited to 1024 bytes. Element trees support attributes and mixed content.
 public static class XmlSerializer {
+    /// Serializes an editable tree as compact XML, up to 1024 UTF-8 bytes and 32 element levels.
+    static func SerializeNode(element: XmlElement) -> Result<string, XmlError> {
+        let output = StringBuilder()
+        element.Write(output, 1)?
+        return Ok(output.ToString())
+    }
+
+    /// Parses one unqualified element tree with attributes, text and child elements.
+    static func DeserializeNode(text: string) -> Result<XmlElement, XmlError> {
+        if text.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
+        let reader = ElementReader(text)
+        reader.Space()
+        let root = reader.ReadElement(1)?
+        reader.End()?
+        return Ok(root)
+    }
+
     /// Checks the retained output mapping without reading values. Size and content can still reject.
     static func CanSerialize(type: TypeInfo) -> bool {
-        if Scalar(type) { return true }
+        if type.Equals(typeof(XmlElement)) || Scalar(type) { return true }
         if Root(type) is Failure(_) { return false }
         return Properties(type) is Ok(_)
     }
 
     /// Writes a complete document. Retain the runtime type's public properties for native execution.
     static func Serialize(value: Object) -> Result<string, XmlError> {
+        if value is XmlElement element { return SerializeNode(element) }
         let type = value.GetType()
         let root = Root(type)?
         if Scalar(type) { return Element(root, value) }
@@ -72,8 +90,12 @@ public static class XmlSerializer {
     /// Reads a scalar or constructs a public parameterless object after validating its properties.
     static func Deserialize(text: string, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, XmlError> {
         if text.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
-        let reader = ElementReader(text)
+        if type.Equals(typeof(XmlElement)) {
+            let element = DeserializeNode(text)?
+            return Ok(element)
+        }
         let root = Root(type)?
+        let reader = ElementReader(text)
         reader.Space()
         if Scalar(type) {
             let scalar = reader.Read(root, type)?
@@ -136,7 +158,7 @@ public static class XmlSerializer {
         return Failure(XmlError.UnsupportedMapping("Invalid root name"))
     }
 
-    private static func Name(text: string) -> bool {
+    internal static func Name(text: string) -> bool {
         let bytes = text.Utf8Bytes
         for index in 0..bytes.Length {
             let b = bytes[index]
@@ -168,12 +190,14 @@ public static class XmlSerializer {
         return Ok(text)
     }
 
+    internal static func EscapeText(content: string) -> string => content.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\r", "&#13;")
+
     private static func Element(name: string, value: Object) -> Result<string, XmlError> {
         var text = ""
         if value is string content {
             if content.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
             if !ElementReader.Valid(content) { return Failure(XmlError.InvalidXml("Invalid XML character")) }
-            text = content.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\r", "&#13;")
+            text = EscapeText(content)
         } else if value is int number { text = number.ToString() }
         else if value is bool flag { text = if flag { "true" } else { "false" } }
         else { return Failure(XmlError.UnsupportedMapping(name)) }
