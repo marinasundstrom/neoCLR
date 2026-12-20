@@ -22,3 +22,15 @@ supplies ordinal or ordinal-ignore-case comparers. Running the duplicate-pairs
 and duplicate-selectors fixtures with ToHashMap on each engine printed one
 disposal marker and reported the duplicate-key fault. RavenDoc regenerated the
 new member pages and the API snapshot check passed.
+
+## Concrete materializers and default equality
+
+With ToSequence, ToSet and both ToMap overloads removed, the migrated collections
+sample passed again on the macOS ARM64 interpreter and managed JIT. Coverage
+includes omitted, null and explicit comparers, canonical versus ordinal string
+equality, typed class equality and hashing, reference identity, repeated NaNs,
+signed zero, and null equality and hashing. Both engines disposed the iterator
+once before faulting on duplicate keys in the pair and selector projections.
+A separate compilation attempted all four removed calls and produced four
+missing-member diagnostics. The refreshed API reference includes the default
+comparer factory and optional parameter signatures.

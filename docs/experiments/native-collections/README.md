@@ -60,13 +60,13 @@ hashes, and a standalone dependency list containing only KERNEL32.dll. The sibli
 file hashes and 11 source-input hashes were checked. Interpreter/AOT executables
 outside the uploaded artifacts were stability-checked in CI, not rehashed locally.
 
-## Iterable construction and ToMap (development, 2026-10-10)
+## Iterable construction and ToHashMap (development, 2026-10-10)
 
 The consumer additionally checks HashMap copying from a Sequence of pairs and an
 existing map, callback comparer construction, pair queries, key/value selectors,
 empty input, independent storage, shared reference values and case-insensitive
-lookup. Three duplicate consumers exercise constructor, pair ToMap and selector
-ToMap rejection. Their iterator prints `disposed` exactly once; reading beyond the
+lookup. Three duplicate consumers exercise constructor, pair ToHashMap and selector
+ToHashMap rejection. Their iterator prints `disposed` exactly once; reading beyond the
 duplicate faults differently, detecting accidental continued enumeration.
 
 Run the same collections validator for native/interpreter checks on macOS and the

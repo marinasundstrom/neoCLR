@@ -3,7 +3,7 @@ import System.Linq.*
 import System.Console.*
 
 func Main() {
-    for member in typeof(int).GetMethods().ToSequence() {
+    for member in typeof(int).GetMethods().ToArrayList() {
         WriteLine(member.Name)
     }
 
@@ -15,19 +15,19 @@ func Main() {
     }).Map((value: int) -> int => value + 10)
     WriteLine(calls)
     values[0] = 7
-    let snapshot = selected.ToSequence()
+    let snapshot = selected.ToArrayList()
     for value in snapshot {
         WriteLine(value)
     }
     WriteLine(calls)
     values[0] = 42
     WriteLine(snapshot[0])
-    WriteLine(selected.ToSequence()[0])
+    WriteLine(selected.ToArrayList()[0])
     WriteLine(calls)
 
     let empty: int[] = []
-    WriteLine(empty.ToSequence().Count)
-    WriteLine(empty.Filter((value: int) -> bool => true).ToSequence().Count)
+    WriteLine(empty.ToArrayList().Count)
+    WriteLine(empty.Filter((value: int) -> bool => true).ToArrayList().Count)
     let singleton: int[] = [42]
-    WriteLine(singleton.Map((value: int) -> int => value + 1).ToSequence()[0])
+    WriteLine(singleton.Map((value: int) -> int => value + 1).ToArrayList()[0])
 }

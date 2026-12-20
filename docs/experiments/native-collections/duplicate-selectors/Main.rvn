@@ -5,7 +5,7 @@ import System.Linq.*
 class Program {
     static func Main() -> int {
         let pairs = DuplicatePairs()
-        let map = pairs.ToMap(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase)
+        let map = pairs.ToHashMap(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase)
         return 99
     }
 }

@@ -4,9 +4,13 @@ import System.Linq.*
 
 func Main() {
     let words: string[] = ["one"]
-    words.ToSequence().Add("two")
-    words.ToSet(StringComparer.Ordinal).Add("two")
-    words.ToMap(word => word, word => 1, StringComparer.Ordinal).Set("two", 2)
+    let sequence: Sequence<string> = words.ToArrayList()
+    sequence.Add("two")
+    let set: Set<string> = words.ToHashSet()
+    set.Add("two")
+    let selected: Map<string, int> = words.ToHashMap(word => word, word => 1)
+    selected.Set("two", 2)
     let pairs = ArrayList<KeyValuePair<string, int>>()
-    pairs.ToMap(StringComparer.Ordinal).Set("two", 2)
+    let map: Map<string, int> = pairs.ToHashMap()
+    map.Set("two", 2)
 }

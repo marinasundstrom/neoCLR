@@ -1,7 +1,8 @@
 # neoCLR platform roadmap
 
 **List hierarchy (2026-12-20)** separates covariant list reads and mutable structural edits.
-ToSequence retains indexed reads and ToArrayList materializes a concrete growable copy.
+ToArrayList, ToHashSet and ToHashMap materialize concrete collections.
+Map and set materializers now use default equality when the comparer is omitted.
 [Collection contracts](collection-contracts.md#list-hierarchy-development).
 
 **Child processes (2026-12-20)** support direct launch and asynchronous wait with

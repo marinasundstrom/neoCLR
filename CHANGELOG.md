@@ -11,7 +11,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 - Split covariant List reads from MutableList replacement, insertion and removal.
   List ranges use an extension so a widened list produces independent array storage
   at the requested element type. Replace ToMutableList() with ToArrayList() for a
-  concrete ArrayList; ToSequence() keeps its indexed read contract.
+  concrete ArrayList. Sequence remains the indexed read interface.
 
 - Added System.Diagnostics.Process for direct child execution with inherited
   streams. ProcessCommand snapshots arguments and supports child-only directory
@@ -161,12 +161,10 @@ results and superseded decisions. The release notes describe the final scope.
 - Observe elements lazily with `System.Linq.Inspect`. Each successful
   advance calls the action once and preserves the element for downstream use.
 
-- Materialize LINQ queries through collection interfaces. `ToSequence`
-  replaces `ToList` and returns `Sequence<T>`. Both `ToMap` overloads
-  return `Map<K, V>`.
-  Replace `ToMutableMap` and `ToMutableSet` with `ToHashMap` and `ToHashSet`
-  for concrete collections. Both map overloads and both set materializers
-  take an explicit equality comparer.
+- LINQ now materializes concrete collections. Replace ToSequence, ToSet and ToMap
+  with ToArrayList, ToHashSet and ToHashMap respectively. Interfaces remain
+  available for consumer boundaries. ToHashSet and both ToHashMap overloads accept
+  an optional comparer. Omission or null selects EqualityComparer.Default<T>().
 
 ### 2026-12-13
 

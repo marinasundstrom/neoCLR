@@ -31,6 +31,6 @@ func Main() {
         WriteLine(value)
     }
     WriteLine(Sum(values))
-    let copy = values.ToSequence()
+    let copy = values.ToArrayList()
     WriteLine(copy.Count)
 }

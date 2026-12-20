@@ -80,7 +80,7 @@ Import the query operators to compose iterable work:
 ```
 
 Filter and Map correspond to .NET LINQ's Where and Select. Lazy operators defer work
-until iteration; ToSequence and ToMap materialize a new collection. Any and All
+until iteration; ToArrayList and ToHashMap materialize a new collection. Any and All
 short-circuit. First and Last return Optional; Single returns a Result that distinguishes
 empty and multiple matches.
 
@@ -97,7 +97,7 @@ values, as in the [collections sample](https://github.com/marinasundstrom/neoCLR
 let seen = ArrayList<int>()
 let query = input.Filter(value => value > 1)
     .Inspect(value => seen.Add(value))
-let all = query.ToSequence()
+let all = query.ToArrayList()
 ```
 
 Creating the query leaves `seen` empty. Each successful advance observes
@@ -125,19 +125,18 @@ call `Index()` before filtering.
 
 ## Choose the materialized collection (development)
 
-Each materializer makes a new shallow copy. Choose the result type according
-to what the caller needs to do with that copy.
+Each materializer makes a new shallow copy and returns the concrete collection it built.
 
-| Collection | Read access | Write access |
+| Materializer | Result | Read interface for a consumer |
 | --- | --- | --- |
-| List | `ToSequence() → Sequence<T>` | `ToArrayList() → ArrayList<T>` |
-| Set | `ToSet(comparer) → Set<T>` | `ToHashSet(comparer) → HashSet<T>` |
-| Map | `ToMap(…) → Map<K, V>` | `ToHashMap(…) → HashMap<K, V>` |
+| `ToArrayList()` | `ArrayList<T>` | `Sequence<T>` or `List<T>` |
+| `ToHashSet()` | `HashSet<T>` | `Set<T>` |
+| `ToHashMap(…)` | `HashMap<K, V>` | `Map<K, V>` |
 
 ```raven
 let words: string[] = ["Red", "red", "Blue"]
 let items = words.Filter(word => !word.IsEmpty)
-let list = items.ToSequence()
+let list: Sequence<string> = items.ToArrayList()
 let edits = items.ToArrayList()
 edits.Add("Green")
 ```
@@ -148,7 +147,9 @@ replacement, so callers can supply other implementations.
 
 The original list still has three entries. Sets ignore duplicates under
 the comparer. Map operations accept pairs or key and value selectors.
-Both require an explicit key comparer and fault on duplicate keys.
+Both map forms fault on duplicate keys. Call `items.ToHashSet()` or
+`pairs.ToHashMap()` to use the default equality comparer. Omission and explicit
+null select the same policy. Strings compare by canonical Unicode equality.
 For example, materialize a set that treats "Red" and "red" as equal with
 `items.ToHashSet(StringComparer.OrdinalIgnoreCase)`. A key/value pair sequence
 can use `pairs.ToHashMap(StringComparer.OrdinalIgnoreCase)`. The concrete result
@@ -169,7 +170,7 @@ elements. No concurrent snapshot is promised.
 A Map iterates deconstructable KeyValuePair records. MutableMap supports assignment;
 reading a missing key through an indexer can fault, so prefer checked lookup when
 presence is uncertain. HashMap can initialize from key/value pairs. Selector-based
-ToMap builds keys and values from input elements; duplicate behavior is explicit in
+ToHashMap builds keys and values from input elements; duplicate behavior is explicit in
 the selected API.
 
 Use a comparer whose equality and hash rules agree. For strings, StringComparer.Ordinal

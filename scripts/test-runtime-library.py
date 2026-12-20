@@ -157,7 +157,7 @@ MAP_NAMES = [
     'NeoClr.RuntimeTests.Map materialization handles collisions and empty input',
     'NeoClr.RuntimeTests.HashMap copies sequences and maps independently',
     'NeoClr.RuntimeTests.Map iteration snapshots pairs before mutation',
-    'NeoClr.RuntimeTests.ToMap materializes pair queries and selectors',
+    'NeoClr.RuntimeTests.ToHashMap materializes pair queries and selectors',
     'NeoClr.RuntimeTests.HashMap copies preserve reference values and comparer',
 ]
 COLLECTION_NAMES = [
@@ -167,7 +167,7 @@ COLLECTION_NAMES = [
     'NeoClr.RuntimeTests.Map materialization handles collisions and empty input',
     'NeoClr.RuntimeTests.HashMap copies sequences and maps independently',
     'NeoClr.RuntimeTests.Map iteration snapshots pairs before mutation',
-    'NeoClr.RuntimeTests.ToMap materializes pair queries and selectors',
+    'NeoClr.RuntimeTests.ToHashMap materializes pair queries and selectors',
     'NeoClr.RuntimeTests.HashMap copies preserve reference values and comparer',
     'NeoClr.RuntimeTests.Predicate Any stops at its first match',
     'NeoClr.RuntimeTests.PriorityArrayQueue clear retains capacity and permits reuse',
@@ -216,7 +216,7 @@ ITERATION_NAMES = [
     'NeoClr.RuntimeTests.Predicate Last retains the final match',
     'NeoClr.RuntimeTests.Predicate Single scans for a unique match',
     'NeoClr.RuntimeTests.Single rejects multiple values without reading the second',
-    'NeoClr.RuntimeTests.ToSequence materializes and disposes its input',
+    'NeoClr.RuntimeTests.ToArrayList materializes and disposes its input',
 ]
 
 JSON_NAMES = [

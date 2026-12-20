@@ -254,6 +254,11 @@ document alongside the aggregate document. See the [API guide](../api-docs/neo-w
   The author extended the same materializer policy to other collections,
   including comparer selection. The assistant retained read-returning ToMap and
   ToSet, and renamed the concrete forms to ToHashMap and ToHashSet.
+  The author subsequently requested that omission select the default equality
+  comparer across all four operations, including pair and selector projections.
+  The author then removed ToSet, ToMap and ToSequence in favor of one concrete
+  materializer per collection. Future Immutable* and Frozen* collections should
+  follow the same naming and return-type convention. These remain future work.
   See the [implemented contract](collection-contracts.md#list-hierarchy-development).
 
 ## 2026-12-13 — Fluent endpoint registration

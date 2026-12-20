@@ -8,7 +8,7 @@ func Main() -> int {
     let shared = ArrayList<int>()
     shared.Add(1)
     items.Add(shared)
-    let references = items.OfType<ArrayList<int>>().ToSequence()
+    let references = items.OfType<ArrayList<int>>().ToArrayList()
     if references.Count != 1 {
         return 2
     }
@@ -16,7 +16,7 @@ func Main() -> int {
     if shared[0] != 42 {
         return 3
     }
-    let numbers = items.OfType<int>().Filter(value => value > 0).Map(value => value).ToSequence()
+    let numbers = items.OfType<int>().Filter(value => value > 0).Map(value => value).ToArrayList()
     if numbers.Count != 2 {
         return 1
     }

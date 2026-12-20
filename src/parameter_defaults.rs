@@ -30,8 +30,10 @@ pub(crate) fn validate(module: &Module, function: &Function) -> Result<(), Fault
                 text.is_empty()
                     && (module.is_reference_type(ty)
                         || module.type_definition(ty).is_some_and(|definition| {
-                            !definition.is_reference_type
-                                && definition.representation == Representation::Record
+                            matches!(
+                                definition.representation,
+                                Representation::Interface | Representation::Record
+                            )
                         }))
             }
             ("Boolean", Type::Boolean) => matches!(text, "true" | "false"),

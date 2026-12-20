@@ -38,7 +38,7 @@ func Main() {
         WriteLine("Disposed")
     }
 
-    let snapshot = query.ToSequence()
+    let snapshot = query.ToArrayList()
     WriteLine(snapshot.Count)
     for value in snapshot {
         WriteLine(value)

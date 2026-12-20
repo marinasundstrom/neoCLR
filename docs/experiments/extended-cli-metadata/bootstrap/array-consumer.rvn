@@ -6,6 +6,6 @@ func Main() -> int {
     if values[0] != 20 {
         return 1
     }
-    let selected = values.Filter(value => value > 0).ToSequence()
+    let selected = values.Filter(value => value > 0).ToArrayList()
     return selected[0] + selected[1]
 }

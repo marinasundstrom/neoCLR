@@ -1,8 +1,9 @@
 # Prototype query API for Raven
 
-For the current native library, see [interface materializers](collection-contracts.md#materializing-through-interfaces).
-Use `ToSequence()` for indexed reads and `ToArrayList()` for growth and
-replacement. The historical prototype below uses its original ToList name.
+For the current native library, see [collection materializers](collection-contracts.md#materializing-through-interfaces).
+Use ToArrayList, ToHashSet and ToHashMap to materialize concrete collections.
+Interface-typed parameters can accept these results. The historical prototype
+below uses its original names.
 
 The Raven-target runtime library now exposes `System.Linq.Operators` extension
 methods over `System.Collections.Iterable<T>` and, after Preview 5, vector arrays:

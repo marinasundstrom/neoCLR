@@ -78,9 +78,9 @@ func `Predicate Count reads every value`() -> Result<unit, TestFailure> {
 }
 
 [Test]
-func `ToSequence materializes and disposes its input`() -> Result<unit, TestFailure> {
+func `ToArrayList materializes and disposes its input`() -> Result<unit, TestFailure> {
     let input = ObservedNumbers()
-    _ = Assert.True(input.ToSequence().Count == 4, "ToSequence materializes and disposes its input")?
+    _ = Assert.True(input.ToArrayList().Count == 4, "ToArrayList materializes and disposes its input")?
     return CheckObservation(input, 1, 5, 4, 1)
 }
 

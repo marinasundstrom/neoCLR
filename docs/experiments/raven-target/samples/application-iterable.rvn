@@ -45,7 +45,7 @@ func Main() {
     iterator.Dispose()
     iterator.Dispose()
     WriteLine(source.Disposed)
-    WriteLine(query.ToSequence()[0])
+    WriteLine(query.ToArrayList()[0])
     WriteLine(source.Acquired)
     WriteLine(source.Disposed)
 }

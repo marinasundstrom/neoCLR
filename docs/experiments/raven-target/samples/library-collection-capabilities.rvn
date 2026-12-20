@@ -6,7 +6,7 @@ import System.Linq.*
 func Read(values: Sequence<int>) {
     WriteLine(values.Count)
     WriteLine(values[0])
-    WriteLine(values.ToSequence().Count)
+    WriteLine(values.ToArrayList().Count)
 }
 
 func Replace(values: MutableSequence<int>, value: int) {

@@ -116,6 +116,8 @@ class Program {
         if !CheckMaps() || !CheckMapConstruction() || !CheckCollectionConstruction() || !CheckForCleanup() || !CheckQueryCleanup() {
             return 30
         }
+        let defaultCheck = CheckDefaultComparers()
+        if defaultCheck != 0 { return defaultCheck }
         if !CheckMaterializers() {
             return 31
         }
@@ -171,7 +173,7 @@ class Program {
         if seen.Count != 1 || iterator.Current != 2 || iterator.Current != 2 { return false }
         iterator.Dispose()
         if !Counts(input, 2, 2) || seen.Count != 1 { return false }
-        let all = query.ToSequence()
+        let all = query.ToArrayList()
         if all.Count != 3 || all[0] != 2 || all[1] != 3 || all[2] != 4 { return false }
         if seen.Count != 4 || seen[0] != 2 || seen[1] != 2 || seen[2] != 3 || seen[3] != 4 { return false }
         if input.Requests != 2 || input.Disposals != 2 { return false }
@@ -180,10 +182,37 @@ class Program {
         return empty.Inspect(value => seen.Add(value)).Count() == 0 && seen.Count == 4 && Counts(empty, 1, 0)
     }
 
+    static func CheckDefaultComparers() -> int {
+        let numbers: int[] = [7, 7, 42]
+        if numbers.ToHashSet().Count != 2 || !numbers.ToHashSet().Contains(42) { return 41 }
+
+        let words: string[] = ["é", "é", "E"]
+        if words.ToHashSet().Count != 2 || words.ToHashSet(StringComparer.Ordinal).Count != 3 { return 42 }
+        let pairs = ArrayList<KeyValuePair<string, int>>()
+        pairs.Add(KeyValuePair<string, int>("é", 7))
+        if pairs.ToHashMap()["é"] != 7 || pairs.ToHashMap(null)["é"] != 7 { return 43 }
+        let entries: int[] = [2, 5]
+        if entries.ToHashMap(n => n, n => n + 1)[2] != 3 { return 44 }
+        if entries.ToHashMap(n => n, n => n + 1)[5] != 6 { return 45 }
+
+        let keys = ArrayList<SampleKey>()
+        keys.Add(SampleKey(3))
+        keys.Add(SampleKey(3))
+        if keys.ToHashSet().Count != 1 { return 46 }
+        let comparer = EqualityComparer.Default<Object?>()
+        if !comparer.Equals(null, null) || comparer.Equals(null, keys[0]) || comparer.GetHashCode(null) != 0 { return 47 }
+        let item = Item()
+        let references: Item[] = [item, Item(), item]
+        if references.ToHashSet().Count != 2 { return 49 }
+        let floating: double[] = [Double.NaN, Double.NaN, 0.0, -0.0]
+        if floating.ToHashSet().Count != 2 { return 48 }
+        return 0
+    }
+
     static func CheckMaterializers() -> bool {
         let words: string[] = ["Red", "red", "Blue"]
         let items = words.Filter(word => !word.IsEmpty)
-        let list = items.ToSequence()
+        let list: Sequence<string> = items.ToArrayList()
         let edits = items.ToArrayList()
         let mutable: MutableList<string> = edits
         let view: List<string> = mutable
@@ -204,7 +233,7 @@ class Program {
         mutable.RemoveAt(0)
         mutable.RemoveAt(mutable.Count - 1)
         if edits.Count != 3 || edits[1] != "red" || edits.Capacity < edits.Count { return false }
-        let distinct = items.ToSet(StringComparer.OrdinalIgnoreCase)
+        let distinct: Set<string> = items.ToHashSet(StringComparer.OrdinalIgnoreCase)
         let membership: HashSet<string> = items.ToHashSet(StringComparer.OrdinalIgnoreCase)
         words[0] = "Changed"
         edits[0] = "New"
@@ -220,7 +249,7 @@ class Program {
         }
         let pairs = ArrayList<KeyValuePair<string, int>>()
         pairs.Add(KeyValuePair<string, int>("Red", 1))
-        let original = pairs.ToMap(StringComparer.OrdinalIgnoreCase)
+        let original: Map<string, int> = pairs.ToHashMap(StringComparer.OrdinalIgnoreCase)
         let copy: HashMap<string, int> = pairs.ToHashMap(StringComparer.OrdinalIgnoreCase)
         copy.Set("RED", 2)
         let selected: HashMap<string, int> = pairs.ToHashMap(pair => pair.Key, pair => pair.Value + 1, StringComparer.Ordinal)
@@ -304,11 +333,11 @@ class Program {
             return false
         }
         let query = copiedMap.Filter(pair => pair.Value > 7)
-        let materialized = query.ToMap(StringComparer.Ordinal)
+        let materialized = query.ToHashMap(StringComparer.Ordinal)
         if materialized.Count != 1 || materialized.Find("雪") is not Some(9) {
             return false
         }
-        let selected = sequence.ToMap(pair => pair.Key, pair => pair.Value + 1, StringComparer.Ordinal)
+        let selected = sequence.ToHashMap(pair => pair.Key, pair => pair.Value + 1, StringComparer.Ordinal)
         if selected.Find("changed") is not Some(51) || selected.Find("雪") is not Some(10) {
             return false
         }
@@ -320,7 +349,7 @@ class Program {
             return false
         }
         let empty = ArrayList<KeyValuePair<string, int>>()
-        if empty.ToMap(StringComparer.Ordinal).Count != 0 {
+        if empty.ToHashMap(StringComparer.Ordinal).Count != 0 {
             return false
         }
         let objects = ArrayList<KeyValuePair<string, Item>>()
@@ -388,7 +417,7 @@ class Program {
             return false
         }
         let list = ObservedNumbers()
-        if list.ToSequence().Count != 4 || !Counts(list, 5, 4) {
+        if list.ToArrayList().Count != 4 || !Counts(list, 5, 4) {
             return false
         }
         let mutable = ObservedNumbers()
@@ -607,4 +636,11 @@ class ObservedNumberIterator : Iterator<int> {
     func Dispose() {
         owner.Disposals = owner.Disposals + 1
     }
+}
+
+class SampleKey : EquatableTo<SampleKey> {
+    val Id: int
+    init(id: int) { Id = id }
+    func Equals(other: SampleKey) -> bool => Id == other.Id
+    override func GetHashCode() -> int => Id
 }

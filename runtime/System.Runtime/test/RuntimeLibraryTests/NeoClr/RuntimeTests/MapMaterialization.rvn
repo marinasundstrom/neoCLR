@@ -68,16 +68,16 @@ func `HashMap copies sequences and maps independently`() -> Result<unit, TestFai
 }
 
 [Test]
-func `ToMap materializes pair queries and selectors`() -> Result<unit, TestFailure> {
+func `ToHashMap materializes pair queries and selectors`() -> Result<unit, TestFailure> {
     let pairs = ArrayList<KeyValuePair<string, int>>()
     pairs.Add(KeyValuePair<string, int>("Café", 7))
     pairs.Add(KeyValuePair<string, int>("雪", 9))
     let source = HashMap<string, int>(pairs, StringComparer.Ordinal)
-    let materialized = source.Filter(pair => pair.Value > 7).ToMap(StringComparer.Ordinal)
+    let materialized = source.Filter(pair => pair.Value > 7).ToHashMap(StringComparer.Ordinal)
     _ = Assert.Equal(1, materialized.Count)?
     _ = Assert.True(materialized.Find("雪") is Some(9), "Pair query must retain the selected pair")?
     pairs[0] = KeyValuePair<string, int>("changed", 50)
-    let selected = pairs.ToMap(pair => pair.Key, pair => pair.Value + 1, StringComparer.Ordinal)
+    let selected = pairs.ToHashMap(pair => pair.Key, pair => pair.Value + 1, StringComparer.Ordinal)
     _ = Assert.True(selected.Find("changed") is Some(51), "Key and value selectors must both run")?
     return Assert.True(selected.Find("雪") is Some(10), "Selectors must preserve Unicode keys")
 }
@@ -92,7 +92,7 @@ func `Map materialization handles collisions and empty input`() -> Result<unit, 
     _ = Assert.True(map.Find(1) is Some(2), "First colliding entry must survive")?
     _ = Assert.True(map.Find(2) is Some(3), "Second colliding entry must survive")?
     let empty = ArrayList<KeyValuePair<string, int>>()
-    return Assert.Equal(0, empty.ToMap(StringComparer.Ordinal).Count)
+    return Assert.Equal(0, empty.ToHashMap(StringComparer.Ordinal).Count)
 }
 
 [Test]

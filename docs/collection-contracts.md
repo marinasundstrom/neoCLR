@@ -428,6 +428,9 @@ Map removal/clear and advanced operations remain subsequent API work.
 
 ## Iterable construction and ToMap — development, 2026-10-10
 
+This section records the original API. The current method name is ToHashMap,
+and the comparer is optional. [Current materializers](#materializing-through-interfaces).
+
 Author direction: collection initialization/copy constructors are a general convention,
 following .NET. The initial slice implements HashMap; the follow-up below extends the convention
 to the other basic concrete collections.
@@ -527,11 +530,11 @@ viewed through that interface. [API details](../api-docs/sequence-access.md) and
 Development, 2026-12-20. The [native collections sample](experiments/native-collections/Main.rvn)
 exercises the following System.Linq operations.
 
-| Read result | Mutable result | Input and policy |
+| Materializer | Concrete result | Input and policy |
 | --- | --- | --- |
-| ToSequence → Sequence | ToArrayList → ArrayList | Preserve enumeration order and duplicates. ArrayList supports replacement and growth. |
-| ToSet → Set | ToHashSet → HashSet | Explicit comparer. Keep the first equal element. |
-| ToMap → Map | ToHashMap → HashMap | Pairs and a comparer, or key selector, value selector and comparer. |
+| ToArrayList | ArrayList | Preserve enumeration order and duplicates. |
+| ToHashSet | HashSet | Optional element comparer. Keep the first equal element. |
+| ToHashMap | HashMap | Pairs or key/value selectors, with an optional key comparer. |
 
 All operations consume the input once into fresh shallow storage. Read
 interfaces restrict the operations visible to the caller. Referenced
@@ -540,12 +543,26 @@ guarantee. Both map forms retain the [duplicate policy](#iterable-construction-a
 and key-before-value evaluation order. The selector overloads share one loop.
 
 [.NET 10 LINQ materializers](https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/System.Linq/src/System/Linq/ToCollection.cs)
-expose concrete mutable collections. The author requested explicit capability
-selection. Use ToSequence for indexed reads and ToArrayList for independent growable
-storage with a concrete return type. Migrate calls to the former ToMutableList
-method to ToArrayList and use MutableList in signatures that require structural edits.
-Use ToHashMap and ToHashSet for concrete hash collections. Each accepts the
-explicit key or element comparer. Boundaries that only need insertion or removal
+expose concrete mutable collections. neoCLR names each operation for the concrete
+collection it constructs. Use ToArrayList, ToHashSet and ToHashMap in place of
+ToSequence, ToSet and ToMap respectively. Assign the result to Sequence, Set or
+Map when a boundary only needs read access. Future immutable and frozen
+materializers should likewise name and return their concrete collection types.
+
+ToHashMap and ToHashSet accept an optional final comparer.
+Omitting it or passing null selects `EqualityComparer.Default<T>()` for the
+key or element type. Passing a comparer replaces that policy for the entire copy.
+The source collection's comparer is never inferred.
+
+The default uses `EquatableTo<T>.Equals` where available, then virtual Object
+equality, paired with the value's virtual hash code. A type that supplies typed
+equality must provide consistent hashing. Two nulls compare equal and hash to
+zero. Strings use neoCLR's canonical Unicode equality; pass StringComparer.Ordinal
+for byte-exact string keys. This follows the typed-equality preference of
+[.NET EqualityComparer](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.equalitycomparer-1.default).
+neoCLR exposes a generic factory on a nongeneric companion because native generic
+interfaces currently support instance contracts without static member bodies.
+Boundaries that only need insertion or removal
 can still take MutableMap or MutableSet.
 Queue and Stack have no separate read interface with queue or stack semantics.
 

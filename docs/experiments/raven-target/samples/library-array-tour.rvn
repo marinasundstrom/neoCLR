@@ -15,7 +15,7 @@ func Main() {
     WriteLine(view[1])
 
     // Materializing the integer values creates independent collection storage.
-    let snapshot = readings.ToSequence()
+    let snapshot = readings.ToArrayList()
     readings[0] = 19
     WriteLine("Snapshot then current reading:")
     WriteLine(snapshot[0])

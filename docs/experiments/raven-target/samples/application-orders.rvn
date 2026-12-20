@@ -84,7 +84,7 @@ func Main() {
         Ok(let text) => WriteLine(text)
         Failure(let error) => WriteLine("Order report could not be read")
     }
-    let pendingNames = pending.Map((order: Order) -> string => order.Name).ToSequence()
+    let pendingNames = pending.Map((order: Order) -> string => order.Name).ToArrayList()
     WriteLine("Pending orders")
     for name in pendingNames {
         WriteLine(name)
