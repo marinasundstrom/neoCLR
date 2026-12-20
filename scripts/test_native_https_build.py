@@ -7,6 +7,16 @@ build = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build)
 
 
+class FileBindingTests(unittest.TestCase):
+    def test_windows_console_only_binds_input(self):
+        self.assertEqual(build.file_binding_flags(build.PROFILES['windows-console']),
+                         ['--bind-file-input'])
+        for profile in ('console', 'http', 'windows-http'):
+            with self.subTest(profile=profile):
+                self.assertEqual(build.file_binding_flags(build.PROFILES[profile]),
+                                 ['--bind-file-input', '--bind-file-output'])
+
+
 class HttpsBuildPolicyTests(unittest.TestCase):
     def test_explicit_source_http_capability(self):
         build.validate_https_server(True, build.PROFILES['http'], None, False)

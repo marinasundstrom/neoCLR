@@ -93,6 +93,13 @@ def native_crypto_build(windows=False):
     return command, directory / target / 'release' / ('neoclr_native_crypto.lib' if windows else 'libneoclr_native_crypto.a')
 
 
+def file_binding_flags(profile):
+    # The Windows console backend rejects output even for read-only programs.
+    if profile == PROFILES['windows-console']:
+        return ['--bind-file-input']
+    return ['--bind-file-input', '--bind-file-output']
+
+
 def validate_https_server(enabled, profile, bootstrap_root, packaged):
     if not enabled:
         return
@@ -513,7 +520,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         flags += ['--bind-tls']
         flags += ['--bind-scheduler', '--bind-task-queue', '--bind-timers', '--bind-file-watch']
         flags += ['--bind-runtime-async']
-        flags += ['--bind-file-input', '--bind-file-output']
+        flags += file_binding_flags(profile)
         if http:
             flags += [
                       '--bind-socket-listener', '--bind-socket-accept', '--bind-socket-transfer', '--bind-socket-client']

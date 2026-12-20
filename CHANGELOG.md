@@ -8,6 +8,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Stop requesting unsupported file output in Windows console AOT builds.
+  Keep file input there and retain output in Windows HTTP and macOS builds.
+
 - Keep the VS Code build probe open and verify its saved source before
   testing failure and artifact preservation. Restore the valid source
   even if the build assertion fails.
