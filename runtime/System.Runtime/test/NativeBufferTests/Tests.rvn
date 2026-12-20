@@ -11,9 +11,10 @@ unsafe func `Native buffer copies bridge Memory windows through a C import`() ->
     let destination: Memory<byte> = output
     let pointer = NativeMemory.Alloc((nuint)3)
     NativeMemory.Copy(source.Slice(1, 3), pointer, (nuint)3)
-    Increment(pointer.Pointer, 3)
-    NativeMemory.Copy(pointer, (nuint)3, destination.Slice(1, 3))
-    NativeMemory.Free(pointer)
+    let returned = Increment(pointer, 3)
+    NativeMemory.Copy(returned, (nuint)3, destination.Slice(1, 3))
+    NativeMemory.Free(returned)
+    _ = Assert.True(returned == pointer, "The C function returns the original address")?
     _ = Assert.Equal(99, output[0])?
     _ = Assert.Equal(11, output[1])?
     _ = Assert.Equal(21, output[2])?
@@ -37,6 +38,8 @@ unsafe func `Native byte copies accept borrowed UTF8 without a temporary array`(
 
 [Test]
 unsafe func `Empty native byte copies never dereference null pointers`() -> Result<unit, TestFailure> {
+    let missing = default(Ptr<int>)
+    _ = Assert.True(Identity(missing) == missing, "Null round trips through a typed native import")?
     let pointer = default(Ptr<byte>)
     let input: ReadOnlySpan<byte> = []
     let output: Span<byte> = []

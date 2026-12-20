@@ -1,5 +1,16 @@
 # Development conversation record
 
+## 2026-12-20 — Passing typed pointers to C
+
+- **Author** asked to support Ptr<T> directly in native import signatures
+  so callers could omit `.Pointer`.
+- **Assistant** extended Raven's existing native import adapter to call
+  the getter for inputs and constructor for results. The C boundary
+  retains the existing raw pointer representation and lifetime checks.
+  The [sample](experiments/native-pointers/imports/README.md) passed with
+  both compiler tracks on the interpreter. Scalar JIT/AOT support and
+  automatic lifetime management remain separate work.
+
 ## 2026-12-20 — Generic native addresses
 
 - **Author** asked whether Ptr<T> should replace IntPtr and related types.

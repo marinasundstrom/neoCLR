@@ -38,6 +38,40 @@ See the [tested source shape and full contract](https://github.com/marinasundstr
 length/ownership, record layout, platform-error capture and retained callbacks remain open.
 The generated type/member reference includes all five types; no API is excluded.
 
+## Typed pointer imports (development)
+
+Raven accepts a closed [System.Ptr<T>](typed-pointers.md) for a by-value
+parameter or return value on a neoCLR native import. Pass the wrapper directly.
+
+```raven
+import System.*
+import System.Runtime.InteropServices.*
+
+[NativeImport("./numbers", EntryPoint: "get_number")]
+unsafe extern func GetNumber() -> Ptr<int>;
+
+[NativeImport("./numbers", EntryPoint: "read_number")]
+unsafe extern func ReadNumber(address: Ptr<int>) -> int;
+
+unsafe func Main() -> int {
+    let number = GetNumber()
+    if number == default(Ptr<int>) || ReadNumber(number) != 42 {
+        return 1
+    }
+    Console.WriteLine("typed native import passed")
+    return 0
+}
+```
+
+The [sample library](https://github.com/marinasundstrom/neoclr/tree/main/docs/experiments/native-pointers/imports)
+owns the returned address. Do not free it. The C functions receive or return
+one pointer. A null result becomes `default(Ptr<T>)`. No buffer is copied or
+pinned. The caller must match the C layout, lifetime and release convention.
+The struct constraint alone cannot guarantee layout compatibility. Use an
+unsafe context and a matching development compiler and interpreter. Pointer
+callbacks, by-reference wrappers and automatic struct marshalling remain
+outside this contract.
+
 ## Raven callback parameters (development, 2026-10-22)
 
 A NativeImport parameter may be a structural function, such as `(int) -> int` or
@@ -188,8 +222,8 @@ for exact scalar locals; managed local addresses cannot escape as native pointer
 Unsupported layouts, mismatched types and integer-to-pointer conversion still reject.
 IntPtr/UIntPtr transport uses 64-bit registers/storage on this target. Unchecked
 integer widening/narrowing is supported for native sizes, including unsigned widening and low-bit truncation; native-width arithmetic, checked
-conversions and pointer/integer conversion remain rejected in this profile. The public `Ptr<T>` wrapper
-is not automatically projected yet.
+conversions and pointer/integer conversion remain rejected in this profile. The scalar backend does
+not support the managed adapter for `Ptr<T>`.
 Managed/value profiles, class members, other types, callbacks, managed JIT and SDK integration remain
 unsupported. The flag is required; the default still rejects imports.
 

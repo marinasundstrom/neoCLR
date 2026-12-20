@@ -312,6 +312,12 @@ interpreter fallback; real pinning and AOT imports remain separate gates.
 
 ## Declaration-level projections
 
+**Development update, 2026-12-20.** Raven implements the closed,
+by-value System.Ptr<T> import projection on the interpreter via the
+existing native import adapter. See the [sample and limitations](../experiments/native-pointers/imports).
+The scalar AOT limits in the original note below are historical. See
+[current transport coverage](../experiments/aot-native-imports/README.md).
+
 Author clarification, 2026-10-22: map language types at the NativeImport declaration
 so callers need not manually unwrap raw pointers. `Ptr<T>` should project to one
 native pointer when its pointee contract is supported. A structural Function should

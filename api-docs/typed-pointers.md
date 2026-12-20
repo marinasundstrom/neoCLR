@@ -19,6 +19,13 @@ pointers do not validate that their storage is still alive. Free storage through
 its original allocator; copying this value does not retain storage or duplicate
 ownership. Using the raw pointer requires an unsafe context.
 
+## Native imports
+
+Declare [typed pointer imports](native-interop.md#typed-pointer-imports-development)
+with `Ptr<T>` directly for arguments and results. The neoCLR compiler
+passes the address to C. Use `.Pointer` when calling a declaration that
+explicitly takes a raw pointer. A returned wrapper confers no ownership.
+
 ## Typed addresses
 
 Import `System.*` for `Ptr<T>`. The previous InteropServices type has moved.

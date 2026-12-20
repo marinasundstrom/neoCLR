@@ -142,7 +142,34 @@ not implemented yet.
 `T: struct`. It supports typed address equality through `==`, `!=` and `Equals`,
 with consistent value hashing. Copying it copies only the pointer; callers retain
 responsibility for allocation lifetime and the matching release operation.
-`Pointer` exposes the raw address for native calls. The built-in native-pointer
+In the development interpreter, declare a native parameter or result as
+`Ptr<T>` and pass the value directly. For example, a C library can lend
+an address to the caller and read it back.
+
+```raven
+import System.*
+import System.Runtime.InteropServices.*
+
+[NativeImport("./numbers", EntryPoint: "get_number")]
+unsafe extern func GetNumber() -> Ptr<int>;
+
+[NativeImport("./numbers", EntryPoint: "read_number")]
+unsafe extern func ReadNumber(address: Ptr<int>) -> int;
+
+unsafe func Main() -> int {
+    let number = GetNumber()
+    if number == default(Ptr<int>) || ReadNumber(number) != 42 {
+        return 1
+    }
+    Console.WriteLine("typed native import passed")
+    return 0
+}
+```
+
+See the [complete C and Raven sample](https://github.com/marinasundstrom/neoclr/tree/main/docs/experiments/native-pointers/imports).
+The library owns this address. Use `.Pointer` only for raw declarations.
+
+The built-in native-pointer
 suite tests aliases, null defaults and equality/hashing across boxing and collection.
 
 The [NativeMemory API](/docs/native-interop.html#native-byte-copies) returns
@@ -200,7 +227,8 @@ and quiet-NaN payloads through mixed register/stack arguments.
 | C-owned allocation/read/release | Yes | Yes |
 | Direct access to untracked foreign Byte/Int32 storage | Not yet | Trusted raw access; null/alignment checks |
 | String/Boolean marshalling and Function callbacks | Bounded support above | Not yet |
-| Managed-memory pinning and automatic `Ptr<T>` projection | Not yet | Not yet |
+| `Ptr<T>` import parameters and results | Yes | Not yet |
+| Managed-memory pinning | Not yet | Not yet |
 | Import an AOT-built free-function library | Tested | Tested |
 
 Libraries resolve lazily. The scalar resolver retains successful library handles for

@@ -1,5 +1,11 @@
 # Explicit native byte-buffer copies
 
+**2026-12-20.** The current interpreter fixture calls C with a
+`Ptr<byte>` directly. C increments the bytes and returns the address.
+Copying from that result and freeing it exercise allocation identity.
+A second import returns a null `Ptr<int>` unchanged. The declarations
+are generated with the fixture path by the test driver.
+
 Development interpreter foundation, 2026-10-22. The public overloads are documented
 in [the API reference](../../../api-docs/native-interop.md#native-byte-copies).
 This is an explicit copy bridge, not the pinning or AOT-import completion gate.

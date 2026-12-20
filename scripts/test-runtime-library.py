@@ -731,8 +731,16 @@ def main():
                 subprocess.run([os.environ.get('CC', 'cc'), '-dynamiclib' if sys.platform == 'darwin' else '-shared',
                                 '-fPIC', str(suite_directory(name) / 'fixture.c'), '-o', str(fixture)], check=True)
                 imports = out / 'NativeBufferImports.rvn'
-                imports.write_text('import System.Runtime.InteropServices.*\n[NativeImport(' + json.dumps(str(fixture.resolve())) +
-                                   ', EntryPoint: "native_buffer_increment")]\nunsafe extern func Increment(buffer: *byte, count: int) -> System.Void;\n')
+                library = json.dumps(str(fixture.resolve()))
+                imports.write_text(f"""import System.*
+import System.Runtime.InteropServices.*
+
+[NativeImport({library}, EntryPoint: "native_buffer_increment")]
+unsafe extern func Increment(buffer: Ptr<byte>, count: int) -> Ptr<byte>;
+
+[NativeImport({library}, EntryPoint: "native_buffer_identity")]
+unsafe extern func Identity(buffer: Ptr<int>) -> Ptr<int>;
+""")
                 fixture_environment['NeoClrNativeBufferImports'] = str(imports.resolve())
                 environment.update(fixture_environment)
                 report['nativeBufferFixtureSha256'] = sha(fixture)

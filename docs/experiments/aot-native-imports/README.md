@@ -91,8 +91,8 @@ This does not qualify other architectures, managed-object imports or installed S
 The opt-in admits raw pointer metadata `Ptr<Void>`, `Ptr<Byte>` and `Ptr<Int32>`
 in native parameters/results and ordinary helper parameters/results/locals. These
 are 64-bit address lanes on the qualified target. They are not the nominal public
-`System.Ptr<T>` struct: automatic wrapper projection is
-still pending. The exported host root remains Int32 with the existing ABI.
+`System.Ptr<T>` struct. Raven's managed adapter for typed imports
+is qualified on the interpreter only. The exported host root remains Int32 with the existing ABI.
 
 A native fixture allocates storage, returns its address, receives it back through a
 managed local/helper and frees it in native code. Null follows the same transport.

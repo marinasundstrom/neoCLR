@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Typed native imports (2026-12-20)** extend the interpreter profile at
+the author's request. [The C import example](experiments/native-pointers/imports)
+uses System.Ptr<T> for parameters and results. The scalar backend still
+requires raw pointer declarations.
+
 **Typed native addresses (2026-12-20)** move to System.Ptr<T> at the
 author's request. NativeMemory uses byte addresses for copies and supports
 generic release of the original allocation. [Interpreter evidence and

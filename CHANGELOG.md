@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Use closed `System.Ptr<T>` parameters and results directly in native
+  imports with matching Raven. The development interpreter transports a
+  single C pointer in each slot. Raw declarations still accept `.Pointer`.
+
 - **Breaking** Move `Ptr<T>` to `System`. Rebuild callers and use
   `Ptr<byte>` with NativeMemory.Alloc and Copy. Free accepts `Ptr<T>`
   for struct pointees. Pass `.Pointer` to raw imports. IntPtr and UIntPtr

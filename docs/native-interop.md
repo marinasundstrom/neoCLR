@@ -452,7 +452,8 @@ The public NativeMemory boundary differs from [.NET NativeMemory](https://learn.
 Both Alloc overloads return a byte address. Copy takes only byte addresses.
 Free accepts any struct pointee at the original base address, including an
 explicitly reinterpreted alias. The wrapper keeps the pointee type through
-generic code. Callers must unwrap it explicitly for raw foreign calls.
+generic code. A typed import takes the wrapper directly. Explicit raw
+declarations still require `.Pointer`.
 Native-sized integer parameters still use nint or nuint. The neoIL pointer
 syntax and the internal void-pointer allocation services are unchanged.
 
@@ -486,9 +487,13 @@ profile; native writes alone do not update its initialization bitmap.
 
 ## Declaration-level type projections (author direction, 2026-10-22)
 
-Import declarations should accept useful language types with explicit native ABI
-mappings. The public `System.Ptr<T>` wrapper is intended to
-map to a native pointer without callers manually extracting its raw pointer.
+**2026-12-20.** The [typed import sample](experiments/native-pointers/imports)
+uses `System.Ptr<int>` to transport a library-owned address. As with
+[.NET custom marshalling](https://learn.microsoft.com/en-us/dotnet/standard/native-interop/custom-marshalling),
+the source contract and native representation can differ. Here Raven supplies
+one built-in conversion for the System.Runtime wrapper. An additional managed
+call keeps the public signature intact and lets the interpreter check the
+raw pointer before entry. There is no general marshaller registry.
 This is not yet implemented by the scalar AOT profile. Its `struct` constraint alone
 does not establish a native-compatible pointee layout; supported layouts still need
 validation. The wrapper remains non-owning and carries no bounds or lifetime proof.

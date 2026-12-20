@@ -1,0 +1,17 @@
+import System.*
+import System.Runtime.InteropServices.*
+
+[NativeImport("./numbers", EntryPoint: "get_number")]
+unsafe extern func GetNumber() -> Ptr<int>;
+
+[NativeImport("./numbers", EntryPoint: "read_number")]
+unsafe extern func ReadNumber(address: Ptr<int>) -> int;
+
+unsafe func Main() -> int {
+    let number = GetNumber()
+    if number == default(Ptr<int>) || ReadNumber(number) != 42 {
+        return 1
+    }
+    Console.WriteLine("typed native import passed")
+    return 0
+}

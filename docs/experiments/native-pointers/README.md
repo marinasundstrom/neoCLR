@@ -1,5 +1,10 @@
 # Typed native pointer foundation — 2026-10-21
 
+## Native imports — 2026-12-20
+
+See [the C library and Raven caller](imports/README.md) for passing
+and returning a typed address without extracting `.Pointer`.
+
 ## System.Ptr<T> migration — 2026-12-20
 
 Build [Native.rvnproj](Native.rvnproj) with a matching development bundle

@@ -1,7 +1,18 @@
+> **Typed native imports, 2026-12-20.** Raven main `9adf033df` and
+> compiler port `27db7e88a` preserve closed System.Ptr<T> parameters and
+> results on the managed declaration. The neoCLR emitter calls Pointer
+> on inputs and constructs the wrapper for returns. The internal import
+> alone carries the native descriptor and raw pointer signature. Native
+> member references already represent the adapter. The CLI bridge has
+> no new marshalling information. No Runtime Contract, opcode or loader
+> changes are required. A direct backend implementation must preserve
+> allocation identity and borrow checks. See [the interpreter sample](experiments/native-pointers/imports/README.md).
+> JIT and AOT qualification of the managed wrapper remains open.
+
 > **Typed native addresses and span literals, 2026-12-20.** The library
 > exposes System.Ptr<T> as an ordinary struct with a struct constraint.
-> NativeMemory passes its raw Pointer to runtime helpers. Foreign imports
-> still require the raw ABI signature. The historical CLI probe has no typed
+> NativeMemory passes its raw Pointer to runtime helpers. At this earlier step foreign imports
+> required a raw ABI signature. The historical CLI probe has no typed
 > projection. Use the rebuilt native System.Runtime and its native metadata.
 > Raven main `9f98a5dcc` admits nonempty span literals through the neoCLR
 > capability for source-core and tagged imported spans. Portable lowering
