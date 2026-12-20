@@ -349,6 +349,9 @@ func `Enums default to numbers preserving the full Int32 domain`() -> Result<uni
 
 func Main(arguments: string[]) -> int {
     let suite = TestSuite()
+    suite.Add("json.unions.classifier", "A custom classifier selects among cases with the same token shape", `A custom classifier selects among cases with the same token shape`)
+    suite.Add("json.unions.values", "Union contracts preserve result and optional payloads", `Union contracts preserve result and optional payloads`)
+    suite.Add("json.unions.errors", "Union contracts reject ambiguous and unmatched input", `Union contracts reject ambiguous and unmatched input`)
     suite.Add("json.enums.defaults", "Enums default to numbers preserving the full Int32 domain", `Enums default to numbers preserving the full Int32 domain`)
     suite.Add("json.converters.nested", "Converters map root properties arrays and maps exactly once", `Converters map root properties arrays and maps exactly once`)
     suite.Add("json.converters.delegate", "Converters delegate nested values through the same options", `Converters delegate nested values through the same options`)

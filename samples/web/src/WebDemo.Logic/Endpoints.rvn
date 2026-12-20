@@ -113,6 +113,13 @@ public func CreateGreeting(input: GreetingInput, service: GreetingService) -> Cr
     return TypedResults.Created(service.Greet(input.Name))
 }
 
+public class OutcomeMessage {
+    var Outcome: Result<int, string> = Result<int, string>.Ok(0)
+    var Note: Optional<string> = Optional<string>.None
+}
+
+public func EchoOutcome(message: OutcomeMessage) -> Http.Ok<OutcomeMessage> => TypedResults.Ok(message)
+
 public func EchoGreeting(input: GreetingInput) -> Http.Ok<GreetingInput> => TypedResults.Ok(input)
 
 public func BodyText([FromBody] text: string) -> Http.Ok<string> => TypedResults.Ok(text)

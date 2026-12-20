@@ -215,6 +215,11 @@ public class JsonSerializer {
     }
 
 
+    /// Maps an already parsed JSON node with the declared type and configured converters.
+    static func Deserialize(node: JsonValue, type: TypeInfo, options: JsonSerializerOptions) -> Result<Object, JsonError> {
+        return ObjectMapper.ReadAt(node, type, 0, options)
+    }
+
     /// <summary>Deserializes text with ordered converters, including nested properties and collection elements.</summary>
     static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(text: string, options: JsonSerializerOptions) -> Result<T, JsonError> {
         let value = Deserialize(text, typeof(T), options)?

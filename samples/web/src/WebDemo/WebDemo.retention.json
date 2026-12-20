@@ -1,6 +1,7 @@
 {
   "schemaVersion": 2,
   "types": [
+    {"name": "Examples.Web.OutcomeMessage", "retain": ["constructors", "properties", "customAttributes"]},
     {
       "name": "Examples.Web.MaintenanceMiddleware",
       "retain": [
@@ -11,7 +12,8 @@
       "name": "Examples.Web.GreetingInput",
       "retain": [
         "constructors",
-        "properties"
+        "properties",
+        "customAttributes"
       ]
     },
     {

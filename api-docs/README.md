@@ -4027,3 +4027,10 @@ WebApplication.MapOpenApi and WebApplication.GenerateOpenApi. The
 [manual guide](neo-web.md#openapi-development) documents defaults, failure
 conditions, format candidates and schema limits. All three member pages
 render from the rebuilt Neo.Web library with the Preview 20 dependencies.
+
+## System.Data.Json union contracts (2026-12-20)
+
+The combined System.Data and Neo.Web snapshot includes JsonUnionContract,
+JsonUnionContracts, JsonUnionShape, JsonUnionValue, GetUnionShape and the
+parsed-node Deserialize overload. See the [API guide](json.md#json-union-contracts-development)
+for constructor callbacks, classifier selection, limits and examples.

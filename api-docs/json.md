@@ -237,7 +237,7 @@ Arbitrary collection implementations, custom construction factories and non-stri
 keys are unsupported. `Object` element declarations still do not infer JSON nodes.
 Custom converters can override these defaults. Inherited properties and explicit
 JsonDerivedType class policies are supported; automatic hierarchy discovery, naming
-policies and union mapping remain follow-up work. This is bounded development support, not general .NET serializer
+policies remain follow-up work. Closed union contracts are available through converter registration. This is bounded development support, not general .NET serializer
 compatibility.
 
 ## Streams and limits
@@ -391,3 +391,39 @@ Development enum mapping uses numeric JSON by default, with checked Int32 input 
 exact nominal enum reconstruction. It includes unnamed values, flags, model properties
 and typed enum arrays. `JsonStringEnumConverter<TEnum>` remains opt-in through options
 or attributes; see the [enum contract](json-converters.md#jsonstringenumconvertertenum).
+
+## JSON union contracts (development)
+
+Register each closed union type in the serializer options used for the operation.
+
+```raven
+let settings = JsonSerializerOptions()
+_ = settings.Converters.Add(JsonUnionContracts.ForResult<int, string>())!
+_ = settings.Converters.Add(JsonUnionContracts.ForOptional<string>())!
+```
+
+| API | Contract |
+| --- | --- |
+| `JsonUnionContracts.ForResult<T, E>()` | Creates a converter for Result. Ok writes T, Failure writes E. |
+| `JsonUnionContracts.ForOptional<T>()` | Creates a converter for Optional. Some writes T and None writes JSON null. |
+| `JsonUnionContract<T>(caseTypes, deconstruct, construct, classify = null)` | Creates a typed converter. Give it a nonempty array of payload types, a callback from T to JsonUnionValue and a callback from case index and boxed payload to T. An optional callback from JsonValue to index selects a case on read. |
+| `JsonUnionValue(index, payload)` | Its Index and Payload identify the active alternative for writing. Case indices follow the supplied array order. |
+| `JsonUnionShape.CaseCount` and `GetCaseType(index)` | Inspect payload types. JsonNull represents the literal null. Use indices from zero through CaseCount minus one. |
+| `JsonSerializerOptions.GetUnionShape(type)` | Returns the shape when the first matching registered converter declares one. Otherwise returns null. |
+| `JsonSerializer.Deserialize(node, type, options)` | Maps an already parsed JsonValue through the declared type and configured converters. |
+
+The default classifier matches JSON tokens before parsing the payload.
+For Result&lt;int, string&gt;, `42` reads as Ok(42) and `"42"` reads as
+Failure("42"). For Result&lt;string, string&gt;, either case can write a string,
+but reading a string returns JsonError.TypeMismatch. Supply a custom contract
+with a classifier when an existing format distinguishes the cases. A classifier
+must return an in-range index. A JsonNull case passes the null node to the
+construction callback. Mapped null object payloads are unsupported.
+Omitting a property follows the containing object's ordinary binding rules.
+
+Use explicit contracts for application unions. Raven's reflection metadata
+describes the cases, while the application's typed callbacks construct and
+inspect their values. Property and element types still need ordinary serializer
+support and reflection retention. For nested unions or case converters that
+change token shapes, supply an appropriate classifier. Closed hierarchies
+retain their separately configured discriminator behavior.

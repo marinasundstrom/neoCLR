@@ -8,6 +8,13 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- System.Data.Json supports explicit closed JSON union contracts, including
+  Result and Optional factories, unwrapped payloads and recoverable ambiguous
+  reads. Neo.Web uses configured union contracts in JSON bodies and OpenAPI
+  anyOf schemas. Body registration and document generation can resolve the
+  application's HTTP JSON settings. Interpreter and JIT property adapters
+  accept closed generic value records on supported nongeneric owners.
+
 - Neo.Web generates OpenAPI 3.1.1 JSON from endpoint descriptors. Register
   `builder.Services.AddOpenApi()` and map `app.MapOpenApi()` to serve
   `/openapi/v1.json`, or use `GenerateOpenApi` offline. WebDemo supports

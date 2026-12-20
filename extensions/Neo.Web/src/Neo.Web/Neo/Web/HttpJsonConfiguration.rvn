@@ -24,6 +24,11 @@ public extension HttpJsonOptionsExtensions for ServiceCollection {
 }
 
 internal static class HttpJsonConfiguration {
+    static func Settings(provider: ServiceProvider) -> Result<JsonSerializerOptions, ServiceError> {
+        let options = provider.GetRequiredService<Options<HttpJsonOptions>>()?
+        return Ok(options.Value.SerializerOptions)
+    }
+
     static func Create(provider: ServiceProvider) -> Result<JsonHttpOutputFormatter, ServiceError> {
         let options = provider.GetRequiredService<Options<HttpJsonOptions>>()?
         return Ok(JsonHttpOutputFormatter(options.Value.SerializerOptions))

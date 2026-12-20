@@ -125,12 +125,16 @@ internal class HandlerPlan {
             if binding == EndpointParameterSource.Body {
                 bodyCount += 1
                 if bodyCount > 1 { return Failure(WebError.InvalidOptions("Only one request body parameter is supported")) }
-                if type.IsFunctionType || type.IsPointer || type.IsInterface || type.IsValueType && !scalar {
+                if type.IsFunctionType || type.IsPointer || type.IsInterface {
                     return Failure(WebError.InvalidOptions("Unsupported body type: " + parameter.Name))
                 }
             }
             var body: HttpBodyBinding? = null
-            if binding == EndpointParameterSource.Body { body = HttpBodyBinding(type, JsonBodyPlan.Create(type)?) }
+            if binding == EndpointParameterSource.Body {
+                let settings = HttpJsonConfiguration.Settings(services)
+                if let Failure(error) = settings { return Failure(WebError.Services(error)) }
+                body = HttpBodyBinding(type, JsonBodyPlan.Create(type, settings!)?)
+            }
             bindings.Add(HandlerParameter(binding, parameter.Name, name, type, body))
         }
         return Ok(HandlerPlan(handler, bindings, asynchronous, result))

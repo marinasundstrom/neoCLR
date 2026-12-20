@@ -88,11 +88,7 @@ fn resolve(module: &Module, args: &[Value], setter: bool) -> Result<Accessor, Er
     if !property.instance
         || !property.parameters.is_empty()
         || !(supported_value(module, &property.ty)
-            || module.type_definition(&property.ty).is_some_and(|d| {
-                !d.is_reference_type
-                    && d.representation == Representation::Record
-                    && d.generic_parameters.is_empty()
-            }))
+            || module.is_boxable_record_property(&property.ty))
     {
         return Err(Error::UnsupportedShape);
     }

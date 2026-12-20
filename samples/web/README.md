@@ -102,6 +102,14 @@ The listing now includes `GET /api/{apiVersion}/items/{id} version=2 200 name=Re
 A name identifies one registration, even when a handler serves several routes.
 See [endpoint metadata](../../api-docs/neo-web.md#endpoint-metadata-development).
 
+## JSON union payloads
+
+POST `{"Outcome":42,"Note":null}` or `{"Outcome":"missing","Note":"retry"}`
+to `/outcomes/echo` with Content-Type and Accept set to application/json.
+The handler returns the same message in a typed HTTP 200 response.
+Outcome is a Raven Result and Note is Optional. Inspect their anyOf schemas
+in the OpenAPI document.
+
 ## Export OpenAPI
 
 In the document, `POST /greetings/echo` uses the same

@@ -62,7 +62,7 @@ def main():
                     '--object-root', lib / 'System.Runtime.dll', '--instructions', '100000000'])
             for command in executions:
                 actual = run(command)
-                if name == 'tests' and 'Tests: 16, passed: 16, failed: 0, skipped: 0' not in actual:
+                if name == 'tests' and 'Tests: 19, passed: 19, failed: 0, skipped: 0' not in actual:
                     raise RuntimeError('Incomplete converter test report')
                 if name == 'sample' and json.loads(actual) != {
                         'Featured': 'A-1', 'Codes': ['B-2'], 'Aliases': {'new': 'C-3'}}:

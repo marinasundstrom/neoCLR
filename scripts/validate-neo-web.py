@@ -175,6 +175,13 @@ def check_openapi(document):
     body = paths['/greetings']['post']['requestBody']['content']
     component = {'$ref': '#/components/schemas/GreetingInput'}
     echo = paths['/greetings/echo']['post']
+    outcome = paths['/outcomes/echo']['post']
+    outcome_schema = document['components']['schemas']['OutcomeMessage']['properties']
+    if (set(outcome['requestBody']['content']) != {'application/json'}
+            or set(outcome['responses']['200']['content']) != {'application/json'}
+            or outcome_schema['Outcome'] != {'anyOf': [{'type': 'integer', 'format': 'int32'}, {'type': 'string'}]}
+            or outcome_schema['Note'] != {'anyOf': [{'type': 'string'}, {'type': 'null'}]}):
+        raise RuntimeError('Unexpected JSON union alternatives or media types')
     if not (
         document['openapi'] == '3.1.1' and document['info'] == {'title': 'WebDemo', 'version': '1.0'}
         and '/openapi/v1.json' not in paths and '/echo/{value}' not in paths
@@ -212,6 +219,12 @@ def check_openapi_endpoint(url):
     with urllib.request.urlopen(echo, timeout=60) as response:
         if response.status != 200 or json.load(response) != {'Name': 'Ada'}:
             raise RuntimeError('Greeting echo did not round-trip its documented payload')
+    for payload in [{'Outcome': 42, 'Note': None}, {'Outcome': 'missing', 'Note': 'retry'}]:
+        request = urllib.request.Request(url + '/outcomes/echo', data=json.dumps(payload).encode(),
+                                         headers={'Content-Type': 'application/json', 'Accept': 'application/json'})
+        with urllib.request.urlopen(request, timeout=60) as response:
+            if response.status != 200 or json.load(response) != payload:
+                raise RuntimeError('JSON union body failed to round-trip')
     return document
 
 

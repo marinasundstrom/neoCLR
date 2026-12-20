@@ -532,7 +532,7 @@ _ = app.MapOpenApi()!
   The endpoint writes UTF-8 application/json directly. Generation errors follow
   the normal request error path.
 - `app.GenerateOpenApi("WebDemo", "1.0")` takes a fresh snapshot with explicit
-  metadata. This works without AddOpenApi, DI activation or handler execution.
+  metadata. This works without AddOpenApi and resolves the configured HTTP JSON options for schema discovery.
   WebDemo's `--openapi` prints this JSON and exits. Blank metadata, encoded JSON
   strings over 1,024 bytes or documents over 65,536 UTF-8 bytes return
   `WebError.InvalidOptions`. Duplicate operations, equivalent path templates
@@ -569,9 +569,20 @@ WebDemo's `POST /greetings/echo` references
 response. The same definition describes the body of `POST /greetings`.
 Typed HTTP result alternatives sharing a status use anyOf. System.Result
 and System.Optional handlers use default when DI determines the outcome.
-Enums, generic collections, unions and custom converter representations
+Enums, generic collections, unregistered unions and custom converter representations
 need additional schema support. Media types reflect registered formatter
 candidates, with built-in plain text limited to strings.
+
+Registered JSON union contracts expose an `anyOf` with the declared payload
+alternatives. Shared DTOs retain their ordinary component references. WebDemo
+configures the two closed contracts through ConfigureHttpJsonOptions and
+round-trips an OutcomeMessage at `POST /outcomes/echo`. For example,
+`{"Outcome":"missing","Note":null}` carries Failure("missing") and None.
+Typed HTTP result mapping still controls the outer status code. The built-in
+body binder consults HTTP JSON options during registration. The document
+advertises JSON for DTOs containing these unions. Custom classifiers and
+converters may narrow or change accepted values beyond the schema.
+[JSON contract API](json.md#json-union-contracts-development).
 
 ## Request formatters (development)
 

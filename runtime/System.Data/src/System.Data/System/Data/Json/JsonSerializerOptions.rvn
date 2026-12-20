@@ -59,5 +59,12 @@ public class JsonSerializerOptions {
         converters.Freeze()
         frozen = true
     }
+    /// Returns wire alternatives when the first matching registered converter supplies a union contract.
+    func GetUnionShape(type: TypeInfo) -> JsonUnionShape? {
+        if let Some(converter) = converters.Find(type) {
+            if converter is JsonUnionShape shape { return shape }
+        }
+        return null
+    }
     internal func Find(type: TypeInfo) -> Optional<JsonConverter> { return converters.Find(type) }
 }

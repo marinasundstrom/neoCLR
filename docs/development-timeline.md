@@ -1,5 +1,24 @@
 # Development conversation record
 
+## 2026-12-20 — JSON union contracts and classifier coverage
+
+The author requested serializer contracts first and their use in OpenAPI,
+then referred the wire-format question to the ASP.NET Core union guidance.
+The assistant selected unwrapped active values and anyOf. The author also
+asked whether classifiers were implemented. The implementation provides
+token-based classification and a per-contract callback. The tests exercise
+a classifier for two named cases carrying strings. Nested DTO properties
+exposed a reflection adapter restriction for closed generic value records.
+[Validation](validation/json-union-contracts-20261220/README.md).
+[Contract and limits](../api-docs/json.md#json-union-contracts-development).
+
+## 2026-12-20 — Union serialization as OpenAPI design input
+
+The author shared the .NET 11 union serialization guidance. The assistant
+proposed deriving JSON schemas from the configured serializer contract and
+recorded open questions about identical case payloads, null and HTTP mapping.
+[Design discussion](design/neo-web.md#union-json-contracts-and-openapi-design-input-2026-12-20).
+
 ## 2026-12-20 — OpenAPI component schemas
 
 The author requested reusable request and response schemas, with ASP.NET Core

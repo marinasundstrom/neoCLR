@@ -1,0 +1,64 @@
+module NeoClr.JsonConverterTests
+
+import System.*
+import System.Data.Json.*
+import System.Result.*
+import System.Optional.*
+import NeoClr.Testing.*
+
+[Test]
+func `Union contracts preserve result and optional payloads`() -> Result<unit, TestFailure> {
+    let settings = JsonSerializerOptions()
+    _ = settings.Converters.Add(JsonUnionContracts.ForResult<int, string>())!
+    _ = settings.Converters.Add(JsonUnionContracts.ForOptional<string>())!
+    let success: Result<int, string> = Ok(42)
+    let failure: Result<int, string> = Failure("missing")
+    _ = Assert.Equal("42", JsonSerializer.Serialize<Result<int, string>>(success, settings)!)?
+    _ = Assert.Equal("\"missing\"", JsonSerializer.Serialize<Result<int, string>>(failure, settings)!)?
+    let restored = JsonSerializer.Deserialize<Result<int, string>>("42", settings)!
+    _ = Assert.True(restored is Ok(42), "Number selects Ok")?
+    let absent = JsonSerializer.Deserialize<Optional<string>>("null", settings)!
+    _ = Assert.True(absent is None, "Null selects None")?
+    _ = Assert.Equal("null", JsonSerializer.Serialize<Optional<string>>(Optional<string>.None, settings)!)?
+    let present = JsonSerializer.Deserialize<Optional<string>>("\"text\"", settings)!
+    return Assert.True(present is Some("text"), "String selects Some")
+}
+
+[Test]
+func `Union contracts reject ambiguous and unmatched input`() -> Result<unit, TestFailure> {
+    let settings = JsonSerializerOptions()
+    _ = settings.Converters.Add(JsonUnionContracts.ForResult<string, string>())!
+    let ambiguous = JsonSerializer.Deserialize<Result<string, string>>("\"same\"", settings)
+    _ = Assert.True(ambiguous is Failure(_), "Reject two string cases")?
+    let unmatched = JsonSerializer.Deserialize<Result<string, string>>("true", settings)
+    return Assert.True(unmatched is Failure(_), "Reject unmatched Boolean")
+}
+
+union Command {
+    case Start(string)
+    case Stop(string)
+}
+
+[Test]
+func `A custom classifier selects among cases with the same token shape`() -> Result<unit, TestFailure> {
+    let contract = JsonUnionContract<Command>([typeof(string), typeof(string)], value => {
+        if value is Command.Start(let name) { return JsonUnionValue(0, name) }
+        let Command.Stop(name) = value else { return JsonUnionValue(-1, null) }
+        return JsonUnionValue(1, name)
+    }, (index, payload) => {
+        if index == 0 { return Command.Start((string)payload!) }
+        return Command.Stop((string)payload!)
+    }, node => {
+        if node is JsonString text {
+            if text.Value == "start" { return 0 }
+            if text.Value == "stop" { return 1 }
+        }
+        return -1
+    })
+    let settings = JsonSerializerOptions()
+    _ = settings.Converters.Add(contract)!
+    let command = JsonSerializer.Deserialize<Command>("\"stop\"", settings)!
+    _ = Assert.True(command is Command.Stop("stop"), "Classifier selects Stop")?
+    _ = Assert.Equal("\"start\"", JsonSerializer.Serialize<Command>(Command.Start("start"), settings)!)?
+    return Assert.True(JsonSerializer.Deserialize<Command>("\"unknown\"", settings) is Failure(_), "Reject unmatched classifier result")
+}

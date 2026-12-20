@@ -1,0 +1,113 @@
+module System.Data.Json
+
+import System.*
+import System.Collections.*
+import System.Introspection.*
+import System.Optional.*
+import System.Result.*
+
+/// Declared alternatives of an unwrapped JSON union in declaration order.
+/// JsonNull denotes the literal null. Case types describe payloads on the wire.
+public interface JsonUnionShape {
+    val CaseCount: int { get }
+    func GetCaseType(index: int) -> TypeInfo
+}
+
+/// Active case index and its payload supplied by a typed union adapter.
+public class JsonUnionValue {
+    val Index: int
+    val Payload: Object?
+    init(index: int, payload: Object?) {
+        Index = index
+        Payload = payload
+    }
+}
+
+/// Maps a closed union through typed construction and deconstruction callbacks.
+/// Register with JsonSerializerOptions.Converters. Reading requires one matching token shape.
+public class JsonUnionContract<T> : JsonConverter<T>, JsonUnionShape {
+    private val cases = ArrayList<TypeInfo>()
+    private val unpack: (T) -> JsonUnionValue
+    private val classifier: ((JsonValue) -> int)?
+    private val pack: (int, Object?) -> T
+
+    init(caseTypes: TypeInfo[], deconstruct: (T) -> JsonUnionValue, construct: (int, Object?) -> T, classify: ((JsonValue) -> int)? = null): base() {
+        if caseTypes.Length == 0 { Panic("A JSON union requires at least one case") }
+        classifier = classify
+        for type in caseTypes { cases.Add(type) }
+        unpack = deconstruct
+        pack = construct
+    }
+
+    val CaseCount: int => cases.Count
+    func GetCaseType(index: int) -> TypeInfo => cases[index]
+
+    private func Accepts(type: TypeInfo, value: JsonValue) -> bool {
+        if type.Equals(typeof(JsonNull)) { return value is JsonNull }
+        if type.Equals(typeof(string)) { return value is JsonString }
+        if type.Equals(typeof(int)) || type.IsEnum { return value is JsonNumber }
+        if type.Equals(typeof(bool)) { return value is JsonBoolean }
+        if type.AssignableTo(typeof(JsonValue)) { return type.IsInstanceOfType(value) }
+        if type.IsArray || neoCLR.Runtime.ReflectionCollectionKind(type) == 1 { return value is JsonArray }
+        return value is JsonObject
+    }
+
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<T, JsonError> {
+        let node = reader.ReadNode()?
+        let selected = Select(node)?
+        if selected < 0 || selected >= cases.Count { return Failure(JsonError.TypeMismatch("No JSON union case matches")) }
+        if cases[selected].Equals(typeof(JsonNull)) && node is JsonNull { return Ok(pack(selected, node)) }
+        let value = ObjectMapper.ReadAt(node, cases[selected], reader.MappingDepth + 1, options)?
+        return Ok(pack(selected, value))
+    }
+
+    private func Select(node: JsonValue) -> Result<int, JsonError> {
+        if classifier is not null {
+            let classify = classifier!
+            return Ok(classify(node))
+        }
+        var selected = -1
+        for index in 0..cases.Count {
+            if Accepts(cases[index], node) {
+                if selected >= 0 { return Failure(JsonError.TypeMismatch("Ambiguous JSON union cases")) }
+                selected = index
+            }
+        }
+        return Ok(selected)
+    }
+
+    override func Write(writer: Utf8JsonWriter, value: T, options: JsonSerializerOptions) -> Result<unit, JsonError> {
+        let active = unpack(value)
+        if active.Index < 0 || active.Index >= cases.Count { return Failure(JsonError.UnsupportedMapping("Invalid union case")) }
+        let type = cases[active.Index]
+        if type.Equals(typeof(JsonNull)) { return writer.WriteNullValue() }
+        let node = ObjectMapper.WriteAt(active.Payload, type, writer.MappingDepth + 1, options)?
+        return writer.WriteNode(node)
+    }
+}
+
+/// Creates closed contracts for the standard Raven unions.
+public static class JsonUnionContracts {
+    /// Ok and Failure write their active payload. Overlapping token shapes fail when read.
+    static func ForResult<T, E>() -> JsonUnionContract<Result<T, E>> {
+        return JsonUnionContract<Result<T, E>>([typeof(T), typeof(E)], value => {
+            if value is Ok(let success) { return JsonUnionValue(0, success) }
+            let Failure(error) = value else { return JsonUnionValue(-1, null) }
+            return JsonUnionValue(1, error)
+        }, (index, payload) => {
+            if index == 0 { return Result<T, E>.Ok((T)payload!) }
+            return Result<T, E>.Failure((E)payload!)
+        })
+    }
+
+    /// Some writes its payload. None writes null. A null token constructs None.
+    static func ForOptional<T>() -> JsonUnionContract<Optional<T>> {
+        return JsonUnionContract<Optional<T>>([typeof(T), typeof(JsonNull)], value => {
+            if value is Some(let item) { return JsonUnionValue(0, item) }
+            return JsonUnionValue(1, null)
+        }, (index, payload) => {
+            if index == 0 { return Optional<T>.Some((T)payload!) }
+            return Optional<T>.None
+        })
+    }
+}

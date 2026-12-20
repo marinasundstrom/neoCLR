@@ -1288,6 +1288,17 @@ impl Module {
         }
     }
 
+    /// A property on a validated nongeneric owner can contain a constructed
+    /// value record. The adapter boxes/unboxes the complete property type.
+    pub fn is_boxable_record_property(&self, ty: &Type) -> bool {
+        self.type_definition(ty).is_some_and(|definition| {
+            !definition.is_reference_type
+                && definition.representation == Representation::Record
+                && (definition.generic_parameters.is_empty()
+                    || matches!(ty, Type::Constructed { .. }))
+        })
+    }
+
     /// Enumerate ordinary nested definitions owned by a type definition.
     /// Ownership is resolved by definition identity, never by name prefixes.
     pub fn nested_type_definitions(&self, owner: &TypeDefId) -> Vec<&TypeDef> {

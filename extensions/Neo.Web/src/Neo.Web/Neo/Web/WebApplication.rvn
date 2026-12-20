@@ -70,14 +70,16 @@ public class WebApplication : Disposable {
         return snapshot
     }
 
-    /// Generates OpenAPI 3.1.1 JSON from the current descriptor snapshot without invoking handlers or resolving services.
+    /// Generates OpenAPI 3.1.1 JSON from the current descriptor snapshot using configured HTTP JSON options without invoking handlers.
     /// Title and version are required document metadata. Constrained route versions become literal path segments.
     /// An optional apiVersion includes shared endpoints and matching version constraints.
     /// Omits all-method and nonstandard operations. Dynamic responses use default.
     /// Returns InvalidOptions for blank metadata or size limits, and Routing for ambiguous operations.
     func GenerateOpenApi(title: string, version: string, apiVersion: string? = null) -> Result<string, WebError> {
         if apiVersion is string selected { RouteGroup.ValidateApiVersion(selected)? }
-        return OpenApiDocument(formatting).Generate(Snapshot(false, apiVersion), title, version)
+        let settings = HttpJsonConfiguration.Settings(Services)
+        if let Failure(error) = settings { return Failure(WebError.Services(error)) }
+        return OpenApiDocument(formatting, settings!).Generate(Snapshot(false, apiVersion), title, version)
     }
 
     /// Maps GET /openapi/v1.json or a custom route. Requires Services.AddOpenApi before Build.

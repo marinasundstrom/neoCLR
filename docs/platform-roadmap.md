@@ -1,5 +1,9 @@
 # neoCLR platform roadmap
 
+**JSON union contracts (2026-12-20)** support explicit closed union converters,
+Result and Optional adapters and JSON anyOf schemas for Neo.Web.
+[Contract and limits](../api-docs/json.md#json-union-contracts-development).
+
 **Neo.Web OpenAPI (2026-12-20)** adds opt-in HTTP and offline JSON documents
 from endpoint descriptors at the author's request. [API](../api-docs/neo-web.md#openapi-development)
 and [qualification](validation/neo-web-openapi-20261220/README.md). Per-version

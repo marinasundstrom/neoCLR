@@ -279,6 +279,10 @@ In the document, `POST /greetings/echo` uses the same
 the typed HTTP 200 response. Inspect `components.schemas.GreetingInput`
 to see the Name property.
 
+WebDemo also shows `POST /outcomes/echo` with Result and Optional inside a
+JSON message. OpenAPI describes their configured payload alternatives with
+anyOf. [JSON union contracts](/docs/json.html#json-union-contracts-development).
+
 WebDemo also serves `/openapi/items-v2.json`. Its `apiVersion: "2"` mapping
 includes the version 2 item operations and every shared endpoint.
 

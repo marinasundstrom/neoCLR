@@ -232,3 +232,6 @@ this is not full System.Text.Json object-contract parity.
 Extensible (`open`) classes and converter implementations are admissible. Generic
 openness is checked through ContainsGenericParameters; IsOpen describes inheritance
 extensibility in neoCLR and is not a test for unbound generic arguments.
+
+See [JSON union contracts](json.md#json-union-contracts-development) for
+closed-type adapters, Result and Optional, and custom case classifiers.

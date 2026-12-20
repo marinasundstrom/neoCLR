@@ -42,7 +42,10 @@ internal class OpenApiDocument {
     private val inputs: Sequence<HttpInputFormat>
     private val outputs: Sequence<HttpOutputFormat>
 
-    init(formatting: HttpFormattingOptions) {
+    private val json: JsonSerializerOptions
+
+    init(formatting: HttpFormattingOptions, json: JsonSerializerOptions) {
+        self.json = json
         inputs = formatting.GetInputFormats()
         outputs = formatting.GetOutputFormats()
     }
@@ -188,9 +191,12 @@ internal class OpenApiDocument {
         for parameter in endpoint.Parameters {
             if parameter.Source == EndpointParameterSource.Body {
                 Append("\"requestBody\":{\"required\":true,\"content\":{")
+                var first = true
                 for index in 0..inputs.Count {
-                    if index > 0 { Append(",") }
                     let media = inputs[index].ContentType
+                    if media.SubType != "json" && ContainsJsonUnion(parameter.ParameterType, ArrayList<TypeInfo>()) { continue }
+                    if !first { Append(",") }
+                    first = false
                     Quote(media.Type + "/" + media.SubType)
                     Append(":{\"schema\":")
                     Schema(parameter.ParameterType)
@@ -220,9 +226,30 @@ internal class OpenApiDocument {
         Append("}")
     }
 
+    private func ContainsJsonUnion(type: TypeInfo, visited: ArrayList<TypeInfo>) -> bool {
+        if json.Converters.Count == 0 { return false }
+        if json.GetUnionShape(type) is not null { return true }
+        for previous in visited { if previous.Equals(type) { return false } }
+        visited.Add(type)
+        if type.IsArray {
+            if let Some(element) = type.GetElementType() { return ContainsJsonUnion(element, visited) }
+        }
+        if type.IsNominalType && !type.IsValueType && !type.IsGenericType && !type.Equals(typeof(string)) {
+            for property in type.GetProperties() {
+                if !property.IsStatic && ContainsJsonUnion(property.PropertyType, visited) { return true }
+            }
+        }
+        return false
+    }
+
     private func SchemaMembers(type: TypeInfo) {
         if exceeded { return }
-        if type.Equals(typeof(string)) { Append("\"type\":\"string\"") }
+        if json.GetUnionShape(type) is not null {
+            Component(type, type.DisplayName)
+            return
+        }
+        if type.Equals(typeof(JsonNull)) { Append("\"type\":\"null\"") }
+        else if type.Equals(typeof(string)) { Append("\"type\":\"string\"") }
         else if type.Equals(typeof(int)) { Append("\"type\":\"integer\",\"format\":\"int32\"") }
         else if type.Equals(typeof(bool)) { Append("\"type\":\"boolean\"") }
         else if type.IsArray {
@@ -232,20 +259,37 @@ internal class OpenApiDocument {
             }
         } else if type is NominalTypeInfo nominal && !type.IsEnum && !type.IsUnion && !type.IsInterface &&
             !type.IsGenericType && !type.Equals(typeof(Object)) {
-            for component in components {
-                if component.Type.Equals(type) {
-                    if discovering {
-                        component.Shared = true
-                    } else if component.Shared {
-                        Append("\"\$ref\":")
-                        Quote("#/components/schemas/" + component.Name)
-                    } else { ObjectMembers(type) }
-                    return
-                }
-            }
-            components.Add(OpenApiComponent(type, ComponentName(nominal.Name)))
-            ObjectMembers(type)
+            Component(type, nominal.Name)
         }
+    }
+
+    private func Component(type: TypeInfo, name: string) {
+        for component in components {
+            if component.Type.Equals(type) {
+                if discovering {
+                    component.Shared = true
+                } else if component.Shared {
+                    Append("\"\$ref\":")
+                    Quote("#/components/schemas/" + component.Name)
+                } else { Definition(type) }
+                return
+            }
+        }
+        components.Add(OpenApiComponent(type, ComponentName(name)))
+        Definition(type)
+    }
+
+    private func Definition(type: TypeInfo) {
+        if json.GetUnionShape(type) is JsonUnionShape shape {
+            Append("\"anyOf\":[")
+            for index in 0..shape.CaseCount {
+                if index > 0 { Append(",") }
+                Schema(shape.GetCaseType(index))
+            }
+            Append("]")
+            return
+        }
+        ObjectMembers(type)
     }
 
     private func ComponentName(original: string) -> string {
@@ -287,7 +331,7 @@ internal class OpenApiDocument {
             else { Append(",") }
             Quote(component.Name)
             Append(":{")
-            ObjectMembers(component.Type)
+            Definition(component.Type)
             Append("}")
             first = false
         }
@@ -366,6 +410,7 @@ internal class OpenApiDocument {
             let types = ArrayList<TypeInfo>()
             for payload in payloads {
                 if format.FormatterType.Equals(typeof(TextHttpOutputFormatter)) && !payload.Equals(typeof(string)) { continue }
+                if format.ContentType.SubType != "json" && ContainsJsonUnion(payload, ArrayList<TypeInfo>()) { continue }
                 types.Add(payload)
             }
             if types.Count == 0 { continue }

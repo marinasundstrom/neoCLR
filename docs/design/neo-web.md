@@ -1482,3 +1482,45 @@ HTTP Results alternatives supply declared payload types. System.Result and
 System.Optional pass through the application's result mapper. Their precise
 wire schemas require additional mapper metadata. Enum components and custom
 schema ID callbacks are further gaps relative to ASP.NET Core.
+
+### Union JSON contracts and OpenAPI (design input, 2026-12-20)
+
+System.Text.Json in .NET 11 can write the active C# union case directly.
+Reading it back requires a classifier. Serializer options can make two case
+types accept the same token. Structural classification of object cases also
+depends on required properties and the treatment of unknown members.
+[Microsoft's union serialization guidance](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/union-types).
+
+For Raven, a proposed starting point is a JSON contract that describes each
+case's write shape and accepted input shapes. System.Data.Json would own
+case selection and report ambiguous input through JsonError. The JSON
+formatter could expose that contract to OpenAPI. Emit oneOf only when the
+schemas express exactly-one-case validation. A custom classifier that inspects
+values may need separate schema metadata. A discriminator belongs in the
+document only when it appears on the wire.
+
+Named Raven cases can carry identical payload types. For a nested
+Result<string, string>, an untagged string loses the distinction between
+success and failure. Optional also needs explicit semantics for None, JSON
+null and an omitted object property. These are open wire-format choices.
+At the endpoint boundary the HTTP mapper may consume either union before
+serialization. For example, a mapped 404 can have an empty body while an
+Optional property inside a 200 response needs a JSON representation.
+
+### Configured union payloads in HTTP (2026-12-20)
+
+The implemented contract follows the unwrapped active value and OpenAPI anyOf
+model of [ASP.NET Core union support](https://devblogs.microsoft.com/dotnet/unions-and-closed-hierarchies-in-aspnetcore/).
+System.Data.Json owns case types, classification and typed construction.
+JsonUnionContract accepts an optional per-contract classifier returning the
+selected case index. The default checks token shape and reports an error for
+zero or multiple candidates. Raven registers closed typed adapters because its
+declaration metadata cannot construct and inspect arbitrary active cases.
+Result and Optional factories supply those adapters for the standard unions.
+
+A union's serializer contract applies inside a JSON payload, including a DTO
+property and a declared Http.Ok payload. Returning a Result directly still
+enters endpoint result mapping. Body registration and document generation
+resolve the configured HTTP JSON settings. Custom classification rules may
+accept a subset of the values described by anyOf. Automatic structural
+classification and general converter-to-schema translation remain open.

@@ -11,6 +11,8 @@ import System.Runtime.Reflection.*
 // Endpoint-owned JSON mapping. Enumeration and type checks occur at registration;
 // requests only parse input and invoke the cached constructor/property descriptors.
 internal class JsonBodyPlan {
+    private var unionType: TypeInfo? = null
+    private var settings: JsonSerializerOptions? = null
     private val kind: int
     private val constructor: ConstructorInfo?
     private val properties: Sequence<PropertyInfo>
@@ -23,9 +25,15 @@ internal class JsonBodyPlan {
         self.children = children
     }
 
-    static func Create(type: TypeInfo, depth: int = 0) -> Result<JsonBodyPlan, WebError> {
+    static func Create(type: TypeInfo, options: JsonSerializerOptions, depth: int = 0) -> Result<JsonBodyPlan, WebError> {
         let properties = ArrayList<PropertyInfo>()
         let children = ArrayList<JsonBodyPlan>()
+        if options.GetUnionShape(type) is not null {
+            let plan = JsonBodyPlan(4, null, properties, children)
+            plan.unionType = type
+            plan.settings = options
+            return Ok(plan)
+        }
         var kind = 0
         if type.Equals(typeof(string)) { kind = 1 }
         else if type.Equals(typeof(int)) { kind = 2 }
@@ -45,7 +53,7 @@ internal class JsonBodyPlan {
             if !property.IsStatic && property.GetSetMethod() is Some(_) {
                 if property.GetIndexParameters().Count != 0 { return Failure(WebError.InvalidOptions("JSON body cannot bind indexers")) }
                 properties.Add(property)
-                children.Add(Create(property.PropertyType, depth + 1)?)
+                children.Add(Create(property.PropertyType, options, depth + 1)?)
             }
         }
         return Ok(JsonBodyPlan(0, constructor, properties, children))
@@ -53,8 +61,9 @@ internal class JsonBodyPlan {
 
     func Read(node: JsonValue) -> Result<Object, WebError> {
         // Validate every field before running constructors/setters, including nested objects.
-        _ = Validate(node)?
-        return Materialize(node)
+        let unions = ArrayQueue<Object>()
+        _ = Validate(node, unions)?
+        return Materialize(node, unions)
     }
 
     private func Scalar(node: JsonValue) -> Result<Object, WebError> {
@@ -66,7 +75,13 @@ internal class JsonBodyPlan {
         return Failure(WebError.BadRequest("JSON value does not match body type"))
     }
 
-    private func Validate(node: JsonValue) -> Result<unit, WebError> {
+    private func Validate(node: JsonValue, unions: ArrayQueue<Object>) -> Result<unit, WebError> {
+        if kind == 4 {
+            let decoded = JsonSerializer.Deserialize(node, unionType!, settings!)
+            let Ok(value) = decoded else { return Failure(WebError.BadRequest("Invalid JSON union payload")) }
+            unions.Enqueue(value)
+            return Ok(())
+        }
         if kind != 0 {
             _ = Scalar(node)?
             return Ok(())
@@ -75,7 +90,7 @@ internal class JsonBodyPlan {
         let document = (JsonObject)node
         for index in 0..properties.Count {
             if let Some(value) = Find(document, properties[index].Name) {
-                _ = children[index].Validate(value)?
+                _ = children[index].Validate(value, unions)?
             }
         }
         return Ok(())
@@ -91,7 +106,8 @@ internal class JsonBodyPlan {
         return found
     }
 
-    private func Materialize(node: JsonValue) -> Result<Object, WebError> {
+    private func Materialize(node: JsonValue, unions: ArrayQueue<Object>) -> Result<Object, WebError> {
+        if kind == 4 { return Ok(unions.Dequeue()!) }
         if kind != 0 { return Scalar(node) }
         if !(node is JsonObject) { return Failure(WebError.BadRequest("Expected JSON object")) }
         let document = (JsonObject)node
@@ -100,7 +116,7 @@ internal class JsonBodyPlan {
         }
         for index in 0..properties.Count {
             if let Some(node) = Find(document, properties[index].Name) {
-                let value = children[index].Materialize(node)?
+                let value = children[index].Materialize(node, unions)?
                 if properties[index].SetValue(instance, value) is Failure(_) {
                     return Failure(WebError.InvalidOptions("JSON body setter failed"))
                 }

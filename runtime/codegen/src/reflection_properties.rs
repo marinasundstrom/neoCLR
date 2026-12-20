@@ -228,11 +228,7 @@ pub fn bind(
                     } else {
                         if !reference
                             && !matches!(p.ty, Type::Int32 | Type::Int64 | Type::Boolean)
-                            && !source.type_definition(&p.ty).is_some_and(|d| {
-                                !d.is_reference_type
-                                    && d.representation == Representation::Record
-                                    && d.generic_parameters.is_empty()
-                            })
+                            && !source.is_boxable_record_property(&p.ty)
                         {
                             return Err("native property adapters require supported scalars, closed value records or reference values".into());
                         }
