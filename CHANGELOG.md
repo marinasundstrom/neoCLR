@@ -6,11 +6,27 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+## 0.1.0-preview.20 — 2026-12-20
+
+[Release notes and known issues](docs/preview-20-release-notes.md) ·
+[Package qualification](docs/validation/preview20-candidates-20261220/README.md) ·
+[Runtime and GC history](docs/development-history/runtime-gc.md)
+
+- Ship Neo.Web on macOS ARM64 and Windows x64 with typed HTTP results,
+  result mapping, route groups, endpoint metadata and content negotiation.
+- Migrate collection consumers to read or mutable materializers. Use Span
+  and ReadOnlySpan for views. Keep Slice for the operation.
+- Use matching Raven SDK and VS Code packages. Enable metadata polling
+  where macOS file events are unreliable.
+
+The dated entries below preserve development history, including intermediate
+results and superseded decisions. The release notes describe the final scope.
+
 ### 2026-12-20
 
 - Verified refreshed Preview 20 editors on macOS ARM64 and Windows x64.
   Updated candidate hashes and documented the opt-in macOS refresh setting.
-  Public release remains on hold.
+  The author subsequently approved publication with known issues.
 
 - Include the prebuilt file watcher provider and header in the macOS
   native build kit so HTTP consumers can link without Cargo. Verify both
@@ -36,7 +52,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   even if the build assertion fails.
 
 - Recorded Preview 20 candidate checksums, website deployment and the
-  open Windows editor build failure. Preview 19 remains public.
+  initial Windows editor failure, resolved during requalification.
 
 - Link Windows native and JIT hosts with Synchronization.lib for Rust
   provider waits and wakeups. Windows qualification can reuse a staged
@@ -57,7 +73,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Start Preview 20 candidate preparation for macOS ARM64 and Windows x64.
   Pin Raven main `afe025c10` and include Neo.Web in Windows packaging.
-  Preview 19 remains the public download.
+  Preview 19 stayed public during candidate testing.
 
 - Repair site publication by separating native-only sidecars from
   the CLI projection, preserving old reference links, escaping generic

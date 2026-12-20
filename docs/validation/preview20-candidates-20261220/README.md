@@ -1,8 +1,13 @@
 # Preview 20 candidate evidence — 2026-12-20
 
-## Current candidates
+## Released packages
 
-Public release remains on hold. Preview 19 remains the download target.
+[Release notes](../../preview-20-release-notes.md) describe known issues.
+The published [release manifest](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.20/release-manifest.json)
+supersedes the local candidate manifest. The seven qualified archives
+below are unchanged. Companion notices update the editor inventory
+for semver and brace-expansion. Both license texts are byte-identical
+to the bundled copies.
 Both archives retain Raven SDK `0.1.20-neoclr.20261220.1` from
 `afe025c10eb9a03becb9aa4e0bddf3c9c970c601` and now include editor
 `0.1.20-neoclr.20261220.3` from Raven main
@@ -32,7 +37,7 @@ Both archives retain Raven SDK `0.1.20-neoclr.20261220.1` from
   watching, configuration reload, editor tests, GC, 24 async, three JSON
   and 132 HTTP header cases. GitHub Actions was restored to disabled.
 
-### Current SHA-256 values
+### Qualified archive SHA-256 values
 
 ```text
 19812228ed07f5ae2914ed49c1b95910f83c52e11b4afe97a28e0a9062e472f9  neoclr-native-build-kit-osx-arm64.tar.gz
@@ -42,7 +47,6 @@ ddd6c0a6484fbf59394d699eecb6080396f0456ac7a0baf135a2019f25671edd  raven-0.1.20-n
 dedb6354e699150db14efe2a157c60f2584a4bf65951fcb79ef824a1c22c4489  raven-0.1.20-neoclr.20261220.3-win-x64.vsix
 40ca05e61c638f5d8a0d1ef991619fab2281dc233ff50205e181927519cdb338  raven-sdk-0.1.20-neoclr.20261220.1-osx-arm64.tar.gz
 bbeea2f9af50b2307b662aae4f533f5db1ed432b911134e0778c83d3690293c8  raven-sdk-0.1.20-neoclr.20261220.1-win-x64.zip
-390920607427c287dc0b85f22005b4a43349525ebc5ecb85b62f9bc2b7ed22a9  candidate-manifest.json
 ```
 
 ## Original candidate history

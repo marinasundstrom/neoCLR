@@ -1,5 +1,15 @@
 # Development conversation record
 
+## 2026-12-20 — Preview 20 publication
+
+- **Author** asked for the shortest route to publication with known issues
+  documented. **Assistant** checked whether to lift the release hold.
+  **Author** explicitly approved the public tag, release assets and website
+  download links.
+- **Assistant** reused the [qualified archives](validation/preview20-candidates-20261220/README.md)
+  and prepared [release notes](preview-20-release-notes.md) with migration
+  guidance, known issues and limits of the validation.
+
 ## 2026-12-20 — Preview 20 candidates
 
 - **Author** requested a release procedure with the matching Raven SDK

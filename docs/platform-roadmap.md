@@ -4,11 +4,11 @@
 inside zero-initialized records. [Validation](validation/native-value-arrays-20261210/README.md)
 covers the packaged asynchronous JSON result that exposed this gap.
 
-**Preview 20 candidates (2026-12-20)** were
+**Preview 20 (2026-12-20)** was
 [packaged](validation/preview20-candidates-20261220/README.md) for macOS
 ARM64 and Windows x64. Both refreshed editors passed acceptance, including
 macOS live documentation refresh with metadata polling enabled.
-Public release remains on hold.
+See [release notes and known issues](preview-20-release-notes.md).
 
 **Neo.Web fluent metadata (2026-12-20)** uses Raven conditional access
 between steps. This supersedes the December 13 forwarding extensions.

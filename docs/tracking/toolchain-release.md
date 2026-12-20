@@ -1,22 +1,22 @@
 # Toolchain and release tracking
 
-## Preview 20 candidate preparation — 2026-12-20
+## Preview 20 — 2026-12-20
 
-The author requested macOS ARM64 and Windows x64 candidates, a website
-refresh and a hold on public release. The [draft notes](../next-preview-release-notes.md)
-summarize migration. Preview 19 remains published.
+[Release notes](../preview-20-release-notes.md) and
+[downloads](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.20)
+cover macOS ARM64 and Windows x64.
 
-- Runtime candidate `0.1.0-preview.20` retains Raven SDK
+- Runtime `0.1.0-preview.20` retains Raven SDK
   `0.1.20-neoclr.20261220.1` from `afe025c10`. Both packages and the
   macOS build kit now include editor `0.1.20-neoclr.20261220.3` from
   `b8e64c8f7` with matching SDK language servers.
-- [Candidate checks and hashes](../validation/preview20-candidates-20261220/README.md)
+- [Package checks and hashes](../validation/preview20-candidates-20261220/README.md)
   cover both refreshed archives. macOS editor checks passed with opt-in
   metadata polling. Windows passed with ordinary file events. Production
   npm audits were clean. Seven moderate build dependency findings remain.
-- [Qualification](../next-preview-validation.md) remains open. Building
-  candidates or deploying documentation does not authorize a tag, a
-  public asset upload or a change to the website's release links.
+- The author approved publishing with known issues. Qualification focused
+  on the packaged software. The full source suite and performance matrix
+  were not rerun for this release.
 
 ## Preview 19 published — 2026-10-31
 

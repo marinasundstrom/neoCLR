@@ -3,8 +3,8 @@
 Neo.Web is an experimental web framework built on top of
 `System.Web.Http.HttpServer`. It combines dependency injection, configuration and logging.
 A WebApplicationBuilder composes the services; a WebApplication registers routes
-and owns the server lifetime. This is an optional experimental development
-extension with provisional APIs, not a capability included in Preview 19 packages.
+and owns the server lifetime. Both [Preview 20 bundles](/try/) include Neo.Web.
+Its APIs are experimental.
 
 ## Start with one request handler
 
