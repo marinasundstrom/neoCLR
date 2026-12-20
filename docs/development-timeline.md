@@ -9,8 +9,10 @@
   and authorized temporary enablement for Windows qualification and Pages
   with restoration afterward.
 - **Assistant** pinned [candidate inputs](tracking/toolchain-release.md)
-  to stable Raven main and retained Preview 19 download links. Deployment
-  and platform qualification require separate evidence.
+  to stable Raven main and retained Preview 19 download links. The assistant
+  [verified both archives and the live site](validation/preview20-candidates-20261220/README.md)
+  and restored disabled Actions. Windows VS Code unexpectedly accepted
+  an invalid build probe. Public release remains on hold.
 
 ## 2026-12-20 — Returning to fluent endpoint metadata
 

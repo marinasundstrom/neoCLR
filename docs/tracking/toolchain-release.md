@@ -9,8 +9,9 @@ summarize migration. Preview 19 remains published.
 - Runtime candidate `0.1.0-preview.20`, Raven SDK and editor
   `0.1.20-neoclr.20261220.1`, Raven main
   `afe025c10eb9a03becb9aa4e0bddf3c9c970c601`.
-- Include Neo.Web on both platforms and preserve the macOS PostgreSQL
-  selection. Build both libraries and editor against the packaged compiler.
+- [Candidate checks and hashes](../validation/preview20-candidates-20261220/README.md)
+  cover both packages and the live website. Windows VS Code returned
+  success on the invalid build probe. Later checks remain open.
 - macOS editor packaging completed. The VSIX language server matches
   the SDK byte for byte. npm reported 17 dependency findings including
   one critical across the build tree. Its production-only audit reported

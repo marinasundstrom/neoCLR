@@ -8,6 +8,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Recorded Preview 20 candidate checksums, website deployment and the
+  open Windows editor build failure. Preview 19 remains public.
+
 - Link Windows native and JIT hosts with Synchronization.lib for Rust
   provider waits and wakeups. Windows qualification can reuse a staged
   interpreter bundle from a manual main run to rebuild the JIT host.
