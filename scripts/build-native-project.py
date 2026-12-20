@@ -170,6 +170,7 @@ def support_files():
     return [ROOT / 'scripts/build-native-project.py', ROOT / 'tools/native/console-host.c', ROOT / 'tools/native/interop-host.c', ROOT / 'tools/native/entry-arguments.c',
             ROOT / 'benchmarks/native-web/http-host.c', ROOT / 'benchmarks/native-web/http-session-host.c',
             base / 'aot-console/native-session.c',
+            ROOT / 'tools/filewatch-provider/include/neoclr_filewatch.h',
             *native_host_sources(),
             ROOT / 'runtime/native/time/clock.c',
             *sorted((ROOT / 'tools/native').glob('windows-*.h')),
@@ -351,7 +352,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
                 raise ValueError('Packaged builds require the kit-owned bundle and AOT tool')
             required_files = {p.relative_to(ROOT).as_posix() for p in support_files()}
             required_files |= {'bin/neoclr-codegen', 'bundle/manifest.json', 'bundle/lib/bundle.json',
-                               'lib/libneoclr_native_tls.a'}
+                               'lib/libneoclr_native_tls.a', 'lib/libneoclr_filewatch_provider.a'}
             if not required_files <= kit['files'].keys():
                 raise ValueError('Native build kit omits required inputs')
             verify_files(ROOT, kit['files'])
@@ -644,10 +645,16 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         native_filewatch = []
         file_watch = any(binding.get('implementation') == 'file-watch-v1' for binding in selection.get('nativeBindings', []))
         if file_watch:
-            for path in native_filewatch_sources():
-                report['inputs'][str(path)] = sha(path)
-            command, archive = native_filewatch_build(windows)
-            run(command, phase='native-filewatch-build')
+            if kit_path.exists():
+                archive = ROOT / 'lib/libneoclr_filewatch_provider.a'
+                header = ROOT / 'tools/filewatch-provider/include/neoclr_filewatch.h'
+                report['inputs'][str(header)] = sha(header)
+            else:
+                for path in native_filewatch_sources():
+                    report['inputs'][str(path)] = sha(path)
+                command, archive = native_filewatch_build(windows)
+                run(command, phase='native-filewatch-build')
+            report['inputs'][str(archive)] = sha(archive)
             native_filewatch.append(archive)
         report['fileSystemWatcher'] = file_watch
         # Publish the executable only after link and dependency checks succeed.

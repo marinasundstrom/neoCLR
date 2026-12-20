@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Include the prebuilt file watcher provider and header in the macOS
+  native build kit so HTTP consumers can link without Cargo. Verify both
+  inputs against the kit catalog before building.
+
 - Refresh a candidate editor against the existing SDK, checking language
   server bytes and retaining separate editor provenance. The macOS editor
   acceptance workspace opts into Raven metadata polling for live refresh.

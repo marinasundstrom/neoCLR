@@ -148,7 +148,9 @@ def main():
                                            emptyEnvironment=True, buildWithoutCargo=True, checkoutPathsAbsent=True)
                 for name, relative in [('adapter', 'tools/native/console-host.c'), ('backend', 'bin/neoclr-codegen'),
                                        ('compiler', 'bundle/sdk/tools/rvnc/rvnc.runtimeconfig.json'),
-                                       ('tls-provider', 'lib/libneoclr_native_tls.a')]:
+                                       ('tls-provider', 'lib/libneoclr_native_tls.a'),
+                                       ('watch-provider', 'lib/libneoclr_filewatch_provider.a'),
+                                       ('watch-header', 'tools/filewatch-provider/include/neoclr_filewatch.h')]:
                     path = kit / relative
                     size = path.stat().st_size
                     with path.open('ab') as stream:
@@ -167,6 +169,8 @@ def main():
                 assert all(kit in Path(path).parents for path in evidence['inputs'])
                 assert all(str(ROOT) not in str(c['command']) for c in evidence['commands'])
                 assert evidence['managedTls']
+                assert evidence['fileSystemWatcher']
+                assert str(kit / 'lib/libneoclr_filewatch_provider.a') in evidence['inputs']
                 assert not any('cargo' in str(c['command']) for c in evidence['commands'])
                 report['httpTlsProvider'] = dict(prebuilt=True, archive='lib/libneoclr_native_tls.a',
                                                  transportTested='plain HTTP only')
