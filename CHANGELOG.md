@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Retain converter attributes alongside properties for declared JSON
+  sample types. Allow each cold JIT HTTP process the existing 180-second
+  program startup budget and account for all launches in the outer check.
+  Request and shutdown deadlines are unchanged.
+
 - Admit initialized arrays of records containing inline value unions
   in the native backend. This unblocks asynchronous JSON results with
   multiple error alternatives in the Preview 20 candidate.

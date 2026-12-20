@@ -394,3 +394,17 @@ invalidation/ownership contract; do not remove locks or reduce checks speculativ
 Startup remains a separate loading/verification cost. The older language server's
 JSON-RPC input-loop CPU and large memory footprint are not fully explained by the
 workspace fix. These findings do not add HTTP features or waive existing release gates.
+
+## Preview 20 packaged sample checks — 2026-12-20
+
+On macOS ARM64 the initial installed JIT passed collections and tasks.
+The asynchronous JSON result required the [inline union field fix](../validation/native-value-arrays-20261210/README.md).
+The next HTTP run exceeded 60 seconds during cold startup. A diagnostic
+run with more time exposed missing custom attribute metadata when
+JsonConverterResolver selected a converter. Explicit attribute retention
+on the two application DTOs passed the four server checks and paired
+client/server run in 229 seconds total. Keep project retention explicit.
+The packaged sample launcher and verifier select JSON mapping for their
+declared reflection types. Cold launches use the per-command allowance,
+with separate limits for requests and shutdown. This is functional
+evidence only. Cold-start performance and full qualification remain open.

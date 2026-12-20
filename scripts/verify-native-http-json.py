@@ -114,20 +114,23 @@ def main():
                 result += ['--reflection-roots', str(roots.resolve())]
         return result + ['--', argument]
 
+    # A default JIT launch compiles the program before executing guest code.
+    # Match the bundle verifier's per-program allowance for that cold start.
+    launch_timeout = 180 if args.execution == 'default' else 60
     try:
         for paired in (False, True):
             run = {'serverCommand': command(args.server, '2' if paired else '4'), 'requests': []}
             report['runs'].append(run)
             server = start_process(run['serverCommand'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding='utf-8')
             try:
-                port = read_port(server.stdout)
+                port = read_port(server.stdout, timeout=launch_timeout)
                 run['port'] = port
                 if not port.isdecimal():
                     raise AssertionError('Expected server port: ' + port)
                 base = f'http://127.0.0.1:{port}'
                 if paired:
                     run['clientCommand'] = command(args.client, base + '/')
-                    client = run_process(run['clientCommand'], text=True, encoding='utf-8', timeout=60)
+                    client = run_process(run['clientCommand'], text=True, encoding='utf-8', timeout=launch_timeout)
                     run['client'] = {'exitCode': client.returncode, 'stdout': client.stdout, 'stderr': client.stderr}
                     assert client.returncode == 0 and expected_retention_diagnostics(client.stderr, args.execution, args.client_reflection_roots), run['client']
                     assert json.loads(client.stdout) == {'accepted': True}, run['client']

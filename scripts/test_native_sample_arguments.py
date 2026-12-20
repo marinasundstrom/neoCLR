@@ -67,6 +67,24 @@ class SampleArguments(unittest.TestCase):
             self.assertTrue(all(not path.exists() for path in outputs))
             self.assertEqual(existing.read_text(), 'Keep this caller-owned listing')
 
+    def test_json_mapping_retains_converter_attributes_only_for_declared_dtos(self):
+        with tempfile.TemporaryDirectory() as directory:
+            assembly = Path(directory) / 'App.dll'
+            def disassemble(command):
+                types = [dict(name=name, origin=dict(name=name)) for name in ('Dto', 'Other')]
+                command[-1].write_text(json.dumps(dict(name='App', revision=1, types=types)))
+            ordinary = runner.reflection_roots('runtime', assembly, ['Dto'], disassemble)
+            self.assertEqual(json.loads(ordinary[1].read_text())['schemaVersion'], 2)
+            args = runner.reflection_roots('runtime', assembly, ['Dto'], disassemble, json_mapping=True)
+            policy = json.loads(args[1].read_text())
+            self.assertEqual(policy['schemaVersion'], 8)
+            dto, = policy['types']
+            self.assertEqual(dto['definition']['index'], 0)
+            for flag in ('customAttributes', 'getters', 'setters', 'properties', 'construct'):
+                self.assertTrue(dto[flag])
+            self.assertFalse(dto['fields'])
+            self.assertFalse(dto['constructors'])
+
     def test_constructor_retention_resolves_exact_names_from_each_final_image(self):
         with tempfile.TemporaryDirectory() as directory:
             assembly = Path(directory) / 'App.dll'

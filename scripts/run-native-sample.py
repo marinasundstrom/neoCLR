@@ -8,8 +8,8 @@ import sys
 import tempfile
 
 
-def reflection_roots(runtime, assembly, names, run, constructors=False, methods=False, modules=(), attributes=False, module_attributes=()):
-    if sum((constructors, methods, attributes, bool(module_attributes))) > 1:
+def reflection_roots(runtime, assembly, names, run, constructors=False, methods=False, modules=(), attributes=False, module_attributes=(), *, json_mapping=False):
+    if sum((constructors, methods, attributes, bool(module_attributes), json_mapping)) > 1:
         raise ValueError('Choose one retention capability')
     if not names and not module_attributes:
         return []
@@ -54,6 +54,14 @@ def reflection_roots(runtime, assembly, names, run, constructors=False, methods=
                                              index=index), construct=True, properties=True,
                              getters=True, setters=True))
     policy = dict(schemaVersion=2, types=selected)
+    if json_mapping:
+        # Converter selection reads attributes even when a DTO uses the
+        # default converter. Preserve the existing property accessors too.
+        for root in selected:
+            root.update(customAttributes=True, fields=False, fieldGetters=False,
+                        fieldSetters=False, constructors=False)
+        policy.update(schemaVersion=8, moduleCatalogs=[], moduleFunctions=[],
+                      typeCatalogs=[], methodTypes=[])
     if constructors:
         for root in selected:
             root.update(properties=False, getters=False, setters=False, customAttributes=False,
@@ -109,7 +117,7 @@ def main():
     assembly = folder / 'bin/neoclr/App.dll'
     if args.execution == 'jit' or (args.execution is None and manifest.get('jit', {}).get('default')):
         context = ['--execution', 'jit', *reflection_roots(
-            runtime, assembly, manifest['samples'][args.sample].get('reflectionTypes', []), run)]
+            runtime, assembly, manifest['samples'][args.sample].get('reflectionTypes', []), run, json_mapping=True)]
     else:
         context = ['--execution', 'interpreter', '--system', root / manifest['runtimeSeed'],
                    '--instructions', '100000000']

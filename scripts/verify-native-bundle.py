@@ -54,8 +54,8 @@ def main():
             if path.relative_to(root).as_posix() not in manifest['files']:
                 raise ValueError('Untracked execution dependency: ' + str(path))
 
-        def run(command, expected_stdout=None, allow_retention_warning=False):
-            result = subprocess.run([str(p) for p in command], cwd=root, capture_output=True, text=True, encoding='utf-8', timeout=180)
+        def run(command, expected_stdout=None, allow_retention_warning=False, timeout=180):
+            result = subprocess.run([str(p) for p in command], cwd=root, capture_output=True, text=True, encoding='utf-8', timeout=timeout)
             item = dict(command=[str(p) for p in command], exitCode=result.returncode, stdout=result.stdout, stderr=result.stderr)
             report['commands'].append(item)
             if result.returncode or expected_stdout is not None and not sample_output_matches(result, expected_stdout, allow_retention_warning):
@@ -71,7 +71,7 @@ def main():
             roots = sample.get('reflectionTypes', [])
             if execution == 'default' and roots:
                 prepare = runpy.run_path(str(root / 'tools/run-native-sample.py'))['reflection_roots']
-                reflection[name] = prepare(runtime, assembly, roots, run)[1]
+                reflection[name] = prepare(runtime, assembly, roots, run, json_mapping=True)[1]
             if sample.get('expected') is not None:
                 context = (['--execution', 'interpreter', '--system', seed, *module_args, *object_args,
                             '--instructions', '100000000'] if execution == 'interpreter' else [])
@@ -84,10 +84,13 @@ def main():
         for name in ('server', 'client'):
             if 'http-json-' + name in reflection:
                 http_options += ['--' + name + '-reflection-roots', reflection['http-json-' + name]]
+        # Two servers and one client launch independently, followed by
+        # four bounded requests (30s each) and two shutdowns (60s each).
+        http_timeout = 3 * 180 + 4 * 30 + 2 * 60 + 15 if execution == 'default' else 180
         run([sys.executable, root / 'tools/verify-native-http-json.py', '--runtime', runtime,
              '--server', root / 'samples/http-json-server/bin/neoclr/App.dll',
              '--client', root / 'samples/http-json-client/bin/neoclr/App.dll',
-             '--seed', seed, *module_args, *object_args, *http_options, '--output', http_report])
+             '--seed', seed, *module_args, *object_args, *http_options, '--output', http_report], timeout=http_timeout)
         report['http'] = json.loads(http_report.read_text())
         report['passed'] = True
     except Exception as error:
