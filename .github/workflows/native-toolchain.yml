@@ -19,6 +19,9 @@ on:
         description: Reuse qualified SDK/runtime and check only JSON/editor release deltas
         type: boolean
         default: false
+      staged_run:
+        description: Optional main run with the interpreter bundle to use for a fresh JIT build
+        required: false
       bundle_run:
         description: Optional prior run whose packaged bundle should receive runtime-contract and editor requalification
         required: false
@@ -43,7 +46,7 @@ jobs:
         with:
           path: neoclr
       - uses: actions/checkout@v4
-        if: ${{ !inputs.bundle_run }}
+        if: ${{ !inputs.bundle_run && !inputs.staged_run }}
         with:
           repository: marinasundstrom/raven
           ref: ${{ inputs.raven_revision || 'afe025c10eb9a03becb9aa4e0bddf3c9c970c601' }}
@@ -58,11 +61,11 @@ jobs:
         with:
           python-version: '3.12'
       - uses: actions/setup-node@v4
-        if: ${{ !inputs.bundle_run }}
+        if: ${{ !inputs.bundle_run && !inputs.staged_run }}
         with:
           node-version: '22'
       - name: Install ZIP for SDK packaging
-        if: ${{ !inputs.bundle_run }}
+        if: ${{ !inputs.bundle_run && !inputs.staged_run }}
         shell: pwsh
         run: |
           choco install zip --no-progress -y
@@ -71,14 +74,14 @@ jobs:
           if (!$zip) { throw 'ZIP executable not found after installation' }
           $zip.DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Build runtime and test portable HTTP readiness
-        if: ${{ !inputs.bundle_run }}
+        if: ${{ !inputs.bundle_run && !inputs.staged_run }}
         working-directory: neoclr
         run: |
           python -m unittest discover -s scripts -p test_native_http_readiness.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cargo build --locked --release --bin neoclr
       - name: Build native compiler SDK
-        if: ${{ !inputs.bundle_run }}
+        if: ${{ !inputs.bundle_run && !inputs.staged_run }}
         shell: bash
         working-directory: raven
         run: |
@@ -86,7 +89,7 @@ jobs:
           export RAVEN_PACKAGE_OUTPUT="$(cygpath -m "$GITHUB_WORKSPACE/packages")"
           scripts/package-sdk.sh win-x64 "$PACKAGE_VERSION"
       - name: Build editor package with matching server
-        if: ${{ !inputs.bundle_run }}
+        if: ${{ !inputs.bundle_run && !inputs.staged_run }}
         shell: pwsh
         working-directory: raven/src/Raven.VSCode
         run: |
@@ -99,7 +102,7 @@ jobs:
           npx --no-install vsce package "$env:PACKAGE_VERSION" --no-update-package-json --no-dependencies --out "$env:GITHUB_WORKSPACE/packages/raven-vscode.vsix"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Retain the matching Raven SDK and editor for candidate checks
-        if: ${{ always() && !inputs.bundle_run }}
+        if: ${{ always() && !inputs.bundle_run && !inputs.staged_run }}
         uses: actions/upload-artifact@v4
         with:
           name: windows-raven-sdk
@@ -107,7 +110,7 @@ jobs:
             packages/raven-sdk-*-win-x64.zip
             packages/raven-vscode.vsix
       - name: Compile libraries and stage the SDK bundle
-        if: ${{ !inputs.bundle_run }}
+        if: ${{ !inputs.bundle_run && !inputs.staged_run }}
         shell: pwsh
         working-directory: neoclr
         run: |
@@ -121,12 +124,34 @@ jobs:
           python scripts/package-native-poc.py --sdk $sdk --vsix ../packages/raven-vscode.vsix --libraries target/libraries --runtime $runtime --runtime-revision $runtimeRevision --output target/distribution
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Retain the staged interpreter bundle for independent diagnostics
-        if: ${{ !inputs.bundle_run }}
+        if: ${{ !inputs.bundle_run && !inputs.staged_run }}
         uses: actions/upload-artifact@v4
         with:
           name: windows-interpreter-bundle
           path: neoclr/target/distribution/neoclr-native-poc.tar.gz
           if-no-files-found: error
+      - name: Check staged bundle provenance
+        if: inputs.staged_run
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.staged_run }}
+          BUNDLE_RUN: ${{ inputs.bundle_run }}
+        run: |
+          if ($env:RUN_ID -notmatch '^[0-9]+$' -or $env:BUNDLE_RUN) { throw 'Select only one numeric run ID' }
+          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:RUN_ID" | ConvertFrom-Json
+          if ($run.path -ne '.github/workflows/native-toolchain.yml' -or $run.event -ne 'workflow_dispatch' -or $run.head_branch -ne 'main' -or $run.head_repository.full_name -ne $env:GITHUB_REPOSITORY) { throw 'Expected a main qualification run' }
+      - uses: actions/download-artifact@v4
+        if: inputs.staged_run
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.staged_run }}
+          name: windows-interpreter-bundle
+          path: neoclr/target/distribution
+      - name: Extract staged runtime and compiler
+        if: inputs.staged_run
+        working-directory: neoclr
+        run: tar -xzf target/distribution/neoclr-native-poc.tar.gz -C target/distribution
       - name: Package default JIT and run extracted samples
         if: ${{ !inputs.bundle_run }}
         shell: pwsh
@@ -136,7 +161,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           if (!$vs) { throw 'MSVC x64 tools not found' }
-          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && python scripts/prepare-windows-jit-package.py --bundle target/distribution/neoclr-native-poc --runtime target/release/neoclr.exe --output target/jit-package"
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && python scripts/prepare-windows-jit-package.py --bundle target/distribution/neoclr-native-poc --runtime target/distribution/neoclr-native-poc/bin/neoclr.exe --output target/jit-package"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           New-Item -ItemType Directory 'target/extracted bundle'
           tar -xzf target/jit-package/neoclr-native-poc.tar.gz -C 'target/extracted bundle'

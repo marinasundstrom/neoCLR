@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Link Windows native and JIT hosts with Synchronization.lib for Rust
+  provider waits and wakeups. Windows qualification can reuse a staged
+  interpreter bundle from a manual main run to rebuild the JIT host.
+
 - Retain converter attributes alongside properties for declared JSON
   sample types. Allow each cold JIT HTTP process the existing 180-second
   program startup budget and account for all launches in the outer check.

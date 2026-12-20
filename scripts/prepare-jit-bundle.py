@@ -165,7 +165,7 @@ def complete_services(command):
         command.insert(1, '-Wno-deprecated-declarations')
 
     if windows:
-        additions += [name for name in ('Bcrypt.lib', 'Ntdll.lib', 'Userenv.lib', 'Advapi32.lib', 'Ws2_32.lib')
+        additions += [name for name in ('Bcrypt.lib', 'Ntdll.lib', 'Userenv.lib', 'Advapi32.lib', 'Synchronization.lib', 'Ws2_32.lib')
                       if name.lower() not in {str(arg).lower() for arg in command}]
     for path in additions:
         if str(path) not in command:
