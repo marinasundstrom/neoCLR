@@ -1,7 +1,7 @@
 module Neo.Web
 
 import System.*
-import System.Collections.*
+import System.Linq.*
 import System.Result.*
 
 /// Configures descriptive metadata for one mapped endpoint until application startup.
@@ -45,12 +45,11 @@ public class EndpointBuilder {
     /// Replaces tags with a copy of the supplied nonblank values in order.
     func WithTags(tags: string[]) -> Result<EndpointBuilder, WebError> {
         if !application.CanRegister { return Failure(WebError.InvalidState) }
-        let copy = ArrayList<string>()
-        for tag in tags {
+        let snapshot = if tags.Length == 0 { EndpointRegistration.EmptyTags } else { tags.ToFrozenList() }
+        for tag in snapshot {
             if tag.Trim().IsEmpty { return Failure(WebError.Routing("Endpoint tag cannot be blank")) }
-            copy.Add(tag)
         }
-        endpoint.Tags = copy
+        endpoint.Tags = snapshot
         return Ok(self)
     }
 }

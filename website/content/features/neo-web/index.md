@@ -255,7 +255,8 @@ calls and their arguments. Earlier metadata stays in place. Only the
 final `?` propagates the error to the enclosing function.
 
 Names are unique across the application. Descriptors expose the name,
-summary, description and tags. Configuration freezes at startup.
+summary, description and tags. Replacing tags preserves their order and leaves
+previously captured descriptors intact. Configuration freezes at startup.
 
 ## Endpoint discovery (development)
 

@@ -3,6 +3,7 @@ module Neo.Web
 import System.*
 import System.Optional.*
 import System.Collections.*
+import System.Linq.*
 import System.Concurrency.Tasks.*
 import System.Web.Http.*
 import Neo.Web.HttpContext
@@ -15,7 +16,9 @@ internal class EndpointRegistration {
     var Name: string? = null
     var Summary: string? = null
     var Description: string? = null
-    var Tags = ArrayList<string>()
+    private static val emptyTags = System.Array<string>.Empty.ToFrozenList()
+    static val EmptyTags: FrozenList<string> => emptyTags
+    var Tags: FrozenList<string> = EmptyTags
     val Source: string
     val Method: HttpMethod?
     val Pattern: RoutePattern

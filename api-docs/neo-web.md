@@ -439,13 +439,14 @@ Omit the suffix to inspect the Result or use `!` to terminate on failure.
 | `WithName(name: string) -> Result<EndpointBuilder, WebError>` | Set a nonblank name unique within this application across methods, groups and versions. Comparison is ordinal and case-sensitive. Renaming releases the previous name. |
 | `WithSummary(summary: string) -> Result<EndpointBuilder, WebError>` | Replace the short operation summary. |
 | `WithDescription(description: string) -> Result<EndpointBuilder, WebError>` | Replace the detailed description. |
-| `WithTags(tags: string[]) -> Result<EndpointBuilder, WebError>` | Copy and replace the ordered tags. An empty array clears tags. Every tag must be nonblank. |
+| `WithTags(tags: string[]) -> Result<EndpointBuilder, WebError>` | Replace the ordered tags with a frozen copy. Duplicates are preserved. An empty array clears tags. Every tag must be nonblank. |
 
 Each operation returns the same builder on success. A duplicate name or blank
 name or tag returns `WebError.Routing`. Configuration after startup or disposal
 returns `WebError.InvalidState`. Failure leaves the existing registration and
 previous metadata intact. Changes appear in subsequent descriptors. Earlier
-snapshots retain their own tags and text. These methods do not change routing,
+snapshots retain their tags and text. Descriptors share a read-only tag list
+until the next successful replacement. Call ToArrayList() for a mutable copy. These methods do not change routing,
 argument binding or serialization. Terminal Run callbacks have no builder.
 
 ## Endpoint discovery (development)

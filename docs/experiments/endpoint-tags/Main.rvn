@@ -1,0 +1,57 @@
+import System.*
+import System.Collections.*
+import System.Concurrency.Tasks.*
+import System.Result.*
+import Neo.Web.*
+import Neo.Web.HttpContext
+
+func Empty(context: HttpContext) -> Task<Result<unit, WebError>> {
+    return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+}
+
+func Verify(app: WebApplication, endpoint: EndpointBuilder, source: string[]) -> int {
+    let saved = app.GetEndpoints()[2].Tags
+    if saved is not FrozenList<string> || !Object.ReferenceEquals(saved, app.GetEndpoints()[2].Tags) { return 1 }
+    source[0] = "changed"
+    if saved.Count != 4 || saved[0] != "Orders" || saved[2] != "Orders" || saved[3] != " Staff " { return 2 }
+    if endpoint.WithTags(["Partial", " "]) is not Failure(_) { return 3 }
+    if !Object.ReferenceEquals(saved, app.GetEndpoints()[2].Tags) { return 4 }
+    _ = endpoint.WithTags(["Internal"])!
+    let replaced = app.GetEndpoints()[2].Tags
+    if replaced.Count != 1 || replaced[0] != "Internal" || saved.Count != 4 || saved[0] != "Orders" { return 5 }
+    _ = endpoint.WithTags([])!
+    let cleared = app.GetEndpoints()
+    if cleared[2].Tags.Count != 0 || replaced[0] != "Internal" || cleared[1].Tags[0] != "Public" { return 6 }
+    return 0
+}
+
+func Main(args: string[]) -> int {
+    let mode = args[0]
+    use builder = WebApplication.CreateBuilder()
+    use app = builder.Build()!
+    _ = app.MapContext("GET", "/health", Empty)!
+    let publicRoute = app.MapContext("GET", "/feed", Empty)!
+    let orders = app.MapContext("GET", "/orders", Empty)!
+    let none: string[] = []
+    let one: string[] = ["Public"]
+    let four: string[] = ["Orders", "API", "Orders", " Staff "]
+    _ = publicRoute.WithTags(one)!
+    _ = orders.WithTags(four)!
+    if mode == "verify" { return Verify(app, orders, four) }
+    if mode == "setup" { return 0 }
+    if mode == "read" {
+        for i in 0..32 {
+            let descriptors = app.GetEndpoints()
+            if descriptors[0].Tags.Count != 0 || descriptors[1].Tags.Count != 1 || descriptors[2].Tags.Count != 4 { return 7 }
+        }
+        return 0
+    }
+    let tags = match mode {
+        "clear" => none
+        "one" => one
+        "four" => four
+        _ => { return 8 }
+    }
+    for i in 0..32 { _ = orders.WithTags(tags)! }
+    return 0
+}

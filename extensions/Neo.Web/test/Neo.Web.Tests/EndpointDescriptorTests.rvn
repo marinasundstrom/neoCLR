@@ -86,6 +86,10 @@ func `Endpoint builders configure independent snapshots and reject duplicate nam
     _ = Assert.Equal("Read the requested item", after[0].Description!)?
     _ = Assert.Equal("Items", after[0].Tags[0])?
     _ = Assert.Equal("Public", after[0].Tags[1])?
+    _ = Assert.True(Object.ReferenceEquals(after[0].Tags, app.GetEndpoints()[0].Tags), "Snapshots reuse the current tags")?
+    _ = named.WithTags([])!
+    _ = Assert.Equal(0, app.GetEndpoints()[0].Tags.Count)?
+    _ = Assert.Equal(2, after[0].Tags.Count)?
     _ = read.WithName("ReadAgain")!
     _ = other.WithName("Read")!
     _ = Assert.Equal("Read", after[0].Name!)?

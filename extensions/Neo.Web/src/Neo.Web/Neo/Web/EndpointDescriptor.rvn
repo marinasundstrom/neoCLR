@@ -64,7 +64,7 @@ public class EndpointDescriptor {
     val Summary: string?
     /// Detailed operation description, if supplied.
     val Description: string?
-    /// Snapshot of the tags in declaration order.
+    /// Read-only tags in declaration order, retained even if the endpoint is later retagged.
     val Tags: Sequence<string>
     /// Null for an all-method route.
     val Method: HttpMethod?
@@ -86,9 +86,7 @@ public class EndpointDescriptor {
         Name = endpoint.Name
         Summary = endpoint.Summary
         Description = endpoint.Description
-        let tags = ArrayList<string>()
-        for tag in endpoint.Tags { tags.Add(tag) }
-        Tags = tags
+        Tags = endpoint.Tags
         Method = endpoint.Method
         Pattern = endpoint.Source
         ParsedPattern = endpoint.Pattern

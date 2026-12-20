@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Endpoint descriptors reuse a frozen tag list until the next successful
+  WithTags call. Older snapshots retain their tags. Use ToArrayList() for an
+  editable copy of EndpointDescriptor.Tags.
+
 - RoutePattern.GetParameterNames now reuses a read-only FrozenList after its
   first call, reducing allocations during versioned OpenAPI generation. Call
   ToArrayList() if you previously downcast the returned Sequence to edit a copy.

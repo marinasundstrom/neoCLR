@@ -279,6 +279,9 @@ document alongside the aggregate document. See the [API guide](../api-docs/neo-w
   The author next requested measurements for route parameter names. The assistant
   compared repeated v1 and v2 OpenAPI generation and retained a lazy per-pattern
   FrozenList after observing [33 fewer allocated objects per additional document](experiments/route-parameter-names/README.md).
+  For endpoint tags, the author asked to measure both WithTags and repeated
+  descriptor snapshots. The assistant used whole-list replacement with FrozenList
+  and recorded [the extra write cost and per-snapshot savings](experiments/endpoint-tags/README.md).
   See the [implemented contract](collection-contracts.md#list-hierarchy-development).
 
 ## 2026-12-13 — Fluent endpoint registration
