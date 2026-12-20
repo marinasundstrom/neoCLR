@@ -11,7 +11,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 - Neo.Web generates OpenAPI 3.1.1 JSON from endpoint descriptors. Register
   `builder.Services.AddOpenApi()` and map `app.MapOpenApi()` to serve
   `/openapi/v1.json`, or use `GenerateOpenApi` offline. WebDemo supports
-  both paths. Dynamic responses use `default` and schemas are provisional.
+  both paths. An optional apiVersion selects shared endpoints and matching
+  versioned groups for HTTP and offline documents. Dynamic responses use `default` and schemas are provisional.
 
 ## 0.1.0-preview.20 — 2026-12-20
 

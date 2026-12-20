@@ -12,9 +12,8 @@ Raven main compiler `afe025c10`. No bootstrap compiler dependency.
   oversized strings and conflicting path templates. Both passed on the
   interpreter and JIT in a focused executable with handler attributes retained.
   JIT analysis warns that GetProperties needs explicit property retention.
-  WebDemo declares it for GreetingInput. The full WebDemo JIT export run
-  was stopped during compilation before the service registration changes.
-  The live sample and schema checks below cover the interpreter.
+  WebDemo declares it for GreetingInput. The full WebDemo JIT export matched the interpreter export
+  byte for byte and validated as OpenAPI 3.1.1.
 - All 26 Neo.Web tests passed on the interpreter on an unchanged rerun.
   The first run during concurrent builds passed 25 tests including both
   OpenAPI cases. The HTTP consumer reported TimedOut on that run.
@@ -32,9 +31,22 @@ Raven main compiler `afe025c10`. No bootstrap compiler dependency.
   check and four native snapshot harness tests passed. The local website build
   checked 8,009 pages including the new reference and guide links.
 
+## Route version selection
+
+The focused interpreter tests passed with additional checks for invalid
+selectors, case-sensitive matches, shared endpoints and an independent
+offline info.version label. WebDemo maps its version 2 document before
+registering the versioned item handlers. The live interpreter returned
+19 paths and 20 operations for version 2. Comparing the complete path maps
+showed that only the version 1 item path was omitted. The version 2 JSON
+passed OpenAPI 3.1.1 validation. Live JIT requests for both the aggregate
+and version 2 documents returned byte-identical JSON to the interpreter.
+RavenDoc rendered both optional parameters
+and the refreshed snapshot passed the source fingerprint check.
+
 ## Scope
 
 [Design comparison](../../design/neo-web.md#openapi-from-endpoint-descriptors-2026-12-20)
 and [projection limits](../../../api-docs/neo-web.md#openapi-development).
-The sample checks qualify a single document across route versions. They
+The sample checks cover both the aggregate document and version 2. They
 do not establish exact schemas for arbitrary formatters or runtime mappers.

@@ -1454,7 +1454,8 @@ startup validation and offline export from a fresh snapshot.
 The [OpenAPI 3.1.1 Paths Object](https://spec.openapis.org/oas/v3.1.1.html#paths-object)
 identifies operations by path and method. Neo.Web substitutes constrained
 version segments to preserve sibling registrations and rejects template
-conflicts. One document includes all versions. A static default URL keeps
+conflicts. The default document includes all versions. An optional apiVersion filters registrations
+before descriptor projection, so conflicts in another version cannot prevent export. A static default URL keeps
 the route independent of info.version and avoids a document-name resolver.
 Multiple named documents and transformers remain open. No automatic route
 is published by service registration.

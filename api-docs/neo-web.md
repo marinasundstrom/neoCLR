@@ -154,8 +154,8 @@ readiness, additional protocols and IIS/external-host implementations remain fut
 | `Services: ServiceProvider` | Root provider; resolve scoped services through request context instead. |
 | `Configuration: ConfigurationRoot` | Application-owned live root. |
 | `MapGroup(prefix: string) -> Result<RouteGroup, WebError>` | Validate a shared absolute prefix and create a [registration group](#route-groups-development). |
-| `MapOpenApi(pattern: string = "/openapi/v1.json") -> Result<EndpointBuilder, WebError>` | [Serve a document](#openapi-development) after AddOpenApi. |
-| `GenerateOpenApi(title: string, version: string) -> Result<string, WebError>` | [Export the current document](#openapi-development) without starting the listener. |
+| `MapOpenApi(pattern: string = "/openapi/v1.json", apiVersion: string? = null) -> Result<EndpointBuilder, WebError>` | [Serve a document](#openapi-development) after AddOpenApi. |
+| `GenerateOpenApi(title: string, version: string, apiVersion: string? = null) -> Result<string, WebError>` | [Export the current document](#openapi-development) without starting the listener. |
 | `GetEndpoints() -> Sequence<EndpointDescriptor>` | [Snapshot of mapped endpoints and their handler contracts](#endpoint-discovery-development), in registration order. |
 | `MapContext(method: string, pattern: string, handler: (Neo.Web.HttpContext) -> Task<Result<unit, WebError>>) -> Result<EndpointBuilder, WebError>` | Registers one callback atomically; invalid method/pattern, ambiguous overlap or frozen/disposed state returns failure. |
 | `RunAsync(cancellationToken: CancellationToken = default) -> Task<Result<unit, WebError>>` | Freezes registration, opens a listener and returns its joined lifetime. A listen attempt consumes the single-run application. |
@@ -538,6 +538,14 @@ _ = app.MapOpenApi()!
   `WebError.InvalidOptions`. Duplicate operations, equivalent path templates
   with different capture names and duplicate query names return `WebError.Routing`.
 
+Map a separate document with `app.MapOpenApi("/openapi/items-v2.json", apiVersion: "2")`.
+It includes shared endpoints and endpoints whose route version equals `"2"`.
+The mapped document uses the selected token for info.version. Offline export
+accepts an independent label, for example `app.GenerateOpenApi("WebDemo", "2.0", "2")`.
+Both accept the same case-sensitive tokens as WithApiVersion. Invalid tokens
+return a routing error. A valid version with no matching group yields only
+shared endpoints. Omitting the selector includes every group.
+
 The OpenAPI 3.1.1 document groups standard methods by path. Constrained
 `{apiVersion}` segments become literal values in one document. Endpoint names
 supply operationId. Summary, description, tags, required route and query
@@ -553,7 +561,7 @@ Complex output schemas remain unconstrained. Payloads
 sharing a status use anyOf. Dynamic outcomes use default. Media types reflect
 registered formatter candidates, with built-in plain text limited to strings.
 Runtime converters, XML allowlists, result mappers and manual responses can
-narrow or change the actual representation. Per-version documents, reusable
+narrow or change the actual representation. Reusable
 component schemas and document transformers remain open.
 
 ## Request formatters (development)

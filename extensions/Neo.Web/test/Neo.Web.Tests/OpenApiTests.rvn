@@ -22,6 +22,8 @@ func `OpenAPI documents describe later mappings and omit their own routes`() -> 
     _ = app.MapOpenApi("/spec")!
     _ = Assert.Equal("/openapi/v1.json", app.GetEndpoints()[0].Pattern)?
     _ = Assert.True(app.MapOpenApi("/spec") is Failure(_), "Reject a duplicate GET")?
+    _ = Assert.True(app.MapOpenApi("/invalid", apiVersion: "bad token") is Failure(_), "Validate version before registration")?
+    _ = Assert.Equal(2, app.GetEndpoints().Count)?
     let empty = app.GenerateOpenApi("Test", "v1")!
     _ = Assert.True(empty.Contains("\"paths\":{}"), "Exclude document endpoints")?
     _ = app.MapGet("/choice", SameStatus)!.WithSummary("With \"quotes\"")!
@@ -31,6 +33,13 @@ func `OpenAPI documents describe later mappings and omit their own routes`() -> 
     _ = Assert.True(doc.Contains("With \\\"quotes\\\""), "Escape operation text")?
     _ = Assert.True(doc.Contains("\"anyOf\""), "Combine payloads for a shared status")?
     _ = Assert.True(doc.Contains("\"name\":\"q\"") && doc.Contains("\"requestBody\""), "Describe query alias and body")?
+    let api = app.MapGroup("/api/{apiVersion}")!
+    let v2 = api.WithApiVersion("v2")!
+    _ = v2.MapGet("/choice", SameStatus)!
+    let selected = app.GenerateOpenApi("Test", "release", "v2")!
+    let other = app.GenerateOpenApi("Test", "release", "V2")!
+    _ = Assert.True(selected.Contains("/api/v2/choice") && selected.Contains("\"version\":\"release\""), "Preserve explicit document metadata")?
+    _ = Assert.True(!other.Contains("/api/v2/choice") && other.Contains("/messages"), "Match tokens exactly and retain shared routes")?
     return Assert.True(!doc.Contains("wildcard") && !doc.Contains("application/xml"), "Omit wildcard routes and disabled XML")
 }
 

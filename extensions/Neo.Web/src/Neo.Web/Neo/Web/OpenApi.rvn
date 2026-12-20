@@ -29,9 +29,11 @@ internal class OpenApiOptions {
 internal class OpenApiEndpoint {
     private val app: WebApplication
     private val options: OpenApiOptions
+    private val apiVersion: string?
     private var document: string? = null
 
-    init(app: WebApplication, options: OpenApiOptions) {
+    init(app: WebApplication, options: OpenApiOptions, apiVersion: string?) {
+        self.apiVersion = apiVersion
         self.app = app
         self.options = options
     }
@@ -43,7 +45,7 @@ internal class OpenApiEndpoint {
     private func Write(context: HttpContext) -> Result<unit, WebError> {
         // Routing is frozen by the time the first request arrives.
         if document is null {
-            document = app.GenerateOpenApi(options.Title, options.Version)?
+            document = app.GenerateOpenApi(options.Title, apiVersion ?? options.Version, apiVersion)?
         }
         let media = MediaType.Parse("application/json; charset=utf-8")!
         context.Response.Respond(HttpStatusCode.OK, HttpStringContent(document!, media))

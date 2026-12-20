@@ -1,5 +1,12 @@
 # Development conversation record
 
+## 2026-12-20 — Version-specific OpenAPI documents
+
+The author asked to continue OpenAPI work with version support. The assistant
+selected the existing route-group version token as the document filter and
+included unconstrained endpoints in every version. WebDemo maps a version 2
+document alongside the aggregate document. See the [API guide](../api-docs/neo-web.md#openapi-development).
+
 ## 2026-12-20 — Serving OpenAPI from Neo.Web
 
 - **Author** asked to generate OpenAPI from endpoint descriptors and specified

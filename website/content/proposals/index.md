@@ -29,7 +29,7 @@ negotiate responses using Accept and support opt-in
 the currently registered routes. [Route groups](/features/neo-web/#route-groups-development)
 support [explicit route versions](/features/neo-web/#route-versions-development).
 Query and header readers, handling conflicts between readers, deprecation
-policy and per-version OpenAPI generation remain open. See the
+policy and arbitrary document grouping remain open. See the
 [design considerations](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/neo-web.md#api-versioning-considerations).
 
 ## Concurrency and scheduling

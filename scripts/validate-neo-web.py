@@ -195,7 +195,13 @@ def check_openapi_endpoint(url):
             raise RuntimeError('Unexpected OpenAPI response')
         document = json.load(response)
         check_openapi(document)
-        return document
+    with urllib.request.urlopen(url + '/openapi/items-v2.json', timeout=60) as response:
+        selected = json.load(response)
+    expected = dict(document['paths'])
+    del expected['/api/1/items/{id}']
+    if selected['paths'] != expected or selected['info'] != {'title': 'WebDemo', 'version': '2'}:
+        raise RuntimeError('Unexpected version 2 OpenAPI document')
+    return document
 
 
 def sample(command, env, mode, out):

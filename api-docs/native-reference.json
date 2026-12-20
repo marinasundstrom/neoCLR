@@ -5,12 +5,12 @@
     "url": "https://github.com/marinasundstrom/neoCLR",
     "revision": "main"
   },
-  "sha256": "6853d82768981c0c1c70be85cbd2cfd5c2771ca7827898f75ed7e7fcdffc897e",
-  "librarySourceRevision": "e5c534df1044cf9bc803ca28d826c87d523011bd + Neo.Web sources sha256:16ceac7e72a4ae49a7c5e20446558fa08b3193fd31d7d0891bf4a35d7bddfcdc",
+  "sha256": "ca45a0c6e1c5a237fd18e9242684ed8cc6547b2837939c910e7bcef2ef1ecb15",
+  "librarySourceRevision": "e5c534df1044cf9bc803ca28d826c87d523011bd + Neo.Web sources sha256:a50a3f36c4d2ab46ef9d0c81958c8c8f3b95d286f5c1c37125f1bb7fbbd78351",
   "compilerRevision": "afe025c10eb9a03becb9aa4e0bddf3c9c970c601",
   "libraryBuildEvidence": {
     "file": "build-evidence.json",
-    "sha256": "f63ed1a5590c631d060e6eb4f26b535651137a5bb456f45ad8e38eed798a6df8"
+    "sha256": "efbd82d4f7aa0ac47df0a5a1221fa4bf98fd3e92542f8d23286793029f2838fb"
   },
   "rendererRevision": "544e0ed8a0f142596aad375d36778e46787817e0",
   "libraryArtifacts": {
@@ -34,7 +34,7 @@
     "Neo.Options.Configuration.dll": "5de858a4bbf8bacc50677147f27e51354ffa05a14104d760fef41ecfc9512448",
     "System.Data.PostgreSql.dll": "32a929413dc01917368bb350c1ba4e98e49548acec8df3f54c41669ede1b74de",
     "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
-    "Neo.Web.dll": "d16f02d8d2f739c7ab077997fee0ff99c7744b12e7181679e83cae4dc44dfe9b"
+    "Neo.Web.dll": "ef2584db6085a3f6f2ebf1bb4f21e1ca89cd552dcfa09892335d6ca09a565a9f"
   },
   "renderingEvidence": {
     "normalized-sidecars.json": "bb9eb831e800084bb335953df4e2c1a15209e4235438ced9b7cad3d22896becb",

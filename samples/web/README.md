@@ -104,6 +104,9 @@ See [endpoint metadata](../../api-docs/neo-web.md#endpoint-metadata-development)
 
 ## Export OpenAPI
 
+WebDemo also serves `/openapi/items-v2.json`. Its `apiVersion: "2"` mapping
+includes the version 2 item operations and every shared endpoint.
+
 WebDemo opts in with `builder.Services.AddOpenApi("WebDemo", "1.0")` and
 `app.MapOpenApi()`. Fetch `GET /openapi/v1.json` on the listening URL, or
 export the same document without starting a server.

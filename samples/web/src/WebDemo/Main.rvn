@@ -90,6 +90,7 @@ async func Main(arguments: string[]) -> Task<int> {
 
 func Configure(app: WebApplication) -> Result<unit, WebError> {
     _ = app.MapOpenApi()?
+    _ = app.MapOpenApi("/openapi/items-v2.json", apiVersion: "2")?
     app.Use(LogRequest)?
     app.UseMiddleware<MaintenanceMiddleware>()?
     app.UseMiddleware<DemoResponseCacheMiddleware>()?

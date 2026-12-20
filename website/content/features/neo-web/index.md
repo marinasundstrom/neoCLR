@@ -274,6 +274,9 @@ handlers or resolve request services. See
 
 ## OpenAPI (development)
 
+WebDemo also serves `/openapi/items-v2.json`. Its `apiVersion: "2"` mapping
+includes the version 2 item operations and every shared endpoint.
+
 WebDemo calls `builder.Services.AddOpenApi("WebDemo", "1.0")` before Build and
 `app.MapOpenApi()` during route setup. Fetch `/openapi/v1.json` or run WebDemo
 with `--openapi` for offline export. Both describe the mapped endpoints,

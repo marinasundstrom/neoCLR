@@ -45,11 +45,7 @@ public class RouteGroup {
         return application.CreateGroup(Combine(prefix)?, ApiVersion)
     }
 
-    /// Returns a new scope constrained to one {apiVersion} segment in the prefix.
-    /// Versions are case-sensitive ASCII tokens beginning with a letter or digit.
-    func WithApiVersion(version: string) -> Result<RouteGroup, WebError> {
-        if !application.CanRegister { return Failure(WebError.InvalidState) }
-        if ApiVersion is not null { return Failure(WebError.Routing("Version already specified")) }
+    internal static func ValidateApiVersion(version: string) -> Result<unit, WebError> {
         let bytes = version.Utf8Bytes
         if bytes.Length == 0 || bytes.Length > 64 { return Failure(WebError.Routing("Invalid API version length")) }
         for index in 0..bytes.Length {
@@ -59,6 +55,15 @@ public class RouteGroup {
                 return Failure(WebError.Routing("Invalid API version token"))
             }
         }
+        return Ok(())
+    }
+
+    /// Returns a new scope constrained to one {apiVersion} segment in the prefix.
+    /// Versions are case-sensitive ASCII tokens beginning with a letter or digit.
+    func WithApiVersion(version: string) -> Result<RouteGroup, WebError> {
+        if !application.CanRegister { return Failure(WebError.InvalidState) }
+        if ApiVersion is not null { return Failure(WebError.Routing("Version already specified")) }
+        ValidateApiVersion(version)?
         for name in RoutePattern.Parse(Prefix)!.GetParameterNames() {
             if name == "apiVersion" { return Ok(RouteGroup(application, Prefix, version)) }
         }
