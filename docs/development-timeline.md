@@ -258,7 +258,11 @@ document alongside the aggregate document. See the [API guide](../api-docs/neo-w
   comparer across all four operations, including pair and selector projections.
   The author then removed ToSet, ToMap and ToSequence in favor of one concrete
   materializer per collection. Future Immutable* and Frozen* collections should
-  follow the same naming and return-type convention. These remain future work.
+  follow the same naming and return-type convention.
+  The author then chose ImmutableList as the first immutable implementation,
+  normally held concretely and passed through List at read boundaries. The
+  assistant added shallow snapshot construction and four edits returning new
+  versions. Frozen collections remain future work.
   See the [implemented contract](collection-contracts.md#list-hierarchy-development).
 
 ## 2026-12-13 — Fluent endpoint registration

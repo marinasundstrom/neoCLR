@@ -116,6 +116,7 @@ class Program {
         if !CheckMaps() || !CheckMapConstruction() || !CheckCollectionConstruction() || !CheckForCleanup() || !CheckQueryCleanup() {
             return 30
         }
+        if !CheckImmutableLists() { return 50 }
         let defaultCheck = CheckDefaultComparers()
         if defaultCheck != 0 { return defaultCheck }
         if !CheckMaterializers() {
@@ -180,6 +181,39 @@ class Program {
         let empty = ObservedNumbers()
         empty.Limit = 0
         return empty.Inspect(value => seen.Add(value)).Count() == 0 && seen.Count == 4 && Counts(empty, 1, 0)
+    }
+
+    static func CheckImmutableLists() -> bool {
+        let words: string[] = ["red", "green", "red"]
+        let original = words.ToImmutableList()
+        let revised = original.Append("blue").SetItem(0, "amber")
+        words[0] = "changed"
+        if original.Count != 3 || original[0] != "red" || revised.Count != 4 { return false }
+        let read: List<string> = revised
+        if read[0] != "amber" || read[^1] != "blue" { return false }
+        let widened: List<object> = read
+        let slice = widened[1..3]
+        slice[0] = Item()
+        if revised[1] != "green" { return false }
+
+        let branch = original.Insert(0, "first").Insert(2, "middle").Insert(5, "last")
+        let restored = branch.RemoveAt(5).RemoveAt(2).RemoveAt(0)
+        if branch[2] != "middle" || restored.Count != original.Count { return false }
+        var index = 0
+        for word in restored {
+            if word != original[index] { return false }
+            index += 1
+        }
+        if index != 3 || original[^1] != "red" { return false }
+
+        let empty = ImmutableList<Item>()
+        let element = Item()
+        let single = empty.Append(element)
+        element.Value = 42
+        if single[0].Value != 42 || empty.Count != 0 || single.RemoveAt(0).Count != 0 { return false }
+        let source = ObservedNumbers()
+        let snapshot = source.ToImmutableList()
+        return Counts(source, snapshot.Count + 1, snapshot.Count) && snapshot.ToImmutableList().Count == snapshot.Count
     }
 
     static func CheckDefaultComparers() -> int {

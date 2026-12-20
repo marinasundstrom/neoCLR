@@ -1,0 +1,76 @@
+module System.Collections
+
+import System.*
+import System.Runtime.CompilerServices.*
+
+/// An ordered, shallowly immutable list. Edits return a list and preserve every existing version.
+public class ImmutableList<T> : List<T> {
+    private val items: T[]
+
+    /// Creates an empty immutable list.
+    init() {
+        items = System.Array<T>.Create(0)
+    }
+
+    // Only adopt arrays allocated for this version.
+    private init(owned: T[]) {
+        items = owned
+    }
+
+    internal static func Snapshot(source: Iterable<T>) -> ImmutableList<T> {
+        if source is ImmutableList<T> immutable { return immutable }
+        let buffer = ArrayList<T>(source)
+        return ImmutableList<T>(buffer[..])
+    }
+
+    /// The number of elements in this version.
+    val Count: int => items.Length
+
+    /// Reads an element at an existing zero-based position.
+    val self[index: int]: T => items[index]
+
+    /// Reads an element from the start or end. The end boundary is outside the list.
+    val self[index: Index]: T => items[index.GetOffset(Count)]
+
+    /// Enumerates this version in index order.
+    func GetIterator() -> Iterator<T> => items.GetIterator()
+
+    /// Returns a list with value after the last element.
+    func Append(value: T) -> ImmutableList<T> => Insert(Count, value)
+
+    /// Returns a list with value inserted at index. Positions zero through Count are valid.
+    func Insert(index: int, value: T) -> ImmutableList<T> {
+        let count = Count
+        if index < 0 || index > count { Panic("ImmutableList insertion index out of range") }
+        if count == 2147483647 { Panic("ImmutableList capacity overflow") }
+        let result = System.Array<T>.Create(count + 1)
+        CopyTo(result, 0, 0, index)
+        result[index] = value
+        CopyTo(result, index, index + 1, count - index)
+        return ImmutableList<T>(result)
+    }
+
+    /// Returns a list with one existing element replaced. Invalid positions fault.
+    func SetItem(index: int, value: T) -> ImmutableList<T> {
+        if index < 0 || index >= Count { Panic("ImmutableList replacement index out of range") }
+        let result = RuntimeHelpers.CopyRange<T>(items, 0, Count)
+        result[index] = value
+        return ImmutableList<T>(result)
+    }
+
+    /// Returns a list without the element at index. Invalid positions fault.
+    func RemoveAt(index: int) -> ImmutableList<T> {
+        let count = Count
+        if index < 0 || index >= count { Panic("ImmutableList removal index out of range") }
+        let result = System.Array<T>.Create(count - 1)
+        CopyTo(result, 0, 0, index)
+        CopyTo(result, index + 1, index, count - index - 1)
+        return ImmutableList<T>(result)
+    }
+
+    private func CopyTo(destination: T[], sourceIndex: int, destinationIndex: int, length: int) {
+        for offset in 0..length {
+            destination[destinationIndex + offset] = items[sourceIndex + offset]
+        }
+    }
+}

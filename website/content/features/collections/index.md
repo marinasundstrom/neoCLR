@@ -125,11 +125,12 @@ call `Index()` before filtering.
 
 ## Choose the materialized collection (development)
 
-Each materializer makes a new shallow copy and returns the concrete collection it built.
+Each materializer returns a concrete collection. ToImmutableList may reuse an existing immutable list.
 
 | Materializer | Result | Read interface for a consumer |
 | --- | --- | --- |
 | `ToArrayList()` | `ArrayList<T>` | `Sequence<T>` or `List<T>` |
+| `ToImmutableList()` | `ImmutableList<T>` | `Sequence<T>` or `List<T>` |
 | `ToHashSet()` | `HashSet<T>` | `Set<T>` |
 | `ToHashMap(…)` | `HashMap<K, V>` | `Map<K, V>` |
 
@@ -154,6 +155,20 @@ For example, materialize a set that treats "Red" and "red" as equal with
 `items.ToHashSet(StringComparer.OrdinalIgnoreCase)`. A key/value pair sequence
 can use `pairs.ToHashMap(StringComparer.OrdinalIgnoreCase)`. The concrete result
 can be passed to any consumer accepting the corresponding read or mutable interface.
+
+## Keep a version when editing
+
+```raven
+let words: string[] = ["red", "green", "red"]
+let original = words.ToImmutableList()
+let revised = original.Append("blue").SetItem(0, "amber")
+let read: List<string> = revised
+```
+
+The original still begins with "red". The revised list starts with "amber" and
+ends with "blue". Insert and RemoveAt also return new versions. Pass a List
+when the consumer needs indexed reads, and retain an ImmutableList when its
+positions must stay fixed. Objects stored in either version remain shared.
 
 ## Index and slice carefully
 

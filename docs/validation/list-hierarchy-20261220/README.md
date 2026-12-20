@@ -34,3 +34,17 @@ once before faulting on duplicate keys in the pair and selector projections.
 A separate compilation attempted all four removed calls and produced four
 missing-member diagnostics. The refreshed API reference includes the default
 comparer factory and optional parameter signatures.
+
+
+## ImmutableList
+
+The source-built System.Runtime and collections sample passed on the macOS ARM64
+interpreter and managed JIT. The sample branched from an existing version,
+inserted and removed at the start, middle and end, replaced an element, and
+enumerated a retained version. It checked independent source and range storage,
+shared reference elements, a covariant List view, single-pass materialization,
+and transitions between empty and singleton lists.
+Separate invocations on both engines confirmed that negative and past-end
+insertions, replacement at Count, and removal from an empty list each fault.
+The regenerated API reference contains the concrete type, all four edit methods
+and the ToImmutableList extension.

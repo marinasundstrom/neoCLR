@@ -533,10 +533,11 @@ exercises the following System.Linq operations.
 | Materializer | Concrete result | Input and policy |
 | --- | --- | --- |
 | ToArrayList | ArrayList | Preserve enumeration order and duplicates. |
+| ToImmutableList | ImmutableList | Preserve order and duplicates in a shallow immutable snapshot. |
 | ToHashSet | HashSet | Optional element comparer. Keep the first equal element. |
 | ToHashMap | HashMap | Pairs or key/value selectors, with an optional key comparer. |
 
-All operations consume the input once into fresh shallow storage. Read
+Materializers eagerly consume the input once into shallow storage. ToImmutableList can reuse an existing immutable list of the same element type. Read
 interfaces restrict the operations visible to the caller. Referenced
 objects remain shared. There is no deep immutability or synchronization
 guarantee. Both map forms retain the [duplicate policy](#iterable-construction-and-tomap--development-2026-10-10)
@@ -546,7 +547,7 @@ and key-before-value evaluation order. The selector overloads share one loop.
 expose concrete mutable collections. neoCLR names each operation for the concrete
 collection it constructs. Use ToArrayList, ToHashSet and ToHashMap in place of
 ToSequence, ToSet and ToMap respectively. Assign the result to Sequence, Set or
-Map when a boundary only needs read access. Future immutable and frozen
+Map when a boundary only needs read access. ToImmutableList follows this rule for immutable lists. Future frozen
 materializers should likewise name and return their concrete collection types.
 
 ToHashMap and ToHashSet accept an optional final comparer.
@@ -616,6 +617,27 @@ Position does not imply sorting by a key. Future OrderBy belongs on Iterable and
 would produce an ordered query supporting ThenBy. In-place sorting would only
 require MutableSequence. Neither ordering API is part of this change.
 [Validation](validation/list-hierarchy-20261220/README.md).
+
+### Immutable lists
+
+`ImmutableList<T>` implements `List<T>` with integer and directional reads.
+`ImmutableList<T>()` creates an empty list. `ToImmutableList()` eagerly captures
+the input’s order and duplicates. Referenced elements remain shared, and later
+edits to a mutable source leave the captured positions intact.
+
+| Operation | Valid positions | Returned version |
+| --- | --- | --- |
+| Append(value) | End of list | Contains one more element. |
+| Insert(index, value) | 0 through Count inclusive | Shifts the suffix right. |
+| SetItem(index, value) | 0 through Count − 1 | Replaces the element at index. |
+| RemoveAt(index) | 0 through Count − 1 | Shifts the suffix left. |
+
+Invalid edit positions fault, consistent with ArrayList. Each edit allocates a
+new private array and takes linear time. Indexed reads take constant time.
+For many edits during construction, build an ArrayList and take one immutable
+snapshot at the boundary. Like [.NET IImmutableList](https://learn.microsoft.com/en-us/dotnet/api/system.collections.immutable.iimmutablelist-1),
+an edit preserves the original version. The concrete neoCLR API calls its
+end-insertion operation Append.
 
 ## Observing an iterable
 

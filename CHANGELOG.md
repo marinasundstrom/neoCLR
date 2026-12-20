@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Added ImmutableList<T> and ToImmutableList(). Append, Insert, SetItem and
+  RemoveAt return independent versions. List<T> exposes indexed reads and
+  enumeration while referenced elements remain shared.
+
 - Split covariant List reads from MutableList replacement, insertion and removal.
   List ranges use an extension so a widened list produces independent array storage
   at the requested element type. Replace ToMutableList() with ToArrayList() for a

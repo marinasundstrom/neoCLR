@@ -127,6 +127,10 @@ public extension Operators<T> for Iterable<T> {
         return ArrayList<T>(self)
     }
 
+    /// Takes an immutable shallow snapshot in enumeration order, retaining duplicates.
+    /// An existing ImmutableList of the same element type may be reused.
+    func ToImmutableList() -> ImmutableList<T> => ImmutableList<T>.Snapshot(self)
+
     /// Copies distinct elements into an independent mutable set using the supplied or default equality policy.
     func ToHashSet(comparer: EqualityComparer<T>? = null) -> HashSet<T> {
         return HashSet<T>(self, comparer ?? EqualityComparer.Default<T>())
