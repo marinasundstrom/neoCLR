@@ -20,17 +20,17 @@ func Succeeded(result: Result<unit, StreamError>) -> Result<unit, TestFailure> {
 
 // A synchronous-only provider demonstrates that no async interface is required.
 class EmptyInput : SyncInputStream {
-    func Read(buffer: Slice<byte>) -> Result<int, StreamError> => Ok(0)
+    func Read(buffer: Span<byte>) -> Result<int, StreamError> => Ok(0)
     func Close() { }
 }
 
 func Borrowed(input: SyncInputStream, output: SyncOutputStream) -> Result<unit, TestFailure> {
     let source: byte[] = [(byte)1, (byte)2, (byte)3, (byte)4]
-    let view: ReadOnlySlice<byte> = source
+    let view: ReadOnlySpan<byte> = source
     _ = Succeeded(output.Write(view.Slice(1, 2)))?
     _ = Succeeded(output.Flush())?
     let destination: byte[] = [(byte)9, (byte)9, (byte)9, (byte)9]
-    let writable: Slice<byte> = destination
+    let writable: Span<byte> = destination
     _ = Count(input.Read(writable.Slice(1, 0)), 0)?
     return Ok(())
 }
@@ -60,7 +60,7 @@ async func `Synchronous stream capabilities share cursor quota and close state w
 }
 
 func ReadRemaining(input: SyncInputStream, destination: byte[]) -> Result<unit, TestFailure> {
-    let view: Slice<byte> = destination
+    let view: Span<byte> = destination
     _ = Count(input.Read(view.Slice(2, 2)), 1)?
     _ = Assert.True(destination[2] == 3 && destination[3] == 9, "Sync read shares cursor and preserves sentinel")?
     _ = Count(input.Read(view), 0)?

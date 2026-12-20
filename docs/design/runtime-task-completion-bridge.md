@@ -31,7 +31,7 @@ Prefer ordinary async methods and HTTP/socket operations to use runtime-managed
 completion state. Keep public Promise for explicit producer control. Preserve
 Task's existing multiple-reader/repeated-await behavior unless a separate contract
 is explicitly chosen. Continue using Memory/ReadOnlyMemory for retained transfers;
-borrowed Slice values must not escape into pending operation storage.
+borrowed Span values must not escape into pending operation storage.
 
 Investigate these stages independently:
 

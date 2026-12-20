@@ -15,9 +15,9 @@ interface PendingTransfer {
     func Write(source: ReadOnlyMemory<byte>) -> Task<int>
 }
 
-func First(source: ReadOnlySlice<byte>) -> int => source[0]
+func First(source: ReadOnlySpan<byte>) -> int => source[0]
 
-func Put(destination: Slice<byte>, value: byte) {
+func Put(destination: Span<byte>, value: byte) {
     destination[0] = value
 }
 

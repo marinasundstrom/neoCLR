@@ -24,7 +24,7 @@ internal class HttpRequestHeaderBuffer : Sequence<byte> {
     }
 
     val Count: int => count
-    internal val Written: ReadOnlySlice<byte> => bytes[0..count]
+    internal val Written: ReadOnlySpan<byte> => bytes[0..count]
 
     val self[index: int]: byte {
         get {
@@ -86,7 +86,7 @@ internal class HttpRequestDecoder {
     }
     internal val Complete: bool => complete && !failed
 
-    internal func Push(buffer: ReadOnlySlice<byte>) -> Result<bool, HttpError> {
+    internal func Push(buffer: ReadOnlySpan<byte>) -> Result<bool, HttpError> {
         if failed {
             return Failure(HttpError.Protocol("Decoder already failed"))
         }
@@ -99,7 +99,7 @@ internal class HttpRequestDecoder {
 
     // One result per received block; input is borrowed only for this call.
     // Header/body storage owns copied bytes before the receive buffer is reused.
-    private func PushCore(buffer: ReadOnlySlice<byte>) -> Result<bool, HttpError> {
+    private func PushCore(buffer: ReadOnlySpan<byte>) -> Result<bool, HttpError> {
         if complete {
             return Failure(HttpError.Protocol("Request already complete"))
         }
@@ -160,7 +160,7 @@ internal class HttpRequestDecoder {
             value == 94 || value == 95 || value == 96 || value == 124 || value == 126
     }
 
-    private func MethodToken(bytes: ReadOnlySlice<byte>) -> Result<string, HttpError> {
+    private func MethodToken(bytes: ReadOnlySpan<byte>) -> Result<string, HttpError> {
         if bytes.Length == 0 {
             return Failure(HttpError.Protocol("Invalid request method"))
         }

@@ -1,2 +1,2 @@
 import System.*
-public class Bad { private var value: Slice<int> }
+public class Bad { private var value: Span<int> }

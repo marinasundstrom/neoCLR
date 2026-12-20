@@ -11,7 +11,7 @@ internal record struct TerminalKeyStep(val State: int, val Consumed: int, val Ke
 internal static class TerminalKeyDecoder {
     // Caller retains incomplete bytes. finish is EOF or an explicit escape deadline,
     // not an arbitrary idle gap in a UTF-8 scalar. No terminal modes are negotiated.
-    static func Decode(input: ReadOnlySlice<byte>, finish: bool) -> TerminalKeyStep {
+    static func Decode(input: ReadOnlySpan<byte>, finish: bool) -> TerminalKeyStep {
         if input.Length == 0 {
             return TerminalKeyStep(0, 0, 0, 0, 0, 0)
         }
@@ -35,7 +35,7 @@ internal static class TerminalKeyDecoder {
         return Text(input, 1, 2, finish)
     }
 
-    private static func Text(input: ReadOnlySlice<byte>, offset: int, modifiers: int, finish: bool) -> TerminalKeyStep {
+    private static func Text(input: ReadOnlySpan<byte>, offset: int, modifiers: int, finish: bool) -> TerminalKeyStep {
         let first = (int)input[offset]
         if first < 128 {
             var key = first
@@ -85,7 +85,7 @@ internal static class TerminalKeyDecoder {
         return TerminalKeyStep(1, offset + count, 0, modifiers, offset, count)
     }
 
-    private static func Sequence(input: ReadOnlySlice<byte>, finish: bool) -> TerminalKeyStep {
+    private static func Sequence(input: ReadOnlySpan<byte>, finish: bool) -> TerminalKeyStep {
         var index = 2
         var first = 0
         var modifier = 0

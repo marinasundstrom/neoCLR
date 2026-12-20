@@ -10,7 +10,7 @@ import System.Result.*
 import System.Text.*
 
 class TrailerEncoding : Encoding {
-    func Decode(bytes: ReadOnlySlice<byte>) -> Result<string, EncodingError> {
+    func Decode(bytes: ReadOnlySpan<byte>) -> Result<string, EncodingError> {
         return Encodings.Utf8.Decode(bytes)
     }
     func Encode(text: string) -> Result<Sequence<byte>, EncodingError> {
@@ -32,7 +32,7 @@ class TrailerEncoder : Encoder {
         }
         return inner.Accept(text, false)
     }
-    func Drain(output: Slice<byte>) -> Result<EncoderProgress, EncodingError> {
+    func Drain(output: Span<byte>) -> Result<EncoderProgress, EncodingError> {
         return inner.Drain(output)
     }
 }

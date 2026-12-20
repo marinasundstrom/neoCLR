@@ -419,7 +419,7 @@ Rust hosts with exhaustive matches on `Value` must handle the added variant.
 Cloning preserves the owner/window and access capability. Host equality compares
 view kind, owner, bounds and readonly capability, not element contents; this is
 not a guest equality operator. `Value::ty()` reports the intended closed generic
-Slice/ReadOnlySlice/Memory/ReadOnlyMemory type, but does not register a guest type.
+Span/ReadOnlySpan/Memory/ReadOnlyMemory type, but does not register a guest type.
 
 Borrowed views reject heap/field/array storage and erasure, including empty views
 and views over heap-owned arrays. Persistent views can be stored; normal VM tracing
@@ -463,7 +463,7 @@ carrier (`owner`, `offset`, `length`, `kind`) and these internal C entry points:
 They return Int32 native fault codes: zero on success, IndexOutOfRange (8) for
 invalid windows/indexes, RuntimeError (3) for invalid storage/capabilities or
 uninitialized reads. Outputs and data remain unchanged on failure. Kinds are
-Slice, ReadOnlySlice, Memory and ReadOnlyMemory; conversion only restricts access
+Span, ReadOnlySpan, Memory and ReadOnlyMemory; conversion only restricts access
 or borrows a persistent view. Start/count/index use signed 32-bit inputs.
 The owner is a mutable byte-array allocation base from the live supplied context.
 These are trusted compiler/runtime helpers, not a stable host ABI or public guest

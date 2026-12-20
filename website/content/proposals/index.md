@@ -186,7 +186,7 @@ costs understandable.
 
 ## Contiguous memory views
 
-Development APIs include `Slice<T>` and `ReadOnlySlice<T>` for borrowed memory,
+Development APIs include `Span<T>` and `ReadOnlySpan<T>` for borrowed memory,
 and persistent `Memory<T>` and `ReadOnlyMemory<T>`. These views share storage
 without copying and preserve checked bounds and readonly access. The development
 [Raven API](/docs/memory-views.html) provides checked view operations, implicit
@@ -197,7 +197,7 @@ element types and UTF-8 views remain interpreter-only. Persistent byte memory
 now survives managed suspension and collection. Socket receive/send and deadline
 APIs use persistent byte-memory windows with native completion ownership; shared
 stream and HTTP body API migration remains pending. Development array range
-syntax returns `Slice<T>`; `ToArray` requests a copy. String slicing retains its grapheme semantics.
+syntax returns `Span<T>`; `ToArray` requests a copy. String slicing retains its grapheme semantics.
 
 [Design and implementation status](https://github.com/marinasundstrom/neoCLR/blob/main/docs/native-memory-views.md)
 

@@ -1,9 +1,12 @@
-# Slices and memory
+# Spans and memory
 
-Choose a buffer type by the access and lifetime it needs. `Slice<T>` and
-`ReadOnlySlice<T>` borrow contiguous storage for immediate work. `Memory<T>` and
+Choose a buffer type by the access and lifetime it needs. `Span<T>` and
+`ReadOnlySpan<T>` borrow contiguous storage for immediate work. `Memory<T>` and
 `ReadOnlyMemory<T>` retain a storage owner and a window, so they can be stored in
 objects and kept across asynchronous operations.
+
+Call `.Slice(start, length)` to narrow a span. A `ReadOnlySpan<T>`
+stays read-only when sliced.
 
 These are development APIs. Use a matching compiler, runtime and class-library
 bundle; the published preview link does not imply every development capability
@@ -17,17 +20,17 @@ This excerpt comes from the executable native memory-view qualification:
 {{MEMORY_WINDOW_SAMPLE}}
 ```
 
-The array, memory window and slices all see the changed byte. Slicing an array
-returns a `Slice<T>` without copying. Nested slices narrow the same storage.
+The array, memory window and spans all see the changed byte. Slicing an array
+returns a `Span<T>` without copying. Nested spans narrow the same storage.
 `ReadOnly` prevents writes through that view; it does not freeze other aliases.
 Use `ToArray()` when an independent, shallow copy is required.
 
 | Type | Access | Lifetime |
 | --- | --- | --- |
-| `Slice<T>` | Read and write | Immediate borrowed access; cannot be stored on the heap or retained across suspension |
-| `ReadOnlySlice<T>` | Read | The same borrowed lifetime rules |
-| `Memory<T>` | Read and write through a borrowed slice | Retained owner, offset and length; can cross `await` |
-| `ReadOnlyMemory<T>` | Read through a borrowed slice | The same persistent ownership, without writable access through this view |
+| `Span<T>` | Read and write | Immediate borrowed access; cannot be stored on the heap or retained across suspension |
+| `ReadOnlySpan<T>` | Read | The same borrowed lifetime rules |
+| `Memory<T>` | Read and write through a borrowed span | Retained owner, offset and length; can cross `await` |
+| `ReadOnlyMemory<T>` | Read through a borrowed span | The same persistent ownership, without writable access through this view |
 
 Bounds are checked. Empty windows are valid, including at the end of storage.
 Invalid indexing and slicing fault; they do not clamp the requested range.
@@ -35,10 +38,9 @@ Invalid indexing and slicing fault; they do not clamp the requested range.
 
 ## Put the right type at the boundary
 
-The design follows the role of .NET's Span/ReadOnlySpan and Memory/ReadOnlyMemory,
-using Slice names and direct range results in Raven. Conversions establish views;
-callers do not need a parallel layer of `AsSlice` methods. APIs that require an
-owned array still say so explicitly.
+Use a span when the callee needs the buffer only during the call. Use memory
+when it must retain the buffer. Arrays convert implicitly to both. APIs that
+need an owned array can still declare an array parameter.
 
 Borrowed views keep immediate parsers and codecs from creating temporary arrays.
 Persistent views let asynchronous socket and TLS operations retain exactly the

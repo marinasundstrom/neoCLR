@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- **Breaking** Rename `System.Slice<T>` and `System.ReadOnlySlice<T>` to
+  `Span<T>` and `ReadOnlySpan<T>`, including the corresponding MemoryViewKind
+  members and the SpanOperations extension. Update type annotations and rebuild
+  with matching Raven and neoCLR libraries. Keep calling `.Slice(...)`.
+
 - Chain `OnTrue` and `OnFalse` on booleans. Each calls the matching action
   once and returns the original boolean.
 

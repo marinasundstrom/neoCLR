@@ -9,7 +9,7 @@ text API model. No System API, compiler, metadata format or runtime was changed.
 
 The later public-encoder and encoding probes in this directory preserve their
 2026-09-27 array/offset/count contracts and matching bridge evidence. Since
-2026-10-19, the production incremental codecs take Slice/ReadOnlySlice and the
+2026-10-19, the production incremental codecs take Span/ReadOnlySpan and the
 legacy CLI scaffold no longer exposes those old members. Run the maintained
 `runtime/System.Runtime/test/EncodingTests*` suites with a matching native bundle for current
 codec and stream-adapter qualification. These historical probes are not current

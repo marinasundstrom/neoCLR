@@ -1,15 +1,15 @@
 ; Private typed runtime services, not the public managed cryptography API.
 ; Outputs are writable byte slices; digest/MAC write exactly 32 bytes.
 ; 0 success, -1 insufficient destination, -2 random provider failure (output cleared).
-.function neoCLR.Runtime.CryptoSha256(System.ReadOnlySlice<Byte> data,System.Slice<Byte> output) -> Int32
+.function neoCLR.Runtime.CryptoSha256(System.ReadOnlySpan<Byte> data,System.Span<Byte> output) -> Int32
 .methodimpl InternalCall
 .end
-.function neoCLR.Runtime.CryptoHmacSha256(System.ReadOnlySlice<Byte> key,System.ReadOnlySlice<Byte> data,System.Slice<Byte> output) -> Int32
+.function neoCLR.Runtime.CryptoHmacSha256(System.ReadOnlySpan<Byte> key,System.ReadOnlySpan<Byte> data,System.Span<Byte> output) -> Int32
 .methodimpl InternalCall
 .end
-.function neoCLR.Runtime.CryptoHmacSha256Verify(System.ReadOnlySlice<Byte> key,System.ReadOnlySlice<Byte> data,System.ReadOnlySlice<Byte> tag) -> Boolean
+.function neoCLR.Runtime.CryptoHmacSha256Verify(System.ReadOnlySpan<Byte> key,System.ReadOnlySpan<Byte> data,System.ReadOnlySpan<Byte> tag) -> Boolean
 .methodimpl InternalCall
 .end
-.function neoCLR.Runtime.CryptoRandomFill(System.Slice<Byte> output) -> Int32
+.function neoCLR.Runtime.CryptoRandomFill(System.Span<Byte> output) -> Int32
 .methodimpl InternalCall
 .end

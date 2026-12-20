@@ -103,7 +103,7 @@ internal static class IntegerFormatting {
                 cursor += 1
             }
         }
-        let bytes: ReadOnlySlice<byte> = buffer
+        let bytes: ReadOnlySpan<byte> = buffer
         let Ok(text) = System.Text.Utf8.Decode(bytes) else {
             Panic("Invalid integer formatting output")
         }

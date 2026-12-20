@@ -52,7 +52,7 @@ internal static class CurrencyFormatting {
         return if last >= (byte)65 && last <= (byte)90 { " " } else { "" }
     }
 
-    private static func Matches(bytes: ReadOnlySlice<byte>, offset: int, text: string) -> bool {
+    private static func Matches(bytes: ReadOnlySpan<byte>, offset: int, text: string) -> bool {
         let expected = text.Utf8Bytes
         if offset < 0 || offset > bytes.Length - expected.Length {
             return false

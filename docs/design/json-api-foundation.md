@@ -118,7 +118,7 @@ A built-in/default converter lookup can follow when a concrete wrapping use need
 Converters execute in-memory work synchronously; no task per token. Async stream
 wrappers own the buffer across await and invoke converters while no IO is pending.
 Ordinary names remain appropriate for memory operations; actual blocking IO variants,
-if added, use Sync. A borrowed ReadOnlySlice must never be captured by a heap cursor
+if added, use Sync. A borrowed ReadOnlySpan must never be captured by a heap cursor
 or retained across await. Before publishing the signature, compile a scoped/ref
 cursor probe on the supported Raven bridge. If unsupported, use an explicitly owned
 input cursor and document its copy/allocation cost; do not weaken borrowing rules.

@@ -316,8 +316,8 @@ public sealed partial class NativeAssemblyDefinition
                     typeFields.Add("memory_view");
                     memoryView = memoryViewNode.GetString() switch
                     {
-                        "slice" => MemoryViewKind.Slice,
-                        "read_only_slice" => MemoryViewKind.ReadOnlySlice,
+                        "slice" => MemoryViewKind.Span,
+                        "read_only_slice" => MemoryViewKind.ReadOnlySpan,
                         "memory" => MemoryViewKind.Memory,
                         "read_only_memory" => MemoryViewKind.ReadOnlyMemory,
                         _ => throw new InvalidDataException("invalid memory-view kind")

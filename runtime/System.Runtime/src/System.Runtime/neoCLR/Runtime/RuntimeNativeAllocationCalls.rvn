@@ -12,7 +12,7 @@ internal extern func NativeMultiplyChecked(elementCount: nuint, elementSize: nui
 internal unsafe extern func NativeFree(pointer: *System.Void) -> System.Void;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal unsafe extern func NativeCopyTo(source: System.ReadOnlySlice<byte>, destination: *System.Void, destinationByteCount: nuint) -> System.Void;
+internal unsafe extern func NativeCopyTo(source: System.ReadOnlySpan<byte>, destination: *System.Void, destinationByteCount: nuint) -> System.Void;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal unsafe extern func NativeCopyFrom(source: *System.Void, sourceByteCount: nuint, destination: System.Slice<byte>) -> System.Void;
+internal unsafe extern func NativeCopyFrom(source: *System.Void, sourceByteCount: nuint, destination: System.Span<byte>) -> System.Void;

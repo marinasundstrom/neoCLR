@@ -19,10 +19,10 @@ internal static class MemoryViewChecks
                 throw new Exception("memory-view metadata lost");
         }
         var consumer = new AssemblyBuilder(new("ViewConsumer", new Version(1, 0, 0, 0)), core);
-        var imported = consumer.ImportReference(read.MainModule.Types.Single(t => t.Name == "Slice`1"), core);
+        var imported = consumer.ImportReference(read.MainModule.Types.Single(t => t.Name == "Span`1"), core);
         var consumerBytes = consumer.WriteNativeAssembly();
         var consumerJson = JsonNode.Parse(consumerBytes)!;
-        if (consumerJson["assemblies"]![0]!["value_type_references"]![0]!.GetValue<string>() != "System.Slice")
+        if (consumerJson["assemblies"]![0]!["value_type_references"]![0]!.GetValue<string>() != "System.Span")
             throw new Exception("imported view lost canonical runtime identity");
         _ = NativeAssemblyDefinition.ReadAssembly(consumerBytes);
         var malformed = JsonNode.Parse(bytes)!;
@@ -30,11 +30,11 @@ internal static class MemoryViewChecks
         Reject<InvalidDataException>(() => NativeAssemblyDefinition.ReadAssembly(System.Text.Encoding.UTF8.GetBytes(malformed.ToJsonString())));
         Reject<NotSupportedException>(() => NativeAssemblyDefinition.ReadAssembly(bytes).CreateReferenceAssembly(core));
         var bad = new AssemblyBuilder(new("Bad", new Version(1, 0, 0, 0)), core);
-        var noncanonical = bad.AddGenericValueType("Example", "Slice", ["T"]);
-        Reject<InvalidOperationException>(() => noncanonical.SetMemoryView(MemoryViewKind.Slice));
-        var stored = bad.AddGenericValueType("System", "Slice", ["U"]);
+        var noncanonical = bad.AddGenericValueType("Example", "Span", ["T"]);
+        Reject<InvalidOperationException>(() => noncanonical.SetMemoryView(MemoryViewKind.Span));
+        var stored = bad.AddGenericValueType("System", "Span", ["U"]);
         stored.AddField("Data", PrimitiveType.Int32);
-        Reject<InvalidOperationException>(() => stored.SetMemoryView(MemoryViewKind.Slice));
+        Reject<InvalidOperationException>(() => stored.SetMemoryView(MemoryViewKind.Span));
         Console.WriteLine("PASS memory-view metadata, identity, shape and projection guards");
     }
     private static void Reject<T>(Action action) where T : Exception

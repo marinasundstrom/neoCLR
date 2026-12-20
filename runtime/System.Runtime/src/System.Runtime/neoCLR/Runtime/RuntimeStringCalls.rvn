@@ -76,7 +76,7 @@ internal extern func StringHashOrdinalIgnoreCase(arg0: string) -> int;
 internal extern func Utf8Decode(arg0: byte[]) -> System.Runtime.Value;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func Utf8DecodeSlice(bytes: System.ReadOnlySlice<byte>) -> System.Runtime.Value;
+internal extern func Utf8DecodeSlice(bytes: System.ReadOnlySpan<byte>) -> System.Runtime.Value;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func StringGraphemes(text: string) -> Character[];

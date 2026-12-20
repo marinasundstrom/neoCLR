@@ -1,4 +1,10 @@
-# Slices and persistent memory
+# Spans and persistent memory
+
+Development migration, 2026-12-20. Update borrowed type annotations to
+`Span<T>` and `ReadOnlySpan<T>`. Rebuild against matching libraries.
+Keep using `.Slice(...)` for a smaller view. For an array, `data[1..^1]`
+borrows its middle elements. A span over those elements can be narrowed
+again with `window.Slice(1)`.
 
 Development APIs authored in Raven (`System.Runtime`). The interpreter provides
 checked zero-copy storage. Native JIT/AOT supports array-backed byte views of all
@@ -9,32 +15,32 @@ also supports object-field storage and managed suspension across pending awaits
 with owner tracing and explicit collection. Native I/O completion ownership is
 not yet qualified. Other element types remain interpreter-only. UTF-8 string views now also support
 native JIT/AOT readonly access, nested byte windows, copying and decoding. Array
-range syntax returns `Slice<T>` and shares storage; use ToArray() for an explicit
+range syntax returns `Span<T>` and shares storage; use ToArray() for an explicit
 copy. `Memory<T>` and `ReadOnlyMemory<T>` retain managed backing storage and may be
 stored in objects and carried across asynchronous operations.
 
-## `Slice<T>`
+## `Span<T>`
 
-A borrowed writable contiguous view. `T[]` converts implicitly to `Slice<T>`.
+A borrowed writable contiguous view. `T[]` converts implicitly to `Span<T>`.
 Copying the view shares its storage; converting does not copy elements.
 
 - `Length: int`: number of elements; `IsEmpty: bool`: whether Length is zero.
 - `self[index: int]: T` and `self[index: Index]: T`: read or replace one element.
-- `self[range: Range]: Slice<T>`: a receiver-relative zero-copy window.
+- `self[range: Range]: Span<T>`: a receiver-relative zero-copy window.
 - `Slice(start: int)`, `Slice(start: int, length: int)`, `Slice(range: Range)`:
-  explicit window operations supplied by `System.SliceOperations<T>` extensions.
+  explicit window operations supplied by `System.SpanOperations<T>` extensions.
 - `ToArray(): T[]`: an independent shallow copy. This operation allocates storage.
 
-## `ReadOnlySlice<T>`
+## `ReadOnlySpan<T>`
 
-A borrowed readonly contiguous view. `T[]` and `Slice<T>` convert implicitly to
-`ReadOnlySlice<T>` without copying. There is no reverse conversion.
+A borrowed readonly contiguous view. `T[]` and `Span<T>` convert implicitly to
+`ReadOnlySpan<T>` without copying. There is no reverse conversion.
 
-- `Length: int` and `IsEmpty: bool` have the same meaning as on Slice.
+- `Length: int` and `IsEmpty: bool` have the same meaning as on Span.
 - `self[index: int]: T` and `self[index: Index]: T` are getter-only.
-- `self[range: Range]: ReadOnlySlice<T>` returns a readonly zero-copy window.
+- `self[range: Range]: ReadOnlySpan<T>` returns a readonly zero-copy window.
 - `Slice(start: int)`, `Slice(start: int, length: int)`, `Slice(range: Range)`
-  return ReadOnlySlice windows.
+  return ReadOnlySpan windows.
 - `ToArray(): T[]` creates an independent shallow copy.
 
 Readonly restricts this access path. Another writable alias may change the
@@ -57,15 +63,15 @@ Both types provide:
 
 Arrays convert implicitly to either persistent type. `Memory<T>` converts to
 `ReadOnlyMemory<T>`. For synchronous element access, `Memory<T>` converts to
-`Slice<T>` or `ReadOnlySlice<T>`; `ReadOnlyMemory<T>` converts to `ReadOnlySlice<T>`.
+`Span<T>` or `ReadOnlySpan<T>`; `ReadOnlyMemory<T>` converts to `ReadOnlySpan<T>`.
 There is no conversion from a borrowed slice to persistent memory, or from a
 readonly window to a writable window. Persistent types have no element indexer:
-the API accepting an element buffer declares Slice or ReadOnlySlice, and the
+the API accepting an element buffer declares Span or ReadOnlySpan, and the
 implicit conversion borrows the window at that call boundary. This serves the
 same purpose as .NET Memory.Span without requiring a public AsSlice adapter.
 
 ```raven
-func ReplaceFirst(buffer: Slice<int>) {
+func ReplaceFirst(buffer: Span<int>) {
     buffer[0] = 42
 }
 let data = [10, 20, 30]
@@ -99,7 +105,7 @@ Development compatibility note: Range.GetOffsetAndLength previously reported
 UserFault; its callers now receive the same terminal bounds category as integer
 slicing. TryGetOffsetAndLength continues returning Failure(InvalidRangeError).
 
-Slices cannot be stored in ordinary fields, arrays or boxed objects, used as
+Spans cannot be stored in ordinary fields, arrays or boxed objects, used as
 ordinary generic arguments, captured by functions, or retained across suspension.
 The interpreter conservatively checks resident values, including dead locals.
 Returning a view borrowed from caller or heap storage is supported synchronously;
@@ -108,7 +114,7 @@ owners while live. No raw-pointer ABI or native performance guarantee is implied
 
 ## String.Utf8Bytes
 
-`String.Utf8Bytes: ReadOnlySlice<byte>` shares the immutable UTF-8 representation.
+`String.Utf8Bytes: ReadOnlySpan<byte>` shares the immutable UTF-8 representation.
 Its offsets count bytes and may split a scalar or grapheme. Ordinary String
 indexing and slicing continue to use grapheme coordinates. Decoding is required
 to interpret a byte window as text. Literal and managed string storage are supported
@@ -119,7 +125,7 @@ an independent mutable copy.
 ## Example
 
 ```raven
-func Sum(data: ReadOnlySlice<int>) -> int {
+func Sum(data: ReadOnlySpan<int>) -> int {
     var total = 0
     var index = 0
     while index < data.Length {
@@ -130,7 +136,7 @@ func Sum(data: ReadOnlySlice<int>) -> int {
 }
 
 let data = [10, 20, 30]
-let view: Slice<int> = data
+let view: Span<int> = data
 view[1] = 42
 let total = Sum(data)
 let copy = view.ToArray()

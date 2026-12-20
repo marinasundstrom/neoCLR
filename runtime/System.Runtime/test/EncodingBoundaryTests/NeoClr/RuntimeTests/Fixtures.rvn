@@ -10,7 +10,7 @@ import System.Text.*
 
 // A deliberately expanding test codec proves that adapters consume decoded text.
 class ExpandedEncoding : Encoding {
-    func Decode(bytes: ReadOnlySlice<byte>) -> Result<string, EncodingError> {
+    func Decode(bytes: ReadOnlySpan<byte>) -> Result<string, EncodingError> {
         if bytes.Length > 65536 {
             return Failure(EncodingError.LimitExceeded)
         }
@@ -39,13 +39,13 @@ class ExpandedEncoder : Encoder {
         }
         return inner.Accept("Z", final)
     }
-    func Drain(output: Slice<byte>) -> Result<EncoderProgress, EncodingError> {
+    func Drain(output: Span<byte>) -> Result<EncoderProgress, EncodingError> {
         return inner.Drain(output)
     }
 }
 
 class ExpandedDecoder : Decoder {
-    func Decode(source: ReadOnlySlice<byte>, final: bool) -> Result<string, EncodingError> {
+    func Decode(source: ReadOnlySpan<byte>, final: bool) -> Result<string, EncodingError> {
         if source.IsEmpty {
             return Ok("")
         }

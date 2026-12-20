@@ -58,7 +58,7 @@ def cases():
         parameters, instructions = [], []
         for i, load in enumerate(loads):
             writable = operation == 'CryptoRandomFill' or operation != 'CryptoHmacSha256Verify' and i == len(loads) - 1
-            kind = 'Slice' if writable else 'ReadOnlySlice'
+            kind = 'Span' if writable else 'ReadOnlySpan'
             instructions.append(load)
             if writable:
                 instructions += ['ldc.i4 0', load, 'ldlen', 'conv.i4', 'call System.MemoryViews.AsSlice<Byte>(arrayref<Byte>,Int32,Int32)']

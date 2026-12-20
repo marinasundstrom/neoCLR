@@ -28,7 +28,7 @@ matching hashes, dictionary keys, contents mutation, differing windows/owners, d
 empty end windows, wrong types, exact unboxing and a box retaining the sole array owner
 across collection. ToString remains ordinary diagnostic type display, not UTF-8 decoding
 or content serialization. [Borrowed rejection](borrowed-rejection-20261020.json) preserves
-the compiler's Slice-to-Object rejection.
+the compiler's Span-to-Object rejection.
 
 Native support remains bounded to the existing byte-view profile. Other native element
 types require their own storage lowering; this change does not silently admit them.

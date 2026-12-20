@@ -18,11 +18,11 @@ func CreateOwner() -> BufferOwner {
     return BufferOwner(memory[1..^1])
 }
 
-func Write(data: Slice<int>) {
+func Write(data: Span<int>) {
     data[0] = 42
 }
 
-func First(data: ReadOnlySlice<int>) -> int => data[0]
+func First(data: ReadOnlySpan<int>) -> int => data[0]
 
 async func Main() -> Task<int> {
     let owner = CreateOwner()

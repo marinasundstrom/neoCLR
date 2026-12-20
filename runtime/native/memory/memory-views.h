@@ -16,7 +16,7 @@
 /* Private three-lane guest encoding: the offset high bit identifies trusted
  * immutable UTF-8 text storage. The remaining 31 bits are the byte offset.
  * The owner is untagged, so the existing root lane retains heap text directly.
- * Only the exact ViewUtf8(String)->ReadOnlySlice<Byte> binding may create it.
+ * Only the exact ViewUtf8(String)->ReadOnlySpan<Byte> binding may create it.
  * Literal text pointers have the same trusted provenance as other text services;
  * this is not a pointer-validation API for external/native callers. */
 #define NEOCLR_VIEW_UTF8_OFFSET UINT32_C(0x80000000)

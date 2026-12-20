@@ -45,7 +45,7 @@ internal class GZipEncoder {
         }
     }
 
-    func Encode(source: ReadOnlySlice<byte>) -> byte[] {
+    func Encode(source: ReadOnlySpan<byte>) -> byte[] {
         let count = source.Length
         let last = System.Array<int>.Create(4096)
         var index = 0
@@ -117,7 +117,7 @@ internal class GZipEncoder {
         return result
     }
 
-    static func AccumulateCrc(crc: int, source: ReadOnlySlice<byte>) -> int {
+    static func AccumulateCrc(crc: int, source: ReadOnlySpan<byte>) -> int {
         var result = crc
         var index = 0
         while index < source.Length {

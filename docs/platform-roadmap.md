@@ -1,5 +1,9 @@
 # neoCLR platform roadmap
 
+**Borrowed spans (2026-12-20)** supersede the earlier Slice type names.
+Array ranges return Span, and Slice remains the operation. Native support
+for general element types remains open. See [validation](validation/span-20261220/README.md).
+
 **LINQ indexing (2026-12-20)** pairs each element with its zero-based
 position on demand. See the [contract and validation](collection-contracts.md#indexing-an-iterable).
 

@@ -136,8 +136,8 @@ The `System.Runtime.InteropServices.NativeMemory` module adds two unsafe overloa
 implemented by `System.Runtime.dll` and currently executable in the interpreter:
 
 ```raven
-unsafe func Copy(source: ReadOnlySlice<byte>, destination: *System.Void, destinationByteCount: nuint)
-unsafe func Copy(source: *System.Void, sourceByteCount: nuint, destination: Slice<byte>)
+unsafe func Copy(source: ReadOnlySpan<byte>, destination: *System.Void, destinationByteCount: nuint)
+unsafe func Copy(source: *System.Void, sourceByteCount: nuint, destination: Span<byte>)
 ```
 
 The first copies all source bytes; destinationByteCount is the available capacity
@@ -226,7 +226,7 @@ Raven can dereference an imported allocation, update it and release it through t
 native owner. Null and misaligned Int32 access returns a runtime fault. Bounds,
 initialization and lifetime are the caller's responsibility; other invalid addresses
 can crash the process. This does not expose managed storage or provide pinning,
-native-backed Slice borrowing or managed-library AOT integration.
+native-backed Span borrowing or managed-library AOT integration.
 
 ### Development scalar JIT imports
 

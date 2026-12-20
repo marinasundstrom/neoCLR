@@ -4,9 +4,9 @@ namespace NeoCLR.Metadata.Experimental.Model;
 public enum MemoryViewKind
 {
     /// <summary>A borrowed writable view.</summary>
-    Slice = 0,
+    Span = 0,
     /// <summary>A borrowed readonly view.</summary>
-    ReadOnlySlice = 1,
+    ReadOnlySpan = 1,
     /// <summary>An owner-backed writable view.</summary>
     Memory = 2,
     /// <summary>An owner-backed readonly view.</summary>

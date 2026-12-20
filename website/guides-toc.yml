@@ -42,7 +42,7 @@
       href: features/functions/index.md
     - name: "Arrays"
       href: features/arrays/index.md
-    - name: "Slices and memory"
+    - name: "Spans and memory"
       href: features/memory/index.md
     - name: "Collections and queries"
       href: features/collections/index.md

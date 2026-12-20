@@ -95,7 +95,7 @@ review item; resource lookup does not redefine that API.
 The native specializer now discovers boxed primitive interface implementations
 before final selection, using the same implicit-interface resolver as ordinary
 value types. Previously selection could discover a numeric Formattable body too
-late, leaving its generic ReadOnlySlice calls unspecialized. A reduced backend
+late, leaving its generic ReadOnlySpan calls unspecialized. A reduced backend
 regression and the Swedish fallback numeric-format test cover this path.
 Selection errors now include the containing function to make unresolved calls
 traceable. This changes discovery order, not primitive equality/storage or ABI.

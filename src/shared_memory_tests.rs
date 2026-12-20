@@ -144,7 +144,7 @@ fn byte_view(values: Vec<Value>) -> (crate::slots::Cell, crate::MemoryView) {
         }),
     );
     let view = crate::MemoryView::borrowed(
-        crate::memory_views::Slice::new(crate::SlotReference::new(&cell), 0, count).unwrap(),
+        crate::memory_views::Span::new(crate::SlotReference::new(&cell), 0, count).unwrap(),
     );
     (cell, view)
 }

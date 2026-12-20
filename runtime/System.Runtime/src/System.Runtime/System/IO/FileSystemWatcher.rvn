@@ -168,7 +168,7 @@ public class FileSystemWatcher : Disposable {
             var index = 1
             while index < packet.Length {
                 if packet[index] == 0 {
-                    let bytes: ReadOnlySlice<byte> = packet
+                    let bytes: ReadOnlySpan<byte> = packet
                     let text = match Encodings.Utf8.Decode(bytes.Slice(start, index - start)) {
                         Ok(let value) => value
                         Failure(_) => { notifications.Invoke(FileSystemNotification.RescanRequired(FileSystemWatcherError.InvalidEncoding)); return }

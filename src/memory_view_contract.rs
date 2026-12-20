@@ -68,8 +68,8 @@ pub(crate) fn validate(module: &Module) -> Result<(), Fault> {
                 return Err(Fault::new("invalid opaque memory-view declaration"));
             }
         } else if [
-            MemoryViewKind::Slice,
-            MemoryViewKind::ReadOnlySlice,
+            MemoryViewKind::Span,
+            MemoryViewKind::ReadOnlySpan,
             MemoryViewKind::Memory,
             MemoryViewKind::ReadOnlyMemory,
         ]

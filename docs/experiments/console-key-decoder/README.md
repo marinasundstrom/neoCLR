@@ -7,7 +7,7 @@ The complete source class library also builds with matching Raven `100f98a2f`.
 
 ## Contract
 
-Decode borrows ReadOnlySlice<byte> and returns a six-integer value: state, consumed
+Decode borrows ReadOnlySpan<byte> and returns a six-integer value: state, consumed
 byte count, logical key, modifiers, text offset, text byte count. Text windows refer
 to the caller's input; copy or consume them before reusing that buffer. There is no
 String, Char, array, Task or Promise construction in the kernel. Numeric keys and

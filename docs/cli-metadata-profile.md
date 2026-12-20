@@ -535,7 +535,7 @@ class-library qualification remain open; the extended format is not yet the defa
 
 Extended CLI now retains the existing opaque memory-view marker in required #Nex
 feature 0x200 records, keyed by ordinary TypeDef tokens. Canonical one-parameter
-fieldless System Slice/ReadOnlySlice/Memory/ReadOnlyMemory declarations retain
+fieldless System Span/ReadOnlySpan/Memory/ReadOnlyMemory declarations retain
 GenericParam rows and ValueType ancestry. Generic property/index signatures now
 validate against their owner's VAR scope, with standard Property/MethodSemantics
 rows and constructed calls. Runtime representation and borrowing rules do not change.
@@ -543,7 +543,7 @@ rows and constructed calls. Runtime representation and borrowing rules do not ch
 Raven source remains 5cadb9164; no compiler source, Runtime Contract configuration
 or ordinary .NET emission change is needed. The existing source-core emitter's
 SetMemoryView contract now persists. A full 263-source class-library build advances
-past ReadOnlySlice<T> and stops at the function-valued FunctionEqualityComparer<T>.equal
+past ReadOnlySpan<T> and stops at the function-valued FunctionEqualityComparer<T>.equal
 field. Complete core/view-body/import qualification and the default-format change
 remain pending. Generic imports, MethodSpec, readonly/function-valued field storage
 and broader native memory-view element types remain gaps.

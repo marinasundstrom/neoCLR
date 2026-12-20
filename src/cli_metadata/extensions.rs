@@ -126,8 +126,8 @@ impl Extensions {
                 let token = c.u32()?;
                 let code = c.u8()?;
                 let kind = match code {
-                    0 => crate::metadata::MemoryViewKind::Slice,
-                    1 => crate::metadata::MemoryViewKind::ReadOnlySlice,
+                    0 => crate::metadata::MemoryViewKind::Span,
+                    1 => crate::metadata::MemoryViewKind::ReadOnlySpan,
                     2 => crate::metadata::MemoryViewKind::Memory,
                     3 => crate::metadata::MemoryViewKind::ReadOnlyMemory,
                     _ => return Err(invalid("unknown memory-view binding kind")),

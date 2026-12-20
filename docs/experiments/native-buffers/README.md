@@ -37,7 +37,7 @@ carries it as fa8ecb50c. All 47 focused pointer/default .NET tests pass. Explici
 target-typed pointer defaults remain pointers and emit a native-sized zero. The
 initial RAV2001 was invalid `0b` fixture syntax, not a slice type-inference defect.
 
-Raven native 21c279632 supports empty Slice/ReadOnlySlice collection expressions
+Raven native 21c279632 supports empty Span/ReadOnlySpan collection expressions
 through an adapter capability to lower to the ordinary default memory-view value. The opt-in checks imported native
 memory-view metadata or the explicit source-core declaration contract. Other collection
 types and .NET emission retain their own construction rules. Built-in empty/null

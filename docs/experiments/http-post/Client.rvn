@@ -115,8 +115,8 @@ class ClientProbe {
             Check(response.StatusCode == (if index == 3 { HttpStatusCode.OK } else { HttpStatusCode.Created }))
             let actualContent = (HttpMemoryContent)response.Content
             let expectedContent = (HttpMemoryContent)content
-            let actual: ReadOnlySlice<byte> = actualContent.Memory
-            let expected: ReadOnlySlice<byte> = expectedContent.Memory
+            let actual: ReadOnlySpan<byte> = actualContent.Memory
+            let expected: ReadOnlySpan<byte> = expectedContent.Memory
             Check(actual.Length == expected.Length)
             var cursor = 0
             while cursor < actual.Length {

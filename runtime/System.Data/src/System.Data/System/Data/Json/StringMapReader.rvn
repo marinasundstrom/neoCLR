@@ -9,13 +9,13 @@ import System.Text.*
 internal class StringMapReader {
     private var position: int = 0
 
-    private func Skip(bytes: ReadOnlySlice<byte>) {
+    private func Skip(bytes: ReadOnlySpan<byte>) {
         while position < bytes.Length && JsonSyntax.Whitespace(bytes[position]) {
             position += 1
         }
     }
 
-    private func Take(bytes: ReadOnlySlice<byte>, token: byte) -> bool {
+    private func Take(bytes: ReadOnlySpan<byte>, token: byte) -> bool {
         Skip(bytes)
         if position < bytes.Length && bytes[position] == token {
             position += 1
@@ -24,7 +24,7 @@ internal class StringMapReader {
         return false
     }
 
-    private func Text(bytes: ReadOnlySlice<byte>) -> Result<string, JsonError> {
+    private func Text(bytes: ReadOnlySpan<byte>) -> Result<string, JsonError> {
         Skip(bytes)
         let start = position
         if !Take(bytes, (byte)34) {
@@ -55,7 +55,7 @@ internal class StringMapReader {
         return Failure(JsonError.Syntax("Unclosed string"))
     }
 
-    func Read(bytes: ReadOnlySlice<byte>) -> Result<HashMap<string, string>, JsonError> {
+    func Read(bytes: ReadOnlySpan<byte>) -> Result<HashMap<string, string>, JsonError> {
         if bytes.Length > 65536 {
             return Failure(JsonError.LimitExceeded("Catalogue exceeds 65536 UTF-8 bytes"))
         }

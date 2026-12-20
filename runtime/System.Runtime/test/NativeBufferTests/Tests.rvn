@@ -38,8 +38,8 @@ unsafe func `Native byte copies accept borrowed UTF8 without a temporary array`(
 [Test]
 unsafe func `Empty native byte copies never dereference null pointers`() -> Result<unit, TestFailure> {
     let pointer = default(*System.Void)
-    let input: ReadOnlySlice<byte> = []
-    let output: Slice<byte> = []
+    let input: ReadOnlySpan<byte> = []
+    let output: Span<byte> = []
     NativeMemory.Copy(input, pointer, (nuint)0)
     NativeMemory.Copy(pointer, (nuint)0, output)
     return Assert.True(true, "Empty copies have no pointer access")
@@ -47,8 +47,8 @@ unsafe func `Empty native byte copies never dereference null pointers`() -> Resu
 
 [Test]
 unsafe func `Repeated native byte copies allocate no managed transfer buffers`() -> Result<unit, TestFailure> {
-    let source: ReadOnlySlice<byte> = [1b, 2b, 3b, 4b]
-    let destination: Slice<byte> = [(byte)0, (byte)0, (byte)0, (byte)0]
+    let source: ReadOnlySpan<byte> = [1b, 2b, 3b, 4b]
+    let destination: Span<byte> = [(byte)0, (byte)0, (byte)0, (byte)0]
     let pointer = NativeMemory.Alloc((nuint)4)
     let before = System.Runtime.GC.AllocatedObjectCount
     var index = 0

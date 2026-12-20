@@ -53,7 +53,7 @@ async func Main() -> Task<()> {
     Console.WriteLine("DONE")
 }
 
-func CheckRequest(memory: ReadOnlySlice<byte>) {
+func CheckRequest(memory: ReadOnlySpan<byte>) {
     if memory.Length != 4097 { Panic("Request length changed") }
     var offset = 0
     while offset < memory.Length {

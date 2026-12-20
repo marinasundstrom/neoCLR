@@ -245,9 +245,9 @@ They are not descriptions of shipped functionality.
   longer-lived lease that lasts until foreign access has actually ended, including
   cancellation teardown. A lexical scope alone cannot guarantee this for asynchronous
   native operations. Native resource disposal must not race an active borrow.
-- Keep Slice/Memory as managed projections; use pointer plus count at the C boundary.
+- Keep Span/Memory as managed projections; use pointer plus count at the C boundary.
   Copying is an explicit fallback with bounds and initialization checks, not a pinning
-  substitute. ReadOnlySlice cannot prevent a foreign function from writing illegally.
+  substitute. ReadOnlySpan cannot prevent a foreign function from writing illegally.
 - Preserve existing callback limitations until retained callbacks, foreign-thread entry,
   in-flight teardown and fault barriers are qualified. No implicit exception unwinding
   through an unspecified foreign ABI, and no automatic Promise allocation requirement.
@@ -278,7 +278,7 @@ thread safety and cycles rather than imply that reference counting solves all li
 
 .NET remains the API/semantic baseline. Modern LibraryImport, NativeMemory,
 SafeHandle and Memory pinning already address substantial parts of this problem.
-neoCLR's intended benefit is a consistent UTF-8, Slice/Memory and metadata contract
+neoCLR's intended benefit is a consistent UTF-8, Span/Memory and metadata contract
 across frontends and execution engines, not novelty from renaming these mechanisms.
 Costs include compiler/runtime layout coordination, GC pin support, per-target ABI
 validation and adapters for representations that cannot be shared directly.

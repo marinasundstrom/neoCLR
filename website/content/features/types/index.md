@@ -97,7 +97,7 @@ identity and ownership fit the problem, and structs when independent copied valu
 fit it. Allocation for a useful result or owner is appropriate; repeated temporary
 boxes and copied buffers deserve attention.
 
-`Slice<T>` and `ReadOnlySlice<T>` are borrowed value views with additional lifetime
+`Span<T>` and `ReadOnlySpan<T>` are borrowed value views with additional lifetime
 rules. `Memory<T>` and `ReadOnlyMemory<T>` retain an owner and can cross asynchronous
 suspension. Copying any of these views shares the underlying storage rather than
 copying its contents. See [slices and memory](../memory/).

@@ -4,35 +4,35 @@ import System.Runtime.CompilerServices.*
 module neoCLR.Runtime
 
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ViewCreateSlice<T>(source: T[]) -> Slice<T>;
+internal extern func ViewCreateSlice<T>(source: T[]) -> Span<T>;
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ViewCreateSlice<T>(source: T[], start: int, length: int) -> Slice<T>;
+internal extern func ViewCreateSlice<T>(source: T[], start: int, length: int) -> Span<T>;
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ViewCreateReadOnlySlice<T>(source: T[]) -> ReadOnlySlice<T>;
+internal extern func ViewCreateReadOnlySlice<T>(source: T[]) -> ReadOnlySpan<T>;
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ViewCreateReadOnlySlice<T>(source: T[], start: int, length: int) -> ReadOnlySlice<T>;
+internal extern func ViewCreateReadOnlySlice<T>(source: T[], start: int, length: int) -> ReadOnlySpan<T>;
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ViewLength<T>(view: Slice<T>) -> int;
+internal extern func ViewLength<T>(view: Span<T>) -> int;
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ViewLength<T>(view: ReadOnlySlice<T>) -> int;
+internal extern func ViewLength<T>(view: ReadOnlySpan<T>) -> int;
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ViewGet<T>(view: Slice<T>, index: int) -> T;
+internal extern func ViewGet<T>(view: Span<T>, index: int) -> T;
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ViewGet<T>(view: ReadOnlySlice<T>, index: int) -> T;
+internal extern func ViewGet<T>(view: ReadOnlySpan<T>, index: int) -> T;
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ViewSet<T>(view: Slice<T>, index: int, value: T) -> unit;
+internal extern func ViewSet<T>(view: Span<T>, index: int, value: T) -> unit;
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ViewSlice<T>(view: Slice<T>, start: int, length: int) -> Slice<T>;
+internal extern func ViewSlice<T>(view: Span<T>, start: int, length: int) -> Span<T>;
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ViewSlice<T>(view: ReadOnlySlice<T>, start: int, length: int) -> ReadOnlySlice<T>;
+internal extern func ViewSlice<T>(view: ReadOnlySpan<T>, start: int, length: int) -> ReadOnlySpan<T>;
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ViewSlice<T>(view: Slice<T>, start: int) -> Slice<T>;
+internal extern func ViewSlice<T>(view: Span<T>, start: int) -> Span<T>;
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ViewSlice<T>(view: ReadOnlySlice<T>, start: int) -> ReadOnlySlice<T>;
+internal extern func ViewSlice<T>(view: ReadOnlySpan<T>, start: int) -> ReadOnlySpan<T>;
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ViewAsReadOnly<T>(view: Slice<T>) -> ReadOnlySlice<T>;
+internal extern func ViewAsReadOnly<T>(view: Span<T>) -> ReadOnlySpan<T>;
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ViewUtf8(text: string) -> ReadOnlySlice<byte>;
+internal extern func ViewUtf8(text: string) -> ReadOnlySpan<byte>;
 [MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func ViewCreateMemory<T>(source: T[]) -> Memory<T>;
 [MethodImpl(MethodImplOptions.InternalCall)]
@@ -42,7 +42,7 @@ internal extern func ViewSlice<T>(view: Memory<T>, start: int, length: int) -> M
 [MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func ViewSlice<T>(view: Memory<T>, start: int) -> Memory<T>;
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ViewAsSlice<T>(view: Memory<T>) -> Slice<T>;
+internal extern func ViewAsSlice<T>(view: Memory<T>) -> Span<T>;
 [MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func ViewCreateReadOnlyMemory<T>(source: T[]) -> ReadOnlyMemory<T>;
 [MethodImpl(MethodImplOptions.InternalCall)]
@@ -52,7 +52,7 @@ internal extern func ViewSlice<T>(view: ReadOnlyMemory<T>, start: int, length: i
 [MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func ViewSlice<T>(view: ReadOnlyMemory<T>, start: int) -> ReadOnlyMemory<T>;
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ViewAsSlice<T>(view: ReadOnlyMemory<T>) -> ReadOnlySlice<T>;
+internal extern func ViewAsSlice<T>(view: ReadOnlyMemory<T>) -> ReadOnlySpan<T>;
 [MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func ViewAsReadOnly<T>(view: Memory<T>) -> ReadOnlyMemory<T>;
 

@@ -16,8 +16,8 @@ shape with a nominal API representation.
 | `Length: int` | Number of element slots; does not change after creation. |
 | `Count: int` | The same number of slots through the sequence contract. |
 | `self[index: int]: T` | Reads or replaces an element. An index outside the array bounds fails. |
-| `Slice(range: Range): Slice<T>` | Borrowed zero-copy window; invalid bounds fault. |
-| `self[range: Range]: Slice<T>` | Borrowed zero-copy window; invalid bounds fault. |
+| `Slice(range: Range): Span<T>` | Borrowed zero-copy window; invalid bounds fault. |
+| `self[range: Range]: Span<T>` | Borrowed zero-copy window; invalid bounds fault. |
 | `Empty: T[]` | Static library property returning an empty array of the element type. |
 | `ForEach(action: (T) -> Void)` | Invokes the callback once per element, in index order. |
 | `GetIterator(): Iterator<T>` | Traverses elements through the collection iterator contract. |
@@ -35,7 +35,7 @@ storage, mutation and Object conversion limits.
 ## Nominal slicing
 
 Development (2026-10-19): Array.Slice and array range syntax return
-[`Slice<T>`](memory-views.md). Writes through the view affect the array. Use
+[`Span<T>`](memory-views.md). Writes through the view affect the array. Use
 `array[range].ToArray()` for an independent shallow copy. Bounds are checked
 against Length; empty windows at valid endpoints succeed and invalid bounds fault.
 `T[]` range syntax uses RuntimeHelpers.GetSlice. This intentionally changes the

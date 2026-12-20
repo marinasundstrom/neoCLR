@@ -2527,8 +2527,8 @@ fn memory_view_declarations_and_generic_properties_execute() {
         let (app, seed, core, root) = fixture::context(image);
         if views {
             for kind in [
-                neoclr::metadata::MemoryViewKind::Slice,
-                neoclr::metadata::MemoryViewKind::ReadOnlySlice,
+                neoclr::metadata::MemoryViewKind::Span,
+                neoclr::metadata::MemoryViewKind::ReadOnlySpan,
                 neoclr::metadata::MemoryViewKind::Memory,
                 neoclr::metadata::MemoryViewKind::ReadOnlyMemory,
             ] {
@@ -2554,7 +2554,7 @@ fn memory_view_declarations_and_generic_properties_execute() {
                 visibility: neoclr::metadata::Visibility::Public,
                 deferred: false,
                 ty: neoclr::metadata::Type::Constructed {
-                    definition: "System.Slice".into(),
+                    definition: "System.Span".into(),
                     arguments: vec![neoclr::metadata::Type::Byte],
                 },
             });
@@ -2592,8 +2592,8 @@ fn memory_view_declarations_and_generic_properties_execute() {
         }
         let entries = if views {
             vec![
-                ("SliceMain", 0),
-                ("ReadOnlySliceMain", 0),
+                ("SpanMain", 0),
+                ("ReadOnlySpanMain", 0),
                 ("MemoryMain", 0),
                 ("ReadOnlyMemoryMain", 0),
             ]

@@ -701,7 +701,7 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
                 && function.no_result
                 && *view
                     == (Type::Constructed {
-                        definition: "System.ReadOnlySlice".into(),
+                        definition: "System.ReadOnlySpan".into(),
                         arguments: vec![Type::Byte],
                     }) =>
         {
@@ -712,7 +712,7 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
                 && function.no_result
                 && *view
                     == (Type::Constructed {
-                        definition: "System.Slice".into(),
+                        definition: "System.Span".into(),
                         arguments: vec![Type::Byte],
                     }) =>
         {

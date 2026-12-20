@@ -92,7 +92,7 @@ public struct Decimal : Number, EquatableTo<Decimal>, Formattable {
     static func GetBits(value: Decimal) -> int[] => [(int)value.low, (int)value.middle, (int)value.high, value.flags]
 
     /// Writes four representation words without allocation; a shorter destination faults.
-    static func GetBits(value: Decimal, destination: Slice<int>) -> int {
+    static func GetBits(value: Decimal, destination: Span<int>) -> int {
         if destination.Length < 4 {
             Panic("Decimal.GetBits requires four elements")
         }
@@ -377,9 +377,9 @@ public struct Decimal : Number, EquatableTo<Decimal>, Formattable {
     /// Whitespace, exponent notation and group separators are not accepted.
     static func Parse(text: string) -> Result<Decimal, NumberParseError> => ParseBytes(text.Utf8Bytes, false, false, false)
 
-    internal static func ParseCurrencyDigits(bytes: ReadOnlySlice<byte>, culture: Globalization.Culture, negative: bool) -> Result<Decimal, NumberParseError> => ParseBytes(bytes, true, culture.Name == "sv-SE", negative)
+    internal static func ParseCurrencyDigits(bytes: ReadOnlySpan<byte>, culture: Globalization.Culture, negative: bool) -> Result<Decimal, NumberParseError> => ParseBytes(bytes, true, culture.Name == "sv-SE", negative)
 
-    private static func ParseBytes(bytes: ReadOnlySlice<byte>, grouping: bool, swedish: bool, sign: bool) -> Result<Decimal, NumberParseError> {
+    private static func ParseBytes(bytes: ReadOnlySpan<byte>, grouping: bool, swedish: bool, sign: bool) -> Result<Decimal, NumberParseError> {
         if bytes.Length == 0 {
             return Failure(NumberParseError.InvalidFormat())
         }
@@ -594,7 +594,7 @@ public struct Decimal : Number, EquatableTo<Decimal>, Formattable {
                 }
             }
         }
-        let bytes: ReadOnlySlice<byte> = buffer
+        let bytes: ReadOnlySpan<byte> = buffer
         let Ok(text) = Text.Utf8.Decode(bytes) else {
             Panic("Invalid Decimal formatting buffer")
             return ""
@@ -602,7 +602,7 @@ public struct Decimal : Number, EquatableTo<Decimal>, Formattable {
         return text
     }
 
-    private static func CopyText(destination: Slice<byte>, offset: int, text: string) -> int {
+    private static func CopyText(destination: Span<byte>, offset: int, text: string) -> int {
         let bytes = text.Utf8Bytes
         var index = 0
         while index < bytes.Length {

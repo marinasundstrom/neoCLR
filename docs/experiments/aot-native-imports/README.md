@@ -319,7 +319,7 @@ boundary, not the interpreter's tracked-allocation safety model. Explicit alignm
 retain neoCLR's checked memory-access convention; .NET unsafe access can instead
 follow target-specific unaligned behavior. The cost is a null check and, for Int32,
 an alignment check per access; this slice makes no throughput claim. No managed storage
-pinning, native Slice borrowing or ownership inference is introduced.
+pinning, native Span borrowing or ownership inference is introduced.
 
 The Raven consumer reads and updates a C allocation directly, then checks the write
 through C before releasing it. Rust framework/C fixtures also cover unsigned byte

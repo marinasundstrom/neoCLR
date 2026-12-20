@@ -10,7 +10,7 @@ internal static class Utf8 {
         return neoCLR.Runtime.Utf8Encode(text)
     }
 
-    static func Decode(bytes: ReadOnlySlice<byte>) -> Result<string, InvalidUtf8Error> {
+    static func Decode(bytes: ReadOnlySpan<byte>) -> Result<string, InvalidUtf8Error> {
         let payload = neoCLR.Runtime.Utf8DecodeSlice(bytes)
         if neoCLR.Runtime.IsValue<string>(payload) {
             return Ok(neoCLR.Runtime.UnpackValue<string>(payload))

@@ -1,6 +1,6 @@
-# Native slices and persistent memory views
+# Native spans and persistent memory views
 
-Author-directed implementation, 2026-10-18. Slices are the selected direction for
+Author-directed implementation, 2026-10-18. Spans are the selected direction for
 contiguous managed-memory access; raw pointers remain available for explicit
 low-level work. This does not change the platform's separate UTF-8 text model.
 
@@ -15,7 +15,7 @@ all four kinds support array conversion, default values, Length/IsEmpty and
 integer/Range windows. Borrowed byte views support element reads, writable element
 updates, readonly conversion, borrowing from persistent byte views and the Raven
 ToArray loop. Persistent byte views retain typed argument/return/field storage.
-Other element types and String.Utf8Bytes remain gated. See the native borrowed
+Other element types remain gated. See the separate UTF-8 qualification below. See the native borrowed
 byte-view qualification below; this does not qualify asynchronous view retention.
 
 
@@ -28,7 +28,7 @@ and `initobj` produce an opaque payload. Exact InternalCall signatures cover arr
 factories, Length, Get/Set, nested windows, readonly conversion, persistent-to-borrowed
 conversion and immutable String UTF-8 bytes.
 
-Slices reject heap storage, erasure, arrays, fields, ordinary generic arguments and
+Spans reject heap storage, erasure, arrays, fields, ordinary generic arguments and
 Function signatures regardless of owner. Returns recursively check frame references.
 At asynchronous suspension boundaries every resident borrowed value in the active stack, locals
 and arguments rejects suspension. This conservative rule may reject a dead local;
@@ -85,11 +85,13 @@ Primary sources consulted 2026-10-18:
   some local ref-struct use in async methods; the relevant restriction is crossing
   a suspension boundary, not simply appearing anywhere in an async method.
 
-The author selects `Slice<T>`/`ReadOnlySlice<T>` instead of the .NET `Span` names,
-and `Memory<T>`/`ReadOnlyMemory<T>` for persistent views. The naming divergence
-aligns the API with Raven slicing syntax; it costs direct name compatibility with
-.NET libraries. Safety and aliasing semantics remain the target, not a claim of
-matching native performance before measurement.
+The original Slice names followed Raven range syntax. On 2026-12-20 the
+author chose the .NET names for borrowed views. Slice describes the operation,
+and Span describes the resulting view. Rebuild consumers with the matching
+compiler and libraries. This source and metadata break removes a naming
+difference while preserving the original borrowing and aliasing rules.
+Unlike [C++ `std::span`](https://eel.is/c++draft/views.span), these managed ref structs have enforced escape
+restrictions. No native layout or performance equivalence is implied.
 
 The intended native slice shape is a managed interior reference plus length.
 The interpreter currently models that logical address using an existing
@@ -106,7 +108,7 @@ still publish their owner when collected. Array element types remain exact;
 readonly is shallow access restriction, not immutable storage. Writes through a
 separate writable alias remain visible through readonly views.
 
-The author explicitly selected `data[1..4] -> Slice<T>` (2026-10-19).
+The author explicitly selected `data[1..4] -> Span<T>` (2026-10-19).
 Array range syntax and Array.Slice return views; callers request copying through
 ToArray(). This intentionally breaks the previous copy contract and removes
 Array's Sliceable<T[]> implementation. Owned-array APIs remain arrays where
@@ -121,7 +123,7 @@ window as text. This is deliberate divergence from .NET's UTF-16 string views.
 
 ## Implementation sequence
 
-1. Complete Slice integration: metadata identity and byref-like classification;
+1. Complete Span integration: metadata identity and byref-like classification;
    readonly/writable API signatures; managed address lowering; rejection of
    storage/boxing/capture/suspension; caller-frame reference returns; GC tracing;
    then source API and array range migration. No new neoIL instruction has been
@@ -171,7 +173,7 @@ GC roots and suspension, bounds/default/null behavior, borrowed escapes and
 caller-versus-callee frame lifetimes. These declarations live only in test fixtures.
 
 Raven source integration (2026-10-19): compiler `d3519e49b` and the matching
-native metadata provider compile Slice/ReadOnlySlice ref structs, implicit array
+native metadata provider compile Span/ReadOnlySpan ref structs, implicit array
 and readonly conversions, Array range views and String.Utf8Bytes. The checked-in
 [Raven consumer](validation/memory-views-20261019/README.md) returns 0; three
 negative programs reject. Sliceable was removed from Raven and the documentation
@@ -317,7 +319,7 @@ not allocate or collect; ordinary call, field and return lowering preserves the
 owner through published GC frames. This is temporary native IR/codegen, not a
 new CLI encoding or a Raven compiler change.
 
-Borrowed Slice/ReadOnlySlice, other element types, view arrays/unions, boxing, arbitrary
+Borrowed Span/ReadOnlySpan, other element types, view arrays/unions, boxing, arbitrary
 record construction, persistent-to-borrowed conversion and
 ToArray services remain unsupported in native execution.
 The full interpreter API is unchanged. Range APIs compose the admitted integer
@@ -378,7 +380,7 @@ Slice(Range) without a new intrinsic. Open/from-end ranges, nested windows,
 Range.All, end-empty/default-empty views and range-created fields survive explicit
 GC in the interpreter, JIT and AOT. AOT runs with UBSan/bounds. The syntax remains
 receiver-relative and half-open, following .NET Range semantics; unlike .NET's
-array-range copy, neoCLR array ranges separately return borrowed Slice views.
+array-range copy, neoCLR array ranges separately return borrowed Span views.
 
 Reversed, excessive end and excessive from-end bounds are isolated for both
 persistent types. At that qualification checkpoint, Range.GetOffsetAndLength used System.Fail, producing
@@ -434,7 +436,7 @@ specialization and rejects borrowed heap/compound/erased storage. Direct native
 profiling also rejects borrowed fields before verification shells are created.
 
 Exact runtime bindings cover whole-array and bounded array creation, length,
-integer/Range slicing, readonly restriction, Memory-to-Slice borrowing, element
+integer/Range slicing, readonly restriction, Memory-to-Span borrowing, element
 reads and writable element updates. Borrowing and readonly conversion copy the
 three lanes without allocation; the nominal contract continues to distinguish
 all four capabilities. Get/set use the checked C kernel and propagate bounds or
@@ -458,8 +460,8 @@ validation. No speedup or stable host ABI is inferred from these checks.
 
 ## First shared class-library adoption: incremental codecs — 2026-10-19
 
-The Raven Decoder contract now accepts ReadOnlySlice<byte> plus final, and Encoder
-Drain accepts Slice<byte>. Built-in UTF-8/ASCII sessions, StreamReader/StreamWriter
+The Raven Decoder contract now accepts ReadOnlySpan<byte> plus final, and Encoder
+Drain accepts Span<byte>. Built-in UTF-8/ASCII sessions, StreamReader/StreamWriter
 and maintained codec tests use the new contracts. Source arrays convert implicitly;
 subwindows use normal range syntax. There are no compatibility overloads or public
 AsSlice adapters. Encoding's one-shot Sequence-based methods are unchanged.
@@ -504,7 +506,7 @@ The native async entry closure now accepts immutable Memory/ReadOnlyMemory
 parameters through an explicit Raven target capability. Its descriptor is copied;
 the existing native layout traces the shared backing owner. Captured receiver
 access uses a defensive local descriptor without exposing a closure-field address.
-Borrowed Slice/ReadOnlySlice captures remain rejected.
+Borrowed Span/ReadOnlySpan captures remain rejected.
 
 The [pending-transfer fixture](../runtime/System.Runtime/test/MemoryLifetimeTests/README.md)
 qualifies four cases in interpreter, JIT and AOT on macOS ARM64: sole-owner buffers
@@ -555,8 +557,8 @@ body signatures remain separate work.
 
 ### HTTP parser/body integration (2026-10-19)
 
-The request decoder borrows ReadOnlySlice<byte> for each received prefix; streaming
-body input retains Memory<byte> across receives and borrows Slice<byte> only in its
+The request decoder borrows ReadOnlySpan<byte> for each received prefix; streaming
+body input retains Memory<byte> across receives and borrows Span<byte> only in its
 synchronous drain. Read-ahead transport arrays remain owned. See the
 [library audit and validation](memory-view-library-audit.md#http-parser-and-body-windows-2026-10-19).
 Public shared stream signatures and HTTP upload contracts remain pending.

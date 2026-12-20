@@ -5,13 +5,13 @@ import System.Runtime.CompilerServices.*
 
 // Private runtime services. Managed cryptography owns the public API.
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func CryptoSha256(data: ReadOnlySlice<byte>, output: Slice<byte>) -> int;
+internal extern func CryptoSha256(data: ReadOnlySpan<byte>, output: Span<byte>) -> int;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func CryptoHmacSha256(key: ReadOnlySlice<byte>, data: ReadOnlySlice<byte>, output: Slice<byte>) -> int;
+internal extern func CryptoHmacSha256(key: ReadOnlySpan<byte>, data: ReadOnlySpan<byte>, output: Span<byte>) -> int;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func CryptoHmacSha256Verify(key: ReadOnlySlice<byte>, data: ReadOnlySlice<byte>, tag: ReadOnlySlice<byte>) -> bool;
+internal extern func CryptoHmacSha256Verify(key: ReadOnlySpan<byte>, data: ReadOnlySpan<byte>, tag: ReadOnlySpan<byte>) -> bool;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func CryptoRandomFill(output: Slice<byte>) -> int;
+internal extern func CryptoRandomFill(output: Span<byte>) -> int;

@@ -6,7 +6,7 @@ import System.Text.*
 import System.Result.*
 import NeoClr.Testing.*
 
-func HeapBytes() -> ReadOnlySlice<byte> {
+func HeapBytes() -> ReadOnlySpan<byte> {
     return String.Concat("prefix", "é😀\u0000suffix").Utf8Bytes
 }
 

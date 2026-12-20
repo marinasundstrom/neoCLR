@@ -68,7 +68,7 @@ internal static class NumericParsing {
                 index += 1
             }
         }
-        let normalized: ReadOnlySlice<byte> = buffer
+        let normalized: ReadOnlySpan<byte> = buffer
         let Ok(value) = System.Text.Utf8.Decode(normalized) else { return Failure(NumberParseError.InvalidFormat()) }
         return Ok(value)
     }

@@ -17,7 +17,7 @@ internal static class MediaTypeSyntax {
             value == 124 || value == 126
     }
 
-    internal static func SkipSpace(bytes: ReadOnlySlice<byte>, start: int) -> int {
+    internal static func SkipSpace(bytes: ReadOnlySpan<byte>, start: int) -> int {
         var end = start
         while end < bytes.Length && (bytes[end] == 32 || bytes[end] == 9) {
             end += 1
@@ -25,7 +25,7 @@ internal static class MediaTypeSyntax {
         return end
     }
 
-    internal static func TokenEnd(bytes: ReadOnlySlice<byte>, start: int) -> int {
+    internal static func TokenEnd(bytes: ReadOnlySpan<byte>, start: int) -> int {
         var end = start
         while end < bytes.Length && Token(bytes[end]) {
             end += 1
@@ -33,7 +33,7 @@ internal static class MediaTypeSyntax {
         return end
     }
 
-    private static func NameEquals(left: ReadOnlySlice<byte>, right: ReadOnlySlice<byte>) -> bool {
+    private static func NameEquals(left: ReadOnlySpan<byte>, right: ReadOnlySpan<byte>) -> bool {
         if left.Length != right.Length {
             return false
         }
@@ -51,7 +51,7 @@ internal static class MediaTypeSyntax {
         return true
     }
 
-    internal static func ScanValue(bytes: ReadOnlySlice<byte>, start: int) -> Result<MediaTypeValueScan, HttpError> {
+    internal static func ScanValue(bytes: ReadOnlySpan<byte>, start: int) -> Result<MediaTypeValueScan, HttpError> {
         if start >= bytes.Length {
             return Failure(HttpError.InvalidRequest("Missing media type parameter value"))
         }

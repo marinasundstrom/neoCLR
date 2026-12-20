@@ -44,7 +44,7 @@ internal class JsonTokenizer {
         self.options = options
         maxDepth = if options.MaxDepth == 0 { 64 } else { options.MaxDepth }
     }
-    private func Skip(bytes: ReadOnlySlice<byte>) -> Result<unit, JsonError> {
+    private func Skip(bytes: ReadOnlySpan<byte>) -> Result<unit, JsonError> {
         let length = bytes.Length
         while position < length {
             if JsonSyntax.Whitespace(bytes[position]) {
@@ -80,7 +80,7 @@ internal class JsonTokenizer {
         return Ok(())
     }
 
-    private func Take(bytes: ReadOnlySlice<byte>, value: byte) -> Result<bool, JsonError> {
+    private func Take(bytes: ReadOnlySpan<byte>, value: byte) -> Result<bool, JsonError> {
         _ = Skip(bytes)?
         if position < bytes.Length && bytes[position] == value {
             position += 1
@@ -89,11 +89,11 @@ internal class JsonTokenizer {
         return Ok(false)
     }
 
-    private func DecodeToken(bytes: ReadOnlySlice<byte>) -> Result<string, JsonError> {
+    private func DecodeToken(bytes: ReadOnlySpan<byte>) -> Result<string, JsonError> {
         return JsonSyntax.DecodeUtf8(bytes)
     }
 
-    private func ReadString(bytes: ReadOnlySlice<byte>) -> Result<string, JsonError> {
+    private func ReadString(bytes: ReadOnlySpan<byte>) -> Result<string, JsonError> {
         let length = bytes.Length
         _ = Skip(bytes)?
         let start = position
@@ -131,7 +131,7 @@ internal class JsonTokenizer {
         return index
     }
 
-    private func Value(bytes: ReadOnlySlice<byte>, depth: int) -> Result<unit, JsonError> {
+    private func Value(bytes: ReadOnlySpan<byte>, depth: int) -> Result<unit, JsonError> {
         _ = Skip(bytes)?
         if position == bytes.Length {
             return Failure(JsonError.Syntax("Missing value"))
@@ -207,7 +207,7 @@ internal class JsonTokenizer {
         return Ok(())
     }
 
-    func Parse(bytes: ReadOnlySlice<byte>) -> Result<ArrayList<JsonToken>, JsonError> {
+    func Parse(bytes: ReadOnlySpan<byte>) -> Result<ArrayList<JsonToken>, JsonError> {
         _ = DocumentReader.Validate(options)?
         if !JsonSyntax.ValidUtf8(bytes) {
             return Failure(JsonError.Read(TextReadError.InvalidUtf8))
@@ -237,13 +237,13 @@ public class Utf8JsonReader {
     }
 
     /// <summary>Validates complete borrowed UTF-8 with selected syntax options and retains only owned token data.</summary>
-    static func Create(bytes: ReadOnlySlice<byte>, options: JsonDocumentOptions) -> Result<Utf8JsonReader, JsonError> {
+    static func Create(bytes: ReadOnlySpan<byte>, options: JsonDocumentOptions) -> Result<Utf8JsonReader, JsonError> {
         let tokens = JsonTokenizer(options).Parse(bytes)?
         return Ok(Utf8JsonReader(tokens))
     }
 
     /// <summary>Validates strict UTF-8; the input is borrowed only during this call.</summary>
-    static func Create(bytes: ReadOnlySlice<byte>) -> Result<Utf8JsonReader, JsonError> {
+    static func Create(bytes: ReadOnlySpan<byte>) -> Result<Utf8JsonReader, JsonError> {
         return Create(bytes, JsonDocumentOptions())
     }
 

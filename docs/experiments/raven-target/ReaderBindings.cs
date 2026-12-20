@@ -24,13 +24,13 @@ static class ReaderBindings
         namespace Text {
             public interface Encoding {
                 Result<Collections.Sequence<byte>, EncodingError> Encode(string text);
-                // Decode(ReadOnlySlice<byte>) is documented from native metadata.
+                // Decode(ReadOnlySpan<byte>) is documented from native metadata.
                 Decoder CreateDecoder();
                 Encoder CreateEncoder();
             }
             public interface Encoder {
                 Result<PropagationUnit, EncodingError> Accept(string text, bool final);
-                // Drain(Slice<byte>) is documented from native metadata; no CLI view projection.
+                // Drain(Span<byte>) is documented from native metadata; no CLI view projection.
             }
             public sealed class EncoderProgress {
                 public EncoderProgress(int bytesWritten, EncoderState state) { }
@@ -38,7 +38,7 @@ static class ReaderBindings
                 public EncoderState State => default;
             }
             public interface Decoder {
-                // Decode(ReadOnlySlice<byte>, bool) is documented from native metadata.
+                // Decode(ReadOnlySpan<byte>, bool) is documented from native metadata.
             }
         }
         namespace IO {

@@ -85,10 +85,10 @@ buffer must be released through its matching native API; retaining its pointer d
 not transfer ownership to neoCLR. Raw pointer imports currently execute in the
 interpreter.
 
-Slice and Memory remain managed views. A future scoped native borrow must guarantee
+Span and Memory remain managed views. A future scoped native borrow must guarantee
 both address stability and owner lifetime, while persistent native-backed Memory
 needs a disposal/lease contract. Neither bridge is implemented yet. Imported
-functions do not need to accept Slice or Memory themselves: a library wrapper can
+functions do not need to accept Span or Memory themselves: a library wrapper can
 provide the managed API around a conventional C ABI.
 
 Development interpreter `NativeMemory.Copy` overloads connect byte slices, Memory
@@ -146,7 +146,7 @@ responsibility for allocation lifetime and the matching release operation.
 suite tests aliases, null defaults and equality/hashing across boxing and collection.
 
 A struct constraint does not establish an unmanaged layout. Native layout checks
-still apply. Pointer arithmetic and safe native Slice borrowing remain future work;
+still apply. Pointer arithmetic and safe native Span borrowing remain future work;
 the bounded AOT profile transports raw pointer metadata but does not yet project
 this public wrapper automatically.
 

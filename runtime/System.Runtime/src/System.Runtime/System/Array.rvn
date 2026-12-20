@@ -38,10 +38,10 @@ public class Array<T> : Collections.MutableSequence<T> {
     func Get(index: Index) -> Optional<T> => Get(index.GetOffset(m_value.Length))
 
     /// Borrows a checked range without copying; writes affect this array.
-    func Slice(range: Range) -> Slice<T> => Runtime.CompilerServices.RuntimeHelpers.GetSlice<T>(m_value, range)
+    func Slice(range: Range) -> Span<T> => Runtime.CompilerServices.RuntimeHelpers.GetSlice<T>(m_value, range)
 
     /// Borrows a checked range without copying.
-    val self[range: Range]: Slice<T> => Slice(range)
+    val self[range: Range]: Span<T> => Slice(range)
 
     func ForEach(action: (T) -> Void) {
         let buffer = m_value

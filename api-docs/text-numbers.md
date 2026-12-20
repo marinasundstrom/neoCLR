@@ -178,7 +178,7 @@ The native reference documents constructors from integers and coefficient words,
 operators, `CompareTo`, `Equals`, `GetHashCode`, `IsZero`, `IsNegative`, `Abs`,
 `Negate`, `Round`, `Floor`, `Ceiling`, `Truncate`, and `GetBits`.
 `GetBits(value)` allocates four independent words in low/middle/high/flags order;
-`GetBits(value, destination: Slice<int>)` writes those words into caller storage.
+`GetBits(value, destination: Span<int>)` writes those words into caller storage.
 
 `Parse(text)` returns `Result<Decimal, NumberParseError>` and accepts an optional
 ASCII sign and decimal point. It rejects whitespace, exponents and grouping.
@@ -197,7 +197,7 @@ limb arrays. Formatting allocates output storage and a String. Interface/Object
 conversion may box; explicit-culture parsing may allocate normalized text. No
 claim of zero allocation for the complete API is made.
 
-The caller-storage `Slice<int>` overload currently requires interpreter execution:
+The caller-storage `Span<int>` overload currently requires interpreter execution:
 native/JIT slice lowering supports byte views only. The allocating `GetBits(value)`
 overload is available across the execution modes. This is a backend gap, not a
 permanent Decimal restriction.

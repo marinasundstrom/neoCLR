@@ -103,7 +103,7 @@ requires coordinated conversion of their bodies and callers.
 | Runtime services | `.methodimpl InternalCall` selects an exact runtime-provided binding rather than an IL body. |
 | C imports | `.foreign` records the native library, entry point and calling convention. Execution support and ownership restrictions depend on the native interop profile. |
 
-[Slice and Memory](../memory/) are library types with runtime-recognized contracts;
+[Span and Memory](../memory/) are library types with runtime-recognized contracts;
 they are not alternate spellings for raw pointers. [Native interop](../native-interop/)
 explains that boundary. Structural function shapes, arrays and references likewise
 retain their component types in metadata rather than becoming untyped addresses.

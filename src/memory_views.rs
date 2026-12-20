@@ -1,12 +1,12 @@
 //! Checked, zero-copy memory-view capabilities for the interpreter.
 //!
-//! These back explicitly admitted guest System.Slice/Memory types.
+//! These back explicitly admitted guest System.Span/Memory types.
 //! A SlotReference is a logical managed address, not a host pointer. Its array
 //! path and the start below jointly identify the first element, including an
 //! empty window at the end. No payload is read/copied to construct a view.
 //! Value::MemoryView supplies tracing and storage/return checks. Metadata admission
 //! and suspension checks enforce interpreter lifetimes. Native lowering separately
-//! admits the byte-view profile. Do not encode Slice as an ordinary Value::Object.
+//! admits the byte-view profile. Do not encode Span as an ordinary Value::Object.
 use crate::{
     Fault, FaultCode, ManagedHeap, SlotReference, Value,
     metadata::{MemoryViewKind as Kind, Type},
@@ -20,7 +20,7 @@ pub struct MemoryView(View);
 #[derive(Debug, Clone)]
 enum View {
     Empty(Kind, Type),
-    Slice(Slice),
+    Span(Span),
     Memory(Memory),
     Utf8(Utf8Slice),
 }
@@ -33,11 +33,11 @@ impl MemoryView {
     pub(crate) fn kind(&self) -> Kind {
         match &self.0 {
             View::Empty(kind, _) => *kind,
-            View::Slice(slice) => {
+            View::Span(slice) => {
                 if slice.array.is_readonly() {
-                    Kind::ReadOnlySlice
+                    Kind::ReadOnlySpan
                 } else {
-                    Kind::Slice
+                    Kind::Span
                 }
             }
             View::Memory(memory) => {
@@ -47,7 +47,7 @@ impl MemoryView {
                     Kind::Memory
                 }
             }
-            View::Utf8(_) => Kind::ReadOnlySlice,
+            View::Utf8(_) => Kind::ReadOnlySpan,
         }
     }
 
@@ -55,7 +55,7 @@ impl MemoryView {
         match &self.0 {
             View::Empty(_, element) => *element == Type::Byte,
             View::Utf8(_) => true,
-            View::Slice(slice) => {
+            View::Span(slice) => {
                 matches!(slice.array.target(), Type::Array(element) if **element == Type::Byte)
             }
             View::Memory(memory) => {
@@ -67,7 +67,7 @@ impl MemoryView {
     pub(crate) fn length(&self) -> usize {
         match &self.0 {
             View::Empty(..) => 0,
-            View::Slice(slice) => slice.length(),
+            View::Span(slice) => slice.length(),
             View::Memory(memory) => memory.length(),
             View::Utf8(slice) => slice.window.length,
         }
@@ -78,7 +78,7 @@ impl MemoryView {
         Window::new(self.length(), start, length)?;
         Ok(match &self.0 {
             View::Empty(..) => self.clone(),
-            View::Slice(slice) => Self::borrowed(slice.slice(start, length)?),
+            View::Span(slice) => Self::borrowed(slice.slice(start, length)?),
             View::Memory(memory) => Self::persistent(memory.slice(start, length)?),
             View::Utf8(slice) => Self::utf8(slice.slice(start, length)?),
         })
@@ -88,13 +88,13 @@ impl MemoryView {
         match &self.0 {
             View::Empty(kind, element) => Self::empty(
                 if kind.is_borrowed() {
-                    Kind::ReadOnlySlice
+                    Kind::ReadOnlySpan
                 } else {
                     Kind::ReadOnlyMemory
                 },
                 element.clone(),
             ),
-            View::Slice(slice) => Self::borrowed(slice.as_readonly()),
+            View::Span(slice) => Self::borrowed(slice.as_readonly()),
             View::Memory(memory) => Self::persistent(memory.as_readonly()),
             View::Utf8(_) => self.clone(),
         }
@@ -104,8 +104,8 @@ impl MemoryView {
         match &self.0 {
             View::Empty(kind, element) => Self::empty(
                 match kind {
-                    Kind::Memory => Kind::Slice,
-                    Kind::ReadOnlyMemory => Kind::ReadOnlySlice,
+                    Kind::Memory => Kind::Span,
+                    Kind::ReadOnlyMemory => Kind::ReadOnlySpan,
                     other => *other,
                 },
                 element.clone(),
@@ -117,7 +117,7 @@ impl MemoryView {
 
     pub(crate) fn get(&self, index: usize) -> Result<Value, Fault> {
         match &self.0 {
-            View::Slice(slice) => slice.get(index),
+            View::Span(slice) => slice.get(index),
             View::Utf8(slice) => slice
                 .bytes()
                 .get(index)
@@ -130,14 +130,14 @@ impl MemoryView {
 
     pub(crate) fn set(&self, index: usize, value: Value) -> Result<(), Fault> {
         match &self.0 {
-            View::Slice(slice) if self.kind() == Kind::Slice => slice.set(index, value),
+            View::Span(slice) if self.kind() == Kind::Span => slice.set(index, value),
             _ => Err(Fault::new(
                 "memory-view write requires a writable slice element",
             )),
         }
     }
-    pub(crate) fn borrowed(slice: Slice) -> Self {
-        Self(View::Slice(slice))
+    pub(crate) fn borrowed(slice: Span) -> Self {
+        Self(View::Span(slice))
     }
 
     pub(crate) fn persistent(memory: Memory) -> Self {
@@ -195,7 +195,7 @@ impl MemoryView {
     pub(crate) fn reference(&self) -> Option<&SlotReference> {
         match &self.0 {
             View::Empty(..) => None,
-            View::Slice(slice) => Some(&slice.array),
+            View::Span(slice) => Some(&slice.array),
             View::Memory(memory) => Some(&memory.view.array),
             // String has its own immutable shared owner outside the object heap.
             View::Utf8(_) => None,
@@ -212,11 +212,11 @@ impl MemoryView {
     pub(crate) fn ty(&self) -> Type {
         let (name, element) = match &self.0 {
             View::Empty(kind, element) => return view_type(kind.name(), element.clone()),
-            View::Slice(slice) => (
+            View::Span(slice) => (
                 if slice.array.is_readonly() {
-                    "System.ReadOnlySlice"
+                    "System.ReadOnlySpan"
                 } else {
-                    "System.Slice"
+                    "System.Span"
                 },
                 slice.array.target(),
             ),
@@ -228,7 +228,7 @@ impl MemoryView {
                 },
                 memory.view.array.target(),
             ),
-            View::Utf8(_) => return view_type("System.ReadOnlySlice", Type::Byte),
+            View::Utf8(_) => return view_type("System.ReadOnlySpan", Type::Byte),
         };
         let Type::Array(element) = element else {
             unreachable!("validated memory view")
@@ -249,7 +249,7 @@ impl PartialEq for MemoryView {
         // Host diagnostic equality only; no guest equality operator is added.
         match (&self.0, &other.0) {
             (View::Empty(a, at), View::Empty(b, bt)) => a == b && at == bt,
-            (View::Slice(a), View::Slice(b)) => same_window(a, b),
+            (View::Span(a), View::Span(b)) => same_window(a, b),
             (View::Memory(a), View::Memory(b)) => same_window(&a.view, &b.view),
             (View::Utf8(a), View::Utf8(b)) => a.owner.same_owner(&b.owner) && a.window == b.window,
             _ => false,
@@ -257,7 +257,7 @@ impl PartialEq for MemoryView {
     }
 }
 
-fn same_window(a: &Slice, b: &Slice) -> bool {
+fn same_window(a: &Span, b: &Span) -> bool {
     a.array == b.array && a.array.is_readonly() == b.array.is_readonly() && a.window == b.window
 }
 
@@ -302,12 +302,12 @@ fn bounds() -> Fault {
 /// Borrowed managed array window. Copies alias storage; readonly is a capability
 /// on the reference and cannot be widened through copying, slicing or indexing.
 #[derive(Debug, Clone)]
-pub(crate) struct Slice {
+pub(crate) struct Span {
     array: SlotReference,
     window: Window,
 }
 
-impl Slice {
+impl Span {
     pub(crate) fn new(array: SlotReference, start: usize, length: usize) -> Result<Self, Fault> {
         if !matches!(array.target(), Type::Array(_)) {
             return Err(Fault::new("memory view requires an exact array reference"));
@@ -368,7 +368,7 @@ impl Slice {
 /// Like other managed capabilities, this does not root itself automatically.
 #[derive(Debug, Clone)]
 pub(crate) struct Memory {
-    view: Slice,
+    view: Span,
 }
 
 impl Memory {
@@ -380,7 +380,7 @@ impl Memory {
     ) -> Result<Self, Fault> {
         heap.check_reference_owner(&array)?;
         Ok(Self {
-            view: Slice::new(array, start, length)?,
+            view: Span::new(array, start, length)?,
         })
     }
 
@@ -394,7 +394,7 @@ impl Memory {
         })
     }
 
-    pub(crate) fn as_slice(&self) -> Slice {
+    pub(crate) fn as_slice(&self) -> Span {
         self.view.clone()
     }
 
@@ -461,7 +461,7 @@ mod tests {
     fn nested_slices_and_copies_share_original_storage() {
         let mut heap = ManagedHeap::default();
         let owner = allocated(&mut heap);
-        let view = Slice::new(owner.clone(), 1, 3).unwrap();
+        let view = Span::new(owner.clone(), 1, 3).unwrap();
         let nested = view.slice(1, 2).unwrap();
         nested.clone().set(0, Value::Int32(99)).unwrap();
         assert_eq!(view.get(1).unwrap(), Value::Int32(99));
@@ -477,7 +477,7 @@ mod tests {
     #[test]
     fn readonly_is_preserved_through_nested_views_and_element_addresses() {
         let mut heap = ManagedHeap::default();
-        let view = Slice::new(allocated(&mut heap), 0, 5).unwrap();
+        let view = Span::new(allocated(&mut heap), 0, 5).unwrap();
         let readonly = view.as_readonly().slice(1, 2).unwrap();
         assert!(readonly.set(0, Value::Int32(1)).is_err());
         assert!(readonly.element(0).unwrap().write(Value::Int32(1)).is_err());
@@ -486,7 +486,7 @@ mod tests {
         let mut reference = allocated(&mut heap);
         reference.restrict_readonly();
         assert!(
-            Slice::new(reference, 0, 1)
+            Span::new(reference, 0, 1)
                 .unwrap()
                 .set(0, Value::Int32(0))
                 .is_err()
@@ -497,7 +497,7 @@ mod tests {
     fn bounds_include_empty_end_and_do_not_wrap() {
         let mut heap = ManagedHeap::default();
         let owner = allocated(&mut heap);
-        let view = Slice::new(owner.clone(), 1, 3).unwrap();
+        let view = Span::new(owner.clone(), 1, 3).unwrap();
         assert_eq!(view.slice(3, 0).unwrap().length(), 0);
         assert!(view.slice(3, 0).unwrap().get(0).is_err());
         for (start, length) in [(4, 0), (2, 2), (0, usize::MAX), (usize::MAX, 1)] {
@@ -505,15 +505,15 @@ mod tests {
         }
         assert!(view.get(3).is_err());
         assert!(view.get(usize::MAX).is_err());
-        assert!(Slice::new(owner.clone(), usize::MAX, 0).is_err());
-        assert!(Slice::new(owner, 0, usize::MAX).is_err());
+        assert!(Span::new(owner.clone(), usize::MAX, 0).is_err());
+        assert!(Span::new(owner, 0, usize::MAX).is_err());
     }
 
     #[test]
     fn frame_views_cannot_return_own_storage_or_become_persistent() {
         let cell = Slot::cell(Type::Array(Box::new(Type::Int32)), Some(array()));
         let reference = SlotReference::new(&cell);
-        let view = Slice::new(reference.clone(), 0, 5).unwrap();
+        let view = Span::new(reference.clone(), 0, 5).unwrap();
         let value = Value::MemoryView(MemoryView::borrowed(view.clone()));
         assert!(
             value
@@ -576,7 +576,7 @@ mod tests {
             .unwrap()
             .field(0, Type::Array(Box::new(element)))
             .unwrap();
-        let empty = Slice::new(interior, 1, 0).unwrap();
+        let empty = Span::new(interior, 1, 0).unwrap();
         heap.collect(
             vec![empty.heap_root(&heap).unwrap().unwrap()],
             CollectionReason::ExplicitRequest,
@@ -598,7 +598,7 @@ mod tests {
         let other = allocated(&mut second);
         assert_eq!(owner.allocation_id(), other.allocation_id());
         assert!(Memory::new(&second, owner.clone(), 0, 5).is_err());
-        let view = Slice::new(owner, 0, 5).unwrap();
+        let view = Span::new(owner, 0, 5).unwrap();
         assert!(view.heap_root(&second).is_err());
     }
 
@@ -611,7 +611,7 @@ mod tests {
                 elements: vec![Value::Uninitialized(Type::Int32)],
             }),
         );
-        let view = Slice::new(SlotReference::new(&cell), 0, 1).unwrap();
+        let view = Span::new(SlotReference::new(&cell), 0, 1).unwrap();
         assert!(view.get(0).is_err());
         view.set(0, Value::Int32(42)).unwrap();
         assert_eq!(view.get(0).unwrap(), Value::Int32(42));
@@ -637,7 +637,7 @@ mod tests {
     #[test]
     fn borrowed_values_reject_storage_and_erasure_even_with_heap_owners() {
         let mut heap = ManagedHeap::default();
-        let slice = Slice::new(allocated(&mut heap), 0, 5).unwrap();
+        let slice = Span::new(allocated(&mut heap), 0, 5).unwrap();
         let borrowed = [
             MemoryView::borrowed(slice.clone()),
             MemoryView::borrowed(slice.as_readonly()),
@@ -684,7 +684,7 @@ mod tests {
         let mut heap = ManagedHeap::default();
         let owner = allocated(&mut heap);
         let id = owner.allocation_id().unwrap();
-        let value = Value::MemoryView(MemoryView::borrowed(Slice::new(owner, 5, 0).unwrap()));
+        let value = Value::MemoryView(MemoryView::borrowed(Span::new(owner, 5, 0).unwrap()));
         let local = Slot::cell(value.ty(), Some(value));
         let mut roots = vec![];
         local.borrow().trace_heap(&mut roots);
@@ -738,7 +738,7 @@ mod tests {
     #[test]
     fn nested_frame_slice_is_rejected_by_the_vm_return_check() {
         let cell = Slot::cell(Type::Array(Box::new(Type::Int32)), Some(array()));
-        let view = Slice::new(SlotReference::new(&cell), 0, 5).unwrap();
+        let view = Span::new(SlotReference::new(&cell), 0, 5).unwrap();
         let value = Value::MemoryView(MemoryView::borrowed(view));
         // Deliberately fabricated inline nesting exercises defense in depth even
         // though normal stored-value construction rejects this payload earlier.
@@ -761,15 +761,15 @@ mod tests {
     fn value_identity_preserves_kind_element_and_readonly_capability() {
         let mut heap = ManagedHeap::default();
         let owner = allocated(&mut heap);
-        let slice = Slice::new(owner.clone(), 0, 5).unwrap();
+        let slice = Span::new(owner.clone(), 0, 5).unwrap();
         let value = Value::MemoryView(MemoryView::borrowed(slice.clone()));
         let readonly = Value::MemoryView(MemoryView::borrowed(slice.as_readonly()));
         assert_eq!(value, value.clone());
         assert_ne!(value, readonly);
-        assert_eq!(value.ty(), view_type("System.Slice", Type::Int32));
+        assert_eq!(value.ty(), view_type("System.Span", Type::Int32));
         assert_eq!(
             readonly.ty(),
-            view_type("System.ReadOnlySlice", Type::Int32)
+            view_type("System.ReadOnlySpan", Type::Int32)
         );
         assert!(readonly.for_storage(&value.ty()).is_err());
         let memory = Value::MemoryView(MemoryView::persistent(
@@ -783,7 +783,7 @@ mod tests {
     fn fabricated_capture_cannot_hide_borrowed_view_from_escape_checks() {
         let cell = Slot::cell(Type::Array(Box::new(Type::Int32)), Some(array()));
         let view = Value::MemoryView(MemoryView::borrowed(
-            Slice::new(SlotReference::new(&cell), 0, 5).unwrap(),
+            Span::new(SlotReference::new(&cell), 0, 5).unwrap(),
         ));
         // Binding normally rejects this capture. Exercise the value guards even
         // for an internally fabricated binding, including erasure traversal.

@@ -279,7 +279,7 @@ async func `HTTP content copy rejects disposed bodies and stops before the next 
     return Assert.Equal(0, pending.Closed)
 }
 
-func FirstContentByte(memory: ReadOnlySlice<byte>) -> int => memory[0]
+func FirstContentByte(memory: ReadOnlySpan<byte>) -> int => memory[0]
 
 [Test]
 async func `HTTP string reader consumes generic streams and preserves owned text and errors`() -> Task<Result<unit, TestFailure>> {

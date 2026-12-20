@@ -25,7 +25,7 @@ pub enum Value {
     BooleanBits(u8),
     /// Immutable UTF-8 text. Host-owned strings convert with `text.into()`.
     String(crate::StringValue),
-    /// Opaque interpreter capability for explicitly admitted Slice/Memory metadata.
+    /// Opaque interpreter capability for explicitly admitted Span/Memory metadata.
     MemoryView(crate::MemoryView),
     /// Interpreter storage for explicit erasure, not a guest heap reference.
     Erased(Box<Value>),

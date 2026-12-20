@@ -12,7 +12,7 @@ creating text merely to feed the next byte-oriented parser or output operation.
 
 | Path | Current implementation | Avoidable work to measure/remove |
 | --- | --- | --- |
-| Http.Json.JsonContent.Read/ReadNode | Borrow array storage; snapshot other sequences once; deserialize ReadOnlySlice<byte> | No whole-document string; general sequence snapshot remains |
+| Http.Json.JsonContent.Read/ReadNode | Borrow array storage; snapshot other sequences once; deserialize ReadOnlySpan<byte> | No whole-document string; general sequence snapshot remains |
 | JsonSerializer.DeserializeNode(InputStream) | StreamReader.ReadToEnd, then borrowed string overload | Whole document materialization remains |
 | DocumentReader.ReadString | Borrow token bytes; directly decode or unescape into owned result | Returned DOM strings remain necessary |
 | JsonContent.Create/CreateNode | SerializeToUtf8Bytes | Owned output buffer |
@@ -27,7 +27,7 @@ existing provisional contracts, not new limits introduced by this direction.
 
 ## API and ownership direction
 
-- Immediate parsing should accept ReadOnlySlice<byte>. Inspect punctuation, literals,
+- Immediate parsing should accept ReadOnlySpan<byte>. Inspect punctuation, literals,
   numbers and property-name tokens as byte windows; create owned strings when the
   returned DOM/object actually requires them. Existing string overloads remain useful
   for callers that already own text, but must not define the internal byte pipeline.
@@ -102,7 +102,7 @@ The Raven source compiler and public String.Utf8Bytes signature are unchanged.
 
 ## Borrowed parser implementation, 2026-10-19
 
-The synchronous document and string-token readers now receive ReadOnlySlice<byte>
+The synchronous document and string-token readers now receive ReadOnlySpan<byte>
 parameters. Their objects retain only cursor/count state; no borrowed descriptor
 is stored on the heap. String input passes Utf8Bytes without encoding the complete
 document again. Property names and string values skip the quoted-token string and
@@ -144,7 +144,7 @@ decoding remains the next integration boundary.
 
 ## Borrowed public input and HTTP integration (2026-10-19)
 
-JsonSerializer now accepts ReadOnlySlice<byte> for node, generic and TypeInfo-based
+JsonSerializer now accepts ReadOnlySpan<byte> for node, generic and TypeInfo-based
 deserialization. The returned DOM/objects own their text; no source window escapes.
 The 1024-byte limit is checked before strict UTF-8 validation, which precedes JSON
 syntax and mapping. This preserves buffered HTTP's malformed-text precedence,

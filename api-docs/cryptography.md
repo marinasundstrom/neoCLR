@@ -7,10 +7,10 @@ Development APIs in `System.Security.Cryptography`, owned by `System.Runtime`:
 
 | Type/member | Contract |
 | --- | --- |
-| `SHA256.HashData(data: ReadOnlySlice<byte>, destination: Slice<byte>)` | `Result<int, CryptographyError>`; writes exactly 32 bytes and returns `Ok(32)`. |
-| `HMACSHA256.HashData(key: ReadOnlySlice<byte>, data: ReadOnlySlice<byte>, destination: Slice<byte>)` | The same output contract for an HMAC tag. |
-| `HMACSHA256.VerifyData(key: ReadOnlySlice<byte>, data: ReadOnlySlice<byte>, tag: ReadOnlySlice<byte>)` | `bool`; validates a complete tag using the provider's timing-safe comparison. |
-| `RandomNumberGenerator.Fill(destination: Slice<byte>)` | `Result<unit, CryptographyError>`; fills the entire destination. |
+| `SHA256.HashData(data: ReadOnlySpan<byte>, destination: Span<byte>)` | `Result<int, CryptographyError>`; writes exactly 32 bytes and returns `Ok(32)`. |
+| `HMACSHA256.HashData(key: ReadOnlySpan<byte>, data: ReadOnlySpan<byte>, destination: Span<byte>)` | The same output contract for an HMAC tag. |
+| `HMACSHA256.VerifyData(key: ReadOnlySpan<byte>, data: ReadOnlySpan<byte>, tag: ReadOnlySpan<byte>)` | `bool`; validates a complete tag using the provider's timing-safe comparison. |
+| `RandomNumberGenerator.Fill(destination: Span<byte>)` | `Result<unit, CryptographyError>`; fills the entire destination. |
 | `CryptographyError.DestinationTooSmall` | Hash destination is shorter than 32 bytes; nothing is written. |
 | `CryptographyError.ProviderFailure` | Randomness failed; the entire requested destination is cleared. |
 

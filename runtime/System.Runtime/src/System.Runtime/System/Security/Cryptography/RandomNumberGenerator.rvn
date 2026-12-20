@@ -9,7 +9,7 @@ public static class RandomNumberGenerator {
     /// <param name="destination">Writable byte slice; empty buffers succeed without requesting randomness.</param>
     /// <returns>Ok(unit), or Failure(ProviderFailure) after clearing the entire destination slice.</returns>
     /// <remarks>Invalid managed storage is a terminal fault.</remarks>
-    static func Fill(destination: Slice<byte>) -> Result<unit, CryptographyError> {
+    static func Fill(destination: Span<byte>) -> Result<unit, CryptographyError> {
         let status = neoCLR.Runtime.CryptoRandomFill(destination)
         if status == 0 {
             return Ok(())

@@ -23,7 +23,7 @@ class FragmentedInput : SyncInputStream {
 
     val Reads: int => reads
 
-    func Read(buffer: Slice<byte>) -> Result<int, StreamError> {
+    func Read(buffer: Span<byte>) -> Result<int, StreamError> {
         let count = buffer.Length
         reads += 1
         var copied = 0

@@ -546,7 +546,7 @@ public abstract class HttpContent : Disposable {
     }
 
     private static func CopyMemoryWindow(memory: ReadOnlyMemory<byte>, offset: int, destination: byte[], count: int) {
-        let source: ReadOnlySlice<byte> = memory
+        let source: ReadOnlySpan<byte> = memory
         var index = 0
         while index < count {
             destination[index] = source[offset + index]

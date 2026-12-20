@@ -1,83 +1,83 @@
 ; Interpreter foundation. Opaque view values; Raven/native producers are pending.
-.type System.Slice<T>
+.type System.Span<T>
 .memoryview slice
 .sealed
 .property instance Length() -> Int32
-.get instance System.Slice<T>::get_Length()
+.get instance System.Span<T>::get_Length()
 .end
 .method instance get_Length() -> Int32
 ldarg this
-call neoCLR.Runtime.ViewLength<T>(System.Slice<T>)
+call neoCLR.Runtime.ViewLength<T>(System.Span<T>)
 ret
 .end
-.method instance Slice(Int32 start,Int32 length) -> System.Slice<T>
+.method instance Slice(Int32 start,Int32 length) -> System.Span<T>
 ldarg this
 ldarg 1
 ldarg 2
-call neoCLR.Runtime.ViewSlice<T>(System.Slice<T>,Int32,Int32)
+call neoCLR.Runtime.ViewSlice<T>(System.Span<T>,Int32,Int32)
 ret
 .end
-.method instance Slice(Int32 start) -> System.Slice<T>
+.method instance Slice(Int32 start) -> System.Span<T>
 ldarg this
 ldarg 1
-call neoCLR.Runtime.ViewSlice<T>(System.Slice<T>,Int32)
+call neoCLR.Runtime.ViewSlice<T>(System.Span<T>,Int32)
 ret
 .end
 .property instance Item(Int32) -> T
-.get instance System.Slice<T>::get_Item(Int32)
-.set instance System.Slice<T>::set_Item(Int32,T)
+.get instance System.Span<T>::get_Item(Int32)
+.set instance System.Span<T>::set_Item(Int32,T)
 .end
 .method instance get_Item(Int32 index) -> T
 ldarg this
 ldarg 1
-call neoCLR.Runtime.ViewGet<T>(System.Slice<T>,Int32)
+call neoCLR.Runtime.ViewGet<T>(System.Span<T>,Int32)
 ret
 .end
 .method instance set_Item(Int32 index,T value) -> Void
 ldarg this
 ldarg 1
 ldarg 2
-call neoCLR.Runtime.ViewSet<T>(System.Slice<T>,Int32,T)
+call neoCLR.Runtime.ViewSet<T>(System.Span<T>,Int32,T)
 ret
 .end
-.method instance AsReadOnly() -> System.ReadOnlySlice<T>
+.method instance AsReadOnly() -> System.ReadOnlySpan<T>
 ldarg this
-call neoCLR.Runtime.ViewAsReadOnly<T>(System.Slice<T>)
+call neoCLR.Runtime.ViewAsReadOnly<T>(System.Span<T>)
 ret
 .end
 .end
 
-.type System.ReadOnlySlice<T>
+.type System.ReadOnlySpan<T>
 .memoryview read_only_slice
 .sealed
 .property instance Length() -> Int32
-.get instance System.ReadOnlySlice<T>::get_Length()
+.get instance System.ReadOnlySpan<T>::get_Length()
 .end
 .method instance get_Length() -> Int32
 ldarg this
-call neoCLR.Runtime.ViewLength<T>(System.ReadOnlySlice<T>)
+call neoCLR.Runtime.ViewLength<T>(System.ReadOnlySpan<T>)
 ret
 .end
-.method instance Slice(Int32 start,Int32 length) -> System.ReadOnlySlice<T>
+.method instance Slice(Int32 start,Int32 length) -> System.ReadOnlySpan<T>
 ldarg this
 ldarg 1
 ldarg 2
-call neoCLR.Runtime.ViewSlice<T>(System.ReadOnlySlice<T>,Int32,Int32)
+call neoCLR.Runtime.ViewSlice<T>(System.ReadOnlySpan<T>,Int32,Int32)
 ret
 .end
-.method instance Slice(Int32 start) -> System.ReadOnlySlice<T>
+.method instance Slice(Int32 start) -> System.ReadOnlySpan<T>
 ldarg this
 ldarg 1
-call neoCLR.Runtime.ViewSlice<T>(System.ReadOnlySlice<T>,Int32)
+call neoCLR.Runtime.ViewSlice<T>(System.ReadOnlySpan<T>,Int32)
 ret
 .end
 .property instance Item(Int32) -> T
-.get instance System.ReadOnlySlice<T>::get_Item(Int32)
+.get instance System.ReadOnlySpan<T>::get_Item(Int32)
 .end
 .method instance get_Item(Int32 index) -> T
 ldarg this
 ldarg 1
-call neoCLR.Runtime.ViewGet<T>(System.ReadOnlySlice<T>,Int32)
+call neoCLR.Runtime.ViewGet<T>(System.ReadOnlySpan<T>,Int32)
 ret
 .end
 .end
@@ -106,7 +106,7 @@ ldarg 1
 call neoCLR.Runtime.ViewSlice<T>(System.Memory<T>,Int32)
 ret
 .end
-.method instance AsSlice() -> System.Slice<T>
+.method instance AsSlice() -> System.Span<T>
 ldarg this
 call neoCLR.Runtime.ViewAsSlice<T>(System.Memory<T>)
 ret
@@ -142,20 +142,20 @@ ldarg 1
 call neoCLR.Runtime.ViewSlice<T>(System.ReadOnlyMemory<T>,Int32)
 ret
 .end
-.method instance AsSlice() -> System.ReadOnlySlice<T>
+.method instance AsSlice() -> System.ReadOnlySpan<T>
 ldarg this
 call neoCLR.Runtime.ViewAsSlice<T>(System.ReadOnlyMemory<T>)
 ret
 .end
 .end
 
-.function System.MemoryViews.AsSlice<T>(arrayref<T> source) -> System.Slice<T>
+.function System.MemoryViews.AsSlice<T>(arrayref<T> source) -> System.Span<T>
 ldarg 0
 call neoCLR.Runtime.ViewCreateSlice<T>(arrayref<T>)
 ret
 .end
 
-.function System.MemoryViews.AsSlice<T>(arrayref<T> source,Int32 start,Int32 length) -> System.Slice<T>
+.function System.MemoryViews.AsSlice<T>(arrayref<T> source,Int32 start,Int32 length) -> System.Span<T>
 ldarg 0
 ldarg 1
 ldarg 2
@@ -163,13 +163,13 @@ call neoCLR.Runtime.ViewCreateSlice<T>(arrayref<T>,Int32,Int32)
 ret
 .end
 
-.function System.MemoryViews.AsSlice<T>(T[]& source) -> System.Slice<T>
+.function System.MemoryViews.AsSlice<T>(T[]& source) -> System.Span<T>
 ldarg 0
 call neoCLR.Runtime.ViewCreateSlice<T>(T[]&)
 ret
 .end
 
-.function System.MemoryViews.AsSlice<T>(T[]& source,Int32 start,Int32 length) -> System.Slice<T>
+.function System.MemoryViews.AsSlice<T>(T[]& source,Int32 start,Int32 length) -> System.Span<T>
 ldarg 0
 ldarg 1
 ldarg 2
@@ -177,13 +177,13 @@ call neoCLR.Runtime.ViewCreateSlice<T>(T[]&,Int32,Int32)
 ret
 .end
 
-.function System.MemoryViews.AsReadOnlySlice<T>(arrayref<T> source) -> System.ReadOnlySlice<T>
+.function System.MemoryViews.AsReadOnlySlice<T>(arrayref<T> source) -> System.ReadOnlySpan<T>
 ldarg 0
 call neoCLR.Runtime.ViewCreateReadOnlySlice<T>(arrayref<T>)
 ret
 .end
 
-.function System.MemoryViews.AsReadOnlySlice<T>(arrayref<T> source,Int32 start,Int32 length) -> System.ReadOnlySlice<T>
+.function System.MemoryViews.AsReadOnlySlice<T>(arrayref<T> source,Int32 start,Int32 length) -> System.ReadOnlySpan<T>
 ldarg 0
 ldarg 1
 ldarg 2
@@ -193,13 +193,13 @@ ret
 
 
 
-.function System.MemoryViews.AsReadOnlySlice<T>(readonly T[]& source) -> System.ReadOnlySlice<T>
+.function System.MemoryViews.AsReadOnlySlice<T>(readonly T[]& source) -> System.ReadOnlySpan<T>
 ldarg 0
 call neoCLR.Runtime.ViewCreateReadOnlySlice<T>(T[]&)
 ret
 .end
 
-.function System.MemoryViews.AsReadOnlySlice<T>(readonly T[]& source,Int32 start,Int32 length) -> System.ReadOnlySlice<T>
+.function System.MemoryViews.AsReadOnlySlice<T>(readonly T[]& source,Int32 start,Int32 length) -> System.ReadOnlySpan<T>
 ldarg 0
 ldarg 1
 ldarg 2
@@ -265,44 +265,44 @@ call neoCLR.Runtime.ViewCreateReadOnlyMemory<T>(T[]&,Int32,Int32)
 ret
 .end
 
-.function System.MemoryViews.AsUtf8Slice(String source) -> System.ReadOnlySlice<Byte>
+.function System.MemoryViews.AsUtf8Slice(String source) -> System.ReadOnlySpan<Byte>
 ldarg 0
 call neoCLR.Runtime.ViewUtf8(String)
 ret
 .end
 
-.function internal neoCLR.Runtime.ViewUtf8(String) -> System.ReadOnlySlice<Byte>
+.function internal neoCLR.Runtime.ViewUtf8(String) -> System.ReadOnlySpan<Byte>
 .methodimpl InternalCall
 .end
 
-.function internal neoCLR.Runtime.ViewLength<T>(System.Slice<T>) -> Int32
+.function internal neoCLR.Runtime.ViewLength<T>(System.Span<T>) -> Int32
 .methodimpl InternalCall
 .end
-.function internal neoCLR.Runtime.ViewSlice<T>(System.Slice<T>,Int32,Int32) -> System.Slice<T>
+.function internal neoCLR.Runtime.ViewSlice<T>(System.Span<T>,Int32,Int32) -> System.Span<T>
 .methodimpl InternalCall
 .end
-.function internal neoCLR.Runtime.ViewSlice<T>(System.Slice<T>,Int32) -> System.Slice<T>
+.function internal neoCLR.Runtime.ViewSlice<T>(System.Span<T>,Int32) -> System.Span<T>
 .methodimpl InternalCall
 .end
-.function internal neoCLR.Runtime.ViewGet<T>(System.Slice<T>,Int32) -> T
+.function internal neoCLR.Runtime.ViewGet<T>(System.Span<T>,Int32) -> T
 .methodimpl InternalCall
 .end
-.function internal neoCLR.Runtime.ViewSet<T>(System.Slice<T>,Int32,T) -> Void
+.function internal neoCLR.Runtime.ViewSet<T>(System.Span<T>,Int32,T) -> Void
 .methodimpl InternalCall
 .end
-.function internal neoCLR.Runtime.ViewAsReadOnly<T>(System.Slice<T>) -> System.ReadOnlySlice<T>
+.function internal neoCLR.Runtime.ViewAsReadOnly<T>(System.Span<T>) -> System.ReadOnlySpan<T>
 .methodimpl InternalCall
 .end
-.function internal neoCLR.Runtime.ViewLength<T>(System.ReadOnlySlice<T>) -> Int32
+.function internal neoCLR.Runtime.ViewLength<T>(System.ReadOnlySpan<T>) -> Int32
 .methodimpl InternalCall
 .end
-.function internal neoCLR.Runtime.ViewSlice<T>(System.ReadOnlySlice<T>,Int32,Int32) -> System.ReadOnlySlice<T>
+.function internal neoCLR.Runtime.ViewSlice<T>(System.ReadOnlySpan<T>,Int32,Int32) -> System.ReadOnlySpan<T>
 .methodimpl InternalCall
 .end
-.function internal neoCLR.Runtime.ViewSlice<T>(System.ReadOnlySlice<T>,Int32) -> System.ReadOnlySlice<T>
+.function internal neoCLR.Runtime.ViewSlice<T>(System.ReadOnlySpan<T>,Int32) -> System.ReadOnlySpan<T>
 .methodimpl InternalCall
 .end
-.function internal neoCLR.Runtime.ViewGet<T>(System.ReadOnlySlice<T>,Int32) -> T
+.function internal neoCLR.Runtime.ViewGet<T>(System.ReadOnlySpan<T>,Int32) -> T
 .methodimpl InternalCall
 .end
 .function internal neoCLR.Runtime.ViewLength<T>(System.Memory<T>) -> Int32
@@ -314,7 +314,7 @@ ret
 .function internal neoCLR.Runtime.ViewSlice<T>(System.Memory<T>,Int32) -> System.Memory<T>
 .methodimpl InternalCall
 .end
-.function internal neoCLR.Runtime.ViewAsSlice<T>(System.Memory<T>) -> System.Slice<T>
+.function internal neoCLR.Runtime.ViewAsSlice<T>(System.Memory<T>) -> System.Span<T>
 .methodimpl InternalCall
 .end
 .function internal neoCLR.Runtime.ViewAsReadOnly<T>(System.Memory<T>) -> System.ReadOnlyMemory<T>
@@ -329,31 +329,31 @@ ret
 .function internal neoCLR.Runtime.ViewSlice<T>(System.ReadOnlyMemory<T>,Int32) -> System.ReadOnlyMemory<T>
 .methodimpl InternalCall
 .end
-.function internal neoCLR.Runtime.ViewAsSlice<T>(System.ReadOnlyMemory<T>) -> System.ReadOnlySlice<T>
+.function internal neoCLR.Runtime.ViewAsSlice<T>(System.ReadOnlyMemory<T>) -> System.ReadOnlySpan<T>
 .methodimpl InternalCall
 .end
-.function internal neoCLR.Runtime.ViewCreateSlice<T>(arrayref<T>) -> System.Slice<T>
+.function internal neoCLR.Runtime.ViewCreateSlice<T>(arrayref<T>) -> System.Span<T>
 .methodimpl InternalCall
 .end
-.function internal neoCLR.Runtime.ViewCreateSlice<T>(arrayref<T>,Int32,Int32) -> System.Slice<T>
+.function internal neoCLR.Runtime.ViewCreateSlice<T>(arrayref<T>,Int32,Int32) -> System.Span<T>
 .methodimpl InternalCall
 .end
-.function internal neoCLR.Runtime.ViewCreateSlice<T>(T[]&) -> System.Slice<T>
+.function internal neoCLR.Runtime.ViewCreateSlice<T>(T[]&) -> System.Span<T>
 .methodimpl InternalCall
 .end
-.function internal neoCLR.Runtime.ViewCreateSlice<T>(T[]&,Int32,Int32) -> System.Slice<T>
+.function internal neoCLR.Runtime.ViewCreateSlice<T>(T[]&,Int32,Int32) -> System.Span<T>
 .methodimpl InternalCall
 .end
-.function internal neoCLR.Runtime.ViewCreateReadOnlySlice<T>(arrayref<T>) -> System.ReadOnlySlice<T>
+.function internal neoCLR.Runtime.ViewCreateReadOnlySlice<T>(arrayref<T>) -> System.ReadOnlySpan<T>
 .methodimpl InternalCall
 .end
-.function internal neoCLR.Runtime.ViewCreateReadOnlySlice<T>(arrayref<T>,Int32,Int32) -> System.ReadOnlySlice<T>
+.function internal neoCLR.Runtime.ViewCreateReadOnlySlice<T>(arrayref<T>,Int32,Int32) -> System.ReadOnlySpan<T>
 .methodimpl InternalCall
 .end
-.function internal neoCLR.Runtime.ViewCreateReadOnlySlice<T>(readonly T[]&) -> System.ReadOnlySlice<T>
+.function internal neoCLR.Runtime.ViewCreateReadOnlySlice<T>(readonly T[]&) -> System.ReadOnlySpan<T>
 .methodimpl InternalCall
 .end
-.function internal neoCLR.Runtime.ViewCreateReadOnlySlice<T>(readonly T[]&,Int32,Int32) -> System.ReadOnlySlice<T>
+.function internal neoCLR.Runtime.ViewCreateReadOnlySlice<T>(readonly T[]&,Int32,Int32) -> System.ReadOnlySpan<T>
 .methodimpl InternalCall
 .end
 .function internal neoCLR.Runtime.ViewCreateMemory<T>(arrayref<T>) -> System.Memory<T>

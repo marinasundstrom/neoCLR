@@ -571,9 +571,9 @@ impl PointerHeap {
     ) -> Result<(), Fault> {
         view.assigned()?;
         let expected = if to_native {
-            crate::metadata::MemoryViewKind::ReadOnlySlice
+            crate::metadata::MemoryViewKind::ReadOnlySpan
         } else {
-            crate::metadata::MemoryViewKind::Slice
+            crate::metadata::MemoryViewKind::Span
         };
         if view.kind() != expected || !view.has_byte_elements() {
             return Err(Fault::new("native copy requires a matching byte slice"));

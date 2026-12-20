@@ -10,7 +10,7 @@ internal class ConsoleInputStream : SyncInputStream {
 
     internal init() { }
 
-    func Read(buffer: Slice<byte>) -> Result<int, StreamError> {
+    func Read(buffer: Span<byte>) -> Result<int, StreamError> {
         if closed {
             return Failure(StreamError.Closed)
         }
@@ -43,7 +43,7 @@ internal class ConsoleOutputStream : SyncOutputStream {
         self.error = error
     }
 
-    func Write(buffer: ReadOnlySlice<byte>) -> Result<unit, StreamError> {
+    func Write(buffer: ReadOnlySpan<byte>) -> Result<unit, StreamError> {
         if closed {
             return Failure(StreamError.Closed)
         }

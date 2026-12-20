@@ -21,7 +21,7 @@ public unsafe func Free(pointer: *System.Void) {
 /// <param name="destinationByteCount">Available destination bytes; must contain the entire source.</param>
 /// <remarks>Development interpreter support. Validates capacity before writing. Empty copies do not dereference pointers.
 /// Does not retain either buffer, pin managed storage, or transfer ownership. Arbitrary foreign-owned pointers are not admitted.</remarks>
-public unsafe func Copy(source: System.ReadOnlySlice<byte>, destination: *System.Void, destinationByteCount: nuint) {
+public unsafe func Copy(source: System.ReadOnlySpan<byte>, destination: *System.Void, destinationByteCount: nuint) {
     neoCLR.Runtime.NativeCopyTo(source, destination, destinationByteCount)
 }
 
@@ -31,6 +31,6 @@ public unsafe func Copy(source: System.ReadOnlySlice<byte>, destination: *System
 /// <param name="destination">Borrowed output. Bytes after sourceByteCount remain unchanged.</param>
 /// <remarks>Development interpreter support. Validates both ranges and source initialization before writing.
 /// Empty copies do not dereference pointers. Does not retain either buffer or transfer ownership; concurrent mutation is unsupported.</remarks>
-public unsafe func Copy(source: *System.Void, sourceByteCount: nuint, destination: System.Slice<byte>) {
+public unsafe func Copy(source: *System.Void, sourceByteCount: nuint, destination: System.Span<byte>) {
     neoCLR.Runtime.NativeCopyFrom(source, sourceByteCount, destination)
 }

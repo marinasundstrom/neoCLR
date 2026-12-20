@@ -25,7 +25,7 @@ public struct ReadOnlyMemory<T> {
     val self[range: Range]: ReadOnlyMemory<T> => Slice(range)
     /// Copies the current window into a newly owned array.
     func ToArray() -> T[] {
-        let borrowed: ReadOnlySlice<T> = neoCLR.Runtime.ViewAsSlice<T>(self)
+        let borrowed: ReadOnlySpan<T> = neoCLR.Runtime.ViewAsSlice<T>(self)
         return borrowed.ToArray()
     }
 }

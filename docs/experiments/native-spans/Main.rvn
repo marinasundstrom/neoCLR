@@ -1,0 +1,26 @@
+import System.*
+
+func Main() -> int {
+    let data: byte[] = [10b, 20b, 30b, 40b]
+    let memory: Memory<byte> = data
+    let window: Span<byte> = data[1..^1]
+    let readonlyWindow: ReadOnlySpan<byte> = window
+    let tail = window.Slice(1)
+    tail[0] = 99b
+
+    let observed: ReadOnlySpan<byte> = readonlyWindow.Slice(1, 1)
+    let borrowed: Span<byte> = memory
+    if data[2] != 99b || observed[0] != 99b || borrowed[2] != 99b {
+        return 1
+    }
+    let copy = observed.ToArray()
+    window[1] = 42b
+    if copy[0] != 99b || observed[0] != 42b {
+        return 2
+    }
+    if !window.Slice(window.Length).IsEmpty || !readonlyWindow[2..].IsEmpty {
+        return 3
+    }
+    Console.WriteLine("spans passed")
+    return 0
+}

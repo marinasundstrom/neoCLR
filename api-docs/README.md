@@ -248,24 +248,24 @@ The same host reference covers the private native byte-window carrier and seven
 checked C helpers. Generated Raven code now uses whole-array creation and checked
 windows and element access for array-backed byte views, including persistent-to-borrowed
 conversion. Other element types and immutable UTF-8 views remain gated.
-Public Raven Slice/ReadOnlySlice and Memory/ReadOnlyMemory APIs and
+Public Raven Span/ReadOnlySpan and Memory/ReadOnlyMemory APIs and
 String.Utf8Bytes have a [manual member reference](memory-views.md). The native
 metadata contract is explicit; the CLI reference projection rejects these types
 rather than emitting unsafe fieldless ordinary records. The legacy aggregate
 reference cannot represent these additions. The exact manual coverage is
-System.Slice`1, System.ReadOnlySlice`1, System.SliceOperations`1,
+System.Span`1, System.ReadOnlySpan`1, System.SpanOperations`1,
 System.Memory`1, System.ReadOnlyMemory`1 and System.String.Utf8Bytes.
-The legacy CLI scaffold also omits Decoder.Decode(ReadOnlySlice<byte>, bool)
-and Encoder.Drain(Slice<byte>): their borrowed parameters have no safe CLI
+The legacy CLI scaffold also omits Decoder.Decode(ReadOnlySpan<byte>, bool)
+and Encoder.Drain(Span<byte>): their borrowed parameters have no safe CLI
 projection. Their complete native signatures render in the same on-site type pages;
 [the codec contract](streams.md#incremental-encoding-development) documents the
 migration and lifetime rules. The retired array/offset/count scaffold members and
 import mappings have been removed rather than presented as current overloads.
-The native snapshot is regenerated from the matching source-owned five-library
-bundle, including all four view types, their members, SliceOperations, Array ranges
+The native snapshot is regenerated from the matching source-owned library
+bundle, including all four view types, their members, SpanOperations, Array ranges
 and String.Utf8Bytes. No new public type is omitted from native selection.
-The renderer currently spells the type headers `struct Slice<T>` and
-`struct ReadOnlySlice<T>` without the ref modifier; the linked manual reference
+The renderer currently spells the type headers `struct Span<T>` and
+`struct ReadOnlySpan<T>` without the ref modifier; the linked manual reference
 states the required ref-like lifetime rules. All members remain rendered.
 The legacy CLI scaffold excludes GetSubArray from the site and no longer includes
 Sliceable; its retained Array signatures are compatibility documentation inputs,
@@ -2460,10 +2460,10 @@ five-library bundle; the runtime-only ViewBoundsFault hook is internal.
 
 ### Cryptography byte-slice migration (2026-10-19)
 
-The native reference includes SHA256.HashData(ReadOnlySlice<byte>, Slice<byte>),
-HMACSHA256.HashData(ReadOnlySlice<byte>, ReadOnlySlice<byte>, Slice<byte>),
-HMACSHA256.VerifyData(ReadOnlySlice<byte>, ReadOnlySlice<byte>, ReadOnlySlice<byte>)
-and RandomNumberGenerator.Fill(Slice<byte>), with source XML contracts. The legacy
+The native reference includes SHA256.HashData(ReadOnlySpan<byte>, Span<byte>),
+HMACSHA256.HashData(ReadOnlySpan<byte>, ReadOnlySpan<byte>, Span<byte>),
+HMACSHA256.VerifyData(ReadOnlySpan<byte>, ReadOnlySpan<byte>, ReadOnlySpan<byte>)
+and RandomNumberGenerator.Fill(Span<byte>), with source XML contracts. The legacy
 CLI scaffold explicitly excludes these four methods because it cannot represent
 opaque runtime borrowed views safely; it retains the types and error union.
 The [manual reference](cryptography.md) links the migration and all four contracts.
@@ -2484,7 +2484,7 @@ is accepted in the native snapshot.
 
 ### HTTP internal memory windows (2026-10-19 development)
 
-HttpRequestDecoder now borrows ReadOnlySlice<byte> and HttpBodyInput retains
+HttpRequestDecoder now borrows ReadOnlySpan<byte> and HttpBodyInput retains
 Memory<byte> destinations across receives. Both types are internal; public HTTP and
 stream signatures are unchanged. Regeneration preserves the reference assembly and
 refreshes the two source fingerprints. Existing native public pages remain applicable.
@@ -2502,12 +2502,12 @@ public pages remain applicable. See the [TLS audit](../docs/memory-view-library-
 
 ### One-shot borrowed decoding (2026-10-19)
 
-Encoding.Decode now takes ReadOnlySlice<byte>, with strict errors, owned result
+Encoding.Decode now takes ReadOnlySpan<byte>, with strict errors, owned result
 text, BOM/NUL preservation and the existing quota. Custom implementations migrate
 their parameter; arbitrary sequences explicitly materialize contiguous storage.
 The native signature, XML contract, navigation and type links are regenerated from
 the matching five-library bundle. The legacy CLI scaffold omits precisely
-Encoding.Decode(ReadOnlySlice<byte>), since opaque borrowed views cannot safely be
+Encoding.Decode(ReadOnlySpan<byte>), since opaque borrowed views cannot safely be
 projected; its old Sequence overload is removed. The [manual codec reference](streams.md#incremental-encoding-development)
 covers the limitation and migration. No public native API or stable host ABI is added.
 
@@ -2524,8 +2524,8 @@ still converts through text. See [JSON API guide](json.md).
 
 ### 2026-10-19 — Borrowed JSON byte input
 
-Native JsonSerializer reference pages include DeserializeNode(ReadOnlySlice<byte>),
-Deserialize<T>(ReadOnlySlice<byte>) and Deserialize(ReadOnlySlice<byte>, TypeInfo),
+Native JsonSerializer reference pages include DeserializeNode(ReadOnlySpan<byte>),
+Deserialize<T>(ReadOnlySpan<byte>) and Deserialize(ReadOnlySpan<byte>, TypeInfo),
 with XML parameter/result contracts and the existing selected JsonSerializer type.
 The legacy CLI scaffold omits precisely these three signatures because borrowed
 views cannot safely be represented by its opaque compatibility types. The
@@ -2558,7 +2558,7 @@ stream content once; synchronous JsonContent reads remain buffered-only.
 Website validation also records manual routes for the legacy scaffold's omitted
 Socket Receive/ReceiveUntil/Send/SendUntil, SHA256.HashData, HMACSHA256.HashData and
 VerifyData, RandomNumberGenerator.Fill, Decoder.Decode, Encoder.Drain and
-Encoding.Decode. These opaque Slice/Memory signatures are present in the native
+Encoding.Decode. These opaque Span/Memory signatures are present in the native
 snapshot; the routes bridge the intermediate legacy website pass only.
 
 ## HTTP message version and disposal (2026-10-19)
@@ -2670,7 +2670,7 @@ the separately documented Rust terminal transport foundation.
 SyncInputStream and SyncOutputStream are selected public types in the native and
 legacy references. Native signatures include borrowed Read and Write, and MemoryStream
 implements both capabilities explicitly. The legacy scaffold excludes precisely
-`SyncInputStream.Read(Slice<byte>)` and SyncOutputStream.Write(ReadOnlySlice<byte>)
+`SyncInputStream.Read(Span<byte>)` and SyncOutputStream.Write(ReadOnlySpan<byte>)
 because its opaque views cannot safely represent them; the [manual member reference](streams.md#optional-synchronous-byte-streams-development)
 covers both. Flush and Close remain in both references. No other provider or text-reader
 synchronous support is implied. Snapshots use sync-stream-libraries-v6 and
@@ -2683,7 +2683,7 @@ both reference snapshots. All four stream text wrappers now use Create factories
 public constructors are removed. TextWriter includes Finish. StreamError adds Busy.
 Console text and byte contracts are synchronous, matching the blocking host.
 The native snapshot covers borrowed console transfers; the legacy CLI scaffold
-continues to omit opaque Slice/ReadOnlySlice members, documented in streams.md.
+continues to omit opaque Span/ReadOnlySpan members, documented in streams.md.
 The historical CLI execution bridge is not a current execution target for the
 new factory and sync contracts. Native compiler/library bundles are authoritative.
 

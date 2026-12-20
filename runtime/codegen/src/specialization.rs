@@ -2156,10 +2156,10 @@ ret
         let source = neoclr::assemble(
             r#"
 .module System
-.type System.Slice<T>
+.type System.Span<T>
 .memoryview slice
 .end
-.type System.ReadOnlySlice<T>
+.type System.ReadOnlySpan<T>
 .memoryview read_only_slice
 .end
 .type System.Memory<T>
@@ -2171,9 +2171,9 @@ ret
 .type class Element
 .end
 .function Main() -> Int32
-.local System.Slice<Int32> writable
-.local System.Slice<Byte> bytes
-.local System.ReadOnlySlice<Byte> readonly
+.local System.Span<Int32> writable
+.local System.Span<Byte> bytes
+.local System.ReadOnlySpan<Byte> readonly
 .local System.Memory<Element> retained
 .local System.ReadOnlyMemory<Element> retainedReadonly
 ldc.i4 0
@@ -2195,9 +2195,9 @@ ret
             })
             .collect();
         assert_eq!(shapes.len(), 5);
-        assert!(shapes.contains(&(MemoryViewKind::Slice, Type::Int32)));
-        assert!(shapes.contains(&(MemoryViewKind::Slice, Type::Byte)));
-        assert!(shapes.contains(&(MemoryViewKind::ReadOnlySlice, Type::Byte)));
+        assert!(shapes.contains(&(MemoryViewKind::Span, Type::Int32)));
+        assert!(shapes.contains(&(MemoryViewKind::Span, Type::Byte)));
+        assert!(shapes.contains(&(MemoryViewKind::ReadOnlySpan, Type::Byte)));
         let (_, element) = shapes
             .iter()
             .find(|(kind, _)| *kind == MemoryViewKind::Memory)

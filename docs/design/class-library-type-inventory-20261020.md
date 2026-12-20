@@ -249,7 +249,7 @@ Reference subclasses may inherit value contracts (notably IPv4Address/IPv6Addres
 | [System.Propagatable<TSelf, TOutput, TResidual>](../../runtime/System.Runtime/src/System.Runtime/System/Propagatable.rvn#L3) | Contract | — |
 | [System.Range](../../runtime/System.Runtime/src/System.Runtime/System/Range.rvn#L6) | Value | Et, Eo*, H*, T* |
 | [System.ReadOnlyMemory<T>](../../runtime/System.Runtime/src/System.Runtime/System/ReadOnlyMemory.rvn#L5) | Owned view | — |
-| [System.ReadOnlySlice<T>](../../runtime/System.Runtime/src/System.Runtime/System/ReadOnlySlice.rvn#L5) | Borrowed view | — |
+| [System.ReadOnlySpan<T>](../../runtime/System.Runtime/src/System.Runtime/System/ReadOnlySpan.rvn#L5) | Borrowed view | — |
 | [System.Result<T, E>](../../runtime/System.Runtime/src/System.Runtime/System/Result.rvn#L6) | Union | — |
 | [System.Runtime.CompilerServices.CheckedStorage](../../runtime/System.Runtime/src/System.Runtime/System/Runtime/CompilerServices/CompilerServices.rvn#L23) | Static | — |
 | [System.Runtime.CompilerServices.InternalsVisibleToAttribute](../../runtime/System.Runtime/src/System.Runtime/System/Runtime/CompilerServices/InternalsVisibleToAttribute.rvn#L8) | Reference | — |
@@ -280,7 +280,7 @@ Reference subclasses may inherit value contracts (notably IPv4Address/IPv6Addres
 | [System.Security.Cryptography.RandomNumberGenerator](../../runtime/System.Runtime/src/System.Runtime/System/Security/Cryptography/RandomNumberGenerator.rvn#L7) | Static | — |
 | [System.Security.Cryptography.SHA256](../../runtime/System.Runtime/src/System.Runtime/System/Security/Cryptography/SHA256.rvn#L7) | Static | — |
 | [System.Single](../../runtime/System.Runtime/src/System.Runtime/System/Single.rvn#L5) | Intrinsic | Et, T, Tf |
-| [System.Slice<T>](../../runtime/System.Runtime/src/System.Runtime/System/Slice.rvn#L5) | Borrowed view | — |
+| [System.Span<T>](../../runtime/System.Runtime/src/System.Runtime/System/Span.rvn#L5) | Borrowed view | — |
 | [System.Storage.Directory](../../runtime/System.Runtime/src/System.Runtime/System/Storage/StorageItems.rvn#L17) | Contract | — |
 | [System.Storage.EntryKind](../../runtime/System.Runtime/src/System.Runtime/System/Storage/EntryKind.rvn#L3) | Enum | — |
 | [System.Storage.File](../../runtime/System.Runtime/src/System.Runtime/System/Storage/StorageItems.rvn#L12) | Contract | — |

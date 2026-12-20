@@ -48,13 +48,13 @@ func `Persistent memory regions preserve identity hashing and boxed ownership ac
     System.Runtime.GC.Collect()
     _ = Equal(retained, readonly.Slice(1, 2))?
     if retained is Memory<byte> restored {
-        let view: Slice<byte> = restored
+        let view: Span<byte> = restored
         _ = Assert.True(view[0] == 99b && view[1] == 30b, "Unboxed retained owner and window")?
     } else {
         return Assert.True(false, "Exact memory unboxing")
     }
     if soleOwner is Memory<byte> owned {
-        let bytes: Slice<byte> = owned
+        let bytes: Span<byte> = owned
         _ = Assert.True(bytes[0] == 2b && bytes[1] == 3b, "Box retains sole owner across GC")?
     } else {
         return Assert.True(false, "Sole owner unboxing")

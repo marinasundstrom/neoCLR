@@ -39,7 +39,7 @@ def run(label, command, expected=0):
 
 run('raven', ['dotnet', args.compiler, 'neoclr', '--project', HERE / 'NativeMemoryConsumer.rvnproj'])
 image = HERE / 'bin/neoclr/NativeMemoryConsumer.dll'
-core = ROOT / 'runtime/legacy/raven/projects/System.Runtime/bin/neoclr/System.Runtime.dll'
+core = ROOT / 'runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll'
 # Use the same explicit minimal seed as the interpreter foundation consumer.
 seed = output / 'System.neoil'
 seed.write_text('.module System\n')
@@ -111,7 +111,7 @@ if args.range_bounds:
     run('range-jit-link', [*flags, '-DEXPECT_STATUS=8', '-DJIT_HOST', '-dynamiclib',
                            host, *support, '-o', output / 'range-fault.dylib'])
     report['rangeCases'] = []
-    for kind in ('Memory', 'ReadOnlyMemory', 'Slice', 'ReadOnlySlice', 'Range'):
+    for kind in ('Memory', 'ReadOnlyMemory', 'Span', 'ReadOnlySpan', 'Range'):
         cases = [('negative-length', 'Range.All.GetOffsetAndLength(-1).Item2')] if kind == 'Range' else [
             ('reversed', 'memory[2..1]'), ('past-end', 'memory.Slice(0..3)'), ('from-end', 'memory[^3..]')]
         for case, expression in cases:
@@ -156,8 +156,8 @@ if args.access_bounds:
     run('access-jit-link', [*flags, '-DEXPECT_STATUS=8', '-DJIT_HOST', '-dynamiclib', host,
                             *support, '-o', output / 'access-fault.dylib'])
     for case, kind, operation in [
-        ('read-negative', 'ReadOnlySlice', 'return (int)memory[-1]'),
-        ('write-past-end', 'Slice', 'memory[2] = (byte)99\n    return 0'),
+        ('read-negative', 'ReadOnlySpan', 'return (int)memory[-1]'),
+        ('write-past-end', 'Span', 'memory[2] = (byte)99\n    return 0'),
     ]:
         source = output / (case + '.rvn')
         source.write_text(f'import System.*\nfunc Main() -> int {{\n'

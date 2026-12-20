@@ -2,16 +2,16 @@ module System
 
 /// A borrowed readonly view of contiguous managed memory. Readonly is shallow:
 /// writes through another alias remain visible. This ref struct cannot be stored.
-public ref struct ReadOnlySlice<T> {
+public ref struct ReadOnlySpan<T> {
     /// Borrows an array for readonly access; aliases may still write.
-    static func implicit(source: T[]) -> ReadOnlySlice<T> => neoCLR.Runtime.ViewCreateReadOnlySlice<T>(source)
+    static func implicit(source: T[]) -> ReadOnlySpan<T> => neoCLR.Runtime.ViewCreateReadOnlySlice<T>(source)
     /// Restricts a writable view to readonly access without copying.
-    static func implicit(source: Slice<T>) -> ReadOnlySlice<T> => neoCLR.Runtime.ViewAsReadOnly<T>(source)
+    static func implicit(source: Span<T>) -> ReadOnlySpan<T> => neoCLR.Runtime.ViewAsReadOnly<T>(source)
 
     /// Borrows a persistent readonly window without copying.
-    static func implicit(source: ReadOnlyMemory<T>) -> ReadOnlySlice<T> => neoCLR.Runtime.ViewAsSlice<T>(source)
+    static func implicit(source: ReadOnlyMemory<T>) -> ReadOnlySpan<T> => neoCLR.Runtime.ViewAsSlice<T>(source)
     /// Borrows a persistent writable window for readonly access.
-    static func implicit(source: Memory<T>) -> ReadOnlySlice<T> => neoCLR.Runtime.ViewAsReadOnly<T>(neoCLR.Runtime.ViewAsSlice<T>(source))
+    static func implicit(source: Memory<T>) -> ReadOnlySpan<T> => neoCLR.Runtime.ViewAsReadOnly<T>(neoCLR.Runtime.ViewAsSlice<T>(source))
 
     /// Number of elements in this view.
     val Length: int => neoCLR.Runtime.ViewLength<T>(self)
@@ -22,16 +22,16 @@ public ref struct ReadOnlySlice<T> {
     /// Reads an element using a start- or end-relative index.
     val self[index: Index]: T => self[index.GetOffset(Length)]
     /// Borrows a nested window. Invalid bounds fault; elements are not copied.
-    func Slice(start: int, length: int) -> ReadOnlySlice<T> => neoCLR.Runtime.ViewSlice<T>(self, start, length)
+    func Slice(start: int, length: int) -> ReadOnlySpan<T> => neoCLR.Runtime.ViewSlice<T>(self, start, length)
     /// Borrows from start to the end of this view.
-    func Slice(start: int) -> ReadOnlySlice<T> => neoCLR.Runtime.ViewSlice<T>(self, start)
+    func Slice(start: int) -> ReadOnlySpan<T> => neoCLR.Runtime.ViewSlice<T>(self, start)
     /// Borrows a half-open range relative to this view.
-    func Slice(range: Range) -> ReadOnlySlice<T> {
+    func Slice(range: Range) -> ReadOnlySpan<T> {
         let bounds = range.GetOffsetAndLength(Length)
         return Slice(bounds.Item1, bounds.Item2)
     }
     /// Borrows a half-open range without copying.
-    val self[range: Range]: ReadOnlySlice<T> => Slice(range)
+    val self[range: Range]: ReadOnlySpan<T> => Slice(range)
     /// Copies this view into a newly owned array.
     func ToArray() -> T[] {
         let result = System.Array<T>.Create(Length)

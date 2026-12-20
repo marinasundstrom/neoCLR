@@ -28,7 +28,7 @@ public class HttpClientResponse : Disposable {
         get {
             if reasonPhrase is string cached { return cached }
             if reasonSource is ArrayList<byte> source {
-                let bytes: ReadOnlySlice<byte> = source[13..reasonEnd]
+                let bytes: ReadOnlySpan<byte> = source[13..reasonEnd]
                 if let Ok(text) = HttpText.Decode(bytes) {
                     reasonPhrase = text
                     reasonSource = null

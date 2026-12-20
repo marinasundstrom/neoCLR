@@ -1,7 +1,7 @@
 # Native Console progression (development, 2026-10-08)
 
 **Release fixture update (2026-10-30):** The standalone input/output consumers now
-use `SyncInputStream.Read(Slice<byte>)` and `SyncOutputStream.Write(ReadOnlySlice<byte>)`.
+use `SyncInputStream.Read(Span<byte>)` and `SyncOutputStream.Write(ReadOnlySpan<byte>)`.
 Writes return unit after accepting the full range. Empty operations, partial input,
 NUL bytes, flush and closed-stream errors remain checked; invalid view bounds belong
 to the [memory-view contract tests](../../../tests/memory_views.rs), rather than

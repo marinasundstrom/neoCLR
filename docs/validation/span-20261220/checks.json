@@ -1,0 +1,20 @@
+{
+  "sha256": {
+    "compiler": "a12dec21c7eddb30b727048f38503dc0e653528572733935f7360c9002efb40c",
+    "target": "6c2ad3712b4c7d2bea7e8828b6d89eae28c6fcb3b445b14fb6bf75e028dbe27b",
+    "runtime": "e16876f636a161a76e6fb17278e8b5406c2be3dd1dafe9df28178378c3244984",
+    "interpreter": "18486dcbe2601dd61687e294b214079a3cfd369e4297dcd8b5854e48dd84b7e4",
+    "codegen": "2e464de31f271e64cd493d24e41d72bc0b42e1bc6749381ae8e6bca762686ad7",
+    "sample": "72ca850a66fef3ddcac1227c625e61815427d4d243eb3e333f34b839c0a101a5",
+    "native": "9947c396309a71495049aa9731ca97df442389270eb33d165a913c6af9d39e76"
+  },
+  "passed": {
+    "views": 17,
+    "unit": 17,
+    "cli": 1,
+    "codegen": 12,
+    "link": 1
+  },
+  "nativeOutput": "spans passed\n",
+  "interpreterOutput": "spans passed\n"
+}

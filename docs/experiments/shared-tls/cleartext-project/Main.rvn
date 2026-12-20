@@ -31,6 +31,6 @@ async func Main() -> Task<int> {
 
 func HasFirstByte(content: HttpContent) -> bool {
     let memory = (HttpMemoryContent)content
-    let bytes: ReadOnlySlice<byte> = memory.Memory
+    let bytes: ReadOnlySpan<byte> = memory.Memory
     return bytes[0] == (byte)112
 }

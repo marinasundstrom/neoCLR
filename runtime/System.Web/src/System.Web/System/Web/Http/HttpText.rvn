@@ -65,7 +65,7 @@ internal static class HttpText {
         return copy
     }
 
-    static func Decode(bytes: ReadOnlySlice<byte>) -> Result<string, EncodingError> {
+    static func Decode(bytes: ReadOnlySpan<byte>) -> Result<string, EncodingError> {
         let size = bytes.Length
         if size <= 65536 {
             return Encodings.Utf8.Decode(bytes)

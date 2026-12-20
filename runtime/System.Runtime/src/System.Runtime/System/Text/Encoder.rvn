@@ -12,5 +12,5 @@ public interface Encoder {
     /// and surrounding storage are untouched. Excessive capacity leaves output and encoder state
     /// unchanged. Empty output can report NeedsOutput with zero progress. Fragments can split a
     /// Unicode scalar. Invalid window construction faults before this call.</remarks>
-    func Drain(output: Slice<byte>) -> Result<EncoderProgress, EncodingError>
+    func Drain(output: Span<byte>) -> Result<EncoderProgress, EncodingError>
 }

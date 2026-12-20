@@ -30,7 +30,7 @@ fn nested_views_alias_array_storage_without_guest_allocations() {
         "",
         r#"
 .local arrayref<Int32> data
-.local System.Slice<Int32> slice
+.local System.Span<Int32> slice
 ldc.i4 5
 newarr Int32
 stloc data
@@ -41,10 +41,10 @@ call System.MemoryViews.AsSlice<Int32>(arrayref<Int32>,Int32,Int32)
 stloc slice
 ldloc slice
 ldc.i4 1
-call instance System.Slice<Int32>::Slice(Int32)
+call instance System.Span<Int32>::Slice(Int32)
 ldc.i4 0
 ldc.i4 42
-call instance System.Slice<Int32>::set_Item(Int32,Int32)
+call instance System.Span<Int32>::set_Item(Int32,Int32)
 pop
 ldloc data
 ldc.i4 2
@@ -66,7 +66,7 @@ fn readonly_view_observes_writable_alias_and_utf8_is_byte_based() {
         "",
         r#"
 .local arrayref<Int32> data
-.local System.ReadOnlySlice<Int32> read
+.local System.ReadOnlySpan<Int32> read
 ldc.i4 1
 newarr Int32
 stloc data
@@ -79,7 +79,7 @@ ldc.i4 71
 stelem Int32
 ldloc read
 ldc.i4 0
-call instance System.ReadOnlySlice<Int32>::get_Item(Int32)
+call instance System.ReadOnlySpan<Int32>::get_Item(Int32)
 "#,
         "Int32",
     );
@@ -92,7 +92,7 @@ call instance System.ReadOnlySlice<Int32>::get_Item(Int32)
     );
     let module = app(
         "",
-        "ldstr \"é\"\ncall System.MemoryViews.AsUtf8Slice(String)\nldc.i4 1\ncall instance System.ReadOnlySlice<Byte>::get_Item(Int32)",
+        "ldstr \"é\"\ncall System.MemoryViews.AsUtf8Slice(String)\nldc.i4 1\ncall instance System.ReadOnlySpan<Byte>::get_Item(Int32)",
         "Byte",
     );
     verify_with_library(&module, &library).unwrap();
@@ -146,7 +146,7 @@ ldloc holder
 ldfld Holder::Data
 call instance System.Memory<Int32>::AsSlice()
 ldc.i4 0
-call instance System.Slice<Int32>::get_Item(Int32)
+call instance System.Span<Int32>::get_Item(Int32)
 "#,
         "Int32",
     );
@@ -172,7 +172,7 @@ fn invalid_windows_and_element_indexes_fault() {
         let module = app(
             "",
             &format!(
-                "ldc.i4 3\nnewarr Int32\nldc.i4 {start}\nldc.i4 {count}\ncall System.MemoryViews.AsSlice<Int32>(arrayref<Int32>,Int32,Int32)\ncall instance System.Slice<Int32>::get_Length()"
+                "ldc.i4 3\nnewarr Int32\nldc.i4 {start}\nldc.i4 {count}\ncall System.MemoryViews.AsSlice<Int32>(arrayref<Int32>,Int32,Int32)\ncall instance System.Span<Int32>::get_Length()"
             ),
             "Int32",
         );
@@ -183,7 +183,7 @@ fn invalid_windows_and_element_indexes_fault() {
         let module = app(
             "",
             &format!(
-                "ldc.i4 0\nnewarr Int32\ncall System.MemoryViews.AsSlice<Int32>(arrayref<Int32>)\nldc.i4 {index}\ncall instance System.Slice<Int32>::get_Item(Int32)"
+                "ldc.i4 0\nnewarr Int32\ncall System.MemoryViews.AsSlice<Int32>(arrayref<Int32>)\nldc.i4 {index}\ncall instance System.Span<Int32>::get_Item(Int32)"
             ),
             "Int32",
         );
@@ -196,12 +196,12 @@ fn empty_null_and_default_views_are_usable() {
     let library = library();
     for body in [
         ".local arrayref<Int32> empty\nldloca empty\ninitobj arrayref<Int32>\nldloc empty\ncall System.MemoryViews.AsSlice<Int32>(arrayref<Int32>)",
-        ".local System.Slice<Int32> view\nldloca view\ninitobj System.Slice<Int32>\nldloc view",
+        ".local System.Span<Int32> view\nldloca view\ninitobj System.Span<Int32>\nldloc view",
         "ldc.i4 2\nnewarr Int32\nldc.i4 2\nldc.i4 0\ncall System.MemoryViews.AsSlice<Int32>(arrayref<Int32>,Int32,Int32)",
     ] {
         let module = app(
             "",
-            &format!("{body}\ncall instance System.Slice<Int32>::get_Length()"),
+            &format!("{body}\ncall instance System.Span<Int32>::get_Length()"),
             "Int32",
         );
         verify_with_library(&module, &library).unwrap();
@@ -220,7 +220,7 @@ fn borrowed_views_remain_usable_across_synchronous_host_calls() {
     let module = app(
         ".function neoCLR.Runtime.WriteLine(String text) -> Void\n.methodimpl InternalCall\n.end",
         r#"
-.local System.Slice<Int32> view
+.local System.Span<Int32> view
 ldc.i4 1
 newarr Int32
 call System.MemoryViews.AsSlice<Int32>(arrayref<Int32>)
@@ -228,14 +228,14 @@ stloc view
 ldloc view
 ldc.i4 0
 ldc.i4 42
-call instance System.Slice<Int32>::set_Item(Int32,Int32)
+call instance System.Span<Int32>::set_Item(Int32,Int32)
 pop
 ldstr "borrow retained"
 call neoCLR.Runtime.WriteLine(String)
 pop
 ldloc view
 ldc.i4 0
-call instance System.Slice<Int32>::get_Item(Int32)
+call instance System.Span<Int32>::get_Item(Int32)
 "#,
         "Int32",
     );
@@ -252,7 +252,7 @@ fn borrowed_views_cannot_cross_yield_or_escape_through_boxing() {
         ".function neoCLR.Runtime.RuntimeAsyncYield() -> Void\n.methodimpl InternalCall\n.end";
     let module = app(
         extra,
-        ".local System.Slice<Int32> view\nldc.i4 1\nnewarr Int32\ncall System.MemoryViews.AsSlice<Int32>(arrayref<Int32>)\nstloc view\ncall neoCLR.Runtime.RuntimeAsyncYield()",
+        ".local System.Span<Int32> view\nldc.i4 1\nnewarr Int32\ncall System.MemoryViews.AsSlice<Int32>(arrayref<Int32>)\nstloc view\ncall neoCLR.Runtime.RuntimeAsyncYield()",
         "Void",
     );
     verify_with_library(&module, &library).unwrap();
@@ -265,7 +265,7 @@ fn borrowed_views_cannot_cross_yield_or_escape_through_boxing() {
     let module = app(
         "",
         "ldc.i4 1\nnewarr Int32\ncall System.MemoryViews.AsSlice<Int32>(arrayref<Int32>)\nheap.new",
-        "System.Slice<Int32>&",
+        "System.Span<Int32>&",
     );
     assert!(run_with_library(&module, &library, Limits::default()).is_err());
 }
@@ -274,20 +274,20 @@ fn borrowed_views_cannot_cross_yield_or_escape_through_boxing() {
 fn opaque_views_reject_records_fields_arrays_and_generic_escape() {
     let library = library();
     for (extra, body, returns) in [
-        ("", "newobj System.Slice<Int32>", "System.Slice<Int32>"),
+        ("", "newobj System.Span<Int32>", "System.Span<Int32>"),
         (
-            ".type Bad\n.field View System.Slice<Int32>\n.end",
+            ".type Bad\n.field View System.Span<Int32>\n.end",
             "ldc.i4 0",
             "Int32",
         ),
         (
             "",
-            "ldc.i4 1\nnewarr System.Slice<Int32>",
-            "arrayref<System.Slice<Int32>>",
+            "ldc.i4 1\nnewarr System.Span<Int32>",
+            "arrayref<System.Span<Int32>>",
         ),
         (
             ".type Box<T>\n.field Value T\n.end",
-            ".local Box<System.Slice<Int32>> x\nldc.i4 0",
+            ".local Box<System.Span<Int32>> x\nldc.i4 0",
             "Int32",
         ),
     ] {
@@ -310,12 +310,12 @@ fn opaque_views_reject_records_fields_arrays_and_generic_escape() {
 fn caller_borrow_can_return_but_callee_storage_cannot() {
     let library = library();
     let helper = r#"
-.function Borrow(Int32[]& data) -> System.Slice<Int32>
+.function Borrow(Int32[]& data) -> System.Span<Int32>
 ldarg data
 call System.MemoryViews.AsSlice<Int32>(Int32[]&)
 ret
 .end
-.function Bad() -> System.Slice<Int32>
+.function Bad() -> System.Span<Int32>
 .local Int32[] data
 ldc.i4 1
 array.new Int32
@@ -328,7 +328,7 @@ ret
 "#;
     let module = app(
         helper,
-        "call Bad()\ncall instance System.Slice<Int32>::get_Length()",
+        "call Bad()\ncall instance System.Span<Int32>::get_Length()",
         "Int32",
     );
     verify_with_library(&module, &library).unwrap();
@@ -340,7 +340,7 @@ ret
     );
     let module = app(
         helper,
-        ".local Int32[] data\nldc.i4 1\narray.new Int32\nldobj Int32[]\nstloc data\nldloca data\ncall Borrow(Int32[]&)\nldc.i4 0\nldc.i4 73\ncall instance System.Slice<Int32>::set_Item(Int32,Int32)\npop\nldloca data\nldc.i4 0\nldelem Int32",
+        ".local Int32[] data\nldc.i4 1\narray.new Int32\nldobj Int32[]\nstloc data\nldloca data\ncall Borrow(Int32[]&)\nldc.i4 0\nldc.i4 73\ncall instance System.Span<Int32>::set_Item(Int32,Int32)\npop\nldloca data\nldc.i4 0\nldelem Int32",
         "Int32",
     );
     verify_with_library(&module, &library).unwrap();
@@ -363,7 +363,7 @@ fn readonly_byref_factory_and_persistent_subwindows_keep_capabilities() {
     let library = library();
     let module = app(
         "",
-        "ldc.i4 2\narray.new Int32\ncall System.MemoryViews.AsReadOnlySlice<Int32>(Int32[]&)\ncall instance System.ReadOnlySlice<Int32>::get_Length()",
+        "ldc.i4 2\narray.new Int32\ncall System.MemoryViews.AsReadOnlySlice<Int32>(Int32[]&)\ncall instance System.ReadOnlySpan<Int32>::get_Length()",
         "Int32",
     );
     verify_with_library(&module, &library).unwrap();
@@ -375,7 +375,7 @@ fn readonly_byref_factory_and_persistent_subwindows_keep_capabilities() {
     );
     let module = app(
         "",
-        "ldc.i4 3\nnewarr Int32\ncall System.MemoryViews.AsMemory<Int32>(arrayref<Int32>)\nldc.i4 1\nldc.i4 2\ncall instance System.Memory<Int32>::Slice(Int32,Int32)\ncall instance System.Memory<Int32>::AsReadOnly()\ncall instance System.ReadOnlyMemory<Int32>::AsSlice()\ncall instance System.ReadOnlySlice<Int32>::get_Length()",
+        "ldc.i4 3\nnewarr Int32\ncall System.MemoryViews.AsMemory<Int32>(arrayref<Int32>)\nldc.i4 1\nldc.i4 2\ncall instance System.Memory<Int32>::Slice(Int32,Int32)\ncall instance System.Memory<Int32>::AsReadOnly()\ncall instance System.ReadOnlyMemory<Int32>::AsSlice()\ncall instance System.ReadOnlySpan<Int32>::get_Length()",
         "Int32",
     );
     verify_with_library(&module, &library).unwrap();

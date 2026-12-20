@@ -84,7 +84,7 @@ public sealed class JsonSerializer {
     public static Concurrency.Tasks.Task<Result<object, JsonError>> Deserialize(IO.InputStream input, [Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties)] Introspection.TypeInfo type) => default;
     public static Result<string, JsonError> Serialize(object value) => default;
     public static Concurrency.Tasks.Task<Result<PropagationUnit, JsonError>> Serialize(IO.OutputStream output, object value) => default;
-    // Borrowed DeserializeNode/Deserialize<T>/Deserialize(ReadOnlySlice<byte>, TypeInfo)
+    // Borrowed DeserializeNode/Deserialize<T>/Deserialize(ReadOnlySpan<byte>, TypeInfo)
     // are native-only: this CLI scaffold cannot safely project borrowed views. See api-docs/json.md.
     public static Result<JsonValue, JsonError> DeserializeNode(string text) => default;
     public static Result<JsonValue, JsonError> DeserializeNode(string text, JsonDocumentOptions options) => default;

@@ -48,9 +48,9 @@ array and range; the wider Memory signature migration remains separate.
 The native reference includes these synchronous overloads:
 
 ```text
-DeserializeNode(utf8: ReadOnlySlice<byte>) -> Result<JsonValue, JsonError>
-Deserialize<T>(utf8: ReadOnlySlice<byte>) -> Result<T, JsonError>
-Deserialize(utf8: ReadOnlySlice<byte>, type: TypeInfo) -> Result<Object, JsonError>
+DeserializeNode(utf8: ReadOnlySpan<byte>) -> Result<JsonValue, JsonError>
+Deserialize<T>(utf8: ReadOnlySpan<byte>) -> Result<T, JsonError>
+Deserialize(utf8: ReadOnlySpan<byte>, type: TypeInfo) -> Result<Object, JsonError>
 ```
 
 Only the selected window is read. Input is borrowed for the call and never stored;

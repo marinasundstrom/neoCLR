@@ -2529,8 +2529,8 @@ fn compile_with_driver<M: Module>(
                         };
                         let set = details.unwrap().byte_view_set.contains(&i);
                         let kind = match input.types[view].memory_view {
-                            Some(neoclr::metadata::MemoryViewKind::Slice) => 0,
-                            Some(neoclr::metadata::MemoryViewKind::ReadOnlySlice) if !set => 1,
+                            Some(neoclr::metadata::MemoryViewKind::Span) => 0,
+                            Some(neoclr::metadata::MemoryViewKind::ReadOnlySpan) if !set => 1,
                             _ => {
                                 return Err(
                                     "byte-view access requires the matching borrowed capability"
@@ -2585,8 +2585,8 @@ fn compile_with_driver<M: Module>(
                             );
                         };
                         let kind = match input.types[*owner].memory_view {
-                            Some(neoclr::metadata::MemoryViewKind::Slice) => 0,
-                            Some(neoclr::metadata::MemoryViewKind::ReadOnlySlice) => 1,
+                            Some(neoclr::metadata::MemoryViewKind::Span) => 0,
+                            Some(neoclr::metadata::MemoryViewKind::ReadOnlySpan) => 1,
                             Some(neoclr::metadata::MemoryViewKind::Memory) => 2,
                             Some(neoclr::metadata::MemoryViewKind::ReadOnlyMemory) => 3,
                             _ => return Err("invalid persistent memory kind".into()),
@@ -3991,7 +3991,7 @@ fn compile_with_driver<M: Module>(
                             .type_definition(&input.functions[i].parameters[1])
                             .is_some_and(|t| {
                                 t.memory_view
-                                    == Some(neoclr::metadata::MemoryViewKind::ReadOnlySlice)
+                                    == Some(neoclr::metadata::MemoryViewKind::ReadOnlySpan)
                             });
                         let kind = b.ins().iconst(types::I64, if borrowed { 1 } else { 3 });
                         b.ins().store(MemFlags::new(), kind, view, 16);

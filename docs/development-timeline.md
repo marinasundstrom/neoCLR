@@ -1,5 +1,16 @@
 # Development conversation record
 
+## 2026-12-20 — Slice a buffer to obtain a span
+
+- **Author** reconsidered the earlier Slice names in light of C# and C++.
+- **Assistant** proposed Span and ReadOnlySpan for the borrowed ref structs,
+  keeping the operation and persistent Memory types unchanged.
+- **Author** requested the coordinated Raven and neoCLR migration and clarified
+  “Slice is the action. You get a Span.”
+- **Assistant** updated compiler target selection, library signatures, metadata
+  identities, runtime checks and examples. See the [design](native-memory-views.md)
+  and [validation](validation/span-20261220/README.md).
+
 ## 2026-12-20 — Indexing a query
 
 - **Author** requested the equivalent of .NET Enumerable.Index, with

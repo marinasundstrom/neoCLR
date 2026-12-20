@@ -376,7 +376,7 @@ public class HttpServer {
         }
         if bodyCount > 0 {
             if response.Content is HttpMemoryContent memoryContent {
-                let body: ReadOnlySlice<byte> = memoryContent.Memory
+                let body: ReadOnlySpan<byte> = memoryContent.Memory
                 var offset = 0
                 while offset < bodyCount {
                     bytes[index + offset] = body[offset]

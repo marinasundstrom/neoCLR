@@ -23,7 +23,7 @@ public struct Memory<T> {
     val self[range: Range]: Memory<T> => Slice(range)
     /// Copies the current window into a newly owned array.
     func ToArray() -> T[] {
-        let borrowed: Slice<T> = neoCLR.Runtime.ViewAsSlice<T>(self)
+        let borrowed: Span<T> = neoCLR.Runtime.ViewAsSlice<T>(self)
         return borrowed.ToArray()
     }
 }

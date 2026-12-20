@@ -8,7 +8,7 @@ python3 runtime/System.Runtime/test/ConsoleMemoryTests/verify.py \
 ```
 
 The public standard-console streams are synchronous `SyncOutputStream` values.
-One `NeoClr.Testing` case checks selected `ReadOnlySlice<byte>` windows, NUL/high
+One `NeoClr.Testing` case checks selected `ReadOnlySpan<byte>` windows, NUL/high
 bytes, end-position empty writes, flush, and closed nonempty/empty writes and flush.
 The normal discovered registry feeds TestSuite. Its quiet success path preserves
 binary stdout `2800ff` and stderr `00ff`; ConsoleReporter prints named diagnostics

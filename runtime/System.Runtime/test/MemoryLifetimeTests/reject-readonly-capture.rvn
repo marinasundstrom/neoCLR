@@ -1,6 +1,6 @@
 import System.*
 
-func Capture(source: ReadOnlySlice<byte>) -> () -> int {
+func Capture(source: ReadOnlySpan<byte>) -> () -> int {
     return () => source.Length
 }
 

@@ -100,7 +100,7 @@ if requiredFeatures & 0x200:
     viewCount      UInt32  (1..4)
     views[viewCount]:
         typeToken  UInt32  (local TypeDef, RID >= 2)
-        kind       UInt8   (0 = Slice, 1 = ReadOnlySlice, 2 = Memory, 3 = ReadOnlyMemory)
+        kind       UInt8   (0 = Span, 1 = ReadOnlySpan, 2 = Memory, 3 = ReadOnlyMemory)
         flags      UInt8   (zero)
         reserved   UInt16  (zero)
 ```
@@ -1964,8 +1964,8 @@ bounds and the still-pending dependency declaration context.
 ## Opaque memory-view declarations and generic properties (2026-11-21)
 
 Required #Nex feature `0x200` appends the counted eight-byte records above after the
-primitive bindings, when present. It binds each canonical ``System.Slice`1``,
-``System.ReadOnlySlice`1``, ``System.Memory`1`` or ``System.ReadOnlyMemory`1`` TypeDef to
+primitive bindings, when present. It binds each canonical ``System.Span`1``,
+``System.ReadOnlySpan`1``, ``System.Memory`1`` or ``System.ReadOnlyMemory`1`` TypeDef to
 its existing runtime memory-view kind. Tokens and kinds must be unique, in range,
 and disjoint from primitive storage bindings. Flags/reserved bytes are zero.
 The type must be a fieldless, unconstrained, invariant, top-level generic value type
@@ -1996,7 +1996,7 @@ All four authored byte-view defaults and generic accessors execute in both engin
 the interpreter also verifies opaque persistent return values and borrowed-field rejection.
 Raven generic property/indexer/static accessor consumers execute in both engines.
 Native Int32-view execution still rejects under its pre-existing byte-view profile.
-Raven source-core view declarations advance the full-core writer past ReadOnlySlice<T>,
+Raven source-core view declarations advance the full-core writer past ReadOnlySpan<T>,
 but complete view bodies/imports remain unqualified. The fresh 263-source full-core
 build now stops at the function-valued `FunctionEqualityComparer<T>.equal` field.
 [Evidence](../validation/cli-memory-view-declarations-20261121/README.md).

@@ -20,7 +20,7 @@ internal class GZipDecoder {
     }
 
     private func Read(count: int) -> int {
-        let window: ReadOnlySlice<byte> = source
+        let window: ReadOnlySpan<byte> = source
         while bitCount < count {
             if position >= source.Length {
                 invalid = true

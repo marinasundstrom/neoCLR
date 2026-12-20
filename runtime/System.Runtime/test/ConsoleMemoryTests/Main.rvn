@@ -6,7 +6,7 @@ import NeoClr.Testing.*
 func Main(arguments: string[]) -> int {
     if arguments.Length == 2 && arguments[0] == "--guard" {
         let bytes: byte[] = [(byte)165, (byte)40, (byte)0, (byte)255, (byte)166]
-        let source: ReadOnlySlice<byte> = bytes
+        let source: ReadOnlySpan<byte> = bytes
         let output = Console.OpenStandardOutput()
         if arguments[1] == "negative" {
             _ = output.Write(source.Slice(-1, 1))

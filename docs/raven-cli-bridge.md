@@ -1,3 +1,13 @@
+> **Borrowed spans, 2026-12-20.** Raven main `e4b5a17a9` keeps the neoCLR
+> Runtime Contract helper `GetSlice<T>`. Array ranges bind to `System.Span<T>`.
+> Source-core admission and native emission require Span and ReadOnlySpan
+> identities. Importers recover ref-like semantics from explicit memory-view
+> metadata. The runtime validates these names against the existing native
+> `slice` and `read_only_slice` tags and extended CLI #Nex kinds 0 and 1.
+> The legacy CLI projection cannot preserve the borrowing rules. Use native
+> metadata and the checked backend view operations. Earlier entries retain
+> historical type names. See [validation](validation/span-20261220/README.md).
+
 > Opt-in output update, 2026-11-14: Raven main now selects the bounded extended-CLI
 > writer with `NeoClrEmitOptions.OutputFormat` or direct `--extended-cli`. Global
 > tuple/union forwarders preserve parameter names and namespace imports and execute

@@ -222,14 +222,14 @@ public class MediaType : EquatableTo<MediaType> {
 // Byte-oriented HTTP grammar; decoded quoted values retain UTF-8 text.
 internal class MediaTypeParser {
     private val source: string
-    private val bytes: ReadOnlySlice<byte> => source.Utf8Bytes
+    private val bytes: ReadOnlySpan<byte> => source.Utf8Bytes
     private var position = 0
 
     init(text: string) {
         source = text
     }
 
-    internal static func Text(bytes: ReadOnlySlice<byte>, first: int, last: int) -> string {
+    internal static func Text(bytes: ReadOnlySpan<byte>, first: int, last: int) -> string {
         let Ok(text) = HttpText.Decode(bytes.Slice(first, last - first)) else {
             Panic("Invalid UTF-8 media type text")
             return ""

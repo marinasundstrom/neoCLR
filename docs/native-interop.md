@@ -389,7 +389,7 @@ sidecar schema remain unsettled; no registration API is inferred from extern nam
 ### Managed and native buffers: release review — 2026-10-21
 
 The author asks for a practical native-import foundation for library and framework
-evaluation, including raw pointers, without requiring Slice or Memory in foreign
+evaluation, including raw pointers, without requiring Span or Memory in foreign
 signatures. The existing C ABI pointer-plus-length contract is the starting point.
 As with .NET native imports, an imported declaration describes the foreign ABI;
 a managed wrapper can expose a safer buffer API independently of that signature.
@@ -402,7 +402,7 @@ stack across the import and checks that the native allocation is released.
 
 Three contracts must remain distinct:
 
-- Managed Slice/Memory retain managed storage under their existing lifetime rules.
+- Managed Span/Memory retain managed storage under their existing lifetime rules.
   A scoped native borrow still needs an explicit address-stability and GC-owner
   lifetime contract; keeping an object alive alone is not a pinning guarantee.
 - Native pointer/length imports can manipulate foreign-owned buffers today in the
@@ -463,7 +463,7 @@ Contract setting changes. Built-in tests live in `runtime/System.Runtime/test/Na
 
 ## Explicit native byte copies (development, 2026-10-22)
 
-NativeMemory.Copy bridges ReadOnlySlice<byte>/Slice<byte> and live tracked native
+NativeMemory.Copy bridges ReadOnlySpan<byte>/Span<byte> and live tracked native
 allocations without an intermediate managed array. Existing Memory projections and
 String.Utf8Bytes work directly. This is an interpreter copy fallback, not scoped
 pinning, native-backed Memory or JIT/AOT import support. Its bounds, ownership and

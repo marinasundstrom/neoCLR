@@ -59,7 +59,7 @@ pub(crate) fn console_bytes(value: &Value) -> Result<&crate::MemoryView, Fault> 
 
 pub(crate) fn console_slice_type() -> Type {
     Type::Constructed {
-        definition: "System.ReadOnlySlice".into(),
+        definition: "System.ReadOnlySpan".into(),
         arguments: vec![Type::Byte],
     }
 }

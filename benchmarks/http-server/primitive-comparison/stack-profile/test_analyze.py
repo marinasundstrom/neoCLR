@@ -40,7 +40,7 @@ class SampleAccounting(unittest.TestCase):
     def test_bridge_names(self):
         self.assertEqual(display('NeoMetadata_AB.T_53797374656D_54657374.M_52756E'),'System.Test.Run')
         self.assertEqual(display('NeoMetadata_AB.T__54657374..ctor'),'Test..ctor')
-        self.assertEqual(display('System.ReadOnlySlice.M_6765745F4974656D'),'System.ReadOnlySlice.get_Item')
+        self.assertEqual(display('System.ReadOnlySpan.M_6765745F4974656D'),'System.ReadOnlySpan.get_Item')
         self.assertEqual(display('native_name'),'native_name')
 
 if __name__=='__main__':unittest.main()

@@ -1,6 +1,6 @@
 # Unicode whitespace trimming — 2026-10-19
 
-The Raven implementation scans immutable UTF-8 through ReadOnlySlice<byte> and
+The Raven implementation scans immutable UTF-8 through ReadOnlySpan<byte> and
 materializes with the existing checked slice service. No new runtime intrinsic or
 native/FFI dependency is introduced. Static private helpers keep the implementation
 within the current native String wrapper contract.

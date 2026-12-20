@@ -131,7 +131,7 @@ No full website build or publication was performed.
 
 ## Memory-view integration (development, 2026-10-19)
 
-The synchronous encoder and CRC accumulation now borrow ReadOnlySlice<byte>.
+The synchronous encoder and CRC accumulation now borrow ReadOnlySpan<byte>.
 The write operation retains a bounded ReadOnlyMemory<byte> across output awaits,
 then passes each block to those helpers. The decoder retains a readonly memory
 descriptor and borrows slices only within synchronous reads. Produced bytes and

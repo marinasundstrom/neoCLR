@@ -131,7 +131,7 @@ public class HttpStringContent : HttpContent {
         }
     }
 
-    private static func Decode(memory: ReadOnlySlice<byte>) -> Result<string, HttpError> {
+    private static func Decode(memory: ReadOnlySpan<byte>) -> Result<string, HttpError> {
         return match HttpText.Decode(memory) {
             Ok(let text) => Ok(text)
             Failure(_) => Failure(HttpError.Protocol("Invalid UTF-8 body"))

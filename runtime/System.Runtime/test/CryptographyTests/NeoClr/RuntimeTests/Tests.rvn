@@ -54,7 +54,7 @@ func `SHA256 preserves aliases tails and short destinations`() -> Result<unit, T
     output[1] = (byte)97
     output[2] = (byte)98
     output[3] = (byte)99
-    let read: ReadOnlySlice<byte> = output[1..4]
+    let read: ReadOnlySpan<byte> = output[1..4]
     _ = Assert.True(SHA256.HashData(read, output[1..]) is Ok(32), "Window alias")?
     _ = Assert.Equal(165, (int)output[0])?
     index = 0
@@ -114,7 +114,7 @@ func `HMACSHA256 verifies known answers and rejects altered tags`() -> Result<un
 
 [Test]
 func `RandomNumberGenerator accepts empty and writable buffers`() -> Result<unit, TestFailure> {
-    _ = Assert.True(RandomNumberGenerator.Fill(default(Slice<byte>)) is Ok, "Default empty fill")?
+    _ = Assert.True(RandomNumberGenerator.Fill(default(Span<byte>)) is Ok, "Default empty fill")?
     let empty: byte[] = []
     let output: byte[] = [
         (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0,

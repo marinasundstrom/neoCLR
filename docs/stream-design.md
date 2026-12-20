@@ -11,7 +11,7 @@ InputStream/OutputStream's canonical asynchronous role. The author then clarifie
 Treat execution model as an explicit supported capability; synchronous APIs must not
 require callers to construct or await Tasks.
 
-Use borrowed Slice<byte> for synchronous input and ReadOnlySlice<byte> for synchronous
+Use borrowed Span<byte> for synchronous input and ReadOnlySpan<byte> for synchronous
 output. Async buffer contracts require persistent Memory/ReadOnlyMemory until completion.
 Explicit synchronous implementation makes the interface view select the execution model;
 it should not introduce return-type overload inference or make ordinary concrete calls

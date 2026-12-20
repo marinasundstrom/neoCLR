@@ -51,7 +51,7 @@ Media type structure, typed presets and Content-Type parsing are available in th
 | Runtime diagnostics | [StackTrace](xref:System.Diagnostics.StackTrace) · [Capture and limits](stack-trace.md) · [GC](gc.md) |
 | Introspection and reflection | [System.Introspection](xref:System.Introspection) · [Descriptor contracts](introspection.md) · [Runtime reflection](reflection.md) · [Dynamic member requirements](dynamic-access.md) |
 
-Development interpreter APIs: [System.Slice, ReadOnlySlice, Memory and ReadOnlyMemory](memory-views.md).
+Development interpreter APIs: [System.Span, ReadOnlySpan, Memory and ReadOnlyMemory](memory-views.md).
 
 ## Using the reference
 

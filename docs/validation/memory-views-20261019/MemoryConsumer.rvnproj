@@ -7,8 +7,8 @@
     <RavenTargetPlatform>NeoCLR</RavenTargetPlatform>
     <RavenMetadataFormat>NeoCLR</RavenMetadataFormat>
     <RavenNeoClrAsyncLibrary>System.Runtime</RavenNeoClrAsyncLibrary>
-    <RavenNeoClrNativeCoreReference>../../../runtime/legacy/raven/projects/System.Runtime/bin/neoclr/System.Runtime.dll</RavenNeoClrNativeCoreReference>
-    <RavenNeoClrRuntimeContracts>../../../runtime/legacy/raven/projects/System.Runtime/ownership.json</RavenNeoClrRuntimeContracts>
+    <RavenNeoClrNativeCoreReference>../../../runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll</RavenNeoClrNativeCoreReference>
+    <RavenNeoClrRuntimeContracts>../../../runtime/System.Runtime/src/System.Runtime/ownership.json</RavenNeoClrRuntimeContracts>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="memory-consumer.rvn" />

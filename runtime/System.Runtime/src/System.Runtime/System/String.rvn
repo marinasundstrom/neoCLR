@@ -90,7 +90,7 @@ public class String : EquatableTo<string>, ComparableTo<string>, Collections.Seq
     }
 
     /// Borrows immutable UTF-8 bytes. Byte offsets are independent of grapheme indexes.
-    val Utf8Bytes: ReadOnlySlice<byte> => neoCLR.Runtime.ViewUtf8(self)
+    val Utf8Bytes: ReadOnlySpan<byte> => neoCLR.Runtime.ViewUtf8(self)
 
     // Intrinsic storage supplied by the runtime, never an allocated class field.
     #pragma warning disable-next-line RAV9032
@@ -354,7 +354,7 @@ public class String : EquatableTo<string>, ComparableTo<string>, Collections.Seq
 
     // Unicode 17 PropList White_Space: 25 scalars, all encoded in 1–3 bytes.
     // Input is a String view and index is a scalar boundary; never arbitrary bytes.
-    private static func WhitespaceWidth(bytes: ReadOnlySlice<byte>, index: int) -> int {
+    private static func WhitespaceWidth(bytes: ReadOnlySpan<byte>, index: int) -> int {
         let first = bytes[index]
         if first == 32 || first >= 9 && first <= 13 {
             return 1

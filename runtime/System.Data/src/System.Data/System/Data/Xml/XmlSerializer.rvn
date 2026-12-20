@@ -55,7 +55,7 @@ public static class XmlSerializer {
     }
 
     /// Reads one UTF-8 document, rejecting invalid encoding or trailing markup.
-    static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(bytes: ReadOnlySlice<byte>) -> Result<T, XmlError> {
+    static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(bytes: ReadOnlySpan<byte>) -> Result<T, XmlError> {
         if bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
         let Ok(text) = Encodings.Utf8.Decode(bytes) else {
             return Failure(XmlError.InvalidXml("Invalid UTF-8"))

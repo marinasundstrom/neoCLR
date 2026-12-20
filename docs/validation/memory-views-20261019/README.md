@@ -1,5 +1,9 @@
 # Raven slice foundation — 2026-10-19
 
+The executable source fixtures now use Span and ReadOnlySpan. The commands
+and results below describe the historical build. See the [current sample](../../experiments/native-spans/Main.rvn)
+and [current validation](../span-20261220/README.md).
+
 The production implementation is authored in Raven, compiled with the native
 source-core contract and executed by the interpreter. The neoIL view declarations
 under tests/fixtures are runtime tests, not a second class-library implementation.
@@ -13,12 +17,12 @@ field), RAV0131 (readonly write) and RAV2812 (slice array element).
 Reproduce after building rvnc with NeoClrMetadataProject pointing to this repo:
 
 ```sh
-dotnet "$RVNC" neoclr --project runtime/raven/projects/System.Runtime/System.Runtime.rvnproj
+dotnet "$RVNC" neoclr --project runtime/System.Runtime/src/System.Runtime/System.Runtime.rvnproj
 dotnet "$RVNC" neoclr --project docs/validation/memory-views-20261019/Consumer.rvnproj
 printf '.module System\n' > target/slice-System.neoil
 target/debug/neoclr run docs/validation/memory-views-20261019/bin/neoclr/SliceConsumer.dll \
-  --module runtime/raven/projects/System.Runtime/bin/neoclr/System.Runtime.dll \
-  --object-root runtime/raven/projects/System.Runtime/bin/neoclr/System.Runtime.dll \
+  --module runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll \
+  --object-root runtime/System.Runtime/src/System.Runtime/bin/neoclr/System.Runtime.dll \
   --system target/slice-System.neoil --execution interpreter --show-result
 ```
 

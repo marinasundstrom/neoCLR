@@ -60,11 +60,11 @@ public class MemoryStream : InputStream, OutputStream, SeekableStream, SyncInput
         if count > buffer.Length - offset {
             return Failure(StreamError.InvalidRange)
         }
-        let view: Slice<byte> = buffer
+        let view: Span<byte> = buffer
         return ReadBorrowed(view.Slice(offset, count))
     }
 
-    private func ReadBorrowed(buffer: Slice<byte>) -> Result<int, StreamError> {
+    private func ReadBorrowed(buffer: Span<byte>) -> Result<int, StreamError> {
         if closed {
             return Failure(StreamError.Closed)
         }
@@ -94,11 +94,11 @@ public class MemoryStream : InputStream, OutputStream, SeekableStream, SyncInput
         if count > buffer.Length - offset {
             return Failure(StreamError.InvalidRange)
         }
-        let view: ReadOnlySlice<byte> = buffer
+        let view: ReadOnlySpan<byte> = buffer
         return WriteBorrowed(view.Slice(offset, count))
     }
 
-    private func WriteBorrowed(buffer: ReadOnlySlice<byte>) -> Result<int, StreamError> {
+    private func WriteBorrowed(buffer: ReadOnlySpan<byte>) -> Result<int, StreamError> {
         if closed {
             return Failure(StreamError.Closed)
         }
@@ -126,9 +126,9 @@ public class MemoryStream : InputStream, OutputStream, SeekableStream, SyncInput
     }
 
     // Explicit capabilities keep concrete asynchronous method selection unambiguous.
-    func SyncInputStream.Read(buffer: Slice<byte>) -> Result<int, StreamError> => ReadBorrowed(buffer)
+    func SyncInputStream.Read(buffer: Span<byte>) -> Result<int, StreamError> => ReadBorrowed(buffer)
 
-    func SyncOutputStream.Write(buffer: ReadOnlySlice<byte>) -> Result<unit, StreamError> {
+    func SyncOutputStream.Write(buffer: ReadOnlySpan<byte>) -> Result<unit, StreamError> {
         return match WriteBorrowed(buffer) {
             Ok(_) => Ok(())
             Failure(let error) => Failure(error)

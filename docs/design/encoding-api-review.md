@@ -9,7 +9,7 @@ under the author's current .NET-first design rule.
 ## Implementation update — 2026-10-19
 
 The author-directed memory-view integration replaces the incremental array/range
-signatures with Decode(ReadOnlySlice<byte>, final) and Drain(Slice<byte>), including
+signatures with Decode(ReadOnlySpan<byte>, final) and Drain(Span<byte>), including
 the StreamReader/StreamWriter callers. See the current [codec contract](../../api-docs/streams.md#incremental-encoding-development).
 The review below records the earlier API and proposals. The ownership distinction
 follows the .NET span guidance already cited in the [memory-view audit](../memory-view-library-audit.md);

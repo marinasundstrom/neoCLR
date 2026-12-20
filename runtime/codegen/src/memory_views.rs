@@ -9,8 +9,8 @@ pub(crate) fn byte_memory(t: &TypeDef) -> bool {
         Some(
             MemoryViewKind::Memory
                 | MemoryViewKind::ReadOnlyMemory
-                | MemoryViewKind::Slice
-                | MemoryViewKind::ReadOnlySlice
+                | MemoryViewKind::Span
+                | MemoryViewKind::ReadOnlySpan
         )
     ) && neoclr::native_metadata::memory_view_element(t) == Some(&Type::Byte)
         && t.representation == Representation::Record
@@ -51,16 +51,16 @@ pub(crate) fn conversion(
                 Some(MemoryViewKind::ReadOnlyMemory),
                 false
             ) | (
-                Some(MemoryViewKind::Slice),
-                Some(MemoryViewKind::ReadOnlySlice),
+                Some(MemoryViewKind::Span),
+                Some(MemoryViewKind::ReadOnlySpan),
                 false
             ) | (
                 Some(MemoryViewKind::Memory),
-                Some(MemoryViewKind::Slice),
+                Some(MemoryViewKind::Span),
                 true
             ) | (
                 Some(MemoryViewKind::ReadOnlyMemory),
-                Some(MemoryViewKind::ReadOnlySlice),
+                Some(MemoryViewKind::ReadOnlySpan),
                 true
             )
         )
@@ -81,9 +81,9 @@ pub(crate) fn bind(
             continue;
         }
         let expected_kind = match name {
-            "neoCLR.Runtime.ViewUtf8" => Some(MemoryViewKind::ReadOnlySlice),
-            "neoCLR.Runtime.ViewCreateSlice" => Some(MemoryViewKind::Slice),
-            "neoCLR.Runtime.ViewCreateReadOnlySlice" => Some(MemoryViewKind::ReadOnlySlice),
+            "neoCLR.Runtime.ViewUtf8" => Some(MemoryViewKind::ReadOnlySpan),
+            "neoCLR.Runtime.ViewCreateSlice" => Some(MemoryViewKind::Span),
+            "neoCLR.Runtime.ViewCreateReadOnlySlice" => Some(MemoryViewKind::ReadOnlySpan),
             "neoCLR.Runtime.ViewCreateMemory" => Some(MemoryViewKind::Memory),
             "neoCLR.Runtime.ViewCreateReadOnlyMemory" => Some(MemoryViewKind::ReadOnlyMemory),
             "neoCLR.Runtime.ViewLength"
@@ -158,7 +158,7 @@ pub(crate) fn bind(
                 } else if get || set {
                     !input.type_definition(&f.parameters[0]).is_some_and(|t| {
                         t.memory_view.is_some_and(|k| k.is_borrowed())
-                            && (!set || t.memory_view == Some(MemoryViewKind::Slice))
+                            && (!set || t.memory_view == Some(MemoryViewKind::Span))
                     }) || if set {
                         f.parameters != [f.parameters[0].clone(), Type::Int32, Type::Byte]
                             || f.returns != Type::Void
@@ -232,8 +232,8 @@ pub(crate) fn test_module(kind: MemoryViewKind, element: Type) -> neoclr::Module
     let spelling = match kind {
         MemoryViewKind::Memory => "memory",
         MemoryViewKind::ReadOnlyMemory => "read_only_memory",
-        MemoryViewKind::Slice => "slice",
-        MemoryViewKind::ReadOnlySlice => "read_only_slice",
+        MemoryViewKind::Span => "slice",
+        MemoryViewKind::ReadOnlySpan => "read_only_slice",
     };
     let source = neoclr::assemble(&format!(
         ".module System\n.type {}<T>\n.memoryview {spelling}\n.end\n",
@@ -255,7 +255,7 @@ mod tests {
 
     #[test]
     fn utf8_view_requires_exact_string_readonly_slice_contract() {
-        let mut input = test_module(MemoryViewKind::ReadOnlySlice, Type::Byte);
+        let mut input = test_module(MemoryViewKind::ReadOnlySpan, Type::Byte);
         let ty = Type::Named(input.types[0].name.clone());
         input.functions = vec![
             serde_json::from_value(json!({
@@ -274,7 +274,7 @@ mod tests {
             let mut bad = input.clone();
             match change {
                 0 => bad.functions[0].parameters = vec![Type::ArrayRef(Box::new(Type::Byte))],
-                1 => bad.types[0].memory_view = Some(MemoryViewKind::Slice),
+                1 => bad.types[0].memory_view = Some(MemoryViewKind::Span),
                 2 => bad.types[0].memory_view = Some(MemoryViewKind::ReadOnlyMemory),
                 3 => bad.functions[0].impl_flags = 0,
                 _ => bad.functions[0].body = vec![neoclr::metadata::Instruction::Branch(0)],
@@ -313,8 +313,8 @@ mod tests {
         for kind in [
             MemoryViewKind::Memory,
             MemoryViewKind::ReadOnlyMemory,
-            MemoryViewKind::Slice,
-            MemoryViewKind::ReadOnlySlice,
+            MemoryViewKind::Span,
+            MemoryViewKind::ReadOnlySpan,
         ] {
             let module = test_module(kind, Type::Byte);
             assert!(byte_memory(&module.types[0]));
@@ -333,8 +333,8 @@ mod tests {
         for kind in [
             MemoryViewKind::Memory,
             MemoryViewKind::ReadOnlyMemory,
-            MemoryViewKind::Slice,
-            MemoryViewKind::ReadOnlySlice,
+            MemoryViewKind::Span,
+            MemoryViewKind::ReadOnlySpan,
         ] {
             for count in [0, 1, 2] {
                 let slicing = count != 0;
@@ -382,8 +382,8 @@ mod tests {
     #[test]
     fn byte_view_conversions_follow_capabilities_not_layout() {
         use MemoryViewKind::*;
-        for source in [Slice, ReadOnlySlice, Memory, ReadOnlyMemory] {
-            for target in [Slice, ReadOnlySlice, Memory, ReadOnlyMemory] {
+        for source in [Span, ReadOnlySpan, Memory, ReadOnlyMemory] {
+            for target in [Span, ReadOnlySpan, Memory, ReadOnlyMemory] {
                 let mut input = test_module(source, Type::Byte);
                 let mut dest = test_module(target, Type::Byte).types.remove(0);
                 dest.name = "$target".into();
@@ -391,10 +391,10 @@ mod tests {
                 for borrowing in [false, true] {
                     let expected = matches!(
                         (source, target, borrowing),
-                        (Slice, ReadOnlySlice, false)
+                        (Span, ReadOnlySpan, false)
                             | (Memory, ReadOnlyMemory, false)
-                            | (Memory, Slice, true)
-                            | (ReadOnlyMemory, ReadOnlySlice, true)
+                            | (Memory, Span, true)
+                            | (ReadOnlyMemory, ReadOnlySpan, true)
                     );
                     assert_eq!(
                         conversion(
@@ -413,7 +413,7 @@ mod tests {
     #[test]
     fn byte_view_access_requires_borrowed_and_writable_setter() {
         use MemoryViewKind::*;
-        for kind in [Slice, ReadOnlySlice, Memory, ReadOnlyMemory] {
+        for kind in [Span, ReadOnlySpan, Memory, ReadOnlyMemory] {
             for set in [false, true] {
                 let mut input = test_module(kind, Type::Byte);
                 let name = if set {
@@ -431,7 +431,7 @@ mod tests {
                 let report = json!({"functions":[{"name":name, "compiledIndex":0}]});
                 assert_eq!(
                     bind(&mut input, &report, true).is_ok(),
-                    kind.is_borrowed() && (!set || kind == Slice)
+                    kind.is_borrowed() && (!set || kind == Span)
                 );
             }
         }
@@ -494,8 +494,8 @@ mod tests {
                 1 => bad.functions[0].returns = source.clone(),
                 2 => bad.functions[0].parameters[0] = Type::ByRef(Box::new(source.clone())),
                 3 => bad.functions[0].parameters.push(Type::Int32),
-                4 => bad.types[0].memory_view = Some(MemoryViewKind::Slice),
-                5 => bad.types[1].memory_view = Some(MemoryViewKind::ReadOnlySlice),
+                4 => bad.types[0].memory_view = Some(MemoryViewKind::Span),
+                5 => bad.types[1].memory_view = Some(MemoryViewKind::ReadOnlySpan),
                 6 => {
                     let mut wrong = test_module(MemoryViewKind::ReadOnlyMemory, Type::Int32)
                         .types

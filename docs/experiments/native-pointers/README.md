@@ -33,4 +33,4 @@ and ownership are separate work. No safety or throughput improvement is claimed.
 The focused suite is explicitly selectable and is not added to the default JIT
 release gate until that execution path is qualified. No complete release/package
 qualification or native import JIT/AOT support is implied. Native layout support,
-raw pointer/integer conversions and scoped Slice borrowing remain separate work.
+raw pointer/integer conversions and scoped Span borrowing remain separate work.

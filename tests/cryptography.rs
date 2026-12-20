@@ -52,7 +52,7 @@ fn sha256_known_answer_preserves_tail_and_supports_aliasing() {
     ];
     let code = array("input", b"abc")
         + &array("output", &[0xa5; 33])
-        + "ldloc input\ncall System.MemoryViews.AsReadOnlySlice<Byte>(arrayref<Byte>)\nldloc output\nldc.i4 0\nldloc output\nldlen\nconv.i4\ncall System.MemoryViews.AsSlice<Byte>(arrayref<Byte>,Int32,Int32)\ncall neoCLR.Runtime.CryptoSha256(System.ReadOnlySlice<Byte>,System.Slice<Byte>)\npop\n"
+        + "ldloc input\ncall System.MemoryViews.AsReadOnlySlice<Byte>(arrayref<Byte>)\nldloc output\nldc.i4 0\nldloc output\nldlen\nconv.i4\ncall System.MemoryViews.AsSlice<Byte>(arrayref<Byte>,Int32,Int32)\ncall neoCLR.Runtime.CryptoSha256(System.ReadOnlySpan<Byte>,System.Span<Byte>)\npop\n"
         + &check_bytes("output", &expected)
         + "ldc.i4 1\n";
     assert_eq!(run(&code, "Int32"), Value::Int32(1));
@@ -63,7 +63,7 @@ fn sha256_known_answer_preserves_tail_and_supports_aliasing() {
         0x29, 0x25,
     ];
     let code = array("output", &[0; 32])
-        + "ldloc output\ncall System.MemoryViews.AsReadOnlySlice<Byte>(arrayref<Byte>)\nldloc output\nldc.i4 0\nldloc output\nldlen\nconv.i4\ncall System.MemoryViews.AsSlice<Byte>(arrayref<Byte>,Int32,Int32)\ncall neoCLR.Runtime.CryptoSha256(System.ReadOnlySlice<Byte>,System.Slice<Byte>)\npop\n"
+        + "ldloc output\ncall System.MemoryViews.AsReadOnlySlice<Byte>(arrayref<Byte>)\nldloc output\nldc.i4 0\nldloc output\nldlen\nconv.i4\ncall System.MemoryViews.AsSlice<Byte>(arrayref<Byte>,Int32,Int32)\ncall neoCLR.Runtime.CryptoSha256(System.ReadOnlySpan<Byte>,System.Span<Byte>)\npop\n"
         + &check_bytes("output", &expected)
         + "ldc.i4 1\n";
     assert_eq!(run(&code, "Int32"), Value::Int32(1));
@@ -73,14 +73,14 @@ fn hmac_round_trip_rejects_modified_tag() {
     let base = array("key", &[0x0b; 20])
         + &array("input", b"Hi There")
         + &array("tag", &[0; 32])
-        + "ldloc key\ncall System.MemoryViews.AsReadOnlySlice<Byte>(arrayref<Byte>)\nldloc input\ncall System.MemoryViews.AsReadOnlySlice<Byte>(arrayref<Byte>)\nldloc tag\nldc.i4 0\nldloc tag\nldlen\nconv.i4\ncall System.MemoryViews.AsSlice<Byte>(arrayref<Byte>,Int32,Int32)\ncall neoCLR.Runtime.CryptoHmacSha256(System.ReadOnlySlice<Byte>,System.ReadOnlySlice<Byte>,System.Slice<Byte>)\npop\n";
+        + "ldloc key\ncall System.MemoryViews.AsReadOnlySlice<Byte>(arrayref<Byte>)\nldloc input\ncall System.MemoryViews.AsReadOnlySlice<Byte>(arrayref<Byte>)\nldloc tag\nldc.i4 0\nldloc tag\nldlen\nconv.i4\ncall System.MemoryViews.AsSlice<Byte>(arrayref<Byte>,Int32,Int32)\ncall neoCLR.Runtime.CryptoHmacSha256(System.ReadOnlySpan<Byte>,System.ReadOnlySpan<Byte>,System.Span<Byte>)\npop\n";
     let expected: Vec<u8> = "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7"
         .as_bytes()
         .chunks_exact(2)
         .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
         .collect();
     let base = base + &check_bytes("tag", &expected);
-    let verify = "ldloc key\ncall System.MemoryViews.AsReadOnlySlice<Byte>(arrayref<Byte>)\nldloc input\ncall System.MemoryViews.AsReadOnlySlice<Byte>(arrayref<Byte>)\nldloc tag\ncall System.MemoryViews.AsReadOnlySlice<Byte>(arrayref<Byte>)\ncall neoCLR.Runtime.CryptoHmacSha256Verify(System.ReadOnlySlice<Byte>,System.ReadOnlySlice<Byte>,System.ReadOnlySlice<Byte>)\n";
+    let verify = "ldloc key\ncall System.MemoryViews.AsReadOnlySlice<Byte>(arrayref<Byte>)\nldloc input\ncall System.MemoryViews.AsReadOnlySlice<Byte>(arrayref<Byte>)\nldloc tag\ncall System.MemoryViews.AsReadOnlySlice<Byte>(arrayref<Byte>)\ncall neoCLR.Runtime.CryptoHmacSha256Verify(System.ReadOnlySpan<Byte>,System.ReadOnlySpan<Byte>,System.ReadOnlySpan<Byte>)\n";
     assert_eq!(
         run(&(base.clone() + verify), "Boolean"),
         Value::Boolean(true)
@@ -97,7 +97,7 @@ fn hmac_round_trip_rejects_modified_tag() {
 fn short_destination_is_recoverable_and_unchanged() {
     let code = array("input", b"abc")
         + &array("output", &[0xa5; 31])
-        + ".local Int32 status\nldloc input\ncall System.MemoryViews.AsReadOnlySlice<Byte>(arrayref<Byte>)\nldloc output\nldc.i4 0\nldloc output\nldlen\nconv.i4\ncall System.MemoryViews.AsSlice<Byte>(arrayref<Byte>,Int32,Int32)\ncall neoCLR.Runtime.CryptoSha256(System.ReadOnlySlice<Byte>,System.Slice<Byte>)\nstloc status\n"
+        + ".local Int32 status\nldloc input\ncall System.MemoryViews.AsReadOnlySlice<Byte>(arrayref<Byte>)\nldloc output\nldc.i4 0\nldloc output\nldlen\nconv.i4\ncall System.MemoryViews.AsSlice<Byte>(arrayref<Byte>,Int32,Int32)\ncall neoCLR.Runtime.CryptoSha256(System.ReadOnlySpan<Byte>,System.Span<Byte>)\nstloc status\n"
         + &check_bytes("output", &[0xa5; 31])
         + "ldloc status\n";
     assert_eq!(run(&code, "Int32"), Value::Int32(-1));
@@ -106,7 +106,7 @@ fn short_destination_is_recoverable_and_unchanged() {
 fn random_fill_accepts_empty_and_allocated_buffers() {
     for size in [0, 32] {
         let code = array("output", &vec![0; size])
-            + "ldloc output\nldc.i4 0\nldloc output\nldlen\nconv.i4\ncall System.MemoryViews.AsSlice<Byte>(arrayref<Byte>,Int32,Int32)\ncall neoCLR.Runtime.CryptoRandomFill(System.Slice<Byte>)\n";
+            + "ldloc output\nldc.i4 0\nldloc output\nldlen\nconv.i4\ncall System.MemoryViews.AsSlice<Byte>(arrayref<Byte>,Int32,Int32)\ncall neoCLR.Runtime.CryptoRandomFill(System.Span<Byte>)\n";
         assert_eq!(run(&code, "Int32"), Value::Int32(0));
     }
 }
@@ -128,7 +128,7 @@ fn exact_signature_is_required() {
 fn reachability_reports_cryptography_and_array_capabilities() {
     let module = module(
         &(array("output", &[0; 32])
-            + "ldloc output\nldc.i4 0\nldloc output\nldlen\nconv.i4\ncall System.MemoryViews.AsSlice<Byte>(arrayref<Byte>,Int32,Int32)\ncall neoCLR.Runtime.CryptoRandomFill(System.Slice<Byte>)\n"),
+            + "ldloc output\nldc.i4 0\nldloc output\nldlen\nconv.i4\ncall System.MemoryViews.AsSlice<Byte>(arrayref<Byte>,Int32,Int32)\ncall neoCLR.Runtime.CryptoRandomFill(System.Span<Byte>)\n"),
         "Int32",
     );
     let program = LoadedProgram::new(&module).unwrap();
@@ -149,7 +149,7 @@ fn reachability_reports_cryptography_and_array_capabilities() {
 
 #[test]
 fn reserved_output_is_initialized_but_uninitialized_input_faults() {
-    let code = ".local arrayref<Byte> input\n.local arrayref<Byte> output\nldc.i4 0\nnewarr Byte\nstloc input\nldc.i4 32\narray.reserve Byte\nstloc output\nldloc input\ncall System.MemoryViews.AsReadOnlySlice<Byte>(arrayref<Byte>)\nldloc output\nldc.i4 0\nldloc output\nldlen\nconv.i4\ncall System.MemoryViews.AsSlice<Byte>(arrayref<Byte>,Int32,Int32)\ncall neoCLR.Runtime.CryptoSha256(System.ReadOnlySlice<Byte>,System.Slice<Byte>)\npop\nldloc output\nldc.i4 0\nldelem Byte\n";
+    let code = ".local arrayref<Byte> input\n.local arrayref<Byte> output\nldc.i4 0\nnewarr Byte\nstloc input\nldc.i4 32\narray.reserve Byte\nstloc output\nldloc input\ncall System.MemoryViews.AsReadOnlySlice<Byte>(arrayref<Byte>)\nldloc output\nldc.i4 0\nldloc output\nldlen\nconv.i4\ncall System.MemoryViews.AsSlice<Byte>(arrayref<Byte>,Int32,Int32)\ncall neoCLR.Runtime.CryptoSha256(System.ReadOnlySpan<Byte>,System.Span<Byte>)\npop\nldloc output\nldc.i4 0\nldelem Byte\n";
     assert_eq!(run(code, "Byte"), Value::Byte(0xe3));
     let code = code.replace("ldc.i4 0\nnewarr Byte", "ldc.i4 1\narray.reserve Byte");
     let module = module(&code, "Byte");

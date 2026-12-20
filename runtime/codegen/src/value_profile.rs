@@ -2785,8 +2785,8 @@ ret
         for kind in [
             MemoryViewKind::Memory,
             MemoryViewKind::ReadOnlyMemory,
-            MemoryViewKind::Slice,
-            MemoryViewKind::ReadOnlySlice,
+            MemoryViewKind::Span,
+            MemoryViewKind::ReadOnlySpan,
         ] {
             let mut input = crate::memory_views::test_module(kind, Type::Byte);
             let ty = Type::Named(input.types[0].name.clone());
@@ -2830,7 +2830,7 @@ ret
     #[test]
     fn borrowed_byte_views_cannot_enter_native_fields() {
         use neoclr::metadata::MemoryViewKind;
-        for kind in [MemoryViewKind::Slice, MemoryViewKind::ReadOnlySlice] {
+        for kind in [MemoryViewKind::Span, MemoryViewKind::ReadOnlySpan] {
             let mut input = crate::memory_views::test_module(kind, Type::Byte);
             let ty = Type::Named(input.types[0].name.clone());
             let mut holder =
@@ -2850,8 +2850,8 @@ ret
     #[test]
     fn memory_views_never_receive_empty_record_layouts() {
         for (name, kind) in [
-            ("Slice", "slice"),
-            ("ReadOnlySlice", "read_only_slice"),
+            ("Span", "slice"),
+            ("ReadOnlySpan", "read_only_slice"),
             ("Memory", "memory"),
             ("ReadOnlyMemory", "read_only_memory"),
         ] {

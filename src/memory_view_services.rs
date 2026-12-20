@@ -1,5 +1,5 @@
 //! Exact InternalCall signatures for the interpreter memory-view foundation.
-use crate::memory_views::{Memory, Slice, Utf8Slice};
+use crate::memory_views::{Memory, Span, Utf8Slice};
 use crate::{
     Fault, ManagedHeap, MemoryView, Value,
     metadata::{Function, MemoryViewKind as Kind, Type},
@@ -27,8 +27,8 @@ fn ty(kind: Kind, element: &Type) -> Type {
 
 fn view(ty: &Type, element: &Type) -> Option<Kind> {
     [
-        Kind::Slice,
-        Kind::ReadOnlySlice,
+        Kind::Span,
+        Kind::ReadOnlySpan,
         Kind::Memory,
         Kind::ReadOnlyMemory,
     ]
@@ -68,7 +68,7 @@ pub(crate) fn bind(function: &Function) -> Option<Result<Operation, Fault>> {
             if !function.generic_parameters.is_empty()
                 || !function.generic_arguments.is_empty()
                 || function.parameters != [Type::String]
-                || function.returns != ty(Kind::ReadOnlySlice, &Type::Byte)
+                || function.returns != ty(Kind::ReadOnlySpan, &Type::Byte)
                 || function.no_result
             {
                 return Err(invalid());
@@ -88,14 +88,14 @@ pub(crate) fn bind(function: &Function) -> Option<Result<Operation, Fault>> {
         };
         let parameters = &function.parameters;
         if let Some(kind) = match name {
-            "CreateSlice" => Some(Kind::Slice),
-            "CreateReadOnlySlice" => Some(Kind::ReadOnlySlice),
+            "CreateSlice" => Some(Kind::Span),
+            "CreateReadOnlySlice" => Some(Kind::ReadOnlySpan),
             "CreateMemory" => Some(Kind::Memory),
             "CreateReadOnlyMemory" => Some(Kind::ReadOnlyMemory),
             _ => None,
         } {
             let array = Type::Array(Box::new(element.clone()));
-            let readonly = matches!(kind, Kind::ReadOnlySlice | Kind::ReadOnlyMemory);
+            let readonly = matches!(kind, Kind::ReadOnlySpan | Kind::ReadOnlyMemory);
             let input = parameters.first().ok_or_else(invalid)?;
             if !(*input == Type::ArrayRef(Box::new(element.clone()))
                 || *input == Type::ByRef(Box::new(array.clone()))
@@ -118,7 +118,7 @@ pub(crate) fn bind(function: &Function) -> Option<Result<Operation, Fault>> {
             "Get" if kind.is_borrowed() && tail == [Type::Int32] => {
                 (Operation::Get, element.clone())
             }
-            "Set" if kind == Kind::Slice && tail == [Type::Int32, element.clone()] => {
+            "Set" if kind == Kind::Span && tail == [Type::Int32, element.clone()] => {
                 (Operation::Set, Type::Void)
             }
             "Slice" if tail == [Type::Int32] || tail == [Type::Int32, Type::Int32] => {
@@ -128,7 +128,7 @@ pub(crate) fn bind(function: &Function) -> Option<Result<Operation, Fault>> {
                 Operation::ReadOnly,
                 ty(
                     if kind.is_borrowed() {
-                        Kind::ReadOnlySlice
+                        Kind::ReadOnlySpan
                     } else {
                         Kind::ReadOnlyMemory
                     },
@@ -139,9 +139,9 @@ pub(crate) fn bind(function: &Function) -> Option<Result<Operation, Fault>> {
                 Operation::AsSlice,
                 ty(
                     if kind == Kind::Memory {
-                        Kind::Slice
+                        Kind::Span
                     } else {
-                        Kind::ReadOnlySlice
+                        Kind::ReadOnlySpan
                     },
                     &element,
                 ),
@@ -195,13 +195,13 @@ impl Operation {
                     if reference.allocation_id().is_some() {
                         heap.check_reference_owner(&reference)?;
                     }
-                    if matches!(kind, Kind::ReadOnlySlice | Kind::ReadOnlyMemory) {
+                    if matches!(kind, Kind::ReadOnlySpan | Kind::ReadOnlyMemory) {
                         reference.restrict_readonly();
                     } else {
                         reference.require_writable()?;
                     }
                     if kind.is_borrowed() {
-                        MemoryView::borrowed(Slice::new(reference, start, count)?)
+                        MemoryView::borrowed(Span::new(reference, start, count)?)
                     } else {
                         MemoryView::persistent(Memory::new(heap, reference, start, count)?)
                     }

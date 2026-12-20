@@ -41,23 +41,23 @@ remove a copy or establish native support.
 | Source files (under System/) | Recommended direction | Reason / compatibility boundary |
 | --- | --- | --- |
 | `Array.rvn` | Use view results for range syntax, implicit array-to-view conversion and explicit copying; migrate syntax with compiler validation | Fixed contiguous ownership can be borrowed; implemented: Slice and range results share storage; ToArray copies |
-| `Text/Decoder.rvn`, `Text/Encodings.rvn` | Implemented: Decode(ReadOnlySlice<byte>, final) | Synchronous input borrow; carry bytes must still be copied into owned decoder state |
-| `Text/Encoder.rvn`, `Text/Encodings.rvn` | Implemented: Drain(Slice<byte>) | Writable synchronous destination; retain byte-count/progress and short-output semantics |
-| `Security/Cryptography/{SHA256,HMACSHA256,RandomNumberGenerator}.rvn` | Migrated: ReadOnlySlice inputs/key/tag; Slice hash/random destinations | Inputs not retained; preserve overlapping input/output, unchanged short destination and trailing bytes |
-| `IO/Compression/GZipEncoder.rvn` | Migrated: ReadOnlySlice input and CRC windows; owned byte[] output | Synchronous encoder consumes input; result and coding tables own storage |
+| `Text/Decoder.rvn`, `Text/Encodings.rvn` | Implemented: Decode(ReadOnlySpan<byte>, final) | Synchronous input borrow; carry bytes must still be copied into owned decoder state |
+| `Text/Encoder.rvn`, `Text/Encodings.rvn` | Implemented: Drain(Span<byte>) | Writable synchronous destination; retain byte-count/progress and short-output semantics |
+| `Security/Cryptography/{SHA256,HMACSHA256,RandomNumberGenerator}.rvn` | Migrated: ReadOnlySpan inputs/key/tag; Span hash/random destinations | Inputs not retained; preserve overlapping input/output, unchanged short destination and trailing bytes |
+| `IO/Compression/GZipEncoder.rvn` | Migrated: ReadOnlySpan input and CRC windows; owned byte[] output | Synchronous encoder consumes input; result and coding tables own storage |
 | `IO/Compression/GZipDecoder.rvn` | Migrated: ReadOnlyMemory source field and synchronous readonly slice access | Decoder keeps input in a field; tree tables and produced output remain owned |
 | `IO/{InputStream,OutputStream}.rvn` | Memory<byte> read destination; ReadOnlyMemory<byte> write source | Methods return Task and can retain input until settlement; slices cannot cross suspension |
-| `IO/{MemoryStream,FileInputStream,FileOutputStream}.rvn`, `Console/Streams.rvn` | Implement Memory-based async contracts; Slice/ReadOnlySlice for synchronous cores where applicable | Even immediately completing implementations must satisfy the asynchronous interface contract |
+| `IO/{MemoryStream,FileInputStream,FileOutputStream}.rvn`, `Console/Streams.rvn` | Implement Memory-based async contracts; Span/ReadOnlySpan for synchronous cores where applicable | Even immediately completing implementations must satisfy the asynchronous interface contract |
 | `IO/{StreamReader,StreamWriter}.rvn` | Keep scratch array ownership; pass Memory to I/O and slices to codec calls | Reusable buffers must outlive awaits; decoder state must not borrow scratch after reuse |
 | `IO/Compression/GZipStream.rvn` | Memory-based stream contract; keep decoded/scratch arrays | Stored output and async operation ownership are distinct from local windows |
 | `Networking/Sockets/Socket.rvn` | Migrated: Memory receive / ReadOnlyMemory send | Cancellation, short reads/writes, deadlines and completion-root release must preserve backing owner |
 | `Networking/Security/SslStream.rvn` | Migrated internal plaintext windows and synchronous copy/control slices; public I/O contracts pending | Pump crosses await; empty owner-token arrays are resource identity, not byte payloads |
-| `Networking/Security/SslOptions.rvn` | ReadOnlySlice PEM inputs; ReadCount/WriteCount slices implemented; keep session/config owner tokens and allocated output | PEM factories explicitly do not retain input; resource handles must retain identity |
+| `Networking/Security/SslOptions.rvn` | ReadOnlySpan PEM inputs; ReadCount/WriteCount slices implemented; keep session/config owner tokens and allocated output | PEM factories explicitly do not retain input; resource handles must retain identity |
 | `Web/Http/HttpConnection.rvn` | Memory-based read/write/receive contracts | Adapter inherits underlying I/O lifetime and cancellation rules |
-| `Web/Http/HttpServer.rvn` | Migrated: ReadOnlySlice decoder Push/PushCore; active transfer signatures pending; keep rented arrays and encoded response ownership | Parser must copy retained headers/body before receive buffer reuse; returning a rented array is ownership transfer |
+| `Web/Http/HttpServer.rvn` | Migrated: ReadOnlySpan decoder Push/PushCore; active transfer signatures pending; keep rented arrays and encoded response ownership | Parser must copy retained headers/body before receive buffer reuse; returning a rented array is ownership transfer |
 | `Web/Http/{HttpBodyInput,HttpClient}.rvn` | Migrated: Memory body-read destination; upload/read signatures pending | Body state and callbacks outlive each synchronous call; keep reusable owned buffers |
-| `Networking/IPAddress.rvn` | Slice for synchronous ReadIPv4 destination; keep owned octets | Address objects must not alias caller-mutable input accidentally |
-| `String.rvn` | ReadOnlySlice<string> Join overload is a candidate; retain String/grapheme semantics | Element text remains immutable; UTF-8 view is separate and byte-relative |
+| `Networking/IPAddress.rvn` | Span for synchronous ReadIPv4 destination; keep owned octets | Address objects must not alias caller-mutable input accidentally |
+| `String.rvn` | ReadOnlySpan<string> Join overload is a candidate; retain String/grapheme semantics | Element text remains immutable; UTF-8 view is separate and byte-relative |
 | `Text/{StringBuilder,Utf8}.rvn` | Keep owned builder/materialized storage; expose borrowed input only at synchronous boundaries | A mutable builder can grow; views need invalidation/ownership rules before exposing backing storage |
 | `Collections/{ArrayList,HashMap,HashSet}.rvn` | Keep backing arrays; consider explicit bounded views only after growth/invalidation contract | Replacement on resize and mutation invalidate assumptions; arbitrary collection is not necessarily contiguous |
 | `Collections/{SequenceAccess,List}.rvn` | Keep copying range contract for general Sequence/List | Interface does not guarantee contiguous storage; do not promise zero-copy views |
@@ -67,13 +67,13 @@ remove a copy or establish native support.
 | `Introspection/{Descriptors,ParameterInfo}.rvn` | Keep owned metadata arrays/snapshots | Snapshots and descriptor fields outlive queries; caller mutation must not alter metadata |
 | `Environment/Functions.rvn` | Keep owned command-line result | Returned snapshot owns independent storage; no useful borrowed lifetime contract |
 | `Data/Json/{CollectionCalls,CollectionAdapters,ObjectMapper}.rvn` | Keep materialization/owned reflection arrays; evaluate synchronous slices only with reflection support | Newly constructed collections own values; invocation bridge is not slice-aware |
-| `Data/Sql/SqlParameters.rvn` | ReadOnlySlice<Object?> candidate for synchronous statement creation | Statement must own/copy any retained parameters; preserve placeholders and validation |
+| `Data/Sql/SqlParameters.rvn` | ReadOnlySpan<Object?> candidate for synchronous statement creation | Statement must own/copy any retained parameters; preserve placeholders and validation |
 | `Data/Sql/SqlMapper.rvn` | Keep params adapters and use owned/Memory parameters if retained across async query | Task lifetime forbids a borrowed parameter escaping into its state |
 
 ## Bootstrap and runtime boundary review
 
 - `System/Collections/Iterator.neoil` retains array storage in iterator fields:
-  keep an owner/reference or Memory, never Slice. `System/Function.neoil` ForEach
+  keep an owner/reference or Memory, never Span. `System/Function.neoil` ForEach
   takes a callback; a slice overload needs a callback non-suspension contract or
   must fault on suspension. Do not silently narrow the existing array API.
 - `System/{Environment,Reflection,Type,TypeInfo}.neoil` and runtime assembly/type/
@@ -129,7 +129,7 @@ it does not make every candidate an unconditional signature replacement.
 
 .NET's [Memory/Span usage guidance](https://learn.microsoft.com/en-us/dotnet/standard/memory-and-spans/memory-t-usage-guidelines)
 separates synchronous borrowing from retained asynchronous use. neoCLR follows
-that ownership distinction, using Slice names instead of Span. Slices do not
+that ownership distinction, using the .NET Span names. Spans do not
 transfer ownership and Memory does not make concurrent mutation safe.
 
 [SHA256.HashData](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.sha256.hashdata)
@@ -169,7 +169,7 @@ remains the next API migration; no production stream/socket signature changes he
 
 ### Gzip implementation windows (2026-10-19)
 
-The encoder and CRC helper consume ReadOnlySlice<byte>. GZipStream retains a
+The encoder and CRC helper consume ReadOnlySpan<byte>. GZipStream retains a
 ReadOnlyMemory<byte> window across output awaits, then borrows each bounded block
 for synchronous encoding and CRC accumulation. The decoder stores ReadOnlyMemory
 and borrows locally for byte access; header CRC uses a checked window. Compression
@@ -277,11 +277,11 @@ public APIs have changed.
 
 ## HTTP parser and body windows (2026-10-19)
 
-Request decoder Push now takes ReadOnlySlice<byte>; the receive callback supplies
+Request decoder Push now takes ReadOnlySpan<byte>; the receive callback supplies
 only the returned prefix. The parser copies retained headers/body before buffer reuse
 and keeps no borrowed descriptor. HttpBodyInput retains a single Memory<byte> output
 window across receives instead of separate array/offset/count fields. Drain borrows
-Slice<byte> synchronously; completion, failure and cancellation clear retained memory.
+Span<byte> synchronously; completion, failure and cancellation clear retained memory.
 Owned transport/read-ahead arrays remain owned storage.
 
 This applies the existing .NET Span/Memory lifetime comparison to HTTP internals:
@@ -320,7 +320,7 @@ only API source fingerprints require refresh.
 
 ## One-shot UTF-8 decoding (2026-10-19)
 
-Encoding.Decode now accepts ReadOnlySlice<byte>. HTTP header parsing borrows its
+Encoding.Decode now accepts ReadOnlySpan<byte>. HTTP header parsing borrows its
 contiguous storage directly; native Utf8DecodeSlice validates bounds and initialized
 bytes and allocates only owned text. Its owner is explicitly retained through the
 rooted allocation, including an empty window. The current collector is nonmoving;

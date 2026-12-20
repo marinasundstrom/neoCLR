@@ -10478,7 +10478,7 @@ classification for exact inherited override validation.
 
 ## Opaque memory-view metadata (development)
 
-`MemoryViewKind` selects `Slice`, `ReadOnlySlice`, `Memory` or `ReadOnlyMemory`.
+`MemoryViewKind` selects `Span`, `ReadOnlySpan`, `Memory` or `ReadOnlyMemory`.
 `TypeBuilder.SetMemoryView(kind)` marks a canonical System generic value type with
 one type parameter and no fields, interfaces or constraints. An invalid enum
 throws `ArgumentOutOfRangeException`; incompatible names/shapes or a conflicting

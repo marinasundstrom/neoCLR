@@ -48,8 +48,8 @@ for modern application code:
   of relying on nullable values as the API convention.
 - **Result for recoverable errors** exposes success and failure in the return type,
   with patterns for handling and `?` for propagation.
-- **Slice and Memory for efficient buffer access** provide views over existing
-  storage. Slices borrow storage for immediate work; Memory retains an owner and
+- **Span and Memory for efficient buffer access** provide views over existing
+  storage. Spans borrow storage for immediate work; Memory retains an owner and
   a window that can be kept across asynchronous operations, avoiding unnecessary
   copies where APIs accept these views.
 

@@ -1,4 +1,4 @@
 import System.*
 
-func Retain(source: Slice<int>) -> Memory<int> => source
-func Mutate(source: ReadOnlyMemory<int>) -> Slice<int> => source
+func Retain(source: Span<int>) -> Memory<int> => source
+func Mutate(source: ReadOnlyMemory<int>) -> Span<int> => source

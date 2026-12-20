@@ -35,7 +35,7 @@ uses the runtime's fieldwise value contract.
 
 A struct constraint is necessary but not sufficient for an unmanaged layout.
 Existing native layout and pointer-target checks still apply; not every struct is
-currently admitted as a pointer target. No implicit conversion to Slice/Memory,
+currently admitted as a pointer target. No implicit conversion to Span/Memory,
 implicit ownership, pointer arithmetic or ordering is provided by this wrapper.
 
 The built-in `native-pointers` suite covers allocated aliases, null, generic

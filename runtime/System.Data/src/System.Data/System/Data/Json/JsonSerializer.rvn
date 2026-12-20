@@ -28,7 +28,7 @@ public class JsonSerializer {
     /// <summary>Parses a borrowed UTF-8 document with strict syntax and maximum depth 64.</summary>
     /// <param name="utf8">The complete document, borrowed only during this call.</param>
     /// <returns>Independently owned nodes or a UTF-8, syntax or depth error.</returns>
-    static func DeserializeNode(utf8: ReadOnlySlice<byte>) -> Result<JsonValue, JsonError> {
+    static func DeserializeNode(utf8: ReadOnlySpan<byte>) -> Result<JsonValue, JsonError> {
         return DeserializeNode(utf8, JsonDocumentOptions())
     }
 
@@ -36,7 +36,7 @@ public class JsonSerializer {
     /// <param name="utf8">Complete document, borrowed only during this call.</param>
     /// <param name="options">Syntax and depth policy. Invalid options precede UTF-8 validation.</param>
     /// <returns>An owned node or an error. Complete UTF-8 validation precedes syntax parsing.</returns>
-    static func DeserializeNode(utf8: ReadOnlySlice<byte>, options: JsonDocumentOptions) -> Result<JsonValue, JsonError> {
+    static func DeserializeNode(utf8: ReadOnlySpan<byte>, options: JsonDocumentOptions) -> Result<JsonValue, JsonError> {
         _ = DocumentReader.Validate(options)?
         if !JsonSyntax.ValidUtf8(utf8) {
             return Failure(JsonError.Read(TextReadError.InvalidUtf8))
@@ -146,7 +146,7 @@ public class JsonSerializer {
     /// <summary>Deserializes a complete borrowed UTF-8 document using the supported object mapping contract.</summary>
     /// <param name="utf8">The complete document, borrowed only during this call.</param>
     /// <returns>An independently owned value or a quota, UTF-8, syntax or mapping error.</returns>
-    static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(utf8: ReadOnlySlice<byte>) -> Result<T, JsonError> {
+    static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(utf8: ReadOnlySpan<byte>) -> Result<T, JsonError> {
         let instance = Deserialize(utf8, typeof(T))?
         return Ok((T)instance)
     }
@@ -165,7 +165,7 @@ public class JsonSerializer {
     /// <param name="utf8">The complete document, borrowed only during this call.</param>
     /// <param name="type">The supported target type.</param>
     /// <returns>An independently owned object or a quota, UTF-8, syntax or mapping error.</returns>
-    static func Deserialize(utf8: ReadOnlySlice<byte>, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, JsonError> {
+    static func Deserialize(utf8: ReadOnlySpan<byte>, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, JsonError> {
         let document = DeserializeNode(utf8)?
         return ObjectMapper.Read(document, type)
     }
@@ -222,7 +222,7 @@ public class JsonSerializer {
     }
 
     /// <summary>Deserializes borrowed UTF-8 with converters. No input storage is retained.</summary>
-    static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(utf8: ReadOnlySlice<byte>, options: JsonSerializerOptions) -> Result<T, JsonError> {
+    static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(utf8: ReadOnlySpan<byte>, options: JsonSerializerOptions) -> Result<T, JsonError> {
         let value = Deserialize(utf8, typeof(T), options)?
         return Ok((T)value)
     }
@@ -241,7 +241,7 @@ public class JsonSerializer {
     }
 
     /// <summary>Deserializes a declared type from complete borrowed UTF-8 with converters.</summary>
-    static func Deserialize(utf8: ReadOnlySlice<byte>, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, options: JsonSerializerOptions) -> Result<Object, JsonError> {
+    static func Deserialize(utf8: ReadOnlySpan<byte>, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, options: JsonSerializerOptions) -> Result<Object, JsonError> {
         options.Freeze()
         let node = DeserializeNode(utf8)?
         return ObjectMapper.ReadAt(node, type, 0, options)

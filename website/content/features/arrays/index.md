@@ -59,7 +59,7 @@ A byte array is a useful I/O buffer, but being managed does not make it safe for
 
 The API includes Length, Count, indexed access, iteration, Empty and ForEach, with the runtime’s supported element types. The generic shape is not a promise that every possible element signature or .NET Array helper is admitted. Direct array loops use indexed access; Iterable consumers use the declared interface contract.
 
-Development slicing returns `Slice<T>`: both `array[range]` and
+Development slicing returns `Span<T>`: both `array[range]` and
 `array.Slice(range)` borrow the same storage. Writes through the slice affect the
 array. Request an independent shallow copy with `array[range].ToArray()`.
 Valid empty windows succeed and invalid bounds fault without clamping. Array
@@ -103,7 +103,7 @@ Each array slice shares storage. ToArray makes an independent shallow copy.
 
 Indexing and slicing syntax are convenience APIs that may fault on invalid bounds;
 callers must establish valid input. `values.Get(index)` returns an `Optional<T>` for
-an integer or Index. `values.Slice(range)` returns `Slice<T>`.
+an integer or Index. `values.Slice(range)` returns `Span<T>`.
 Index and Range describe positions and boundaries; applying them determines validity.
 
 Raven uses `..` for an exclusive end and `..=` for an inclusive end in slices,

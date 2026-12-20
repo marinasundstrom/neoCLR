@@ -183,10 +183,10 @@
         "runtime/System.Runtime/src/System.Runtime/System/Foundations.rvn",
         "runtime/System.Runtime/src/System.Runtime/System/Runtime/CompilerServices/CompilerServices.rvn",
         "runtime/System.Runtime/src/System.Runtime/neoCLR/Runtime/Storage.rvn",
-        "runtime/System.Runtime/src/System.Runtime/System/Slice.rvn",
+        "runtime/System.Runtime/src/System.Runtime/System/Span.rvn",
         "runtime/System.Runtime/src/System.Runtime/System/Memory.rvn",
         "runtime/System.Runtime/src/System.Runtime/System/ReadOnlyMemory.rvn",
-        "runtime/System.Runtime/src/System.Runtime/System/ReadOnlySlice.rvn",
+        "runtime/System.Runtime/src/System.Runtime/System/ReadOnlySpan.rvn",
         "runtime/System.Runtime/src/System.Runtime/System/EnumParsing.rvn"
       ],
       "types": [
@@ -318,10 +318,10 @@
         "System.ParamArrayAttribute",
         "System.IntPtr",
         "System.UIntPtr",
-        "System.Slice`1",
+        "System.Span`1",
         "System.Memory`1",
         "System.ReadOnlyMemory`1",
-        "System.ReadOnlySlice`1"
+        "System.ReadOnlySpan`1"
       ]
     }
   ],

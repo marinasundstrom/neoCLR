@@ -55,7 +55,7 @@ public class JsonLocalizerProvider {
 
     /// Creates an owned, immutable catalogue from a borrowed complete UTF-8 document.
     /// The input is not retained; parsing allocates stored keys, values and the lookup map.
-    static func Create(utf8: ReadOnlySlice<byte>) -> Result<Localizer, LocalizationError> {
+    static func Create(utf8: ReadOnlySpan<byte>) -> Result<Localizer, LocalizationError> {
         return match StringMapReader().Read(utf8) {
             Ok(let entries) => {
                 let localizer: Localizer = CatalogueLocalizer(entries)

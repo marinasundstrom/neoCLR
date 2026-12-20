@@ -1604,8 +1604,8 @@ fn byte_view_input() -> (neoclr::Module, crate::fault_details::Options) {
     let mut main = input.functions.pop().unwrap();
     main.definition = None;
     for (kind, name) in [
-        (MemoryViewKind::Slice, "ByteSlice"),
-        (MemoryViewKind::ReadOnlySlice, "ReadOnlyByteSlice"),
+        (MemoryViewKind::Span, "ByteSlice"),
+        (MemoryViewKind::ReadOnlySpan, "ReadOnlyByteSlice"),
         (MemoryViewKind::Memory, "ByteMemory"),
         (MemoryViewKind::ReadOnlyMemory, "ReadOnlyByteMemory"),
     ] {
@@ -2728,7 +2728,7 @@ ret
 "#,
     )
     .unwrap();
-    let mut view = crate::memory_views::test_module(MemoryViewKind::ReadOnlySlice, Type::Byte)
+    let mut view = crate::memory_views::test_module(MemoryViewKind::ReadOnlySpan, Type::Byte)
         .types
         .remove(0);
     view.name = "ReadOnlyBytes".into();

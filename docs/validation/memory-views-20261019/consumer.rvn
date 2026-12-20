@@ -1,6 +1,6 @@
 import System.*
 
-func Sum(data: ReadOnlySlice<int>) -> int {
+func Sum(data: ReadOnlySpan<int>) -> int {
     var sum = 0
     var index = 0
     while index < data.Length {
@@ -10,16 +10,16 @@ func Sum(data: ReadOnlySlice<int>) -> int {
     return sum
 }
 
-func ReplaceFirst(data: Slice<int>, value: int) {
+func ReplaceFirst(data: Span<int>, value: int) {
     data[0] = value
 }
 
 func Main() -> int {
     let data = [10, 20, 30, 40]
-    let view: Slice<int> = data
-    let nested: Slice<int> = data[1..3]
+    let view: Span<int> = data
+    let nested: Span<int> = data[1..3]
     ReplaceFirst(nested, 42)
-    let readOnly: ReadOnlySlice<int> = view
+    let readOnly: ReadOnlySpan<int> = view
     let tail = readOnly[1..]
     if tail[0] != 42 || tail.Length != 3 {
         return 3

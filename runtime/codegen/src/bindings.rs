@@ -418,7 +418,7 @@ pub fn console_stream_output(
         let readonly_memory = matches!(memory_parameters.as_slice(), [Type::Boolean, ty]
             if input.type_definition(ty).is_some_and(|t|
                 crate::memory_views::byte_memory(t) &&
-                matches!(t.memory_view, Some(neoclr::metadata::MemoryViewKind::ReadOnlyMemory | neoclr::metadata::MemoryViewKind::ReadOnlySlice))));
+                matches!(t.memory_view, Some(neoclr::metadata::MemoryViewKind::ReadOnlyMemory | neoclr::metadata::MemoryViewKind::ReadOnlySpan))));
         let (parameters, implementation, symbol) = match name {
             "neoCLR.Runtime.ConsoleWriteBytes" if readonly_memory => (
                 memory_parameters.clone(),
@@ -468,7 +468,7 @@ pub fn console_stream_output(
             || !f.out_when_true.is_empty()
             || !f.readonly_parameters.is_empty()
         {
-            return Err("native stream output binding requires exact ConsoleWriteBytes(Boolean, ReadOnlySlice<Byte> or ReadOnlyMemory<Byte>) (legacy array/range accepted for bootstrap) or ConsoleFlush(Boolean) -> Value InternalCall contract".into());
+            return Err("native stream output binding requires exact ConsoleWriteBytes(Boolean, ReadOnlySpan<Byte> or ReadOnlyMemory<Byte>) (legacy array/range accepted for bootstrap) or ConsoleFlush(Boolean) -> Value InternalCall contract".into());
         }
         f.impl_flags = 0;
         f.body = vec![Op::Int(0), Op::PackValue(Type::Int32), Op::Return];
@@ -1088,10 +1088,10 @@ pub fn utf8_text(input: &mut neoclr::Module, selection: &Value) -> Result<Vec<Va
                     || !input.type_definition(&parameters[0]).is_some_and(|t| {
                         crate::memory_views::byte_memory(t)
                             && t.memory_view
-                                == Some(neoclr::metadata::MemoryViewKind::ReadOnlySlice)
+                                == Some(neoclr::metadata::MemoryViewKind::ReadOnlySpan)
                     })
                 {
-                    return Err("UTF-8 decoding requires exactly ReadOnlySlice<Byte>".into());
+                    return Err("UTF-8 decoding requires exactly ReadOnlySpan<Byte>".into());
                 }
                 (
                     parameters.clone(),
@@ -2847,9 +2847,9 @@ pub fn cryptography(input: &mut neoclr::Module, selection: &Value) -> Result<Vec
                     crate::memory_views::byte_memory(t)
                         && t.memory_view
                             == Some(if writable {
-                                neoclr::metadata::MemoryViewKind::Slice
+                                neoclr::metadata::MemoryViewKind::Span
                             } else {
-                                neoclr::metadata::MemoryViewKind::ReadOnlySlice
+                                neoclr::metadata::MemoryViewKind::ReadOnlySpan
                             })
                 })
             });
@@ -2902,8 +2902,8 @@ mod cryptography_tests {
         let source = ".module Probe\n.function Placeholder(arrayref<Byte> data,arrayref<Byte> output) -> Int32\nldc.i4 0\nret\n.end";
         let mut original = neoclr::assemble(source).unwrap();
         for (name, kind) in [
-            ("Read", neoclr::metadata::MemoryViewKind::ReadOnlySlice),
-            ("Write", neoclr::metadata::MemoryViewKind::Slice),
+            ("Read", neoclr::metadata::MemoryViewKind::ReadOnlySpan),
+            ("Write", neoclr::metadata::MemoryViewKind::Span),
         ] {
             let mut t = crate::memory_views::test_module(kind, Type::Byte)
                 .types
@@ -3080,8 +3080,8 @@ mod console_memory_tests {
     fn console_memory_requires_retained_readonly_byte_identity() {
         use neoclr::metadata::MemoryViewKind;
         for kind in [
-            MemoryViewKind::Slice,
-            MemoryViewKind::ReadOnlySlice,
+            MemoryViewKind::Span,
+            MemoryViewKind::ReadOnlySpan,
             MemoryViewKind::Memory,
             MemoryViewKind::ReadOnlyMemory,
         ] {
@@ -3101,7 +3101,7 @@ mod console_memory_tests {
                 let selection = json!({"functions":[{"name":"neoCLR.Runtime.ConsoleWriteBytes","compiledIndex":0}]});
                 let expected = matches!(
                     kind,
-                    MemoryViewKind::ReadOnlyMemory | MemoryViewKind::ReadOnlySlice
+                    MemoryViewKind::ReadOnlyMemory | MemoryViewKind::ReadOnlySpan
                 ) && element == Type::Byte;
                 let result = console_stream_output(&mut m.clone(), &selection);
                 assert_eq!(result.is_ok(), expected);
@@ -3138,8 +3138,8 @@ mod socket_memory_tests {
             for candidate in [
                 MemoryViewKind::Memory,
                 MemoryViewKind::ReadOnlyMemory,
-                MemoryViewKind::Slice,
-                MemoryViewKind::ReadOnlySlice,
+                MemoryViewKind::Span,
+                MemoryViewKind::ReadOnlySpan,
             ] {
                 for element in [Type::Byte, Type::Int32] {
                     let mut m = crate::memory_views::test_module(candidate, element.clone());
@@ -3171,7 +3171,7 @@ mod utf8_slice_tests {
     #[test]
     fn utf8_slice_requires_exact_readonly_byte_internalcall() {
         let mut original = crate::memory_views::test_module(
-            neoclr::metadata::MemoryViewKind::ReadOnlySlice,
+            neoclr::metadata::MemoryViewKind::ReadOnlySpan,
             Type::Byte,
         );
         let mut f = neoclr::assemble(".module Probe\n.function Placeholder() -> Value\nldc.i4 0\nvalue.pack Int32\nret\n.end").unwrap().functions.remove(0);
@@ -3191,7 +3191,7 @@ mod utf8_slice_tests {
             match change {
                 0 => bad.functions[0].impl_flags = 0,
                 1 => bad.functions[0].returns = Type::String,
-                2 => bad.types[0].memory_view = Some(neoclr::metadata::MemoryViewKind::Slice),
+                2 => bad.types[0].memory_view = Some(neoclr::metadata::MemoryViewKind::Span),
                 3 => {
                     bad.types[0].memory_view =
                         Some(neoclr::metadata::MemoryViewKind::ReadOnlyMemory)

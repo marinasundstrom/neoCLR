@@ -94,7 +94,7 @@ StreamWriter.Finish. Text writes still report encoded byte counts. Finish finali
 the encoder; Flush only flushes the underlying output. Close follows leaveOpen and
 never implicitly finalizes conversion. Encoding operations on memory remain immediate.
 
-One-shot [Encoding.Decode](xref:System.Text.Encoding) takes `ReadOnlySlice<byte>`
+One-shot [Encoding.Decode](xref:System.Text.Encoding) takes `ReadOnlySpan<byte>`
 and returns `Result<string, EncodingError>`. It borrows only for the synchronous
 call and returns owned text; later source mutation cannot change that text.
 UTF-8 decoding reads the selected window directly in native execution, without a
@@ -110,8 +110,8 @@ window. No legacy sequence overload or AsSlice adapter is added. Native metadata
 renders the complete member; the legacy CLI scaffold cannot represent its borrowed
 parameter and deliberately omits it.
 
-Incremental codecs take views directly: `Decoder.Decode(ReadOnlySlice<byte>, final)`
-and `Encoder.Drain(Slice<byte>)`. Arrays convert implicitly; pass `buffer[start..end]`
+Incremental codecs take views directly: `Decoder.Decode(ReadOnlySpan<byte>, final)`
+and `Encoder.Drain(Span<byte>)`. Arrays convert implicitly; pass `buffer[start..end]`
 for a subwindow. These replace the former array/offset/count signatures without
 compatibility overloads. Decoders copy incomplete UTF-8 bytes into owned state;
 encoders retain accepted text but never retain a destination view. Built-ins accept
@@ -152,8 +152,8 @@ may block the current thread and do not create Tasks through these interfaces.
 
 | Capability member | Contract |
 | --- | --- |
-| `SyncInputStream.Read(buffer: Slice<byte>) -> Result<int, StreamError>` | Reads up to the borrowed destination length. Short reads succeed; zero means EOF for nonempty buffers. Empty reads consume nothing. Unwritten bytes are preserved. |
-| `SyncOutputStream.Write(buffer: ReadOnlySlice<byte>) -> Result<unit, StreamError>` | Success means the entire range was accepted. Failure can follow partial output; the provider must document stronger guarantees. |
+| `SyncInputStream.Read(buffer: Span<byte>) -> Result<int, StreamError>` | Reads up to the borrowed destination length. Short reads succeed; zero means EOF for nonempty buffers. Empty reads consume nothing. Unwritten bytes are preserved. |
+| `SyncOutputStream.Write(buffer: ReadOnlySpan<byte>) -> Result<unit, StreamError>` | Success means the entire range was accepted. Failure can follow partial output; the provider must document stronger guarantees. |
 | `SyncOutputStream.Flush() -> Result<unit, StreamError>` | Flushes implementation buffers; does not promise disk durability or peer receipt. |
 | `Close()` on either capability | Idempotent closure, without an implicit flush. |
 
@@ -170,8 +170,8 @@ never materialize a temporary array for the view. Storage growth and Result hand
 may still allocate; this is not a zero-allocation stream guarantee.
 
 The native API reference includes both borrowed members. The legacy CLI scaffold
-omits precisely `SyncInputStream.Read(Slice<byte>)` and
-`SyncOutputStream.Write(ReadOnlySlice<byte>)`, whose opaque view representations it
+omits precisely `SyncInputStream.Read(Span<byte>)` and
+`SyncOutputStream.Write(ReadOnlySpan<byte>)`, whose opaque view representations it
 cannot safely project. This manual entry covers that interim reference gap.
 Console now exposes these synchronous byte capabilities. Separate SyncStreamReader
 and SyncStreamWriter wrappers adapt them to direct text results; see the

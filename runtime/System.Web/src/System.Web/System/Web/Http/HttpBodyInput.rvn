@@ -126,7 +126,7 @@ internal class HttpBodyInput : InputStream {
             if until.IsExpired { Fail(StreamError.IoFailure); return }
         }
         {
-            let destination: Slice<byte> = output
+            let destination: Span<byte> = output
             while position < extent && written < output.Length && !ended {
                 let value = buffer[position]
                 position += 1

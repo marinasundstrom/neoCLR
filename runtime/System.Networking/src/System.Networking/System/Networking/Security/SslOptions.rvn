@@ -104,7 +104,7 @@ internal static class SslBuffers {
     }
     // Both borrows end before the TLS pump can suspend. The buffers are distinct:
     // plaintext staging owns storage; the other view selects caller memory.
-    internal static func CopyPlaintext(source: ReadOnlySlice<byte>, destination: Slice<byte>) {
+    internal static func CopyPlaintext(source: ReadOnlySpan<byte>, destination: Span<byte>) {
         if source.Length > destination.Length {
             Panic("Invalid TLS plaintext count")
         }
@@ -114,10 +114,10 @@ internal static class SslBuffers {
             index += 1
         }
     }
-    internal static func ReadCount(buffer: ReadOnlySlice<byte>) -> int {
+    internal static func ReadCount(buffer: ReadOnlySpan<byte>) -> int {
         return (int)buffer[0] + (int)buffer[1] * 256 + (int)buffer[2] * 65536
     }
-    internal static func WriteCount(buffer: Slice<byte>, count: int) {
+    internal static func WriteCount(buffer: Span<byte>, count: int) {
         buffer[0] = (byte)(count % 256)
         buffer[1] = (byte)((count / 256) % 256)
         buffer[2] = (byte)(count / 65536)

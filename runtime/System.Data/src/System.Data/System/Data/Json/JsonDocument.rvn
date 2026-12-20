@@ -26,7 +26,7 @@ internal class DocumentReader {
         return Ok(())
     }
 
-    private func Skip(bytes: ReadOnlySlice<byte>) -> Result<unit, JsonError> {
+    private func Skip(bytes: ReadOnlySpan<byte>) -> Result<unit, JsonError> {
         let length = bytes.Length
         while position < length {
             if JsonSyntax.Whitespace(bytes[position]) {
@@ -62,7 +62,7 @@ internal class DocumentReader {
         return Ok(())
     }
 
-    private func Take(bytes: ReadOnlySlice<byte>, value: byte) -> Result<bool, JsonError> {
+    private func Take(bytes: ReadOnlySpan<byte>, value: byte) -> Result<bool, JsonError> {
         _ = Skip(bytes)?
         if position < bytes.Length && bytes[position] == value {
             position += 1
@@ -71,11 +71,11 @@ internal class DocumentReader {
         return Ok(false)
     }
 
-    private func DecodeToken(bytes: ReadOnlySlice<byte>) -> Result<string, JsonError> {
+    private func DecodeToken(bytes: ReadOnlySpan<byte>) -> Result<string, JsonError> {
         return JsonSyntax.DecodeUtf8(bytes)
     }
 
-    private func ReadString(bytes: ReadOnlySlice<byte>) -> Result<string, JsonError> {
+    private func ReadString(bytes: ReadOnlySpan<byte>) -> Result<string, JsonError> {
         let length = bytes.Length
         _ = Skip(bytes)?
         let start = position
@@ -104,7 +104,7 @@ internal class DocumentReader {
         return Failure(JsonError.Syntax("Unclosed string"))
     }
 
-    private func Value(bytes: ReadOnlySlice<byte>, depth: int) -> Result<JsonValue, JsonError> {
+    private func Value(bytes: ReadOnlySpan<byte>, depth: int) -> Result<JsonValue, JsonError> {
         let length = bytes.Length
         _ = Skip(bytes)?
         if position == length {
@@ -183,7 +183,7 @@ internal class DocumentReader {
         return Ok(numericValue)
     }
 
-    func Read(bytes: ReadOnlySlice<byte>) -> Result<JsonValue, JsonError> {
+    func Read(bytes: ReadOnlySpan<byte>) -> Result<JsonValue, JsonError> {
         let result = Value(bytes, 0)?
         _ = Skip(bytes)?
         if position != bytes.Length {

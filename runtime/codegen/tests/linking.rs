@@ -2924,8 +2924,8 @@ fn memory_view_declarations_and_generic_properties_execute_natively() {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
         let entries = if views {
             vec![
-                ("SliceMain", 0),
-                ("ReadOnlySliceMain", 0),
+                ("SpanMain", 0),
+                ("ReadOnlySpanMain", 0),
                 ("MemoryMain", 0),
                 ("ReadOnlyMemoryMain", 0),
             ]

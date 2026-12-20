@@ -268,7 +268,7 @@ more types make unsupported execution modes unrepresentable at the wrapper bound
 
 Migration: replace constructor calls with Create and handle the Result. Remove
 await from Console reads, Write and calls through Console.In/Out/Error. Raw console
-reads/writes take borrowed Slice/ReadOnlySlice windows, not array/offset/count.
+reads/writes take borrowed Span/ReadOnlySpan windows, not array/offset/count.
 Async console host integration is not implemented by this change.
 
 ## Configurable line delimiters (development)

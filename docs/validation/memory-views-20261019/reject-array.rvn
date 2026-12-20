@@ -1,2 +1,2 @@
 import System.*
-func Main() { let values: Slice<int>[] = [] }
+func Main() { let values: Span<int>[] = [] }

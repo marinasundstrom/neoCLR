@@ -35,7 +35,7 @@ public static class Encodings {
 }
 
 internal class Utf8Encoding : Encoding {
-    func Decode(bytes: ReadOnlySlice<byte>) -> Result<string, EncodingError> {
+    func Decode(bytes: ReadOnlySpan<byte>) -> Result<string, EncodingError> {
         if bytes.Length > 65536 {
             return Failure(EncodingError.LimitExceeded)
         }
@@ -60,7 +60,7 @@ internal class Utf8Encoding : Encoding {
 }
 
 internal class AsciiEncoding : Encoding {
-    func Decode(bytes: ReadOnlySlice<byte>) -> Result<string, EncodingError> {
+    func Decode(bytes: ReadOnlySpan<byte>) -> Result<string, EncodingError> {
         if bytes.Length > 65536 {
             return Failure(EncodingError.LimitExceeded)
         }
@@ -103,7 +103,7 @@ internal class Utf8Decoder : Decoder {
     private var width: int = 0
     private var stopped: bool = false
 
-    func Decode(source: ReadOnlySlice<byte>, final: bool) -> Result<string, EncodingError> {
+    func Decode(source: ReadOnlySpan<byte>, final: bool) -> Result<string, EncodingError> {
         if stopped {
             return Failure(EncodingError.Finished)
         }
@@ -161,7 +161,7 @@ internal class Utf8Decoder : Decoder {
 internal class AsciiDecoder : Decoder {
     private var stopped: bool = false
 
-    func Decode(source: ReadOnlySlice<byte>, final: bool) -> Result<string, EncodingError> {
+    func Decode(source: ReadOnlySpan<byte>, final: bool) -> Result<string, EncodingError> {
         if stopped {
             return Failure(EncodingError.Finished)
         }
@@ -239,7 +239,7 @@ internal class TextEncoder : Encoder {
         return Ok(())
     }
 
-    func Drain(output: Slice<byte>) -> Result<EncoderProgress, EncodingError> {
+    func Drain(output: Span<byte>) -> Result<EncoderProgress, EncodingError> {
         if finished {
             return Failure(EncodingError.Finished)
         }

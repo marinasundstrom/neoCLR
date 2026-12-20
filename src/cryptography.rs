@@ -12,9 +12,9 @@ pub(crate) enum Operation {
 pub(crate) fn view_type(readonly: bool) -> Type {
     Type::Constructed {
         definition: if readonly {
-            "System.ReadOnlySlice"
+            "System.ReadOnlySpan"
         } else {
-            "System.Slice"
+            "System.Span"
         }
         .into(),
         arguments: vec![Type::Byte],

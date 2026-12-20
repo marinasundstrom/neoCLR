@@ -94,7 +94,7 @@ func `HTTP response constructors retain memory content and replace only content 
     _ = Assert.Equal("application/octet-stream", response.GetHeaderValues("Content-Type")[0])?
     data[1] = (byte)90
     let retained = (HttpMemoryContent)response.Content
-    let selected: ReadOnlySlice<byte> = retained.Memory
+    let selected: ReadOnlySpan<byte> = retained.Memory
     _ = Assert.Equal(2, selected.Length)?
     _ = Assert.Equal((byte)90, selected[0])?
     let numeric = HttpClientResponse(201, headers, content)

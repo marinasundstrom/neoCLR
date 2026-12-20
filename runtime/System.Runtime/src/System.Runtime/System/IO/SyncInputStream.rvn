@@ -9,7 +9,7 @@ public interface SyncInputStream {
     /// <summary>Reads up to buffer.Length bytes; short reads are successful.</summary>
     /// <param name="buffer">Borrowed writable destination. Bytes beyond the returned count are preserved.</param>
     /// <returns>A byte count or stream error. Zero means EOF for a nonempty destination; empty reads consume nothing.</returns>
-    func Read(buffer: Slice<byte>) -> Result<int, StreamError>
+    func Read(buffer: Span<byte>) -> Result<int, StreamError>
     /// <summary>Closes this stream; repeated closure has no additional effect.</summary>
     func Close()
 }

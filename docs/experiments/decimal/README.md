@@ -46,7 +46,7 @@ recoverable CLR arithmetic exceptions. Exponents, floating conversions, integral
 extraction conversions, decimal constant-field metadata, custom patterns and broader
 serializer/database mappings are not implemented by this increment.
 
-GetBits(value, Slice<int>) is interpreter-only because native/JIT slice lowering is
+GetBits(value, Span<int>) is interpreter-only because native/JIT slice lowering is
 currently byte-only. The array-returning overload works across the execution modes.
 The legacy CLI CoreProbe scaffold does not project Decimal; native RavenDoc supplies
 its complete member reference. These are documented gaps, not new platform rules.

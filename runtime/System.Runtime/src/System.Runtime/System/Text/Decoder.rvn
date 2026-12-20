@@ -10,5 +10,5 @@ public interface Decoder {
     /// <remarks>The source is not retained. A successful call accepts the entire view. Quota failures
     /// leave decoder state unchanged. Malformed input and finalization end the session. Invalid window
     /// construction faults before this call. Built-ins preserve BOMs and never replace invalid bytes.</remarks>
-    func Decode(source: ReadOnlySlice<byte>, final: bool) -> Result<string, EncodingError>
+    func Decode(source: ReadOnlySpan<byte>, final: bool) -> Result<string, EncodingError>
 }

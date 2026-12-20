@@ -19,7 +19,7 @@ failures. The document limit is 1,024 UTF-8 bytes including markup and escaping.
 | `Serialize(value: Object) -> Result<string, XmlError>` | Write one element, without a declaration or BOM. |
 | `SerializeToUtf8Bytes(value: Object) -> Result<byte[], XmlError>` | Copy the serialized text into a new owned array. |
 | `Deserialize<T>(text: string) -> Result<T, XmlError>` | Require the root for T and consume the complete document. |
-| `Deserialize<T>(bytes: ReadOnlySlice<byte>) -> Result<T, XmlError>` | Decode strict UTF-8, then apply the same mapping. |
+| `Deserialize<T>(bytes: ReadOnlySpan<byte>) -> Result<T, XmlError>` | Decode strict UTF-8, then apply the same mapping. |
 | `Deserialize(text: string, type: TypeInfo) -> Result<Object, XmlError>` | Use a runtime type and return the mapped instance or boxed scalar. |
 
 ```raven

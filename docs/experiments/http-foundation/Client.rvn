@@ -18,7 +18,7 @@ func Validate(result: Result<HttpClientResponse, HttpError>, size: int, expected
             Panic("Unexpected response")
         }
         let content = (HttpMemoryContent)response.Content
-        let body: ReadOnlySlice<byte> = content.Memory
+        let body: ReadOnlySpan<byte> = content.Memory
         var index = 0
         while index < size {
             if body[index] != (byte)(index % 256) {

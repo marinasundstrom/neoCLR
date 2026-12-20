@@ -312,7 +312,7 @@ unions, explicit outcomes and pattern matching. State up front that neoCLR is a 
 platform incompatible with existing .NET libraries; distinguish Raven's separate
 .NET target. Explain cross-platform and AOT-first direction beside current support. Distinguish
 Raven’s C#/Swift/Rust/Kotlin influences and pattern syntax from neoCLR’s fresh API
-design: UTF-8 strings, Optional/Result and efficient Slice/Memory views.
+design: UTF-8 strings, Optional/Result and efficient Span/Memory views.
 
 The general error-handling guide leads with outcome/error unions, patterns and
 propagation, then API authors' outward contract choices. Error and ContextError

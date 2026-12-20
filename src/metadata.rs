@@ -363,8 +363,11 @@ pub struct TypeDef {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum MemoryViewKind {
-    Slice,
-    ReadOnlySlice,
+    // Keep the serialized view tags independent of the public type names.
+    #[serde(rename = "slice")]
+    Span,
+    #[serde(rename = "read_only_slice")]
+    ReadOnlySpan,
     Memory,
     ReadOnlyMemory,
 }
@@ -372,15 +375,15 @@ pub enum MemoryViewKind {
 impl MemoryViewKind {
     pub fn name(self) -> &'static str {
         match self {
-            Self::Slice => "System.Slice",
-            Self::ReadOnlySlice => "System.ReadOnlySlice",
+            Self::Span => "System.Span",
+            Self::ReadOnlySpan => "System.ReadOnlySpan",
             Self::Memory => "System.Memory",
             Self::ReadOnlyMemory => "System.ReadOnlyMemory",
         }
     }
 
     pub fn is_borrowed(self) -> bool {
-        matches!(self, Self::Slice | Self::ReadOnlySlice)
+        matches!(self, Self::Span | Self::ReadOnlySpan)
     }
 }
 

@@ -77,7 +77,7 @@ ambient culture, reload watching and resource discovery are not implemented.
 Each file is limited to 65536 UTF-8 bytes and 4096 entries; JSON escapes and
 surrogate pairs are validated. Duplicate names are checked after escape decoding.
 
-`Create(string)` and `Create(ReadOnlySlice<byte>)` parse an in-memory catalogue.
+`Create(string)` and `Create(ReadOnlySpan<byte>)` parse an in-memory catalogue.
 The byte input is borrowed only for the call; the returned catalogue owns its
 strings. Static `Load(path)` reads one explicit file synchronously through the
 current blocking storage provider. Instance Load methods also perform blocking

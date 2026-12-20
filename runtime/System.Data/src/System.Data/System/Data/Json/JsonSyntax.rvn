@@ -19,7 +19,7 @@ internal class JsonSyntax {
 
     // Decode bounded windows on scalar boundaries, avoiding the Encoding per-call
     // limit without allocating an array proportional to the document or token.
-    static func DecodeUtf8(bytes: ReadOnlySlice<byte>) -> Result<string, JsonError> {
+    static func DecodeUtf8(bytes: ReadOnlySpan<byte>) -> Result<string, JsonError> {
         var text = ""
         var start = 0
         while start < bytes.Length {
@@ -43,7 +43,7 @@ internal class JsonSyntax {
         return Ok(text)
     }
 
-    static func TokenEquals(bytes: ReadOnlySlice<byte>, text: string) -> bool {
+    static func TokenEquals(bytes: ReadOnlySpan<byte>, text: string) -> bool {
         let expected = text.Utf8Bytes
         let length = bytes.Length
         if length != expected.Length {
@@ -61,7 +61,7 @@ internal class JsonSyntax {
 
     // Validate the complete byte document before reporting JSON syntax errors.
     // No decoded text or temporary byte array is needed.
-    static func ValidUtf8(bytes: ReadOnlySlice<byte>) -> bool {
+    static func ValidUtf8(bytes: ReadOnlySpan<byte>) -> bool {
         let length = bytes.Length
         var index = 0
         while index < length {
@@ -224,7 +224,7 @@ internal class MessageReader {
         position = 0
     }
 
-    private func HexQuad(bytes: ReadOnlySlice<byte>) -> Result<int, JsonError> {
+    private func HexQuad(bytes: ReadOnlySpan<byte>) -> Result<int, JsonError> {
         if bytes.Length - position < 4 {
             return Failure(JsonError.Syntax("Truncated Unicode escape"))
         }
@@ -240,10 +240,10 @@ internal class MessageReader {
         return Ok(value)
     }
 
-    func Read(bytes: ReadOnlySlice<byte>) -> Result<string, JsonError> => Read(bytes, 1024)
+    func Read(bytes: ReadOnlySpan<byte>) -> Result<string, JsonError> => Read(bytes, 1024)
 
     // Internal resource readers supply their own bounded document limit.
-    func Read(bytes: ReadOnlySlice<byte>, maxBytes: int) -> Result<string, JsonError> {
+    func Read(bytes: ReadOnlySpan<byte>, maxBytes: int) -> Result<string, JsonError> {
         let length = bytes.Length
         if length > maxBytes {
             return Failure(JsonError.LimitExceeded("JSON string exceeds byte limit"))

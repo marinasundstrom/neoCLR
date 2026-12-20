@@ -21,7 +21,7 @@ public static class RuntimeHelpers {
     }
 
     /// Borrows a range without copying; invalid ranges fault.
-    static func GetSlice<T>(array: T[], range: System.Range) -> System.Slice<T> {
+    static func GetSlice<T>(array: T[], range: System.Range) -> System.Span<T> {
         let bounds = range.GetOffsetAndLength(array.Length)
         return neoCLR.Runtime.ViewCreateSlice<T>(array, bounds.Item1, bounds.Item2)
     }

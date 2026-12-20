@@ -342,7 +342,7 @@ func `JSON borrowed token parsing rejects malformed escapes controls and numbers
 [Test]
 func `JSON byte input borrows selected windows and returns owned mapped values`() -> Result<unit, TestFailure> {
     let bytes = [(byte)255, (byte)34, (byte)195, (byte)169, (byte)34, (byte)255]
-    let window: ReadOnlySlice<byte> = bytes[1..5]
+    let window: ReadOnlySpan<byte> = bytes[1..5]
     let Ok(node) = JsonSerializer.DeserializeNode(window) else {
         return Assert.True(false, "Parse only the selected window")
     }

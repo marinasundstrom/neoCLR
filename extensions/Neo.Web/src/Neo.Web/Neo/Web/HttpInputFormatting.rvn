@@ -98,7 +98,7 @@ internal class XmlBodyBuffer : OutputStream {
     func Close() {}
 
     func Read(type: TypeInfo) -> Result<Object, WebError> {
-        let view: ReadOnlySlice<byte> = bytes
+        let view: ReadOnlySpan<byte> = bytes
         let Ok(text) = Encodings.Utf8.Decode(view.Slice(0, length)) else {
             return Failure(WebError.BadRequest("Invalid UTF-8 body"))
         }
