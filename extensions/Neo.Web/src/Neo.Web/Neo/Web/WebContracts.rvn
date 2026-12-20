@@ -104,10 +104,10 @@ public class HttpContext {
     }
 
     /// Describes the matched route during the request. Null before selection, on a miss or in Run.
-    /// Each call creates a detached snapshot without resolving any services.
+    /// Reads share the selected endpoint descriptor without resolving services.
     func GetEndpoint() -> EndpointDescriptor? {
         EnsureActive()
-        if selectedEndpoint is EndpointRegistration endpoint { return EndpointDescriptor(endpoint) }
+        if selectedEndpoint is EndpointRegistration endpoint { return endpoint.GetDescriptor() }
         return null
     }
 

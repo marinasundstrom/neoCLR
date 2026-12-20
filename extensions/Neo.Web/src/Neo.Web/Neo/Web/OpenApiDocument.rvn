@@ -74,13 +74,16 @@ internal class OpenApiDocument {
             method == "options" || method == "head" || method == "patch" || method == "trace"
     }
 
-    func Generate(endpoints: Sequence<EndpointDescriptor>, title: string, version: string) -> Result<string, WebError> {
+    func Generate(endpoints: Sequence<EndpointDescriptor>, title: string, version: string, apiVersion: string?) -> Result<string, WebError> {
         if title.Trim().IsEmpty || version.Trim().IsEmpty {
             return Failure(WebError.InvalidOptions("OpenAPI title and version are required"))
         }
         let paths = ArrayList<OpenApiPath>()
         for endpoint in endpoints {
-            if endpoint.Method is null { continue }
+            if endpoint.IsOpenApi || endpoint.Method is null { continue }
+            if apiVersion is string selected && endpoint.ApiVersion is string constrained {
+                if selected != constrained { continue }
+            }
             let method = endpoint.Method!.Method.ToLowerInvariant()
             if !Supported(method) { continue }
             var path = endpoint.Pattern

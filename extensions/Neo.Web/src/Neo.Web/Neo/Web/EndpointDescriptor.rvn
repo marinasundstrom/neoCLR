@@ -3,6 +3,7 @@ module Neo.Web
 import System.*
 import System.Collections.*
 import System.Introspection.*
+import System.Linq.*
 import System.Optional.*
 import System.Web.Http.*
 import Neo.Web.Http.*
@@ -58,6 +59,9 @@ public class EndpointResponse {
 
 /// A snapshot of one successful route registration. Context callbacks have no typed contract.
 public class EndpointDescriptor {
+    private static val emptyParameters = System.Array<EndpointParameter>.Empty.ToFrozenList()
+    private static val emptyResponses = System.Array<EndpointResponse>.Empty.ToFrozenList()
+    internal val IsOpenApi: bool
     /// Unique application endpoint name, or null if unnamed.
     val Name: string?
     /// Short operation summary, if supplied.
@@ -83,6 +87,7 @@ public class EndpointDescriptor {
     val Responses: Sequence<EndpointResponse>
 
     internal init(endpoint: EndpointRegistration) {
+        IsOpenApi = endpoint.IsOpenApi
         Name = endpoint.Name
         Summary = endpoint.Summary
         Description = endpoint.Description
@@ -91,16 +96,16 @@ public class EndpointDescriptor {
         Pattern = endpoint.Source
         ParsedPattern = endpoint.Pattern
         ApiVersion = endpoint.ApiVersion
-        let parameters = ArrayList<EndpointParameter>()
-        let responses = ArrayList<EndpointResponse>()
-        Parameters = parameters
-        Responses = responses
         if let Some(plan) = endpoint.Plan {
             IsAsync = plan.IsAsync
             ResultType = plan.ResultType
-            for parameter in plan.Parameters { parameters.Add(EndpointParameter(parameter)) }
+            Parameters = plan.Parameters.Map(parameter => EndpointParameter(parameter)).ToFrozenList()
+            let responses = ArrayList<EndpointResponse>()
             DescribeResponses(plan.ResultType, responses)
+            Responses = responses.ToFrozenList()
         } else {
+            Parameters = emptyParameters
+            Responses = emptyResponses
             IsAsync = false
             ResultType = null
         }

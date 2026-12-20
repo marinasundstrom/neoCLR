@@ -12,6 +12,17 @@ import Neo.Web.HttpContext
 // selection finish before publication. The cached handler owns the binding plan;
 // argument arrays, route values and service instances remain request-owned.
 internal class EndpointRegistration {
+    private var descriptor: EndpointDescriptor? = null
+
+    func GetDescriptor() -> EndpointDescriptor {
+        if descriptor is EndpointDescriptor current { return current }
+        let snapshot = EndpointDescriptor(self)
+        descriptor = snapshot
+        return snapshot
+    }
+
+    func InvalidateDescriptor() { descriptor = null }
+
     var IsOpenApi = false
     var Name: string? = null
     var Summary: string? = null

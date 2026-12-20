@@ -2,6 +2,7 @@ module Neo.Web
 
 import System.*
 import System.Collections.*
+import System.Linq.*
 import System.Result.*
 import System.Optional.*
 import System.Concurrency.*
@@ -18,6 +19,7 @@ public class WebApplication : Disposable {
     private var middleware = ArrayList<WebMiddleware>()
     private var pipeline: WebRequestPipeline? = null
     private var endpoints = ArrayList<EndpointRegistration>()
+    private var descriptors: FrozenList<EndpointDescriptor>? = null
     private val emptyRoute: RouteMatch
     private var terminal: EndpointRegistration? = null
     private val validator: RoutePattern
@@ -52,23 +54,16 @@ public class WebApplication : Disposable {
     /// Providers remain explicitly registered; Build applies the Logging section's level settings.
     static func CreateBuilder(environmentName: string? = null) -> WebApplicationBuilder => WebApplicationBuilder(environmentName)
 
-    /// Returns a detached snapshot of mapped routes in registration order, excluding the terminal fallback.
-    /// Inspection does not execute handlers, activate services or start the server.
+    /// Returns the frozen snapshot of mapped routes in registration order, excluding the terminal fallback.
+    /// Successful route or metadata changes are visible on the next read. Earlier snapshots remain valid.
     func GetEndpoints() -> Sequence<EndpointDescriptor> {
-        return Snapshot(true, null)
-    }
-
-    private func Snapshot(includeOpenApi: bool, apiVersion: string?) -> Sequence<EndpointDescriptor> {
-        let snapshot = ArrayList<EndpointDescriptor>()
-        for endpoint in endpoints {
-            if !includeOpenApi && endpoint.IsOpenApi { continue }
-            if apiVersion is string selected && endpoint.ApiVersion is string constrained {
-                if selected != constrained { continue }
-            }
-            snapshot.Add(EndpointDescriptor(endpoint))
-        }
+        if descriptors is FrozenList<EndpointDescriptor> current { return current }
+        let snapshot = endpoints.Map(endpoint => endpoint.GetDescriptor()).ToFrozenList()
+        descriptors = snapshot
         return snapshot
     }
+
+    internal func InvalidateDescriptors() { descriptors = null }
 
     /// Generates OpenAPI 3.1.1 JSON from the current descriptor snapshot using configured HTTP JSON options without invoking handlers.
     /// Title and version are required document metadata. Constrained route versions become literal path segments.
@@ -79,7 +74,7 @@ public class WebApplication : Disposable {
         if apiVersion is string selected { RouteGroup.ValidateApiVersion(selected)? }
         let settings = HttpJsonConfiguration.Settings(Services)
         if let Failure(error) = settings { return Failure(WebError.Services(error)) }
-        return OpenApiDocument(formatting, settings!).Generate(Snapshot(false, apiVersion), title, version)
+        return OpenApiDocument(formatting, settings!).Generate(GetEndpoints(), title, version, apiVersion)
     }
 
     /// Maps GET /openapi/v1.json or a custom route. Requires Services.AddOpenApi before Build.
@@ -166,6 +161,7 @@ public class WebApplication : Disposable {
             }
         }
         endpoints.Add(endpoint)
+        InvalidateDescriptors()
         return Ok(EndpointBuilder(self, endpoint))
     }
 
@@ -379,6 +375,7 @@ public class WebApplication : Disposable {
         if disposed { return }
         if running { Panic("Stop and await RunAsync before disposing WebApplication") }
         disposed = true
+        InvalidateDescriptors()
         endpoints = ArrayList<EndpointRegistration>()
         terminal = null
         middleware = ArrayList<WebMiddleware>()

@@ -14,7 +14,15 @@ public class EndpointBuilder {
         self.endpoint = endpoint
     }
 
-    internal func MarkOpenApi() { endpoint.IsOpenApi = true }
+    private func MetadataChanged() {
+        endpoint.InvalidateDescriptor()
+        application.InvalidateDescriptors()
+    }
+
+    internal func MarkOpenApi() {
+        endpoint.IsOpenApi = true
+        MetadataChanged()
+    }
 
     /// Sets a nonblank, case-sensitive name unique across all application routes.
     func WithName(name: string) -> Result<EndpointBuilder, WebError> {
@@ -25,31 +33,47 @@ public class EndpointBuilder {
         }
         if application.HasEndpointName(name) { return Failure(WebError.Routing("Duplicate endpoint name: " + name)) }
         endpoint.Name = name
+        MetadataChanged()
         return Ok(self)
     }
 
     /// Replaces the short summary shown in endpoint descriptions.
     func WithSummary(summary: string) -> Result<EndpointBuilder, WebError> {
         if !application.CanRegister { return Failure(WebError.InvalidState) }
+        if endpoint.Summary is string current && String.CompareOrdinal(current, summary) == 0 { return Ok(self) }
         endpoint.Summary = summary
+        MetadataChanged()
         return Ok(self)
     }
 
     /// Replaces the detailed description of the operation.
     func WithDescription(description: string) -> Result<EndpointBuilder, WebError> {
         if !application.CanRegister { return Failure(WebError.InvalidState) }
+        if endpoint.Description is string current && String.CompareOrdinal(current, description) == 0 { return Ok(self) }
         endpoint.Description = description
+        MetadataChanged()
         return Ok(self)
     }
 
     /// Replaces tags with a copy of the supplied nonblank values in order.
     func WithTags(tags: string[]) -> Result<EndpointBuilder, WebError> {
         if !application.CanRegister { return Failure(WebError.InvalidState) }
+        if tags.Length == endpoint.Tags.Count {
+            var same = true
+            for index in 0..tags.Length {
+                if String.CompareOrdinal(tags[index], endpoint.Tags[index]) != 0 {
+                    same = false
+                    break
+                }
+            }
+            if same { return Ok(self) }
+        }
         let snapshot = if tags.Length == 0 { EndpointRegistration.EmptyTags } else { tags.ToFrozenList() }
         for tag in snapshot {
             if tag.Trim().IsEmpty { return Failure(WebError.Routing("Endpoint tag cannot be blank")) }
         }
         endpoint.Tags = snapshot
+        MetadataChanged()
         return Ok(self)
     }
 }

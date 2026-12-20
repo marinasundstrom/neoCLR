@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-21
 
+- Neo.Web reuses a frozen endpoint descriptor list for discovery and OpenAPI
+  across versions. Adding a route or editing metadata preserves earlier
+  snapshots. Parameters and responses are now frozen behind their Sequence APIs.
+
 - Neo.Web freezes input formatter registrations at Build. Repeated OpenAPI
   generation reuses the ordered snapshot. Pre-build snapshots remain independent.
 

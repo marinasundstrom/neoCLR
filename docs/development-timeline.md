@@ -1,5 +1,14 @@
 # Development conversation record
 
+## 2026-12-21 — Reusing endpoint descriptor snapshots
+
+The author asked whether repeated OpenAPI generation could share a frozen
+descriptor list until a route or its metadata changes. The implementation uses
+one snapshot per application and filters by version while writing each document.
+This bounds the cache independently of how many version strings callers supply.
+The assistant also froze the parameter and response lists exposed by each
+descriptor so callers can safely share them. [Experiment and results](experiments/route-parameter-names/README.md#endpoint-descriptor-reuse).
+
 ## 2026-12-21 — Collection builders and formatter metadata
 
 The author requested an ImmutableList editing builder whose later edits preserve

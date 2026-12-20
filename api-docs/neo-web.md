@@ -457,8 +457,10 @@ without exposing a callable handler. A single function mapped twice produces two
 descriptors, each with its own resolved bindings.
 
 Call `WebApplication.GetEndpoints() -> Sequence<EndpointDescriptor>` after mapping
-routes to inspect them without starting a listener. Each call creates a detached
-snapshot in registration order. A later registration is visible on the next call.
+routes to inspect them without starting a listener. Reads share a frozen list in
+registration order. Adding a route or changing its metadata invalidates the list.
+The next read rebuilds it and reuses descriptors for unchanged routes. Parameters,
+responses and tags are read-only even when shared between snapshots.
 Registration errors add nothing. The terminal Run callback is outside the route
 table. Disposal clears the table, and earlier snapshots remain usable.
 
@@ -472,7 +474,7 @@ for endpoint in app.GetEndpoints() {
 by dispatch. Selection and captures become available together before binding.
 Middleware can inspect the selected descriptor after awaiting next. A short
 circuit before routing, a routing miss, a method mismatch or a terminal Run
-handler leaves it null. Each call creates an independent snapshot. Access after
+handler leaves it null. Repeated reads share the selected descriptor. Access after
 the pipeline finishes is terminal misuse.
 
 All descriptor types belong to Neo.Web. Construction is framework-owned.
@@ -532,7 +534,7 @@ _ = app.MapOpenApi()!
   request generates JSON after routing freezes and subsequent requests reuse it.
   The endpoint writes UTF-8 application/json directly. Generation errors follow
   the normal request error path.
-- `app.GenerateOpenApi("WebDemo", "1.0")` takes a fresh snapshot with explicit
+- `app.GenerateOpenApi("WebDemo", "1.0")` regenerates JSON from the current descriptor snapshot with explicit
   metadata. This works without AddOpenApi and resolves the configured HTTP JSON options for schema discovery.
   WebDemo's `--openapi` prints this JSON and exits. Blank metadata, encoded JSON
   strings over 1,024 bytes or documents over 65,536 UTF-8 bytes return

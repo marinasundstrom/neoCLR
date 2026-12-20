@@ -267,7 +267,9 @@ A question mark indicates that the actual status depends on runtime behavior.
 
 Each descriptor describes a mapped endpoint and its handler.
 [WebApplication.GetEndpoints](/docs/neo-web.html#endpoint-discovery-development)
-exposes binding sources, parameter aliases and known payload types. During a
+exposes binding sources, parameter aliases and known payload types. OpenAPI
+documents for different versions reuse the same frozen descriptor list. Mapping a
+route or editing endpoint metadata makes the next read publish a new list. During a
 request, `context.GetEndpoint()` describes the selected endpoint. It returns
 null before routing and in the terminal fallback. Inspection does not call
 handlers or resolve request services. See

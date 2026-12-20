@@ -2,6 +2,7 @@ module NeoClr.WebTests
 
 import System.*
 import System.Result.*
+import System.Collections.*
 import Neo.Web.*
 import Neo.Web.Http.*
 import NeoClr.Testing.*
@@ -41,6 +42,11 @@ func `OpenAPI documents describe later mappings and omit their own routes`() -> 
     _ = app.MapGet("/choice", SameStatus)!.WithSummary("With \"quotes\"")!
     _ = app.MapPost("/messages", DescribeInput)!
     _ = app.Map("/wildcard", Empty)!
+    let routes = app.GetEndpoints()
+    _ = Assert.True(routes[3].Parameters is FrozenList<EndpointParameter>, "Share frozen parameter metadata")?
+    _ = Assert.True(routes[2].Responses is FrozenList<EndpointResponse>, "Share frozen result alternatives")?
+    _ = Assert.Equal(2, routes[3].Parameters.Count)?
+    _ = Assert.Equal(2, routes[2].Responses.Count)?
     let doc = app.GenerateOpenApi("Test", "v1")!
     _ = Assert.True(doc.Contains("With \\\"quotes\\\""), "Escape operation text")?
     _ = Assert.True(doc.Contains("\"anyOf\""), "Combine payloads for a shared status")?

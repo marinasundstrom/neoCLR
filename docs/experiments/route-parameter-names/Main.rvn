@@ -26,8 +26,50 @@ func CheckSnapshot() -> int {
     return 0
 }
 
+func CheckDescriptors() -> int {
+    use builder = WebApplication.CreateBuilder()
+    _ = builder.Services.AddOpenApi()!
+    use app = builder.Build()!
+    let empty = app.GetEndpoints()
+    let route = app.MapContext("GET", "/health", Empty)!
+    let first = app.GetEndpoints()
+    if empty.Count != 0 || first is not FrozenList<EndpointDescriptor> { return 10 }
+    if !Object.ReferenceEquals(first, app.GetEndpoints()) { return 11 }
+    _ = route.WithName("Health")!
+    let named = app.GetEndpoints()
+    if first[0].Name is not null || named[0].Name != "Health" { return 12 }
+    _ = route.WithSummary("Ready")!
+    let summary = app.GetEndpoints()
+    if named[0].Summary is not null || summary[0].Summary != "Ready" { return 13 }
+    _ = route.WithDescription("Health check")!
+    let description = app.GetEndpoints()
+    if summary[0].Description is not null || description[0].Description != "Health check" { return 14 }
+    _ = route.WithTags(["Ops"])!
+    let tagged = app.GetEndpoints()
+    if description[0].Tags.Count != 0 || tagged[0].Tags[0] != "Ops" { return 15 }
+    if route.WithTags([" "]) is not Failure(_) || app.MapContext("GET", "/health", Empty) is not Failure(_) { return 16 }
+    _ = route.WithName("Health")!
+    _ = route.WithSummary("Ready")!
+    _ = route.WithDescription("Health check")!
+    _ = route.WithTags(["Ops"])!
+    if !Object.ReferenceEquals(tagged, app.GetEndpoints()) { return 17 }
+    _ = app.MapOpenApi("/spec")!
+    let complete = app.GetEndpoints()
+    if tagged.Count != 1 || complete.Count != 2 || !Object.ReferenceEquals(tagged[0], complete[0]) { return 18 }
+    if complete[0].Parameters is not FrozenList<EndpointParameter> || complete[0].Responses is not FrozenList<EndpointResponse> { return 19 }
+    let doc = app.GenerateOpenApi("Check", "1")!
+    if doc.Contains("/spec") || !doc.Contains("Health check") || !doc.Contains("Ops") { return 20 }
+    app.Dispose()
+    if app.GetEndpoints().Count != 0 || complete.Count != 2 { return 21 }
+    return 0
+}
+
 func Main(args: string[]) -> int {
-    if args[0] == "verify" && CheckSnapshot() != 0 { return 1 }
+    if args[0] == "verify" {
+        if CheckSnapshot() != 0 { return 1 }
+        let status = CheckDescriptors()
+        if status != 0 { return status }
+    }
     use builder = WebApplication.CreateBuilder()
     use app = builder.Build()!
     _ = app.MapContext("GET", "/health", Empty)!
