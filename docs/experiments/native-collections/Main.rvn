@@ -116,6 +116,7 @@ class Program {
         if !CheckMaps() || !CheckMapConstruction() || !CheckCollectionConstruction() || !CheckForCleanup() || !CheckQueryCleanup() {
             return 30
         }
+        if !CheckFrozenLists() { return 51 }
         if !CheckImmutableLists() { return 50 }
         let defaultCheck = CheckDefaultComparers()
         if defaultCheck != 0 { return defaultCheck }
@@ -181,6 +182,37 @@ class Program {
         let empty = ObservedNumbers()
         empty.Limit = 0
         return empty.Inspect(value => seen.Add(value)).Count() == 0 && seen.Count == 4 && Counts(empty, 1, 0)
+    }
+
+    static func CheckFrozenLists() -> bool {
+        let routes: string[] = ["/items", "/status", "/items"]
+        let frozen = routes.ToFrozenList()
+        let read: List<string> = frozen
+        routes[0] = "/replaced"
+        if read.Count != 3 || read[0] != "/items" || read[^1] != "/items" { return false }
+
+        let widened: List<object> = read
+        let slice = widened[1..3]
+        slice[0] = Item()
+        if read[1] != "/status" || !Object.ReferenceEquals(frozen, read.ToFrozenList()) { return false }
+
+        let source = ObservedNumbers()
+        let numbers = source.ToFrozenList()
+        var position = 0
+        for number in numbers {
+            if number != numbers[position] { return false }
+            position += 1
+        }
+        if position != 4 || !Counts(source, 5, 4) { return false }
+
+        let items = ArrayList<Item>()
+        if items.ToFrozenList().Count != 0 { return false }
+        let element = Item()
+        items.Add(element)
+        let single = items.ToFrozenList()
+        items.RemoveAt(0)
+        element.Value = 42
+        return single.Count == 1 && single[0].Value == 42
     }
 
     static func CheckImmutableLists() -> bool {

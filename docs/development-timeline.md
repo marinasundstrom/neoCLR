@@ -262,7 +262,9 @@ document alongside the aggregate document. See the [API guide](../api-docs/neo-w
   The author then chose ImmutableList as the first immutable implementation,
   normally held concretely and passed through List at read boundaries. The
   assistant added shallow snapshot construction and four edits returning new
-  versions. Frozen collections remain future work.
+  versions. The author then chose FrozenList as the next build-once collection.
+  The assistant added concrete ToFrozenList materialization with private storage
+  and read-only List access. Frozen maps and sets remain future work.
   See the [implemented contract](collection-contracts.md#list-hierarchy-development).
 
 ## 2026-12-13 — Fluent endpoint registration

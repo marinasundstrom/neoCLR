@@ -48,3 +48,13 @@ Separate invocations on both engines confirmed that negative and past-end
 insertions, replacement at Count, and removal from an empty list each fault.
 The regenerated API reference contains the concrete type, all four edit methods
 and the ToImmutableList extension.
+
+## FrozenList
+
+The source-built collections sample passed on the macOS ARM64 interpreter and
+managed JIT. An instrumented source confirmed one enumeration and one disposal.
+The sample checked order, duplicates, empty and singleton inputs, shallow element
+sharing, reuse of a frozen instance and independent range copies through a widened
+List view. Mutating a source array or removing an item from a source ArrayList
+left the frozen list’s membership intact. A separate compilation rejected index
+assignment, Add and SetItem on FrozenList.

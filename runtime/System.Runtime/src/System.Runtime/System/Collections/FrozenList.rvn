@@ -1,0 +1,25 @@
+module System.Collections
+
+import System.*
+
+/// A shallow snapshot with fixed membership and order, built for repeated indexed reads.
+public class FrozenList<T> : List<T> {
+    private val items: T[]
+
+    internal init(source: Iterable<T>) {
+        let buffer = ArrayList<T>(source)
+        items = buffer[..]
+    }
+
+    /// The number of elements captured from the source.
+    val Count: int => items.Length
+
+    /// Reads the element at an existing zero-based position. Invalid positions fault.
+    val self[index: int]: T => items[index]
+
+    /// Reads from the start or end. The end boundary is outside the list.
+    val self[index: Index]: T => items[index.GetOffset(Count)]
+
+    /// Enumerates the captured elements in their original order.
+    func GetIterator() -> Iterator<T> => items.GetIterator()
+}

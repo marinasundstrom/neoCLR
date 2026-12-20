@@ -125,11 +125,12 @@ call `Index()` before filtering.
 
 ## Choose the materialized collection (development)
 
-Each materializer returns a concrete collection. ToImmutableList may reuse an existing immutable list.
+Each materializer returns a concrete collection. Freezing or materializing an immutable list may reuse an existing result of the same type.
 
 | Materializer | Result | Read interface for a consumer |
 | --- | --- | --- |
 | `ToArrayList()` | `ArrayList<T>` | `Sequence<T>` or `List<T>` |
+| `ToFrozenList()` | `FrozenList<T>` | `Sequence<T>` or `List<T>` |
 | `ToImmutableList()` | `ImmutableList<T>` | `Sequence<T>` or `List<T>` |
 | `ToHashSet()` | `HashSet<T>` | `Set<T>` |
 | `ToHashMap(…)` | `HashMap<K, V>` | `Map<K, V>` |
@@ -169,6 +170,19 @@ The original still begins with "red". The revised list starts with "amber" and
 ends with "blue". Insert and RemoveAt also return new versions. Pass a List
 when the consumer needs indexed reads, and retain an ImmutableList when its
 positions must stay fixed. Objects stored in either version remain shared.
+
+## Freeze a list for repeated reads
+
+```raven
+let routes: string[] = ["/items", "/status", "/items"]
+let frozen = routes.ToFrozenList()
+let read: List<string> = frozen
+routes[0] = "/replaced"
+```
+
+Both `read[0]` and `read[^1]` still return `"/items"`. Freezing captures the
+source order and duplicates. Its private storage fixes which objects occupy each
+position. Changes to a referenced object are visible through the frozen list.
 
 ## Index and slice carefully
 

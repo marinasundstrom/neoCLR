@@ -533,11 +533,12 @@ exercises the following System.Linq operations.
 | Materializer | Concrete result | Input and policy |
 | --- | --- | --- |
 | ToArrayList | ArrayList | Preserve enumeration order and duplicates. |
+| ToFrozenList | FrozenList | Build once for indexed reads. Preserve order and duplicates. |
 | ToImmutableList | ImmutableList | Preserve order and duplicates in a shallow immutable snapshot. |
 | ToHashSet | HashSet | Optional element comparer. Keep the first equal element. |
 | ToHashMap | HashMap | Pairs or key/value selectors, with an optional key comparer. |
 
-Materializers eagerly consume the input once into shallow storage. ToImmutableList can reuse an existing immutable list of the same element type. Read
+Materializers eagerly consume the input once into shallow storage. ToImmutableList and ToFrozenList can reuse an existing result of the same concrete type. Read
 interfaces restrict the operations visible to the caller. Referenced
 objects remain shared. There is no deep immutability or synchronization
 guarantee. Both map forms retain the [duplicate policy](#iterable-construction-and-tomap--development-2026-10-10)
@@ -547,8 +548,7 @@ and key-before-value evaluation order. The selector overloads share one loop.
 expose concrete mutable collections. neoCLR names each operation for the concrete
 collection it constructs. Use ToArrayList, ToHashSet and ToHashMap in place of
 ToSequence, ToSet and ToMap respectively. Assign the result to Sequence, Set or
-Map when a boundary only needs read access. ToImmutableList follows this rule for immutable lists. Future frozen
-materializers should likewise name and return their concrete collection types.
+Map when a boundary only needs read access. ToImmutableList and ToFrozenList follow the same naming rule.
 
 ToHashMap and ToHashSet accept an optional final comparer.
 Omitting it or passing null selects `EqualityComparer.Default<T>()` for the
@@ -638,6 +638,21 @@ For many edits during construction, build an ArrayList and take one immutable
 snapshot at the boundary. Like [.NET IImmutableList](https://learn.microsoft.com/en-us/dotnet/api/system.collections.immutable.iimmutablelist-1),
 an edit preserves the original version. The concrete neoCLR API calls its
 end-insertion operation Append.
+
+### Frozen lists
+
+`ToFrozenList() -> FrozenList<T>` captures a source once for subsequent reads.
+It uses private array storage. Construction from a different collection takes
+linear time and space. Integer and directional indexing take constant time.
+Calling ToFrozenList again on a frozen list of the same element type reuses it.
+
+A consumer accepting `List<T>` can read either FrozenList or ImmutableList.
+Choose ImmutableList to derive new versions with edits. Choose FrozenList to
+capture one fixed version. Both are shallow. The range extension returns an
+independent array at the caller's element type, including through a widened list
+view. The build-once contract follows the use case of
+[.NET frozen collections](https://learn.microsoft.com/en-us/dotnet/api/system.collections.frozen);
+FrozenList addresses positional reads and preserves duplicates.
 
 ## Observing an iterable
 

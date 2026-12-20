@@ -1,8 +1,8 @@
 # neoCLR platform roadmap
 
 **List hierarchy (2026-12-20)** separates covariant list reads and mutable structural edits.
-ToArrayList, ToImmutableList, ToHashSet and ToHashMap materialize concrete collections.
-ImmutableList edits preserve prior versions.
+ToArrayList, ToImmutableList, ToFrozenList, ToHashSet and ToHashMap materialize concrete collections.
+ImmutableList edits preserve prior versions. FrozenList captures a single version for repeated reads.
 Map and set materializers now use default equality when the comparer is omitted.
 [Collection contracts](collection-contracts.md#list-hierarchy-development).
 

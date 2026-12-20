@@ -8,6 +8,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Added FrozenList<T> and ToFrozenList() for build-once indexed reads. The
+  shallow snapshot preserves order and duplicates and implements List<T>.
+
 - Added ImmutableList<T> and ToImmutableList(). Append, Insert, SetItem and
   RemoveAt return independent versions. List<T> exposes indexed reads and
   enumeration while referenced elements remain shared.

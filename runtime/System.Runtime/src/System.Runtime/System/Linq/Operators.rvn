@@ -131,6 +131,13 @@ public extension Operators<T> for Iterable<T> {
     /// An existing ImmutableList of the same element type may be reused.
     func ToImmutableList() -> ImmutableList<T> => ImmutableList<T>.Snapshot(self)
 
+    /// Captures the input in order, preserving duplicates and references to its elements.
+    /// An existing FrozenList of the same element type may be reused.
+    func ToFrozenList() -> FrozenList<T> {
+        if self is FrozenList<T> frozen { return frozen }
+        return FrozenList<T>(self)
+    }
+
     /// Copies distinct elements into an independent mutable set using the supplied or default equality policy.
     func ToHashSet(comparer: EqualityComparer<T>? = null) -> HashSet<T> {
         return HashSet<T>(self, comparer ?? EqualityComparer.Default<T>())
