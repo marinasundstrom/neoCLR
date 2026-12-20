@@ -26,5 +26,5 @@ public class FrozenList<T> : List<T> {
     val self[index: Index]: T => items[index.GetOffset(Count)]
 
     /// Enumerates the captured elements in their original order.
-    func GetIterator() -> Iterator<T> => items.GetIterator()
+    func GetIterator() -> Iterator<T> => ArrayIterator<T>(items)
 }

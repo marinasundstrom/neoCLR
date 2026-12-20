@@ -2,6 +2,7 @@ module System.Web.Http
 
 import System.*
 import System.Collections.*
+import System.Linq.*
 import System.Optional.*
 import System.Result.*
 
@@ -10,6 +11,9 @@ import System.Result.*
 /// No mutation or synchronization is provided; use message WithHeader methods to derive messages.
 internal open class ReadOnlyHttpHeaderCollection : HttpHeaderCollection {
     private var entries: Sequence<HttpHeader>
+    private var nameIndex: HttpHeaderNameIndex? = null
+    private var readsUntilIndex = 0
+
     internal val StoredEntries: Sequence<HttpHeader> => entries
     internal func ReplaceEntries(headers: Sequence<HttpHeader>) { entries = headers }
     private static var empty: HttpHeaderCollection?
@@ -36,6 +40,7 @@ internal open class ReadOnlyHttpHeaderCollection : HttpHeaderCollection {
     /// Validation of outgoing field names, values and framing remains the transport's responsibility.
     init(headers: Sequence<HttpHeader>) {
         entries = ArrayList<HttpHeader>(headers)
+        EnableIndexForStableEntries()
     }
 
     protected init(headers: Sequence<HttpHeader>, retain: bool) {
@@ -46,7 +51,23 @@ internal open class ReadOnlyHttpHeaderCollection : HttpHeaderCollection {
         if headers is HttpHeaderCollection collection && headers is not MutableHttpHeaderCollection {
             return collection
         }
-        return ReadOnlyHttpHeaderCollection(headers, true)
+        let view = ReadOnlyHttpHeaderCollection(headers, true)
+        // Decoders publish completed fields. Other retained sequences can be edited by their owners.
+        if headers is HttpHeaderFields { view.EnableIndexForStableEntries() }
+        return view
+    }
+
+    private func EnableIndexForStableEntries() {
+        if entries.Count >= 12 { readsUntilIndex = 16 }
+    }
+
+    private func IndexForLookup() -> HttpHeaderNameIndex? {
+        if readsUntilIndex == 0 { return nameIndex }
+        readsUntilIndex -= 1
+        if readsUntilIndex != 0 { return null }
+        let index = HttpHeaderNameIndex(entries)
+        nameIndex = index
+        return index
     }
 
     /// Number of field entries, including repeated names.
@@ -58,17 +79,26 @@ internal open class ReadOnlyHttpHeaderCollection : HttpHeaderCollection {
     /// Returns all matching values as an independent snapshot, in field order.
     /// Names use ASCII case-insensitive matching. Missing or invalid names return an empty sequence.
     /// Values are neither comma-split nor joined, including Set-Cookie fields.
-    val self[name: string]: Sequence<string> => HttpHeader.FindValues(entries, name)
+    val self[name: string]: Sequence<string> {
+        get {
+            if !ValidName(name) { return ArrayList<string>() }
+            if IndexForLookup() is HttpHeaderNameIndex index {
+                return index.Values(entries, name)
+            }
+            return HttpHeader.CollectValues(entries, name)
+        }
+    }
 
     /// Iterates field entries in their stored order.
     func GetIterator() -> Iterator<HttpHeader> => entries.GetIterator()
 
     /// Whether a field with this name exists. Invalid or absent names return false.
-    /// Does not materialize entries or allocate a matching-value list.
+    /// Searches field names without materializing HttpHeader entries.
     func Contains(name: string) -> bool {
         if !ValidName(name) {
             return false
         }
+        if IndexForLookup() is HttpHeaderNameIndex indexed { return indexed.First(name) >= 0 }
         var index = 0
         while index < entries.Count {
             if Matches(NameAt(entries, index), name) {
@@ -84,6 +114,12 @@ internal open class ReadOnlyHttpHeaderCollection : HttpHeaderCollection {
     func GetSingle(name: string) -> Result<Optional<string>, HttpError> {
         if !ValidName(name) {
             return Failure(HttpError.Protocol("Invalid header name"))
+        }
+        if IndexForLookup() is HttpHeaderNameIndex indexed {
+            let i = indexed.First(name)
+            if i < 0 { return Ok(None()) }
+            if indexed.Next(i) >= 0 { return Failure(HttpError.Protocol("Expected a single header value")) }
+            return Ok(Some(ValueAt(entries, i)))
         }
         var result: Optional<string> = None()
         var index = 0
@@ -172,5 +208,44 @@ internal open class ReadOnlyHttpHeaderCollection : HttpHeaderCollection {
             index += 1
         }
         return true
+    }
+}
+
+// The first position and its forward links refer to the original wire entries.
+internal class HttpHeaderNameIndex {
+    private val first: FrozenMap<string, int>
+    private val next: int[]
+
+    init(entries: Sequence<HttpHeader>) {
+        let comparer = StringComparer.OrdinalIgnoreCase
+        let heads = HashMap<string, int>(comparer)
+        next = System.Array<int>.Create(entries.Count)
+        var i = entries.Count
+        while i > 0 {
+            i -= 1
+            let name = ReadOnlyHttpHeaderCollection.NameAt(entries, i)
+            // Snapshot accepts arbitrary stored fields. Only ASCII token names are searchable.
+            if !ReadOnlyHttpHeaderCollection.ValidName(name) { continue }
+            if let Some(previous) = heads.Find(name) { next[i] = previous + 1 }
+            heads.Set(name, i)
+        }
+        first = heads.ToFrozenMap(comparer)
+    }
+
+    func First(name: string) -> int {
+        if let Some(i) = first.Find(name) { return i }
+        return -1
+    }
+
+    func Next(index: int) -> int => next[index] - 1
+
+    func Values(entries: Sequence<HttpHeader>, name: string) -> Sequence<string> {
+        let values = ArrayList<string>()
+        var i = First(name)
+        while i >= 0 {
+            values.Add(ReadOnlyHttpHeaderCollection.ValueAt(entries, i))
+            i = Next(i)
+        }
+        return values
     }
 }

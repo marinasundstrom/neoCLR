@@ -537,6 +537,7 @@ exercises the following System.Linq operations.
 | ToImmutableList | ImmutableList | Preserve order and duplicates in a shallow immutable snapshot. |
 | ToFrozenSet | FrozenSet | Capture the first representative of each distinct value for membership reads. |
 | ToHashSet | HashSet | Optional element comparer. Keep the first equal element. |
+| ToFrozenMap | FrozenMap | Capture unique key/value pairs for repeated lookup. |
 | ToHashMap | HashMap | Pairs or key/value selectors, with an optional key comparer. |
 
 Materializers eagerly consume the input once into shallow storage. ToImmutableList and ToFrozenList can reuse an existing result of the same concrete type. Read
@@ -670,6 +671,33 @@ it trades construction work for a fixed membership index. neoCLR uses private
 arrays and hash bucket chains. Enumeration traverses the stored representatives
 directly. The snapshot is shallow: equality and hashes of stored elements must
 remain stable for the lifetime of the set.
+
+### Frozen maps
+
+`pairs.ToFrozenMap(comparer: EqualityComparer<K>? = null)` produces a concrete
+`FrozenMap<K, V>` that implements `Map<K, V>`. Construction enumerates the
+source once. Omission or null selects default key equality. Lookup uses the
+chosen comparer, including equality checks on hash collisions. Key equality
+and hash codes must remain stable. Keys and values are shallowly captured.
+
+Count, the key indexer, Find, ContainsKey and pair iteration operate on the
+captured entries. Keys lazily shares a read-only sequence. A missing key faults
+in the indexer and returns None from Find. Duplicate input keys fault after
+enumeration, consistent with neoCLR's ToHashMap. This catches accidental data
+loss and requires callers to resolve duplicates explicitly. For the shipped API comparison we use .NET 8 and later. Its corresponding
+pair materializer accepts duplicates and keeps the last value.
+[.NET ToFrozenDictionary](https://learn.microsoft.com/en-us/dotnet/api/system.collections.frozen.frozendictionary.tofrozendictionary?view=net-10.0).
+
+Use a read-only interface when consumers only need to read, a frozen collection
+when membership is fixed and reused, and an immutable collection when edits
+must produce versions that older consumers can retain. A read-only view over
+caller-owned storage can still observe later changes. The HTTP implementation
+uses a frozen map of positions only for stable field sequences.
+[Collection ownership distinctions](https://devblogs.microsoft.com/premier-developer/read-only-frozen-and-immutable-collections/)
+and [HTTP lookup measurements](experiments/header-name-index/README.md).
+The [NDepend .NET 8 comparison](https://blog.ndepend.com/readonly-immutable-and-frozen-collections-in-net/)
+benchmarks lookups on prebuilt collections. For per-message data we also time
+construction, since many header sets are queried only a few times.
 
 ## Observing an iterable
 

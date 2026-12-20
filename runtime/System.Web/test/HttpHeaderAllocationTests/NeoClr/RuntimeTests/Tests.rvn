@@ -33,7 +33,7 @@ func `Single header lookup and cached views allocate no managed objects`() -> Re
 func CheckParsed(headers: HttpHeaderCollection) -> Result<unit, TestFailure> {
     let missing = "x-absent-for-allocation-test"
     let host = HttpHeaderNames.Host
-    _ = headers.Contains(host)
+    for i in 0..20 { _ = headers.Contains(host) }
     let before = System.Runtime.GC.AllocatedObjectCount
     var valid = true
     var index = 0
@@ -59,6 +59,9 @@ class HeaderProbe {
     func Respond(request: HttpServerRequest) -> Task<Result<HttpServerResponse, HttpError>> {
         Check = CheckParsed(request.Headers)
         let response = HttpServerResponse(200, HttpHeaderCollection.Empty, HttpStringContent("headers"))
+        for i in 0..12 { _ = response.Headers.Append("X-Test-" + i.ToString(), "value")! }
+        _ = response.Headers.Append("Set-Cookie", "a=1,2")!
+        _ = response.Headers.Append("Set-Cookie", "b=2")!
         return Task.FromResult<Result<HttpServerResponse, HttpError>>(Result<HttpServerResponse, HttpError>.Ok(response))
     }
 }
@@ -77,7 +80,11 @@ async func `Parsed HTTP fields materialize entries only for positional access`()
         return Assert.True(false, "HTTP response received")
     }
     use owned = response
-    return CheckParsed(response.Headers)
+    _ = CheckParsed(response.Headers)?
+    let cookies = response.GetHeaderValues("SET-cookie")
+    _ = Assert.Equal(2, cookies.Count)?
+    _ = Assert.Equal("a=1,2", cookies[0])?
+    return Assert.Equal("b=2", cookies[1])
 }
 
 [Test]

@@ -1,0 +1,111 @@
+import System.*
+import System.Collections.*
+import System.Linq.*
+import System.Optional.*
+import System.Result.*
+import System.Time.*
+import System.Web.Http.*
+
+func Fields(size: int) -> ArrayList<HttpHeader> {
+    let source = ArrayList<HttpHeader>()
+    source.Add(HttpHeader("Host", "example.test"))
+    source.Add(HttpHeader("Set-Cookie", "a=1; Expires=Wed, 21 Oct 2030 07:28:00 GMT"))
+    for i in 0..(size - 4) { source.Add(HttpHeader("X-Field-" + i.ToString(), "value")) }
+    source.Add(HttpHeader("set-cookie", "b=2"))
+    source.Add(HttpHeader("X-Last", ""))
+    return source
+}
+
+func Lookups(headers: HttpHeaderCollection, rounds: int) {
+    for i in 0..rounds {
+        if !headers.Contains("HOST") || headers.Contains("Absent") { Panic("Membership") }
+        let Ok(Some(value)) = headers.GetSingle("x-LAST") else { Panic("Missing single field") }
+        if value != "" { Panic("Single value") }
+        let cookies = headers["SET-cookie"]
+        if cookies.Count != 2 || cookies[1] != "b=2" { Panic("Repeated field") }
+    }
+}
+
+func Measure(clock: SystemClock, source: ArrayList<HttpHeader>, rounds: int) {
+    let start = clock.Now.UnixTimeTicks
+    for i in 0..3 {
+        let headers = HttpHeaderCollection.Snapshot(source)
+        Lookups(headers, rounds)
+    }
+    let elapsed = clock.Now.UnixTimeTicks - start
+    Console.WriteLine("${source.Count} ${rounds} ${elapsed}")
+}
+
+class Colliding : EqualityComparer<string> {
+    func Equals(a: string, b: string) -> bool => String.CompareOrdinalIgnoreCase(a, b) == 0
+    func GetHashCode(value: string) -> int => -1
+}
+
+func VerifyStructuredKeys() {
+    let source = ArrayList<KeyValuePair<KeyValuePair<int, int>, int>>()
+    let key = KeyValuePair<int, int>(11, 12)
+    source.Add(KeyValuePair<KeyValuePair<int, int>, int>(key, 42))
+    let map = source.ToFrozenMap()
+    var total = 0
+    for item in map.Keys { total += item.Key }
+    if total != 11 || map[key] != 42 { Panic("Value-type key iteration") }
+}
+
+func Verify() {
+    VerifyStructuredKeys()
+    let pairs = ArrayList<KeyValuePair<string, int>>()
+    if pairs.ToFrozenMap().Find("none") is not None { Panic("Empty map") }
+    pairs.Add(KeyValuePair<string, int>("a", 1))
+    pairs.Add(KeyValuePair<string, int>("b", 2))
+    let map: Map<string, int> = pairs.ToFrozenMap(Colliding())
+    pairs[1] = KeyValuePair<string, int>("new", 99)
+    if map.Count != 2 || map["B"] != 2 || !map.ContainsKey("A") || map.Find("other") is not None { Panic("Map lookup") }
+    var total = 0
+    for pair in map { total += pair.Value }
+    if total != 3 || map.Keys.Count != 2 { Panic("Map iteration") }
+
+    let source = Fields(12)
+    source.Add(HttpHeader("Bad Name", "invalid"))
+    source.Add(HttpHeader("K", "invalid"))
+    let headers = HttpHeaderCollection.Snapshot(source)
+    source.Add(HttpHeader("Host", "later"))
+    Lookups(headers, 32)
+    if headers.Contains("K") || headers.Contains("bad name") || headers["bad name"].Count != 0 { Panic("Invalid names") }
+    if headers.GetSingle("bad name") is not Failure(_) || headers.GetSingle("SET-cookie") is not Failure(_) { Panic("Cardinality") }
+    if headers.GetSingle("missing") is not Ok(None) { Panic("Absent") }
+    let values = (ArrayList<string>)headers["sEt-CoOkIe"]
+    values[0] = "changed"
+    if headers["Set-Cookie"][0] != source[1].Value || headers.Count != source.Count - 1 { Panic("Snapshot isolation") }
+    var i = 0
+    for entry in headers {
+        if entry.Name != source[i].Name || entry.Value != source[i].Value || headers[i].Name != entry.Name { Panic("Wire order") }
+        i += 1
+    }
+
+    use response = HttpClientResponse(200, source, HttpMemoryContent(default(ReadOnlyMemory<byte>)))
+    Lookups(response.Headers, 16)
+    source[0] = HttpHeader("X-New", "replacement")
+    if !response.Headers.Contains("x-new") || response.GetHeaderValues("HOST").Count != 1 { Panic("Live retained sequence") }
+}
+
+func Main(args: string[]) -> int {
+    if args[0] == "verify" {
+        Verify()
+        return 0
+    }
+    if args[0] == "duplicate" {
+        let pairs = ArrayList<KeyValuePair<string, int>>()
+        pairs.Add(KeyValuePair<string, int>("Host", 1))
+        pairs.Add(KeyValuePair<string, int>("HOST", 2))
+        _ = pairs.ToFrozenMap(StringComparer.OrdinalIgnoreCase)
+        return 9
+    }
+    let clock = SystemClock()
+    let sizes: int[] = [4, 8, 12, 32]
+    let rounds: int[] = [0, 1, 4, 16, 64]
+    for size in sizes {
+        let source = Fields(size)
+        for count in rounds { Measure(clock, source, count) }
+    }
+    return 0
+}

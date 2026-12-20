@@ -61,9 +61,13 @@ borrowed wire-buffer lifetime contract. No arbitrary input is interned.
 Use `HttpHeaderCollection.Empty` when no fields are needed. It exposes no mutation;
 setting a response header derives new message storage and leaves Empty unchanged.
 
-The public view is created lazily and reused for the message. Lookup
-compares borrowed UTF-8 views instead of encoding temporary byte arrays. The string
-indexer still allocates a result snapshot; `Contains` and `GetSingle` avoid that list.
+The message reuses its public view. Read-only snapshots and completed parser
+buffers with at least 12 entries build a frozen name-to-position index on the
+16th valid named lookup. Position links preserve the wire order of repeated
+fields. Index creation incurs a one-time allocation cost. Smaller collections,
+mutable collections and views over externally retained sequences use a linear
+scan. The string indexer returns an independent snapshot on every call.
+Contains and GetSingle read positions directly.
 `GetContentType` on the collection parses on each call; message-level
 `GetContentType` retains its existing parsed-value cache.
 

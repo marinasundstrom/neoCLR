@@ -27,10 +27,12 @@ public class HttpHeader {
     }
 
     internal static func FindValues(headers: Sequence<HttpHeader>, name: string) -> Sequence<string> {
+        if !ReadOnlyHttpHeaderCollection.ValidName(name) { return ArrayList<string>() }
+        return CollectValues(headers, name)
+    }
+
+    internal static func CollectValues(headers: Sequence<HttpHeader>, name: string) -> Sequence<string> {
         let values = ArrayList<string>()
-        if !ReadOnlyHttpHeaderCollection.ValidName(name) {
-            return values
-        }
         var index = 0
         while index < headers.Count {
             if ReadOnlyHttpHeaderCollection.Matches(ReadOnlyHttpHeaderCollection.NameAt(headers, index), name) {

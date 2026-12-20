@@ -3991,7 +3991,8 @@ access. No new exclusions.
 ## LINQ collection materializers (2026-12-20)
 
 System.Linq.Operators covers ToArrayList, ToImmutableList, ToFrozenList, ToFrozenSet, ToHashSet and the selector overload of
-ToHashMap. MapOperators covers the key/value pair overload. The set and map
+ToHashMap. MapOperators covers the key/value pair overload and ToFrozenMap.
+FrozenMap and its read-only Map members are included in the generated reference. The set and map
 materializers accept omitted or null comparers. See the [collection contracts](../docs/collection-contracts.md#materializing-through-interfaces).
 The generated System.Collections.EqualityComparer companion documents Default<T>();
 the generic interface remains the contract for explicitly supplied policies.

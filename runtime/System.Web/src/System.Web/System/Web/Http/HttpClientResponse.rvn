@@ -91,7 +91,7 @@ public class HttpClientResponse : Disposable {
     /// Gets all matching field values in order using ASCII case-insensitive names.
     /// Returns an empty snapshot for absent or invalid names; does not split or join values.
     func GetHeaderValues(name: string) -> Sequence<string> {
-        return HttpHeader.FindValues(storedHeaders, name)
+        return Headers[name]
     }
 
     /// <summary>Parses the message's Content-Type without consuming its body.</summary>

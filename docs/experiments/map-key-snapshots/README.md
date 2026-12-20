@@ -41,8 +41,7 @@ additionally checks key ordering, snapshot isolation and invalidation on inserti
 | [XML formatter type allowlist](../../../extensions/Neo.Web/src/Neo.Web/Neo/Web/HttpFormatting.rvn) | The shared XML input/output mapping retains its scalar fast path. The [type allowlist experiment](../xml-type-allowlist/README.md) compares scanning with frozen membership and records the eight-entry cutoff. |
 | [Route parameter names](../../../runtime/System.Web/src/System.Web/System/Web/Http/Routes.rvn) | GetParameterNames lazily caches the ordered names in a FrozenList. See the [versioned OpenAPI allocation comparison](../route-parameter-names/README.md). |
 | [Endpoint tags](../../../extensions/Neo.Web/src/Neo.Web/Neo/Web/EndpointBuilder.rvn) | WithTags replaces the entire list. Descriptor snapshots share each frozen version. See the [tag write and snapshot measurements](../endpoint-tags/README.md). |
-| [Read-only HTTP headers](../../../runtime/System.Web/src/System.Web/System/Web/Http/ReadOnlyHttpHeaderCollection.rvn) | Repeated lookups by field name could benefit from a frozen name-to-values index. A plain FrozenSet loses values and multiplicity. A future FrozenMap with list values could supplement the existing ordered entries. Measure realistic header counts and lookups per request before paying index construction on every request. |
+| [Read-only HTTP headers](../../../runtime/System.Web/src/System.Web/System/Web/Http/ReadOnlyHttpHeaderCollection.rvn) | Stable, repeatedly queried collections now use a frozen name-to-position map with forward links for repeated fields. See the [construction and lookup measurements](../header-name-index/README.md). |
 | [Options caches](../../../extensions/Neo.Options/src/Neo.Options/Neo/Options/DefaultOptions.rvn) | These maps populate on demand or change on reload. Freezing them after each insertion would introduce repeated rebuilding. Keep their mutable lookup tables. |
 
-The measured JSON problem requires only FrozenList. The header index is a
-candidate use for a missing FrozenMap; its benefit remains unmeasured.
+The JSON serializer uses FrozenList for key snapshots. The header lookup index uses FrozenMap.

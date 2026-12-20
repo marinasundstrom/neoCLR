@@ -315,6 +315,8 @@ exercise typed content against independent HTTP peers. Browse the
 values with `headers[HttpHeaderNames.ContentType]`, check presence with `Contains`,
 or use `GetSingle` and `GetContentType` to distinguish missing fields from invalid
 or duplicate values. The existing canonical name catalog is public.
+Stable collections with at least 12 fields index repeated name lookups while
+preserving wire order. A view over caller-owned headers continues to observe edits.
 
 The read-only domain view hides compact parsed name/value storage. Named lookup
 reads it directly, while positional access or iteration materializes `HttpHeader`

@@ -1,0 +1,81 @@
+module System.Collections
+
+import System.*
+import System.Optional.*
+
+/// A shallow, build-once map. Keys must retain stable equality and hash codes.
+public class FrozenMap<K, V> : Map<K, V> {
+    private val comparer: EqualityComparer<K>
+    private val pairs: FrozenList<KeyValuePair<K, V>>
+    private var keySnapshot: FrozenList<K>? = null
+    private val buckets: int[]
+    private val next: int[]
+
+    internal init(source: Iterable<KeyValuePair<K, V>>, comparer: EqualityComparer<K>) {
+        self.comparer = comparer
+        pairs = FrozenList<KeyValuePair<K, V>>(source)
+        buckets = System.Array<int>.Create(pairs.Count)
+        next = System.Array<int>.Create(pairs.Count)
+        for index in 0..pairs.Count {
+            let key = pairs[index].Key
+            let bucket = Bucket(key)
+            if Locate(key, bucket) >= 0 { Panic("FrozenMap input contains a duplicate key") }
+            next[index] = buckets[bucket]
+            buckets[bucket] = index + 1
+        }
+    }
+
+    private func Bucket(key: K) -> int => (comparer.GetHashCode(key) & 2147483647) % buckets.Length
+
+    private func Locate(key: K, bucket: int) -> int {
+        var link = buckets[bucket]
+        while link != 0 {
+            let index = link - 1
+            if comparer.Equals(pairs[index].Key, key) { return index }
+            link = next[index]
+        }
+        return -1
+    }
+
+    private func IndexOf(key: K) -> int {
+        if pairs.Count == 0 { return -1 }
+        return Locate(key, Bucket(key))
+    }
+
+    /// The number of captured pairs.
+    val Count: int => pairs.Count
+
+    /// A read-only sequence of the captured keys.
+    val Keys: Sequence<K> => GetKeys()
+
+    private func GetKeys() -> FrozenList<K> {
+        if keySnapshot is FrozenList<K> cached { return cached }
+        let keys = ArrayList<K>(pairs.Count)
+        for pair in pairs { keys.Add(pair.Key) }
+        let snapshot = FrozenList<K>(keys)
+        keySnapshot = snapshot
+        return snapshot
+    }
+
+    /// Returns the associated value. Missing keys cause a terminal Fault.
+    val self[key: K]: V {
+        get {
+            let index = IndexOf(key)
+            if index < 0 { Panic("FrozenMap key not found") }
+            return pairs[index].Value
+        }
+    }
+
+    /// Finds a value under the map's equality policy. Missing keys return None.
+    func Find(key: K) -> Optional<V> {
+        let index = IndexOf(key)
+        if index < 0 { return None }
+        return Some(pairs[index].Value)
+    }
+
+    /// Tests membership under the map's equality policy.
+    func ContainsKey(key: K) -> bool => IndexOf(key) >= 0
+
+    /// Enumerates the captured key/value pairs.
+    func GetIterator() -> Iterator<KeyValuePair<K, V>> => pairs.GetIterator()
+}

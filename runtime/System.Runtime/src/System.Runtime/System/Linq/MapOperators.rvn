@@ -12,4 +12,10 @@ public extension MapOperators<K, V> for Iterable<KeyValuePair<K, V>> {
     func ToHashMap(comparer: EqualityComparer<K>? = null) -> HashMap<K, V> {
         return HashMap<K, V>(self, comparer ?? EqualityComparer.Default<K>())
     }
+
+    /// Captures the pairs in a read-only map using the supplied comparer or default equality.
+    /// Duplicate keys under that policy cause a terminal Fault after source enumeration.
+    func ToFrozenMap(comparer: EqualityComparer<K>? = null) -> FrozenMap<K, V> {
+        return FrozenMap<K, V>(self, comparer ?? EqualityComparer.Default<K>())
+    }
 }

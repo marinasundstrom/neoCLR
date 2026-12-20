@@ -134,6 +134,7 @@ Each materializer returns a concrete collection. Freezing or materializing an im
 | `ToImmutableList()` | `ImmutableList<T>` | `Sequence<T>` or `List<T>` |
 | `ToFrozenSet()` | `FrozenSet<T>` | `Set<T>` |
 | `ToHashSet()` | `HashSet<T>` | `Set<T>` |
+| `ToFrozenMap(comparer)` | `FrozenMap<K, V>` | `Map<K, V>` |
 | `ToHashMap(…)` | `HashMap<K, V>` | `Map<K, V>` |
 
 ```raven

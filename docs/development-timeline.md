@@ -1,5 +1,20 @@
 # Development conversation record
 
+## 2026-12-21 — Collection ownership and HTTP header indexes
+
+The author asked to measure repeated header lookups and use a frozen map if the
+cost paid off. They emphasized choosing immutable and frozen collections for
+their properties in context and shared [Andrew Arnott's discussion of collection
+ownership](https://devblogs.microsoft.com/premier-developer/read-only-frozen-and-immutable-collections/).
+They also linked [a .NET 8 overview](https://www.c-sharpcorner.com/article/frozen-collections-in-net-8/)
+and [NDepend’s read-only, immutable and frozen comparison](https://blog.ndepend.com/readonly-immutable-and-frozen-collections-in-net/),
+and asked to use .NET 8 or later as the reference. The assistant verified the
+shipped dictionary and set types against [Microsoft’s .NET 8 API inventory](https://learn.microsoft.com/en-us/dotnet/api/system.collections.frozen?view=net-8.0).
+The assistant kept live header views attached to their owners and used a frozen
+index for stable snapshots and completed parser buffers after repeated reads.
+The [experiment](experiments/header-name-index/README.md) records the costs of
+construction and lookup on both engines.
+
 ## 2026-12-20 — Process API design
 
 The author requested a modern Process API. The assistant proposed a reusable

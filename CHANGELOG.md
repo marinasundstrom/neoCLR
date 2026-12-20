@@ -6,6 +6,15 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-12-21
+
+- Stable HTTP header collections with at least 12 entries build a FrozenMap
+  index on the 16th valid named lookup. Repeated values retain their wire order.
+  Live header views continue to reflect changes to their source.
+- Added FrozenMap<K, V> and ToFrozenMap(comparer) for sequences of unique pairs.
+  FrozenList iteration now uses its backing array iterator directly, including
+  on the JIT for structured keys and key/value pairs.
+
 ### 2026-12-20
 
 - Endpoint descriptors reuse a frozen tag list until the next successful
