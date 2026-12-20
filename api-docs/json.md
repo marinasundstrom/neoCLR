@@ -393,7 +393,8 @@ func Contacts() -> Result<JsonArray, JsonError> {
             "Name": JsonString("Patrick Hines"),
             "Phones": JsonArray.Create([
                 Phone("Home", "206-555-0144")?,
-                Phone("Work", "425-555-0145")?
+                Phone("Work", "425-555-0145")?,
+                Phone("Mobile", "206-555-0199")?
             ])?,
             "Address": JsonObject.Create([
                 "Street1": JsonString("123 Main St"),
@@ -409,10 +410,10 @@ func Contacts() -> Result<JsonArray, JsonError> {
 ## Extracting phone numbers with patterns
 
 The [contacts sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/json-contacts)
-matches a contact's first two phone records in one arm. The dictionary patterns
-allow extra fields. The sequence pattern requires two entries and ignores any
-remaining entries. Missing keys, JSON null and unexpected node kinds reach the
-fallback without printing either number.
+requires two phone records and captures any additional entries with
+`...let additionalPhones`. Raven infers `JsonValue[]` for this capture.
+If either required record lacks a string label or number, the match falls
+through. The loop checks each additional record independently.
 
 ```raven
 func PrintPhones(contact: JsonValue) {
@@ -420,21 +421,28 @@ func PrintPhones(contact: JsonValue) {
         JsonObject and ["Phones": JsonArray and [
             JsonObject and ["Type": JsonString { Value: let firstKind }, "Number": JsonString { Value: let firstNumber }],
             JsonObject and ["Type": JsonString { Value: let secondKind }, "Number": JsonString { Value: let secondNumber }],
-            ...
+            ...let additionalPhones
         ]] => {
             Console.WriteLine("${firstKind}: ${firstNumber}")
             Console.WriteLine("${secondKind}: ${secondNumber}")
+            for phone in additionalPhones {
+                if phone is JsonObject and ["Type": JsonString { Value: let kind }, "Number": JsonString { Value: let number }] {
+                    Console.WriteLine("${kind}: ${number}")
+                }
+            }
         }
         _ => ()
     }
 }
 ```
 
-The sample prints both phone numbers in document order.
+With two entries the captured array is empty. The sample includes a third
+entry, so its output includes all three numbers in document order.
 
 ```text
 Home: 206-555-0144
 Work: 425-555-0145
+Mobile: 206-555-0199
 ```
 
 ## DOM collection views

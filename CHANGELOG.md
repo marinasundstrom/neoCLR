@@ -13,8 +13,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   strings, booleans, Int32 values and null. Both preserve input iteration order
   and share child nodes. The contacts sample uses Raven's target-typed dictionary
   entries with ordinal string keys. The JSON and XML contacts samples also use
-  node patterns to extract phone numbers and their labels. The JSON sample extracts both records
-  with nested dictionary, sequence and property patterns in one match.
+  node patterns to extract phone numbers and their labels. The JSON sample uses nested patterns
+  for its required records and captures the remaining phones in a typed array.
 
 - System.Data.Xml adds editable element trees with ordered child elements,
   text and attributes. XmlElement.Create accepts nested content and adopts

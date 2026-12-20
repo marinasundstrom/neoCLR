@@ -25,5 +25,19 @@ The heterogeneous list test requires the runtime type test.
 
 The neoCLR tests use the runtime and JIT host from the development bundle with
 the matching Raven compiler. The test registry is generated from assembly
-metadata. These checks cover ignored gaps on interface sequences. Materializing
-a captured segment on these interfaces remains unsupported.
+metadata. These checks cover ignored gaps on interface sequences. Captured segments were qualified separately in the follow-up below.
+
+## Capturing a sequence segment
+
+The contacts sample adds a Mobile record. Its `...let additionalPhones` capture
+has type `JsonValue[]`, and the sample prints `Mobile: 206-555-0199` after the
+two required records. The regression test `Sequence captures copy exactly the
+unmatched elements in order` covers leading, middle, trailing, empty and
+fixed-width captures. It checks a short-input fallback, a guard on the
+captured length, array independence after mutation, shared JSON node identity,
+and a second sequence match on a captured array.
+
+Both Raven main (`f614afb2f`) and bootstrap (`4f77cd88b`) compiled the sample
+and all 28 metadata-discovered JSON DOM tests. Each build passed the sample
+output check and all 28 tests on the interpreter and JIT. Focused compilations
+of the two changed Raven-language portable emitter files passed ILVerify.

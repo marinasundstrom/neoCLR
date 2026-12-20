@@ -14,7 +14,7 @@ System.Web.Http.Json adds HTTP integration on top of these contracts.
 Build nested objects from maps of field names to JSON nodes with `JsonObject.Create`, and
 arrays with `JsonArray.Create`. Both factories report construction errors through
 `Result`. See the [contacts example](/docs/json.html#nested-json-construction-development). The same sample shows how to
-[extract both phone records in one match](/docs/json.html#extracting-phone-numbers-with-patterns).
+[match required phones and capture the rest](/docs/json.html#extracting-phone-numbers-with-patterns).
 
 `JsonObject` implements `Map<string, JsonValue>`. Use `value["name"]`
 for an existing field; a missing field causes a terminal Fault. Prefer `Find`

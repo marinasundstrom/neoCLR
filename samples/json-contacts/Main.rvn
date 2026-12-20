@@ -13,7 +13,8 @@ func Contacts() -> Result<JsonArray, JsonError> {
             "Name": JsonString("Patrick Hines"),
             "Phones": JsonArray.Create([
                 Phone("Home", "206-555-0144")?,
-                Phone("Work", "425-555-0145")?
+                Phone("Work", "425-555-0145")?,
+                Phone("Mobile", "206-555-0199")?
             ])?,
             "Address": JsonObject.Create([
                 "Street1": JsonString("123 Main St"),
@@ -30,10 +31,15 @@ func PrintPhones(contact: JsonValue) {
         JsonObject and ["Phones": JsonArray and [
             JsonObject and ["Type": JsonString { Value: let firstKind }, "Number": JsonString { Value: let firstNumber }],
             JsonObject and ["Type": JsonString { Value: let secondKind }, "Number": JsonString { Value: let secondNumber }],
-            ...
+            ...let additionalPhones
         ]] => {
             Console.WriteLine("${firstKind}: ${firstNumber}")
             Console.WriteLine("${secondKind}: ${secondNumber}")
+            for phone in additionalPhones {
+                if phone is JsonObject and ["Type": JsonString { Value: let kind }, "Number": JsonString { Value: let number }] {
+                    Console.WriteLine("${kind}: ${number}")
+                }
+            }
         }
         _ => ()
     }

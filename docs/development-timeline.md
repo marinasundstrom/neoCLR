@@ -9,6 +9,9 @@ nesting depths on .NET and both neoCLR engines. The assistant updated the
 failed narrowing, missing keys, short sequences, alternatives and guards.
 [Cross-target validation](validation/nested-collection-patterns-20261220/README.md).
 
+The author subsequently requested captured rest segments for neoCLR sequences.
+The contacts sample now prints additional phones from the captured array.
+
 ## 2026-12-20 — Nested JSON construction
 
 After the XML contacts example, the author asked for equivalent atomic construction

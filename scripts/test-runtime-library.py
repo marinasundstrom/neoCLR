@@ -220,6 +220,7 @@ ITERATION_NAMES = [
 ]
 
 JSON_NAMES = [
+    'NeoClr.RuntimeTests.Sequence captures copy exactly the unmatched elements in order',
     'NeoClr.RuntimeTests.Collection interface patterns support exact lengths suffixes guards and nonstring keys',
     'NeoClr.RuntimeTests.Nested JSON patterns extract fields and fall through across node shapes',
     'NeoClr.RuntimeTests.JSON arrays report invalid indices',

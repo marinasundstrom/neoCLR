@@ -506,3 +506,67 @@ func `Collection interface patterns support exact lengths suffixes guards and no
     }
     return Assert.Equal("seven", text)
 }
+
+func Middle(values: Sequence<int>) -> int[] {
+    return match values {
+        [1, ...let middle, 9] => middle
+        _ => [-1]
+    }
+}
+
+[Test]
+func `Sequence captures copy exactly the unmatched elements in order`() -> Result<unit, TestFailure> {
+    let values = ArrayList<int>()
+    values.Add(1)
+    _ = Assert.Equal(-1, Middle(values)[0])?
+    values.Add(9)
+    _ = Assert.Equal(0, Middle(values).Length)?
+    values[1] = 4
+    values.Add(5)
+    values.Add(9)
+    let middle = Middle(values)
+    _ = Assert.Equal(2, middle.Length)?
+    let nested: int[] = match middle {
+        [...let beforeFive, 5] => beforeFive
+        _ => [-1]
+    }
+    _ = Assert.Equal(1, nested.Length)?
+    _ = Assert.Equal(4, nested[0])?
+    _ = Assert.Equal(4, middle[0])?
+    values[2] = 6
+    _ = Assert.Equal(5, middle[1])?
+    middle[0] = 42
+    _ = Assert.Equal(4, values[1])?
+    let prefix = match values {
+        [...let head, 9] when head.Length == 3 => head[2]
+        _ => -1
+    }
+    _ = Assert.Equal(6, prefix)?
+    let tail: int[] = match values {
+        [1, ...let rest] => rest
+        _ => [-1]
+    }
+    _ = Assert.Equal(3, tail.Length)?
+    _ = Assert.Equal(9, tail[2])?
+    let fixedElement = match values {
+        [1, ..2 let pair, 9] => pair[1]
+        _ => -1
+    }
+    _ = Assert.Equal(6, fixedElement)?
+    let afterGap = match values {
+        [1, ..., ..2 let lastTwo] => lastTwo[0] + lastTwo[1]
+        _ => -1
+    }
+    _ = Assert.Equal(15, afterGap)?
+    let empty = ArrayList<int>()
+    let copied = match empty {
+        [...let all] => all
+    }
+    _ = Assert.Equal(0, copied.Length)?
+    let node = JsonString("shared")
+    let nodes = JsonArray.Create([node])!
+    let captured = match nodes {
+        [...let snapshot] => snapshot
+    }
+    return Assert.True(Object.ReferenceEquals(node, captured[0]), "Capture preserves the node reference")
+}
