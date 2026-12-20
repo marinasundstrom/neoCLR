@@ -1186,7 +1186,8 @@ impl<'a> Profile<'a> {
         8 + self.widths[index] as u32 * 8
     }
     // Match managed defaults only where their native representation is all zero.
-    // Raw structural unions, erased values and graphemes need distinct defaults.
+    // Inline value unions use tag zero for the managed null default. Their
+    // disjoint payload lanes are all inactive, including traced references.
     fn zero_default(&self, ty: &Ty) -> bool {
         match ty {
             Ty::Record(index) => self.input.types[*index]
@@ -1194,6 +1195,7 @@ impl<'a> Profile<'a> {
                 .iter()
                 .all(|field| self.ty(&field.ty).is_ok_and(|ty| self.zero_default(&ty))),
             Ty::Tuple(parts) => parts.iter().all(|ty| self.zero_default(ty)),
+            Ty::ValueUnion(_, _) => true,
             Ty::Erased
             | Ty::Character
             | Ty::ByteValues
@@ -1202,7 +1204,6 @@ impl<'a> Profile<'a> {
             | Ty::Address(_)
             | Ty::ByteMemory(_)
             | Ty::ScalarUnion(_)
-            | Ty::ValueUnion(_, _)
             | Ty::MixedUnion(_, _)
             | Ty::ReferenceUnion(_)
             | Ty::Intersection(_)
@@ -2787,6 +2788,35 @@ ret
         let mut invalid = input.clone();
         invalid.functions[hidden].visibility = neoclr::metadata::Visibility::Public;
         assert!(neoclr::LoadedProgram::new(&invalid).is_err());
+    }
+
+    #[test]
+    fn initialized_record_array_accepts_an_inactive_inline_union() {
+        let input = neoclr::assemble(
+            r#".module PromiseSlot
+.type Message
+.field Text String
+.end
+.type Outcome
+.field Error union<Message,Int32>
+.end
+.function Main() -> Int32
+ldc.i4 1
+newarr Outcome
+pop
+ldc.i4 0
+ret
+.end
+"#,
+        )
+        .unwrap();
+        let profile =
+            Profile::new(&input, true, None, None, &[], None, None, None, None, false).unwrap();
+        let slot = profile.ty(&Type::Named("Outcome".into())).unwrap();
+        assert!(profile.zero_default(&slot));
+        assert!(profile.pointer_lanes(&slot).contains(&true));
+        assert!(!profile.zero_default(&Ty::Character));
+        profile.analyze(0).unwrap();
     }
 
     #[test]

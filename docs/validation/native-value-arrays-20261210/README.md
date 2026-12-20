@@ -50,3 +50,19 @@ cargo build --locked --release -p neoclr-codegen --bin neoclr-codegen
 
 This closes the reproduced array-lowering prerequisite. Full Neo.Web integration
 is validated separately in the Web API slice; this report does not claim it passes.
+
+## Inline union fields, 2026-12-20
+
+During Preview 20 preparation, the packaged JSON object mapping sample
+passed on the interpreter but failed JIT admission at NewArray for a
+Promise result slot. Its nominal Result carries a structural error union.
+The managed default for a union is null. Native inline value unions use
+one-based tags, leaving zero for no active payload. All payload lanes,
+including the separately traced references, are zero in that state.
+
+Allow that layout when checking the default of a containing record.
+The admission test exercises a string-bearing record alternative and
+an integer alternative. The JSON sample then passed on macOS ARM64
+using the extracted SDK, runtime and JIT host with the rebuilt compiler.
+Other previously excluded representations and direct structural
+array creation remain outside this change. No new metadata is needed.

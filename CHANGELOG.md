@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Admit initialized arrays of records containing inline value unions
+  in the native backend. This unblocks asynchronous JSON results with
+  multiple error alternatives in the Preview 20 candidate.
+
 - Use the checked Windows wide-path file open call for native writes
   and appends. Preserve sharing and deferred truncation. Retain the
   interpreter bundle independently during Windows qualification.

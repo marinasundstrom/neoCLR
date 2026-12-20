@@ -1,5 +1,9 @@
 # neoCLR platform roadmap
 
+**Native value arrays (2026-12-20)** admit inactive inline unions
+inside zero-initialized records. [Validation](validation/native-value-arrays-20261210/README.md)
+covers the packaged asynchronous JSON result that exposed this gap.
+
 **Preview 20 candidates (2026-12-20)** are in
 [preparation](tracking/toolchain-release.md) for macOS ARM64 and Windows
 x64 at the author's request. Public release remains on hold.
