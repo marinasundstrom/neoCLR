@@ -2633,10 +2633,20 @@ fn leading_base_initializer(
     // uninitialized receiver. These pairs neither observe nor expose that receiver.
     // The typed-stack verifier checks slot bounds and exact initialization types.
     let mut receiver = 0;
-    while matches!(
-        body.get(receiver..receiver + 2),
-        Some([Op::LocalAddress(_), Op::InitializeObject(_)])
-    ) {
+    // Raven can also stage a field initializer in a temporary before
+    // calling the base constructor. Accept only balanced pairs whose
+    // producer cannot read an argument or consume a stack operand.
+    loop {
+        match body.get(receiver..receiver + 2) {
+            Some([Op::LocalAddress(_), Op::InitializeObject(_)])
+            | Some([Op::Int(_) | Op::String(_) | Op::Bool(_), Op::Store(_)]) => {}
+            Some([Op::Construct(target), Op::Store(_)])
+                if target.instance
+                    && target.parameters.is_empty()
+                    && target.name.ends_with("..ctor")
+                    && no_result(target)? => {}
+            _ => break,
+        }
         receiver += 2;
     }
     if !matches!(body.get(receiver), Some(Op::Arg(0))) {
@@ -2985,6 +2995,42 @@ ret
             );
         }
     }
+    #[test]
+    fn base_initializer_allows_only_receiver_independent_temporary_pairs() {
+        let base = Type::Named("Base".into());
+        let target = |name| neoclr::assembler::parse_function_ref(name).unwrap();
+        let finish = Op::Call(target("instance Base::.ctor()"));
+        let mut body = vec![
+            Op::Construct(target("instance List::.ctor()")),
+            Op::Store(0),
+            Op::String("items".into()),
+            Op::Store(1),
+            Op::Int(0),
+            Op::Store(2),
+            Op::Arg(0),
+            finish,
+        ];
+        assert_eq!(
+            leading_base_initializer(&body, &base, &|_| Some(true)),
+            Some(7)
+        );
+        assert_eq!(
+            leading_base_initializer(&body, &base, &|_| Some(false)),
+            None
+        );
+        body.push(Op::Branch(2));
+        assert_eq!(
+            leading_base_initializer(&body, &base, &|_| Some(true)),
+            None
+        );
+        body.pop();
+        body[0] = Op::Construct(target("instance List::.ctor(Int32)"));
+        assert_eq!(
+            leading_base_initializer(&body, &base, &|_| Some(true)),
+            None
+        );
+    }
+
     #[test]
     fn base_arguments_cannot_pass_uninitialized_receiver_to_helpers() {
         let base = Type::Named("Base".into());

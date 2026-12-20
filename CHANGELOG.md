@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- Allow native constructors to stage integer, Boolean and string
+  literals or parameterless constructions in temporary locals before
+  calling the base constructor. Receiver access and branches back into
+  that prefix remain invalid.
+
 - Use closed `System.Ptr<T>` parameters and results directly in native
   imports with matching Raven. The development interpreter transports a
   single C pointer in each slot. Raw declarations still accept `.Pointer`.
