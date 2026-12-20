@@ -6,6 +6,11 @@ import System.*
 public class FrozenList<T> : List<T> {
     private val items: T[]
 
+    // A privately held ArrayList already supplies an independent range copy.
+    internal init(source: ArrayList<T>) {
+        items = source[..]
+    }
+
     internal init(source: Iterable<T>) {
         let buffer = ArrayList<T>(source)
         items = buffer[..]

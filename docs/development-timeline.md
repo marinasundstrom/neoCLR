@@ -266,7 +266,10 @@ document alongside the aggregate document. See the [API guide](../api-docs/neo-w
   The assistant added concrete ToFrozenList materialization with private storage
   and read-only List access. The author next requested FrozenSet with an optional
   comparer. The assistant used a private membership index and retained the first
-  representative of equal values. Frozen maps remain future work.
+  representative of equal values. The author then requested a codebase review of
+  opportunities for immutable and frozen collections. The assistant found repeated
+  key snapshot copying during JSON serialization, implemented lazy reuse and
+  recorded [measurements and remaining candidates](experiments/map-key-snapshots/README.md).
   See the [implemented contract](collection-contracts.md#list-hierarchy-development).
 
 ## 2026-12-13 — Fluent endpoint registration

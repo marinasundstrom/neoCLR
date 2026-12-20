@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-20
 
+- HashMap.Keys lazily reuses a FrozenList until insertion. Older snapshots
+  remain independent of structural changes, and value updates retain the
+  cached keys. This avoids repeated copying during JSON map serialization.
+
 - Added FrozenSet<T> and ToFrozenSet(comparer). The build-once Set<T> captures
   distinct elements under an optional equality comparer and retains the first
   representative of each equal group.

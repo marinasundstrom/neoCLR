@@ -755,9 +755,10 @@ retention remains follow-up work. The clone allowance now shares the existing
 function and 512-type limits are unchanged.
 
 Map reads use real TryAdd and map writes use real Keys/Find, preserving ordinary
-checks. Keys currently returns a snapshot; repeated indexed mapping therefore has
-quadratic copying cost within the 31-entry container limit. Replace that with a
-stable enumeration protocol when larger documents/performance work justify it.
+checks. HashMap now reuses a frozen key snapshot until insertion. The 24-entry
+[allocation comparison](experiments/map-key-snapshots/README.md) covers the indexed
+mapping path within the 31-entry container limit. Custom Map implementations
+still control the cost of their Keys accessors.
 Concurrent mutation during serialization is unsupported. The entire JSON input
 is preflighted before model constructors/setters, including collection elements.
 

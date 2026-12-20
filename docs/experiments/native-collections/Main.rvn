@@ -378,10 +378,15 @@ class Program {
             return false
         }
         let view: Map<string, int> = map
+        let keys = view.Keys
+        if !Object.ReferenceEquals(keys, view.Keys) { return false }
         let iterable: Iterable<KeyValuePair<string, int>> = view
         let snapshot = iterable.GetIterator()
         map.Set("answer", 99)
+        if map.TryAdd("answer", 0) || !Object.ReferenceEquals(keys, view.Keys) { return false }
         map.Set("later", 100)
+        if keys.Count != 2 || keys[0] != "answer" || view.Keys.Count != 3 { return false }
+        if Object.ReferenceEquals(keys, view.Keys) { return false }
         var total = 0
         var count = 0
         while snapshot.MoveNext() {

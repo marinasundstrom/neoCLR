@@ -8,6 +8,7 @@ public class HashMap<K, V> : MutableMap<K, V> {
     // Explicit storage: the pinned compiler treats uninitialized private var as getter-only.
     private field comparer: EqualityComparer<K>
     private field buckets: int[]
+    private var keySnapshot: FrozenList<K>? = null
     private field keys: ArrayList<K>
     private field values: ArrayList<V>
     private field hashes: ArrayList<int>
@@ -97,7 +98,15 @@ public class HashMap<K, V> : MutableMap<K, V> {
     }
 
     val Count: int => keys.Count
-    val Keys: Sequence<K> => keys.Copy()
+    /// A shallow snapshot of the keys. Reads share it until a new key is inserted.
+    val Keys: Sequence<K> {
+        get {
+            if keySnapshot is FrozenList<K> cached { return cached }
+            let snapshot = FrozenList<K>(keys)
+            keySnapshot = snapshot
+            return snapshot
+        }
+    }
 
     /// <summary>Returns a shallow snapshot of key/value pairs in unspecified order.</summary>
     func GetIterator() -> Iterator<KeyValuePair<K, V>> {
@@ -185,6 +194,7 @@ public class HashMap<K, V> : MutableMap<K, V> {
         Grow()
         let bucket = hash % buckets.Length
         keys.Add(key)
+        keySnapshot = null
         values.Add(value)
         hashes.Add(hash)
         next.Add(buckets[bucket])

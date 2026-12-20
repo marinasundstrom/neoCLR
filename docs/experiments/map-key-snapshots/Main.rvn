@@ -1,0 +1,29 @@
+import System.*
+import System.Collections.*
+import System.Data.Json.*
+import System.Result.*
+
+func Main(args: string[]) -> int {
+    let map = HashMap<string, int>(StringComparer.Ordinal)
+    for i in 0..24 { map.Set("key${i}", i) }
+    if args[0] == "build" { return 0 }
+    if args[0] == "json" {
+        return match JsonSerializer.Serialize(map) {
+            Ok(let text) => {
+                Console.WriteLine(text)
+                0
+            }
+            Failure(_) => 1
+        }
+    }
+
+    // Mirror CollectionAdapters.MapKey and MapValue's two key reads per entry.
+    var sum = 0
+    for i in 0..map.Count {
+        let key = map.Keys[i]
+        if key.IsEmpty { return 1 }
+        sum += map[map.Keys[i]]
+    }
+    if sum != 276 { return 1 }
+    return 0
+}
