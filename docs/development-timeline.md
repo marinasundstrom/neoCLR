@@ -1,5 +1,14 @@
 # Development conversation record
 
+## 2026-12-20 — Matching nested collections
+
+The author asked to extract fields from JSON objects and arrays in one Raven
+match. They clarified that testing should cover combinations and different
+nesting depths on .NET and both neoCLR engines. The assistant updated the
+[contacts sample](../samples/json-contacts/Main.rvn) and added cases for
+failed narrowing, missing keys, short sequences, alternatives and guards.
+[Cross-target validation](validation/nested-collection-patterns-20261220/README.md).
+
 ## 2026-12-20 — Nested JSON construction
 
 After the XML contacts example, the author asked for equivalent atomic construction

@@ -220,6 +220,8 @@ ITERATION_NAMES = [
 ]
 
 JSON_NAMES = [
+    'NeoClr.RuntimeTests.Collection interface patterns support exact lengths suffixes guards and nonstring keys',
+    'NeoClr.RuntimeTests.Nested JSON patterns extract fields and fall through across node shapes',
     'NeoClr.RuntimeTests.JSON arrays report invalid indices',
     'NeoClr.RuntimeTests.JSON serialization rejects cyclic node graphs',
     'NeoClr.RuntimeTests.JSON nested documents round trip with Unicode and number spelling',

@@ -1,7 +1,8 @@
 # neoCLR platform roadmap
 
 **Nested JSON construction (2026-12-20)** adds atomic object and array factories
-to the editable JSON DOM. [Contacts example and supported values](../api-docs/json.md#nested-json-construction-development).
+to the editable JSON DOM. [Contacts example and supported values](../api-docs/json.md#nested-json-construction-development). The sample also demonstrates
+[nested dictionary and sequence patterns](../api-docs/json.md#extracting-phone-numbers-with-patterns).
 
 **Editable XML elements (2026-12-20)** extend the bounded System.Data.Xml
 serializer with document declarations, mixed-node traversal, atomic nested construction, editing and ordered attribute enumeration at the author's

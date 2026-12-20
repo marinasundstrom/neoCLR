@@ -408,22 +408,24 @@ func Contacts() -> Result<JsonArray, JsonError> {
 
 ## Extracting phone numbers with patterns
 
-In the [contacts sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/json-contacts),
-`Find` and the node pattern work together. `Some(JsonString { Value: let number })`
-extracts the text only when the field exists and holds a string. Missing fields,
-JSON null, and other node kinds are skipped.
+The [contacts sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/json-contacts)
+matches a contact's first two phone records in one arm. The dictionary patterns
+allow extra fields. The sequence pattern requires two entries and ignores any
+remaining entries. Missing keys, JSON null and unexpected node kinds reach the
+fallback without printing either number.
 
 ```raven
 func PrintPhones(contact: JsonValue) {
-    if contact is not JsonObject person { return }
-    if person.Find("Phones") is not Some(JsonArray phones) { return }
-    for node in phones {
-        if node is not JsonObject phone { continue }
-        if phone.Find("Type") is not Some(JsonString { Value: let kind }) { continue }
-        match phone.Find("Number") {
-            Some(JsonString { Value: let number }) => Console.WriteLine("${kind}: ${number}")
-            _ => ()
+    match contact {
+        JsonObject and ["Phones": JsonArray and [
+            JsonObject and ["Type": JsonString { Value: let firstKind }, "Number": JsonString { Value: let firstNumber }],
+            JsonObject and ["Type": JsonString { Value: let secondKind }, "Number": JsonString { Value: let secondNumber }],
+            ...
+        ]] => {
+            Console.WriteLine("${firstKind}: ${firstNumber}")
+            Console.WriteLine("${secondKind}: ${secondNumber}")
         }
+        _ => ()
     }
 }
 ```
