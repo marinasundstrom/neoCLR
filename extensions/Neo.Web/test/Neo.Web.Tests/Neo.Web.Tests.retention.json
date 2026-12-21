@@ -1,6 +1,7 @@
 {
   "schemaVersion": 2,
   "types": [
+    {"name": "NeoClr.WebTests.XmlInputMessage", "retain": ["constructors", "properties", "customAttributes"]},
     {"name": "NeoClr.WebTests.SchemaTree", "retain": ["properties"]},
     {"name": "NeoClr.WebTests.SchemaLeaf", "retain": ["properties"]},
     {

@@ -16,6 +16,11 @@ and identified the one-case XPathError union as a migration candidate. The autho
 requested the conversion, and XPath failures now carry a record with a Message property. [Error design guideline](raven-conventions.md#scope-error-types-to-a-recovery-contract).
 [XPath gaps](../api-docs/xml.md#remaining-xpath-gaps) and [JSONPath scope](../api-docs/json.md#jsonpath-selection-development).
 
+On continuation, the assistant applied the error review to XML DTO mapping.
+Serialization identifies the failing getter and deserialization identifies the
+constructor or setter. Both retain the underlying reflection failure, including
+for DTOs inside collections. [XML error contracts](../api-docs/xml.md#errors).
+
 ## 2026-12-21 — First XPath slice
 
 The author moved XPath child paths, attributes and namespace-aware selection

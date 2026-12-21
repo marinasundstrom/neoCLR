@@ -16,11 +16,11 @@ failures. The document limit is 1,024 UTF-8 bytes including markup and escaping.
 | Member | Behavior |
 | --- | --- |
 | `CanSerialize(type: TypeInfo) -> bool` | Check the retained type mapping without reading an instance. For native objects, pass an explicit typeof token and retain properties and custom attributes. Missing metadata can cause a runtime fault. A true result cannot guarantee valid characters, non-null values or document size. |
-| `Serialize(value: Object) -> Result<string, XmlError>` | Write one root, including the declaration when supplied by an XmlDocument, without a BOM. |
-| `SerializeToUtf8Bytes(value: Object) -> Result<byte[], XmlError>` | Copy the serialized text into a new owned array. |
-| `Deserialize<T>(text: string) -> Result<T, XmlError>` | Require the root for T and consume the complete document. |
-| `Deserialize<T>(bytes: ReadOnlySpan<byte>) -> Result<T, XmlError>` | Decode strict UTF-8, then apply the same mapping. |
-| `Deserialize(text: string, type: TypeInfo) -> Result<Object, XmlError>` | Use a runtime type and return the mapped instance or boxed scalar. |
+| `Serialize(value: Object) -> Result<string, XmlSerializeError>` | Write one root, including the declaration when supplied by an XmlDocument, without a BOM. |
+| `SerializeToUtf8Bytes(value: Object) -> Result<byte[], XmlSerializeError>` | Copy the serialized text into a new owned array. |
+| `Deserialize<T>(text: string) -> Result<T, XmlDeserializeError>` | Require the root for T and consume the complete document. |
+| `Deserialize<T>(bytes: ReadOnlySpan<byte>) -> Result<T, XmlDeserializeError>` | Decode strict UTF-8, then apply the same mapping. |
+| `Deserialize(text: string, type: TypeInfo) -> Result<Object, XmlDeserializeError>` | Use a runtime type and return the mapped instance or boxed scalar. |
 
 ```raven
 let source = "Å雪 &amp; <a>\r\n"
@@ -50,11 +50,24 @@ are skipped. Serialization order follows reflected property order.
 
 ## Errors
 
+Object serialization returns [XmlSerializeError](/docs/api/System/Data/Xml/XmlSerializeError/).
+Match `Getter(property, reason)` to inspect the property and its original
+`ReflectionError`. Object deserialization returns [XmlDeserializeError](/docs/api/System/Data/Xml/XmlDeserializeError/).
+Match `Constructor(type, reason)` or `Setter(property, reason)` to identify
+the failing DTO type or property. These cases also reach the caller when a DTO
+is an item in a collection. For example, a DTO without a public parameterless
+constructor can produce `Failure(XmlDeserializeError.Constructor(_, ReflectionError.MissingConstructor))`.
+
+Both contracts wrap XML errors in their `Xml(reason)` case. When migrating
+existing matches on `Failure(XmlError.InvalidXml(...))` from a typed reader,
+use `Failure(XmlDeserializeError.Xml(XmlError.InvalidXml(...)))`. The dedicated
+node and document readers and writers continue to return `XmlError` directly.
+
 | XmlError case | Meaning |
 | --- | --- |
 | `InvalidXml(message)` | Invalid encoding, unsupported syntax, malformed markup, forbidden characters, or missing, duplicate or unknown elements. |
 | `TypeMismatch(message)` | A scalar could not be parsed for its element. |
-| `UnsupportedMapping(message)` | Unsupported type or member, null member, missing metadata or failed reflection operation. |
+| `UnsupportedMapping(message)` | Unsupported type or member, null member or unavailable mapping metadata. |
 | `LimitExceeded` | Input or escaped output exceeds the document bound. |
 
 The scalar mapping uses bare, unqualified elements. DTOs support mapped attributes

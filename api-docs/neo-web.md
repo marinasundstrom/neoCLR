@@ -625,7 +625,9 @@ response. Endpoints without a body parameter bypass the input registry.
 Endpoint registration still validates the shared body shape using the existing
 JSON plan. Custom formats can change the wire representation within that set of
 types. [XML](xml.md) has stricter rules, including case-sensitive element names,
-required properties and no nested objects. Enabling XML input does not enable XML output.
+required properties and no nested objects. Invalid request XML receives HTTP 400. A server mapping failure, including a
+reflected constructor or setter failure returned by the serializer, receives a
+generic HTTP 500 response. Enabling XML input does not enable XML output.
 
 ## Binding attributes (development)
 

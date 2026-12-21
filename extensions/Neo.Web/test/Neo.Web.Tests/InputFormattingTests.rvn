@@ -13,6 +13,13 @@ import NeoClr.Testing.*
 
 func EchoBody([FromBody] value: string) -> Neo.Web.Http.Ok<string> => TypedResults.Ok(value)
 
+public class XmlInputMessage {
+    var Value: string = ""
+    init() {}
+}
+
+func EchoXmlInput([FromBody] model: XmlInputMessage) -> Neo.Web.Http.Ok<string> => TypedResults.Ok(model.Value)
+
 class CustomInputFormatter : HttpInputFormatter, Disposable {
     private val counts: Counts
     init(counts: Counts) {
@@ -38,7 +45,7 @@ async func InputFormattingContract() -> Task<Result<unit, TestFailure>> {
     _ = first.Services.AddSingleton<XmlHttpOutputFormatter>(XmlHttpOutputFormatter())!
     _ = first.Formatting.AddOutput<XmlHttpOutputFormatter>("application/xml; charset=utf-8")!
     _ = second.Services.AddSingleton<WebServer>(enabled)!
-    _ = second.Services.AddSingleton<XmlHttpInputFormatter>(XmlHttpInputFormatter())!
+    _ = second.Services.AddSingleton<XmlHttpInputFormatter>(XmlHttpInputFormatter([typeof(XmlInputMessage)]))!
     let defaults = second.Formatting.GetInputFormats()
     _ = second.Formatting.AddInput<XmlHttpInputFormatter>("application/xml")!
     _ = second.Services.AddScoped<CustomInputFormatter>(provider => Ok(CustomInputFormatter(counts)))!
@@ -61,6 +68,7 @@ async func InputFormattingContract() -> Task<Result<unit, TestFailure>> {
     _ = Assert.True(second.Formatting.AddInput<XmlHttpInputFormatter>("text/xml") is Failure(_), "Freeze input formats")?
     _ = standardApp.MapPost("/echo", EchoBody)!
     _ = enabledApp.MapPost("/echo", EchoBody)!
+    _ = enabledApp.MapPost("/xml-model", EchoXmlInput)!
     let firstLifetime = standardApp.RunAsync()
     let secondLifetime = enabledApp.RunAsync()
     let outcome = await CheckInputs(standard, enabled, counts)
@@ -77,6 +85,9 @@ async func CheckInputs(standard: InProcessServer, enabled: InProcessServer, coun
     let xml = HttpHeader("Content-Type", "application/xml")
     let json = HttpHeader("Content-Type", "application/json")
     let document = "<string>A &amp; B</string>"
+    let modelXml = "<XmlInputMessage><Value>ok</Value></XmlInputMessage>"
+    _ = (await CheckInput(enabled, [xml], modelXml, 200, "ok", "/xml-model"))?
+    _ = (await CheckInput(enabled, [xml], "<XmlInputMessage/>", 400, "Bad request", "/xml-model"))?
     _ = (await CheckInput(standard, [json], "\"hello\"", 200, "hello"))?
     _ = (await CheckInput(standard, [xml], document, 415, "Unsupported media type"))?
     _ = (await CheckInput(enabled, HttpHeaderCollection.Empty, document, 415, "Unsupported media type"))?
@@ -93,8 +104,8 @@ async func CheckInputs(standard: InProcessServer, enabled: InProcessServer, coun
     return Assert.Equal(1, counts.Disposed)
 }
 
-async func CheckInput(server: InProcessServer, headers: Sequence<HttpHeader>, body: string, status: int, expected: string) -> Task<Result<unit, TestFailure>> {
-    use response = (await server.Send(HttpMethod.Post, "/echo", headers, HttpStringContent(body)))!
+async func CheckInput(server: InProcessServer, headers: Sequence<HttpHeader>, body: string, status: int, expected: string, path: string = "/echo") -> Task<Result<unit, TestFailure>> {
+    use response = (await server.Send(HttpMethod.Post, path, headers, HttpStringContent(body)))!
     _ = Assert.Equal(status, (int)response.StatusCode)?
     let text = (await HttpStringContent.Read(response.Content))!
     return Assert.Equal(expected, text)

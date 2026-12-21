@@ -367,6 +367,8 @@ it as a long-lived wire format.
   Tree readers reject DTDs.
 
 XML input requires exact element names and all mapped properties once.
+Invalid request XML receives HTTP 400. A server-side DTO construction or setter
+failure receives HTTP 500 with a generic response.
 For output, if a type has no XML mapping, Neo.Web tries another acceptable representation
 or returns 406. If a selected XML response exceeds the limit or contains invalid
 characters, the client receives a generic 500. Enabling XML output leaves

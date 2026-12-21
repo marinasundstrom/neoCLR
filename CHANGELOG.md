@@ -8,9 +8,15 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-21
 
+- XML object serialization and deserialization now return `XmlSerializeError`
+  and `XmlDeserializeError`. Getter, constructor and setter failures carry their
+  original reflection cause and target. Match ordinary XML errors inside the
+  respective `Xml(reason)` case. Neo.Web reports server-side XML mapping failures
+  as HTTP 500 and invalid request documents as HTTP 400.
+
 - API design guidance scopes error types to reachable failures, uses records for
   single data-bearing failures, and reserves unions for distinct alternatives.
-  It covers composing typed causes and using implicit conversions sparingly. A review of existing unions is planned.
+  It covers composing typed causes and using implicit conversions sparingly.
 
 - JsonValue.JsonPathSelect queries JSON nodes with member, index, wildcard, slice,
   multi-selector, descendant and basic filter expressions. Results preserve node

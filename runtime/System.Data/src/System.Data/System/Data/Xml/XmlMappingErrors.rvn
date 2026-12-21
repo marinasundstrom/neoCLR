@@ -1,0 +1,40 @@
+module System.Data.Xml
+
+import System.*
+import System.Result.*
+import System.Introspection.*
+import System.Runtime.Reflection.*
+
+/// Recoverable failures from serializing an object, scalar, collection or XML tree.
+public union XmlSerializeError {
+    /// An XML validation, quota or unsupported mapping failure.
+    case Xml(reason: XmlError)
+    /// Reading the mapped property failed before its value could be written.
+    case Getter(property: PropertyInfo, reason: ReflectionError)
+}
+
+/// Recoverable failures from deserializing XML into a requested type.
+public union XmlDeserializeError {
+    /// An XML syntax, validation, quota or mapping failure.
+    case Xml(reason: XmlError)
+    /// Reflection could not construct the requested DTO.
+    case Constructor(type: TypeInfo, reason: ReflectionError)
+    /// Assigning the decoded value to the mapped property failed.
+    case Setter(property: PropertyInfo, reason: ReflectionError)
+}
+
+internal extension XmlMappingResults<T> for Result<T, XmlError> {
+    func ForXmlOutput() -> Result<T, XmlSerializeError> {
+        return self match {
+            Ok(let value) => Ok(value)
+            Failure(let reason) => Failure(XmlSerializeError.Xml(reason))
+        }
+    }
+
+    func ForXmlInput() -> Result<T, XmlDeserializeError> {
+        return self match {
+            Ok(let value) => Ok(value)
+            Failure(let reason) => Failure(XmlDeserializeError.Xml(reason))
+        }
+    }
+}

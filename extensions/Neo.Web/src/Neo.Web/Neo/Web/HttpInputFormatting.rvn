@@ -104,10 +104,10 @@ internal class XmlBodyBuffer : OutputStream {
         }
         let result = XmlSerializer.Deserialize(text, type)
         if let Ok(value) = result { return Ok(value) }
-        if result is Failure(XmlError.UnsupportedMapping(_)) {
-            return Failure(WebError.InvalidOptions("XML body mapping failed"))
+        if result is Failure(XmlDeserializeError.Xml(let reason)) && reason is not XmlError.UnsupportedMapping(_) {
+            return Failure(WebError.BadRequest("Invalid XML body"))
         }
-        return Failure(WebError.BadRequest("Invalid XML body"))
+        return Failure(WebError.InvalidOptions("XML body mapping failed"))
     }
 }
 

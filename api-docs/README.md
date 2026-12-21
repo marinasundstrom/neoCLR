@@ -4049,3 +4049,6 @@ The native reference includes JsonValue.JsonPathSelect and the JsonPathError uni
 the XPathError record with its Message property. The [JSONPath guide](json.md#jsonpath-selection-development)
 covers JSON selectors. The [XPath guide](xml.md#xpath-child-paths-and-attributes)
 documents migration from the earlier XPath error case.
+
+The development native reference includes XmlSerializeError, XmlDeserializeError
+and the corresponding XmlSerializer signatures. [XML mapping errors](xml.md#errors).

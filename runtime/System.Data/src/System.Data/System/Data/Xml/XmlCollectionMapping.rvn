@@ -70,16 +70,19 @@ internal class XmlCollectionMapping {
         return Ok(result)
     }
 
-    private func WriteValue(parent: XmlElement, name: XmlName, value: Object, budget: XmlWriteBudget) -> Result<unit, XmlError> {
+    private func WriteValue(parent: XmlElement, name: XmlName, value: Object, budget: XmlWriteBudget) -> Result<unit, XmlSerializeError> {
         if dto is XmlObjectMapping mapping {
-            if !value.GetType().Equals(valueType) { return Failure(XmlError.UnsupportedMapping("Polymorphic collection item")) }
-            return parent.Add(mapping.WriteAs(value, name, budget)?)
+            if !value.GetType().Equals(valueType) { return Failure(XmlSerializeError.Xml(XmlError.UnsupportedMapping("Polymorphic collection item"))) }
+            let item = mapping.WriteAs(value, name, budget)?
+            return parent.Add(item).ForXmlOutput()
         }
-        let child = parent.AddElement(name)?
+        let child = parent.AddElement(name).ForXmlOutput()?
         if nested is XmlCollectionMapping collection {
-            return collection.Write(child, value, XmlName.Create(collection.ItemName.LocalName, name.NamespaceUri)?, budget)
+            let nestedName = XmlName.Create(collection.ItemName.LocalName, name.NamespaceUri).ForXmlOutput()?
+            return collection.Write(child, value, nestedName, budget)
         }
-        return child.SetValue(XmlSerializer.ScalarText(value)?)
+        let text = XmlSerializer.ScalarText(value).ForXmlOutput()?
+        return child.SetValue(text).ForXmlOutput()
     }
 
     private func Count(value: Object) -> int {
@@ -92,31 +95,32 @@ internal class XmlCollectionMapping {
         return neoCLR.Runtime.ReflectionCollectionGet(type, value, index)
     }
 
-    func Write(wrapper: XmlElement, value: Object, itemName: XmlName, budget: XmlWriteBudget) -> Result<unit, XmlError> {
+    func Write(wrapper: XmlElement, value: Object, itemName: XmlName, budget: XmlWriteBudget) -> Result<unit, XmlSerializeError> {
         let actual = value.GetType()
         if type.IsArray {
-            if !actual.Equals(type) { return Failure(XmlError.UnsupportedMapping("Incompatible array")) }
+            if !actual.Equals(type) { return Failure(XmlSerializeError.Xml(XmlError.UnsupportedMapping("Incompatible array"))) }
         } else {
             let kind = neoCLR.Runtime.ReflectionCollectionKind(actual)
             if kind != neoCLR.Runtime.ReflectionCollectionKind(type) || !actual.GetGenericArgument(kind - 1).Equals(valueType) {
-                return Failure(XmlError.UnsupportedMapping("Incompatible collection"))
+                return Failure(XmlSerializeError.Xml(XmlError.UnsupportedMapping("Incompatible collection")))
             }
         }
         let count = Count(value)
-        budget.Reserve(count)?
+        budget.Reserve(count).ForXmlOutput()?
         var seen: HashSet<string>? = null
         if map { seen = HashSet<string>(StringComparer.Ordinal) }
         for i in 0..count {
             let item = Item(value, i)
-            if item is null { return Failure(XmlError.UnsupportedMapping("Null collection item")) }
+            if item is null { return Failure(XmlSerializeError.Xml(XmlError.UnsupportedMapping("Null collection item"))) }
             if map {
-                let entry = wrapper.AddElement(itemName)?
-                let key = entry.AddElement(XmlName.Create("key", itemName.NamespaceUri)?)?
+                let entry = wrapper.AddElement(itemName).ForXmlOutput()?
+                let keyName = XmlName.Create("key", itemName.NamespaceUri).ForXmlOutput()?
+                let key = entry.AddElement(keyName).ForXmlOutput()?
                 let text = neoCLR.Runtime.ReflectionCollectionKey(type, value, i)
-                if text.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
-                if !seen!.Add(text) { return Failure(XmlError.UnsupportedMapping("Duplicate XML map key")) }
-                key.SetValue(text)?
-                WriteValue(entry, XmlName.Create("value", itemName.NamespaceUri)?, item!, budget)?
+                if text.Utf8Bytes.Length > 1024 { return Failure(XmlSerializeError.Xml(XmlError.LimitExceeded)) }
+                if !seen!.Add(text) { return Failure(XmlSerializeError.Xml(XmlError.UnsupportedMapping("Duplicate XML map key"))) }
+                key.SetValue(text).ForXmlOutput()?
+                WriteValue(entry, XmlName.Create("value", itemName.NamespaceUri).ForXmlOutput()?, item!, budget)?
             } else { WriteValue(wrapper, itemName, item!, budget)? }
         }
         return Ok(())
@@ -141,16 +145,18 @@ internal class XmlCollectionMapping {
         return Ok(element.Value)
     }
 
-    private func ReadValue(element: XmlElement) -> Result<Object, XmlError> {
+    private func ReadValue(element: XmlElement) -> Result<Object, XmlDeserializeError> {
         if dto is XmlObjectMapping mapping { return mapping.ReadContent(element) }
         if nested is XmlCollectionMapping collection {
-            return collection.Read(element, XmlName.Create(collection.ItemName.LocalName, element.Name.NamespaceUri)?)
+            let nestedName = XmlName.Create(collection.ItemName.LocalName, element.Name.NamespaceUri).ForXmlInput()?
+            return collection.Read(element, nestedName)
         }
-        return ElementReader.ParseScalar(TextValue(element)?, valueType, element.Name.LocalName)
+        let text = TextValue(element).ForXmlInput()?
+        return ElementReader.ParseScalar(text, valueType, element.Name.LocalName).ForXmlInput()
     }
 
-    func Read(wrapper: XmlElement, itemName: XmlName) -> Result<Object, XmlError> {
-        let children = Children(wrapper)?
+    func Read(wrapper: XmlElement, itemName: XmlName) -> Result<Object, XmlDeserializeError> {
+        let children = Children(wrapper).ForXmlInput()?
         let values = System.Array<Object>.Create(children.Count)
         let keyCount = if map { children.Count } else { 0 }
         let keys = System.Array<string>.Create(keyCount)
@@ -158,15 +164,15 @@ internal class XmlCollectionMapping {
         if map { seen = HashSet<string>(StringComparer.Ordinal) }
         for i in 0..children.Count {
             let child = children[i]
-            if !child.Name.Equals(itemName) { return Failure(XmlError.InvalidXml("Unexpected collection item name")) }
+            if !child.Name.Equals(itemName) { return Failure(XmlDeserializeError.Xml(XmlError.InvalidXml("Unexpected collection item name"))) }
             if map {
-                let parts = Children(child)?
-                if parts.Count != 2 || !parts[0].Name.Equals(XmlName.Create("key", itemName.NamespaceUri)?) ||
-                    !parts[1].Name.Equals(XmlName.Create("value", itemName.NamespaceUri)?) {
-                    return Failure(XmlError.InvalidXml("Expected key and value elements"))
+                let parts = Children(child).ForXmlInput()?
+                if parts.Count != 2 || !parts[0].Name.Equals(XmlName.Create("key", itemName.NamespaceUri).ForXmlInput()?) ||
+                    !parts[1].Name.Equals(XmlName.Create("value", itemName.NamespaceUri).ForXmlInput()?) {
+                    return Failure(XmlDeserializeError.Xml(XmlError.InvalidXml("Expected key and value elements")))
                 }
-                let key = TextValue(parts[0])?
-                if !seen!.Add(key) { return Failure(XmlError.InvalidXml("Duplicate map key")) }
+                let key = TextValue(parts[0]).ForXmlInput()?
+                if !seen!.Add(key) { return Failure(XmlDeserializeError.Xml(XmlError.InvalidXml("Duplicate map key"))) }
                 keys[i] = key
                 values[i] = ReadValue(parts[1])?
             } else { values[i] = ReadValue(child)? }

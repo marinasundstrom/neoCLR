@@ -10,6 +10,14 @@
       ]
     },
     {
+      "name": "NeoClr.XmlTests.NeedsArgument",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
       "name": "NeoClr.XmlTests.Entry",
       "retain": [
         "constructors",

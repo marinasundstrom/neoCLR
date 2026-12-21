@@ -126,21 +126,24 @@ internal class XmlObjectMapping {
         return -1
     }
 
-    func WriteAs(value: Object, elementName: XmlName, budget: XmlWriteBudget) -> Result<XmlElement, XmlError> {
-        let element = XmlElement.Create(elementName)?
+    func WriteAs(value: Object, elementName: XmlName, budget: XmlWriteBudget) -> Result<XmlElement, XmlSerializeError> {
+        let element = XmlElement.Create(elementName).ForXmlOutput()?
         for member in members {
-            let Ok(item) = member.Property.GetValue(value) else { return Failure(XmlError.UnsupportedMapping(member.Property.Name)) }
-            if item is null { return Failure(XmlError.UnsupportedMapping("Null property")) }
+            let item = match member.Property.GetValue(value) {
+                Ok(let content) => content
+                Failure(let reason) => return Failure(XmlSerializeError.Getter(member.Property, reason))
+            }
+            if item is null { return Failure(XmlSerializeError.Xml(XmlError.UnsupportedMapping("Null property"))) }
             if member.Collection is XmlCollectionMapping collection {
-                let wrapper = element.AddElement(member.Name)?
+                let wrapper = element.AddElement(member.Name).ForXmlOutput()?
                 collection.Write(wrapper, item!, member.ItemName!, budget)?
                 continue
             }
-            let text = XmlSerializer.ScalarText(item!)?
-            if member.IsAttribute { element.SetAttributeValue(member.Name, text)? }
+            let text = XmlSerializer.ScalarText(item!).ForXmlOutput()?
+            if member.IsAttribute { element.SetAttributeValue(member.Name, text).ForXmlOutput()? }
             else {
-                let child = element.AddElement(member.Name)?
-                child.SetValue(text)?
+                let child = element.AddElement(member.Name).ForXmlOutput()?
+                child.SetValue(text).ForXmlOutput()?
             }
         }
         return Ok(element)
@@ -155,36 +158,41 @@ internal class XmlObjectMapping {
         return Ok(())
     }
 
-    func ReadContent(element: XmlElement) -> Result<Object, XmlError> {
+    func ReadContent(element: XmlElement) -> Result<Object, XmlDeserializeError> {
         let values = System.Array<Object?>.Create(members.Count)
         let order = ArrayList<int>()
-        for attr in element.Attributes() { Bind(values, order, attr.Name, true, attr.Value)? }
+        for attr in element.Attributes() { Bind(values, order, attr.Name, true, attr.Value).ForXmlInput()? }
         for node in element.Nodes() {
             if node is XmlElement child {
                 let index = Position(child.Name, false)
                 if index >= 0 && members[index].Collection is XmlCollectionMapping collection {
-                    if values[index] is not null { return Failure(XmlError.InvalidXml("Duplicate collection wrapper")) }
+                    if values[index] is not null { return Failure(XmlDeserializeError.Xml(XmlError.InvalidXml("Duplicate collection wrapper"))) }
                     values[index] = collection.Read(child, members[index].ItemName!)?
                     order.Add(index)
                     continue
                 }
-                if child.Attributes().Count != 0 || child.Elements().Count != 0 { return Failure(XmlError.InvalidXml("Expected scalar element")) }
-                Bind(values, order, child.Name, false, child.Value)?
+                if child.Attributes().Count != 0 || child.Elements().Count != 0 { return Failure(XmlDeserializeError.Xml(XmlError.InvalidXml("Expected scalar element"))) }
+                Bind(values, order, child.Name, false, child.Value).ForXmlInput()?
             } else if node is XmlText text {
                 let bytes = text.Value.Utf8Bytes
                 for i in 0..bytes.Length {
                     let b = bytes[i]
-                    if b != 32 && b != 9 && b != 10 && b != 13 { return Failure(XmlError.InvalidXml("Unexpected text in object")) }
+                    if b != 32 && b != 9 && b != 10 && b != 13 { return Failure(XmlDeserializeError.Xml(XmlError.InvalidXml("Unexpected text in object"))) }
                 }
             }
         }
         for i in 0..values.Length {
-            if values[i] is null { return Failure(XmlError.InvalidXml("Missing property: " + members[i].Name.ToString())) }
+            if values[i] is null { return Failure(XmlDeserializeError.Xml(XmlError.InvalidXml("Missing property: " + members[i].Name.ToString()))) }
         }
-        let Ok(instance) = type.CreateInstance() else { return Failure(XmlError.UnsupportedMapping("Expected public parameterless constructor")) }
+        let instance = match type.CreateInstance() {
+            Ok(let created) => created
+            Failure(let reason) => return Failure(XmlDeserializeError.Constructor(type, reason))
+        }
         for i in order {
             let property = members[i].Property
-            if property.SetValue(instance, values[i]) is Failure(_) { return Failure(XmlError.UnsupportedMapping(property.Name)) }
+            if property.SetValue(instance, values[i]) is Failure(let reason) {
+                return Failure(XmlDeserializeError.Setter(property, reason))
+            }
         }
         return Ok(instance)
     }
