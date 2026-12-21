@@ -442,6 +442,28 @@ Propagation applies to the complete await or try expression; `(await Foo())?` an
 `(try Foo())?` do not need the outer parentheses. Parenthesize the operand only
 when inner propagation is intended. Use a matching compiler when verifying samples.
 
+## Scope error types to a recovery contract
+
+Choose the error type of a public `Result<T, E>` from the failures a caller can
+actually recover from at that entry point. Share an error union across operations
+when they have the same recovery contract. Membership in the same namespace or
+data format is insufficient reason to share it. A useful review question is
+whether an exhaustive match at a call site needs branches the operation cannot
+produce.
+
+For example, selecting nodes from an existing XML tree can reject the XPath
+expression or namespace bindings. An XML input or DTO mapping failure belongs
+to the operation that parses or maps the document. Within one query API,
+several syntax diagnostics can share an invalid-expression case when callers
+recover from them the same way. Separate cases when a caller can act differently.
+
+When an operation spans contracts, compose their errors at that boundary.
+Use a union of existing types when the original causes are sufficient. A named
+outer union with a typed cause is useful when the caller must distinguish
+stages or roles, such as reading a document and then querying it. Preserve
+the original payload. A new string message alone loses that information.
+See [propagating several existing error types](#propagating-several-existing-error-types).
+
 ## Propagating several existing error types
 
 Prefer an ad-hoc union when a function composes independent operations with different

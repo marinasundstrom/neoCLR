@@ -8,6 +8,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-21
 
+- API design guidance scopes error unions to reachable recovery cases and explains
+  when to compose existing typed errors. A review of existing unions is planned.
+
 - XmlDocument and XmlElement can select child elements and attributes by XPath,
   with absolute or relative paths, wildcards and explicit namespace bindings.
   Descendant steps (//) and attribute presence or quoted equality predicates
