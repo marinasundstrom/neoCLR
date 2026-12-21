@@ -1,0 +1,51 @@
+module System.Data.Xml
+
+import System.*
+import System.Result.*
+
+/// An immutable, case-sensitive, expanded XML name with an ASCII local name and a namespace URI.
+public class XmlName : EquatableTo<XmlName> {
+    /// The original spelling of the name.
+    val LocalName: string
+
+    /// The namespace URI, or the empty string for an unqualified name.
+    val NamespaceUri: string
+
+    private init(localName: string, namespaceUri: string) {
+        LocalName = localName
+        NamespaceUri = namespaceUri
+    }
+
+    /// Creates a name or returns InvalidXml for an unsupported spelling.
+    static func Create(localName: string, namespaceUri: string = "") -> Result<XmlName, XmlError> {
+        if !IsValid(localName) || !ElementReader.Valid(namespaceUri) || namespaceUri == NamespaceScope.XmlnsUri { return Failure(XmlError.InvalidXml("Invalid XML name")) }
+        return Ok(XmlName(localName, namespaceUri))
+    }
+
+    /// Converts a valid spelling to a name. Use Create for recoverable validation.
+    static func implicit(text: string) -> XmlName => Create(text)!
+
+    /// Compares the exact spelling of two names.
+    func Equals(other: XmlName) -> bool => String.CompareOrdinal(LocalName, other.LocalName) == 0 && String.CompareOrdinal(NamespaceUri, other.NamespaceUri) == 0
+
+    static func ==(left: XmlName, right: XmlName) -> bool {
+        return left.Equals(right)
+    }
+
+    static func !=(left: XmlName, right: XmlName) -> bool => !(left == right)
+
+    override func Equals(other: Object?) -> bool => other is XmlName name && Equals(name)
+    override func GetHashCode() -> int => HashCode.Combine(StringComparer.Ordinal.GetHashCode(NamespaceUri), StringComparer.Ordinal.GetHashCode(LocalName))
+    override func ToString() -> string => if NamespaceUri.IsEmpty { LocalName } else { "{" + NamespaceUri + "}" + LocalName }
+
+    internal static func IsValid(text: string) -> bool {
+        let bytes = text.Utf8Bytes
+        for index in 0..bytes.Length {
+            let b = bytes[index]
+            if b == 95 || b >= 65 && b <= 90 || b >= 97 && b <= 122 { continue }
+            if index > 0 && (b == 45 || b == 46 || b >= 48 && b <= 57) { continue }
+            return false
+        }
+        return bytes.Length > 0
+    }
+}

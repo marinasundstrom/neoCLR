@@ -112,13 +112,13 @@ expression.
 | --- | --- |
 | `XmlElement.Create(name)` | Returns a detached empty element or InvalidXml for an invalid name. Name is read-only. |
 | `XmlElement.Create(name: string, content: Object[])` | Returns a detached element built from strings, XmlText values, detached XmlElement children and XmlAttribute values. |
-| `XmlAttribute.Create(name: string, value: string)` | Returns a validated attribute or InvalidXml. Supply decoded text and an unqualified name. The name xmlns is reserved. |
+| `XmlAttribute.Create(name: string, value: string)` | Returns a validated attribute or InvalidXml. Supply decoded text. Both factories also accept XmlName. The unqualified attribute name xmlns is reserved. |
 | `Add(child)` and `AddElement(name)` | Append a detached child or create and return a new one. Add rejects cycles and an already attached child. |
 | `Remove()` | Detach this element with its subtree. The operation also works on a detached root. |
 | `Element(name)` and `Elements(name = null)` | Look up the first direct child as Optional or get an ordered snapshot of matching child references. Omitting the filter returns all children. |
 | `AddText(value)`, `SetValue(value)`, `Value` | Append character data, replace content, or read the concatenated descendant text. SetValue detaches the old children and preserves attributes. |
 | `SetElementValue(name, value)` | Set the first matching child's text or append a new child. Passing null removes the first match. |
-| `Attributes() -> Sequence<XmlAttribute>` | Enumerate this element’s attributes in insertion order. Each [XmlAttribute](/docs/api/System/Data/Xml/XmlAttribute/) exposes read-only `Name: string` and decoded `Value: string`. |
+| `Attributes() -> Sequence<XmlAttribute>` | Enumerate this element’s attributes in insertion order. Each [XmlAttribute](/docs/api/System/Data/Xml/XmlAttribute/) exposes read-only `Name: XmlName` and decoded `Value: string`. |
 | `SetAttributeValue(name, value)` and `AttributeValue(name)` | Insert, update, remove with null, or read the logical value as Optional. Empty strings are present. |
 | `XmlSerializer.SerializeNode(element)` | Write one compact element tree using UTF-8 byte accounting and escaping. Serialize and SerializeToUtf8Bytes also accept elements. |
 | `XmlSerializer.DeserializeNode(text)` | Return one editable element tree. Deserialize&lt;XmlElement&gt; also accepts the existing strict UTF-8 byte entry point. |
@@ -136,7 +136,7 @@ Later edits through `SetAttributeValue` leave the snapshot intact. Updating
 an attribute keeps its position. Removing and adding it again places it last.
 
 Tree parsing and writing support up to 1,024 UTF-8 bytes and 32 element levels.
-Names use the existing ASCII unqualified name grammar. Attributes keep insertion
+Local names and prefixes use the ASCII name grammar above. Attributes keep insertion
 order, and mixed text and child elements keep document order. The reader
 supports single and double quotes, the five predefined entities and the
 carriage-return reference `&#13;`. Attribute values additionally support
@@ -144,9 +144,58 @@ carriage-return reference `&#13;`. Attribute values additionally support
 breaks in text and literal whitespace in attributes. The writer emits compact
 empty tags. Quote style and source formatting are not preserved.
 
-This evolving subset excludes namespaces, processing
+This evolving subset excludes processing
 instructions, comments, CDATA, DTDs and general character references.
 Mapping a DTO still uses the scalar and flat-object rules above.
+
+## Expanded names and namespaces
+
+`XmlElement.Name` and `XmlAttribute.Name` are immutable
+[XmlName](/docs/api/System/Data/Xml/XmlName/) values. The local name and
+namespace URI together determine ordinal equality and hashing. An empty URI
+denotes an unqualified name. A string converts implicitly to an unqualified
+name. Use `XmlName.Create(localName, namespaceUri)` when the namespace is
+known, or `XmlName.Create(text)` to validate external input and handle
+`InvalidXml`. The implicit conversion requires a valid local name.
+
+```raven
+let contactName = XmlName.Create("Contact", "urn:contacts")!
+let id: XmlName = "id"
+let entry = XmlElement.Create(contactName, [XmlAttribute.Create(id, "42")!])!
+let xml = XmlSerializer.SerializeNode(entry)!
+let copy = XmlSerializer.DeserializeNode(xml)!
+```
+
+Here the root has namespace URI `urn:contacts`, and its `id` attribute
+has the empty URI. Use the same expanded names to filter children, set
+attributes or remove values. `LocalName` returns the plain spelling.
+`ToString()` displays a qualified name as `{namespaceUri}localName`.
+
+Declarations apply to the entire start tag and its descendants. A default
+namespace applies to element names, while unprefixed attributes remain
+unqualified. The reader rejects unbound prefixes, illegal reserved bindings
+and duplicate attributes with the same expanded name. Declarations are scoped
+separately from ordinary attributes. The writer can reuse bindings, emit an
+empty default declaration or generate prefixes when serializing a subtree.
+Consumers should compare expanded names across round trips. Namespace URI text
+is compared literally and is never fetched. [Namespaces in XML](https://www.w3.org/TR/xml-names/).
+
+### Possible DTO mapping annotations
+
+A future mapping could let a type declare its root name and a property declare
+its element or attribute name. Each would carry the local name and optional
+namespace URI. A design decision is how to report two members mapped to the
+same expanded attribute name before reading or writing an object. The current
+DTO serializer uses the convention described above.
+
+### Future tree queries
+
+XPath and XQuery are future candidates for querying these trees. A query
+prefix would bind to a namespace URI in the query context. For example,
+`/c:Contacts/c:Contact/@id` could use `c` for `urn:contacts` and select
+unqualified ID attributes even if the source uses a default namespace.
+Possible first steps are child and attribute selection in document order.
+Query syntax, language versions and evaluation APIs remain open.
 
 ## Extracting phone numbers with patterns
 
@@ -157,9 +206,11 @@ document, and `Some(let kind)` extracts the decoded `Type` attribute when presen
 
 ```raven
 func PrintPhones(contact: XmlElement) {
+    let homeName: XmlName = "Phone"
+    let workName: XmlName = "phone"
     for node in contact.Nodes() {
         match node {
-            XmlElement { Name: let name, Value: let number } phone when name == "Phone" || name == "phone" => {
+            XmlElement { Name: let name, Value: let number } phone when name == homeName || name == workName => {
                 if phone.AttributeValue("Type") is Some(let kind) {
                     Console.WriteLine("${kind}: ${number}")
                 }

@@ -3,27 +3,30 @@ module System.Data.Xml
 import System.*
 import System.Result.*
 
-/// An immutable name and value pair representing an unqualified XML attribute.
+/// An immutable name and value pair representing an XML attribute.
 public class XmlAttribute {
-    /// The unqualified attribute name.
-    val Name: string
+    /// The expanded attribute name.
+    val Name: XmlName
 
     /// The decoded attribute value, including the empty string.
     val Value: string
 
-    /// Creates an unqualified attribute for element construction. The value is supplied unescaped.
-    static func Create(name: string, value: string) -> Result<XmlAttribute, XmlError> {
+    /// Creates an attribute for element construction. The value is supplied unescaped.
+    static func Create(name: XmlName, value: string) -> Result<XmlAttribute, XmlError> {
         Validate(name, value)?
         return Ok(XmlAttribute(name, value))
     }
 
-    internal static func Validate(name: string, value: string?) -> Result<unit, XmlError> {
-        if !XmlSerializer.Name(name) || name == "xmlns" { return Failure(XmlError.InvalidXml("Invalid attribute name")) }
+    /// Validates a string spelling before creating the attribute.
+    static func Create(name: string, value: string) -> Result<XmlAttribute, XmlError> => Create(XmlName.Create(name)?, value)
+
+    internal static func Validate(name: XmlName, value: string?) -> Result<unit, XmlError> {
+        if name.NamespaceUri.IsEmpty && name.LocalName == "xmlns" { return Failure(XmlError.InvalidXml("Invalid attribute name")) }
         if value is string text && !ElementReader.Valid(text) { return Failure(XmlError.InvalidXml("Invalid XML character")) }
         return Ok(())
     }
 
-    internal init(name: string, value: string) {
+    internal init(name: XmlName, value: string) {
         Name = name
         Value = value
     }

@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-21
 
+- XML tree element and attribute names now expose XmlName. Plain strings still
+  identify unqualified names. Construct and look up qualified names by namespace
+  URI and local name, and round-trip them through the element and document serializers.
+  Use Name.LocalName where callers previously read a string.
+
 - Neo.Web reuses a frozen endpoint descriptor list for discovery and OpenAPI
   across versions. Adding a route or editing metadata preserves earlier
   snapshots. Parameters and responses are now frozen behind their Sequence APIs.

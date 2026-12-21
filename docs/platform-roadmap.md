@@ -13,6 +13,8 @@ FrozenMap now indexes repeatedly searched, stable HTTP fields. [Header lookup qu
 **Child processes (2026-12-20)** support direct launch and asynchronous wait with
 inherited host streams, an author-directed first slice. [Development API](../api-docs/process.md) and [qualification](validation/process-20261220/README.md).
 
+**XML trees (2026-12-21)** support namespace-aware element and attribute names and preserve expanded names across serialization. [Development contract](../api-docs/xml.md#expanded-names-and-namespaces).
+
 **Nested JSON construction (2026-12-20)** adds atomic object and array factories
 to the editable JSON DOM. [Contacts example and supported values](../api-docs/json.md#nested-json-construction-development). The sample also demonstrates
 [nested patterns and typed rest captures](../api-docs/json.md#extracting-phone-numbers-with-patterns).

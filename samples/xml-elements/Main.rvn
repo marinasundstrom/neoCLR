@@ -27,9 +27,11 @@ func Contacts() -> Result<XmlElement, XmlError> {
 }
 
 func PrintPhones(contact: XmlElement) {
+    let homeName: XmlName = "Phone"
+    let workName: XmlName = "phone"
     for node in contact.Nodes() {
         match node {
-            XmlElement { Name: let name, Value: let number } phone when name == "Phone" || name == "phone" => {
+            XmlElement { Name: let name, Value: let number } phone when name == homeName || name == workName => {
                 if phone.AttributeValue("Type") is Some(let kind) {
                     Console.WriteLine("${kind}: ${number}")
                 }
@@ -43,5 +45,12 @@ func Main() -> int {
     let contacts = Contacts()!
     Console.WriteLine(XmlSerializer.SerializeNode(contacts)!)
     for contact in contacts.Elements("Contact") { PrintPhones(contact) }
+    let contactName = XmlName.Create("Contact", "urn:contacts")!
+    let id: XmlName = "id"
+    let entry = XmlElement.Create(contactName, [XmlAttribute.Create(id, "42")!])!
+    let xml = XmlSerializer.SerializeNode(entry)!
+    let copy = XmlSerializer.DeserializeNode(xml)!
+    if !copy.Name.Equals(contactName) || copy.AttributeValue(id)! != "42" { return 1 }
+    Console.WriteLine(xml)
     return 0
 }

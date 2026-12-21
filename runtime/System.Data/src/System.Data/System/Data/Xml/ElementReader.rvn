@@ -2,6 +2,7 @@ module System.Data.Xml
 
 import System.*
 import System.Introspection.*
+import System.Collections.*
 import System.Optional.*
 import System.Result.*
 
@@ -91,7 +92,7 @@ internal class ElementReader {
         return Ok(XmlDeclaration(source.SliceUtf8(0, position)!))
     }
 
-    private func ReadName() -> Result<string, XmlError> {
+    private func ReadName() -> string {
         let start = position
         let bytes = source.Utf8Bytes
         while position < bytes.Length {
@@ -99,9 +100,7 @@ internal class ElementReader {
             if b <= 32 || b == 47 || b == 62 || b == 61 { break }
             position += 1
         }
-        let name = source.SliceUtf8(start, position - start)!
-        if !XmlSerializer.Name(name) { return Failure(XmlError.InvalidXml("Expected unqualified XML name")) }
-        return Ok(name)
+        return source.SliceUtf8(start, position - start)!
     }
 
     private func AttributeText() -> Result<string, XmlError> {
@@ -127,33 +126,51 @@ internal class ElementReader {
         return Ok(Decode(text.Replace("&#9;", "\t").Replace("&#10;", "\n")))
     }
 
-    func ReadElement(depth: int) -> Result<XmlElement, XmlError> {
+    func ReadElement(depth: int, parentScope: NamespaceScope? = null) -> Result<XmlElement, XmlError> {
         if depth > 32 { return Failure(XmlError.LimitExceeded) }
         if !Take("<") { return Failure(XmlError.InvalidXml("Expected XML element")) }
-        let name = ReadName()?
-        let element = XmlElement.Create(name)?
+        let rawName = ReadName()
+        let scope = NamespaceScope(parentScope)
+        let attributes = ArrayList<KeyValuePair<string, string>>()
+        var empty = false
         while true {
             let before = position
             Space()
-            if Take("/>") { return Ok(element) }
+            if Take("/>") {
+                empty = true
+                break
+            }
             if Take(">") { break }
             if before == position { return Failure(XmlError.InvalidXml("Expected space before attribute")) }
-            let key = ReadName()?
-            if element.AttributeValue(key) is Some(_) { return Failure(XmlError.InvalidXml("Duplicate attribute")) }
+            let key = ReadName()
             Space()
             if !Take("=") { return Failure(XmlError.InvalidXml("Expected attribute assignment")) }
             Space()
-            element.SetAttributeValue(key, AttributeText()?)?
+            let value = AttributeText()?
+            if key == "xmlns" { scope.Declare("", value)? }
+            else if key.StartsWithOrdinal("xmlns:") {
+                let prefix = key.SliceUtf8(6, key.Utf8Bytes.Length - 6)!
+                if prefix.IsEmpty { return Failure(XmlError.InvalidXml("Missing namespace prefix")) }
+                scope.Declare(prefix, value)?
+            } else { attributes.Add(KeyValuePair<string, string>(key, value)) }
         }
+        let element = XmlElement.Create(scope.Resolve(rawName, false)?)?
+        if scope.Local.Count > 0 { element.declarations = scope.Local }
+        for attribute in attributes {
+            let key = scope.Resolve(attribute.Key, true)?
+            if element.AttributeValue(key) is Some(_) { return Failure(XmlError.InvalidXml("Duplicate attribute")) }
+            element.SetAttributeValue(key, attribute.Value)?
+        }
+        if empty { return Ok(element) }
         while position < source.Utf8Bytes.Length {
             if Take("</") {
-                if ReadName()? != name { return Failure(XmlError.InvalidXml("Mismatched end tag")) }
+                if String.CompareOrdinal(ReadName(), rawName) != 0 { return Failure(XmlError.InvalidXml("Mismatched end tag")) }
                 Space()
                 if !Take(">") { return Failure(XmlError.InvalidXml("Expected end tag")) }
                 return Ok(element)
             }
             if At("<") {
-                let child = ReadElement(depth + 1)?
+                let child = ReadElement(depth + 1, scope)?
                 element.Add(child)?
             } else {
                 element.AddText(Content()?)?

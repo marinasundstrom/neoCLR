@@ -47,7 +47,7 @@ public static class XmlSerializer {
         return XmlDocument.Create(root, declaration)
     }
 
-    /// Parses one unqualified element tree with attributes, text and child elements.
+    /// Parses one namespace-aware element tree with attributes, text and child elements.
     static func DeserializeNode(text: string) -> Result<XmlElement, XmlError> {
         if text.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
         let reader = ElementReader(text)
@@ -178,20 +178,9 @@ public static class XmlSerializer {
                 if bytes[index] == 46 { start = index + 1 }
             }
             let local = qualified.SliceUtf8(start, bytes.Length - start)!
-            if Name(local) { return Ok(local) }
+            if XmlName.IsValid(local) { return Ok(local) }
         }
         return Failure(XmlError.UnsupportedMapping("Invalid root name"))
-    }
-
-    internal static func Name(text: string) -> bool {
-        let bytes = text.Utf8Bytes
-        for index in 0..bytes.Length {
-            let b = bytes[index]
-            if b == 95 || b >= 65 && b <= 90 || b >= 97 && b <= 122 { continue }
-            if index > 0 && (b == 45 || b == 46 || b >= 48 && b <= 57) { continue }
-            return false
-        }
-        return bytes.Length > 0
     }
 
     private static func Properties(type: TypeInfo) -> Result<Sequence<PropertyInfo>, XmlError> {
@@ -201,7 +190,7 @@ public static class XmlSerializer {
         for property in type.GetProperties() {
             if property.IsStatic { continue }
             if property.GetGetMethod() is None || property.GetSetMethod() is None ||
-                property.GetIndexParameters().Count != 0 || !Name(property.Name) || !Scalar(property.PropertyType) {
+                property.GetIndexParameters().Count != 0 || !XmlName.IsValid(property.Name) || !Scalar(property.PropertyType) {
                 return Failure(XmlError.UnsupportedMapping(property.Name))
             }
             properties.Add(property)

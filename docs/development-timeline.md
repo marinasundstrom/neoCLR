@@ -1,5 +1,14 @@
 # Development conversation record
 
+## 2026-12-21 — Expanded XML names
+
+The author requested typed XML names with implicit string conversion. They
+initially selected unqualified names, then explicitly requested namespace-aware
+deserialization and round trips in this slice. They also raised serialization
+annotations and XPath/XQuery over nodes as future directions. The assistant used ordinal expanded names
+for tree identity and kept DTO naming conventional. [XML contract and proposed
+annotation direction](../api-docs/xml.md#expanded-names-and-namespaces).
+
 ## 2026-12-21 — Reusing endpoint descriptor snapshots
 
 The author asked whether repeated OpenAPI generation could share a frozen

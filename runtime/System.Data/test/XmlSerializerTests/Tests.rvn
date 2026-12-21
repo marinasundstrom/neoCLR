@@ -101,7 +101,7 @@ func `XML tree inputs and edits reject unsupported markup atomically`() -> Resul
     _ = Assert.Equal("keep", root.Value)?
     _ = Assert.True(XmlElement.Create("x:y") is Failure(_), "Reject prefixed names")?
     _ = Assert.True(XmlSerializer.DeserializeNode("<a x='1' x='2'/>") is Failure(_), "Reject duplicate attributes")?
-    _ = Assert.True(XmlSerializer.DeserializeNode("<a xmlns='u'/>") is Failure(_), "Reject namespaces")?
+    _ = Assert.True(XmlSerializer.DeserializeNode("<a xmlns:p=''/>") is Failure(_), "Reject empty prefixed binding")?
     _ = Assert.True(XmlSerializer.DeserializeNode("<a></b>") is Failure(_), "Require matching end tags")?
     _ = Assert.True(XmlSerializer.DeserializeNode("<a/><b/>") is Failure(_), "Require one root")?
     _ = Assert.True(XmlSerializer.DeserializeNode("<a>&unknown;</a>") is Failure(_), "Reject unknown entities")?
@@ -121,12 +121,12 @@ func `Attribute enumeration snapshots names and decoded values in insertion orde
     _ = element.SetAttributeValue("new", "value")!
     _ = element.SetAttributeValue("empty", "last")!
     _ = Assert.Equal(2, original.Count)?
-    _ = Assert.Equal("code", original[0].Name)?
+    _ = Assert.Equal("code", original[0].Name.LocalName)?
     _ = Assert.Equal("A&B", original[0].Value)?
-    _ = Assert.Equal("empty", original[1].Name)?
+    _ = Assert.Equal("empty", original[1].Name.LocalName)?
     _ = Assert.Equal("", original[1].Value)?
     var names = ""
-    for attribute in element.Attributes() { names += attribute.Name + ";" }
+    for attribute in element.Attributes() { names += attribute.Name.LocalName + ";" }
     _ = Assert.Equal("code;new;empty;", names)?
     _ = Assert.Equal("updated", element.Attributes()[0].Value)?
     return Assert.Equal(0, XmlElement.Create("empty")!.Attributes().Count)
@@ -145,7 +145,7 @@ func `Documents preserve declarations and expose ordered mixed nodes`() -> Resul
     _ = Assert.Equal(3, nodes.Count)?
     _ = Assert.Equal("A&", ((XmlText)nodes[0]).Value)?
     _ = Assert.Equal(0, nodes[0].Nodes().Count)?
-    _ = Assert.Equal("b", ((XmlElement)nodes[1]).Name)?
+    _ = Assert.Equal("b", ((XmlElement)nodes[1]).Name.LocalName)?
     _ = Assert.Equal("!", ((XmlText)nodes[2]).Value)?
     _ = Assert.Equal(declaration + body, XmlSerializer.Serialize(doc)!)?
     let bytes = XmlSerializer.SerializeToUtf8Bytes(doc)!
@@ -200,8 +200,52 @@ func `Nested construction preserves order and adopts detached children only on s
     return Assert.Equal("<root Type=\"A&amp;B\">start<child/>&lt;</root>", XmlSerializer.SerializeNode(root)!)
 }
 
+[Test]
+func `Expanded XML names survive namespace scope changes and serialization`() -> Result<unit, TestFailure> {
+    let plain: XmlName = "id"
+    _ = Assert.True(plain == "id" && "ID" != plain, "Strings convert to unqualified names in comparisons")?
+    let item = XmlName.Create("item", "urn:items")!
+    let key = XmlName.Create("id", "urn:keys")!
+    let xml = "<r xmlns='urn:items'><p:item id='a' k:id='b' xmlns:p='urn:items' xmlns:k='urn:keys'><item xmlns='' xml:lang='sv'/></p:item></r>"
+    let doc = XmlSerializer.DeserializeDocument(xml)!
+    let child = doc.Root.Element(item)!
+    _ = Assert.Equal(0, doc.Root.Elements("item").Count)?
+    _ = Assert.Equal(1, doc.Root.Elements(item).Count)?
+    _ = Assert.Equal("a", child.AttributeValue(plain)!)?
+    _ = Assert.Equal("b", child.AttributeValue(key)!)?
+    _ = Assert.Equal("sv", child.Element("item")!.AttributeValue(XmlName.Create("lang", "http://www.w3.org/XML/1998/namespace")!)!)?
+    _ = Assert.True(child.Name.Equals(item) && child.Name.GetHashCode() == item.GetHashCode(), "Expanded identity")?
+    _ = child.SetAttributeValue(key, "updated")!
+    let copy = XmlSerializer.DeserializeDocument(XmlSerializer.SerializeDocument(doc)!)!
+    _ = Assert.Equal("updated", copy.Root.Element(item)!.AttributeValue(key)!)?
+    let fresh = XmlElement.Create(item, [XmlAttribute.Create(key, "&")!, XmlElement.Create("item")!])!
+    let rebuilt = XmlSerializer.DeserializeNode(XmlSerializer.SerializeNode(fresh)!)!
+    _ = Assert.True(rebuilt.Name.Equals(item), "Generated namespace binding")?
+    _ = Assert.Equal("&", rebuilt.AttributeValue(key)!)?
+    _ = Assert.Equal("", rebuilt.Element("item")!.Name.NamespaceUri)?
+    let outer = XmlSerializer.DeserializeNode("<outer xmlns='urn:items'/>")!
+    _ = outer.AddElement("plain")!
+    let nested = XmlSerializer.DeserializeNode(XmlSerializer.SerializeNode(outer)!)!
+    return Assert.Equal("", nested.Element("plain")!.Name.NamespaceUri)
+}
+
+[Test]
+func `Invalid namespace bindings and duplicate expanded names reject`() -> Result<unit, TestFailure> {
+    for xml in ["<p:x/>", "<x p:id='v'/>", "<a:b:c xmlns:a='u'/>", "<:x/>", "<x xmlns:p=''/>",
+        "<x xmlns:xml='u'/>", "<x xmlns:xmlns='u'/>", "<x xmlns:y='http://www.w3.org/XML/1998/namespace'/>",
+        "<x xmlns='http://www.w3.org/2000/xmlns/'/>", "<x xmlns:p='a' xmlns:p='b'/>",
+        "<x xmlns:p='u' xmlns:q='u' p:k='1' q:k='2'/>", "<p:x xmlns:p='u' xmlns:q='u'></q:x>"] {
+        _ = Assert.True(XmlSerializer.DeserializeNode(xml) is Failure(_), xml)?
+    }
+    let scoped = XmlSerializer.DeserializeNode("<a xmlns:p='one'><p:x xmlns:p='two'/><p:x/></a>")!
+    _ = Assert.Equal("two", scoped.Elements()[0].Name.NamespaceUri)?
+    return Assert.Equal("one", scoped.Elements()[1].Name.NamespaceUri)
+}
+
 func Main() -> int {
     let suite = TestSuite()
+    suite.Add("xml.name", "Expanded XML names survive namespace scope changes and serialization", `Expanded XML names survive namespace scope changes and serialization`)
+    suite.Add("xml.namespace.errors", "Invalid namespace bindings and duplicate expanded names reject", `Invalid namespace bindings and duplicate expanded names reject`)
     suite.Add("xml.tree.construct", "Nested construction preserves order and adopts detached children only on success", `Nested construction preserves order and adopts detached children only on success`)
     suite.Add("xml.document.nodes", "Documents preserve declarations and expose ordered mixed nodes", `Documents preserve declarations and expose ordered mixed nodes`)
     suite.Add("xml.document.errors", "XML declaration grammar and document limits are checked", `XML declaration grammar and document limits are checked`)
