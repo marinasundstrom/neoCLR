@@ -353,8 +353,20 @@ A contact matches if any of its addresses has a direct `City` child with the
 requested value. Multiple matching cities still select the contact once. A missing
 step yields no match, even for an empty comparison string. Each step can use its
 own namespace prefix, as in `[a:Address/g:City='Mercer Island']`. The operand
-supports named child steps joined by `/`. Descendant searches (`//`), attribute
-steps and predicates within that operand remain unsupported.
+supports named child steps joined by `/` and an optional final named attribute.
+
+```raven
+let homeContacts = contacts.XPathSelectElements("//Contact[Phone/@Type='Home']")!
+```
+
+This selects each contact once if any direct `Phone` child has a `Type`
+attribute equal to `Home`. Use `[Phone/@Type]` to test for presence, including
+an empty value. Use `[Phone/@Type='']` to require a present, empty attribute.
+Attribute values are decoded before ordinal comparison. For a qualified
+attribute, bind its prefix in the query namespace map, as in
+`[Phones/Phone/@t:Type='Home']`. An unprefixed attribute matches the empty
+namespace. Descendant searches (`//`), steps after an attribute, and predicates
+inside the operand remain unsupported.
 
 On an element step, `[1]` selects the first matching child of each parent,
 `[2]` the second, and `[last()]` the last. Positions are one-based unsigned

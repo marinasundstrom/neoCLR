@@ -16,6 +16,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   predicate such as `[Name='Patrick Hines']` matches any direct child with that
   expanded name and decoded text value. Nested paths such as
   `[Address/City='Mercer Island']` compare the values of all reachable City children.
+  A path can end in a named attribute to test its presence or compare its value,
+  as in `[Phone/@Type='Home']`.
 
 - XML serialization supports vector arrays, built-in list and sequence contracts,
   and string-keyed maps as roots and DTO properties. XmlArray and XmlArrayItem

@@ -5,19 +5,27 @@ import System.Collections.*
 import System.Optional.*
 import System.Result.*
 
-internal union XmlPathPredicate {
+internal union XmlPathValueTest {
     case Attribute(name: XmlName, expected: string?)
-    case ChildValue(path: Sequence<XmlName>, value: string)
+    case Text(expected: string)
+
+    func Matches(element: XmlElement) -> bool {
+        if self is Text(let text) { return String.CompareOrdinal(element.Value, text) == 0 }
+        let Attribute(name, expected) = self else { return false }
+        let Some(actual) = element.AttributeValue(name) else { return false }
+        if expected is string value { return String.CompareOrdinal(actual, value) == 0 }
+        return true
+    }
+}
+
+internal union XmlPathPredicate {
+    case RelativePath(path: Sequence<XmlName>, test: XmlPathValueTest)
     case Position(index: int)
     case Last
 
     func MatchesElement(element: XmlElement) -> bool {
-        if self is Attribute(let name, let expected) {
-            let Some(actual) = element.AttributeValue(name) else { return false }
-            if expected is string value { return String.CompareOrdinal(actual, value) == 0 }
-            return true
-        }
-        if self is ChildValue(let path, let value) {
+        if self is RelativePath(let path, let test) {
+            if path.Count == 0 { return test.Matches(element) }
             var matches = element.Elements(path[0])
             for i in 1..path.Count {
                 if matches.Count == 0 { return false }
@@ -28,7 +36,7 @@ internal union XmlPathPredicate {
                 matches = next
             }
             for child in matches {
-                if String.CompareOrdinal(child.Value, value) == 0 { return true }
+                if test.Matches(child) { return true }
             }
         }
         return false
@@ -156,23 +164,22 @@ internal class XmlPathReader {
             if !Take(93) { return Failure(XmlError.InvalidXPath("Expected ] after last()")) }
             return Ok(XmlPathPredicate.Last)
         }
-        let attribute = Take(64)
-        let name = Name(scope)?
-        Space()
-        if attribute {
-            if Take(93) { return Ok(XmlPathPredicate.Attribute(name, null)) }
-            let value = ComparisonValue()?
-            return Ok(XmlPathPredicate.Attribute(name, value))
-        }
         let path = ArrayList<XmlName>()
-        path.Add(name)
-        while Take(47) {
+        while true {
+            let attribute = Take(64)
+            let name = Name(scope)?
             Space()
-            path.Add(Name(scope)?)
+            if attribute {
+                var expected: string? = null
+                if !Take(93) { expected = ComparisonValue()? }
+                return Ok(XmlPathPredicate.RelativePath(path, XmlPathValueTest.Attribute(name, expected)))
+            }
+            path.Add(name)
+            if !Take(47) { break }
             Space()
         }
-        let expected = ComparisonValue()?
-        return Ok(XmlPathPredicate.ChildValue(path, expected))
+        let textValue = ComparisonValue()?
+        return Ok(XmlPathPredicate.RelativePath(path, XmlPathValueTest.Text(textValue)))
     }
 
     private func ComparisonValue() -> Result<string, XmlError> {

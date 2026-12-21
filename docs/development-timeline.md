@@ -12,7 +12,9 @@ The author next asked for first and last phone selection per contact. The
 contacts example covers both a two-phone contact and a single-phone contact.
 The author then requested selecting a contact by its Name child. The sample
 now uses that query to print Patrick’s phones. The author then asked to select
-contacts by Address/City. The sample also looks up Patrick by city.
+contacts by Address/City. The sample also looks up Patrick by city. The author next requested selection
+by a child phone’s Type attribute. The sample identifies the home-phone contact
+with a terminal attribute predicate.
 [Supported path syntax](../api-docs/xml.md#xpath-child-paths-and-attributes).
 
 ## 2026-12-21 — General XML collection mapping
