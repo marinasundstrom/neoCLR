@@ -182,9 +182,27 @@ func `XPath terminal attributes filter owners by presence and value`() -> Result
 }
 
 [Test]
+func `Nested XPath predicates keep each condition on its own child`() -> Result<unit, TestFailure> {
+    let doc = XmlSerializer.DeserializeDocument("<r xmlns:t='urn:type'><c id='1'><g><p t:type='home'>old</p><p active='' t:type='home'>new</p></g></c><c id='2'><g><p t:type='home'/><p active=''/></g></c><c id='3'><g/></c></r>")!
+    let prefixes = HashMap<string, string>(StringComparer.Ordinal)
+    _ = prefixes.TryAdd("k", "urn:type")
+    let ids = doc.XPathSelectAttributes("//c[g[p[@k:type='home'][@active]]]/@id", prefixes)!
+    _ = Assert.Equal(1, ids.Count)?
+    _ = Assert.Equal("1", ids[0].Value)?
+    _ = Assert.Equal(2, doc.Root.XPathSelectElements("c[g/p]", prefixes)!.Count)?
+    _ = Assert.Equal(1, doc.XPathSelectElements("//c[g/p[@k:type='home'][last()]='new']", prefixes)!.Count)?
+    _ = Assert.Equal(0, doc.XPathSelectElements("//c[g/p[1][@active]]")!.Count)?
+    _ = Assert.Equal(2, doc.XPathSelectElements("//c[g[p[@active]]/p/@k:type='home']", prefixes)!.Count)?
+    var nested = "g"
+    for i in 0..32 { nested = "g[" + nested + "]" }
+    _ = Assert.Equal(0, doc.XPathSelectElements(nested)!.Count)?
+    return Assert.True(doc.XPathSelectElements("g[" + nested + "]") is Failure(XmlError.InvalidXPath(_)), "Nesting limit")
+}
+
+[Test]
 func `XPath reports invalid steps and prefix bindings even after an empty match`() -> Result<unit, TestFailure> {
     let root = XmlElement.Create("root")!
-    for path in ["", "///x", "x/", "x//", "x///y", "x[@]", "x[@a=1]", "x[@a='open]", "x[@a", "missing//x[@bad:id]", "x[@a!='yes']", "..", "a[1.1]", "a[-1]", "a[last(1)]", "missing//a[last()-1]", "c[Name]", "c[Name=Patrick]", "missing/c[q:Name='x']", "c[Name/='x']", "c[Name//part='x']", "c[/Name='x']", "c[Name/@id/other='x']", "c[Name/@='x']", "absent/c[Name/@bad:id='x']", "missing/c[Name/q:part='x']", "text()", "child::x", "absent/p:x", "a/@x/b", "@id", "./"] {
+    for path in ["", "///x", "x/", "x//", "x///y", "x[@]", "x[@a=1]", "x[@a='open]", "x[@a", "missing//x[@bad:id]", "x[@a!='yes']", "..", "a[1.1]", "a[-1]", "a[last(1)]", "missing//a[last()-1]", "c[Name[]]", "c[Name[@id]", "missing/c[Name[@bad:id]]", "c[Name=Patrick]", "missing/c[q:Name='x']", "c[Name/='x']", "c[Name//part='x']", "c[/Name='x']", "c[Name/@id/other='x']", "c[Name/@='x']", "absent/c[Name/@bad:id='x']", "missing/c[Name/q:part='x']", "text()", "child::x", "absent/p:x", "a/@x/b", "@id", "./"] {
         _ = Assert.True(root.XPathSelectElements(path) is Failure(XmlError.InvalidXPath(_)), path)?
     }
     for path in ["x", "@", "a/@", "absent/@p:id", "@id/child"] {
@@ -532,6 +550,7 @@ func Main() -> int {
     suite.Add("xml.xpath.child-values", "XPath child value predicates compare any matching direct child in order", `XPath child value predicates compare any matching direct child in order`)
     suite.Add("xml.xpath.child-paths", "XPath child paths compare terminal values across matching branches", `XPath child paths compare terminal values across matching branches`)
     suite.Add("xml.xpath.terminal-attributes", "XPath terminal attributes filter owners by presence and value", `XPath terminal attributes filter owners by presence and value`)
+    suite.Add("xml.xpath.nested", "Nested XPath predicates keep each condition on its own child", `Nested XPath predicates keep each condition on its own child`)
     suite.Add("xml.xpath.errors", "XPath reports invalid steps and prefix bindings even after an empty match", `XPath reports invalid steps and prefix bindings even after an empty match`)
     suite.Add("xml.collections", "XML collections round trip at roots and as DTO members", `XML collections round trip at roots and as DTO members`)
     suite.Add("xml.collections.errors", "XML collection input rejects malformed entries and duplicate keys", `XML collection input rejects malformed entries and duplicate keys`)

@@ -14,7 +14,8 @@ The author then requested selecting a contact by its Name child. The sample
 now uses that query to print Patrick’s phones. The author then asked to select
 contacts by Address/City. The sample also looks up Patrick by city. The author next requested selection
 by a child phone’s Type attribute. The sample identifies the home-phone contact
-with a terminal attribute predicate.
+with a terminal attribute predicate. The author then requested nested predicates,
+and the sample now filters each phone inside the contact existence test.
 [Supported path syntax](../api-docs/xml.md#xpath-child-paths-and-attributes).
 
 ## 2026-12-21 — General XML collection mapping

@@ -76,7 +76,7 @@ func Main() -> int {
     let phones = patrick[0].XPathSelectElements("*[@Type]")!
     if phones.Count != 2 { return 8 }
     for phone in phones { Console.WriteLine(phone.Value) }
-    let homeContacts = contacts.XPathSelectElements("//Contact[Phone/@Type='Home']")!
+    let homeContacts = contacts.XPathSelectElements("//Contact[Phone[@Type='Home']]")!
     if homeContacts.Count != 1 { return 11 }
     let homeContactName = homeContacts[0].Element("Name")!.Value
     if homeContactName != "Patrick Hines" { return 12 }

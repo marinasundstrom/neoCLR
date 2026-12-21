@@ -365,8 +365,23 @@ an empty value. Use `[Phone/@Type='']` to require a present, empty attribute.
 Attribute values are decoded before ordinal comparison. For a qualified
 attribute, bind its prefix in the query namespace map, as in
 `[Phones/Phone/@t:Type='Home']`. An unprefixed attribute matches the empty
-namespace. Descendant searches (`//`), steps after an attribute, and predicates
-inside the operand remain unsupported.
+namespace.
+
+A child step can itself carry predicates. The contacts sample selects Patrick
+because one of his phone elements satisfies the inner attribute test.
+
+```raven
+let homeContacts = contacts.XPathSelectElements("//Contact[Phone[@Type='Home']]")!
+```
+
+A path used without a comparison tests for existence. `[Phone]` matches a
+contact with any direct phone element, even an empty one.
+`[Phone[@Type='Home'][@active]]` requires both attributes on the same phone.
+Inner positions count matching siblings of their own parent. For example,
+`[Phone[1][@Type='Home']]` requires the first phone to be a home phone.
+Named child steps can be nested up to 32 predicate levels. Deeper queries
+return `InvalidXPath`. Descendant searches inside a predicate operand and
+steps after a terminal attribute remain unsupported.
 
 On an element step, `[1]` selects the first matching child of each parent,
 `[2]` the second, and `[last()]` the last. Positions are one-based unsigned

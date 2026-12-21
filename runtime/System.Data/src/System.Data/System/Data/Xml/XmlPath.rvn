@@ -8,8 +8,10 @@ import System.Result.*
 internal union XmlPathValueTest {
     case Attribute(name: XmlName, expected: string?)
     case Text(expected: string)
+    case Exists
 
     func Matches(element: XmlElement) -> bool {
+        if self is Exists { return true }
         if self is Text(let text) { return String.CompareOrdinal(element.Value, text) == 0 }
         let Attribute(name, expected) = self else { return false }
         let Some(actual) = element.AttributeValue(name) else { return false }
@@ -19,19 +21,19 @@ internal union XmlPathValueTest {
 }
 
 internal union XmlPathPredicate {
-    case RelativePath(path: Sequence<XmlName>, test: XmlPathValueTest)
+    case RelativePath(path: Sequence<XmlPathStep>, test: XmlPathValueTest)
     case Position(index: int)
     case Last
 
     func MatchesElement(element: XmlElement) -> bool {
         if self is RelativePath(let path, let test) {
             if path.Count == 0 { return test.Matches(element) }
-            var matches = element.Elements(path[0])
+            var matches = path[0].SelectChildren(element)
             for i in 1..path.Count {
                 if matches.Count == 0 { return false }
                 let next = ArrayList<XmlElement>()
                 for parent in matches {
-                    for child in parent.Elements(path[i]) { next.Add(child) }
+                    for child in path[i].SelectChildren(parent) { next.Add(child) }
                 }
                 matches = next
             }
@@ -71,9 +73,13 @@ internal class XmlPathStep {
         return true
     }
 
-    // A positional predicate leaves at most one element. Each predicate sees the
-    // sibling sequence left by the name test and all preceding predicates.
-    func SelectPosition(siblings: Sequence<XmlElement>) -> Sequence<XmlElement> {
+    func SelectChildren(parent: XmlElement) -> Sequence<XmlElement> {
+        if filters.Count == 0 && Name is XmlName required { return parent.Elements(required) }
+        return SelectSiblings(parent.Elements())
+    }
+
+    // Each predicate sees the sibling sequence left by the preceding predicates.
+    func SelectSiblings(siblings: Sequence<XmlElement>) -> Sequence<XmlElement> {
         var candidates = ArrayList<XmlElement>()
         for element in siblings {
             if MatchesName(element) { candidates.Add(element) }
@@ -145,7 +151,8 @@ internal class XmlPathReader {
         return false
     }
 
-    func Predicate(scope: NamespaceScope) -> Result<XmlPathPredicate, XmlError> {
+    func Predicate(scope: NamespaceScope, depth: int) -> Result<XmlPathPredicate, XmlError> {
+        if depth > 32 { return Failure(XmlError.InvalidXPath("Predicate nesting exceeds 32 levels")) }
         Space()
         if Current >= 48 && Current <= 57 {
             let start = offset
@@ -164,7 +171,7 @@ internal class XmlPathReader {
             if !Take(93) { return Failure(XmlError.InvalidXPath("Expected ] after last()")) }
             return Ok(XmlPathPredicate.Last)
         }
-        let path = ArrayList<XmlName>()
+        let path = ArrayList<XmlPathStep>()
         while true {
             let attribute = Take(64)
             let name = Name(scope)?
@@ -174,10 +181,16 @@ internal class XmlPathReader {
                 if !Take(93) { expected = ComparisonValue()? }
                 return Ok(XmlPathPredicate.RelativePath(path, XmlPathValueTest.Attribute(name, expected)))
             }
-            path.Add(name)
+            let step = XmlPathStep(name, false)
+            while Take(91) {
+                step.Add(Predicate(scope, depth + 1)?)
+                Space()
+            }
+            path.Add(step)
             if !Take(47) { break }
             Space()
         }
+        if Take(93) { return Ok(XmlPathPredicate.RelativePath(path, XmlPathValueTest.Exists)) }
         let textValue = ComparisonValue()?
         return Ok(XmlPathPredicate.RelativePath(path, XmlPathValueTest.Text(textValue)))
     }
@@ -243,7 +256,7 @@ internal class XmlPath {
                 return Ok(query)
             }
             let step = XmlPathStep(name, descendant)
-            while reader.Take(91) { step.Add(reader.Predicate(scope)?) }
+            while reader.Take(91) { step.Add(reader.Predicate(scope, 1)?) }
             query.steps.Add(step)
             if reader.Current < 0 { break }
             if !reader.Take(47) { return Failure(XmlError.InvalidXPath("Expected / between path steps")) }
@@ -267,7 +280,7 @@ internal class XmlPath {
             let step = steps[index]
             var chosen: XmlElement? = null
             if step.HasPosition {
-                let matches = step.SelectPosition(siblings)
+                let matches = step.SelectSiblings(siblings)
                 if matches.Count > 0 { chosen = matches[0] }
             }
             for visit in visits {
