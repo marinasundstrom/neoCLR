@@ -49,5 +49,9 @@ func Main() -> int {
     let contacts = Contacts()!
     Console.WriteLine(contacts.ToJsonString()!)
     for contact in contacts { PrintPhones(contact) }
+    let homeNumbers = contacts.JsonPathSelect("$[*].Phones[?@.Type == 'Home'].Number")!
+    if homeNumbers.Count != 1 { return 1 }
+    if homeNumbers[0] is JsonString number { Console.WriteLine(number.Value) }
+    else { return 2 }
     return 0
 }

@@ -23,13 +23,13 @@ public class XmlElement : XmlNode {
     }
 
     /// Selects elements by child or descendant steps with nested child predicates, text or attribute filters and per-parent positions in document order. Query prefixes come from namespaces.
-    func XPathSelectElements(path: string, namespaces: Map<string, string>? = null) -> Result<Sequence<XmlElement>, XmlError> {
+    func XPathSelectElements(path: string, namespaces: Map<string, string>? = null) -> Result<Sequence<XmlElement>, XPathError> {
         let query = XmlPath.Parse(path, namespaces, false)?
         return Ok(query.Elements(self))
     }
 
     /// Selects attributes with a terminal @name or @* step. Results preserve owner and insertion order.
-    func XPathSelectAttributes(path: string, namespaces: Map<string, string>? = null) -> Result<Sequence<XmlAttribute>, XmlError> {
+    func XPathSelectAttributes(path: string, namespaces: Map<string, string>? = null) -> Result<Sequence<XmlAttribute>, XPathError> {
         let query = XmlPath.Parse(path, namespaces, true)?
         return Ok(query.Attributes(self))
     }

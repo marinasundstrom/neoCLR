@@ -1,0 +1,7 @@
+module System.Data.Xml
+
+/// Recoverable failure from XPath queries on an existing XML tree.
+public union XPathError {
+    /// Invalid or unsupported expression, including an invalid namespace binding or excessive nesting.
+    case InvalidExpression(message: string)
+}

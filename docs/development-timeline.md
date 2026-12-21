@@ -1,5 +1,17 @@
 # Development conversation record
 
+## 2026-12-21 — Move from XPath to JSONPath
+
+The author asked to record the remaining XPath gaps and move query work to the
+JSON API. When the assistant proposed a first selector slice, the author included
+descendant searches and basic filters alongside names, indexes, wildcards, slices
+and multiple selectors. The JSON contacts sample now selects the home phone number.
+The author questioned why tree queries exposed serializer and mapping failures,
+requested an error-design guideline, and deferred a wider review. The query
+APIs now expose their own reachable failures. Composed operations can retain
+their typed causes. [Error design guideline](raven-conventions.md#scope-error-types-to-a-recovery-contract).
+[XPath gaps](../api-docs/xml.md#remaining-xpath-gaps) and [JSONPath scope](../api-docs/json.md#jsonpath-selection-development).
+
 ## 2026-12-21 — First XPath slice
 
 The author moved XPath child paths, attributes and namespace-aware selection

@@ -15,7 +15,6 @@ public union XmlError {
     case UnsupportedMapping(message: string)
     case LimitExceeded
     case TypeMismatch(message: string)
-    case InvalidXPath(message: string)
 }
 
 /// Reads and writes UTF-8 XML for editable element trees, scalars and flat objects.

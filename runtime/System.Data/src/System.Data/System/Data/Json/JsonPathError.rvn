@@ -1,0 +1,11 @@
+module System.Data.Json
+
+/// Recoverable failures from JSONPath queries on an existing JSON node graph.
+public union JsonPathError {
+    /// Invalid or unsupported JSONPath expression.
+    case InvalidExpression(message: string)
+    /// Descendant traversal reached a node already on the current ancestry path.
+    case CyclicInput
+    /// A comparison operand could not be represented as a finite binary64 number.
+    case NumberOutOfRange
+}

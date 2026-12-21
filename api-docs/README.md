@@ -4042,3 +4042,10 @@ The combined System.Data and Neo.Web snapshot includes JsonUnionContract,
 JsonUnionContracts, JsonUnionShape, JsonUnionValue, GetUnionShape and the
 parsed-node Deserialize overload. See the [API guide](json.md#json-union-contracts-development)
 for constructor callbacks, classifier selection, limits and examples.
+
+## Query selectors and scoped errors (2026-12-21)
+
+The native reference includes JsonValue.JsonPathSelect and the JsonPathError and
+XPathError unions. The [JSONPath guide](json.md#jsonpath-selection-development)
+covers JSON selectors. The [XPath guide](xml.md#xpath-child-paths-and-attributes)
+documents migration from XmlError.InvalidXPath.

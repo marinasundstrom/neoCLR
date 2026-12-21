@@ -8,6 +8,13 @@ import System.Result.*
 public sealed class JsonValue {
     protected init() { }
 
+    /// Selects nodes relative to this root with the supported RFC 9535 JSONPath selectors.
+    /// Returns an ordered snapshot of references, or a JSONPath expression, cycle or numeric comparison error.
+    func JsonPathSelect(path: string) -> Result<Sequence<JsonValue>, JsonPathError> {
+        let query = JsonPathReader(path).Parse()?
+        return query.Select(self)
+    }
+
     internal static func FromContent(value: Object?) -> Result<JsonValue, JsonError> {
         if value is null { return Ok(JsonNull()) }
         if value is JsonValue node { return Ok(node) }

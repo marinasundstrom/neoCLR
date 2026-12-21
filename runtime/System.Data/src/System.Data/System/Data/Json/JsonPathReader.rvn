@@ -1,0 +1,190 @@
+module System.Data.Json
+
+import System.*
+import System.Result.*
+import System.Optional.*
+
+internal class JsonPathReader {
+    private val source: string
+    private var offset = 0
+    init(source: string) { self.source = source }
+    private val Current: int => if offset < source.Utf8Bytes.Length { (int)source.Utf8Bytes[offset] } else { -1 }
+
+    private func Take(token: int) -> bool {
+        if Current != token { return false }
+        offset += 1
+        return true
+    }
+
+    private func Space() {
+        while Current == 32 || Current == 9 || Current == 10 || Current == 13 { offset += 1 }
+    }
+
+    private func Token(start: int) -> string => source.SliceUtf8(start, offset - start)!
+
+    private static func NameStart(c: int) -> bool => c == 95 || c >= 65 && c <= 90 || c >= 97 && c <= 122 || c >= 128
+    private func Name() -> Result<string, JsonPathError> {
+        if !NameStart(Current) { return Failure(JsonPathError.InvalidExpression("Expected a member name")) }
+        let start = offset
+        while NameStart(Current) || Current >= 48 && Current <= 57 { offset += 1 }
+        return Ok(Token(start))
+    }
+
+    private func Quoted() -> Result<string, JsonPathError> {
+        let start = offset
+        let quote = Current
+        offset += 1
+        while Current >= 0 {
+            if Take(quote) {
+                let bytes = source.Utf8Bytes.Slice(start, offset - start)
+                let Ok(text) = MessageReader().ReadQuoted(bytes, bytes.Length, (byte)quote) else {
+                    return Failure(JsonPathError.InvalidExpression("Invalid quoted string"))
+                }
+                return Ok(text)
+            }
+            if Take(92) && Current < 0 { break }
+            offset += 1
+        }
+        return Failure(JsonPathError.InvalidExpression("Unterminated quoted string"))
+    }
+
+    private func Integer() -> Result<long, JsonPathError> {
+        let start = offset
+        let negative = Take(45)
+        if Take(48) {
+            if negative { return Failure(JsonPathError.InvalidExpression("Negative zero is not an index")) }
+            return Ok(0L)
+        }
+        if Current < 49 || Current > 57 { return Failure(JsonPathError.InvalidExpression("Expected integer")) }
+        while Current >= 48 && Current <= 57 { offset += 1 }
+        let Ok(value) = Int64.Parse(Token(start)) else { return Failure(JsonPathError.InvalidExpression("Integer out of range")) }
+        if value < -9007199254740991L || value > 9007199254740991L { return Failure(JsonPathError.InvalidExpression("Integer out of range")) }
+        return Ok(value)
+    }
+
+    private func IndexOrSlice() -> Result<JsonPathSelector, JsonPathError> {
+        var start: Optional<long> = None
+        if Current != 58 {
+            let index = Integer()?
+            Space()
+            if Current != 58 { return Ok(JsonPathSelector.Key(JsonPathKey.Index(index))) }
+            start = Some(index)
+        }
+        offset += 1
+        Space()
+        var stop: Optional<long> = None
+        if Current == 45 || Current >= 48 && Current <= 57 {
+            let end = Integer()?
+            stop = Some(end)
+        }
+        Space()
+        var stride = 1L
+        if Take(58) {
+            Space()
+            if Current == 45 || Current >= 48 && Current <= 57 {
+                let step = Integer()?
+                stride = step
+            }
+        }
+        return Ok(JsonPathSelector.Slice(start, stop, stride))
+    }
+
+    private func Literal() -> Result<JsonValue, JsonPathError> {
+        if Current == 34 || Current == 39 {
+            let quoted = Quoted()?
+            return Ok(JsonString(quoted))
+        }
+        let start = offset
+        while Current > 32 && Current != 93 && Current != 44 && Current != 41 { offset += 1 }
+        let text = Token(start)
+        if text == "true" { return Ok(JsonBoolean(true)) }
+        if text == "false" { return Ok(JsonBoolean(false)) }
+        if text == "null" { return Ok(JsonNull()) }
+        if JsonNumber.Parse(text) is Ok(let numeric) { return Ok(numeric) }
+        return Failure(JsonPathError.InvalidExpression("Expected a scalar filter literal"))
+    }
+
+    private func Filter() -> Result<JsonPathFilter, JsonPathError> {
+        Space()
+        let grouped = Take(40)
+        Space()
+        if !Take(64) { return Failure(JsonPathError.InvalidExpression("Expected @ in filter")) }
+        let filter = JsonPathFilter()
+        Space()
+        while Current == 46 || Current == 91 {
+            if Take(46) {
+                let member = Name()?
+                filter.Keys.Add(JsonPathKey.Name(member))
+            }
+            else {
+                offset += 1
+                Space()
+                if Current == 34 || Current == 39 {
+                    let quotedName = Quoted()?
+                    filter.Keys.Add(JsonPathKey.Name(quotedName))
+                } else {
+                    let position = Integer()?
+                    filter.Keys.Add(JsonPathKey.Index(position))
+                }
+                Space()
+                if !Take(93) { return Failure(JsonPathError.InvalidExpression("Expected ] in filter path")) }
+            }
+            Space()
+        }
+        if Current == 61 || Current == 33 || Current == 60 || Current == 62 {
+            let start = offset
+            let first = Current
+            offset += 1
+            if !Take(61) && (first == 61 || first == 33) { return Failure(JsonPathError.InvalidExpression("Incomplete comparison operator")) }
+            filter.Operator = Token(start)
+            Space()
+            let operand = Literal()?
+            filter.Literal = operand
+            Space()
+        }
+        if grouped && !Take(41) { return Failure(JsonPathError.InvalidExpression("Expected ) after filter")) }
+        return Ok(filter)
+    }
+
+    private func BracketSelector() -> Result<JsonPathSelector, JsonPathError> {
+        if Take(42) { return Ok(JsonPathSelector.Wildcard) }
+        if Take(63) {
+            let predicate = Filter()?
+            return Ok(JsonPathSelector.Filter(predicate))
+        }
+        if Current == 34 || Current == 39 {
+            let quotedName = Quoted()?
+            return Ok(JsonPathSelector.Key(JsonPathKey.Name(quotedName)))
+        }
+        return IndexOrSlice()
+    }
+
+    func Parse() -> Result<JsonPath, JsonPathError> {
+        if !Take(36) { return Failure(JsonPathError.InvalidExpression("Expected $ at the start of JSONPath")) }
+        let path = JsonPath()
+        while Current >= 0 {
+            Space()
+            let dot = Take(46)
+            let descendant = dot && Take(46)
+            let segment = JsonPathSegment(descendant)
+            if (!dot || descendant) && Take(91) {
+                while true {
+                    Space()
+                    let selector = BracketSelector()?
+                    segment.Selectors.Add(selector)
+                    Space()
+                    if Take(93) { break }
+                    if !Take(44) { return Failure(JsonPathError.InvalidExpression("Expected , or ] after selector")) }
+                }
+            } else if dot {
+                if Take(42) { segment.Selectors.Add(JsonPathSelector.Wildcard) }
+                else {
+                    let name = Name()?
+                    segment.Selectors.Add(JsonPathSelector.Key(JsonPathKey.Name(name)))
+                }
+            } else { return Failure(JsonPathError.InvalidExpression("Expected a JSONPath child or descendant segment")) }
+            path.Segments.Add(segment)
+        }
+        return Ok(path)
+    }
+}

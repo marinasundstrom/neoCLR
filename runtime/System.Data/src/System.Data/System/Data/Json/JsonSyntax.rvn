@@ -243,7 +243,10 @@ internal class MessageReader {
     func Read(bytes: ReadOnlySpan<byte>) -> Result<string, JsonError> => Read(bytes, 1024)
 
     // Internal resource readers supply their own bounded document limit.
-    func Read(bytes: ReadOnlySpan<byte>, maxBytes: int) -> Result<string, JsonError> {
+    func Read(bytes: ReadOnlySpan<byte>, maxBytes: int) -> Result<string, JsonError> => ReadQuoted(bytes, maxBytes, (byte)34)
+
+    // JSONPath also admits single-quoted strings with the matching quote escape.
+    func ReadQuoted(bytes: ReadOnlySpan<byte>, maxBytes: int, quote: byte) -> Result<string, JsonError> {
         let length = bytes.Length
         if length > maxBytes {
             return Failure(JsonError.LimitExceeded("JSON string exceeds byte limit"))
@@ -251,7 +254,7 @@ internal class MessageReader {
         while position < length && JsonSyntax.Whitespace(bytes[position]) {
             position += 1
         }
-        if position == length || bytes[position] != 34 {
+        if position == length || bytes[position] != quote {
             return Failure(JsonError.Syntax("Expected a JSON string"))
         }
         position += 1
@@ -266,7 +269,7 @@ internal class MessageReader {
             }
             let value = bytes[position]
             position += 1
-            if value == 34 {
+            if value == quote {
                 closed = true
             } else if value == 92 {
                 if position == length {
@@ -274,7 +277,7 @@ internal class MessageReader {
                 }
                 let escape = bytes[position]
                 position += 1
-                if escape == 34 || escape == 92 || escape == 47 {
+                if escape == quote || escape == 92 || escape == 47 {
                     output.Add(escape)
                 } else if escape == 98 {
                     output.Add((byte)8)

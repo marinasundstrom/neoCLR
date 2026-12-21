@@ -570,3 +570,52 @@ func `Sequence captures copy exactly the unmatched elements in order`() -> Resul
     }
     return Assert.True(Object.ReferenceEquals(node, captured[0]), "Capture preserves the node reference")
 }
+
+[Test]
+func `JSONPath selects named children indices slices and wildcards in order`() -> Result<unit, TestFailure> {
+    let root = JsonSerializer.DeserializeNode("{\"a.b\":[0,1,2,3],\"é\":null}")!
+    let reverse = root.JsonPathSelect("$['a.b'][::-1]")!
+    _ = Assert.Equal(4, reverse.Count)?
+    _ = Assert.Equal("3", reverse[0].ToJsonString()!)?
+    _ = Assert.Equal("0", reverse[3].ToJsonString()!)?
+    let picked = root.JsonPathSelect("$[\"a.b\"][ 1:4:2, -1, 0 ]")!
+    _ = Assert.Equal(4, picked.Count)?
+    _ = Assert.Equal("1", picked[0].ToJsonString()!)?
+    _ = Assert.True(Object.ReferenceEquals(picked[1], picked[2]), "Repeated locations retain identity")?
+    _ = Assert.Equal(0, root.JsonPathSelect("$['a.b'][::0]")!.Count)?
+    _ = Assert.Equal(1, root.JsonPathSelect("$.é")!.Count)?
+    _ = Assert.True(root.JsonPathSelect("$['\\u00e9']")![0] is JsonNull, "Quoted names decode Unicode escapes")?
+    _ = Assert.True(root.JsonPathSelect("$.*")![1] is JsonNull, "Object wildcard returns values in insertion order")?
+    _ = Assert.True(Object.ReferenceEquals(root, root.JsonPathSelect("$")![0]), "Root selects receiver")?
+    return Assert.Equal(0, root.JsonPathSelect("$.absent[*].x")!.Count)
+}
+
+[Test]
+func `JSONPath descendants and filters preserve locations and distinguish missing from null`() -> Result<unit, TestFailure> {
+    let root = JsonSerializer.DeserializeNode("{\"a\":[{\"v\":null,\"n\":1},{\"n\":2.5},{\"v\":false,\"n\":3}],\"v\":true}")!
+    let found = root.JsonPathSelect("$..v")!
+    _ = Assert.Equal(3, found.Count)?
+    _ = Assert.Equal("true", found[0].ToJsonString()!)?
+    _ = Assert.True(found[1] is JsonNull, "Descendant member preserves present null")?
+    _ = Assert.Equal(2, root.JsonPathSelect("$.a[?@.v]")!.Count)?
+    _ = Assert.Equal(1, root.JsonPathSelect("$.a[?@.v == null]")!.Count)?
+    _ = Assert.Equal(2, root.JsonPathSelect("$.a[?@.v != null]")!.Count)?
+    _ = Assert.Equal(2, root.JsonPathSelect("$.a[?(@['n'] >= 2.5)]")!.Count)?
+    _ = Assert.True(root.JsonPathSelect("$.a[?@.n > 1e500]") is Failure(JsonPathError.NumberOutOfRange), "Nonfinite comparison bound")?
+    let shared = JsonObject.Create(["v": JsonString("same")])!
+    let branches = JsonArray.Create([shared, shared])!
+    let both = branches.JsonPathSelect("$..v")!
+    _ = Assert.Equal(2, both.Count)?
+    _ = Assert.True(Object.ReferenceEquals(both[0], both[1]), "Shared references occur at both locations")?
+    branches.Add(branches)!
+    return Assert.True(branches.JsonPathSelect("$..v") is Failure(JsonPathError.CyclicInput), "Descendant cycles fail")
+}
+
+[Test]
+func `JSONPath validates the whole expression before reading the tree`() -> Result<unit, TestFailure> {
+    let root = JsonNull()
+    for path in ["", "@", "$.", "$..", "$.absent[", "$[01]", "$[-0]", "$[9007199254740992]", "$[1,]", "$['bad\\q']", "$[?@.v = 1]", "$[?@.v && @.w]"] {
+        _ = Assert.True(root.JsonPathSelect(path) is Failure(JsonPathError.InvalidExpression(_)), path)?
+    }
+    return Assert.Equal(0, root.JsonPathSelect("$[9007199254740991]")!.Count)
+}

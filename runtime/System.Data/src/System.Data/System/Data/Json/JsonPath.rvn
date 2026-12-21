@@ -1,0 +1,181 @@
+module System.Data.Json
+
+import System.*
+import System.Collections.*
+import System.Result.*
+import System.Optional.*
+
+internal union JsonPathKey {
+    case Name(value: string)
+    case Index(value: long)
+
+    func Lookup(node: JsonValue) -> JsonValue? {
+        if self is Name(let name) && node is JsonObject obj {
+            if obj.Field(name) is Ok(let fieldValue) { return fieldValue }
+        }
+        if self is Index(let position) && node is JsonArray array {
+            let index = if position < 0 { position + (long)array.Count } else { position }
+            if index >= 0 && index < (long)array.Count { return array[(int)index] }
+        }
+        return null
+    }
+}
+
+internal class JsonPathFilter {
+    val Keys = ArrayList<JsonPathKey>()
+    var Operator: string = ""
+    var Literal: JsonValue = JsonNull()
+
+    func Accepts(candidate: JsonValue) -> Result<bool, JsonPathError> {
+        var node = candidate
+        for key in Keys {
+            let found = key.Lookup(node)
+            if found is JsonValue child { node = child }
+            else { return Ok(Operator == "!=") }
+        }
+        if Operator.IsEmpty { return Ok(true) }
+        var equal = false
+        var less = false
+        var greater = false
+        if node is JsonString lhs && Literal is JsonString rhs {
+            let order = String.CompareOrdinal(lhs.Value, rhs.Value)
+            equal = order == 0
+            less = 0 > order
+            greater = (order > 0)
+        } else if node is JsonNumber leftNumber && Literal is JsonNumber rightNumber {
+            let Ok(left) = Double.Parse(leftNumber.Text) else { return Failure(JsonPathError.NumberOutOfRange) }
+            let Ok(right) = Double.Parse(rightNumber.Text) else { return Failure(JsonPathError.NumberOutOfRange) }
+            if !Double.IsFinite(left) || !Double.IsFinite(right) { return Failure(JsonPathError.NumberOutOfRange) }
+            equal = left == right
+            less = right > left
+            greater = (left > right)
+        } else if node is JsonBoolean leftFlag && Literal is JsonBoolean rightFlag {
+            equal = leftFlag.Value == rightFlag.Value
+        } else { equal = node is JsonNull && Literal is JsonNull }
+        return Ok(match Operator {
+            "==" => equal
+            "!=" => !equal
+            "<" => less
+            ">" => greater
+            "<=" => less || equal
+            _ => greater || equal
+        })
+    }
+}
+
+internal union JsonPathSelector {
+    case Key(key: JsonPathKey)
+    case Wildcard
+    case Slice(start: Optional<long>, stop: Optional<long>, stride: long)
+    case Filter(predicate: JsonPathFilter)
+
+    private static func Bound(value: Optional<long>, fallback: long, count: long, forward: bool) -> long {
+        if value is Some(let supplied) {
+            var index = supplied
+            if index < 0 { index += count }
+            let low = if forward { 0L } else { -1L }
+            let high = if forward { count } else { count - 1L }
+            if index < low { return low }
+            if index > high { return high }
+            return index
+        }
+        return fallback
+    }
+
+    func Append(node: JsonValue, result: ArrayList<JsonValue>) -> Result<unit, JsonPathError> {
+        if self is Key(let key) {
+            if key.Lookup(node) is JsonValue child { result.Add(child) }
+        } else if self is Slice(let start, let stop, let stride) {
+            if node is JsonArray items && stride != 0 {
+                let count = (long)items.Count
+                let forward = stride > 0
+                var index = Bound(start, if forward { 0L } else { count - 1L }, count, forward)
+                let end = Bound(stop, if forward { count } else { -1L }, count, forward)
+                while forward && index < end || !forward && index > end {
+                    result.Add(items[(int)index])
+                    index += stride
+                }
+            }
+        } else {
+            if node is JsonObject obj {
+                for pair in obj { AppendChild(pair.Value, result)? }
+            } else if node is JsonArray array {
+                for item in array { AppendChild(item, result)? }
+            }
+        }
+        return Ok(())
+    }
+
+    private func AppendChild(child: JsonValue, result: ArrayList<JsonValue>) -> Result<unit, JsonPathError> {
+        if self is Filter(let predicate) {
+            if !predicate.Accepts(child)? { return Ok(()) }
+        }
+        result.Add(child)
+        return Ok(())
+    }
+}
+
+internal class JsonPathFrame {
+    val Node: JsonValue
+    val Parent: JsonPathFrame?
+    init(node: JsonValue, parent: JsonPathFrame?) {
+        Node = node
+        Parent = parent
+    }
+}
+
+internal class JsonPathSegment {
+    val Descendant: bool
+    val Selectors = ArrayList<JsonPathSelector>()
+    init(descendant: bool) { Descendant = descendant }
+
+    func Append(node: JsonValue, result: ArrayList<JsonValue>) -> Result<unit, JsonPathError> {
+        if !Descendant {
+            for selector in Selectors { selector.Append(node, result)? }
+            return Ok(())
+        }
+        let pending = ArrayStack<JsonPathFrame>()
+        pending.Push(JsonPathFrame(node, null))
+        while pending.Count > 0 {
+            let frame = pending.Pop()!
+            let current = frame.Node
+            if current is not JsonArray && current is not JsonObject { continue }
+            // Shared children are distinct locations. Only a back edge forms a cycle.
+            var parent = frame.Parent
+            while parent is JsonPathFrame ancestor {
+                if Object.ReferenceEquals(current, ancestor.Node) { return Failure(JsonPathError.CyclicInput) }
+                parent = ancestor.Parent
+            }
+            for selector in Selectors { selector.Append(current, result)? }
+            if current is JsonArray children {
+                var i = children.Count
+                while i > 0 {
+                    i -= 1
+                    pending.Push(JsonPathFrame(children[i], frame))
+                }
+            } else if current is JsonObject fields {
+                var j = fields.Count
+                while j > 0 {
+                    j -= 1
+                    pending.Push(JsonPathFrame(fields.Item(j)!, frame))
+                }
+            }
+        }
+        return Ok(())
+    }
+}
+
+internal class JsonPath {
+    val Segments = ArrayList<JsonPathSegment>()
+    func Select(root: JsonValue) -> Result<Sequence<JsonValue>, JsonPathError> {
+        var nodes = ArrayList<JsonValue>()
+        nodes.Add(root)
+        for segment in Segments {
+            let next = ArrayList<JsonValue>()
+            for node in nodes { segment.Append(node, next)? }
+            nodes = next
+            if nodes.Count == 0 { break }
+        }
+        return Ok(nodes)
+    }
+}

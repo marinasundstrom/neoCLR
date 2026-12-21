@@ -284,7 +284,7 @@ to see the Name property.
 
 WebDemo also shows `POST /outcomes/echo` with Result and Optional inside a
 JSON message. OpenAPI describes their configured payload alternatives with
-anyOf. [JSON union contracts](/docs/json.html#json-union-contracts-development).
+anyOf. Parsed JSON bodies can be queried with [JSONPath selectors](/docs/json.html#jsonpath-selection-development). [JSON union contracts](/docs/json.html#json-union-contracts-development).
 
 WebDemo also serves `/openapi/items-v2.json`. Its `apiVersion: "2"` mapping
 includes the version 2 item operations and every shared endpoint.

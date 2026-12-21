@@ -13,6 +13,14 @@ FrozenMap now indexes repeatedly searched, stable HTTP fields. [Header lookup qu
 **Child processes (2026-12-20)** support direct launch and asynchronous wait with
 inherited host streams, an author-directed first slice. [Development API](../api-docs/process.md) and [qualification](validation/process-20261220/README.md).
 
+**Follow-up for API design.** Review existing public error unions against
+[the recovery-contract guideline](raven-conventions.md#scope-error-types-to-a-recovery-contract).
+Start with JSON and XML parsing, writing and DTO mapping. For each boundary,
+identify reachable cases, caller recovery actions, and any typed causes worth
+preserving before changing signatures.
+
+JSON nodes expose [JSONPath selection](../api-docs/json.md#jsonpath-selection-development), including descendant searches and basic scalar filters.
+
 XML documents and elements support [XPath child and attribute selection](../api-docs/xml.md#xpath-child-paths-and-attributes) with namespace bindings, descendant searches, nested child predicates, child paths ending in text comparisons or attribute presence and value tests, and per-parent positional predicates. See the [remaining XPath gaps](../api-docs/xml.md#remaining-xpath-gaps).
 
 XML collection roots and DTO properties support arrays, sequences and string-keyed maps. [Collection mapping](../api-docs/xml.md#collection-roots-and-properties).

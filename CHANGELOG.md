@@ -11,6 +11,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 - API design guidance scopes error unions to reachable recovery cases and explains
   when to compose existing typed errors. A review of existing unions is planned.
 
+- JsonValue.JsonPathSelect queries JSON nodes with member, index, wildcard, slice,
+  multi-selector, descendant and basic filter expressions. Results preserve node
+  identity and location order. JsonPathError separates invalid expressions, cyclic
+  input and numeric range failures. XPath selectors now return XPathError.
+  Migrate XmlError.InvalidXPath matches to XPathError.InvalidExpression.
+
 - XmlDocument and XmlElement can select child elements and attributes by XPath,
   with absolute or relative paths, wildcards and explicit namespace bindings.
   Descendant steps (//) and attribute presence or quoted equality predicates

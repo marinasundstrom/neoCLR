@@ -248,6 +248,9 @@ JSON_NAMES = [
     'NeoClr.RuntimeTests.Empty JSON arrays expose empty sequence snapshots',
     'NeoClr.RuntimeTests.JSON sequence views retain node serialization precedence',
     'NeoClr.RuntimeTests.JSON sequence snapshots preserve order and shared child contents',
+    'NeoClr.RuntimeTests.JSONPath descendants and filters preserve locations and distinguish missing from null',
+    'NeoClr.RuntimeTests.JSONPath selects named children indices slices and wildcards in order',
+    'NeoClr.RuntimeTests.JSONPath validates the whole expression before reading the tree',
 ]
 JSON_STREAM_NAMES = [
     'NeoClr.RuntimeTests.JSON HTTP byte input preserves memory windows and aliases and rejects unbuffered content',

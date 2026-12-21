@@ -196,21 +196,21 @@ func `Nested XPath predicates keep each condition on its own child`() -> Result<
     var nested = "g"
     for i in 0..32 { nested = "g[" + nested + "]" }
     _ = Assert.Equal(0, doc.XPathSelectElements(nested)!.Count)?
-    return Assert.True(doc.XPathSelectElements("g[" + nested + "]") is Failure(XmlError.InvalidXPath(_)), "Nesting limit")
+    return Assert.True(doc.XPathSelectElements("g[" + nested + "]") is Failure(XPathError.InvalidExpression(_)), "Nesting limit")
 }
 
 [Test]
 func `XPath reports invalid steps and prefix bindings even after an empty match`() -> Result<unit, TestFailure> {
     let root = XmlElement.Create("root")!
     for path in ["", "///x", "x/", "x//", "x///y", "x[@]", "x[@a=1]", "x[@a='open]", "x[@a", "missing//x[@bad:id]", "x[@a!='yes']", "..", "a[1.1]", "a[-1]", "a[last(1)]", "missing//a[last()-1]", "c[Name[]]", "c[Name[@id]", "missing/c[Name[@bad:id]]", "c[Name=Patrick]", "missing/c[q:Name='x']", "c[Name/='x']", "c[Name//part='x']", "c[/Name='x']", "c[Name/@id/other='x']", "c[Name/@='x']", "absent/c[Name/@bad:id='x']", "missing/c[Name/q:part='x']", "text()", "child::x", "absent/p:x", "a/@x/b", "@id", "./"] {
-        _ = Assert.True(root.XPathSelectElements(path) is Failure(XmlError.InvalidXPath(_)), path)?
+        _ = Assert.True(root.XPathSelectElements(path) is Failure(XPathError.InvalidExpression(_)), path)?
     }
     for path in ["x", "@", "a/@", "absent/@p:id", "@id/child"] {
-        _ = Assert.True(root.XPathSelectAttributes(path) is Failure(XmlError.InvalidXPath(_)), path)?
+        _ = Assert.True(root.XPathSelectAttributes(path) is Failure(XPathError.InvalidExpression(_)), path)?
     }
     let ns = HashMap<string, string>(StringComparer.Ordinal)
     _ = ns.TryAdd("xml", "urn:wrong")
-    _ = Assert.True(root.XPathSelectElements("*", ns) is Failure(XmlError.InvalidXPath(_)), "Reserved XML binding")?
+    _ = Assert.True(root.XPathSelectElements("*", ns) is Failure(XPathError.InvalidExpression(_)), "Reserved XML binding")?
     _ = Assert.True(Object.ReferenceEquals(root, root.XPathSelectElements(".")![0]), "Element context")?
     return Assert.Equal(0, root.XPathSelectElements("absent")!.Count)
 }

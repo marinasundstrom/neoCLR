@@ -18,6 +18,45 @@ In-memory operations return Result with
 below define the supported subset. Stream operations return Tasks; use `await`.
 
 
+## JSONPath selection (development)
+
+`JsonValue.JsonPathSelect(path: string) -> Result<Sequence<JsonValue>, JsonPathError>`
+queries any node, including a scalar. The receiver is the root (`$`). The
+[contacts sample](../samples/json-contacts/Main.rvn) selects the home phone number.
+
+```raven
+let homeNumbers = contacts.JsonPathSelect("$[*].Phones[?@.Type == 'Home'].Number")!
+```
+
+| Selector | Example | Result |
+| --- | --- | --- |
+| Member name | `$.Address.City`, `$['a.b']` | Selects exact ordinal names. Bracket names allow either quote and Unicode escapes. |
+| Array index | `$[0]`, `$[-1]` | Selects the first or last item. A missing index yields no nodes. |
+| Wildcard | `$.*`, `$[*]` | Selects all immediate values, in array order or object insertion order. |
+| Slice | `$[1:5:2]`, `$[::-1]` | Selects a range, excluding the stop index. Omitted bounds, negative steps and reversed ranges are supported. A zero step selects nothing. |
+| Selector list | `$[2,0,2]` | Applies selectors in written order to each input node and retains repeated locations. |
+| Descendant | `$..Number`, `$..['Name','City']` | Applies the selectors at each container, visiting parents before their descendants. |
+| Filter | `$[?@.active]`, `$[?@.price < 10]` | Selects children of an array or object. `@` refers to each candidate child. |
+
+Existence tests succeed for present `null` and `false`. A comparison can use
+`@` or a singular path of names and indexes on the left and a scalar literal on
+the right. The operators are `==`, `!=`, `<`, `<=`, `>` and `>=`. Strings compare
+ordinally. Numbers compare as finite binary64 values, with the corresponding
+rounding limits. A numeric comparison outside the supported range returns
+`JsonPathError.NumberOutOfRange`. Boolean and null values support equality. For a missing
+left operand, only `!=` succeeds against a scalar literal.
+
+Results are shallow snapshots containing the original node references. A valid
+query that finds nothing succeeds with an empty sequence. A malformed or
+unsupported expression returns `JsonPathError.InvalidExpression(message)`, even when an early segment has no
+matches. Descendant traversal reports `JsonPathError.CyclicInput` for cyclic graphs and
+visits shared nodes once per location. Indexes and slice bounds use the RFC’s
+exact integer range of −9007199254740991 through 9007199254740991.
+
+This slice follows [RFC 9535](https://www.rfc-editor.org/rfc/rfc9535.html).
+Logical combinations, negation, function extensions and comparisons with a
+second query operand remain unsupported.
+
 ## UTF-8 byte output (development)
 
 `JsonSerializer.SerializeToUtf8Bytes(value)` and
