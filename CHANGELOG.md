@@ -8,6 +8,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-21
 
+- XmlDocument and XmlElement can select child elements and attributes by XPath,
+  with absolute or relative paths, wildcards and explicit namespace bindings.
+
 - XML serialization supports vector arrays, built-in list and sequence contracts,
   and string-keyed maps as roots and DTO properties. XmlArray and XmlArrayItem
   customize wrapper and item names and namespaces. Map entries carry key and value elements.

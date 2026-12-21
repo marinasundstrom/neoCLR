@@ -51,6 +51,51 @@ public class Catalog {
 }
 
 [Test]
+func `XPath selects ordered children and attributes by expanded name`() -> Result<unit, TestFailure> {
+    let doc = XmlSerializer.DeserializeDocument("<r xmlns='urn:r' xmlns:k='urn:k'><g><i id='1' k:id='a'/>text<i id='2'/></g><g><i id='3' xml:lang='sv'/><i xmlns='' id='4'/></g></r>")!
+    let ns = HashMap<string, string>(StringComparer.Ordinal)
+    _ = ns.TryAdd("c", "urn:r")
+    _ = ns.TryAdd("key", "urn:k")
+    let items = doc.XPathSelectElements("/c:r/c:g/c:i", ns)!
+    _ = Assert.Equal(3, items.Count)?
+    _ = Assert.Equal("1", items[0].AttributeValue("id")!)?
+    _ = Assert.Equal(0, doc.XPathSelectElements("/r")!.Count)?
+    _ = Assert.Equal(2, doc.XPathSelectElements("c:r/*", ns)!.Count)?
+    _ = Assert.Equal(1, doc.Root.XPathSelectElements("./c:g/i", ns)!.Count)?
+    let ids = doc.Root.XPathSelectAttributes("c:g/c:i/@id", ns)!
+    _ = Assert.Equal(3, ids.Count)?
+    _ = Assert.Equal("2", ids[1].Value)?
+    _ = Assert.Equal("3", ids[2].Value)?
+    _ = Assert.Equal("a", items[0].XPathSelectAttributes("@key:id", ns)![0].Value)?
+    _ = Assert.Equal("sv", items[2].XPathSelectAttributes("@xml:lang")![0].Value)?
+    _ = Assert.Equal("a", items[0].XPathSelectAttributes("@*")![1].Value)?
+    _ = Assert.Equal(0, doc.XPathSelectAttributes("@*")!.Count)?
+    _ = Assert.True(Object.ReferenceEquals(items[0], items[1].XPathSelectElements("/c:r/c:g/c:i", ns)![0]), "Absolute path starts at the tree root")?
+    items[0].Remove()
+    _ = items[0].SetAttributeValue("id", "new")!
+    _ = Assert.Equal("1", ids[0].Value)?
+    _ = Assert.Equal(3, items.Count)?
+    _ = Assert.Equal(2, doc.XPathSelectElements("/c:r/c:g/c:i", ns)!.Count)?
+    return Assert.Equal(1, items[0].XPathSelectElements("/c:i", ns)!.Count)
+}
+
+[Test]
+func `XPath reports invalid steps and prefix bindings even after an empty match`() -> Result<unit, TestFailure> {
+    let root = XmlElement.Create("root")!
+    for path in ["", "//x", "x/", "x//y", "..", "a[1]", "text()", "child::x", "absent/p:x", "a/@x/b", "@id", "./"] {
+        _ = Assert.True(root.XPathSelectElements(path) is Failure(XmlError.InvalidXPath(_)), path)?
+    }
+    for path in ["x", "@", "a/@", "absent/@p:id", "@id/child"] {
+        _ = Assert.True(root.XPathSelectAttributes(path) is Failure(XmlError.InvalidXPath(_)), path)?
+    }
+    let ns = HashMap<string, string>(StringComparer.Ordinal)
+    _ = ns.TryAdd("xml", "urn:wrong")
+    _ = Assert.True(root.XPathSelectElements("*", ns) is Failure(XmlError.InvalidXPath(_)), "Reserved XML binding")?
+    _ = Assert.True(Object.ReferenceEquals(root, root.XPathSelectElements(".")![0]), "Element context")?
+    return Assert.Equal(0, root.XPathSelectElements("absent")!.Count)
+}
+
+[Test]
 func `XML collections round trip at roots and as DTO members`() -> Result<unit, TestFailure> {
     let numbers: int[] = [7, 7, -2]
     let arrayXml = XmlSerializer.Serialize(numbers)!
@@ -379,6 +424,8 @@ func `Invalid namespace bindings and duplicate expanded names reject`() -> Resul
 
 func Main() -> int {
     let suite = TestSuite()
+    suite.Add("xml.xpath", "XPath selects ordered children and attributes by expanded name", `XPath selects ordered children and attributes by expanded name`)
+    suite.Add("xml.xpath.errors", "XPath reports invalid steps and prefix bindings even after an empty match", `XPath reports invalid steps and prefix bindings even after an empty match`)
     suite.Add("xml.collections", "XML collections round trip at roots and as DTO members", `XML collections round trip at roots and as DTO members`)
     suite.Add("xml.collections.errors", "XML collection input rejects malformed entries and duplicate keys", `XML collection input rejects malformed entries and duplicate keys`)
     suite.Add("xml.dto.names", "DTO annotations bind expanded names independently of prefix and order", `DTO annotations bind expanded names independently of prefix and order`)

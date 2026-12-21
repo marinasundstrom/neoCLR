@@ -277,14 +277,43 @@ unwrapped sequence of sibling elements is unsupported. The wrapper/item
 distinction follows [.NET XML array annotations](https://learn.microsoft.com/en-us/dotnet/standard/serialization/controlling-xml-serialization-using-attributes).
 The map entry format is a neoCLR contract.
 
-### Future tree queries
+### XPath child paths and attributes
 
-XPath and XQuery are future candidates for querying these trees. A query
-prefix would bind to a namespace URI in the query context. For example,
-`/c:Contacts/c:Contact/@id` could use `c` for `urn:contacts` and select
-unqualified ID attributes even if the source uses a default namespace.
-Possible first steps are child and attribute selection in document order.
-Query syntax, language versions and evaluation APIs remain open.
+Both `XmlDocument` and `XmlElement` expose `XPathSelectElements` and
+`XPathSelectAttributes`. The contacts sample queries a document whose root
+belongs to the namespace `urn:contacts`.
+
+```raven
+let document = XmlSerializer.DeserializeDocument(encoded)!
+let prefixes = HashMap<string, string>(StringComparer.Ordinal)
+_ = prefixes.TryAdd("c", "urn:contacts")
+for phone in document.XPathSelectElements("/c:contact/c:phones/c:phone", prefixes)! {
+    Console.WriteLine(phone.Value)
+}
+let ids = document.Root.XPathSelectAttributes("@id")!
+```
+
+A relative child path starts at the receiver. From a document, its first
+step matches the root element. From an element, it matches that element’s
+children. A leading `/` starts at the document containing the element, or
+at the top of a detached tree. `./` explicitly starts a relative path.
+The element selector accepts `.` for the current element. Selecting elements
+with `/` yields an empty sequence because the document itself is a distinct node.
+
+Use `*` for any child element and end an attribute query with `@name`,
+`@prefix:name` or `@*`. A prefix in the query binds to the supplied URI
+regardless of the prefixes used in the document. An unprefixed name matches
+only the empty namespace. The `xml` prefix is predefined. Namespace
+declarations are excluded from attribute results. These name tests follow
+the [XPath 1.0 namespace rules](https://www.w3.org/TR/1999/REC-xpath-19991116/#node-tests).
+
+A valid path returns a snapshot, possibly empty. Elements appear in document
+order and remain editable. Attribute values are captured in owner order and
+then insertion order. Invalid syntax, an unbound prefix or a selector with
+the wrong final step returns `XmlError.InvalidXPath`, even when an earlier
+step has no matches. This subset uses the XML model’s ASCII name grammar.
+Descendant searches (`//`), predicates, functions, explicit axes and XQuery
+are outside this slice.
 
 ## Extracting phone numbers with patterns
 

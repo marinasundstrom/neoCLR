@@ -3941,6 +3941,8 @@ No new exclusions are needed.
 ## Basic XML serialization (2026-12-12)
 
 System.Data.Xml.XmlNode, XmlDocument, XmlDeclaration, XmlElement, XmlText, XmlName, XmlAttribute, XmlSerializer and XmlError are included from System.Data.
+The XmlDocument and XmlElement reference entries cover the typed XPath element and attribute selectors. See [query syntax and namespace bindings](xml.md#xpath-child-paths-and-attributes).
+
 The native reference also covers System.Data.Xml.Serialization.XmlRootAttribute, XmlElementAttribute, XmlAttributeAttribute, XmlArrayAttribute and XmlArrayItemAttribute.
 The [XML reference](xml.md) describes the element editing and ownership contract.
 The [XML member reference](xml.md) describes the element vocabulary, errors,

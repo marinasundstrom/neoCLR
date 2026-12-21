@@ -1,5 +1,13 @@
 # Development conversation record
 
+## 2026-12-21 — First XPath slice
+
+The author moved XPath child paths, attributes and namespace-aware selection
+from exploration into the XML object model. The assistant added typed selectors
+to documents and elements and used the contacts sample to demonstrate a query
+prefix bound to the namespace of the serialized contact.
+[Supported path syntax](../api-docs/xml.md#xpath-child-paths-and-attributes).
+
 ## 2026-12-21 — General XML collection mapping
 
 The author asked to extend the array annotation design to collection serialization

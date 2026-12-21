@@ -23,6 +23,18 @@ public class XmlDocument : XmlNode {
         return Ok(document)
     }
 
+    /// Selects elements by child steps in document order. Query prefixes come from namespaces.
+    func XPathSelectElements(path: string, namespaces: Map<string, string>? = null) -> Result<Sequence<XmlElement>, XmlError> {
+        let query = XmlPath.Parse(path, namespaces, false)?
+        return Ok(query.Elements(self))
+    }
+
+    /// Selects attributes with a terminal @name or @* step. Results preserve owner and insertion order.
+    func XPathSelectAttributes(path: string, namespaces: Map<string, string>? = null) -> Result<Sequence<XmlAttribute>, XmlError> {
+        let query = XmlPath.Parse(path, namespaces, true)?
+        return Ok(query.Attributes(self))
+    }
+
     /// Returns a snapshot containing the root element.
     override func Nodes() -> Sequence<XmlNode> {
         let result = ArrayList<XmlNode>()

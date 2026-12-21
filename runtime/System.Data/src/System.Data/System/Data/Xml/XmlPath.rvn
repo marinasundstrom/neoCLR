@@ -1,0 +1,98 @@
+module System.Data.Xml
+
+import System.*
+import System.Collections.*
+import System.Result.*
+
+// A null name is the wildcard test. Resolve the entire path before reading the tree.
+internal class XmlPath {
+    private val absolute: bool
+    private val children = ArrayList<XmlName?>()
+    private var attribute: XmlName? = null
+
+    private init(absolute: bool) { self.absolute = absolute }
+
+    static func Parse(path: string, namespaces: Map<string, string>?, attributes: bool) -> Result<XmlPath, XmlError> {
+        let scope = NamespaceScope(null)
+        if namespaces is Map<string, string> bindings {
+            for pair in bindings {
+                if pair.Key.IsEmpty || scope.Declare(pair.Key, pair.Value) is Failure(_) {
+                    return Failure(XmlError.InvalidXPath("Invalid query namespace binding"))
+                }
+            }
+        }
+        let bytes = path.Utf8Bytes
+        let absolute = path.StartsWithOrdinal("/")
+        let query = XmlPath(absolute)
+        var start = 0
+        if absolute { start = 1 }
+        else if path.StartsWithOrdinal("./") { start = 2 }
+        if !attributes && (path == "." || path == "/") { return Ok(query) }
+        while start <= bytes.Length {
+            var end = start
+            while end < bytes.Length && bytes[end] != 47 { end += 1 }
+            let isAttribute = start < end && bytes[start] == 64
+            if isAttribute { start += 1 }
+            if start == end { return Failure(XmlError.InvalidXPath("Expected a name or * in path")) }
+            let token = path.SliceUtf8(start, end - start)!
+            var name: XmlName? = null
+            if token != "*" {
+                let Ok(resolved) = scope.Resolve(token, false) else {
+                    return Failure(XmlError.InvalidXPath("Invalid name or unbound prefix: " + token))
+                }
+                name = resolved
+            }
+            if isAttribute {
+                if !attributes || end != bytes.Length { return Failure(XmlError.InvalidXPath("Unexpected attribute step")) }
+                query.attribute = name
+            } else {
+                if attributes && end == bytes.Length { return Failure(XmlError.InvalidXPath("Expected a final attribute step")) }
+                query.children.Add(name)
+            }
+            if end == bytes.Length { break }
+            start = end + 1
+        }
+        return Ok(query)
+    }
+
+    private static func Matches(test: XmlName?, name: XmlName) -> bool {
+        if test is XmlName required { return required.Equals(name) }
+        return true
+    }
+
+    func Elements(context: XmlNode) -> Sequence<XmlElement> {
+        var root: XmlElement? = null
+        var current = ArrayList<XmlElement>()
+        if context is XmlDocument document { root = document.Root }
+        else if context is XmlElement element {
+            if absolute { root = element.TreeRoot() }
+            else { current.Add(element) }
+        }
+        for test in children {
+            let next = ArrayList<XmlElement>()
+            if root is XmlElement first {
+                if Matches(test, first.Name) { next.Add(first) }
+                root = null
+            } else {
+                for parent in current {
+                    for child in parent.Elements() {
+                        if Matches(test, child.Name) { next.Add(child) }
+                    }
+                }
+            }
+            current = next
+            if current.Count == 0 { break }
+        }
+        return current
+    }
+
+    func Attributes(context: XmlNode) -> Sequence<XmlAttribute> {
+        let result = ArrayList<XmlAttribute>()
+        for owner in Elements(context) {
+            for candidate in owner.Attributes() {
+                if Matches(attribute, candidate.Name) { result.Add(candidate) }
+            }
+        }
+        return result
+    }
+}

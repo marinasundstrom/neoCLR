@@ -16,6 +16,24 @@ public class XmlElement : XmlNode {
 
     private init(name: XmlName): base() { Name = name }
 
+    internal func TreeRoot() -> XmlElement {
+        var root = self
+        while root.parent is XmlElement ancestor { root = ancestor }
+        return root
+    }
+
+    /// Selects elements by child steps in document order. Query prefixes come from namespaces.
+    func XPathSelectElements(path: string, namespaces: Map<string, string>? = null) -> Result<Sequence<XmlElement>, XmlError> {
+        let query = XmlPath.Parse(path, namespaces, false)?
+        return Ok(query.Elements(self))
+    }
+
+    /// Selects attributes with a terminal @name or @* step. Results preserve owner and insertion order.
+    func XPathSelectAttributes(path: string, namespaces: Map<string, string>? = null) -> Result<Sequence<XmlAttribute>, XmlError> {
+        let query = XmlPath.Parse(path, namespaces, true)?
+        return Ok(query.Attributes(self))
+    }
+
     /// Returns direct text and element children in their original order.
     override func Nodes() -> Sequence<XmlNode> => nodes.Copy()
 

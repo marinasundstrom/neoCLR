@@ -78,5 +78,14 @@ func Main() -> int {
     if restored.Id != card.Id || restored.DisplayName != card.DisplayName { return 2 }
     if restored.Phones.Length != 2 || restored.Labels.Find("team & office")! != "Support" { return 3 }
     Console.WriteLine(encoded)
+    let document = XmlSerializer.DeserializeDocument(encoded)!
+    let prefixes = HashMap<string, string>(StringComparer.Ordinal)
+    _ = prefixes.TryAdd("c", "urn:contacts")
+    for phone in document.XPathSelectElements("/c:contact/c:phones/c:phone", prefixes)! {
+        Console.WriteLine(phone.Value)
+    }
+    let ids = document.Root.XPathSelectAttributes("@id")!
+    if ids.Count != 1 || ids[0].Value != "42" { return 4 }
+    Console.WriteLine(ids[0].Value)
     return 0
 }
