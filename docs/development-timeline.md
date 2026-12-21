@@ -20,6 +20,11 @@ On continuation, the assistant applied the error review to XML DTO mapping.
 Serialization identifies the failing getter and deserialization identifies the
 constructor or setter. Both retain the underlying reflection failure, including
 for DTOs inside collections. [XML error contracts](../api-docs/xml.md#errors).
+The author cited `HttpError | JsonError` as a case for ad-hoc composition and
+agreed that a named union fits when it contributes meaning and context. The
+guideline now contrasts the HTTP JSON client with XML property assignment.
+The author asked to finish the JSON and XML APIs before applying these design
+decisions to other domains.
 
 ## 2026-12-21 — First XPath slice
 

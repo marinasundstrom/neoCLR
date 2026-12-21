@@ -17,6 +17,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 - API design guidance scopes error types to reachable failures, uses records for
   single data-bearing failures, and reserves unions for distinct alternatives.
   It covers composing typed causes and using implicit conversions sparingly.
+  The HTTP JSON and XML setter examples illustrate when to compose original
+  errors directly and when a named case supplies context.
 
 - JsonValue.JsonPathSelect queries JSON nodes with member, index, wildcard, slice,
   multi-selector, descendant and basic filter expressions. Results preserve node

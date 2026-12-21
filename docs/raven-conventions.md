@@ -491,13 +491,17 @@ See the [configuration loader](experiments/adhoc-error-unions/Config.rvn), the
 [HTTP JSON implementation](../runtime/System.Web/src/System.Web/System/Web/Http/Json/JsonClientOperations.rvn),
 the [async composition regression](experiments/http-json-client/PropagationChecks.rvn),
 and [JSON mapping orchestration](experiments/json-object-mapping/Main.rvn).
-HTTP JSON is a strong existing API example: it combines transport and serialization
-errors. The focused tests use those alternatives directly rather than reconstructing
-an aggregation-only wrapper.
+The HTTP JSON client exposes `HttpError | JsonError` so a caller can handle
+transport and serialization failures independently. Review each alternative
+against the entry point's recovery contract. If a function only parses JSON,
+use the parser's error type when composing it with the transport error.
+A broader JSON error inside an ad-hoc union still exposes its unreachable cases.
 
 Keep nominal error types or unions where their cases add domain meaning, context,
 encapsulation or a stable public boundary. They remain preferable for many public
-APIs. Do not flatten distinct cases merely because they contain other error types;
+APIs. For example, XML deserialization exposes `Setter(property, reason)` so the
+caller can identify the property whose assignment produced a reflection failure.
+Do not flatten distinct cases merely because they contain other error types;
 HttpError.Content and SecureTransport both carry StreamError but mean different
 things. Use implicit converters or an explicit adapter for intentional domain
 mapping, as the report application's AppError boundary does. Compatibility matters

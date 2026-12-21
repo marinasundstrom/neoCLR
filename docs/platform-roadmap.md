@@ -19,7 +19,12 @@ Start with JSON and XML parsing, writing and DTO mapping. For each boundary,
 identify reachable cases, caller recovery actions, and any typed causes worth
 preserving before changing signatures. XML DTO mapping now preserves getter,
 constructor and setter causes in [operation-specific errors](../api-docs/xml.md#errors).
-The wider parsing and writing review remains open.
+Finish the JSON and XML recovery contracts before reviewing unrelated APIs.
+For JSON, review tree access and editing (for example, `Field` reports a missing
+name and `Item` an invalid index), then the text, UTF-8 and stream codecs.
+Only the stream overloads perform stream I/O. For XML, review name and tree
+validation separately from document quotas and scalar conversion. Track
+downstream HTTP and converter signatures when changing each boundary.
 
 JSON nodes expose [JSONPath selection](../api-docs/json.md#jsonpath-selection-development), including descendant searches and basic scalar filters.
 
