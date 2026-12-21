@@ -37,3 +37,27 @@ public class XmlAttributeAttribute : Attribute {
     init() { }
     init(name: string) { AttributeName = name }
 }
+
+/// Maps the wrapper of a collection property using an optional local name and namespace URI.
+[AttributeUsage(AttributeTargets.Property, Inherited: false)]
+public class XmlArrayAttribute : Attribute {
+    /// The local name override. An omitted name uses the DTO or property name.
+    var ElementName: string? = null
+    /// The namespace URI. An explicit empty string selects an unqualified name.
+    var Namespace: string? = null
+
+    init() { }
+    init(name: string) { ElementName = name }
+}
+
+/// Maps each item or map entry of a collection property using an optional local name and namespace URI.
+[AttributeUsage(AttributeTargets.Property, Inherited: false)]
+public class XmlArrayItemAttribute : Attribute {
+    /// The local name override. An omitted name uses the DTO or property name.
+    var ElementName: string? = null
+    /// The namespace URI. An explicit empty string selects an unqualified name.
+    var Namespace: string? = null
+
+    init() { }
+    init(name: string) { ElementName = name }
+}

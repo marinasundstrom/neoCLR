@@ -8,7 +8,7 @@ may change. Check compatibility before storing documents or publishing a schema.
 
 [XmlSerializer](/docs/api/System/Data/Xml/XmlSerializer/) in
 `System.Data.dll` writes and reads a small XML vocabulary for scalar values
-and flat objects, as well as editable element trees. It uses [XmlError](/docs/api/System/Data/Xml/XmlError/) for recoverable
+and DTOs, ordered collections, string-keyed maps and editable element trees. It uses [XmlError](/docs/api/System/Data/Xml/XmlError/) for recoverable
 failures. The document limit is 1,024 UTF-8 bytes including markup and escaping.
 
 ## Operations
@@ -59,7 +59,8 @@ are skipped. Serialization order follows reflected property order.
 
 The scalar mapping uses bare, unqualified elements. DTOs support mapped attributes
 and namespaces. Both mappings exclude declarations, DTDs, external references,
-comments, CDATA, nested objects, arrays, mixed content and nulls.
+comments, CDATA, mixed content and nulls. Collection roots and DTO collection
+properties follow the collection mapping below.
 It does not resolve external resources. [Neo.Web XML output](neo-web.md#negotiated-output-formatting-development)
 requires explicit registration.
 
@@ -148,7 +149,7 @@ empty tags. Quote style and source formatting are not preserved.
 
 This evolving subset excludes processing
 instructions, comments, CDATA, DTDs and general character references.
-Mapping a DTO still uses the scalar and flat-object rules above.
+DTO mapping also supports collection properties.
 
 ## Expanded names and namespaces
 
@@ -227,8 +228,54 @@ including convention-only DTOs. Deserialization also needs `constructors` and
 a public parameterless constructor. Add `customAttributes` to older XML
 retention manifests. The [contacts sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/xml-elements)
 includes a working manifest. These annotations follow the .NET XML serializer's
-root, element and attribute roles within neoCLR's flat scalar DTO model.
+root, element and attribute roles for the supported DTO members.
 [.NET XML serialization attributes](https://learn.microsoft.com/en-us/dotnet/standard/serialization/controlling-xml-serialization-using-attributes).
+
+## Collection roots and properties
+
+The same XML format works for a standalone collection and a DTO property.
+A property uses its name for the wrapper by default. An empty wrapper denotes
+an empty collection. A missing required wrapper or a repeated wrapper is an
+input error.
+
+| Declared shape | Default standalone XML | Result on read |
+| --- | --- | --- |
+| Vector array, e.g. `int[]` | `<ArrayOfInt><int>7</int></ArrayOfInt>` | Array of the declared item type |
+| `Sequence<T>`, `List<T>`, `MutableList<T>`, `ArrayList<T>` | Same as an array of T | `ArrayList<T>`, preserving order and duplicates |
+| `Map<string,T>`, `MutableMap<string,T>`, `HashMap<string,T>` | `<MapOfStringToInt><entry><key>floor</key><value>7</value></entry></MapOfStringToInt>` for T = int | `HashMap<string,T>` with ordinal key equality |
+
+Use [XmlArrayAttribute](/docs/api/System/Data/Xml/Serialization/XmlArrayAttribute/)
+to name the wrapper and [XmlArrayItemAttribute](/docs/api/System/Data/Xml/Serialization/XmlArrayItemAttribute/)
+to name each item (or map entry). Both accept an optional local name and
+`Namespace`. The wrapper inherits the DTO root namespace. Items inherit the
+wrapper namespace. The key and value elements inherit the entry namespace.
+
+```raven
+[XmlArray("phones")]
+[XmlArrayItem("phone")]
+var Phones: string[] = []
+var Labels: Map<string, string> = HashMap<string, string>(StringComparer.Ordinal)
+```
+
+By default, item names come from the scalar wire name, DTO root local name or
+nested collection name. Standalone wrapper names prepend `ArrayOf` or
+`MapOfStringTo` to that name with the first letter capitalized. Maps write
+one entry per observed key, with the key first and the value second. Keys
+are escaped XML text, including the empty string. Duplicate ordinal keys,
+malformed entries and unexpected children reject. An input map's comparer
+is determined by the XML mapping.
+
+Supported values include string, int, bool, mapped DTOs, and nested supported
+collections. The parser reads the complete XML tree before mapping it. Each DTO
+item is constructed after its own members validate, so an earlier item can have
+been constructed when a later item fails. Retain the DTO metadata for every participating model. The same
+1,024-byte and 32-level document limits apply. Nulls, recursive contracts,
+polymorphic items, sets, frozen collections, custom collection implementations
+and non-string map keys are outside this mapping. Collection attributes select
+a wrapper and items; mapping a collection as a single XML attribute or as an
+unwrapped sequence of sibling elements is unsupported. The wrapper/item
+distinction follows [.NET XML array annotations](https://learn.microsoft.com/en-us/dotnet/standard/serialization/controlling-xml-serialization-using-attributes).
+The map entry format is a neoCLR contract.
 
 ### Future tree queries
 

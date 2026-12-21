@@ -32,6 +32,14 @@
         "properties",
         "customAttributes"
       ]
+    },
+    {
+      "name": "NeoClr.XmlTests.Catalog",
+      "retain": [
+        "properties",
+        "constructors",
+        "customAttributes"
+      ]
     }
   ]
 }

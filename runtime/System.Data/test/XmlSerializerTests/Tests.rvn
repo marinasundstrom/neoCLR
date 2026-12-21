@@ -1,6 +1,7 @@
 module NeoClr.XmlTests
 
 import System.*
+import System.Collections.*
 import System.Data.Xml.*
 import System.Data.Xml.Serialization.*
 import System.Result.*
@@ -39,6 +40,76 @@ public class ConflictingEntry {
     [XmlAttributeAttribute]
     [XmlElementAttribute]
     var Value: int = 0
+}
+
+[XmlRoot("catalog", Namespace: "urn:catalog")]
+public class Catalog {
+    [XmlArray("labels", Namespace: "urn:lists")]
+    [XmlArrayItem("label", Namespace: "urn:items")]
+    var Labels: Sequence<string> = ArrayList<string>()
+    var Lookup: Map<string, int> = HashMap<string, int>(StringComparer.Ordinal)
+}
+
+[Test]
+func `XML collections round trip at roots and as DTO members`() -> Result<unit, TestFailure> {
+    let numbers: int[] = [7, 7, -2]
+    let arrayXml = XmlSerializer.Serialize(numbers)!
+    _ = Assert.Equal("<ArrayOfInt><int>7</int><int>7</int><int>-2</int></ArrayOfInt>", arrayXml)?
+    let list = XmlSerializer.Deserialize<List<int>>(arrayXml)!
+    _ = Assert.Equal(-2, list[2])?
+    _ = Assert.Equal(0, XmlSerializer.Deserialize<int[]>("<ArrayOfInt/>")!.Length)?
+    _ = Assert.Equal(arrayXml, XmlSerializer.Serialize(list)!)?
+    let map = HashMap<string, int>(StringComparer.Ordinal)
+    _ = map.TryAdd("<&", 4)
+    _ = map.TryAdd("", 3)
+    _ = map.TryAdd("é", 5)
+    _ = map.TryAdd("e\u0301", 6)
+    let mapXml = XmlSerializer.Serialize(map)!
+    _ = Assert.True(mapXml.ContainsOrdinal("<key>&lt;&amp;</key>"), "Keys are escaped text")?
+    let copy = XmlSerializer.Deserialize<Map<string, int>>(mapXml)!
+    _ = Assert.Equal(4, copy.Find("<&")!)?
+    _ = Assert.Equal(3, copy.Find("")!)?
+    let catalog = Catalog()
+    let labels = ArrayList<string>()
+    labels.Add("one")
+    labels.Add("one")
+    catalog.Labels = labels
+    catalog.Lookup = map
+    let xml = XmlSerializer.Serialize(catalog)!
+    let root = XmlSerializer.DeserializeNode(xml)!
+    let wrapper = root.Element(XmlName.Create("labels", "urn:lists")!)!
+    _ = Assert.Equal(2, wrapper.Elements(XmlName.Create("label", "urn:items")!).Count)?
+    let restored = XmlSerializer.Deserialize<Catalog>(xml)!
+    _ = Assert.Equal("one", restored.Labels[1])?
+    _ = Assert.Equal(4, restored.Lookup.Count)?
+    _ = Assert.Equal(6, restored.Lookup.Find("e\u0301")!)?
+    let grouped = HashMap<string, ArrayList<string>>(StringComparer.Ordinal)
+    _ = grouped.TryAdd("phones", labels)
+    let nestedXml = XmlSerializer.Serialize(grouped)!
+    let nested = XmlSerializer.Deserialize<Map<string, ArrayList<string>>>(nestedXml)!
+    _ = Assert.Equal(2, nested.Find("phones")!.Count)?
+    let entries: Item[] = [Item()]
+    entries[0].Id = 42
+    let bytes = XmlSerializer.SerializeToUtf8Bytes(entries)!
+    return Assert.Equal(42, XmlSerializer.Deserialize<Item[]>(bytes[..])![0].Id)
+}
+
+[Test]
+func `XML collection input rejects malformed entries and duplicate keys`() -> Result<unit, TestFailure> {
+    _ = Assert.True(!XmlSerializer.CanSerialize(typeof(HashMap<int, string>)), "Keys must be strings")?
+    _ = Assert.True(!XmlSerializer.CanSerialize(typeof(long[])), "Unsupported item type")?
+    let emptyMap = XmlSerializer.Deserialize<HashMap<string, int>>("<MapOfStringToInt/>")!
+    _ = Assert.Equal(0, emptyMap.Count)?
+    let large = System.Array<int>.Create(256)
+    _ = Assert.True(XmlSerializer.Serialize(large) is Failure(XmlError.LimitExceeded), "Bound large collection before expansion")?
+    let prefix = "<MapOfStringToInt>"
+    let suffix = "</MapOfStringToInt>"
+    let entry = "<entry><key>x</key><value>1</value></entry>"
+    for invalid in [entry + entry, "<entry><key>x</key></entry>", "<entry><key><x/></key><value>1</value></entry>", "junk"] {
+        _ = Assert.True(XmlSerializer.Deserialize<HashMap<string, int>>(prefix + invalid + suffix) is Failure(_), invalid)?
+    }
+    _ = Assert.True(XmlSerializer.Deserialize<int[]>("<ArrayOfInt><string>1</string></ArrayOfInt>") is Failure(_), "Wrong item")?
+    return Assert.True(XmlSerializer.Deserialize<Catalog>("<catalog xmlns='urn:catalog'/>") is Failure(_), "Missing wrappers")
 }
 
 [Test]
@@ -308,6 +379,8 @@ func `Invalid namespace bindings and duplicate expanded names reject`() -> Resul
 
 func Main() -> int {
     let suite = TestSuite()
+    suite.Add("xml.collections", "XML collections round trip at roots and as DTO members", `XML collections round trip at roots and as DTO members`)
+    suite.Add("xml.collections.errors", "XML collection input rejects malformed entries and duplicate keys", `XML collection input rejects malformed entries and duplicate keys`)
     suite.Add("xml.dto.names", "DTO annotations bind expanded names independently of prefix and order", `DTO annotations bind expanded names independently of prefix and order`)
     suite.Add("xml.dto.conflicts", "Conflicting DTO mappings reject consistently", `Conflicting DTO mappings reject consistently`)
     suite.Add("xml.name", "Expanded XML names survive namespace scope changes and serialization", `Expanded XML names survive namespace scope changes and serialization`)

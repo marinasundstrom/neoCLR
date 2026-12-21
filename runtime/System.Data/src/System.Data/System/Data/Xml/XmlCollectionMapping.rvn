@@ -1,0 +1,177 @@
+module System.Data.Xml
+
+import System.*
+import System.Collections.*
+import System.Introspection.*
+import System.Optional.*
+import System.Result.*
+import System.Runtime.CompilerServices.*
+import System.Runtime.Reflection.*
+
+// Each collection item occupies at least four bytes (<a/>). Share this lower bound
+// across the object graph so an oversized nested collection cannot exhaust memory
+// before the writer checks the exact escaped document length.
+internal class XmlWriteBudget {
+    private var remainingItems = 255
+    func Reserve(count: int) -> Result<unit, XmlError> {
+        if count > remainingItems { return Failure(XmlError.LimitExceeded) }
+        remainingItems -= count
+        return Ok(())
+    }
+}
+
+// Uses the same checked native collection families as System.Data.Json.
+internal class XmlCollectionMapping {
+    private val type: TypeInfo
+    private val valueType: TypeInfo
+    private val map: bool
+    private var dto: XmlObjectMapping? = null
+    private var nested: XmlCollectionMapping? = null
+    val RootName: XmlName
+    val ItemName: XmlName
+
+    private init(type: TypeInfo, valueType: TypeInfo, map: bool, valueName: string) {
+        self.type = type
+        self.valueType = valueType
+        self.map = map
+        let item = if map { "entry" } else { valueName }
+        ItemName = item
+        let prefix = if map { "MapOfStringTo" } else { "ArrayOf" }
+        let first = valueName.SliceUtf8(0, 1)!.ToUpperInvariant()
+        RootName = prefix + first + valueName.SliceUtf8(1, valueName.Utf8Bytes.Length - 1)!
+    }
+
+    static func SupportsShape(type: TypeInfo) -> bool => type.IsArray || neoCLR.Runtime.ReflectionCollectionKind(type) != 0
+
+    static func Create(type: TypeInfo, depth: int) -> Result<XmlCollectionMapping, XmlError> {
+        if depth > 32 { return Failure(XmlError.UnsupportedMapping("Recursive or excessively nested collection contract")) }
+        let kind = neoCLR.Runtime.ReflectionCollectionKind(type)
+        var element = type
+        if type.IsArray {
+            let Some(item) = type.GetElementType() else { return Failure(XmlError.UnsupportedMapping("Missing array element type")) }
+            element = item
+        } else { element = type.GetGenericArgument(kind - 1) }
+        var objectMapping: XmlObjectMapping? = null
+        var collection: XmlCollectionMapping? = null
+        var name = ""
+        if XmlSerializer.Scalar(element) { name = XmlSerializer.ScalarName(element) }
+        else if SupportsShape(element) {
+            let mapping = Create(element, depth + 1)?
+            collection = mapping
+            name = mapping.RootName.LocalName
+        } else {
+            let mapping = XmlObjectMapping.Create(element, depth + 1)?
+            objectMapping = mapping
+            name = mapping.RootName.LocalName
+        }
+        let result = XmlCollectionMapping(type, element, kind == 2, name)
+        result.dto = objectMapping
+        result.nested = collection
+        return Ok(result)
+    }
+
+    private func WriteValue(parent: XmlElement, name: XmlName, value: Object, budget: XmlWriteBudget) -> Result<unit, XmlError> {
+        if dto is XmlObjectMapping mapping {
+            if !value.GetType().Equals(valueType) { return Failure(XmlError.UnsupportedMapping("Polymorphic collection item")) }
+            return parent.Add(mapping.WriteAs(value, name, budget)?)
+        }
+        let child = parent.AddElement(name)?
+        if nested is XmlCollectionMapping collection {
+            return collection.Write(child, value, XmlName.Create(collection.ItemName.LocalName, name.NamespaceUri)?, budget)
+        }
+        return child.SetValue(XmlSerializer.ScalarText(value)?)
+    }
+
+    private func Count(value: Object) -> int {
+        if type.IsArray { return ArrayReflection.GetLength(value) }
+        return neoCLR.Runtime.ReflectionCollectionCount(type, value)
+    }
+
+    private func Item(value: Object, index: int) -> Object? {
+        if type.IsArray { return ArrayReflection.GetValue(value, index) }
+        return neoCLR.Runtime.ReflectionCollectionGet(type, value, index)
+    }
+
+    func Write(wrapper: XmlElement, value: Object, itemName: XmlName, budget: XmlWriteBudget) -> Result<unit, XmlError> {
+        let actual = value.GetType()
+        if type.IsArray {
+            if !actual.Equals(type) { return Failure(XmlError.UnsupportedMapping("Incompatible array")) }
+        } else {
+            let kind = neoCLR.Runtime.ReflectionCollectionKind(actual)
+            if kind != neoCLR.Runtime.ReflectionCollectionKind(type) || !actual.GetGenericArgument(kind - 1).Equals(valueType) {
+                return Failure(XmlError.UnsupportedMapping("Incompatible collection"))
+            }
+        }
+        let count = Count(value)
+        budget.Reserve(count)?
+        var seen: HashSet<string>? = null
+        if map { seen = HashSet<string>(StringComparer.Ordinal) }
+        for i in 0..count {
+            let item = Item(value, i)
+            if item is null { return Failure(XmlError.UnsupportedMapping("Null collection item")) }
+            if map {
+                let entry = wrapper.AddElement(itemName)?
+                let key = entry.AddElement(XmlName.Create("key", itemName.NamespaceUri)?)?
+                let text = neoCLR.Runtime.ReflectionCollectionKey(type, value, i)
+                if text.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
+                if !seen!.Add(text) { return Failure(XmlError.UnsupportedMapping("Duplicate XML map key")) }
+                key.SetValue(text)?
+                WriteValue(entry, XmlName.Create("value", itemName.NamespaceUri)?, item!, budget)?
+            } else { WriteValue(wrapper, itemName, item!, budget)? }
+        }
+        return Ok(())
+    }
+
+    private static func Children(element: XmlElement) -> Result<Sequence<XmlElement>, XmlError> {
+        if element.Attributes().Count != 0 { return Failure(XmlError.InvalidXml("Unexpected collection attribute")) }
+        for node in element.Nodes() {
+            if node is XmlText text {
+                let bytes = text.Value.Utf8Bytes
+                for i in 0..bytes.Length {
+                    let b = bytes[i]
+                    if b != 32 && b != 9 && b != 10 && b != 13 { return Failure(XmlError.InvalidXml("Unexpected collection text")) }
+                }
+            }
+        }
+        return Ok(element.Elements())
+    }
+
+    private static func TextValue(element: XmlElement) -> Result<string, XmlError> {
+        if element.Attributes().Count != 0 || element.Elements().Count != 0 { return Failure(XmlError.InvalidXml("Expected text element")) }
+        return Ok(element.Value)
+    }
+
+    private func ReadValue(element: XmlElement) -> Result<Object, XmlError> {
+        if dto is XmlObjectMapping mapping { return mapping.ReadContent(element) }
+        if nested is XmlCollectionMapping collection {
+            return collection.Read(element, XmlName.Create(collection.ItemName.LocalName, element.Name.NamespaceUri)?)
+        }
+        return ElementReader.ParseScalar(TextValue(element)?, valueType, element.Name.LocalName)
+    }
+
+    func Read(wrapper: XmlElement, itemName: XmlName) -> Result<Object, XmlError> {
+        let children = Children(wrapper)?
+        let values = System.Array<Object>.Create(children.Count)
+        let keyCount = if map { children.Count } else { 0 }
+        let keys = System.Array<string>.Create(keyCount)
+        var seen: HashSet<string>? = null
+        if map { seen = HashSet<string>(StringComparer.Ordinal) }
+        for i in 0..children.Count {
+            let child = children[i]
+            if !child.Name.Equals(itemName) { return Failure(XmlError.InvalidXml("Unexpected collection item name")) }
+            if map {
+                let parts = Children(child)?
+                if parts.Count != 2 || !parts[0].Name.Equals(XmlName.Create("key", itemName.NamespaceUri)?) ||
+                    !parts[1].Name.Equals(XmlName.Create("value", itemName.NamespaceUri)?) {
+                    return Failure(XmlError.InvalidXml("Expected key and value elements"))
+                }
+                let key = TextValue(parts[0])?
+                if !seen!.Add(key) { return Failure(XmlError.InvalidXml("Duplicate map key")) }
+                keys[i] = key
+                values[i] = ReadValue(parts[1])?
+            } else { values[i] = ReadValue(child)? }
+        }
+        if type.IsArray { return Ok(ArrayReflection.Create(type, values)) }
+        return Ok(neoCLR.Runtime.ReflectionCollectionCreate(type, values, keys))
+    }
+}

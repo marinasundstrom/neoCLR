@@ -60,6 +60,7 @@ public static class XmlSerializer {
     /// Checks the retained properties and XML mapping annotations without reading values. Size and content can still reject.
     static func CanSerialize(type: TypeInfo) -> bool {
         if type.Equals(typeof(XmlElement)) || type.Equals(typeof(XmlDocument)) || Scalar(type) { return true }
+        if XmlCollectionMapping.SupportsShape(type) { return XmlCollectionMapping.Create(type, 1) is Ok(_) }
         return XmlObjectMapping.Create(type) is Ok(_)
     }
 
@@ -72,8 +73,14 @@ public static class XmlSerializer {
             let name = ScalarName(type)
             return Finish("<" + name + ">" + EscapeText(ScalarText(value)?) + "</" + name + ">")
         }
+        if XmlCollectionMapping.SupportsShape(type) {
+            let collection = XmlCollectionMapping.Create(type, 1)?
+            let root = XmlElement.Create(collection.RootName)?
+            collection.Write(root, value, collection.ItemName, XmlWriteBudget())?
+            return SerializeNode(root)
+        }
         let mapping = XmlObjectMapping.Create(type)?
-        return SerializeNode(mapping.Write(value)?)
+        return SerializeNode(mapping.WriteAs(value, mapping.RootName, XmlWriteBudget())?)
     }
 
     /// Returns independent UTF-8 bytes without a byte order mark.
@@ -118,15 +125,23 @@ public static class XmlSerializer {
             reader.End()?
             return Ok(scalar)
         }
+        if XmlCollectionMapping.SupportsShape(type) {
+            let collection = XmlCollectionMapping.Create(type, 1)?
+            let wrapper = DeserializeNode(text)?
+            if wrapper.Name != collection.RootName { return Failure(XmlError.InvalidXml("Unexpected collection root")) }
+            return collection.Read(wrapper, collection.ItemName)
+        }
         let mapping = XmlObjectMapping.Create(type)?
-        return mapping.Read(DeserializeNode(text)?)
+        let root = DeserializeNode(text)?
+        if root.Name != mapping.RootName { return Failure(XmlError.InvalidXml("Expected root " + mapping.RootName.ToString())) }
+        return mapping.ReadContent(root)
     }
 
     internal static func Scalar(type: TypeInfo) -> bool {
         return type.Equals(typeof(string)) || type.Equals(typeof(int)) || type.Equals(typeof(bool))
     }
 
-    private static func ScalarName(type: TypeInfo) -> string {
+    internal static func ScalarName(type: TypeInfo) -> string {
         if type.Equals(typeof(string)) { return "string" }
         if type.Equals(typeof(int)) { return "int" }
         return "boolean"

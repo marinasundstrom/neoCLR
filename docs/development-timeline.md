@@ -1,5 +1,13 @@
 # Development conversation record
 
+## 2026-12-21 — General XML collection mapping
+
+The author asked to extend the array annotation design to collection serialization
+in general and selected explicit entries with key and value elements for string-keyed
+maps. The assistant used the existing checked collection adapters for roots and DTO
+properties. Wrapper and item annotations work across the supported families.
+[Wire contracts and limits](../api-docs/xml.md#collection-roots-and-properties).
+
 ## 2026-12-21 — XML annotations for flat DTOs
 
 The author moved root and property mapping annotations from exploration into

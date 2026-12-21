@@ -1,6 +1,7 @@
 module XmlElementsDemo
 
 import System.*
+import System.Collections.*
 import System.Data.Xml.*
 import System.Data.Xml.Serialization.*
 import System.Optional.*
@@ -11,6 +12,10 @@ public class ContactCard {
     var Id: int = 0
     [XmlElementAttribute("name", Namespace: "urn:people")]
     var DisplayName: string = ""
+    [XmlArray("phones")]
+    [XmlArrayItem("phone")]
+    var Phones: string[] = []
+    var Labels: Map<string, string> = HashMap<string, string>(StringComparer.Ordinal)
 }
 
 func Contacts() -> Result<XmlElement, XmlError> {
@@ -64,9 +69,14 @@ func Main() -> int {
     let card = ContactCard()
     card.Id = 42
     card.DisplayName = "Patrick Hines"
+    card.Phones = ["206-555-0144", "425-555-0145"]
+    let labels = HashMap<string, string>(StringComparer.Ordinal)
+    _ = labels.TryAdd("team & office", "Support")
+    card.Labels = labels
     let encoded = XmlSerializer.Serialize(card)!
     let restored = XmlSerializer.Deserialize<ContactCard>(encoded)!
     if restored.Id != card.Id || restored.DisplayName != card.DisplayName { return 2 }
+    if restored.Phones.Length != 2 || restored.Labels.Find("team & office")! != "Support" { return 3 }
     Console.WriteLine(encoded)
     return 0
 }

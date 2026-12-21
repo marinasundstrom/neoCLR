@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-21
 
+- XML serialization supports vector arrays, built-in list and sequence contracts,
+  and string-keyed maps as roots and DTO properties. XmlArray and XmlArrayItem
+  customize wrapper and item names and namespaces. Map entries carry key and value elements.
+
 - Flat XML DTOs can select a root name, element or attribute properties, and
   namespaces with XmlRootAttribute, XmlElementAttribute and XmlAttributeAttribute.
   Native DTO mappings now require customAttributes retention alongside properties.

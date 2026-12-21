@@ -349,11 +349,11 @@ it as a long-lived wire format.
 
 - The entire document must fit in **1,024 UTF-8 bytes**, including tags and escaped text.
 - Both XML formatters handle strings, 32-bit integers and booleans.
-  [Register flat object types explicitly](/docs/neo-web.html#negotiated-output-formatting-development).
-  Their public read/write properties must use those scalar types. Native builds
+  [Register additional supported types explicitly](/docs/neo-web.html#negotiated-output-formatting-development).
+  DTO properties can also use [XML collection mappings](/docs/xml.html#collection-roots-and-properties), including arrays, lists and string-keyed maps. Native builds
   need retained properties and custom attributes, plus a public parameterless constructor for input.
   Missing metadata can cause a runtime fault.
-- Nested objects, collections and nulls are unsupported.
+- Collection items can be mapped DTOs. Null values and polymorphic items are unsupported.
 - [XML DTO annotations](/docs/xml.html#dto-mapping-attributes) select root names,
   attribute or element members, and namespaces. For mixed content, build or parse
   an [editable XML element tree](/docs/xml.html#editable-element-trees-development).

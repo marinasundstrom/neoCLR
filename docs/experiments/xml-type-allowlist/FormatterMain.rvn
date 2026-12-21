@@ -4,7 +4,7 @@ import Neo.Web.Http.*
 
 func Main() -> int {
     let source: TypeInfo[] = [typeof(Contact), typeof(Address), typeof(Phone), typeof(Company),
-        typeof(Product), typeof(Order), typeof(Customer), typeof(Invoice), typeof(Address), typeof(int[])]
+        typeof(Product), typeof(Order), typeof(Customer), typeof(Invoice), typeof(Address), typeof(long[])]
     let large = XmlHttpOutputFormatter(source)
     source[0] = typeof(Unregistered)
     let small = XmlHttpOutputFormatter([typeof(Contact), typeof(int[])])
@@ -13,8 +13,9 @@ func Main() -> int {
     if !small.CanWrite(Contact().GetType()) || small.CanWrite(Invoice().GetType()) { return 2 }
     if empty.CanWrite(Contact().GetType()) { return 3 }
     let formatters: XmlHttpOutputFormatter[] = [empty, small, large]
+    if !small.CanWrite(typeof(int[])) || empty.CanWrite(typeof(int[])) { return 6 }
     for formatter in formatters {
-        if formatter.CanWrite(typeof(int[])) || formatter.CanWrite(Unregistered().GetType()) { return 4 }
+        if formatter.CanWrite(typeof(long[])) || formatter.CanWrite(Unregistered().GetType()) { return 4 }
         if !formatter.CanWrite(typeof(string)) || !formatter.CanWrite(typeof(int)) || !formatter.CanWrite(typeof(bool)) { return 5 }
     }
     Console.WriteLine("XML formatter allowlist passed")
