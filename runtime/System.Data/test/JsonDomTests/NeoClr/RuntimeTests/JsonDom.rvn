@@ -14,8 +14,8 @@ func `JSON arrays report invalid indices`() -> Result<unit, TestFailure> {
     _ = Assert.True(array.Add(JsonBoolean(true)) is Ok(_), "Add array element")?
     _ = Assert.Equal(1, array.Count)?
     _ = Assert.True(array.Item(0) is Ok(JsonBoolean), "Read array element")?
-    _ = Assert.True(array.Item(-1) is Failure(JsonError.InvalidIndex(-1)), "Negative index must preserve its value")?
-    return Assert.True(array.Item(1) is Failure(JsonError.InvalidIndex(1)), "Past-end index must be rejected")
+    _ = Assert.True(array.Item(-1) is Failure(let negative) && negative.Index == -1, "Negative index must preserve its value")?
+    return Assert.True(array.Item(1) is Failure(let pastEnd) && pastEnd.Index == 1, "Past-end index must be rejected")
 }
 
 [Test]
@@ -23,7 +23,7 @@ func `JSON objects distinguish present null from missing fields`() -> Result<uni
     let document = JsonObject()
     _ = Assert.True(document.Add("note", JsonNull()) is Ok(_), "Add explicit null")?
     _ = Assert.True(document.Field("note") is Ok(JsonNull), "Present null must remain a node")?
-    return Assert.True(document.Field("missing") is Failure(JsonError.MissingField("missing")),
+    return Assert.True(document.Field("missing") is Failure(let missing) && missing.Name == "missing",
         "Missing field must preserve its name")
 }
 
@@ -54,6 +54,8 @@ func `JSON object indexed access preserves insertion order`() -> Result<unit, Te
     } else {
         return Assert.True(false, "Indexed names must be present")
     }
+    _ = Assert.True(document.Name(-1) is Failure(let invalidName) && invalidName.Index == -1, "Negative name index")?
+    _ = Assert.True(document.Item(document.Count) is Failure(let invalidItem) && invalidItem.Index == document.Count, "Past-end item index")?
     return Assert.True(document.Item(0) is Ok(JsonArray), "Indexed child must retain its kind")
 }
 

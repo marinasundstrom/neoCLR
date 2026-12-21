@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-21
 
+- JSON DOM lookups expose their single recoverable failure directly.
+  `JsonObject.Field` returns `JsonMissingFieldError`; positional `Item` and
+  `JsonObject.Name` return `JsonIndexError`. Match `Failure` and read `Name`
+  or `Index` when migrating callers from `JsonError`.
+
 - XML object serialization and deserialization now return `XmlSerializeError`
   and `XmlDeserializeError`. Getter, constructor and setter failures carry their
   original reflection cause and target. Match ordinary XML errors inside the

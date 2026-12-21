@@ -147,7 +147,9 @@ async func RoundTrip() -> Task<Result<unit, JsonError>> {
     let dom = JsonSerializer.DeserializeNode(serialized)?
     if dom is JsonObject document {
         Check(document.Count == 4)
-        let summary = document.Field("Summary")?
+        let Ok(summary) = document.Field("Summary") else {
+            return Failure(JsonError.MissingField("Summary"))
+        }
         Check(summary is JsonString value && value.Value == "Café")
     } else {
         Panic("Expected mapped object")

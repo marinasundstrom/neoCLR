@@ -20,8 +20,9 @@ identify reachable cases, caller recovery actions, and any typed causes worth
 preserving before changing signatures. XML DTO mapping now preserves getter,
 constructor and setter causes in [operation-specific errors](../api-docs/xml.md#errors).
 Finish the JSON and XML recovery contracts before reviewing unrelated APIs.
-For JSON, review tree access and editing (for example, `Field` reports a missing
-name and `Item` an invalid index), then the text, UTF-8 and stream codecs.
+JSON [field and positional lookups](../api-docs/json.md#dom-collection-views)
+now report single-error records. Continue with tree editing and the text, UTF-8
+and stream codecs.
 Only the stream overloads perform stream I/O. For XML, review name and tree
 validation separately from document quotas and scalar conversion. Track
 downstream HTTP and converter signatures when changing each boundary.

@@ -5,6 +5,8 @@ The pinned RavenDoc build renders case signatures but does not yet generate
 individual payload-property pages. This reference preserves those members until
 that renderer support is available. Prefer case patterns to extract payloads.
 
+Direct DOM lookups return single-error records. See [field and positional access](json.md#dom-collection-views).
+
 ## Syntax.Message
 
 <a id="syntax-message"></a>

@@ -492,6 +492,25 @@ uses zero-based integers. Indexers return the original node, including JsonNull;
 a missing field or invalid index causes a terminal Fault. Use object `Find`/`Field`
 or array `Item` when absence or invalid bounds should be recoverable.
 
+| Lookup | Failure payload |
+| --- | --- |
+| `JsonObject.Field(name)` | [JsonMissingFieldError](/docs/api/System/Data/Json/JsonMissingFieldError/) carries the requested `Name`. A present JSON null succeeds. |
+| `JsonObject.Name(index)`, `JsonObject.Item(index)`, `JsonArray.Item(index)` | [JsonIndexError](/docs/api/System/Data/Json/JsonIndexError/) carries the requested `Index`, including negative values. |
+
+Match `Failure(let missing)` and read `missing.Name` when a required field is
+absent. For an optional field, `Find(name)` returns `None` on absence. DTO readers
+that require a property still report `JsonError.MissingField` as a mapping failure.
+
+The contacts sample reads the name from an existing object.
+
+```raven
+match entry.Field("Name") {
+    Ok(JsonString name) => Console.WriteLine(name.Value)
+    Failure(let missing) => Console.WriteLine("Missing contact field: ${missing.Name}")
+    _ => return 3
+}
+```
+
 Both support ordinary `for` iteration. Object keys/pairs and array elements are
 shallow ordered snapshots: later additions do not extend an existing iterator,
 while child contents remain shared. Count and indexers read the current container.

@@ -2,6 +2,7 @@ module JsonContactsDemo
 
 import System.*
 import System.Data.Json.*
+import System.Result.*
 
 func Phone(kind: string, number: string) -> Result<JsonObject, JsonError> {
     return JsonObject.Create(["Type": JsonString(kind), "Number": JsonString(number)])
@@ -48,7 +49,16 @@ func PrintPhones(contact: JsonValue) {
 func Main() -> int {
     let contacts = Contacts()!
     Console.WriteLine(contacts.ToJsonString()!)
-    for contact in contacts { PrintPhones(contact) }
+    for contact in contacts {
+        if contact is JsonObject entry {
+            match entry.Field("Name") {
+                Ok(JsonString name) => Console.WriteLine(name.Value)
+                Failure(let missing) => Console.WriteLine("Missing contact field: ${missing.Name}")
+                _ => return 3
+            }
+        }
+        PrintPhones(contact)
+    }
     let homeNumbers = contacts.JsonPathSelect("$[*].Phones[?@.Type == 'Home'].Number")!
     if homeNumbers.Count != 1 { return 1 }
     if homeNumbers[0] is JsonString number { Console.WriteLine(number.Value) }

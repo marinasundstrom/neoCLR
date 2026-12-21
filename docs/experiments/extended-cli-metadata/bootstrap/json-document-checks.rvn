@@ -14,7 +14,9 @@ public class JsonDocumentChecks {
             return Ok(2)
         }
         let document = (JsonObject)parsed
-        let stored = document.Field("values")?
+        let Ok(stored) = document.Field("values") else {
+            return Failure(JsonError.MissingField("values"))
+        }
         let array = (JsonArray)stored
         _ = array.Add(JsonBoolean(false))?
         let updated = DocumentWriter().Write(parsed)?

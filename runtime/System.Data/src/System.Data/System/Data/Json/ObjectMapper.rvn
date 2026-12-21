@@ -296,7 +296,7 @@ internal class ObjectMapper {
                 if value is JsonArray sequence {
                     let items = System.Array<Object>.Create(sequence.Count)
                     for index in 0..sequence.Count {
-                        let child = sequence.Item(index)?
+                        let child = sequence[index]
                         let mapped = ReadValue(child, element, depth + 1, options)?
                         items[index] = mapped
                     }
@@ -308,8 +308,8 @@ internal class ObjectMapper {
                 let items = System.Array<Object>.Create(map.Count)
                 let keys = System.Array<string>.Create(map.Count)
                 for index in 0..map.Count {
-                    let key = map.Name(index)?
-                    let child = map.Item(index)?
+                    let key = map.Name(index)!
+                    let child = map.Item(index)!
                     let mapped = ReadValue(child, element, depth + 1, options)?
                     keys[index] = key
                     items[index] = mapped
@@ -325,7 +325,7 @@ internal class ObjectMapper {
             if value is JsonArray array {
                 let items = System.Array<Object>.Create(array.Count)
                 for index in 0..array.Count {
-                    let child = array.Item(index)?
+                    let child = array[index]
                     let mapped = ReadValue(child, element, depth + 1, options)?
                     items[index] = mapped
                 }
@@ -340,7 +340,9 @@ internal class ObjectMapper {
             for property in writable {
                 if !property.IsStatic && property.GetSetMethod() is Some(_) {
                     _ = CheckProperty(property, options)?
-                    let item = document.Field(property.Name)?
+                    let Some(item) = document.Find(property.Name) else {
+                        return Failure(JsonError.MissingField(property.Name))
+                    }
                     let selected = JsonConverterResolver.Property(property, options)?
                     let mapped = ReadResolved(item, property.PropertyType, depth + 1, options, selected)?
                     values.Add(mapped)

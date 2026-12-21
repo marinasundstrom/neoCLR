@@ -82,8 +82,10 @@ public class JsonObject : JsonValue, Map<string, JsonValue> {
     /// <summary>Finds a field, returning None when absent and Some for every present node, including JsonNull.</summary>
     /// <param name="name">The exact ordinal field name.</param>
     func Find(name: string) -> Optional<JsonValue> {
-        if Field(name) is Ok(let value) {
-            return Optional<JsonValue>.Some(value)
+        for index in 0..names.Count {
+            if String.CompareOrdinal(names[index], name) == 0 {
+                return Optional<JsonValue>.Some(values[index])
+            }
         }
         return Optional<JsonValue>.None
     }
@@ -104,25 +106,24 @@ public class JsonObject : JsonValue, Map<string, JsonValue> {
         return pairs.GetIterator()
     }
 
-    func Field(name: string) -> Result<JsonValue, JsonError> {
-        for index in 0..names.Count {
-            if String.CompareOrdinal(names[index], name) == 0 {
-                return Ok(values[index])
-            }
-        }
-        return Failure(JsonError.MissingField(name))
+    /// Returns the field value, including JsonNull, or the missing ordinal name.
+    func Field(name: string) -> Result<JsonValue, JsonMissingFieldError> {
+        if Find(name) is Optional<JsonValue>.Some(let value) { return Ok(value) }
+        return Failure(JsonMissingFieldError(name))
     }
 
-    func Item(index: int) -> Result<JsonValue, JsonError> {
+    /// Returns the value at a zero-based index, or the index that was out of bounds.
+    func Item(index: int) -> Result<JsonValue, JsonIndexError> {
         if index < 0 || index >= values.Count {
-            return Failure(JsonError.InvalidIndex(index))
+            return Failure(JsonIndexError(index))
         }
         return Ok(values[index])
     }
 
-    func Name(index: int) -> Result<string, JsonError> {
+    /// Returns the field name in insertion order, or the index that was out of bounds.
+    func Name(index: int) -> Result<string, JsonIndexError> {
         if index < 0 || index >= names.Count {
-            return Failure(JsonError.InvalidIndex(index))
+            return Failure(JsonIndexError(index))
         }
         return Ok(names[index])
     }
@@ -178,9 +179,10 @@ public class JsonArray : JsonValue, Sequence<JsonValue> {
         return values.Copy().GetIterator()
     }
 
-    func Item(index: int) -> Result<JsonValue, JsonError> {
+    /// Returns the value at a zero-based index, or the index that was out of bounds.
+    func Item(index: int) -> Result<JsonValue, JsonIndexError> {
         if index < 0 || index >= values.Count {
-            return Failure(JsonError.InvalidIndex(index))
+            return Failure(JsonIndexError(index))
         }
         return Ok(values[index])
     }

@@ -369,7 +369,7 @@ func DomContracts() {
     }
     Check(note is JsonNull)
     match document.Field("missing") {
-        Failure(JsonError.MissingField(let name)) => Check(name == "missing")
+        Failure(let missing) => Check(missing.Name == "missing")
         _ => Panic("Missing field error lost")
     }
     match document.Add("note", JsonBoolean(false)) {
@@ -378,7 +378,7 @@ func DomContracts() {
     }
     Check(document.Count == 2 && array.Count == 1)
     match array.Item(-1) {
-        Failure(JsonError.InvalidIndex(let index)) => Check(index == -1)
+        Failure(let invalid) => Check(invalid.Index == -1)
         _ => Panic("Invalid index accepted")
     }
     let Ok(name) = document.Name(0) else {
