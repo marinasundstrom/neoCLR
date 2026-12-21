@@ -4056,3 +4056,7 @@ and the corresponding XmlSerializer signatures. [XML mapping errors](xml.md#erro
 The development native reference covers GetProperty, GetPropertyAt, GetElement
 and JsonMissingPropertyError. The legacy CoreProbe scaffold reflects earlier
 lookup names. [Current JSON DOM contracts](json.md#dom-collection-views).
+
+The native JSON reference includes JsonDuplicatePropertyError.Name, the narrowed
+JsonObject.Add and Create results, and unit-returning JsonArray.Add.
+[DOM construction and mutation](json.md#nested-json-construction-development).

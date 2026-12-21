@@ -21,7 +21,8 @@ for an existing field; a missing field causes a terminal Fault. Prefer `Find`
 (`Some`/`None`) or `GetProperty` (`JsonMissingPropertyError` with the requested name) when absence is expected. A present
 `JsonNull` remains a node, distinct from absence. Keys and pair iteration are shallow,
 insertion-ordered snapshots retaining original node references. Mutation still uses
-`Add`, which rejects duplicates and reports the container quota through Result;
+`Add`, which reports the repeated name through `JsonDuplicatePropertyError`.
+`JsonObject.Create` returns the same record when its input enumerates a name twice.
 `JsonObject` does not implement `MutableMap` yet.
 
 `JsonArray` implements `Sequence<JsonValue>`. Use `array[index]` for
@@ -29,7 +30,7 @@ known valid indices, or `GetElement(index)` for a recoverable `JsonIndexError` c
 Negative and past-end indexer accesses cause a terminal Fault. `for` iteration
 captures a shallow ordered snapshot: later additions are excluded, while child
 nodes remain shared. Count and indexing read the current array. Mutation continues
-to use quota-aware `Add`; `MutableSequence` is not implemented.
+through `Add(node)`, which appends the original node and returns unit.
 
 Use `node.ToJsonString()` for compact JSON text. For readable output, pass a
 `JsonSerializerOptions` with `WriteIndented = true`. The same option is available

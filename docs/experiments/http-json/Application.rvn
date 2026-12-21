@@ -35,7 +35,7 @@ func JsonContent(value: JsonValue) -> Result<HttpContent, JsonError> {
 
 func CreateReport() -> Result<JsonObject, JsonError> {
     let report = JsonObject()
-    _ = report.Add("station", JsonString("Café"))?
+    report.Add("station", JsonString("Café"))!
     return Ok(report)
 }
 
@@ -47,7 +47,7 @@ func Acknowledge(payload: string) -> Result<JsonObject, JsonError> {
         }
         if stationValue is JsonString station {
             let reply = JsonObject()
-            _ = reply.Add("accepted", JsonBoolean(true))?
+            reply.Add("accepted", JsonBoolean(true))!
             return Ok(reply)
         }
         return Failure(JsonError.TypeMismatch("station string"))

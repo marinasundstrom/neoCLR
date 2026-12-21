@@ -328,7 +328,7 @@ public class Utf8JsonReader {
                 let name = GetString()?
                 _ = Read()
                 let child = ReadNode()?
-                _ = result.Add(name, child)?
+                _ = result.AddDocumentProperty(name, child)?
                 _ = Read()
             }
             return Ok(result)
@@ -338,7 +338,7 @@ public class Utf8JsonReader {
             _ = Read()
             while TokenType != JsonTokenType.EndArray {
                 let child = ReadNode()?
-                _ = result.Add(child)?
+                result.Add(child)
                 _ = Read()
             }
             return Ok(result)

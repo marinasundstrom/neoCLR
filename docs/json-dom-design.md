@@ -10,7 +10,9 @@ exploratory evidence, not a preselected public contract.
 The current DOM uses `GetProperty(name)` for a required object property,
 `Find(name)` for an optional one, and `GetElement(index)` for an array element.
 `GetPropertyAt(index)` returns the insertion-ordered name and original value
-together. The earlier names below record the design as it evolved.
+together. Object insertion and construction report the duplicate property name
+as a record. Array insertion takes an existing node and returns unit. The
+earlier contracts below record the design as it evolved.
 [Lookup contracts](../api-docs/json.md#dom-collection-views).
 
 ## Selected shape

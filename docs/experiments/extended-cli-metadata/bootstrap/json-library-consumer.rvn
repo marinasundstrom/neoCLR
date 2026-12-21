@@ -5,14 +5,14 @@ import System.Result.*
 func Check() -> Result<int, JsonError> {
     let number = JsonNumber.Parse("42")?
     let values = JsonArray()
-    _ = values.Add(number)?
+    values.Add(number)
     let document = JsonObject()
-    _ = document.Add("values", values)?
+    document.Add("values", values)!
     let Ok(stored) = document.GetProperty("values") else {
         return Failure(JsonError.MissingField("values"))
     }
     let alias = (JsonArray)stored
-    _ = values.Add(JsonBoolean(true))?
+    values.Add(JsonBoolean(true))
     if alias.Count != 2 {
         return Ok(2)
     }

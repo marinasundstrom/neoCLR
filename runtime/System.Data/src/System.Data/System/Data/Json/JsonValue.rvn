@@ -51,8 +51,8 @@ public class JsonObject : JsonValue, Map<string, JsonValue> {
 
     /// <summary>Creates an object from a map of field names to JSON nodes in map iteration order.</summary>
     /// <param name="fields">Fields to copy. Child nodes retain their identity.</param>
-    /// <returns>A new object, or DuplicateField if the source enumerates an ordinal name twice.</returns>
-    static func Create(fields: Map<string, JsonValue>) -> Result<JsonObject, JsonError> {
+    /// <returns>A new object, or JsonDuplicatePropertyError if the source enumerates an ordinal name twice.</returns>
+    static func Create(fields: Map<string, JsonValue>) -> Result<JsonObject, JsonDuplicatePropertyError> {
         let result = JsonObject()
         for entry in fields {
             result.Add(entry.Key, entry.Value)?
@@ -120,11 +120,18 @@ public class JsonObject : JsonValue, Map<string, JsonValue> {
         return Ok(KeyValuePair<string, JsonValue>(names[index], values[index]))
     }
 
-    // Add only: duplicate names never silently replace earlier values.
-    func Add(name: string, value: JsonValue) -> Result<unit, JsonError> {
+    internal func AddDocumentProperty(name: string, value: JsonValue) -> Result<unit, JsonError> {
+        if Add(name, value) is Failure(let duplicate) {
+            return Failure(JsonError.DuplicateField(duplicate.Name))
+        }
+        return Ok(())
+    }
+
+    /// Adds the original value or returns the duplicate property name, preserving the existing value.
+    func Add(name: string, value: JsonValue) -> Result<unit, JsonDuplicatePropertyError> {
         for previous in names {
             if String.CompareOrdinal(previous, name) == 0 {
-                return Failure(JsonError.DuplicateField(name))
+                return Failure(JsonDuplicatePropertyError(name))
             }
         }
         names.Add(name)
@@ -146,7 +153,7 @@ public class JsonArray : JsonValue, Sequence<JsonValue> {
         let result = JsonArray()
         for item in items {
             let node = JsonValue.FromContent(item)?
-            result.Add(node)?
+            result.Add(node)
         }
         return Ok(result)
     }
@@ -179,9 +186,9 @@ public class JsonArray : JsonValue, Sequence<JsonValue> {
         return Ok(values[index])
     }
 
-    func Add(value: JsonValue) -> Result<unit, JsonError> {
+    /// Appends the original node in insertion order.
+    func Add(value: JsonValue) {
         values.Add(value)
-        return Ok(())
     }
 }
 

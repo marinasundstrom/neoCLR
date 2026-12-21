@@ -105,7 +105,7 @@ class CyclicInt : JsonConverter<int> {
 
     func Write(value: int) -> Result<JsonValue, JsonError> {
         let array = JsonArray()
-        _ = array.Add(array)?
+        array.Add(array)
         return Ok(array)
     }
 }

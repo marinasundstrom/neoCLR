@@ -140,7 +140,7 @@ func `JSON stream writes reject zero progress without looping`() -> Result<unit,
 [Test]
 func `JSON stream serialization detects cycles before writing`() -> Result<unit, TestFailure> {
     let cycle = JsonArray()
-    _ = Assert.True(cycle.Add(cycle) is Ok(_), "Create cyclic input")?
+    cycle.Add(cycle)
     let output = ShortOutput(-1, false)
     let result = CompletedValue(JsonSerializer.SerializeNode(output, cycle))
     _ = Assert.Equal(0, output.Count)?
@@ -273,7 +273,7 @@ func `JSON indented stream output matches node text and preflights quotas`() -> 
     for index in 0..1018 {
         text += "a"
     }
-    _ = large.Add(JsonString(text))
+    large.Add(JsonString(text))
     let rejected = ShortOutput(-1, false)
     _ = Assert.True(CompletedValue(JsonSerializer.SerializeNode(rejected, large, options)) is Failure(JsonError.LimitExceeded(_)), "Reject formatted output quota")?
     _ = Assert.Equal(0, rejected.Count)?

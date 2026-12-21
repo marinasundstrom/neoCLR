@@ -14,6 +14,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   lookup. `GetPropertyAt(index)` replaces object `Name` and `Item` with an
   insertion-ordered key/value pair. Array `Item` becomes `GetElement(index)`.
   Both positional lookups report `JsonIndexError.Index`.
+  Object `Add` and `Create` report duplicate names as `JsonDuplicatePropertyError`
+  with a `Name` property. Array `Add` returns unit. Remove result checks and
+  propagation after appending a node. Document readers retain their duplicate
+  input diagnostic.
 
 - XML object serialization and deserialization now return `XmlSerializeError`
   and `XmlDeserializeError`. Getter, constructor and setter failures carry their

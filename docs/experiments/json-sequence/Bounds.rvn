@@ -6,7 +6,7 @@ import System.Result.*
 
 func Main(args: string[]) -> int {
     let array = JsonArray()
-    _ = array.Add(JsonNull())
+    array.Add(JsonNull())
     var index = -1
     if args.Length > 0 && args[0] == "end" {
         index = array.Count

@@ -69,8 +69,8 @@ internal class JsonPolymorphism {
             }
             if let Some(name) = discriminator {
                 let tagged = JsonObject()
-                _ = tagged.Add("\$type", JsonString(name))?
-                for pair in payload { _ = tagged.Add(pair.Key, pair.Value)? }
+                _ = tagged.AddDocumentProperty("\$type", JsonString(name))?
+                for pair in payload { _ = tagged.AddDocumentProperty(pair.Key, pair.Value)? }
                 return Ok(Some(tagged))
             }
             return Ok(Some(payload))
@@ -107,7 +107,7 @@ internal class JsonPolymorphism {
                 }
                 let payload = JsonObject()
                 for pair in document {
-                    if pair.Key != "\$type" { _ = payload.Add(pair.Key, pair.Value)? }
+                    if pair.Key != "\$type" { _ = payload.AddDocumentProperty(pair.Key, pair.Value)? }
                 }
                 let mapping = if target.Equals(type) {
                     ObjectMapper.ReadDefault(payload, target, depth, options)

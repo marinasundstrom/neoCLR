@@ -399,11 +399,17 @@ map's iteration order. Any implementation of the read-only map interface is
 accepted, including a `HashMap` or another `JsonObject`. Changing a source
 mapping afterward leaves the new object's fields intact. The values themselves
 are shared JSON nodes. If a map enumerates a name twice under ordinal comparison,
-the factory returns `JsonError.DuplicateField`.
+the factory returns [JsonDuplicatePropertyError](/docs/api/System/Data/Json/JsonDuplicatePropertyError/).
+Its `Name` property retains the repeated name. `JsonObject.Add(name, value)`
+returns `Result<unit, JsonDuplicatePropertyError>` and preserves the existing
+value on failure. Document parsing still reports `JsonError.DuplicateField`
+for duplicate names in the input text.
 
 `JsonArray.Create(items: Object?[])` accepts JSON nodes, strings, booleans,
 Int32 values and null in input order. For other JSON numbers pass a `JsonNumber`
-to preserve the original spelling. Unsupported content yields
+to preserve the original spelling. To append an existing node, call
+`array.Add(node)` directly. It appends the original reference and returns unit.
+Unsupported factory content yields
 `JsonError.UnsupportedMapping`. Both factories return a `Result`; use `?` to
 propagate a nested failure. Neither factory modifies its inputs or exposes a
 partial container. Serialization checks the writer's four-container depth limit.
@@ -422,19 +428,20 @@ Pass an explicit map to choose its comparer. A duplicate literal key faults
 while Raven constructs the map, before `JsonObject.Create` receives it.
 
 ```raven
-func Phone(kind: string, number: string) -> Result<JsonObject, JsonError> {
+func Phone(kind: string, number: string) -> Result<JsonObject, JsonDuplicatePropertyError> {
     return JsonObject.Create(["Type": JsonString(kind), "Number": JsonString(number)])
 }
 
-func Contacts() -> Result<JsonArray, JsonError> {
-    return JsonArray.Create([
+func Contacts() -> Result<JsonArray, JsonDuplicatePropertyError | JsonError> {
+    let phones = JsonArray.Create([
+        Phone("Home", "206-555-0144")?,
+        Phone("Work", "425-555-0145")?
+    ])?
+    phones.Add(Phone("Mobile", "206-555-0199")?)
+    let contacts = JsonArray.Create([
         JsonObject.Create([
             "Name": JsonString("Patrick Hines"),
-            "Phones": JsonArray.Create([
-                Phone("Home", "206-555-0144")?,
-                Phone("Work", "425-555-0145")?,
-                Phone("Mobile", "206-555-0199")?
-            ])?,
+            "Phones": phones,
             "Address": JsonObject.Create([
                 "Street1": JsonString("123 Main St"),
                 "City": JsonString("Mercer Island"),
@@ -442,7 +449,8 @@ func Contacts() -> Result<JsonArray, JsonError> {
                 "Postal": JsonString("68042")
             ])?
         ])?
-    ])
+    ])?
+    return Ok(contacts)
 }
 ```
 

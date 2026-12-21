@@ -139,9 +139,9 @@ internal class DocumentReader {
                 }
                 let child = Value(bytes, depth + 1)?
                 if objectValue {
-                    _ = ((JsonObject)result).Add(name, child)?
+                    _ = ((JsonObject)result).AddDocumentProperty(name, child)?
                 } else {
-                    _ = ((JsonArray)result).Add(child)?
+                    ((JsonArray)result).Add(child)
                 }
                 containerClosed = Take(bytes, closing)?
                 if !containerClosed {

@@ -7,7 +7,9 @@ import System.Result.*
 func AddAcknowledgement(input: InputStream, output: OutputStream) -> Result<unit, JsonError> {
     let value = JsonSerializer.DeserializeNode(input)?
     if value is JsonObject report {
-        _ = report.Add("accepted", JsonBoolean(true))?
+        if report.Add("accepted", JsonBoolean(true)) is Failure(let duplicate) {
+            return Failure(JsonError.DuplicateField(duplicate.Name))
+        }
         return JsonSerializer.SerializeNode(output, report)
     }
     return Failure(JsonError.TypeMismatch("object"))

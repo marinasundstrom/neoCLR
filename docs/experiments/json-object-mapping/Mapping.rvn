@@ -69,7 +69,7 @@ func EncodeReport(report: StationReport) -> Result<JsonObject, MappingError> {
     let value = property.GetValue(report)?
     if value is string station {
         let document = JsonObject()
-        _ = document.Add("station", JsonString(station))?
+        document.Add("station", JsonString(station))!
         return Ok(document)
     }
     return Failure(MappingError.Schema("Station getter did not return a string"))

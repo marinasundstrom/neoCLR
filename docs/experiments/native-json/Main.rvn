@@ -180,7 +180,7 @@ func CheckNodes() -> Result<bool, JsonError> {
         return Ok(false)
     }
     let cycle = JsonArray()
-    _ = cycle.Add(cycle)?
+    cycle.Add(cycle)
     value.Payload = cycle
     return Ok(JsonSerializer.Serialize(value) is Failure(JsonError.LimitExceeded(_)))
 }

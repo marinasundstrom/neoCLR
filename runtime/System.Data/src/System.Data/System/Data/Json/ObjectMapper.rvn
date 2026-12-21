@@ -168,7 +168,7 @@ internal class ObjectMapper {
                 for index in 0..count {
                     let item = neoCLR.Runtime.ReflectionCollectionGet(type, present, index)
                     let child = WriteAt(item, element, depth + 1, options)?
-                    _ = sequence.Add(child)?
+                    sequence.Add(child)
                 }
                 return Ok(sequence)
             }
@@ -177,7 +177,7 @@ internal class ObjectMapper {
                 let key = neoCLR.Runtime.ReflectionCollectionKey(type, present, index)
                 let item = neoCLR.Runtime.ReflectionCollectionGet(type, present, index)
                 let child = WriteAt(item, element, depth + 1, options)?
-                _ = map.Add(key, child)?
+                _ = map.AddDocumentProperty(key, child)?
             }
             return Ok(map)
         }
@@ -193,7 +193,7 @@ internal class ObjectMapper {
             for index in 0..count {
                 let child = ArrayReflection.GetValue(present, index)
                 let node = WriteAt(child, element, depth + 1, options)?
-                _ = array.Add(node)?
+                array.Add(node)
             }
             return Ok(array)
         }
@@ -208,7 +208,7 @@ internal class ObjectMapper {
                 }
                 let selected = JsonConverterResolver.Property(property, options)?
                 let node = WriteResolved(item, property.PropertyType, depth + 1, options, selected)?
-                _ = document.Add(property.Name, node)?
+                _ = document.AddDocumentProperty(property.Name, node)?
             }
         }
         return Ok(document)

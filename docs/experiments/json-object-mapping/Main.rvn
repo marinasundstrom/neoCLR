@@ -38,7 +38,7 @@ async func RoundTrip() -> Task<Result<unit, StreamError | JsonError | MappingErr
 
     let missing = JsonObject()
     Check(DecodeReport(missing) is Failure(MappingError.Json(JsonError.MissingField(_))))
-    _ = missing.Add("station", JsonNull())?
+    missing.Add("station", JsonNull())!
     Check(DecodeReport(missing) is Failure(MappingError.Json(JsonError.TypeMismatch(_))))
     Check(DecodeReport(JsonArray()) is Failure(MappingError.Json(JsonError.TypeMismatch(_))))
     return Ok(())

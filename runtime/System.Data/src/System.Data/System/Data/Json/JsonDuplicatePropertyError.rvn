@@ -1,0 +1,5 @@
+module System.Data.Json
+
+/// <summary>An object already contains a property with the same ordinal name.</summary>
+/// <param name="Name">The name that could not be added.</param>
+public record class JsonDuplicatePropertyError(val Name: string)

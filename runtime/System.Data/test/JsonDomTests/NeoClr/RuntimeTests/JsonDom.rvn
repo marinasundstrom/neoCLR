@@ -11,7 +11,7 @@ import NeoClr.Testing.*
 [Test]
 func `JSON arrays report invalid indices`() -> Result<unit, TestFailure> {
     let array = JsonArray()
-    _ = Assert.True(array.Add(JsonBoolean(true)) is Ok(_), "Add array element")?
+    array.Add(JsonBoolean(true))
     _ = Assert.Equal(1, array.Count)?
     _ = Assert.True(array.GetElement(0) is Ok(JsonBoolean), "Read array element")?
     _ = Assert.True(array.GetElement(-1) is Failure(let negative) && negative.Index == -1, "Negative index must preserve its value")?
@@ -31,8 +31,8 @@ func `JSON objects distinguish present null from missing fields`() -> Result<uni
 func `JSON duplicate insertion preserves the original value`() -> Result<unit, TestFailure> {
     let document = JsonObject()
     _ = Assert.True(document.Add("note", JsonNull()) is Ok(_), "Add original value")?
-    if document.Add("note", JsonBoolean(false)) is Failure(JsonError.DuplicateField(let name)) {
-        _ = Assert.Equal("note", name)?
+    if document.Add("note", JsonBoolean(false)) is Failure(let duplicate) {
+        _ = Assert.Equal("note", duplicate.Name)?
     } else {
         return Assert.True(false, "Reject duplicate name")
     }
@@ -44,7 +44,7 @@ func `JSON duplicate insertion preserves the original value`() -> Result<unit, T
 func `JSON object indexed access preserves insertion order`() -> Result<unit, TestFailure> {
     let document = JsonObject()
     let array = JsonArray()
-    _ = Assert.True(array.Add(JsonBoolean(true)) is Ok(_), "Populate child array")?
+    array.Add(JsonBoolean(true))
     _ = Assert.True(document.Add("readings", array) is Ok(_), "Add first member")?
     _ = Assert.True(document.Add("note", JsonNull()) is Ok(_), "Add second member")?
     _ = Assert.Equal(2, document.Count)?
@@ -113,7 +113,7 @@ func `JSON documents support every root node kind`() -> Result<unit, TestFailure
 [Test]
 func `JSON serialization rejects cyclic node graphs`() -> Result<unit, TestFailure> {
     let cycle = JsonArray()
-    _ = Assert.True(cycle.Add(cycle) is Ok(_), "Construct cycle for serialization validation")?
+    cycle.Add(cycle)
     return Assert.True(JsonSerializer.SerializeNode(cycle) is Failure(JsonError.LimitExceeded(_)), "Cycle must return a bounded serialization error")
 }
 
@@ -218,8 +218,8 @@ func `JSON sequence indexing retains node identity and explicit null`() -> Resul
     let array = JsonArray()
     let first = JsonNull()
     let second = JsonString("雪")
-    _ = Assert.True(array.Add(first) is Ok(_), "Add null")?
-    _ = Assert.True(array.Add(second) is Ok(_), "Add string")?
+    array.Add(first)
+    array.Add(second)
     let sequence: System.Collections.Sequence<JsonValue> = array
     _ = Assert.Equal(2, sequence.Count)?
     _ = Assert.True(Object.ReferenceEquals(first, sequence[0]), "Interface indexer retains null identity")?
@@ -231,12 +231,12 @@ func `JSON sequence snapshots preserve order and shared child contents`() -> Res
     let array = JsonArray()
     let child = JsonArray()
     let last = JsonNull()
-    _ = Assert.True(array.Add(child) is Ok(_), "Add child")?
-    _ = Assert.True(array.Add(last) is Ok(_), "Add null")?
+    array.Add(child)
+    array.Add(last)
     let sequence: System.Collections.Sequence<JsonValue> = array
     use items = sequence.GetIterator()
-    _ = Assert.True(array.Add(JsonBoolean(true)) is Ok(_), "Append after snapshot")?
-    _ = Assert.True(child.Add(JsonBoolean(false)) is Ok(_), "Mutate shared child")?
+    array.Add(JsonBoolean(true))
+    child.Add(JsonBoolean(false))
     _ = Assert.True(items.MoveNext(), "First item")?
     _ = Assert.True(Object.ReferenceEquals(child, items.Current), "Child identity")?
     if items.Current is JsonArray captured {
@@ -260,7 +260,7 @@ func `Empty JSON arrays expose empty sequence snapshots`() -> Result<unit, TestF
     let sequence: System.Collections.Sequence<JsonValue> = array
     use items = sequence.GetIterator()
     _ = Assert.Equal(0, sequence.Count)?
-    _ = Assert.True(array.Add(JsonNull()) is Ok(_), "Append after empty snapshot")?
+    array.Add(JsonNull())
     _ = Assert.True(!items.MoveNext(), "Empty snapshot stays empty")?
     return Assert.Equal(1, sequence.Count)
 }
@@ -317,14 +317,14 @@ func `JSON node text supports compact and indented round trips`() -> Result<unit
     }
     _ = Assert.Equal("\"hello\"", scalar)?
     let cycle = JsonArray()
-    _ = cycle.Add(cycle)
+    cycle.Add(cycle)
     _ = Assert.True(cycle.ToJsonString(options) is Failure(JsonError.LimitExceeded(_)), "Reject cycles")?
     let large = JsonArray()
     var text = ""
     for index in 0..1018 {
         text += "a"
     }
-    _ = large.Add(JsonString(text))
+    large.Add(JsonString(text))
     _ = Assert.True(large.ToJsonString() is Ok(_), "Compact fits the byte quota")?
     return Assert.True(large.ToJsonString(options) is Failure(JsonError.LimitExceeded(_)), "Indentation counts toward the byte quota")
 }
@@ -424,12 +424,12 @@ func `JSON factories preserve order and leave supplied nodes intact on failure`(
     let repeated = HashMap<string, JsonValue>((left, right) => false, key => 0)
     repeated["x"] = child
     repeated["x"] = JsonNull()
-    _ = Assert.True(JsonObject.Create(repeated) is Failure(JsonError.DuplicateField("x")), "Reject duplicate ordinal name")?
+    _ = Assert.True(JsonObject.Create(repeated) is Failure(let duplicate) && duplicate.Name == "x", "Reject duplicate ordinal name")?
     _ = Assert.True(JsonArray.Create([child, JsonSerializerOptions()]) is Failure(JsonError.UnsupportedMapping(_)),
         "Reject unsupported array content")?
     let emptyArray = JsonArray.Create([])!.ToJsonString()!
     _ = Assert.Equal("[]", emptyArray)?
-    child.Add(JsonString("shared"))!
+    child.Add(JsonString("shared"))
     let json = document.ToJsonString()!
     return Assert.Equal("{\"name\":\"sample\",\"Name\":[null,true,-12,1.00,\"shared\"]}", json)
 }
@@ -610,7 +610,7 @@ func `JSONPath descendants and filters preserve locations and distinguish missin
     let both = branches.JsonPathSelect("$..v")!
     _ = Assert.Equal(2, both.Count)?
     _ = Assert.True(Object.ReferenceEquals(both[0], both[1]), "Shared references occur at both locations")?
-    branches.Add(branches)!
+    branches.Add(branches)
     return Assert.True(branches.JsonPathSelect("$..v") is Failure(JsonPathError.CyclicInput), "Descendant cycles fail")
 }
 

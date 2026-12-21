@@ -4,19 +4,20 @@ import System.*
 import System.Data.Json.*
 import System.Result.*
 
-func Phone(kind: string, number: string) -> Result<JsonObject, JsonError> {
+func Phone(kind: string, number: string) -> Result<JsonObject, JsonDuplicatePropertyError> {
     return JsonObject.Create(["Type": JsonString(kind), "Number": JsonString(number)])
 }
 
-func Contacts() -> Result<JsonArray, JsonError> {
-    return JsonArray.Create([
+func Contacts() -> Result<JsonArray, JsonDuplicatePropertyError | JsonError> {
+    let phones = JsonArray.Create([
+        Phone("Home", "206-555-0144")?,
+        Phone("Work", "425-555-0145")?
+    ])?
+    phones.Add(Phone("Mobile", "206-555-0199")?)
+    let contacts = JsonArray.Create([
         JsonObject.Create([
             "Name": JsonString("Patrick Hines"),
-            "Phones": JsonArray.Create([
-                Phone("Home", "206-555-0144")?,
-                Phone("Work", "425-555-0145")?,
-                Phone("Mobile", "206-555-0199")?
-            ])?,
+            "Phones": phones,
             "Address": JsonObject.Create([
                 "Street1": JsonString("123 Main St"),
                 "City": JsonString("Mercer Island"),
@@ -24,7 +25,8 @@ func Contacts() -> Result<JsonArray, JsonError> {
                 "Postal": JsonString("68042")
             ])?
         ])?
-    ])
+    ])?
+    return Ok(contacts)
 }
 
 func PrintPhones(contact: JsonValue) {

@@ -18,7 +18,7 @@ public class JsonDocumentChecks {
             return Failure(JsonError.MissingField("values"))
         }
         let array = (JsonArray)stored
-        _ = array.Add(JsonBoolean(false))?
+        array.Add(JsonBoolean(false))
         let updated = DocumentWriter().Write(parsed)?
         if !updated.Equals("{\"name\":\"å😀\",\"values\":[42,true,null,false]}") {
             return Ok(3)
@@ -41,7 +41,7 @@ public class JsonDocumentChecks {
             return Ok(8)
         }
         let cyclic = JsonArray()
-        _ = cyclic.Add(cyclic)?
+        cyclic.Add(cyclic)
         if DocumentWriter().Write(cyclic) is Ok(_) {
             return Ok(9)
         }
