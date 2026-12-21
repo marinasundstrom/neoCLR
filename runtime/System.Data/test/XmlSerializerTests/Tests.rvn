@@ -130,9 +130,25 @@ func `XPath positions apply per parent after earlier predicates`() -> Result<uni
 }
 
 [Test]
+func `XPath child value predicates compare any matching direct child in order`() -> Result<unit, TestFailure> {
+    let doc = XmlSerializer.DeserializeDocument("<r xmlns:n='urn:n'><c id='1'><Name>Other</Name></c><c id='2'><Name>Alias</Name><Name>Pat<b>rick</b> &amp; Jo</Name><n:Name/><last>yes</last></c><c id='3'><wrap><Name>Patrick &amp; Jo</Name></wrap></c></r>")!
+    let ns = HashMap<string, string>(StringComparer.Ordinal)
+    _ = ns.TryAdd("p", "urn:n")
+    let ids = doc.XPathSelectAttributes("//c[Name='Patrick & Jo'][@id][1]/@id")!
+    _ = Assert.Equal(1, ids.Count)?
+    _ = Assert.Equal("2", ids[0].Value)?
+    _ = Assert.Equal(0, doc.XPathSelectElements("//c[1][Name='Patrick & Jo']")!.Count)?
+    _ = Assert.Equal(0, doc.XPathSelectElements("//c[Name='patrick & Jo']")!.Count)?
+    _ = Assert.Equal(0, doc.XPathSelectElements("//c[Name='']")!.Count)?
+    let empty = doc.Root.XPathSelectElements("c[ p:Name = \"\" ][last='yes']", ns)!
+    _ = Assert.Equal(1, empty.Count)?
+    return Assert.Equal("2", empty[0].AttributeValue("id")!)
+}
+
+[Test]
 func `XPath reports invalid steps and prefix bindings even after an empty match`() -> Result<unit, TestFailure> {
     let root = XmlElement.Create("root")!
-    for path in ["", "///x", "x/", "x//", "x///y", "x[@]", "x[@a=1]", "x[@a='open]", "x[@a", "missing//x[@bad:id]", "x[@a!='yes']", "..", "a[1.1]", "a[-1]", "a[last(1)]", "missing//a[last()-1]", "text()", "child::x", "absent/p:x", "a/@x/b", "@id", "./"] {
+    for path in ["", "///x", "x/", "x//", "x///y", "x[@]", "x[@a=1]", "x[@a='open]", "x[@a", "missing//x[@bad:id]", "x[@a!='yes']", "..", "a[1.1]", "a[-1]", "a[last(1)]", "missing//a[last()-1]", "c[Name]", "c[Name=Patrick]", "missing/c[q:Name='x']", "c[Name/part='x']", "text()", "child::x", "absent/p:x", "a/@x/b", "@id", "./"] {
         _ = Assert.True(root.XPathSelectElements(path) is Failure(XmlError.InvalidXPath(_)), path)?
     }
     for path in ["x", "@", "a/@", "absent/@p:id", "@id/child"] {
@@ -477,6 +493,7 @@ func Main() -> int {
     suite.Add("xml.xpath", "XPath selects ordered children and attributes by expanded name", `XPath selects ordered children and attributes by expanded name`)
     suite.Add("xml.xpath.descendants", "XPath descendants filter attributes and preserve document order across overlapping matches", `XPath descendants filter attributes and preserve document order across overlapping matches`)
     suite.Add("xml.xpath.positions", "XPath positions apply per parent after earlier predicates", `XPath positions apply per parent after earlier predicates`)
+    suite.Add("xml.xpath.child-values", "XPath child value predicates compare any matching direct child in order", `XPath child value predicates compare any matching direct child in order`)
     suite.Add("xml.xpath.errors", "XPath reports invalid steps and prefix bindings even after an empty match", `XPath reports invalid steps and prefix bindings even after an empty match`)
     suite.Add("xml.collections", "XML collections round trip at roots and as DTO members", `XML collections round trip at roots and as DTO members`)
     suite.Add("xml.collections.errors", "XML collection input rejects malformed entries and duplicate keys", `XML collection input rejects malformed entries and duplicate keys`)

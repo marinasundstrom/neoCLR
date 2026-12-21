@@ -66,6 +66,11 @@ func Main() -> int {
     let contacts = Contacts()!
     Console.WriteLine(XmlSerializer.SerializeNode(contacts)!)
     for contact in contacts.Elements("Contact") { PrintPhones(contact) }
+    let patrick = contacts.XPathSelectElements("//Contact[Name='Patrick Hines']")!
+    if patrick.Count != 1 { return 7 }
+    let phones = patrick[0].XPathSelectElements("*[@Type]")!
+    if phones.Count != 2 { return 8 }
+    for phone in phones { Console.WriteLine(phone.Value) }
     let home = contacts.XPathSelectElements("//Phone[@Type='Home']")!
     if home.Count != 1 || home[0].Value != "206-555-0144" { return 5 }
     Console.WriteLine(home[0].Value)

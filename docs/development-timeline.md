@@ -10,6 +10,8 @@ The author then requested descendant searches and predicates for selecting a
 phone by Type. The contacts sample now selects the home number by its attribute.
 The author next asked for first and last phone selection per contact. The
 contacts example covers both a two-phone contact and a single-phone contact.
+The author then requested selecting a contact by its Name child. The sample
+now uses that query to print Patrick’s phones.
 [Supported path syntax](../api-docs/xml.md#xpath-child-paths-and-attributes).
 
 ## 2026-12-21 — General XML collection mapping

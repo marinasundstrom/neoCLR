@@ -7,14 +7,20 @@ import System.Result.*
 
 internal union XmlPathPredicate {
     case Attribute(name: XmlName, expected: string?)
+    case ChildValue(name: XmlName, value: string)
     case Position(index: int)
     case Last
 
-    func MatchesAttribute(element: XmlElement) -> bool {
+    func MatchesElement(element: XmlElement) -> bool {
         if self is Attribute(let name, let expected) {
             let Some(actual) = element.AttributeValue(name) else { return false }
             if expected is string value { return String.CompareOrdinal(actual, value) == 0 }
             return true
+        }
+        if self is ChildValue(let childName, let value) {
+            for child in element.Elements(childName) {
+                if String.CompareOrdinal(child.Value, value) == 0 { return true }
+            }
         }
         return false
     }
@@ -32,7 +38,7 @@ internal class XmlPathStep {
 
     func Add(filter: XmlPathPredicate) {
         filters.Add(filter)
-        if filter is not XmlPathPredicate.Attribute(_, _) { HasPosition = true }
+        if filter is XmlPathPredicate.Position(_) || filter is XmlPathPredicate.Last { HasPosition = true }
     }
 
     private func MatchesName(element: XmlElement) -> bool {
@@ -43,7 +49,7 @@ internal class XmlPathStep {
     func Matches(element: XmlElement) -> bool {
         if !MatchesName(element) { return false }
         for filter in filters {
-            if !filter.MatchesAttribute(element) { return false }
+            if !filter.MatchesElement(element) { return false }
         }
         return true
     }
@@ -64,7 +70,7 @@ internal class XmlPathStep {
                 kept.Add(candidates[candidates.Count - 1])
             } else {
                 for candidate in candidates {
-                    if filter.MatchesAttribute(candidate) { kept.Add(candidate) }
+                    if filter.MatchesElement(candidate) { kept.Add(candidate) }
                 }
             }
             candidates = kept
@@ -113,6 +119,15 @@ internal class XmlPathReader {
         return Ok(name)
     }
 
+    private func TakeLastCall() -> bool {
+        let start = offset
+        if !TakeWord("last") { return false }
+        Space()
+        if Take(40) { return true }
+        offset = start
+        return false
+    }
+
     func Predicate(scope: NamespaceScope) -> Result<XmlPathPredicate, XmlError> {
         Space()
         if Current >= 48 && Current <= 57 {
@@ -125,32 +140,30 @@ internal class XmlPathReader {
             if !Take(93) { return Failure(XmlError.InvalidXPath("Expected ] after position")) }
             return Ok(XmlPathPredicate.Position(index))
         }
-        if TakeWord("last") {
-            Space()
-            if !Take(40) { return Failure(XmlError.InvalidXPath("Expected ( after last")) }
+        if TakeLastCall() {
             Space()
             if !Take(41) { return Failure(XmlError.InvalidXPath("Expected ) after last(")) }
             Space()
             if !Take(93) { return Failure(XmlError.InvalidXPath("Expected ] after last()")) }
             return Ok(XmlPathPredicate.Last)
         }
-        if !Take(64) { return Failure(XmlError.InvalidXPath("Expected an attribute or positional predicate")) }
+        let attribute = Take(64)
         let name = Name(scope)?
         Space()
-        var expected: string? = null
-        if Take(61) {
-            Space()
-            let quote = Current
-            if quote != 34 && quote != 39 { return Failure(XmlError.InvalidXPath("Expected a quoted attribute value")) }
-            offset += 1
-            let start = offset
-            while Current >= 0 && Current != quote { offset += 1 }
-            expected = source.SliceUtf8(start, offset - start)!
-            if !Take(quote) { return Failure(XmlError.InvalidXPath("Unterminated attribute value")) }
-            Space()
-        }
-        if !Take(93) { return Failure(XmlError.InvalidXPath("Expected ] after attribute predicate")) }
-        return Ok(XmlPathPredicate.Attribute(name, expected))
+        if attribute && Take(93) { return Ok(XmlPathPredicate.Attribute(name, null)) }
+        if !Take(61) { return Failure(XmlError.InvalidXPath("Expected = in value predicate")) }
+        Space()
+        let quote = Current
+        if quote != 34 && quote != 39 { return Failure(XmlError.InvalidXPath("Expected a quoted value")) }
+        offset += 1
+        let literalStart = offset
+        while Current >= 0 && Current != quote { offset += 1 }
+        let expected = source.SliceUtf8(literalStart, offset - literalStart)!
+        if !Take(quote) { return Failure(XmlError.InvalidXPath("Unterminated predicate value")) }
+        Space()
+        if !Take(93) { return Failure(XmlError.InvalidXPath("Expected ] after value predicate")) }
+        if attribute { return Ok(XmlPathPredicate.Attribute(name, expected)) }
+        return Ok(XmlPathPredicate.ChildValue(name, expected))
     }
 }
 

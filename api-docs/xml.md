@@ -324,6 +324,24 @@ For example, `group//c:phone[@p:type="Work"]/@id` returns the unqualified IDs
 of matching phones below each group. `.//@id` includes the current element’s
 own ID and IDs on descendants. Overlapping matches return each node once.
 
+To select contacts by a child element’s value, put its name and a quoted
+string inside the predicate. The contacts sample selects Patrick and prints
+his two phone numbers.
+
+```raven
+let patrick = contacts.XPathSelectElements("//Contact[Name='Patrick Hines']")!
+let phones = patrick[0].XPathSelectElements("*[@Type]")!
+for phone in phones { Console.WriteLine(phone.Value) }
+```
+
+Any direct child with the specified expanded name can satisfy the predicate.
+Its value includes decoded text from its entire subtree in document order.
+Comparison is ordinal and preserves whitespace. An empty child matches
+`[Name='']`; a missing child does not. Bind prefixes in child names exactly
+as in path steps. For example, `[c:Name='Patrick Hines']` selects by a name
+in the namespace bound to `c`. Child-value, attribute and positional
+predicates run from left to right. See the [XPath 1.0 equality rules](https://www.w3.org/TR/1999/REC-xpath-19991116/#booleans).
+
 On an element step, `[1]` selects the first matching child of each parent,
 `[2]` the second, and `[last()]` the last. Positions are one-based unsigned
 decimal integers. Zero and out-of-range positions select nothing. Text nodes

@@ -12,7 +12,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   with absolute or relative paths, wildcards and explicit namespace bindings.
   Descendant steps (//) and attribute presence or quoted equality predicates
   select matching nodes once in document order. Element steps accept one-based
-  positions and last() after earlier predicates, evaluated per parent.
+  positions and last() after earlier predicates, evaluated per parent. A child-value
+  predicate such as `[Name='Patrick Hines']` matches any direct child with that
+  expanded name and decoded text value.
 
 - XML serialization supports vector arrays, built-in list and sequence contracts,
   and string-keyed maps as roots and DTO properties. XmlArray and XmlArrayItem
