@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "types": [
-    {"name": "Contact", "retain": ["properties"]},
-    {"name": "Address", "retain": ["properties"]},
-    {"name": "Phone", "retain": ["properties"]},
-    {"name": "Company", "retain": ["properties"]},
-    {"name": "Product", "retain": ["properties"]},
-    {"name": "Order", "retain": ["properties"]},
-    {"name": "Customer", "retain": ["properties"]},
-    {"name": "Invoice", "retain": ["properties"]},
-    {"name": "Unregistered", "retain": ["properties"]}
+    {"name": "Contact", "retain": ["properties", "customAttributes"]},
+    {"name": "Address", "retain": ["properties", "customAttributes"]},
+    {"name": "Phone", "retain": ["properties", "customAttributes"]},
+    {"name": "Company", "retain": ["properties", "customAttributes"]},
+    {"name": "Product", "retain": ["properties", "customAttributes"]},
+    {"name": "Order", "retain": ["properties", "customAttributes"]},
+    {"name": "Customer", "retain": ["properties", "customAttributes"]},
+    {"name": "Invoice", "retain": ["properties", "customAttributes"]},
+    {"name": "Unregistered", "retain": ["properties", "customAttributes"]}
   ]
 }

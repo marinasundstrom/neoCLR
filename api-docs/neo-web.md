@@ -607,7 +607,7 @@ _ = builder.Formatting.AddInput<XmlHttpInputFormatter>("application/xml")!
 | `HttpInputFormatter.Read(context: HttpContext, binding: HttpBodyBinding) -> Task<Result<Object, WebError>>` | Read the borrowed request content once and return the exact declared type. Honor RequestAborted. Return BadRequest for invalid input or UnsupportedMediaType for unsupported bindings. Do not retain context or dispose request content. |
 | `JsonHttpInputFormatter.init()`, `Read` | UTF-8 JSON reader using the cached endpoint mapping described above. An explicit DI service registration survives Build. Output settings do not affect input. |
 | `XmlHttpInputFormatter.init()`, `Read` | UTF-8 XML reader for string, int and bool. Copy at most 1,024 bytes into a bounded buffer and decode strictly. |
-| `XmlHttpInputFormatter.init(objectTypes: TypeInfo[])` | Also enable supported flat object types. Use explicit typeof tokens and retain public properties and parameterless constructors in native builds. Missing metadata can fault. |
+| `XmlHttpInputFormatter.init(objectTypes: TypeInfo[])` | Also enable supported flat object types. Use explicit typeof tokens and retain properties, custom attributes and public parameterless constructors in native builds. Missing metadata can fault. |
 
 One request Content-Type selects one service from the request scope before
 consuming content. Exact type/subtype matches take precedence over
@@ -839,7 +839,8 @@ _ = builder.Formatting.AddOutput<XmlHttpOutputFormatter>("application/xml; chars
 
 To add a flat object, supply its type to the registered instance, for example
 `XmlHttpOutputFormatter([typeof(XmlMessage)])`. Native builds must retain its
-public properties. Missing metadata can cause a runtime fault at registration.
+public properties and custom attributes. Root and member annotations follow the
+[XML DTO mapping contract](xml.md#dto-mapping-attributes). Missing metadata can cause a runtime fault at registration.
 The [XML serializer](xml.md) checks the declared mapping once during registration.
 Negotiation skips unlisted objects without inspecting their properties. An acceptable JSON range can
 still win, otherwise the response is 406. Once selected, XML must fit the 1,024-byte

@@ -57,31 +57,23 @@ public static class XmlSerializer {
         return Ok(root)
     }
 
-    /// Checks the retained output mapping without reading values. Size and content can still reject.
+    /// Checks the retained properties and XML mapping annotations without reading values. Size and content can still reject.
     static func CanSerialize(type: TypeInfo) -> bool {
         if type.Equals(typeof(XmlElement)) || type.Equals(typeof(XmlDocument)) || Scalar(type) { return true }
-        if Root(type) is Failure(_) { return false }
-        return Properties(type) is Ok(_)
+        return XmlObjectMapping.Create(type) is Ok(_)
     }
 
-    /// Writes a complete document. Retain the runtime type's public properties for native execution.
+    /// Writes a complete document. Retain the DTO's public properties and custom attributes for native execution.
     static func Serialize(value: Object) -> Result<string, XmlError> {
         if value is XmlDocument document { return SerializeDocument(document) }
         if value is XmlElement element { return SerializeNode(element) }
         let type = value.GetType()
-        let root = Root(type)?
-        if Scalar(type) { return Element(root, value) }
-        let properties = Properties(type)?
-        var result = "<" + root + ">"
-        for property in properties {
-            let Ok(item) = property.GetValue(value) else {
-                return Failure(XmlError.UnsupportedMapping(property.Name))
-            }
-            if item is null { return Failure(XmlError.UnsupportedMapping("Null property")) }
-            result += Element(property.Name, item!)?
-            if result.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
+        if Scalar(type) {
+            let name = ScalarName(type)
+            return Finish("<" + name + ">" + EscapeText(ScalarText(value)?) + "</" + name + ">")
         }
-        return Finish(result + "</" + root + ">")
+        let mapping = XmlObjectMapping.Create(type)?
+        return SerializeNode(mapping.Write(value)?)
     }
 
     /// Returns independent UTF-8 bytes without a byte order mark.
@@ -119,84 +111,25 @@ public static class XmlSerializer {
             let element = DeserializeNode(text)?
             return Ok(element)
         }
-        let root = Root(type)?
-        let reader = ElementReader(text)
-        reader.Space()
         if Scalar(type) {
-            let scalar = reader.Read(root, type)?
-            _ = reader.End()?
+            let reader = ElementReader(text)
+            reader.Space()
+            let scalar = reader.Read(ScalarName(type), type)?
+            reader.End()?
             return Ok(scalar)
         }
-        let properties = Properties(type)?
-        if !reader.Take("<" + root + ">") { return Failure(XmlError.InvalidXml("Expected root " + root)) }
-        let values = ArrayList<Object>()
-        let ordered = ArrayList<PropertyInfo>()
-        for index in 0..properties.Count {
-            reader.Space()
-            var found = false
-            for property in properties {
-                if !reader.AtElement(property.Name) { continue }
-                for previous in ordered {
-                    if previous.Name == property.Name { return Failure(XmlError.InvalidXml("Duplicate property")) }
-                }
-                values.Add(reader.Read(property.Name, property.PropertyType)?)
-                ordered.Add(property)
-                found = true
-                break
-            }
-            if !found { return Failure(XmlError.InvalidXml("Missing or unknown property")) }
-        }
-        reader.Space()
-        if !reader.Take("</" + root + ">") { return Failure(XmlError.InvalidXml("Expected closing root")) }
-        _ = reader.End()?
-        let Ok(instance) = type.CreateInstance() else { return Failure(XmlError.UnsupportedMapping("Expected public parameterless constructor")) }
-        for index in 0..ordered.Count {
-            if ordered[index].SetValue(instance, values[index]) is Failure(_) {
-                return Failure(XmlError.UnsupportedMapping(ordered[index].Name))
-            }
-        }
-        return Ok(instance)
+        let mapping = XmlObjectMapping.Create(type)?
+        return mapping.Read(DeserializeNode(text)?)
     }
 
-    private static func Scalar(type: TypeInfo) -> bool {
+    internal static func Scalar(type: TypeInfo) -> bool {
         return type.Equals(typeof(string)) || type.Equals(typeof(int)) || type.Equals(typeof(bool))
     }
 
-    private static func Root(type: TypeInfo) -> Result<string, XmlError> {
-        if type.Equals(typeof(string)) { return Ok("string") }
-        if type.Equals(typeof(int)) { return Ok("int") }
-        if type.Equals(typeof(bool)) { return Ok("boolean") }
-        if type.IsValueType || type.IsArray || type.IsInterface || type.GenericArgumentCount != 0 {
-            return Failure(XmlError.UnsupportedMapping("Expected a simple object type"))
-        }
-        if type is NominalTypeInfo nominal {
-            // Some native descriptors expose the module-qualified name through Name.
-            let qualified = nominal.Name
-            let bytes = qualified.Utf8Bytes
-            var start = 0
-            for index in 0..bytes.Length {
-                if bytes[index] == 46 { start = index + 1 }
-            }
-            let local = qualified.SliceUtf8(start, bytes.Length - start)!
-            if XmlName.IsValid(local) { return Ok(local) }
-        }
-        return Failure(XmlError.UnsupportedMapping("Invalid root name"))
-    }
-
-    private static func Properties(type: TypeInfo) -> Result<Sequence<PropertyInfo>, XmlError> {
-        let Some(parent) = type.BaseType else { return Failure(XmlError.UnsupportedMapping("Expected a class")) }
-        if !parent.Equals(typeof(Object)) { return Failure(XmlError.UnsupportedMapping("Inherited members")) }
-        let properties = ArrayList<PropertyInfo>()
-        for property in type.GetProperties() {
-            if property.IsStatic { continue }
-            if property.GetGetMethod() is None || property.GetSetMethod() is None ||
-                property.GetIndexParameters().Count != 0 || !XmlName.IsValid(property.Name) || !Scalar(property.PropertyType) {
-                return Failure(XmlError.UnsupportedMapping(property.Name))
-            }
-            properties.Add(property)
-        }
-        if properties.Count == 0 { return Failure(XmlError.UnsupportedMapping("No retained scalar properties")) }
-        return Ok(properties)
+    private static func ScalarName(type: TypeInfo) -> string {
+        if type.Equals(typeof(string)) { return "string" }
+        if type.Equals(typeof(int)) { return "int" }
+        return "boolean"
     }
 
     private static func Finish(text: string) -> Result<string, XmlError> {
@@ -206,15 +139,14 @@ public static class XmlSerializer {
 
     internal static func EscapeText(content: string) -> string => content.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\r", "&#13;")
 
-    private static func Element(name: string, value: Object) -> Result<string, XmlError> {
-        var text = ""
+    internal static func ScalarText(value: Object) -> Result<string, XmlError> {
         if value is string content {
             if content.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
             if !ElementReader.Valid(content) { return Failure(XmlError.InvalidXml("Invalid XML character")) }
-            text = EscapeText(content)
-        } else if value is int number { text = number.ToString() }
-        else if value is bool flag { text = if flag { "true" } else { "false" } }
-        else { return Failure(XmlError.UnsupportedMapping(name)) }
-        return Finish("<" + name + ">" + text + "</" + name + ">")
+            return Ok(content)
+        }
+        if value is int number { return Ok(number.ToString()) }
+        if value is bool flag { return Ok(if flag { "true" } else { "false" }) }
+        return Failure(XmlError.UnsupportedMapping("Expected a scalar value"))
     }
 }

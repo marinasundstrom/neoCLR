@@ -5,7 +5,7 @@
     {"name": "NeoClr.WebTests.SchemaLeaf", "retain": ["properties"]},
     {
       "name": "NeoClr.WebTests.XmlMessage",
-      "retain": ["properties"]
+      "retain": ["properties", "customAttributes"]
     },
     {
       "name": "NeoClr.WebTests.ScopedMiddleware",

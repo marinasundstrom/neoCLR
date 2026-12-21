@@ -13,6 +13,8 @@ FrozenMap now indexes repeatedly searched, stable HTTP fields. [Header lookup qu
 **Child processes (2026-12-20)** support direct launch and asynchronous wait with
 inherited host streams, an author-directed first slice. [Development API](../api-docs/process.md) and [qualification](validation/process-20261220/README.md).
 
+Flat XML DTOs support root, element and attribute names with namespace overrides. [DTO mapping](../api-docs/xml.md#dto-mapping-attributes).
+
 **XML trees (2026-12-21)** support namespace-aware element and attribute names and preserve expanded names across serialization. [Development contract](../api-docs/xml.md#expanded-names-and-namespaces).
 
 **Nested JSON construction (2026-12-20)** adds atomic object and array factories

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "types": [
+    {
+      "name": "XmlElementsDemo.ContactCard",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    }
+  ]
+}

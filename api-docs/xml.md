@@ -15,7 +15,7 @@ failures. The document limit is 1,024 UTF-8 bytes including markup and escaping.
 
 | Member | Behavior |
 | --- | --- |
-| `CanSerialize(type: TypeInfo) -> bool` | Check the retained type mapping without reading an instance. For native objects, pass an explicit typeof token and retain public properties. Missing metadata can cause a runtime fault. A true result cannot guarantee valid characters, non-null values or document size. |
+| `CanSerialize(type: TypeInfo) -> bool` | Check the retained type mapping without reading an instance. For native objects, pass an explicit typeof token and retain properties and custom attributes. Missing metadata can cause a runtime fault. A true result cannot guarantee valid characters, non-null values or document size. |
 | `Serialize(value: Object) -> Result<string, XmlError>` | Write one root, including the declaration when supplied by an XmlDocument, without a BOM. |
 | `SerializeToUtf8Bytes(value: Object) -> Result<byte[], XmlError>` | Copy the serialized text into a new owned array. |
 | `Deserialize<T>(text: string) -> Result<T, XmlError>` | Require the root for T and consume the complete document. |
@@ -37,11 +37,12 @@ literal CR and CRLF to LF and escapes carriage returns as `&#13;`. Input accepts
 the five predefined entities and that decimal reference. Empty strings can use
 `<string/>`. No general numeric entity expansion is provided.
 
-For a nongeneric class derived directly from Object, use its simple type name
-as the root and a child element per public read/write scalar property. Retain
-properties and supply a type token for native execution. Deserialization also
+By default a nongeneric class derived directly from Object uses its simple type
+name as the root and a child element per public read/write scalar property.
+[DTO mapping attributes](#dto-mapping-attributes) can override both conventions.
+Retain properties and custom attributes and supply a type token for native execution. Deserialization also
 requires a retained public parameterless constructor.
-All properties must occur once, in any order. Unknown or repeated elements reject.
+All properties must occur once, in any order. Unknown or repeated elements and attributes reject.
 The reader checks all values and trailing input before constructing the object.
 Names start with an ASCII letter or underscore, followed by ASCII letters,
 digits, underscores, dots or hyphens. Names are case-sensitive. Static properties
@@ -56,8 +57,9 @@ are skipped. Serialization order follows reflected property order.
 | `UnsupportedMapping(message)` | Unsupported type or member, null member, missing metadata or failed reflection operation. |
 | `LimitExceeded` | Input or escaped output exceeds the document bound. |
 
-The scalar and DTO mapping excludes declarations, attributes, namespaces, DTDs, external
-references, comments, CDATA, nested objects, arrays, mixed content and nulls.
+The scalar mapping uses bare, unqualified elements. DTOs support mapped attributes
+and namespaces. Both mappings exclude declarations, DTDs, external references,
+comments, CDATA, nested objects, arrays, mixed content and nulls.
 It does not resolve external resources. [Neo.Web XML output](neo-web.md#negotiated-output-formatting-development)
 requires explicit registration.
 
@@ -180,13 +182,53 @@ empty default declaration or generate prefixes when serializing a subtree.
 Consumers should compare expanded names across round trips. Namespace URI text
 is compared literally and is never fetched. [Namespaces in XML](https://www.w3.org/TR/xml-names/).
 
-### Possible DTO mapping annotations
+## DTO mapping attributes
 
-A future mapping could let a type declare its root name and a property declare
-its element or attribute name. Each would carry the local name and optional
-namespace URI. A design decision is how to report two members mapped to the
-same expanded attribute name before reading or writing an object. The current
-DTO serializer uses the convention described above.
+Import `System.Data.Xml.Serialization.*`. Apply `XmlRootAttribute` to a class
+and either `XmlElementAttribute` or `XmlAttributeAttribute` to a public
+read/write scalar property. The explicit suffix distinguishes the latter two
+from the XML node types when both modules are imported.
+
+```raven
+[XmlRoot("contact", Namespace: "urn:contacts")]
+public class ContactCard {
+    [XmlAttributeAttribute("id")]
+    var Id: int = 0
+
+    [XmlElementAttribute("name", Namespace: "urn:people")]
+    var DisplayName: string = ""
+}
+```
+
+A card with ID 42 and display name Patrick Hines has this wire representation.
+Other prefixes bound to the same URIs are accepted on input.
+
+```xml
+<c:contact xmlns:c="urn:contacts" xmlns:p="urn:people" id="42"><p:name>Patrick Hines</p:name></c:contact>
+```
+
+| Annotation | Default name | Default namespace |
+| --- | --- | --- |
+| [XmlRootAttribute](/docs/api/System/Data/Xml/Serialization/XmlRootAttribute/) | Simple DTO type name | Empty |
+| [XmlElementAttribute](/docs/api/System/Data/Xml/Serialization/XmlElementAttribute/) | Property name | Root namespace, including unannotated child elements |
+| [XmlAttributeAttribute](/docs/api/System/Data/Xml/Serialization/XmlAttributeAttribute/) | Property name | Empty |
+
+Supply a local name in the constructor or set `ElementName` or `AttributeName`
+as a named argument. Set `Namespace` to a URI, or to `""` for an explicitly
+unqualified member. An element and an attribute may share an expanded name.
+Within either kind, duplicate expanded names, conflicting annotations and invalid
+names give `UnsupportedMapping` and make `CanSerialize` return false.
+On input every member must occur exactly once with its declared kind and
+expanded name. The reader validates all scalar values before constructing
+the DTO or invoking setters. Empty string elements may serialize as empty tags.
+
+Native projects must retain `properties` and `customAttributes` on each DTO,
+including convention-only DTOs. Deserialization also needs `constructors` and
+a public parameterless constructor. Add `customAttributes` to older XML
+retention manifests. The [contacts sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/xml-elements)
+includes a working manifest. These annotations follow the .NET XML serializer's
+root, element and attribute roles within neoCLR's flat scalar DTO model.
+[.NET XML serialization attributes](https://learn.microsoft.com/en-us/dotnet/standard/serialization/controlling-xml-serialization-using-attributes).
 
 ### Future tree queries
 

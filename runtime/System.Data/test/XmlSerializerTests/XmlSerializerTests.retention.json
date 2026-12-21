@@ -3,7 +3,35 @@
   "types": [
     {
       "name": "NeoClr.XmlTests.Item",
-      "retain": ["constructors", "properties"]
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "NeoClr.XmlTests.Entry",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "NeoClr.XmlTests.AmbiguousEntry",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "NeoClr.XmlTests.ConflictingEntry",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
     }
   ]
 }

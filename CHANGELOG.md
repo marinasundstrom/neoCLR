@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-21
 
+- Flat XML DTOs can select a root name, element or attribute properties, and
+  namespaces with XmlRootAttribute, XmlElementAttribute and XmlAttributeAttribute.
+  Native DTO mappings now require customAttributes retention alongside properties.
+
 - XML tree element and attribute names now expose XmlName. Plain strings still
   identify unqualified names. Construct and look up qualified names by namespace
   URI and local name, and round-trip them through the element and document serializers.

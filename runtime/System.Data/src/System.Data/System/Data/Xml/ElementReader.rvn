@@ -39,8 +39,6 @@ internal class ElementReader {
         return true
     }
 
-    func AtElement(name: string) -> bool => At("<" + name + ">") || At("<" + name + "/>")
-
     func Take(token: string) -> bool {
         if !At(token) { return false }
         position += token.Utf8Bytes.Length
@@ -192,6 +190,10 @@ internal class ElementReader {
             text = Content()?
             if !Take("</" + name + ">") { return Failure(XmlError.InvalidXml("Expected closing " + name)) }
         }
+        return ParseScalar(text, type, name)
+    }
+
+    internal static func ParseScalar(text: string, type: TypeInfo, name: string) -> Result<Object, XmlError> {
         if type.Equals(typeof(string)) { return Ok(text) }
         if type.Equals(typeof(bool)) {
             if text == "true" || text == "1" { return Ok(true) }

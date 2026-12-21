@@ -2,7 +2,16 @@ module XmlElementsDemo
 
 import System.*
 import System.Data.Xml.*
+import System.Data.Xml.Serialization.*
 import System.Optional.*
+
+[XmlRoot("contact", Namespace: "urn:contacts")]
+public class ContactCard {
+    [XmlAttributeAttribute("id")]
+    var Id: int = 0
+    [XmlElementAttribute("name", Namespace: "urn:people")]
+    var DisplayName: string = ""
+}
 
 func Contacts() -> Result<XmlElement, XmlError> {
     return XmlElement.Create("Contacts", [
@@ -52,5 +61,12 @@ func Main() -> int {
     let copy = XmlSerializer.DeserializeNode(xml)!
     if !copy.Name.Equals(contactName) || copy.AttributeValue(id)! != "42" { return 1 }
     Console.WriteLine(xml)
+    let card = ContactCard()
+    card.Id = 42
+    card.DisplayName = "Patrick Hines"
+    let encoded = XmlSerializer.Serialize(card)!
+    let restored = XmlSerializer.Deserialize<ContactCard>(encoded)!
+    if restored.Id != card.Id || restored.DisplayName != card.DisplayName { return 2 }
+    Console.WriteLine(encoded)
     return 0
 }

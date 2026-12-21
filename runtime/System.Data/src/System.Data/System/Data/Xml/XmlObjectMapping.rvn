@@ -1,0 +1,158 @@
+module System.Data.Xml
+
+import System.*
+import System.Collections.*
+import System.Introspection.*
+import System.Optional.*
+import System.Result.*
+import System.Runtime.Reflection.*
+import System.Data.Xml.Serialization.*
+
+internal class XmlPropertyMapping {
+    val Property: PropertyInfo
+    val Name: XmlName
+    val IsAttribute: bool
+
+    init(property: PropertyInfo, name: XmlName, isAttribute: bool) {
+        Property = property
+        Name = name
+        IsAttribute = isAttribute
+    }
+}
+
+// One validated contract for inspection, writing and reading. Attribute constructors are never invoked.
+internal class XmlObjectMapping {
+    private val type: TypeInfo
+    private val root: XmlName
+    private val members = ArrayList<XmlPropertyMapping>()
+
+    private init(type: TypeInfo, root: XmlName) {
+        self.type = type
+        self.root = root
+    }
+
+    private static func Name(local: string, uri: string, annotation: CustomAttributeData?) -> Result<XmlName, XmlError> {
+        var name = local
+        var namespaceUri = uri
+        if annotation is CustomAttributeData data {
+            let args = data.GetConstructorArguments()
+            if args.Count == 1 && args[0].Value is string explicitName { name = explicitName }
+            for arg in data.GetNamedArguments() {
+                if arg.TypedValue.Value is string text {
+                    if arg.MemberName == "Namespace" { namespaceUri = text }
+                    else { name = text }
+                }
+            }
+        }
+        if XmlName.Create(name, namespaceUri) is Ok(let valid) { return Ok(valid) }
+        return Failure(XmlError.UnsupportedMapping("Invalid XML mapping name: " + name))
+    }
+
+    static func Create(type: TypeInfo) -> Result<XmlObjectMapping, XmlError> {
+        if type is not NominalTypeInfo nominal || type.IsValueType || type.IsArray || type.IsInterface || type.GenericArgumentCount != 0 {
+            return Failure(XmlError.UnsupportedMapping("Expected a simple object type"))
+        }
+        if type.BaseType is not Some(let parent) || !parent.Equals(typeof(Object)) {
+            return Failure(XmlError.UnsupportedMapping("Expected a class derived directly from Object"))
+        }
+        let qualified = nominal.Name
+        let bytes = qualified.Utf8Bytes
+        var start = 0
+        for i in 0..bytes.Length { if bytes[i] == 46 { start = i + 1 } }
+        var annotation: CustomAttributeData? = null
+        for data in nominal.GetCustomAttributesData() {
+            if data.AttributeType.Equals(typeof(XmlRootAttribute)) { annotation = data }
+        }
+        let root = Name(qualified.SliceUtf8(start, bytes.Length - start)!, "", annotation)?
+        let mapping = XmlObjectMapping(type, root)
+        for property in type.GetProperties() {
+            if property.IsStatic { continue }
+            mapping.Add(property)?
+        }
+        if mapping.members.Count == 0 { return Failure(XmlError.UnsupportedMapping("No retained scalar properties")) }
+        return Ok(mapping)
+    }
+
+    private func Add(property: PropertyInfo) -> Result<unit, XmlError> {
+        if property.GetGetMethod() is None || property.GetSetMethod() is None ||
+            property.GetIndexParameters().Count != 0 || !XmlSerializer.Scalar(property.PropertyType) {
+            return Failure(XmlError.UnsupportedMapping(property.Name))
+        }
+        var annotation: CustomAttributeData? = null
+        var isAttribute = false
+        for data in property.GetCustomAttributesData() {
+            let attribute = data.AttributeType.Equals(typeof(XmlAttributeAttribute))
+            if !attribute && !data.AttributeType.Equals(typeof(XmlElementAttribute)) { continue }
+            if annotation is not null { return Failure(XmlError.UnsupportedMapping("Conflicting XML mappings: " + property.Name)) }
+            annotation = data
+            isAttribute = attribute
+        }
+        let uri = if isAttribute { "" } else { root.NamespaceUri }
+        let name = Name(property.Name, uri, annotation)?
+        if isAttribute && name.NamespaceUri.IsEmpty && name.LocalName == "xmlns" {
+            return Failure(XmlError.UnsupportedMapping("Reserved XML attribute name"))
+        }
+        if Position(name, isAttribute) >= 0 { return Failure(XmlError.UnsupportedMapping("Duplicate XML mapping: " + name.ToString())) }
+        members.Add(XmlPropertyMapping(property, name, isAttribute))
+        return Ok(())
+    }
+
+    private func Position(name: XmlName, isAttribute: bool) -> int {
+        for i in 0..members.Count {
+            if members[i].IsAttribute == isAttribute && members[i].Name.Equals(name) { return i }
+        }
+        return -1
+    }
+
+    func Write(value: Object) -> Result<XmlElement, XmlError> {
+        let element = XmlElement.Create(root)?
+        for member in members {
+            let Ok(item) = member.Property.GetValue(value) else { return Failure(XmlError.UnsupportedMapping(member.Property.Name)) }
+            if item is null { return Failure(XmlError.UnsupportedMapping("Null property")) }
+            let text = XmlSerializer.ScalarText(item!)?
+            if member.IsAttribute { element.SetAttributeValue(member.Name, text)? }
+            else {
+                let child = element.AddElement(member.Name)?
+                child.SetValue(text)?
+            }
+        }
+        return Ok(element)
+    }
+
+    private func Bind(values: Object?[], order: ArrayList<int>, name: XmlName, attribute: bool, text: string) -> Result<unit, XmlError> {
+        let i = Position(name, attribute)
+        if i < 0 { return Failure(XmlError.InvalidXml("Unknown property: " + name.ToString())) }
+        if values[i] is not null { return Failure(XmlError.InvalidXml("Duplicate property: " + name.ToString())) }
+        values[i] = ElementReader.ParseScalar(text, members[i].Property.PropertyType, name.LocalName)?
+        order.Add(i)
+        return Ok(())
+    }
+
+    func Read(element: XmlElement) -> Result<Object, XmlError> {
+        if !element.Name.Equals(root) { return Failure(XmlError.InvalidXml("Expected root " + root.ToString())) }
+        let values = System.Array<Object?>.Create(members.Count)
+        let order = ArrayList<int>()
+        for attr in element.Attributes() { Bind(values, order, attr.Name, true, attr.Value)? }
+        for node in element.Nodes() {
+            if node is XmlElement child {
+                if child.Attributes().Count != 0 || child.Elements().Count != 0 { return Failure(XmlError.InvalidXml("Expected scalar element")) }
+                Bind(values, order, child.Name, false, child.Value)?
+            } else if node is XmlText text {
+                let bytes = text.Value.Utf8Bytes
+                for i in 0..bytes.Length {
+                    let b = bytes[i]
+                    if b != 32 && b != 9 && b != 10 && b != 13 { return Failure(XmlError.InvalidXml("Unexpected text in object")) }
+                }
+            }
+        }
+        for i in 0..values.Length {
+            if values[i] is null { return Failure(XmlError.InvalidXml("Missing property: " + members[i].Name.ToString())) }
+        }
+        let Ok(instance) = type.CreateInstance() else { return Failure(XmlError.UnsupportedMapping("Expected public parameterless constructor")) }
+        for i in order {
+            let property = members[i].Property
+            if property.SetValue(instance, values[i]) is Failure(_) { return Failure(XmlError.UnsupportedMapping(property.Name)) }
+        }
+        return Ok(instance)
+    }
+}

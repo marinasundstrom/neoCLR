@@ -1,5 +1,15 @@
 # Development conversation record
 
+## 2026-12-21 — XML annotations for flat DTOs
+
+The author moved root and property mapping annotations from exploration into
+implementation. The serializer now uses the same expanded-name contract for
+inspection, writing and reading. The contacts sample demonstrates a renamed
+root, an unqualified ID attribute and a child in a second namespace. JIT
+validation exposed the need to retain custom attributes even on convention-only
+DTOs, and the XML consumers' retention manifests were updated.
+[Mapping defaults and sample](../api-docs/xml.md#dto-mapping-attributes).
+
 ## 2026-12-21 — Expanded XML names
 
 The author requested typed XML names with implicit string conversion. They

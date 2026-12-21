@@ -1,0 +1,39 @@
+module System.Data.Xml.Serialization
+
+import System.*
+
+/// Maps the DTO root element using an optional local name and namespace URI.
+[AttributeUsage(AttributeTargets.Class, Inherited: false)]
+public class XmlRootAttribute : Attribute {
+    /// The local name override. An omitted name uses the DTO or property name.
+    var ElementName: string? = null
+    /// The namespace URI. An explicit empty string selects an unqualified name.
+    var Namespace: string? = null
+
+    init() { }
+    init(name: string) { ElementName = name }
+}
+
+/// Maps a scalar property as a child element using an optional local name and namespace URI.
+[AttributeUsage(AttributeTargets.Property, Inherited: false)]
+public class XmlElementAttribute : Attribute {
+    /// The local name override. An omitted name uses the DTO or property name.
+    var ElementName: string? = null
+    /// The namespace URI. An explicit empty string selects an unqualified name.
+    var Namespace: string? = null
+
+    init() { }
+    init(name: string) { ElementName = name }
+}
+
+/// Maps a scalar property as an attribute of the root using an optional local name and namespace URI.
+[AttributeUsage(AttributeTargets.Property, Inherited: false)]
+public class XmlAttributeAttribute : Attribute {
+    /// The local name override. An omitted name uses the DTO or property name.
+    var AttributeName: string? = null
+    /// The namespace URI. An explicit empty string selects an unqualified name.
+    var Namespace: string? = null
+
+    init() { }
+    init(name: string) { AttributeName = name }
+}

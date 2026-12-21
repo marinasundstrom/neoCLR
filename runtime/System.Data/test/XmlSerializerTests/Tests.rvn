@@ -2,6 +2,7 @@ module NeoClr.XmlTests
 
 import System.*
 import System.Data.Xml.*
+import System.Data.Xml.Serialization.*
 import System.Result.*
 import NeoClr.Testing.*
 
@@ -10,6 +11,69 @@ public class Item {
     var Label: string = ""
     var Available: bool = false
     init() {}
+}
+
+[XmlRoot("entry", Namespace: "urn:catalog")]
+public class Entry {
+    private static var created = 0
+    static val Created: int => created
+    init() { created += 1 }
+
+    [XmlAttributeAttribute(AttributeName: "id", Namespace: "urn:keys")]
+    var Key: int = 0
+    [XmlAttributeAttribute]
+    var Active: bool = false
+    [XmlElementAttribute(ElementName: "title", Namespace: "")]
+    var Title: string = ""
+    var Description: string = ""
+}
+
+public class AmbiguousEntry {
+    [XmlElementAttribute("same")]
+    var One: int = 0
+    [XmlElementAttribute("same")]
+    var Two: int = 0
+}
+
+public class ConflictingEntry {
+    [XmlAttributeAttribute]
+    [XmlElementAttribute]
+    var Value: int = 0
+}
+
+[Test]
+func `DTO annotations bind expanded names independently of prefix and order`() -> Result<unit, TestFailure> {
+    let source = "<c:entry xmlns:c='urn:catalog' xmlns:k='urn:keys' Active='1' k:id='42'><c:Description>A &amp; B</c:Description><title/></c:entry>"
+    _ = Assert.True(XmlSerializer.CanSerialize(typeof(Entry)), "Valid annotated mapping")?
+    let entry = XmlSerializer.Deserialize<Entry>(source)!
+    _ = Assert.Equal(42, entry.Key)?
+    _ = Assert.True(entry.Active, "Attribute scalar")?
+    _ = Assert.Equal("", entry.Title)?
+    _ = Assert.Equal("A & B", entry.Description)?
+    let xml = XmlSerializer.Serialize(entry)!
+    let tree = XmlSerializer.DeserializeNode(xml)!
+    _ = Assert.True(tree.Name.Equals(XmlName.Create("entry", "urn:catalog")!), "Root name")?
+    _ = Assert.Equal("true", tree.AttributeValue("Active")!)?
+    _ = Assert.Equal("42", tree.AttributeValue(XmlName.Create("id", "urn:keys")!)!)?
+    _ = Assert.Equal("", tree.Element("title")!.Value)?
+    _ = Assert.Equal("A & B", tree.Element(XmlName.Create("Description", "urn:catalog")!)!.Value)?
+    let bytes = XmlSerializer.SerializeToUtf8Bytes(entry)!
+    _ = Assert.Equal(42, XmlSerializer.Deserialize<Entry>(bytes[..])!.Key)?
+    let created = Entry.Created
+    _ = Assert.True(XmlSerializer.Deserialize<Entry>(source.Replace("k:id=", "id=")) is Failure(XmlError.InvalidXml(_)), "Wrong attribute namespace")?
+    _ = Assert.True(XmlSerializer.Deserialize<Entry>(source.Replace("<title/>", "<title/><title/>")) is Failure(XmlError.InvalidXml(_)), "Duplicate element")?
+    _ = Assert.True(XmlSerializer.Deserialize<Entry>(source.Replace(" Active='1'", "")) is Failure(XmlError.InvalidXml(_)), "Missing attribute")?
+    _ = Assert.True(XmlSerializer.Deserialize<Entry>(source.Replace("<title/>", "<title><child/></title>")) is Failure(XmlError.InvalidXml(_)), "Nested scalar")?
+    _ = Assert.True(XmlSerializer.Deserialize<Entry>(source.Replace("k:id='42'", "k:id='x'")) is Failure(XmlError.TypeMismatch(_)), "Invalid attribute scalar")?
+    return Assert.Equal(created, Entry.Created)
+}
+
+[Test]
+func `Conflicting DTO mappings reject consistently`() -> Result<unit, TestFailure> {
+    _ = Assert.True(!XmlSerializer.CanSerialize(typeof(AmbiguousEntry)), "Duplicate expanded names")?
+    _ = Assert.True(XmlSerializer.Serialize(AmbiguousEntry()) is Failure(XmlError.UnsupportedMapping(_)), "Invalid output contract")?
+    _ = Assert.True(!XmlSerializer.CanSerialize(typeof(ConflictingEntry)), "Conflicting property annotations")?
+    return Assert.True(XmlSerializer.Deserialize<ConflictingEntry>("<ConflictingEntry/>") is Failure(XmlError.UnsupportedMapping(_)), "Invalid input contract")
 }
 
 [Test]
@@ -244,6 +308,8 @@ func `Invalid namespace bindings and duplicate expanded names reject`() -> Resul
 
 func Main() -> int {
     let suite = TestSuite()
+    suite.Add("xml.dto.names", "DTO annotations bind expanded names independently of prefix and order", `DTO annotations bind expanded names independently of prefix and order`)
+    suite.Add("xml.dto.conflicts", "Conflicting DTO mappings reject consistently", `Conflicting DTO mappings reject consistently`)
     suite.Add("xml.name", "Expanded XML names survive namespace scope changes and serialization", `Expanded XML names survive namespace scope changes and serialization`)
     suite.Add("xml.namespace.errors", "Invalid namespace bindings and duplicate expanded names reject", `Invalid namespace bindings and duplicate expanded names reject`)
     suite.Add("xml.tree.construct", "Nested construction preserves order and adopts detached children only on success", `Nested construction preserves order and adopts detached children only on success`)
