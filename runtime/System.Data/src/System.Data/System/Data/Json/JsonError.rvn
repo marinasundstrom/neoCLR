@@ -46,6 +46,23 @@ public union JsonError {
         }
     }
 
+    /// Adapts a token accessor failure at a converter boundary.
+    static func FromTokenRead(error: JsonTokenMismatchError | NumberParseError) -> JsonError {
+        return error match {
+            JsonTokenMismatchError mismatch => JsonError.TypeMismatch(mismatch.Expected)
+            NumberParseError => JsonError.NumberOutOfRange
+        }
+    }
+
+    /// Adapts a token writer failure at a converter boundary.
+    static func FromTokenWrite(error: JsonWriterStateError | JsonWriteLimitError | JsonInvalidNumberError) -> JsonError {
+        return error match {
+            JsonWriterStateError state => JsonError.Converter(state.Message)
+            JsonWriteLimitError limit => JsonError.LimitExceeded(limit.Message)
+            JsonInvalidNumberError => JsonError.InvalidNumber
+        }
+    }
+
     override func ToString() -> string {
         return match self {
             InvalidOptions(let message) => message

@@ -3,7 +3,7 @@ module System.Data.Json
 import System.*
 import System.Collections.*
 import System.Result.*
-import System.IO.*
+import System.Text.*
 
 /// <summary>The current token in a complete UTF-8 JSON value.</summary>
 public enum JsonTokenType {
@@ -44,7 +44,7 @@ internal class JsonTokenizer {
         self.options = options
         maxDepth = if options.MaxDepth == 0 { 64 } else { options.MaxDepth }
     }
-    private func Skip(bytes: ReadOnlySpan<byte>) -> Result<unit, JsonError> {
+    private func Skip(bytes: ReadOnlySpan<byte>) -> Result<unit, JsonParseError> {
         let length = bytes.Length
         while position < length {
             if JsonSyntax.Whitespace(bytes[position]) {
@@ -68,7 +68,7 @@ internal class JsonTokenizer {
                         }
                     }
                     if !closed {
-                        return Failure(JsonError.Syntax("Unclosed comment"))
+                        return Failure(JsonParseError.Syntax("Unclosed comment"))
                     }
                 } else {
                     return Ok(())
@@ -80,7 +80,7 @@ internal class JsonTokenizer {
         return Ok(())
     }
 
-    private func Take(bytes: ReadOnlySpan<byte>, value: byte) -> Result<bool, JsonError> {
+    private func Take(bytes: ReadOnlySpan<byte>, value: byte) -> Result<bool, JsonParseError> {
         _ = Skip(bytes)?
         if position < bytes.Length && bytes[position] == value {
             position += 1
@@ -89,16 +89,16 @@ internal class JsonTokenizer {
         return Ok(false)
     }
 
-    private func DecodeToken(bytes: ReadOnlySpan<byte>) -> Result<string, JsonError> {
-        return JsonSyntax.DecodeUtf8(bytes).MapError(error => JsonError.FromParse(error))
+    private func DecodeToken(bytes: ReadOnlySpan<byte>) -> Result<string, JsonParseError> {
+        return JsonSyntax.DecodeUtf8(bytes)
     }
 
-    private func ReadString(bytes: ReadOnlySpan<byte>) -> Result<string, JsonError> {
+    private func ReadString(bytes: ReadOnlySpan<byte>) -> Result<string, JsonParseError> {
         let length = bytes.Length
         _ = Skip(bytes)?
         let start = position
         if !(Take(bytes, (byte)34)?) {
-            return Failure(JsonError.Syntax("Expected string"))
+            return Failure(JsonParseError.Syntax("Expected string"))
         }
         var escaped = false
         var needsDecoding = false
@@ -114,12 +114,12 @@ internal class JsonTokenizer {
                 if !needsDecoding {
                     return DecodeToken(bytes.Slice(start + 1, position - start - 2))
                 }
-                return MessageReader().Read(bytes.Slice(start, position - start), position - start)
+                return MessageReader().ReadQuoted(bytes.Slice(start, position - start), (byte)34)
             } else if value <= 31 {
                 needsDecoding = true
             }
         }
-        return Failure(JsonError.Syntax("Unclosed string"))
+        return Failure(JsonParseError.Syntax("Unclosed string"))
     }
 
 
@@ -131,10 +131,10 @@ internal class JsonTokenizer {
         return index
     }
 
-    private func Value(bytes: ReadOnlySpan<byte>, depth: int) -> Result<unit, JsonError> {
+    private func Value(bytes: ReadOnlySpan<byte>, depth: int) -> Result<unit, JsonParseError> {
         _ = Skip(bytes)?
         if position == bytes.Length {
-            return Failure(JsonError.Syntax("Missing value"))
+            return Failure(JsonParseError.Syntax("Missing value"))
         }
         let start = position
         let first = bytes[position]
@@ -145,7 +145,7 @@ internal class JsonTokenizer {
         }
         if first == 123 || first == 91 {
             if depth >= maxDepth {
-                return Failure(JsonError.LimitExceeded("Container depth exceeds MaxDepth"))
+                return Failure(JsonParseError.DepthExceeded(maxDepth))
             }
             let objectValue = first == 123
             let begin = Add(if objectValue { JsonTokenType.StartObject } else { JsonTokenType.StartArray }, "", start, depth)
@@ -160,20 +160,20 @@ internal class JsonTokenizer {
                     let name = ReadString(bytes)?
                     for previous in names {
                         if String.CompareOrdinal(previous, name) == 0 {
-                            return Failure(JsonError.DuplicateField(name))
+                            return Failure(JsonParseError.DuplicateProperty(name))
                         }
                     }
                     names.Add(name)
                     _ = Add(JsonTokenType.PropertyName, name, offset, depth + 1)
                     if !(Take(bytes, (byte)58)?) {
-                        return Failure(JsonError.Syntax("Expected colon"))
+                        return Failure(JsonParseError.Syntax("Expected colon"))
                     }
                 }
                 _ = Value(bytes, depth + 1)?
                 closed = Take(bytes, closing)?
                 if !closed {
                     if !(Take(bytes, (byte)44)?) {
-                        return Failure(JsonError.Syntax("Expected comma or container end"))
+                        return Failure(JsonParseError.Syntax("Expected comma or container end"))
                     }
                     if options.AllowTrailingCommas {
                         closed = Take(bytes, closing)?
@@ -201,21 +201,17 @@ internal class JsonTokenizer {
         } else if text == "null" {
             kind = JsonTokenType.Null
         } else if !JsonSyntax.ValidNumber(text) {
-            return Failure(JsonError.InvalidNumber)
+            return Failure(JsonParseError.InvalidNumber)
         }
         _ = Add(kind, text, start, depth)
         return Ok(())
     }
 
-    func Parse(bytes: ReadOnlySpan<byte>) -> Result<ArrayList<JsonToken>, JsonError> {
-        _ = DocumentReader.Validate(options).MapError(error => JsonError.InvalidOptions(error.Message))?
-        if !JsonSyntax.ValidUtf8(bytes) {
-            return Failure(JsonError.Read(TextReadError.InvalidUtf8))
-        }
+    func Parse(bytes: ReadOnlySpan<byte>) -> Result<ArrayList<JsonToken>, JsonParseError> {
         _ = Value(bytes, 0)?
         _ = Skip(bytes)?
         if position != bytes.Length {
-            return Failure(JsonError.Syntax("Trailing content"))
+            return Failure(JsonParseError.Syntax("Trailing content"))
         }
         return Ok(tokens)
     }
@@ -232,19 +228,31 @@ public class Utf8JsonReader {
     }
 
     /// <summary>Validates strict text and creates a cursor positioned before its first token.</summary>
-    static func Create(text: string) -> Result<Utf8JsonReader, JsonError> {
-        return Create(text.Utf8Bytes, JsonDocumentOptions())
+    static func Create(text: string) -> Result<Utf8JsonReader, JsonParseError> {
+        return Parse(text.Utf8Bytes, JsonDocumentOptions())
     }
 
     /// <summary>Validates complete borrowed UTF-8 with selected syntax options and retains only owned token data.</summary>
-    static func Create(bytes: ReadOnlySpan<byte>, options: JsonDocumentOptions) -> Result<Utf8JsonReader, JsonError> {
-        let tokens = JsonTokenizer(options).Parse(bytes)?
-        return Ok(Utf8JsonReader(tokens))
+    static func Create(bytes: ReadOnlySpan<byte>, options: JsonDocumentOptions) -> Result<Utf8JsonReader, JsonParseError | InvalidUtf8Error | JsonDocumentOptionsError> {
+        _ = DocumentReader.Validate(options)?
+        let reader = ParseUtf8(bytes, options)?
+        return Ok(reader)
     }
 
     /// <summary>Validates strict UTF-8; the input is borrowed only during this call.</summary>
-    static func Create(bytes: ReadOnlySpan<byte>) -> Result<Utf8JsonReader, JsonError> {
-        return Create(bytes, JsonDocumentOptions())
+    static func Create(bytes: ReadOnlySpan<byte>) -> Result<Utf8JsonReader, JsonParseError | InvalidUtf8Error> {
+        return ParseUtf8(bytes, JsonDocumentOptions())
+    }
+
+    private static func ParseUtf8(bytes: ReadOnlySpan<byte>, options: JsonDocumentOptions) -> Result<Utf8JsonReader, JsonParseError | InvalidUtf8Error> {
+        if !JsonSyntax.ValidUtf8(bytes) { return Failure(InvalidUtf8Error()) }
+        let reader = Parse(bytes, options)?
+        return Ok(reader)
+    }
+
+    private static func Parse(bytes: ReadOnlySpan<byte>, options: JsonDocumentOptions) -> Result<Utf8JsonReader, JsonParseError> {
+        let tokens = JsonTokenizer(options).Parse(bytes)?
+        return Ok(Utf8JsonReader(tokens))
     }
 
     /// <summary>Current token kind, or None before reading and after EOF.</summary>
@@ -265,55 +273,56 @@ public class Utf8JsonReader {
     }
 
     /// <summary>Leaves the cursor on the last token of the current value, or the value following a property name.</summary>
-    func Skip() -> Result<unit, JsonError> {
+    func Skip() -> Result<unit, JsonTokenMismatchError> {
         if TokenType == JsonTokenType.PropertyName {
             _ = Read()
         }
         if TokenType == JsonTokenType.None || TokenType == JsonTokenType.EndObject || TokenType == JsonTokenType.EndArray {
-            return Failure(JsonError.Converter("Expected value token"))
+            return Failure(JsonTokenMismatchError("value token", TokenType))
         }
         index = tokens[index].End
         return Ok(())
     }
 
     /// <summary>Returns a decoded string/property name or a type mismatch.</summary>
-    func GetString() -> Result<string, JsonError> {
+    func GetString() -> Result<string, JsonTokenMismatchError> {
         if TokenType != JsonTokenType.String && TokenType != JsonTokenType.PropertyName {
-            return Failure(JsonError.TypeMismatch("string token"))
+            return Failure(JsonTokenMismatchError("string token", TokenType))
         }
         return Ok(tokens[index].Text)
     }
 
     /// <summary>Returns the exact JSON number spelling without rounding.</summary>
-    func GetNumberText() -> Result<string, JsonError> {
+    func GetNumberText() -> Result<string, JsonTokenMismatchError> {
         if TokenType != JsonTokenType.Number {
-            return Failure(JsonError.TypeMismatch("number token"))
+            return Failure(JsonTokenMismatchError("number token", TokenType))
         }
         return Ok(tokens[index].Text)
     }
 
     /// <summary>Returns a checked Int32; fractional or out-of-range tokens fail.</summary>
-    func GetInt32() -> Result<int, JsonError> {
+    func GetInt32() -> Result<int, JsonTokenMismatchError | NumberParseError> {
         let text = GetNumberText()?
-        let number = JsonNumber.Parse(text)?
-        return number.AsInt32()
+        let number = Int32.Parse(text)?
+        return Ok(number)
     }
 
     /// <summary>Returns a Boolean or a type mismatch.</summary>
-    func GetBoolean() -> Result<bool, JsonError> {
+    func GetBoolean() -> Result<bool, JsonTokenMismatchError> {
         if TokenType == JsonTokenType.True { return Ok(true) }
         if TokenType == JsonTokenType.False { return Ok(false) }
-        return Failure(JsonError.TypeMismatch("boolean token"))
+        return Failure(JsonTokenMismatchError("boolean token", TokenType))
     }
 
-    internal func ReadNode() -> Result<JsonValue, JsonError> {
+    // Creation already validated numeric lexemes and unique property names.
+    internal func ReadNode() -> Result<JsonValue, JsonTokenMismatchError> {
         if TokenType == JsonTokenType.String {
             let text = GetString()?
             return Ok(JsonString(text))
         }
         if TokenType == JsonTokenType.Number {
             let text = GetNumberText()?
-            let number = JsonNumber.Parse(text)?
+            let number = JsonNumber.Parse(text)!
             return Ok(number)
         }
         if TokenType == JsonTokenType.True || TokenType == JsonTokenType.False {
@@ -328,7 +337,7 @@ public class Utf8JsonReader {
                 let name = GetString()?
                 _ = Read()
                 let child = ReadNode()?
-                _ = result.AddDocumentProperty(name, child)?
+                result.Add(name, child)!
                 _ = Read()
             }
             return Ok(result)
@@ -343,6 +352,6 @@ public class Utf8JsonReader {
             }
             return Ok(result)
         }
-        return Failure(JsonError.Converter("Expected value token"))
+        return Failure(JsonTokenMismatchError("value token", TokenType))
     }
 }

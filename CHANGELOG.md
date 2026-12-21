@@ -31,6 +31,13 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   Stream overloads return the limit record or the original `StreamError`.
   `JsonContent.CreateNode` reports the same limit record for buffered content.
 
+- JSON token reader creation reports input-specific parse, encoding and options
+  errors. Cursor operations report the expected and actual token, with integer
+  format and overflow errors available from `GetInt32`. Writer operations expose
+  state and output limits, raw number writes also report invalid text, and
+  finishing reports only writer state. Converter overrides can adapt these
+  errors with `JsonError.FromTokenRead` and `JsonError.FromTokenWrite`.
+
 - XML object serialization and deserialization now return `XmlSerializeError`
   and `XmlDeserializeError`. Getter, constructor and setter failures carry their
   original reflection cause and target. Match ordinary XML errors inside the

@@ -33,13 +33,13 @@ public class DuplicateChild : DuplicateBase {
 class ShapeConverter : JsonConverter<Shape> {
     init(): base() { }
     override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<Shape, JsonError> {
-        let name = reader.GetString()?
+        let name = reader.GetString().MapError(error => JsonError.FromTokenRead(error))?
         let value = Shape()
         value.Name = name
         return Ok(value)
     }
     override func Write(writer: Utf8JsonWriter, value: Shape, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        return writer.WriteStringValue(value.Name)
+        return writer.WriteStringValue(value.Name).MapError(error => JsonError.FromTokenWrite(error))
     }
 }
 

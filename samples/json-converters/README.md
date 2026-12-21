@@ -3,6 +3,9 @@
 This sample registers `ProductCodeConverter` through `JsonSerializerOptions` and
 round-trips a `Catalog` containing a property, an array and a string-keyed map,
 including awaited serialization/deserialization through MemoryStream.
+The converter uses `MapError` with `JsonError.FromTokenRead` and
+`JsonError.FromTokenWrite` to return token failures through its declared
+`JsonError` contract.
 `Main.rvn` also registers `JsonStringEnumConverter<Availability>` and verifies that
 `"available"` reads without case sensitivity and writes as `"Available"`.
 `ProductCode` has no parameterless constructor: the converter supplies its mapping.

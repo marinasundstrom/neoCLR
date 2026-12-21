@@ -53,7 +53,7 @@ public class JsonUnionContract<T> : JsonConverter<T>, JsonUnionShape {
     }
 
     override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<T, JsonError> {
-        let node = reader.ReadNode()?
+        let node = reader.ReadNode().MapError(error => JsonError.Converter("Expected " + error.Expected))?
         let selected = Select(node)?
         if selected < 0 || selected >= cases.Count { return Failure(JsonError.TypeMismatch("No JSON union case matches")) }
         if cases[selected].Equals(typeof(JsonNull)) && node is JsonNull { return Ok(pack(selected, node)) }
@@ -80,9 +80,9 @@ public class JsonUnionContract<T> : JsonConverter<T>, JsonUnionShape {
         let active = unpack(value)
         if active.Index < 0 || active.Index >= cases.Count { return Failure(JsonError.UnsupportedMapping("Invalid union case")) }
         let type = cases[active.Index]
-        if type.Equals(typeof(JsonNull)) { return writer.WriteNullValue() }
+        if type.Equals(typeof(JsonNull)) { return writer.WriteNullValue().MapError(error => JsonError.FromTokenWrite(error)) }
         let node = ObjectMapper.WriteAt(active.Payload, type, writer.MappingDepth + 1, options)?
-        return writer.WriteNode(node)
+        return writer.WriteNode(node).MapError(error => JsonError.FromTokenWrite(error))
     }
 }
 

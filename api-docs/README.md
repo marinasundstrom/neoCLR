@@ -4067,3 +4067,7 @@ JsonDocumentOptionsError and JsonError.FromParse. [DOM parsing errors](json.md#d
 
 The native reference includes `JsonWriteLimitError.Message`, the DOM text, UTF-8
 and stream write signatures, and `JsonContent.CreateNode`. [DOM writing errors](json.md#dom-writing-errors).
+
+The native reference includes the operation-specific token reader and writer errors,
+including the token mismatch, writer state and invalid numeric text records.
+[Token API contracts](json-converters.md#utf8jsonreader).

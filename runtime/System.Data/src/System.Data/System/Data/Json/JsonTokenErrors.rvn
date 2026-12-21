@@ -1,0 +1,10 @@
+module System.Data.Json
+
+/// The current token does not support the requested cursor operation.
+public record class JsonTokenMismatchError(val Expected: string, val Actual: JsonTokenType)
+
+/// The requested operation is invalid for the current writer state.
+public record class JsonWriterStateError(val Message: string)
+
+/// The supplied text is not a JSON number.
+public record class JsonInvalidNumberError(val Text: string)

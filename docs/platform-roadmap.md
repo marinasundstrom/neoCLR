@@ -26,7 +26,8 @@ duplicate property name, and array append returns unit. DOM readers now expose [
 for decoded text, UTF-8 and streams. The [JSON stream tests](../runtime/System.Data/test/JsonStreamTests/NeoClr/RuntimeTests/JsonStreams.rvn)
 exercise direct typed error patterns inside `Failure` on both engines.
 [DOM writing](../api-docs/json.md#dom-writing-errors) reports output limits for text and UTF-8,
-and stream failures for stream destinations. Token codec and object-mapping contracts remain open. For XML, review name and tree
+and stream failures for stream destinations. [Token operations](../api-docs/json-converters.md#utf8jsonreader) now distinguish
+input validation, cursor access, writer state and output limits. Object-mapping contracts remain open. For XML, review name and tree
 validation separately from document quotas and scalar conversion. Track
 downstream HTTP and converter signatures when changing each boundary.
 

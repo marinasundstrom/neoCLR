@@ -183,9 +183,9 @@ internal class JsonSyntax {
         return value == 32 || value == 9 || value == 10 || value == 13
     }
 
-    static func WriteMessage(text: string) -> Result<string, JsonError> {
+    static func WriteMessage(text: string) -> Result<string, JsonWriteLimitError> {
         if text.GetUtf8ByteCount() > 1022 {
-            return Failure(JsonError.LimitExceeded("Message exceeds payload limit"))
+            return Failure(JsonWriteLimitError("Message exceeds payload limit"))
         }
         let input = JsonSyntax.EncodeToken(text)
         let output = ArrayList<byte>(input.Count + 2)
@@ -206,14 +206,11 @@ internal class JsonSyntax {
                 output.Add(value)
             }
             if output.Count > 1023 {
-                return Failure(JsonError.LimitExceeded("Escaped message exceeds payload limit"))
+                return Failure(JsonWriteLimitError("Escaped message exceeds payload limit"))
             }
         }
         output.Add((byte)34)
-        match Encodings.Utf8.Decode(output[..]) {
-            Ok(let payload) => return Ok(payload)
-            Failure(_) => return Failure(JsonError.Syntax("Invalid UTF-8"))
-        }
+        return Ok(Encodings.Utf8.Decode(output[..])!)
     }
 }
 

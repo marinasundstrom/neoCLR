@@ -111,7 +111,7 @@ internal class ObjectMapper {
             let writer = Utf8JsonWriter()
             writer.MappingDepth = depth
             _ = converter.WriteObject(writer, present, options)?
-            let encoded = writer.Finish()?
+            let encoded = writer.Finish().MapError(error => JsonError.FromTokenWrite(error))?
             return JsonSerializer.DeserializeNode(encoded).MapError(error => JsonError.FromParse(error))
         }
         if polymorphism {
@@ -233,7 +233,7 @@ internal class ObjectMapper {
         if let Some(converter) = selected {
             if depth > 4 { return Failure(JsonError.LimitExceeded("Converter depth exceeds four")) }
             let encoded = DocumentWriter(false).Write(value).MapError(error => JsonError.LimitExceeded(error.Message))?
-            let reader = Utf8JsonReader.Create(encoded)?
+            let reader = Utf8JsonReader.Create(encoded).MapError(error => JsonError.FromParse(error))?
             reader.MappingDepth = depth
             _ = reader.Read()
             let end = reader.ValueEnd

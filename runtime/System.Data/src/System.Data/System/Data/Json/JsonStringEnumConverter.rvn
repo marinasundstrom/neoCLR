@@ -47,13 +47,13 @@ public class JsonStringEnumConverter<TEnum> : JsonConverter<TEnum> where TEnum: 
     override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<TEnum, JsonError> {
         var text = ""
         if reader.TokenType == JsonTokenType.String {
-            let input = reader.GetString()?
+            let input = reader.GetString().MapError(error => JsonError.FromTokenRead(error))?
             text = input.Trim()
             if !allowIntegerValues && IsNumeric(text) {
                 return Failure(JsonError.TypeMismatch("enum name"))
             }
         } else if reader.TokenType == JsonTokenType.Number && allowIntegerValues {
-            let number = reader.GetInt32()?
+            let number = reader.GetInt32().MapError(error => JsonError.FromTokenRead(error))?
             text = number.ToString()
         } else {
             return Failure(JsonError.TypeMismatch("enum name"))
@@ -73,8 +73,8 @@ public class JsonStringEnumConverter<TEnum> : JsonConverter<TEnum> where TEnum: 
             if !allowIntegerValues {
                 return Failure(JsonError.TypeMismatch("named enum value"))
             }
-            return writer.WriteNumberText(text)
+            return writer.WriteNumberText(text).MapError(error => JsonError.FromTokenWrite(error))
         }
-        return writer.WriteStringValue(text)
+        return writer.WriteStringValue(text).MapError(error => JsonError.FromTokenWrite(error))
     }
 }

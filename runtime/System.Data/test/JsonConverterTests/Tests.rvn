@@ -5,6 +5,7 @@ import System.Collections.*
 import System.Data.Json.*
 import System.Introspection.*
 import System.Result.*
+import System.Text.*
 import NeoClr.Testing.*
 import JsonConvertersDemo.*
 
@@ -13,11 +14,11 @@ class CountingConverter : JsonConverter<ProductCode> {
     init(): base() { }
     override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<ProductCode, JsonError> {
         Reads += 1
-        let text = reader.GetString()?
+        let text = reader.GetString().MapError(error => JsonError.FromTokenRead(error))?
         return Ok(ProductCode(text))
     }
     override func Write(writer: Utf8JsonWriter, value: ProductCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        return writer.WriteStringValue("registered")
+        return writer.WriteStringValue("registered").MapError(error => JsonError.FromTokenWrite(error))
     }
 }
 
@@ -29,7 +30,7 @@ class BrokenConverter : JsonConverter<ProductCode> {
         return Ok(ProductCode("broken"))
     }
     override func Write(writer: Utf8JsonWriter, value: ProductCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        return writer.WriteStartArray()
+        return writer.WriteStartArray().MapError(error => JsonError.FromTokenWrite(error))
     }
 }
 
@@ -51,9 +52,9 @@ class BoxConverter : JsonConverter<Box> {
         return Ok(Box(value))
     }
     override func Write(writer: Utf8JsonWriter, value: Box, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        _ = writer.WriteStartArray()?
+        _ = writer.WriteStartArray().MapError(error => JsonError.FromTokenWrite(error))?
         _ = JsonSerializer.Serialize<ProductCode>(writer, value.Value, options)?
-        return writer.WriteEndArray()
+        return writer.WriteEndArray().MapError(error => JsonError.FromTokenWrite(error))
     }
 }
 
@@ -78,21 +79,21 @@ public class AttributeCode {
 public open class AttributeCodeConverter : JsonConverter<AttributeCode> {
     init(): base() { }
     override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<AttributeCode, JsonError> {
-        let text = reader.GetString()?
+        let text = reader.GetString().MapError(error => JsonError.FromTokenRead(error))?
         return Ok(AttributeCode(text))
     }
     override func Write(writer: Utf8JsonWriter, value: AttributeCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        return writer.WriteStringValue("type")
+        return writer.WriteStringValue("type").MapError(error => JsonError.FromTokenWrite(error))
     }
 }
 public class PropertyCodeConverter : JsonConverter<AttributeCode> {
     init(): base() { }
     override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<AttributeCode, JsonError> {
-        let text = reader.GetString()?
+        let text = reader.GetString().MapError(error => JsonError.FromTokenRead(error))?
         return Ok(AttributeCode("property:" + text))
     }
     override func Write(writer: Utf8JsonWriter, value: AttributeCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        return writer.WriteStringValue("property")
+        return writer.WriteStringValue("property").MapError(error => JsonError.FromTokenWrite(error))
     }
 }
 public class AttributeEnvelope {
@@ -103,11 +104,11 @@ public class AttributeEnvelope {
 class RegisteredAttributeConverter : JsonConverter<AttributeCode> {
     init(): base() { }
     override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<AttributeCode, JsonError> {
-        let text = reader.GetString()?
+        let text = reader.GetString().MapError(error => JsonError.FromTokenRead(error))?
         return Ok(AttributeCode("options:" + text))
     }
     override func Write(writer: Utf8JsonWriter, value: AttributeCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        return writer.WriteStringValue("options")
+        return writer.WriteStringValue("options").MapError(error => JsonError.FromTokenWrite(error))
     }
 }
 
@@ -115,14 +116,14 @@ class IntegerTextConverter : JsonConverter<int> {
     init(): base() { }
     override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<int, JsonError> {
         if reader.TokenType == JsonTokenType.Null { return Ok(0) }
-        let text = reader.GetString()?
+        let text = reader.GetString().MapError(error => JsonError.FromTokenRead(error))?
         return match Int32.Parse(text) {
             Ok(let value) => Ok(value)
             Failure(_) => Failure(JsonError.NumberOutOfRange)
         }
     }
     override func Write(writer: Utf8JsonWriter, value: int, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        return writer.WriteStringValue(value.ToString())
+        return writer.WriteStringValue(value.ToString()).MapError(error => JsonError.FromTokenWrite(error))
     }
 }
 
@@ -215,7 +216,7 @@ func `Token reader owns data and preserves number text and cursor boundaries`() 
     _ = Assert.Equal(1, reader.CurrentDepth)?
     _ = reader.Read()
     _ = Assert.Equal("1.20e+2", reader.GetNumberText()!)?
-    _ = Assert.True(reader.GetInt32() is Failure(JsonError.NumberOutOfRange), "No numeric rounding")?
+    _ = Assert.True(reader.GetInt32() is Failure(NumberParseError reason) && reason is NumberParseError.InvalidFormat, "No numeric rounding")?
     _ = reader.Read()
     _ = Assert.True(reader.TokenType == JsonTokenType.Null, "Null token")?
     _ = reader.Read()
@@ -227,7 +228,38 @@ func `Token reader owns data and preserves number text and cursor boundaries`() 
     _ = skip.Read()
     _ = skip.Skip()!
     _ = Assert.True(skip.TokenType == JsonTokenType.EndArray && !skip.Read(), "Skip complete root")?
-    return Assert.True(Utf8JsonReader.Create("{\"x\":1,\"x\":2}") is Failure(JsonError.DuplicateField(_)), "Duplicate policy retained")
+    return Assert.True(Utf8JsonReader.Create("{\"x\":1,\"x\":2}") is Failure(JsonParseError.DuplicateProperty("x")), "Duplicate policy retained")
+}
+
+[Test]
+func `Token creation and access expose only input and cursor failures`() -> Result<unit, TestFailure> {
+    let bad = [(byte)255]
+    var options = JsonDocumentOptions()
+    options.MaxDepth = -1
+    _ = Assert.True(Utf8JsonReader.Create(bad, options) is Failure(JsonDocumentOptionsError), "Validate options first")?
+    _ = Assert.True(Utf8JsonReader.Create(bad) is Failure(InvalidUtf8Error), "Reject malformed UTF-8")?
+    let reader = Utf8JsonReader.Create("[2147483648]")!
+    let Failure(mismatch) = reader.GetString() else { return Assert.True(false, "Reject access before Read") }
+    _ = Assert.True(mismatch.Actual == JsonTokenType.None && mismatch.Expected == "string token", "Describe the expected and current token")?
+    _ = reader.Read()
+    _ = Assert.True(reader.GetInt32() is Failure(JsonTokenMismatchError), "Array start is not a number")?
+    _ = reader.Read()
+    _ = Assert.True(reader.GetInt32() is Failure(NumberParseError error) && error is NumberParseError.Overflow, "Preserve Int32 overflow")?
+    _ = reader.Read()
+    return Assert.True(reader.Skip() is Failure(let end) && end.Actual == JsonTokenType.EndArray, "Cannot skip a closing token")
+}
+
+[Test]
+func `Token writes preserve the failure at the operation that detects it`() -> Result<unit, TestFailure> {
+    let invalid = Utf8JsonWriter()
+    _ = Assert.True(invalid.WriteNumberText("01") is Failure(JsonInvalidNumberError number) && number.Text == "01", "Preserve rejected lexeme")?
+    _ = Assert.True(invalid.WriteNumberValue(1) is Failure(JsonWriterStateError), "Failed writer rejects subsequent values")?
+    let incomplete: Result<byte[], JsonWriterStateError> = invalid.FinishBytes()
+    _ = Assert.True(incomplete is Failure(_), "Cannot finish a failed writer")?
+    let writer = Utf8JsonWriter()
+    _ = writer.WriteStartArray()!
+    for index in 0..31 { _ = writer.WriteNumberValue(index)! }
+    return Assert.True(writer.WriteNullValue() is Failure(JsonWriteLimitError limit) && limit.Message == "Document exceeds 32 values", "The next value exceeds the quota")
 }
 
 [Test]
@@ -357,6 +389,8 @@ func Main(arguments: string[]) -> int {
     suite.Add("json.converters.delegate", "Converters delegate nested values through the same options", `Converters delegate nested values through the same options`)
     suite.Add("json.converters.boundaries", "Converter boundaries reject underread overread and incomplete writes", `Converter boundaries reject underread overread and incomplete writes`)
     suite.Add("json.converters.options", "Options freeze and copies keep independent registration storage", `Options freeze and copies keep independent registration storage`)
+    suite.Add("json.tokens.read-errors", "Token creation and access expose only input and cursor failures", `Token creation and access expose only input and cursor failures`)
+    suite.Add("json.tokens.write-errors", "Token writes preserve the failure at the operation that detects it", `Token writes preserve the failure at the operation that detects it`)
     suite.Add("json.tokens.read", "Token reader owns data and preserves number text and cursor boundaries", `Token reader owns data and preserves number text and cursor boundaries`)
     suite.Add("json.tokens.write", "Token writer validates structure and never finishes partial output", `Token writer validates structure and never finishes partial output`)
     suite.Add("json.converters.attributes", "Property attributes precede options and type attributes", `Property attributes precede options and type attributes`)

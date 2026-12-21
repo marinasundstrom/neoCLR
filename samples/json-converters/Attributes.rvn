@@ -28,11 +28,11 @@ public class AnnotatedCode {
 public class AnnotatedCodeConverter : JsonConverter<AnnotatedCode> {
     init(): base() { }
     override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<AnnotatedCode, JsonError> {
-        let value = reader.GetString()?
+        let value = reader.GetString().MapError(error => JsonError.FromTokenRead(error))?
         return Ok(AnnotatedCode(value))
     }
     override func Write(writer: Utf8JsonWriter, value: AnnotatedCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        return writer.WriteStringValue(value.Value)
+        return writer.WriteStringValue(value.Value).MapError(error => JsonError.FromTokenWrite(error))
     }
 }
 

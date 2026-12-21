@@ -79,23 +79,31 @@ converter bypass is provided.
 
 ## Utf8JsonReader
 
-`Create(text)`, `Create(utf8)` and `Create(utf8, JsonDocumentOptions)` return
-`Result<Utf8JsonReader, JsonError>`. Creation validates the complete document and
-owns decoded strings and number spellings. Borrowed byte input is not retained.
-The cursor starts before its first token. Options include comment skipping, trailing
-commas and depth (zero selects 64). Duplicate properties remain rejected.
+Creation validates the complete document and owns decoded strings and number
+spellings. The cursor starts before its first token. Duplicate properties are
+rejected. Options support comment skipping, trailing commas and a maximum depth
+(zero selects 64).
 
-| Member | Behavior |
+| Factory | Possible failures |
 | --- | --- |
-| `TokenType` | JsonTokenType: None, StartObject, EndObject, StartArray, EndArray, PropertyName, String, Number, True, False, Null |
-| `CurrentDepth` | Zero-based token depth; zero before/after the sequence |
-| `TokenStartIndex` | UTF-8 byte offset; zero before/after the sequence |
-| `Read() -> bool` | Advance; false at EOF. Syntax failures were reported by Create |
-| `Skip() -> Result<unit, JsonError>` | Leave on final token of current value; property names skip their following value |
-| `GetString()` | Decoded string/property name or TypeMismatch |
-| `GetNumberText()` | Exact numeric spelling or TypeMismatch |
-| `GetInt32()` | Checked integer conversion; NumberOutOfRange on fraction/range failure |
-| `GetBoolean()` | Boolean token or TypeMismatch |
+| `Create(text)` | `JsonParseError` |
+| `Create(utf8)` | `JsonParseError` or `InvalidUtf8Error` |
+| `Create(utf8, options)` | `JsonParseError`, `InvalidUtf8Error` or `JsonDocumentOptionsError` |
+
+Explicit options are checked first, followed by the entire UTF-8 input and then
+JSON syntax. The reader retains no borrowed bytes.
+
+| Member | Result |
+| --- | --- |
+| `TokenType` | Current kind, or `None` before the first read and after EOF |
+| `CurrentDepth`, `TokenStartIndex` | Zero-based depth and UTF-8 offset, both zero outside the token sequence |
+| `Read()` | Advances one token and returns false at EOF |
+| `Skip()` | Leaves the cursor on the final token of the value. A property name skips its following value. Reports `JsonTokenMismatchError` outside a value |
+| `GetString()`, `GetNumberText()`, `GetBoolean()` | Return the decoded string or property name, exact number spelling, or Boolean respectively. A wrong kind yields `JsonTokenMismatchError` |
+| `GetInt32()` | Reports `JsonTokenMismatchError` for a wrong kind. For a number token, `NumberParseError.InvalidFormat` identifies fractional or exponent notation and `NumberParseError.Overflow` identifies an out-of-range integer |
+
+`JsonTokenMismatchError.Expected` describes the expected token and `Actual`
+holds its observed `JsonTokenType`.
 
 A cursor is owned and mutable; it is not a borrowed ref struct or incremental stream
 reader. The first mapper implementation adapts DOM values to converter token cursors.
@@ -106,18 +114,21 @@ paths/positions through mapping remain a gap.
 
 ## Utf8JsonWriter
 
-`Utf8JsonWriter()` is compact; `Utf8JsonWriter(options)` freezes and snapshots
-formatting. `CurrentDepth` reports open containers. All writes return
-`Result<unit, JsonError>`:
+`Utf8JsonWriter()` writes compact JSON. The options constructor freezes the
+settings and uses their indentation policy. `CurrentDepth` reports open containers.
 
-- `WriteStartObject`, `WriteEndObject`, `WriteStartArray`, `WriteEndArray` validate
-  nesting and property/value order.
-- `WritePropertyName(name)` escapes a name and requires a following value.
-- `WriteStringValue(value)`, `WriteNumberValue(int)`, `WriteBooleanValue(value)` and
-  `WriteNullValue()` emit scalar values.
-- `WriteNumberText(text)` validates JSON number syntax and preserves its spelling.
-- `Finish() -> Result<string, JsonError>` returns complete JSON text.
-- `FinishBytes() -> Result<byte[], JsonError>` returns a fresh owned UTF-8 array.
+| Operation | Possible failures |
+| --- | --- |
+| `WriteStartObject`, `WriteEndObject`, `WriteStartArray`, `WriteEndArray` | `JsonWriterStateError` or `JsonWriteLimitError` |
+| `WritePropertyName`, `WriteStringValue`, `WriteBooleanValue`, `WriteNullValue`, `WriteNumberValue(int)` | `JsonWriterStateError` or `JsonWriteLimitError` |
+| `WriteNumberText(text)` | The same two errors, plus `JsonInvalidNumberError` with the rejected `Text` |
+| `Finish()`, `FinishBytes()` | `JsonWriterStateError` for an empty, incomplete or failed writer. Success yields text or a fresh owned byte array |
+
+A state error's `Message` describes the invalid operation or writer state. A limit
+error's `Message` identifies the exceeded output bound. Converters whose
+overrides return `JsonError` can adapt these failures explicitly, for example
+`writer.WriteStringValue(text).MapError(error => JsonError.FromTokenWrite(error))`.
+Use `JsonError.FromTokenRead` for accessors and `JsonError.FromParse` for factories.
 
 Only one root value is allowed. An invalid write poisons the writer, so ignored
 errors cannot expose partial output through Finish. Empty/unclosed output fails.

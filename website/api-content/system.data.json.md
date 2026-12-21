@@ -56,6 +56,11 @@ document options identify invalid settings before reading any input.
 
 ## Token and converter foundation (development)
 
+Token accessors report the expected and actual token on a mismatch. Integer
+conversion also reports format or overflow. Token writes distinguish invalid
+writer state and output limits. Only raw number text can fail numeric syntax
+validation. [Token API contracts](/docs/json-converters.html#utf8jsonreader).
+
 `Utf8JsonReader` owns a validated complete token sequence; `Utf8JsonWriter` buffers
 one validated value. Derive `JsonConverter<T>` and register it through
 `JsonSerializerOptions.Converters` for root and nested values. `[JsonConverter(typeof(MyConverter))]`

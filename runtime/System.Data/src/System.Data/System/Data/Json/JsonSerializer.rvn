@@ -276,7 +276,7 @@ public class JsonSerializer {
     static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(reader: Utf8JsonReader, options: JsonSerializerOptions) -> Result<T, JsonError> {
         options.Freeze()
         let depth = reader.MappingDepth + reader.CurrentDepth
-        let node = reader.ReadNode()?
+        let node = reader.ReadNode().MapError(error => JsonError.Converter("Expected " + error.Expected))?
         let value = ObjectMapper.ReadAt(node, typeof(T), depth, options)?
         return Ok((T)value)
     }
@@ -293,6 +293,6 @@ public class JsonSerializer {
         options.Freeze()
         let depth = writer.MappingDepth + writer.CurrentDepth
         let node = ObjectMapper.WriteAt(value, typeof(T), depth, options)?
-        return writer.WriteNode(node)
+        return writer.WriteNode(node).MapError(error => JsonError.FromTokenWrite(error))
     }
 }
