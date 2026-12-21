@@ -4052,3 +4052,7 @@ documents migration from the earlier XPath error case.
 
 The development native reference includes XmlSerializeError, XmlDeserializeError
 and the corresponding XmlSerializer signatures. [XML mapping errors](xml.md#errors).
+
+The development native reference covers GetProperty, GetPropertyAt, GetElement
+and JsonMissingPropertyError. The legacy CoreProbe scaffold reflects earlier
+lookup names. [Current JSON DOM contracts](json.md#dom-collection-views).

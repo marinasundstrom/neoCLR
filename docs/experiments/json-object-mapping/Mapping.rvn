@@ -47,7 +47,7 @@ func StationProperty() -> Result<PropertyInfo, MappingError> {
 
 func DecodeReport(value: JsonValue) -> Result<StationReport, MappingError> {
     if value is JsonObject document {
-        let Ok(stationValue) = document.Field("station") else {
+        let Ok(stationValue) = document.GetProperty("station") else {
             return Failure(MappingError.Json(JsonError.MissingField("station")))
         }
         if stationValue is JsonString station {

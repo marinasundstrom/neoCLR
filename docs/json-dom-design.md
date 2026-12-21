@@ -5,6 +5,14 @@ The author selected a **closed JsonValue class hierarchy with kind-specific APIs
 after comparing it with a six-case union. Earlier application-local trees were
 exploratory evidence, not a preselected public contract.
 
+## Development lookup names (2026-12-21)
+
+The current DOM uses `GetProperty(name)` for a required object property,
+`Find(name)` for an optional one, and `GetElement(index)` for an array element.
+`GetPropertyAt(index)` returns the insertion-ordered name and original value
+together. The earlier names below record the design as it evolved.
+[Lookup contracts](../api-docs/json.md#dom-collection-views).
+
 ## Selected shape
 
 JsonValue is abstract and closed to JsonObject, JsonArray, JsonString, JsonNumber,

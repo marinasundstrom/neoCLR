@@ -87,6 +87,7 @@ async func CheckInputs(standard: InProcessServer, enabled: InProcessServer, coun
     let document = "<string>A &amp; B</string>"
     let modelXml = "<XmlInputMessage><Value>ok</Value></XmlInputMessage>"
     _ = (await CheckInput(enabled, [xml], modelXml, 200, "ok", "/xml-model"))?
+    _ = (await CheckInput(enabled, [json], "{\"value\":\"first\",\"VALUE\":\"last\"}", 200, "last", "/xml-model"))?
     _ = (await CheckInput(enabled, [xml], "<XmlInputMessage/>", 400, "Bad request", "/xml-model"))?
     _ = (await CheckInput(standard, [json], "\"hello\"", 200, "hello"))?
     _ = (await CheckInput(standard, [xml], document, 415, "Unsupported media type"))?

@@ -357,20 +357,18 @@ internal class DocumentWriter {
                 _ = AppendByte((byte)44)?
             }
             _ = Line(depth + 1)?
-            if objectValue {
-                let name = ((JsonObject)value).Name(index)!
-                _ = AppendMessage(name)?
+            let child = if objectValue {
+                let property = ((JsonObject)value).GetPropertyAt(index)!
+                _ = AppendMessage(property.Key)?
                 _ = AppendByte((byte)58)?
                 if indented {
                     _ = AppendByte((byte)32)?
                 }
-            }
-            let child = if objectValue {
-                ((JsonObject)value).Item(index)
+                property.Value
             } else {
-                ((JsonArray)value).Item(index)
+                ((JsonArray)value)[index]
             }
-            _ = Value(child!, depth + 1)?
+            _ = Value(child, depth + 1)?
         }
         if count > 0 {
             _ = Line(depth)?

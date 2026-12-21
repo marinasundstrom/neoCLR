@@ -42,7 +42,7 @@ func DeserializeNodes() -> int {
         if document.Count != 4 {
             Panic("JSON object shape changed")
         }
-        if document.Field("name") is Ok(JsonString name) && name.Value == "Café 🌍" {
+        if document.GetProperty("name") is Ok(JsonString name) && name.Value == "Café 🌍" {
             return 1
         }
     }

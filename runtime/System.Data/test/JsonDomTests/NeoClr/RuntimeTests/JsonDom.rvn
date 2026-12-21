@@ -13,17 +13,17 @@ func `JSON arrays report invalid indices`() -> Result<unit, TestFailure> {
     let array = JsonArray()
     _ = Assert.True(array.Add(JsonBoolean(true)) is Ok(_), "Add array element")?
     _ = Assert.Equal(1, array.Count)?
-    _ = Assert.True(array.Item(0) is Ok(JsonBoolean), "Read array element")?
-    _ = Assert.True(array.Item(-1) is Failure(let negative) && negative.Index == -1, "Negative index must preserve its value")?
-    return Assert.True(array.Item(1) is Failure(let pastEnd) && pastEnd.Index == 1, "Past-end index must be rejected")
+    _ = Assert.True(array.GetElement(0) is Ok(JsonBoolean), "Read array element")?
+    _ = Assert.True(array.GetElement(-1) is Failure(let negative) && negative.Index == -1, "Negative index must preserve its value")?
+    return Assert.True(array.GetElement(1) is Failure(let pastEnd) && pastEnd.Index == 1, "Past-end index must be rejected")
 }
 
 [Test]
 func `JSON objects distinguish present null from missing fields`() -> Result<unit, TestFailure> {
     let document = JsonObject()
     _ = Assert.True(document.Add("note", JsonNull()) is Ok(_), "Add explicit null")?
-    _ = Assert.True(document.Field("note") is Ok(JsonNull), "Present null must remain a node")?
-    return Assert.True(document.Field("missing") is Failure(let missing) && missing.Name == "missing",
+    _ = Assert.True(document.GetProperty("note") is Ok(JsonNull), "Present null must remain a node")?
+    return Assert.True(document.GetProperty("missing") is Failure(let missing) && missing.Name == "missing",
         "Missing field must preserve its name")
 }
 
@@ -37,7 +37,7 @@ func `JSON duplicate insertion preserves the original value`() -> Result<unit, T
         return Assert.True(false, "Reject duplicate name")
     }
     _ = Assert.Equal(1, document.Count)?
-    return Assert.True(document.Field("note") is Ok(JsonNull), "Rejected insertion must preserve original null")
+    return Assert.True(document.GetProperty("note") is Ok(JsonNull), "Rejected insertion must preserve original null")
 }
 
 [Test]
@@ -48,15 +48,16 @@ func `JSON object indexed access preserves insertion order`() -> Result<unit, Te
     _ = Assert.True(document.Add("readings", array) is Ok(_), "Add first member")?
     _ = Assert.True(document.Add("note", JsonNull()) is Ok(_), "Add second member")?
     _ = Assert.Equal(2, document.Count)?
-    if document.Name(0) is Ok(let first) && document.Name(1) is Ok(let second) {
-        _ = Assert.Equal("readings", first)?
-        _ = Assert.Equal("note", second)?
+    if document.GetPropertyAt(0) is Ok(let first) && document.GetPropertyAt(1) is Ok(let second) {
+        _ = Assert.Equal("readings", first.Key)?
+        _ = Assert.Equal("note", second.Key)?
+        _ = Assert.True(Object.ReferenceEquals(first.Value, array), "Indexed property preserves node identity")?
+        _ = Assert.True(second.Value is JsonNull, "Present null remains a node")?
     } else {
         return Assert.True(false, "Indexed names must be present")
     }
-    _ = Assert.True(document.Name(-1) is Failure(let invalidName) && invalidName.Index == -1, "Negative name index")?
-    _ = Assert.True(document.Item(document.Count) is Failure(let invalidItem) && invalidItem.Index == document.Count, "Past-end item index")?
-    return Assert.True(document.Item(0) is Ok(JsonArray), "Indexed child must retain its kind")
+    _ = Assert.True(document.GetPropertyAt(-1) is Failure(let invalidName) && invalidName.Index == -1, "Negative name index")?
+    return Assert.True(document.GetPropertyAt(document.Count) is Failure(let invalidItem) && invalidItem.Index == document.Count, "Past-end property index")
 }
 
 [Test]

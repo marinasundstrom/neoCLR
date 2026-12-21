@@ -308,10 +308,9 @@ internal class ObjectMapper {
                 let items = System.Array<Object>.Create(map.Count)
                 let keys = System.Array<string>.Create(map.Count)
                 for index in 0..map.Count {
-                    let key = map.Name(index)!
-                    let child = map.Item(index)!
-                    let mapped = ReadValue(child, element, depth + 1, options)?
-                    keys[index] = key
+                    let property = map.GetPropertyAt(index)!
+                    let mapped = ReadValue(property.Value, element, depth + 1, options)?
+                    keys[index] = property.Key
                     items[index] = mapped
                 }
                 return Ok(neoCLR.Runtime.ReflectionCollectionCreate(type, items, keys))

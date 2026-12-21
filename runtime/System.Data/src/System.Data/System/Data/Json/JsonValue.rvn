@@ -42,7 +42,7 @@ public sealed class JsonValue {
 }
 
 /// <summary>A JSON object with ordinal field names and a read-only map view.</summary>
-/// <remarks>Field and Find provide safe lookup. The indexer faults when a field is absent. Keys and pair iteration are shallow snapshots in insertion order; JsonNull remains an explicit present value. Mutation uses duplicate-rejecting Add.</remarks>
+/// <remarks>GetProperty and Find provide safe lookup. The indexer faults when a field is absent. Keys and pair iteration are shallow snapshots in insertion order; JsonNull remains an explicit present value. Mutation uses duplicate-rejecting Add.</remarks>
 public class JsonObject : JsonValue, Map<string, JsonValue> {
     private var names: ArrayList<string> = ArrayList<string>()
     private var values: ArrayList<JsonValue> = ArrayList<JsonValue>()
@@ -67,7 +67,7 @@ public class JsonObject : JsonValue, Map<string, JsonValue> {
 
     /// <summary>Gets an existing JSON field value.</summary>
     /// <param name="name">The exact ordinal field name.</param>
-    /// <remarks>Missing fields cause a terminal Fault. Prefer Field or Find when absence is expected. A present JsonNull is returned unchanged.</remarks>
+    /// <remarks>Missing fields cause a terminal Fault. Prefer GetProperty or Find when absence is expected. A present JsonNull is returned unchanged.</remarks>
     val self[name: string]: JsonValue {
         get {
             for index in 0..names.Count {
@@ -106,26 +106,18 @@ public class JsonObject : JsonValue, Map<string, JsonValue> {
         return pairs.GetIterator()
     }
 
-    /// Returns the field value, including JsonNull, or the missing ordinal name.
-    func Field(name: string) -> Result<JsonValue, JsonMissingFieldError> {
+    /// Returns the property value, including JsonNull, or the missing ordinal name.
+    func GetProperty(name: string) -> Result<JsonValue, JsonMissingPropertyError> {
         if Find(name) is Optional<JsonValue>.Some(let value) { return Ok(value) }
-        return Failure(JsonMissingFieldError(name))
+        return Failure(JsonMissingPropertyError(name))
     }
 
-    /// Returns the value at a zero-based index, or the index that was out of bounds.
-    func Item(index: int) -> Result<JsonValue, JsonIndexError> {
-        if index < 0 || index >= values.Count {
-            return Failure(JsonIndexError(index))
-        }
-        return Ok(values[index])
-    }
-
-    /// Returns the field name in insertion order, or the index that was out of bounds.
-    func Name(index: int) -> Result<string, JsonIndexError> {
+    /// Returns the property name and original value at a zero-based position in insertion order.
+    func GetPropertyAt(index: int) -> Result<KeyValuePair<string, JsonValue>, JsonIndexError> {
         if index < 0 || index >= names.Count {
             return Failure(JsonIndexError(index))
         }
-        return Ok(names[index])
+        return Ok(KeyValuePair<string, JsonValue>(names[index], values[index]))
     }
 
     // Add only: duplicate names never silently replace earlier values.
@@ -142,7 +134,7 @@ public class JsonObject : JsonValue, Map<string, JsonValue> {
 }
 
 /// <summary>A JSON array with a read-only sequence view.</summary>
-/// <remarks>Indexing faults on invalid indices; Item returns a recoverable error. Iteration captures a shallow ordered snapshot; node contents remain shared. Mutation uses Add; storage follows the runtime allocation budget.</remarks>
+/// <remarks>Indexing faults on invalid indices; GetElement returns a recoverable error. Iteration captures a shallow ordered snapshot; node contents remain shared. Mutation uses Add; storage follows the runtime allocation budget.</remarks>
 public class JsonArray : JsonValue, Sequence<JsonValue> {
     private var values: ArrayList<JsonValue> = ArrayList<JsonValue>()
 
@@ -163,7 +155,7 @@ public class JsonArray : JsonValue, Sequence<JsonValue> {
 
     /// <summary>Gets the original node at a zero-based index, including JsonNull.</summary>
     /// <param name="index">The zero-based element index.</param>
-    /// <remarks>Invalid indices cause a terminal Fault. Prefer Item when an invalid index is expected.</remarks>
+    /// <remarks>Invalid indices cause a terminal Fault. Prefer GetElement when an invalid index is expected.</remarks>
     val self[index: int]: JsonValue {
         get {
             if index < 0 || index >= values.Count {
@@ -180,7 +172,7 @@ public class JsonArray : JsonValue, Sequence<JsonValue> {
     }
 
     /// Returns the value at a zero-based index, or the index that was out of bounds.
-    func Item(index: int) -> Result<JsonValue, JsonIndexError> {
+    func GetElement(index: int) -> Result<JsonValue, JsonIndexError> {
         if index < 0 || index >= values.Count {
             return Failure(JsonIndexError(index))
         }

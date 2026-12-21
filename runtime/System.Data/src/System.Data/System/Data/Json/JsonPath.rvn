@@ -11,7 +11,7 @@ internal union JsonPathKey {
 
     func Lookup(node: JsonValue) -> JsonValue? {
         if self is Name(let name) && node is JsonObject obj {
-            if obj.Field(name) is Ok(let fieldValue) { return fieldValue }
+            if obj.GetProperty(name) is Ok(let fieldValue) { return fieldValue }
         }
         if self is Index(let position) && node is JsonArray array {
             let index = if position < 0 { position + (long)array.Count } else { position }
@@ -157,7 +157,8 @@ internal class JsonPathSegment {
                 var j = fields.Count
                 while j > 0 {
                     j -= 1
-                    pending.Push(JsonPathFrame(fields.Item(j)!, frame))
+                    let property = fields.GetPropertyAt(j)!
+                    pending.Push(JsonPathFrame(property.Value, frame))
                 }
             }
         }

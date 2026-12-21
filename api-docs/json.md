@@ -489,13 +489,14 @@ Mobile: 206-555-0199
 JsonObject implements `Map<string, JsonValue>`; JsonArray implements
 `Sequence<JsonValue>`. Object indexing uses exact field names and array indexing
 uses zero-based integers. Indexers return the original node, including JsonNull;
-a missing field or invalid index causes a terminal Fault. Use object `Find`/`Field`
-or array `Item` when absence or invalid bounds should be recoverable.
+a missing field or invalid index causes a terminal Fault. Use object `Find`/`GetProperty`
+or array `GetElement` when absence or invalid bounds should be recoverable.
 
-| Lookup | Failure payload |
+| Lookup | Result |
 | --- | --- |
-| `JsonObject.Field(name)` | [JsonMissingFieldError](/docs/api/System/Data/Json/JsonMissingFieldError/) carries the requested `Name`. A present JSON null succeeds. |
-| `JsonObject.Name(index)`, `JsonObject.Item(index)`, `JsonArray.Item(index)` | [JsonIndexError](/docs/api/System/Data/Json/JsonIndexError/) carries the requested `Index`, including negative values. |
+| `JsonObject.GetProperty(name)` | [JsonMissingPropertyError](/docs/api/System/Data/Json/JsonMissingPropertyError/) carries the missing property name. Success returns the original value, including a present `JsonNull`. |
+| `JsonObject.GetPropertyAt(index)` | Returns the insertion-ordered property as a `KeyValuePair<string, JsonValue>`. An invalid position produces `JsonIndexError`. |
+| `JsonArray.GetElement(index)` | [JsonIndexError](/docs/api/System/Data/Json/JsonIndexError/) carries the requested `Index`, including negative values. |
 
 Match `Failure(let missing)` and read `missing.Name` when a required field is
 absent. For an optional field, `Find(name)` returns `None` on absence. DTO readers
@@ -504,7 +505,7 @@ that require a property still report `JsonError.MissingField` as a mapping failu
 The contacts sample reads the name from an existing object.
 
 ```raven
-match entry.Field("Name") {
+match entry.GetProperty("Name") {
     Ok(JsonString name) => Console.WriteLine(name.Value)
     Failure(let missing) => Console.WriteLine("Missing contact field: ${missing.Name}")
     _ => return 3

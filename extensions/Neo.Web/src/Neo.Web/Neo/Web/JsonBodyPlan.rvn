@@ -99,8 +99,9 @@ internal class JsonBodyPlan {
     private static func Find(document: JsonObject, name: string) -> Optional<JsonValue> {
         var found: Optional<JsonValue> = None()
         for index in 0..document.Count {
-            if String.CompareOrdinalIgnoreCase(document.Name(index)!, name) == 0 {
-                found = Some(document.Item(index)!)
+            let property = document.GetPropertyAt(index)!
+            if String.CompareOrdinalIgnoreCase(property.Key, name) == 0 {
+                found = Some(property.Value)
             }
         }
         return found

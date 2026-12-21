@@ -88,7 +88,8 @@ internal class JsonPolymorphism {
                 return Ok(Some(mapped))
             }
             // Match .NET's default metadata ordering, even though input is buffered.
-            if document.Name(0)! != "\$type" {
+            let first = document.GetPropertyAt(0)!
+            if first.Key != "\$type" {
                 return Failure(JsonError.Syntax("\$type metadata must precede payload properties"))
             }
             let Some(metadataValue) = metadata else {

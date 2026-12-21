@@ -29,7 +29,7 @@ func Main(arguments: string[]) {
             Panic("Deserialization failed")
         }
         if value is JsonObject document {
-            if document.Count == 4 && document.Field("name") is Ok(JsonString name) && name.Value == "Café 🌍" {
+            if document.Count == 4 && document.GetProperty("name") is Ok(JsonString name) && name.Value == "Café 🌍" {
                 return 1
             }
         }

@@ -8,7 +8,7 @@ func Check() -> Result<int, JsonError> {
     _ = values.Add(number)?
     let document = JsonObject()
     _ = document.Add("values", values)?
-    let Ok(stored) = document.Field("values") else {
+    let Ok(stored) = document.GetProperty("values") else {
         return Failure(JsonError.MissingField("values"))
     }
     let alias = (JsonArray)stored

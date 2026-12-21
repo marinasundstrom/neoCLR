@@ -51,7 +51,7 @@ func Main() -> int {
     Console.WriteLine(contacts.ToJsonString()!)
     for contact in contacts {
         if contact is JsonObject entry {
-            match entry.Field("Name") {
+            match entry.GetProperty("Name") {
                 Ok(JsonString name) => Console.WriteLine(name.Value)
                 Failure(let missing) => Console.WriteLine("Missing contact field: ${missing.Name}")
                 _ => return 3

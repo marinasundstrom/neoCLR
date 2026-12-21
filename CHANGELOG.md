@@ -9,9 +9,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 ### 2026-12-21
 
 - JSON DOM lookups expose their single recoverable failure directly.
-  `JsonObject.Field` returns `JsonMissingFieldError`; positional `Item` and
-  `JsonObject.Name` return `JsonIndexError`. Match `Failure` and read `Name`
-  or `Index` when migrating callers from `JsonError`.
+  Use `JsonObject.GetProperty(name)` in place of `Field(name)`, with
+  `JsonMissingPropertyError.Name` on failure. `Find(name)` supports optional
+  lookup. `GetPropertyAt(index)` replaces object `Name` and `Item` with an
+  insertion-ordered key/value pair. Array `Item` becomes `GetElement(index)`.
+  Both positional lookups report `JsonIndexError.Index`.
 
 - XML object serialization and deserialization now return `XmlSerializeError`
   and `XmlDeserializeError`. Getter, constructor and setter failures carry their

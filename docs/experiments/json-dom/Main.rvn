@@ -364,11 +364,11 @@ func DomContracts() {
     let Ok(_) = document.Add("note", JsonNull()) else {
         Panic("Null add failed")
     }
-    let Ok(note) = document.Field("note") else {
+    let Ok(note) = document.GetProperty("note") else {
         Panic("Missing present null")
     }
     Check(note is JsonNull)
-    match document.Field("missing") {
+    match document.GetProperty("missing") {
         Failure(let missing) => Check(missing.Name == "missing")
         _ => Panic("Missing field error lost")
     }
@@ -377,18 +377,14 @@ func DomContracts() {
         _ => Panic("Duplicate replaced value")
     }
     Check(document.Count == 2 && array.Count == 1)
-    match array.Item(-1) {
+    match array.GetElement(-1) {
         Failure(let invalid) => Check(invalid.Index == -1)
         _ => Panic("Invalid index accepted")
     }
-    let Ok(name) = document.Name(0) else {
-        Panic("Name lookup failed")
+    let Ok(property) = document.GetPropertyAt(0) else {
+        Panic("Property lookup failed")
     }
-    Check(name == "readings")
-    let Ok(child) = document.Item(0) else {
-        Panic("Item lookup failed")
-    }
-    Check(child is JsonArray)
+    Check(property.Key == "readings" && property.Value is JsonArray)
     Check(JsonString("hello").Value == "hello" && JsonBoolean(true).Value)
     let malformed = JsonSerializer.DeserializeNode("{\"a\":1,\"\\u0061\":2}")
     match malformed {

@@ -134,7 +134,7 @@ func CheckNodes() -> Result<bool, JsonError> {
        value.Items[2] is not JsonObject {
         return Ok(false)
     }
-    let Ok(number) = value.Details.Field("number") else {
+    let Ok(number) = value.Details.GetProperty("number") else {
         return Failure(JsonError.MissingField("number"))
     }
     if number is JsonNumber numeric {

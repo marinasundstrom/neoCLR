@@ -26,6 +26,15 @@ guideline now contrasts the HTTP JSON client with XML property assignment.
 The author asked to finish the JSON and XML APIs before applying these design
 decisions to other domains.
 
+The author asked how .NET and Java name JSON navigation methods. The assistant
+compared .NET property access with OpenJDK's incubating JSON API and proposed
+domain-specific names on the concrete containers. The author chose GetProperty,
+GetPropertyAt and GetElement, retained Find, and renamed the missing-property
+record. Positional object lookup now retrieves the name and value together.
+[JSON DOM lookup contracts](../api-docs/json.md#dom-collection-views),
+[.NET GetAt](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.nodes.jsonobject.getat),
+and [OpenJDK JsonValue](https://cr.openjdk.org/~naoto/json/javadoc/api/jdk.incubator.json/jdk/incubator/json/JsonValue.html).
+
 ## 2026-12-21 — First XPath slice
 
 The author moved XPath child paths, attributes and namespace-aware selection

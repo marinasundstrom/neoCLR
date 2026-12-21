@@ -1,8 +1,8 @@
 module System.Data.Json
 
-/// <summary>A required field was absent from a JSON object.</summary>
-/// <param name="Name">The exact field name supplied to Field.</param>
-public record class JsonMissingFieldError(val Name: string)
+/// <summary>A required property was absent from a JSON object.</summary>
+/// <param name="Name">The exact property name supplied to GetProperty.</param>
+public record class JsonMissingPropertyError(val Name: string)
 
 /// <summary>A positional lookup was outside a JSON container.</summary>
 /// <param name="Index">The supplied zero-based index, including negative values.</param>
