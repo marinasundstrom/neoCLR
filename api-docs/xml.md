@@ -407,6 +407,23 @@ step has no matches. This subset uses the XML model’s ASCII name grammar.
 General predicate expressions such as `last()-1`, functions other than
 `last()`, predicates on attribute steps, explicit axes and XQuery remain unsupported.
 
+### Remaining XPath gaps
+
+The selectors return element or attribute snapshots. The following XPath 1.0
+features remain outside the implemented subset.
+
+| Area | Unsupported examples |
+| --- | --- |
+| Navigation | Parent (`..`), ancestor, sibling, following, preceding and namespace axes. Explicit axis names such as `child::Phone` are unsupported even when the abbreviated step works. |
+| Node tests | `node()`, `text()`, comments, processing instructions and namespace wildcards such as `c:*`. The tree’s name grammar also limits which XML names a query can use. |
+| Predicate operands | Descendant steps, wildcard child steps, and predicates attached to attributes inside an operand. Nested named child predicates have a 32-level limit. |
+| Expressions | Parenthesized selections such as `(//Phone)[1]`, union (`|`), variables, boolean operators, arithmetic, relational operators and general comparisons between paths or scalar expressions. |
+| Functions and results | Function calls other than the supported positional `[last()]`, including `position()`, `count()`, `contains()` and `normalize-space()`. There is no general scalar or mixed-node evaluation API. |
+
+These gaps are recorded for future work. XPath 2.0 and later language features
+and the separate XQuery language are also outside this implementation.
+[XPath 1.0 specification](https://www.w3.org/TR/1999/REC-xpath-19991116/).
+
 ## Extracting phone numbers with patterns
 
 The [contacts sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/xml-elements)
