@@ -307,13 +307,30 @@ only the empty namespace. The `xml` prefix is predefined. Namespace
 declarations are excluded from attribute results. These name tests follow
 the [XPath 1.0 namespace rules](https://www.w3.org/TR/1999/REC-xpath-19991116/#node-tests).
 
+Use `//` to search anywhere in the tree and `.//` to search beneath the
+current element. The contacts sample extracts the home phone this way:
+
+```raven
+let home = contacts.XPathSelectElements("//Phone[@Type='Home']")!
+Console.WriteLine(home[0].Value)   // 206-555-0144
+```
+
+An element step accepts `[@name]` for attribute presence and
+`[@name='value']` for ordinal, case-sensitive equality with the decoded
+attribute value. Either quote style works. Consecutive predicates must all
+match. A missing attribute fails both tests, including a comparison with an
+empty string. Prefix bindings also apply to attribute names inside predicates.
+For example, `group//c:phone[@p:type="Work"]/@id` returns the unqualified IDs
+of matching phones below each group. `.//@id` includes the current element’s
+own ID and IDs on descendants. Overlapping matches return each node once.
+
 A valid path returns a snapshot, possibly empty. Elements appear in document
 order and remain editable. Attribute values are captured in owner order and
 then insertion order. Invalid syntax, an unbound prefix or a selector with
 the wrong final step returns `XmlError.InvalidXPath`, even when an earlier
 step has no matches. This subset uses the XML model’s ASCII name grammar.
-Descendant searches (`//`), predicates, functions, explicit axes and XQuery
-are outside this slice.
+Positional and general expression predicates, functions, explicit axes and
+XQuery are outside this slice.
 
 ## Extracting phone numbers with patterns
 

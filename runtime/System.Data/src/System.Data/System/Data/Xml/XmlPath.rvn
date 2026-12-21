@@ -2,13 +2,102 @@ module System.Data.Xml
 
 import System.*
 import System.Collections.*
+import System.Optional.*
 import System.Result.*
 
-// A null name is the wildcard test. Resolve the entire path before reading the tree.
+internal class XmlPathFilter {
+    val Name: XmlName
+    val Expected: string?
+    init(name: XmlName, expected: string?) {
+        Name = name
+        Expected = expected
+    }
+}
+
+internal class XmlPathStep {
+    val Descendant: bool
+    val Filters = ArrayList<XmlPathFilter>()
+    val Name: XmlName?
+    init(name: XmlName?, descendant: bool) {
+        Name = name
+        Descendant = descendant
+    }
+
+    func Matches(element: XmlElement) -> bool {
+        if Name is XmlName required && !required.Equals(element.Name) { return false }
+        for filter in Filters {
+            let Some(actual) = element.AttributeValue(filter.Name) else { return false }
+            if filter.Expected is string value && String.CompareOrdinal(actual, value) != 0 { return false }
+        }
+        return true
+    }
+}
+
+// Read names and quoted literals separately so XPath punctuation inside a value stays literal.
+internal class XmlPathReader {
+    private val source: string
+    private var offset = 0
+    init(source: string) { self.source = source }
+    val Current: int => if offset < source.Utf8Bytes.Length { (int)source.Utf8Bytes[offset] } else { -1 }
+
+    func Take(token: int) -> bool {
+        if Current != token { return false }
+        offset += 1
+        return true
+    }
+
+    private func Space() {
+        while Current == 32 || Current == 9 || Current == 10 || Current == 13 { offset += 1 }
+    }
+
+    func Name(scope: NamespaceScope) -> Result<XmlName, XmlError> {
+        let start = offset
+        while Current != 47 && Current != 91 && Current != 93 && Current != 61 && Current > 32 {
+            offset += 1
+        }
+        let token = source.SliceUtf8(start, offset - start)!
+        let Ok(name) = scope.Resolve(token, false) else {
+            return Failure(XmlError.InvalidXPath("Invalid name or unbound prefix: " + token))
+        }
+        return Ok(name)
+    }
+
+    func Predicate(scope: NamespaceScope) -> Result<XmlPathFilter, XmlError> {
+        Space()
+        if !Take(64) { return Failure(XmlError.InvalidXPath("Expected an attribute predicate")) }
+        let name = Name(scope)?
+        Space()
+        var expected: string? = null
+        if Take(61) {
+            Space()
+            let quote = Current
+            if quote != 34 && quote != 39 { return Failure(XmlError.InvalidXPath("Expected a quoted attribute value")) }
+            offset += 1
+            let start = offset
+            while Current >= 0 && Current != quote { offset += 1 }
+            expected = source.SliceUtf8(start, offset - start)!
+            if !Take(quote) { return Failure(XmlError.InvalidXPath("Unterminated attribute value")) }
+            Space()
+        }
+        if !Take(93) { return Failure(XmlError.InvalidXPath("Expected ] after attribute predicate")) }
+        return Ok(XmlPathFilter(name, expected))
+    }
+}
+
+internal class XmlPathVisit {
+    val Element: XmlElement
+    val Active: Sequence<int>
+    init(element: XmlElement, active: Sequence<int>) {
+        Element = element
+        Active = active
+    }
+}
+
 internal class XmlPath {
     private val absolute: bool
-    private val children = ArrayList<XmlName?>()
+    private val steps = ArrayList<XmlPathStep>()
     private var attribute: XmlName? = null
+    private var descendantAttributes = false
 
     private init(absolute: bool) { self.absolute = absolute }
 
@@ -21,76 +110,96 @@ internal class XmlPath {
                 }
             }
         }
-        let bytes = path.Utf8Bytes
-        let absolute = path.StartsWithOrdinal("/")
+        let reader = XmlPathReader(path)
+        let absolute = reader.Take(47)
         let query = XmlPath(absolute)
-        var start = 0
-        if absolute { start = 1 }
-        else if path.StartsWithOrdinal("./") { start = 2 }
         if !attributes && (path == "." || path == "/") { return Ok(query) }
-        while start <= bytes.Length {
-            var end = start
-            while end < bytes.Length && bytes[end] != 47 { end += 1 }
-            let isAttribute = start < end && bytes[start] == 64
-            if isAttribute { start += 1 }
-            if start == end { return Failure(XmlError.InvalidXPath("Expected a name or * in path")) }
-            let token = path.SliceUtf8(start, end - start)!
-            var name: XmlName? = null
-            if token != "*" {
-                let Ok(resolved) = scope.Resolve(token, false) else {
-                    return Failure(XmlError.InvalidXPath("Invalid name or unbound prefix: " + token))
-                }
-                name = resolved
-            }
-            if isAttribute {
-                if !attributes || end != bytes.Length { return Failure(XmlError.InvalidXPath("Unexpected attribute step")) }
-                query.attribute = name
-            } else {
-                if attributes && end == bytes.Length { return Failure(XmlError.InvalidXPath("Expected a final attribute step")) }
-                query.children.Add(name)
-            }
-            if end == bytes.Length { break }
-            start = end + 1
+        var descendant = false
+        if absolute { descendant = reader.Take(47) }
+        else if reader.Take(46) {
+            if !reader.Take(47) { return Failure(XmlError.InvalidXPath("Expected / after .")) }
+            descendant = reader.Take(47)
         }
+        while true {
+            let isAttribute = reader.Take(64)
+            var name: XmlName? = null
+            if !reader.Take(42) { name = reader.Name(scope)? }
+            if isAttribute {
+                if !attributes || reader.Current >= 0 { return Failure(XmlError.InvalidXPath("Unexpected attribute step")) }
+                query.attribute = name
+                query.descendantAttributes = descendant
+                return Ok(query)
+            }
+            let step = XmlPathStep(name, descendant)
+            while reader.Take(91) { step.Filters.Add(reader.Predicate(scope)?) }
+            query.steps.Add(step)
+            if reader.Current < 0 { break }
+            if !reader.Take(47) { return Failure(XmlError.InvalidXPath("Expected / between path steps")) }
+            descendant = reader.Take(47)
+        }
+        if attributes { return Failure(XmlError.InvalidXPath("Expected a final attribute step")) }
         return Ok(query)
     }
 
-    private static func Matches(test: XmlName?, name: XmlName) -> bool {
-        if test is XmlName required { return required.Equals(name) }
-        return true
+    private static func PushChildren(pending: ArrayStack<XmlPathVisit>, parent: XmlElement, active: Sequence<int>) {
+        let children = parent.Elements()
+        var index = children.Count
+        while index > 0 {
+            index -= 1
+            pending.Push(XmlPathVisit(children[index], active))
+        }
+    }
+
+    // Positions arrive in ascending order. Two matching ancestors can activate the same step.
+    private static func Activate(active: ArrayList<int>, position: int) {
+        if active.Count == 0 || active[active.Count - 1] != position { active.Add(position) }
     }
 
     func Elements(context: XmlNode) -> Sequence<XmlElement> {
-        var root: XmlElement? = null
-        var current = ArrayList<XmlElement>()
-        if context is XmlDocument document { root = document.Root }
-        else if context is XmlElement element {
-            if absolute { root = element.TreeRoot() }
-            else { current.Add(element) }
-        }
-        for test in children {
-            let next = ArrayList<XmlElement>()
-            if root is XmlElement first {
-                if Matches(test, first.Name) { next.Add(first) }
-                root = null
+        let result = ArrayList<XmlElement>()
+        let pending = ArrayStack<XmlPathVisit>()
+        let initial = ArrayList<int>()
+        initial.Add(0)
+        if context is XmlDocument document {
+            if steps.Count > 0 || descendantAttributes { pending.Push(XmlPathVisit(document.Root, initial)) }
+        } else if context is XmlElement element {
+            if absolute {
+                if steps.Count > 0 || descendantAttributes { pending.Push(XmlPathVisit(element.TreeRoot(), initial)) }
             } else {
-                for parent in current {
-                    for child in parent.Elements() {
-                        if Matches(test, child.Name) { next.Add(child) }
+                if steps.Count == 0 { result.Add(element) }
+                if steps.Count > 0 || descendantAttributes { PushChildren(pending, element, initial) }
+            }
+        }
+        // Visit each candidate once in document order, carrying all viable path positions.
+        while pending.Count > 0 {
+            let visit = pending.Pop()!
+            let next = ArrayList<int>()
+            var selected = false
+            for index in visit.Active {
+                if index == steps.Count {
+                    selected = true
+                    Activate(next, index)
+                } else {
+                    let step = steps[index]
+                    if step.Descendant { Activate(next, index) }
+                    if step.Matches(visit.Element) {
+                        if index + 1 == steps.Count { selected = true }
+                        if index + 1 < steps.Count || descendantAttributes { Activate(next, index + 1) }
                     }
                 }
             }
-            current = next
-            if current.Count == 0 { break }
+            if selected { result.Add(visit.Element) }
+            if next.Count > 0 { PushChildren(pending, visit.Element, next) }
         }
-        return current
+        return result
     }
 
     func Attributes(context: XmlNode) -> Sequence<XmlAttribute> {
         let result = ArrayList<XmlAttribute>()
         for owner in Elements(context) {
             for candidate in owner.Attributes() {
-                if Matches(attribute, candidate.Name) { result.Add(candidate) }
+                if attribute is XmlName required && !required.Equals(candidate.Name) { continue }
+                result.Add(candidate)
             }
         }
         return result

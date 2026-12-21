@@ -6,6 +6,8 @@ The author moved XPath child paths, attributes and namespace-aware selection
 from exploration into the XML object model. The assistant added typed selectors
 to documents and elements and used the contacts sample to demonstrate a query
 prefix bound to the namespace of the serialized contact.
+The author then requested descendant searches and predicates for selecting a
+phone by Type. The contacts sample now selects the home number by its attribute.
 [Supported path syntax](../api-docs/xml.md#xpath-child-paths-and-attributes).
 
 ## 2026-12-21 — General XML collection mapping

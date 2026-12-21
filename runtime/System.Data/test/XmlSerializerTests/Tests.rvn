@@ -80,9 +80,33 @@ func `XPath selects ordered children and attributes by expanded name`() -> Resul
 }
 
 [Test]
+func `XPath descendants filter attributes and preserve document order across overlapping matches`() -> Result<unit, TestFailure> {
+    let doc = XmlSerializer.DeserializeDocument("<g id='root' xmlns:k='urn:key'><g id='nested'><i id='1' k:t='a/]é'/></g><i id='2' k:t=''/><i id='3'/></g>")!
+    let prefixes = HashMap<string, string>(StringComparer.Ordinal)
+    _ = prefixes.TryAdd("p", "urn:key")
+    let ids = doc.XPathSelectAttributes("//g//i[@id]/@id")!
+    _ = Assert.Equal(3, ids.Count)?
+    _ = Assert.Equal("1", ids[0].Value)?
+    _ = Assert.Equal("2", ids[1].Value)?
+    _ = Assert.Equal("3", ids[2].Value)?
+    let direct = doc.XPathSelectAttributes("//g/i/@id")!
+    _ = Assert.Equal("1", direct[0].Value)?
+    let home = doc.XPathSelectElements("//i[ @p:t = 'a/]é' ][@id]", prefixes)!
+    _ = Assert.Equal(1, home.Count)?
+    _ = Assert.Equal("1", home[0].AttributeValue("id")!)?
+    _ = Assert.Equal(1, doc.XPathSelectElements("//i[@p:t=\"\"]", prefixes)!.Count)?
+    _ = Assert.Equal(0, doc.XPathSelectElements("//i[@id='ROOT']")!.Count)?
+    let nested = doc.Root.XPathSelectElements(".//g")!
+    _ = Assert.Equal(1, nested.Count)?
+    _ = Assert.Equal(2, nested[0].XPathSelectAttributes(".//@id")!.Count)?
+    _ = Assert.Equal(5, nested[0].XPathSelectAttributes("//@id")!.Count)?
+    return Assert.Equal(5, doc.XPathSelectAttributes("//g//@id")!.Count)
+}
+
+[Test]
 func `XPath reports invalid steps and prefix bindings even after an empty match`() -> Result<unit, TestFailure> {
     let root = XmlElement.Create("root")!
-    for path in ["", "//x", "x/", "x//y", "..", "a[1]", "text()", "child::x", "absent/p:x", "a/@x/b", "@id", "./"] {
+    for path in ["", "///x", "x/", "x//", "x///y", "x[@]", "x[@a=1]", "x[@a='open]", "x[@a", "missing//x[@bad:id]", "x[@a!='yes']", "..", "a[1]", "text()", "child::x", "absent/p:x", "a/@x/b", "@id", "./"] {
         _ = Assert.True(root.XPathSelectElements(path) is Failure(XmlError.InvalidXPath(_)), path)?
     }
     for path in ["x", "@", "a/@", "absent/@p:id", "@id/child"] {
@@ -425,6 +449,7 @@ func `Invalid namespace bindings and duplicate expanded names reject`() -> Resul
 func Main() -> int {
     let suite = TestSuite()
     suite.Add("xml.xpath", "XPath selects ordered children and attributes by expanded name", `XPath selects ordered children and attributes by expanded name`)
+    suite.Add("xml.xpath.descendants", "XPath descendants filter attributes and preserve document order across overlapping matches", `XPath descendants filter attributes and preserve document order across overlapping matches`)
     suite.Add("xml.xpath.errors", "XPath reports invalid steps and prefix bindings even after an empty match", `XPath reports invalid steps and prefix bindings even after an empty match`)
     suite.Add("xml.collections", "XML collections round trip at roots and as DTO members", `XML collections round trip at roots and as DTO members`)
     suite.Add("xml.collections.errors", "XML collection input rejects malformed entries and duplicate keys", `XML collection input rejects malformed entries and duplicate keys`)

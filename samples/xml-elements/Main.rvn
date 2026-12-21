@@ -59,6 +59,9 @@ func Main() -> int {
     let contacts = Contacts()!
     Console.WriteLine(XmlSerializer.SerializeNode(contacts)!)
     for contact in contacts.Elements("Contact") { PrintPhones(contact) }
+    let home = contacts.XPathSelectElements("//Phone[@Type='Home']")!
+    if home.Count != 1 || home[0].Value != "206-555-0144" { return 5 }
+    Console.WriteLine(home[0].Value)
     let contactName = XmlName.Create("Contact", "urn:contacts")!
     let id: XmlName = "id"
     let entry = XmlElement.Create(contactName, [XmlAttribute.Create(id, "42")!])!
