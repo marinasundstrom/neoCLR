@@ -1,0 +1,4 @@
+module System.Data.Json
+
+/// A JSON document exceeded the output byte, value-count or container-depth limit.
+public record class JsonWriteLimitError(val Message: string)

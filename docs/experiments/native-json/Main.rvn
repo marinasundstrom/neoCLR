@@ -187,12 +187,12 @@ func CheckNodes() -> Result<bool, JsonError> {
 
 func CheckDocument(input: string, canonical: string) -> Result<bool, JsonError> {
     let tree = JsonSerializer.DeserializeNode(input).MapError(error => JsonError.FromParse(error))?
-    let text = JsonSerializer.SerializeNode(tree)?
+    let text = JsonSerializer.SerializeNode(tree).MapError(error => JsonError.LimitExceeded(error.Message))?
     if text != canonical {
         return Ok(false)
     }
     let copy = JsonSerializer.DeserializeNode(text).MapError(error => JsonError.FromParse(error))?
-    let copiedText = JsonSerializer.SerializeNode(copy)?
+    let copiedText = JsonSerializer.SerializeNode(copy).MapError(error => JsonError.LimitExceeded(error.Message))?
     return Ok(copiedText == canonical)
 }
 

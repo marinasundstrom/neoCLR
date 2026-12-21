@@ -25,7 +25,8 @@ now report single-error records. Object insertion and construction report the
 duplicate property name, and array append returns unit. DOM readers now expose [input-specific parse failures](../api-docs/json.md#dom-parsing-errors)
 for decoded text, UTF-8 and streams. The [JSON stream tests](../runtime/System.Data/test/JsonStreamTests/NeoClr/RuntimeTests/JsonStreams.rvn)
 exercise direct typed error patterns inside `Failure` on both engines.
-Writing and token-reader contracts remain open. For XML, review name and tree
+[DOM writing](../api-docs/json.md#dom-writing-errors) reports output limits for text and UTF-8,
+and stream failures for stream destinations. Token codec and object-mapping contracts remain open. For XML, review name and tree
 validation separately from document quotas and scalar conversion. Track
 downstream HTTP and converter signatures when changing each boundary.
 

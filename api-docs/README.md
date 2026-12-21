@@ -4064,3 +4064,6 @@ JsonObject.Add and Create results, and unit-returning JsonArray.Add.
 The development native reference renders all six DeserializeNode signatures,
 including the input-specific ad-hoc unions, JsonParseError,
 JsonDocumentOptionsError and JsonError.FromParse. [DOM parsing errors](json.md#dom-parsing-errors).
+
+The native reference includes `JsonWriteLimitError.Message`, the DOM text, UTF-8
+and stream write signatures, and `JsonContent.CreateNode`. [DOM writing errors](json.md#dom-writing-errors).

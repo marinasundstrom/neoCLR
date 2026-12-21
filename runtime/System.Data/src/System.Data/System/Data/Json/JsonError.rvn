@@ -38,6 +38,14 @@ public union JsonError {
         }
     }
 
+    /// Adapts a DOM write failure at a mapping or converter boundary.
+    static func FromWrite(error: JsonWriteLimitError | StreamError) -> JsonError {
+        return error match {
+            JsonWriteLimitError limit => JsonError.LimitExceeded(limit.Message)
+            StreamError stream => JsonError.Write(stream)
+        }
+    }
+
     override func ToString() -> string {
         return match self {
             InvalidOptions(let message) => message

@@ -127,7 +127,7 @@ async func RoundTrip() -> Task<Result<unit, JsonError>> {
     let contentCopy = JsonContent.Read<Reading>(content)?
     Check(contentCopy.Station == "Café" && contentCopy.Count == 42)
     let node = JsonContent.ReadNode(content)?
-    let nodeContent = JsonContent.CreateNode(node)?
+    let nodeContent = JsonContent.CreateNode(node).MapError(error => JsonError.LimitExceeded(error.Message))?
     let contentCopyAgain = JsonContent.Read(nodeContent, typeof(Reading))?
     Check(contentCopyAgain is Reading)
     // Buffered content remains readable; its media type does not choose parsing policy.

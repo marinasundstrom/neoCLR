@@ -123,7 +123,7 @@ func `JSON stream writes preserve partial output and failure cause`() -> Result<
     _ = Assert.Equal(0, output.Flushes)?
     _ = Assert.True(!output.Closed, "Write failure must not close output")?
     output.Close()
-    return Assert.True(result is Failure(JsonError.Write(StreamError.AccessDenied)), "Underlying write error must survive")
+    return Assert.True(result is Failure(StreamError write) && write is StreamError.AccessDenied, "Underlying write error must survive")
 }
 
 [Test]
@@ -134,7 +134,7 @@ func `JSON stream writes reject zero progress without looping`() -> Result<unit,
     _ = Assert.Equal(0, output.Flushes)?
     _ = Assert.True(!output.Closed, "Zero-progress failure must not close output")?
     output.Close()
-    return Assert.True(result is Failure(JsonError.Write(StreamError.IoFailure)), "Zero progress must return I/O failure")
+    return Assert.True(result is Failure(StreamError write) && write is StreamError.IoFailure, "Zero progress must return I/O failure")
 }
 
 [Test]
@@ -147,7 +147,10 @@ func `JSON stream serialization detects cycles before writing`() -> Result<unit,
     _ = Assert.Equal(0, output.Flushes)?
     _ = Assert.True(!output.Closed, "Validation failure must not close output")?
     output.Close()
-    return Assert.True(result is Failure(JsonError.LimitExceeded(_)), "Cycle must fail before output begins")
+    let buffered = System.Web.Http.Json.JsonContent.CreateNode(cycle)
+    let Failure(limit) = buffered else { return Assert.True(false, "Reject cyclic buffered content") }
+    _ = Assert.Equal("Container depth exceeds four (or cyclic tree)", limit.Message)?
+    return Assert.True(result is Failure(JsonWriteLimitError), "Cycle must fail before output begins")
 }
 
 [Test]
@@ -190,7 +193,7 @@ func `JSON stream output quota includes escaping and validates before writes`() 
     _ = Assert.Equal(0, untouched.Flushes)?
     _ = Assert.True(!untouched.Closed, "Quota rejection borrows output")?
     untouched.Close()
-    return Assert.True(rejected is Failure(JsonError.LimitExceeded(_)), "Escaped output exceeding quota must fail before writing")
+    return Assert.True(rejected is Failure(JsonWriteLimitError), "Escaped output exceeding quota must fail before writing")
 }
 
 [Test]
@@ -217,7 +220,7 @@ func `JSON long numbers preserve spelling with separate write limits`() -> Resul
         return Assert.True(false, "Number reading has no fixed token-size cap")
     }
     _ = Assert.Equal(digits + "0", longNumber.Text)?
-    return Assert.True(JsonSerializer.SerializeNode(longNumber) is Failure(JsonError.LimitExceeded(_)), "Writing retains its separate byte limit")
+    return Assert.True(JsonSerializer.SerializeNode(longNumber) is Failure(JsonWriteLimitError), "Writing retains its separate byte limit")
 }
 
 // Produce 511 copies in nine steps without making boundary tests depend on a
@@ -275,7 +278,10 @@ func `JSON indented stream output matches node text and preflights quotas`() -> 
     }
     large.Add(JsonString(text))
     let rejected = ShortOutput(-1, false)
-    _ = Assert.True(CompletedValue(JsonSerializer.SerializeNode(rejected, large, options)) is Failure(JsonError.LimitExceeded(_)), "Reject formatted output quota")?
+    _ = Assert.True(CompletedValue(JsonSerializer.SerializeNode(rejected, large, options)) is Failure(JsonWriteLimitError), "Reject formatted output quota")?
+    let bytes: Result<byte[], JsonWriteLimitError> = JsonSerializer.SerializeNodeToUtf8Bytes(large, options)
+    let Failure(limit) = bytes else { return Assert.True(false, "Reject the same formatted byte output") }
+    _ = Assert.Equal("Document exceeds 1024 UTF-8 bytes", limit.Message)?
     _ = Assert.Equal(0, rejected.Count)?
     return Assert.True(!rejected.Closed, "Rejected output remains open")
 }
@@ -291,19 +297,19 @@ func `JSON UTF-8 byte output preserves escaping formatting and independent owner
     let Ok(expected) = JsonSerializer.SerializeNode(node, options) else {
         return Assert.True(false, "Serialize formatted text")
     }
-    let Ok(bytes) = JsonSerializer.SerializeToUtf8Bytes(node, options) else {
+    let Ok(bytes) = JsonSerializer.SerializeNodeToUtf8Bytes(node, options) else {
         return Assert.True(false, "Serialize formatted bytes")
     }
     let Ok(actual) = Encodings.Utf8.Decode(bytes) else {
         return Assert.True(false, "Decode result")
     }
     _ = Assert.Equal(expected, actual)?
-    let Ok(second) = JsonSerializer.SerializeToUtf8Bytes(node, options) else {
+    let Ok(second) = JsonSerializer.SerializeNodeToUtf8Bytes(node, options) else {
         return Assert.True(false, "Serialize independent bytes")
     }
     bytes[0] = (byte)0
     _ = Assert.Equal(123, (int)second[0])?
-    let Ok(compact) = JsonSerializer.SerializeToUtf8Bytes(node) else {
+    let Ok(compact) = JsonSerializer.SerializeNodeToUtf8Bytes(node) else {
         return Assert.True(false, "Serialize compact bytes")
     }
     let Ok(compactText) = Encodings.Utf8.Decode(compact) else {

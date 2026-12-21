@@ -231,9 +231,9 @@ internal class DocumentWriter {
         output = grown
     }
 
-    private func Append(text: string) -> Result<unit, JsonError> {
+    private func Append(text: string) -> Result<unit, JsonWriteLimitError> {
         if text.GetUtf8ByteCount() > 1024 - size {
-            return Failure(JsonError.LimitExceeded("Document exceeds 1024 UTF-8 bytes"))
+            return Failure(JsonWriteLimitError("Document exceeds 1024 UTF-8 bytes"))
         }
         let bytes = text.Utf8Bytes
         Reserve(bytes.Length)
@@ -250,9 +250,9 @@ internal class DocumentWriter {
         return (byte)(if value < 10 { 48 + value } else { 87 + value })
     }
 
-    private func AppendMessage(text: string) -> Result<unit, JsonError> {
+    private func AppendMessage(text: string) -> Result<unit, JsonWriteLimitError> {
         if text.GetUtf8ByteCount() > 1022 {
-            return Failure(JsonError.LimitExceeded("Message exceeds payload limit"))
+            return Failure(JsonWriteLimitError("Message exceeds payload limit"))
         }
         let bytes = text.Utf8Bytes
         var count = 2
@@ -261,12 +261,12 @@ internal class DocumentWriter {
             let value = bytes[index]
             count += if value <= 31 { 6 } else if value == 34 || value == 92 { 2 } else { 1 }
             if count > 1024 {
-                return Failure(JsonError.LimitExceeded("Escaped message exceeds payload limit"))
+                return Failure(JsonWriteLimitError("Escaped message exceeds payload limit"))
             }
             index += 1
         }
         if count > 1024 - size {
-            return Failure(JsonError.LimitExceeded("Document exceeds 1024 UTF-8 bytes"))
+            return Failure(JsonWriteLimitError("Document exceeds 1024 UTF-8 bytes"))
         }
         Reserve(count)
         output[size] = (byte)34
@@ -297,9 +297,9 @@ internal class DocumentWriter {
         return Ok(())
     }
 
-    private func AppendByte(value: byte) -> Result<unit, JsonError> {
+    private func AppendByte(value: byte) -> Result<unit, JsonWriteLimitError> {
         if size == 1024 {
-            return Failure(JsonError.LimitExceeded("Document exceeds 1024 UTF-8 bytes"))
+            return Failure(JsonWriteLimitError("Document exceeds 1024 UTF-8 bytes"))
         }
         Reserve(1)
         output[size] = value
@@ -307,7 +307,7 @@ internal class DocumentWriter {
         return Ok(())
     }
 
-    private func Line(depth: int) -> Result<unit, JsonError> {
+    private func Line(depth: int) -> Result<unit, JsonWriteLimitError> {
         if indented {
             _ = AppendByte((byte)10)?
             for index in 0..depth {
@@ -318,10 +318,10 @@ internal class DocumentWriter {
         return Ok(())
     }
 
-    private func Value(value: JsonValue, depth: int) -> Result<unit, JsonError> {
+    private func Value(value: JsonValue, depth: int) -> Result<unit, JsonWriteLimitError> {
         nodes += 1
         if nodes > 32 {
-            return Failure(JsonError.LimitExceeded("Document exceeds 32 values"))
+            return Failure(JsonWriteLimitError("Document exceeds 32 values"))
         }
         if value is JsonString {
             let text = ((JsonString)value).Value
@@ -342,7 +342,7 @@ internal class DocumentWriter {
             return Append("null")
         }
         if depth >= 4 {
-            return Failure(JsonError.LimitExceeded("Container depth exceeds four (or cyclic tree)"))
+            return Failure(JsonWriteLimitError("Container depth exceeds four (or cyclic tree)"))
         }
         let objectValue = value is JsonObject
         if objectValue {
@@ -383,15 +383,13 @@ internal class DocumentWriter {
         return AppendByte((byte)93)
     }
 
-    func Write(value: JsonValue) -> Result<string, JsonError> {
+    func Write(value: JsonValue) -> Result<string, JsonWriteLimitError> {
         _ = Value(value, 0)?
-        return match Encodings.Utf8.Decode(output[..size]) {
-            Ok(let text) => Ok(text)
-            Failure(_) => Failure(JsonError.Syntax("Invalid UTF-8"))
-        }
+        // The buffer contains validated string bytes and ASCII JSON syntax.
+        return Ok(Encodings.Utf8.Decode(output[..size])!)
     }
 
-    func WriteBytes(value: JsonValue) -> Result<byte[], JsonError> {
+    func WriteBytes(value: JsonValue) -> Result<byte[], JsonWriteLimitError> {
         _ = Value(value, 0)?
         return Ok(output[..size].ToArray())
     }

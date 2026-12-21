@@ -25,12 +25,12 @@ async func RoundTrip() -> Task<Result<unit, StreamError | JsonError | MappingErr
     Check(report.Station == "Café")
     Check(report.Assignments == 1)
     let mapped = EncodeReport(report)?
-    let text = JsonSerializer.SerializeNode(mapped)?
+    let text = JsonSerializer.SerializeNode(mapped).MapError(error => JsonError.LimitExceeded(error.Message))?
     Check(text == "{\"station\":\"Café\"}")
 
     // Serializer borrows the stream; mapping remains a separate DOM operation.
     let stream = MemoryStream()
-    _ = await JsonSerializer.SerializeNode(stream, mapped)?
+    _ = (await JsonSerializer.SerializeNode(stream, mapped)).MapError(error => JsonError.FromWrite(error))?
     let restored = await ReadReport(stream)?
     Check(restored.Station == report.Station)
     Check(restored.Assignments == 1)

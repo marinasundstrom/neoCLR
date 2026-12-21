@@ -77,26 +77,28 @@ public class JsonSerializer {
         return Ok(text)
     }
 
-    static func SerializeNode(value: JsonValue) -> Result<string, JsonError> {
+    /// Writes a compact JSON document, reporting an exceeded output limit.
+    static func SerializeNode(value: JsonValue) -> Result<string, JsonWriteLimitError> {
         return DocumentWriter(false).Write(value)
     }
 
     /// <summary>Serializes a JSON node with compact or indented formatting.</summary>
     /// <param name="value">The node to serialize.</param>
     /// <param name="options">Output formatting options.</param>
-    /// <returns>JSON text or a validation/quota error. Formatting counts toward the UTF-8 output limit.</returns>
-    static func SerializeNode(value: JsonValue, options: JsonSerializerOptions) -> Result<string, JsonError> {
+    /// <returns>JSON text or a write-limit error. Formatting counts toward the UTF-8 output limit.</returns>
+    static func SerializeNode(value: JsonValue, options: JsonSerializerOptions) -> Result<string, JsonWriteLimitError> {
         options.Freeze()
         return DocumentWriter(options.WriteIndented).Write(value)
     }
 
-    async static func SerializeNode(output: OutputStream, value: JsonValue) -> Task<Result<unit, JsonError>> {
+    /// Writes a compact document to a borrowed stream after checking all output limits.
+    async static func SerializeNode(output: OutputStream, value: JsonValue) -> Task<Result<unit, JsonWriteLimitError | StreamError>> {
         // Keep the default path free of an options allocation.
-        let bytes = DocumentWriter(false).WriteBytes(value)?
+        let bytes = SerializeNodeToUtf8Bytes(value)?
         let result = await output.Write(bytes, 0, bytes.Length)
         return match result {
             Ok(_) => Ok(())
-            Failure(let error) => Failure(JsonError.Write(error))
+            Failure(let error) => Failure(error)
         }
     }
 
@@ -104,16 +106,26 @@ public class JsonSerializer {
     /// <param name="output">Destination stream, left open.</param>
     /// <param name="value">The node to serialize.</param>
     /// <param name="options">Output formatting options.</param>
-    /// <returns>Success or a validation, quota or stream error.</returns>
-    async static func SerializeNode(output: OutputStream, value: JsonValue, options: JsonSerializerOptions) -> Task<Result<unit, JsonError>> {
+    /// <returns>Success or a write-limit or stream error.</returns>
+    async static func SerializeNode(output: OutputStream, value: JsonValue, options: JsonSerializerOptions) -> Task<Result<unit, JsonWriteLimitError | StreamError>> {
         // Validate the whole document before writing any bytes.
-        options.Freeze()
-        let bytes = DocumentWriter(options.WriteIndented).WriteBytes(value)?
+        let bytes = SerializeNodeToUtf8Bytes(value, options)?
         let result = await output.Write(bytes, 0, bytes.Length)
         return match result {
             Ok(_) => Ok(())
-            Failure(let error) => Failure(JsonError.Write(error))
+            Failure(let error) => Failure(error)
         }
+    }
+
+    /// Writes a compact JSON node into an owned UTF-8 byte array, subject to document output limits.
+    static func SerializeNodeToUtf8Bytes(value: JsonValue) -> Result<byte[], JsonWriteLimitError> {
+        return DocumentWriter(false).WriteBytes(value)
+    }
+
+    /// Writes a JSON node into an owned UTF-8 byte array. Indentation counts toward the output limit.
+    static func SerializeNodeToUtf8Bytes(value: JsonValue, options: JsonSerializerOptions) -> Result<byte[], JsonWriteLimitError> {
+        options.Freeze()
+        return DocumentWriter(options.WriteIndented).WriteBytes(value)
     }
 
     /// <summary>Serializes an object or JSON node directly into owned UTF-8 bytes.</summary>
@@ -122,9 +134,9 @@ public class JsonSerializer {
     /// <remarks>The 1024-byte document, 32-value and four-level depth limits apply. No document string is created.</remarks>
     static func SerializeToUtf8Bytes(value: Object) -> Result<byte[], JsonError> {
         if value is JsonValue document {
-            return DocumentWriter(false).WriteBytes(document)
+            return SerializeNodeToUtf8Bytes(document).MapError(error => JsonError.LimitExceeded(error.Message))
         }
-        return DocumentWriter(false).WriteBytes(ObjectMapper.Write(value)?)
+        return SerializeNodeToUtf8Bytes(ObjectMapper.Write(value)?).MapError(error => JsonError.LimitExceeded(error.Message))
     }
 
     /// <summary>Serializes an object or JSON node directly into owned UTF-8 bytes with selected formatting.</summary>
@@ -135,7 +147,7 @@ public class JsonSerializer {
     static func SerializeToUtf8Bytes(value: Object, options: JsonSerializerOptions) -> Result<byte[], JsonError> {
         options.Freeze()
         let mapped = ObjectMapper.WriteAt(value, value.GetType(), 0, options)?
-        return DocumentWriter(options.WriteIndented).WriteBytes(mapped)
+        return DocumentWriter(options.WriteIndented).WriteBytes(mapped).MapError(error => JsonError.LimitExceeded(error.Message))
     }
 
     static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(text: string) -> Result<T, JsonError> {
@@ -177,10 +189,10 @@ public class JsonSerializer {
 
     static func Serialize(value: Object) -> Result<string, JsonError> {
         if value is JsonValue document {
-            return SerializeNode(document)
+            return SerializeNode(document).MapError(error => JsonError.LimitExceeded(error.Message))
         }
         let mapped = ObjectMapper.Write(value)?
-        return SerializeNode(mapped)
+        return SerializeNode(mapped).MapError(error => JsonError.LimitExceeded(error.Message))
     }
 
     /// <summary>Serializes an object or JSON node using the selected output formatting.</summary>
@@ -190,15 +202,15 @@ public class JsonSerializer {
     static func Serialize(value: Object, options: JsonSerializerOptions) -> Result<string, JsonError> {
         options.Freeze()
         let mapped = ObjectMapper.WriteAt(value, value.GetType(), 0, options)?
-        return DocumentWriter(options.WriteIndented).Write(mapped)
+        return DocumentWriter(options.WriteIndented).Write(mapped).MapError(error => JsonError.LimitExceeded(error.Message))
     }
 
     async static func Serialize(output: OutputStream, value: Object) -> Task<Result<unit, JsonError>> {
         if value is JsonValue document {
-            return await SerializeNode(output, document)
+            return (await SerializeNode(output, document)).MapError(error => JsonError.FromWrite(error))
         }
         let mapped = ObjectMapper.Write(value)?
-        return await SerializeNode(output, mapped)
+        return (await SerializeNode(output, mapped)).MapError(error => JsonError.FromWrite(error))
     }
 
     /// <summary>Serializes an object or JSON node with selected formatting to a stream left open.</summary>
@@ -273,7 +285,7 @@ public class JsonSerializer {
     static func Serialize<T>(value: T, options: JsonSerializerOptions) -> Result<string, JsonError> {
         options.Freeze()
         let node = ObjectMapper.WriteAt(value, typeof(T), 0, options)?
-        return DocumentWriter(options.WriteIndented).Write(node)
+        return DocumentWriter(options.WriteIndented).Write(node).MapError(error => JsonError.LimitExceeded(error.Message))
     }
 
     /// <summary>Serializes a nested declared value into the current writer, preserving depth and options.</summary>

@@ -114,7 +114,7 @@ func `JSON documents support every root node kind`() -> Result<unit, TestFailure
 func `JSON serialization rejects cyclic node graphs`() -> Result<unit, TestFailure> {
     let cycle = JsonArray()
     cycle.Add(cycle)
-    return Assert.True(JsonSerializer.SerializeNode(cycle) is Failure(JsonError.LimitExceeded(_)), "Cycle must return a bounded serialization error")
+    return Assert.True(JsonSerializer.SerializeNode(cycle) is Failure(JsonWriteLimitError), "Cycle must return a bounded serialization error")
 }
 
 func CheckJsonDocument(input: string, canonical: string) -> Result<unit, TestFailure> {
@@ -318,7 +318,7 @@ func `JSON node text supports compact and indented round trips`() -> Result<unit
     _ = Assert.Equal("\"hello\"", scalar)?
     let cycle = JsonArray()
     cycle.Add(cycle)
-    _ = Assert.True(cycle.ToJsonString(options) is Failure(JsonError.LimitExceeded(_)), "Reject cycles")?
+    _ = Assert.True(cycle.ToJsonString(options) is Failure(JsonWriteLimitError), "Reject cycles")?
     let large = JsonArray()
     var text = ""
     for index in 0..1018 {
@@ -326,7 +326,7 @@ func `JSON node text supports compact and indented round trips`() -> Result<unit
     }
     large.Add(JsonString(text))
     _ = Assert.True(large.ToJsonString() is Ok(_), "Compact fits the byte quota")?
-    return Assert.True(large.ToJsonString(options) is Failure(JsonError.LimitExceeded(_)), "Indentation counts toward the byte quota")
+    return Assert.True(large.ToJsonString(options) is Failure(JsonWriteLimitError), "Indentation counts toward the byte quota")
 }
 
 

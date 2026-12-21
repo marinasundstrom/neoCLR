@@ -57,6 +57,28 @@ This slice follows [RFC 9535](https://www.rfc-editor.org/rfc/rfc9535.html).
 Logical combinations, negation, function extensions and comparisons with a
 second query operand remain unsupported.
 
+## DOM writing errors
+
+The same error contract applies to compact and indented output.
+
+| Destination | API | Recoverable failures |
+| --- | --- | --- |
+| Text | `JsonValue.ToJsonString`, `JsonSerializer.SerializeNode` | `JsonWriteLimitError` |
+| Owned UTF-8 bytes | `JsonSerializer.SerializeNodeToUtf8Bytes` | `JsonWriteLimitError` |
+| Borrowed output stream | `JsonSerializer.SerializeNode(output, value)` | `JsonWriteLimitError` or the original `StreamError` |
+
+[JsonWriteLimitError](/docs/api/System/Data/Json/JsonWriteLimitError/) carries a
+`Message` describing the limit. The writer accepts up to 1,024 encoded bytes,
+32 value occurrences, and four nested containers. Escaping and indentation
+count toward the byte limit. A cycle reaches the nesting limit. Stream output
+is fully encoded before the first write, so a limit failure leaves the
+destination untouched. A stream failure can follow a partial write.
+
+Use `SerializeNodeToUtf8Bytes(node, options)` to write the DOM directly.
+Use `SerializeToUtf8Bytes(value, options)` for object mapping and configured
+converters. At a boundary that already returns `JsonError`, `JsonError.FromWrite`
+adapts a DOM write failure to `LimitExceeded` or `Write`.
+
 ## UTF-8 byte output (development)
 
 `JsonSerializer.SerializeToUtf8Bytes(value)` and
@@ -73,12 +95,11 @@ Development input parsing borrows the source string’s UTF-8 bytes. Unescaped J
 strings decode directly into their final owned text; escaped strings use scratch
 storage. Numbers retain their original spelling, and boolean/null tokens need no
 temporary strings. HTTP byte input uses the borrowed overloads below; stream input still materializes
-whole-document text before invoking the parser. Incremental parsing and Utf8JsonReader/Utf8JsonWriter
-contracts remain future work.
+whole-document text before invoking the parser. Incremental stream parsing remains future work.
 
 Stream APIs validate the complete document before the first write and leave the
 stream open without flushing it. An output I/O failure can follow partial output;
-its original StreamError remains wrapped by JsonError.Write. A pending write retains
+the DOM overload returns the original StreamError and the object-mapping overload wraps it in JsonError.Write. A pending write retains
 its owned byte array until completion. Shared OutputStream currently accepts an
 array and range; the wider Memory signature migration remains separate.
 
@@ -144,7 +165,7 @@ with `WriteIndented = true` for two-space indentation and LF newlines on every p
 Empty containers remain `{}` and `[]`; no trailing newline is added.
 
 ```raven
-func FormatJson(value: JsonValue) -> Result<string, JsonError> {
+func FormatJson(value: JsonValue) -> Result<string, JsonWriteLimitError> {
     let options = JsonSerializerOptions()
     options.WriteIndented = true
     return value.ToJsonString(options)
@@ -155,15 +176,16 @@ func FormatJson(value: JsonValue) -> Result<string, JsonError> {
 the same formatting. Their output-stream overloads also accept options and return
 Tasks. Options are read when serialization begins. Complete validation precedes
 stream writes; the stream remains open. Formatting counts toward the existing
-1,024 UTF-8 byte output limit. Invalid graphs and exceeded quotas return `JsonError`.
+1,024 UTF-8 byte output limit. DOM output reports exceeded limits through `JsonWriteLimitError`.
 
 Use the explicit Node methods for the DOM boundary:
 
 ```text
 DeserializeNode(text: string) -> Result<JsonValue, JsonParseError>
 DeserializeNode(input: InputStream) -> Task<Result<JsonValue, JsonParseError | TextReadError>>
-SerializeNode(value: JsonValue) -> Result<string, JsonError>
-SerializeNode(output: OutputStream, value: JsonValue) -> Task<Result<unit, JsonError>>
+SerializeNode(value: JsonValue) -> Result<string, JsonWriteLimitError>
+SerializeNodeToUtf8Bytes(value: JsonValue) -> Result<byte[], JsonWriteLimitError>
+SerializeNode(output: OutputStream, value: JsonValue) -> Task<Result<unit, JsonWriteLimitError | StreamError>>
 ```
 
 Object mapping uses these methods:
@@ -361,7 +383,7 @@ and client responses:
 
 ```text
 Create(value: Object) -> Result<HttpContent, JsonError>
-CreateNode(value: JsonValue) -> Result<HttpContent, JsonError>
+CreateNode(value: JsonValue) -> Result<HttpContent, JsonWriteLimitError>
 Read<T>(content: HttpContent) -> Result<T, JsonError>
 Read(content: HttpContent, type: TypeInfo) -> Result<Object, JsonError>
 ReadNode(content: HttpContent) -> Result<JsonValue, JsonError>

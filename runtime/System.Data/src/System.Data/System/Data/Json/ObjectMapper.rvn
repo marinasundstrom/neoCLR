@@ -232,7 +232,7 @@ internal class ObjectMapper {
     private static func ReadResolved(value: JsonValue, type: TypeInfo, depth: int, options: JsonSerializerOptions, selected: Optional<JsonConverter>, polymorphism: bool = true) -> Result<Object, JsonError> {
         if let Some(converter) = selected {
             if depth > 4 { return Failure(JsonError.LimitExceeded("Converter depth exceeds four")) }
-            let encoded = DocumentWriter(false).Write(value)?
+            let encoded = DocumentWriter(false).Write(value).MapError(error => JsonError.LimitExceeded(error.Message))?
             let reader = Utf8JsonReader.Create(encoded)?
             reader.MappingDepth = depth
             _ = reader.Read()

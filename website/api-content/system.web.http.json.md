@@ -4,7 +4,8 @@ uid: N:System.Web.Http.Json
 ## JSON over HTTP
 
 JsonContent and HttpClientJsonExtensions connect HTTP content and client operations
-to System.Data.Json. Client helpers return `HttpError | JsonError`,
+to System.Data.Json. `JsonContent.CreateNode` buffers a DOM node and reports
+`JsonWriteLimitError` when the node exceeds the JSON output limits. Client helpers return `HttpError | JsonError`,
 exposing the original alternatives without an aggregation wrapper. GET rejects
 unsuccessful status as HttpError.UnsuccessfulStatus before JSON decoding.
 Match the typed alternatives after extracting Error. Nominal error contracts

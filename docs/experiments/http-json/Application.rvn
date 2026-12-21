@@ -29,7 +29,7 @@ extension JsonErrorConversion for JsonError {
 }
 
 func JsonContent(value: JsonValue) -> Result<HttpContent, JsonError> {
-    let text = JsonSerializer.SerializeNode(value)?
+    let text = JsonSerializer.SerializeNode(value).MapError(error => JsonError.LimitExceeded(error.Message))?
     return Ok(HttpStringContent(text, "application/json; charset=utf-8"))
 }
 
@@ -73,7 +73,7 @@ async func ReadReply(response: HttpClientResponse) -> Task<Result<string, AppErr
         }
         if accepted is JsonBoolean success {
             if success.Value {
-                let output = JsonSerializer.SerializeNode(reply)?
+                let output = JsonSerializer.SerializeNode(reply).MapError(error => JsonError.LimitExceeded(error.Message))?
                 return Ok(output)
             }
         }

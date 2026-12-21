@@ -19,8 +19,9 @@ public class JsonContent {
         return Ok(HttpMemoryContent(bytes, "application/json; charset=utf-8"))
     }
 
-    static func CreateNode(value: JsonValue) -> Result<HttpContent, JsonError> {
-        let bytes = JsonSerializer.SerializeToUtf8Bytes(value)?
+    /// Buffers a compact JSON node as HTTP content, subject to the DOM output limits.
+    static func CreateNode(value: JsonValue) -> Result<HttpContent, JsonWriteLimitError> {
+        let bytes = JsonSerializer.SerializeNodeToUtf8Bytes(value)?
         return Ok(HttpMemoryContent(bytes, "application/json; charset=utf-8"))
     }
 

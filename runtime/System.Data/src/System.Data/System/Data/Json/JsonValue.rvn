@@ -28,15 +28,15 @@ public sealed class JsonValue {
     }
 
     /// <summary>Converts this node to compact JSON text, including JSON quoting and escaping for strings.</summary>
-    /// <returns>JSON text or a validation/quota error. This does not return an unquoted scalar display value.</returns>
-    func ToJsonString() -> Result<string, JsonError> {
+    /// <returns>JSON text or a write-limit error. This does not return an unquoted scalar display value.</returns>
+    func ToJsonString() -> Result<string, JsonWriteLimitError> {
         return JsonSerializer.SerializeNode(self)
     }
 
     /// <summary>Converts this node to JSON text using the selected formatting.</summary>
     /// <param name="options">Formatting options; WriteIndented enables two-space indentation and LF newlines.</param>
-    /// <returns>JSON text or a validation/quota error, including when formatting exceeds the output byte limit.</returns>
-    func ToJsonString(options: JsonSerializerOptions) -> Result<string, JsonError> {
+    /// <returns>JSON text or a write-limit error, including when formatting exceeds the output byte limit.</returns>
+    func ToJsonString(options: JsonSerializerOptions) -> Result<string, JsonWriteLimitError> {
         return JsonSerializer.SerializeNode(self, options)
     }
 }

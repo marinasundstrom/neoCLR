@@ -37,8 +37,9 @@ Use `node.ToJsonString()` for compact JSON text. For readable output, pass a
 on `JsonSerializer.SerializeNode` and `Serialize`, including stream overloads.
 [Formatting and limits](/docs/json.html#json-text-and-indentation).
 
-Development byte output: `SerializeToUtf8Bytes(value[, options])` returns an owned
-byte array. HTTP content and stream serialization use the same bounded UTF-8 writer,
+Development DOM output uses `SerializeNodeToUtf8Bytes` for owned UTF-8 bytes.
+Text and byte writes report `JsonWriteLimitError`; stream writes can also return
+the original `StreamError`. Object mapping uses `SerializeToUtf8Bytes`. HTTP content and stream serialization use the same bounded UTF-8 writer,
 avoiding intermediate document strings. Stream input still parses through text.
 See [byte output and ownership](/docs/json.html#utf-8-byte-output-development).
 
