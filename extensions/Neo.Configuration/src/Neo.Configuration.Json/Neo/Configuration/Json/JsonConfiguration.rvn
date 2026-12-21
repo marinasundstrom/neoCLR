@@ -89,7 +89,7 @@ public class JsonConfigurationProvider : ConfigurationProvider, ConfigurationRel
         }
         let document = match JsonSerializer.DeserializeNode(utf8, options) {
             Ok(let value) => value
-            Failure(let error) => return Failure(JsonConfigurationError.Json(error))
+            Failure(let error) => return Failure(JsonConfigurationError.Json(JsonError.FromParse(error)))
         }
         if !(document is JsonObject) { return Failure(JsonConfigurationError.InvalidRoot) }
         let next = MemoryConfigurationProvider(ArrayList<ConfigurationEntry>())

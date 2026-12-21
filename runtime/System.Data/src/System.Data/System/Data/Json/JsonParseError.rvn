@@ -1,0 +1,25 @@
+module System.Data.Json
+
+import System.*
+import System.IO.*
+import System.Text.*
+
+/// Failures while parsing a complete, decoded JSON document.
+public union JsonParseError {
+    case Syntax(message: string)
+    case InvalidNumber
+    case DuplicateProperty(name: string)
+    case DepthExceeded(maxDepth: int)
+
+    override func ToString() -> string {
+        return self match {
+            Syntax(let message) => message
+            InvalidNumber => "Invalid JSON number"
+            DuplicateProperty(let name) => "Duplicate property: " + name
+            DepthExceeded(let maximum) => "Container depth exceeds " + maximum.ToString()
+        }
+    }
+}
+
+/// Invalid caller-supplied document options, diagnosed before accessing input.
+public record class JsonDocumentOptionsError(val Message: string)

@@ -16,17 +16,17 @@ internal class DocumentReader {
         position = 0
     }
 
-    static func Validate(options: JsonDocumentOptions) -> Result<unit, JsonError> {
+    static func Validate(options: JsonDocumentOptions) -> Result<unit, JsonDocumentOptionsError> {
         if options.MaxDepth < 0 {
-            return Failure(JsonError.InvalidOptions("MaxDepth must be non-negative"))
+            return Failure(JsonDocumentOptionsError("MaxDepth must be non-negative"))
         }
         if options.CommentHandling != JsonCommentHandling.Disallow && options.CommentHandling != JsonCommentHandling.Skip {
-            return Failure(JsonError.InvalidOptions("Document comments must be Disallow or Skip"))
+            return Failure(JsonDocumentOptionsError("Document comments must be Disallow or Skip"))
         }
         return Ok(())
     }
 
-    private func Skip(bytes: ReadOnlySpan<byte>) -> Result<unit, JsonError> {
+    private func Skip(bytes: ReadOnlySpan<byte>) -> Result<unit, JsonParseError> {
         let length = bytes.Length
         while position < length {
             if JsonSyntax.Whitespace(bytes[position]) {
@@ -50,7 +50,7 @@ internal class DocumentReader {
                         }
                     }
                     if !closed {
-                        return Failure(JsonError.Syntax("Unclosed comment"))
+                        return Failure(JsonParseError.Syntax("Unclosed comment"))
                     }
                 } else {
                     return Ok(())
@@ -62,7 +62,7 @@ internal class DocumentReader {
         return Ok(())
     }
 
-    private func Take(bytes: ReadOnlySpan<byte>, value: byte) -> Result<bool, JsonError> {
+    private func Take(bytes: ReadOnlySpan<byte>, value: byte) -> Result<bool, JsonParseError> {
         _ = Skip(bytes)?
         if position < bytes.Length && bytes[position] == value {
             position += 1
@@ -71,16 +71,16 @@ internal class DocumentReader {
         return Ok(false)
     }
 
-    private func DecodeToken(bytes: ReadOnlySpan<byte>) -> Result<string, JsonError> {
+    private func DecodeToken(bytes: ReadOnlySpan<byte>) -> Result<string, JsonParseError> {
         return JsonSyntax.DecodeUtf8(bytes)
     }
 
-    private func ReadString(bytes: ReadOnlySpan<byte>) -> Result<string, JsonError> {
+    private func ReadString(bytes: ReadOnlySpan<byte>) -> Result<string, JsonParseError> {
         let length = bytes.Length
         _ = Skip(bytes)?
         let start = position
         if !(Take(bytes, (byte)34)?) {
-            return Failure(JsonError.Syntax("Expected string"))
+            return Failure(JsonParseError.Syntax("Expected string"))
         }
         var escaped = false
         var needsDecoding = false
@@ -96,19 +96,19 @@ internal class DocumentReader {
                 if !needsDecoding {
                     return DecodeToken(bytes.Slice(start + 1, position - start - 2))
                 }
-                return MessageReader().Read(bytes.Slice(start, position - start), position - start)
+                return MessageReader().ReadQuoted(bytes.Slice(start, position - start), (byte)34)
             } else if value <= 31 {
                 needsDecoding = true
             }
         }
-        return Failure(JsonError.Syntax("Unclosed string"))
+        return Failure(JsonParseError.Syntax("Unclosed string"))
     }
 
-    private func Value(bytes: ReadOnlySpan<byte>, depth: int) -> Result<JsonValue, JsonError> {
+    private func Value(bytes: ReadOnlySpan<byte>, depth: int) -> Result<JsonValue, JsonParseError> {
         let length = bytes.Length
         _ = Skip(bytes)?
         if position == length {
-            return Failure(JsonError.Syntax("Missing value"))
+            return Failure(JsonParseError.Syntax("Missing value"))
         }
         let first = bytes[position]
         if first == 34 {
@@ -118,7 +118,7 @@ internal class DocumentReader {
         }
         if first == 123 || first == 91 {
             if depth >= maxDepth {
-                return Failure(JsonError.LimitExceeded("Container depth exceeds MaxDepth"))
+                return Failure(JsonParseError.DepthExceeded(maxDepth))
             }
             position += 1
             let objectValue = first == 123
@@ -134,19 +134,21 @@ internal class DocumentReader {
                 if objectValue {
                     name = ReadString(bytes)?
                     if !(Take(bytes, (byte)58)?) {
-                        return Failure(JsonError.Syntax("Expected colon"))
+                        return Failure(JsonParseError.Syntax("Expected colon"))
                     }
                 }
                 let child = Value(bytes, depth + 1)?
                 if objectValue {
-                    _ = ((JsonObject)result).AddDocumentProperty(name, child)?
+                    if ((JsonObject)result).Add(name, child) is Failure(let duplicate) {
+                        return Failure(JsonParseError.DuplicateProperty(duplicate.Name))
+                    }
                 } else {
                     ((JsonArray)result).Add(child)
                 }
                 containerClosed = Take(bytes, closing)?
                 if !containerClosed {
                     if !(Take(bytes, (byte)44)?) {
-                        return Failure(JsonError.Syntax("Expected comma or container end"))
+                        return Failure(JsonParseError.Syntax("Expected comma or container end"))
                     }
                     if options.AllowTrailingCommas {
                         containerClosed = Take(bytes, closing)?
@@ -178,16 +180,18 @@ internal class DocumentReader {
             let value: JsonValue = JsonNull()
             return Ok(value)
         }
-        let number = JsonNumber.Parse(DecodeToken(token)?)?
+        let spelling = DecodeToken(token)?
+        let parsed = JsonNumber.Parse(spelling)
+        let Ok(number) = parsed else { return Failure(JsonParseError.InvalidNumber()) }
         let numericValue: JsonValue = number
         return Ok(numericValue)
     }
 
-    func Read(bytes: ReadOnlySpan<byte>) -> Result<JsonValue, JsonError> {
+    func Read(bytes: ReadOnlySpan<byte>) -> Result<JsonValue, JsonParseError> {
         let result = Value(bytes, 0)?
         _ = Skip(bytes)?
         if position != bytes.Length {
-            return Failure(JsonError.Syntax("Trailing content"))
+            return Failure(JsonParseError.Syntax("Trailing content"))
         }
         return Ok(result)
     }

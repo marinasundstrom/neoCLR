@@ -6,59 +6,59 @@ import System.Concurrency.Tasks.*
 import System.IO.*
 import System.Introspection.*
 import System.Result.*
+import System.Text.*
 
 // Provisional DOM codec and bounded nested object mapping; stream I/O returns Tasks; in-memory conversion remains immediate.
 public class JsonSerializer {
     private init() { }
 
-    /// <summary>Parses strict JSON with a maximum container depth of 64.</summary>
-    static func DeserializeNode(text: string) -> Result<JsonValue, JsonError> {
-        return DeserializeNode(text, JsonDocumentOptions())
+    /// Parses decoded JSON text with the default maximum container depth of 64.
+    static func DeserializeNode(text: string) -> Result<JsonValue, JsonParseError> {
+        return DocumentReader(JsonDocumentOptions()).Read(text.Utf8Bytes)
     }
 
-    /// <summary>Parses text using document syntax options.</summary>
-    /// <param name="text">The complete JSON document.</param>
-    /// <param name="options">Comment, trailing comma and depth policy, copied for this operation.</param>
-    /// <returns>An owned node or an options, syntax or depth error. Allocation follows runtime budgets; no fixed document byte or value count quota is imposed.</returns>
-    static func DeserializeNode(text: string, options: JsonDocumentOptions) -> Result<JsonValue, JsonError> {
-        _ = DocumentReader.Validate(options)?
-        return DocumentReader(options).Read(text.Utf8Bytes)
+    /// Validates document options before parsing decoded text.
+    static func DeserializeNode(text: string, options: JsonDocumentOptions) -> Result<JsonValue, JsonParseError | JsonDocumentOptionsError> {
+        DocumentReader.Validate(options)?
+        let node = DocumentReader(options).Read(text.Utf8Bytes)?
+        return Ok(node)
     }
 
-    /// <summary>Parses a borrowed UTF-8 document with strict syntax and maximum depth 64.</summary>
-    /// <param name="utf8">The complete document, borrowed only during this call.</param>
-    /// <returns>Independently owned nodes or a UTF-8, syntax or depth error.</returns>
-    static func DeserializeNode(utf8: ReadOnlySpan<byte>) -> Result<JsonValue, JsonError> {
-        return DeserializeNode(utf8, JsonDocumentOptions())
+    /// Validates the complete borrowed UTF-8 window before parsing. The returned nodes own their data.
+    static func DeserializeNode(utf8: ReadOnlySpan<byte>) -> Result<JsonValue, JsonParseError | InvalidUtf8Error> {
+        return ParseUtf8(utf8, JsonDocumentOptions())
     }
 
-    /// <summary>Parses borrowed UTF-8 using document syntax options.</summary>
-    /// <param name="utf8">Complete document, borrowed only during this call.</param>
-    /// <param name="options">Syntax and depth policy. Invalid options precede UTF-8 validation.</param>
-    /// <returns>An owned node or an error. Complete UTF-8 validation precedes syntax parsing.</returns>
-    static func DeserializeNode(utf8: ReadOnlySpan<byte>, options: JsonDocumentOptions) -> Result<JsonValue, JsonError> {
-        _ = DocumentReader.Validate(options)?
-        if !JsonSyntax.ValidUtf8(utf8) {
-            return Failure(JsonError.Read(TextReadError.InvalidUtf8))
-        }
-        return DocumentReader(options).Read(utf8)
+    /// Checks caller options, then UTF-8, then JSON syntax.
+    static func DeserializeNode(utf8: ReadOnlySpan<byte>, options: JsonDocumentOptions) -> Result<JsonValue, JsonParseError | InvalidUtf8Error | JsonDocumentOptionsError> {
+        DocumentReader.Validate(options)?
+        let node = ParseUtf8(utf8, options)?
+        return Ok(node)
     }
 
-    /// <summary>Reads strict JSON to EOF, leaving the input stream open.</summary>
-    async static func DeserializeNode(input: InputStream) -> Task<Result<JsonValue, JsonError>> {
-        return await DeserializeNode(input, JsonDocumentOptions())
+    private static func ParseUtf8(utf8: ReadOnlySpan<byte>, options: JsonDocumentOptions) -> Result<JsonValue, JsonParseError | InvalidUtf8Error> {
+        if !JsonSyntax.ValidUtf8(utf8) { return Failure(InvalidUtf8Error()) }
+        let node = DocumentReader(options).Read(utf8)?
+        return Ok(node)
     }
 
-    /// <summary>Reads JSON to EOF with selected syntax and depth options.</summary>
-    /// <param name="input">Borrowed UTF-8 stream, left open on success and failure.</param>
-    /// <param name="options">Copied before reading. Invalid options consume no input.</param>
-    /// <returns>An owned node or options, read, syntax or depth error. Text is buffered in full; this is not an incremental JSON reader.</returns>
-    async static func DeserializeNode(input: InputStream, options: JsonDocumentOptions) -> Task<Result<JsonValue, JsonError>> {
-        _ = DocumentReader.Validate(options)?
-        let reader = match StreamReader.Create(input, true) {
-            Ok(let value) => value
-            Failure(let error) => return Failure(JsonError.Read(error))
-        }
+    /// Reads to EOF without closing the caller's stream. Read and decoding failures retain their TextReadError.
+    async static func DeserializeNode(input: InputStream) -> Task<Result<JsonValue, JsonParseError | TextReadError>> {
+        let text = (await ReadText(input))?
+        let node = DeserializeNode(text)?
+        return Ok(node)
+    }
+
+    /// Checks the supplied options before reading. The borrowed stream stays open on success and failure.
+    async static func DeserializeNode(input: InputStream, options: JsonDocumentOptions) -> Task<Result<JsonValue, JsonParseError | TextReadError | JsonDocumentOptionsError>> {
+        DocumentReader.Validate(options)?
+        let text = (await ReadText(input))?
+        let node = DocumentReader(options).Read(text.Utf8Bytes)?
+        return Ok(node)
+    }
+
+    private async static func ReadText(input: InputStream) -> Task<Result<string, TextReadError>> {
+        let reader = StreamReader.Create(input, true)?
         var text = ""
         var complete = false
         while !complete {
@@ -69,12 +69,12 @@ public class JsonSerializer {
                 }
                 Failure(let error) => {
                     reader.Close()
-                    return Failure(JsonError.Read(error))
+                    return Failure(error)
                 }
             }
         }
         reader.Close()
-        return DeserializeNode(text, options)
+        return Ok(text)
     }
 
     static func SerializeNode(value: JsonValue) -> Result<string, JsonError> {
@@ -157,7 +157,7 @@ public class JsonSerializer {
     }
 
     static func Deserialize(text: string, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, JsonError> {
-        let document = DeserializeNode(text)?
+        let document = DeserializeNode(text).MapError(error => JsonError.FromParse(error))?
         return ObjectMapper.Read(document, type)
     }
 
@@ -166,12 +166,12 @@ public class JsonSerializer {
     /// <param name="type">The supported target type.</param>
     /// <returns>An independently owned object or a quota, UTF-8, syntax or mapping error.</returns>
     static func Deserialize(utf8: ReadOnlySpan<byte>, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, JsonError> {
-        let document = DeserializeNode(utf8)?
+        let document = DeserializeNode(utf8).MapError(error => JsonError.FromParse(error))?
         return ObjectMapper.Read(document, type)
     }
 
     async static func Deserialize(input: InputStream, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Task<Result<Object, JsonError>> {
-        let document = await DeserializeNode(input)?
+        let document = (await DeserializeNode(input)).MapError(error => JsonError.FromParse(error))?
         return ObjectMapper.Read(document, type)
     }
 
@@ -241,21 +241,21 @@ public class JsonSerializer {
     /// <summary>Deserializes a declared type with converters after validating complete JSON syntax.</summary>
     static func Deserialize(text: string, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, options: JsonSerializerOptions) -> Result<Object, JsonError> {
         options.Freeze()
-        let node = DeserializeNode(text)?
+        let node = DeserializeNode(text).MapError(error => JsonError.FromParse(error))?
         return ObjectMapper.ReadAt(node, type, 0, options)
     }
 
     /// <summary>Deserializes a declared type from complete borrowed UTF-8 with converters.</summary>
     static func Deserialize(utf8: ReadOnlySpan<byte>, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, options: JsonSerializerOptions) -> Result<Object, JsonError> {
         options.Freeze()
-        let node = DeserializeNode(utf8)?
+        let node = DeserializeNode(utf8).MapError(error => JsonError.FromParse(error))?
         return ObjectMapper.ReadAt(node, type, 0, options)
     }
 
     /// <summary>Buffers stream input, then maps a declared type with converters. Leaves input open.</summary>
     async static func Deserialize(input: InputStream, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, options: JsonSerializerOptions) -> Task<Result<Object, JsonError>> {
         options.Freeze()
-        let node = await DeserializeNode(input)?
+        let node = (await DeserializeNode(input)).MapError(error => JsonError.FromParse(error))?
         return ObjectMapper.ReadAt(node, type, 0, options)
     }
 

@@ -19,7 +19,7 @@ internal class JsonSyntax {
 
     // Decode bounded windows on scalar boundaries, avoiding the Encoding per-call
     // limit without allocating an array proportional to the document or token.
-    static func DecodeUtf8(bytes: ReadOnlySpan<byte>) -> Result<string, JsonError> {
+    static func DecodeUtf8(bytes: ReadOnlySpan<byte>) -> Result<string, JsonParseError> {
         var text = ""
         var start = 0
         while start < bytes.Length {
@@ -32,11 +32,11 @@ internal class JsonSyntax {
                 }
             }
             if end == start {
-                return Failure(JsonError.Syntax("Invalid UTF-8"))
+                return Failure(JsonParseError.Syntax("Invalid UTF-8"))
             }
             match Encodings.Utf8.Decode(bytes.Slice(start, end - start)) {
                 Ok(let part) => text += part
-                Failure(_) => return Failure(JsonError.Syntax("Invalid UTF-8"))
+                Failure(_) => return Failure(JsonParseError.Syntax("Invalid UTF-8"))
             }
             start = end
         }
@@ -224,15 +224,15 @@ internal class MessageReader {
         position = 0
     }
 
-    private func HexQuad(bytes: ReadOnlySpan<byte>) -> Result<int, JsonError> {
+    private func HexQuad(bytes: ReadOnlySpan<byte>) -> Result<int, JsonParseError> {
         if bytes.Length - position < 4 {
-            return Failure(JsonError.Syntax("Truncated Unicode escape"))
+            return Failure(JsonParseError.Syntax("Truncated Unicode escape"))
         }
         var value = 0
         for index in 0..4 {
             let digit = JsonSyntax.HexDigit(bytes[position])
             if digit == -1 {
-                return Failure(JsonError.Syntax("Invalid Unicode escape"))
+                return Failure(JsonParseError.Syntax("Invalid Unicode escape"))
             }
             value = value * 16 + digit
             position += 1
@@ -242,20 +242,19 @@ internal class MessageReader {
 
     func Read(bytes: ReadOnlySpan<byte>) -> Result<string, JsonError> => Read(bytes, 1024)
 
-    // Internal resource readers supply their own bounded document limit.
-    func Read(bytes: ReadOnlySpan<byte>, maxBytes: int) -> Result<string, JsonError> => ReadQuoted(bytes, maxBytes, (byte)34)
+    func Read(bytes: ReadOnlySpan<byte>, maxBytes: int) -> Result<string, JsonError> {
+        if bytes.Length > maxBytes { return Failure(JsonError.LimitExceeded("JSON string exceeds byte limit")) }
+        return ReadQuoted(bytes, (byte)34).MapError(error => JsonError.FromParse(error))
+    }
 
     // JSONPath also admits single-quoted strings with the matching quote escape.
-    func ReadQuoted(bytes: ReadOnlySpan<byte>, maxBytes: int, quote: byte) -> Result<string, JsonError> {
+    func ReadQuoted(bytes: ReadOnlySpan<byte>, quote: byte) -> Result<string, JsonParseError> {
         let length = bytes.Length
-        if length > maxBytes {
-            return Failure(JsonError.LimitExceeded("JSON string exceeds byte limit"))
-        }
         while position < length && JsonSyntax.Whitespace(bytes[position]) {
             position += 1
         }
         if position == length || bytes[position] != quote {
-            return Failure(JsonError.Syntax("Expected a JSON string"))
+            return Failure(JsonParseError.Syntax("Expected a JSON string"))
         }
         position += 1
         var output = ArrayList<byte>()
@@ -273,7 +272,7 @@ internal class MessageReader {
                 closed = true
             } else if value == 92 {
                 if position == length {
-                    return Failure(JsonError.Syntax("Truncated escape"))
+                    return Failure(JsonParseError.Syntax("Truncated escape"))
                 }
                 let escape = bytes[position]
                 position += 1
@@ -293,19 +292,19 @@ internal class MessageReader {
                     var scalar = HexQuad(bytes)?
                     if scalar >= 55296 && scalar <= 56319 {
                         if length - position < 6 {
-                            return Failure(JsonError.Syntax("Missing low surrogate"))
+                            return Failure(JsonParseError.Syntax("Missing low surrogate"))
                         }
                         if bytes[position] != 92 || bytes[position + 1] != 117 {
-                            return Failure(JsonError.Syntax("Missing low surrogate"))
+                            return Failure(JsonParseError.Syntax("Missing low surrogate"))
                         }
                         position += 2
                         let low = HexQuad(bytes)?
                         if !(low >= 56320 && low <= 57343) {
-                            return Failure(JsonError.Syntax("Invalid low surrogate"))
+                            return Failure(JsonParseError.Syntax("Invalid low surrogate"))
                         }
                         scalar = 65536 + (scalar - 55296) * 1024 + low - 56320
                     } else if scalar >= 56320 && scalar <= 57343 {
-                        return Failure(JsonError.Syntax("Unpaired low surrogate"))
+                        return Failure(JsonParseError.Syntax("Unpaired low surrogate"))
                     }
                     if scalar <= 127 {
                         output.Add((byte)scalar)
@@ -323,22 +322,22 @@ internal class MessageReader {
                         output.Add((byte)(128 + scalar % 64))
                     }
                 } else {
-                    return Failure(JsonError.Syntax("Unknown escape"))
+                    return Failure(JsonParseError.Syntax("Unknown escape"))
                 }
             } else if value <= 31 {
-                return Failure(JsonError.Syntax("Unescaped control byte"))
+                return Failure(JsonParseError.Syntax("Unescaped control byte"))
             } else {
                 output.Add(value)
             }
         }
         if !closed {
-            return Failure(JsonError.Syntax("Unclosed string"))
+            return Failure(JsonParseError.Syntax("Unclosed string"))
         }
         while position < length && JsonSyntax.Whitespace(bytes[position]) {
             position += 1
         }
         if position != length {
-            return Failure(JsonError.Syntax("Trailing content"))
+            return Failure(JsonParseError.Syntax("Trailing content"))
         }
         decoded += JsonSyntax.DecodeUtf8(output[..])?
         return Ok(decoded)

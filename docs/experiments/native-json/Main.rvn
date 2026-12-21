@@ -174,7 +174,7 @@ func CheckNodes() -> Result<bool, JsonError> {
        JsonSerializer.Deserialize<GuardedNode>("{\"Payload\":[]}") is not Failure(JsonError.TypeMismatch(_)) {
         return Ok(false)
     }
-    let deep = JsonSerializer.DeserializeNode("[[[[]]]]")?
+    let deep = JsonSerializer.DeserializeNode("[[[[]]]]").MapError(error => JsonError.FromParse(error))?
     value.Payload = deep
     if JsonSerializer.Serialize(value) is not Failure(JsonError.LimitExceeded(_)) {
         return Ok(false)
@@ -186,12 +186,12 @@ func CheckNodes() -> Result<bool, JsonError> {
 }
 
 func CheckDocument(input: string, canonical: string) -> Result<bool, JsonError> {
-    let tree = JsonSerializer.DeserializeNode(input)?
+    let tree = JsonSerializer.DeserializeNode(input).MapError(error => JsonError.FromParse(error))?
     let text = JsonSerializer.SerializeNode(tree)?
     if text != canonical {
         return Ok(false)
     }
-    let copy = JsonSerializer.DeserializeNode(text)?
+    let copy = JsonSerializer.DeserializeNode(text).MapError(error => JsonError.FromParse(error))?
     let copiedText = JsonSerializer.SerializeNode(copy)?
     return Ok(copiedText == canonical)
 }

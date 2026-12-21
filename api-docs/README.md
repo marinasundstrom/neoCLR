@@ -4060,3 +4060,7 @@ lookup names. [Current JSON DOM contracts](json.md#dom-collection-views).
 The native JSON reference includes JsonDuplicatePropertyError.Name, the narrowed
 JsonObject.Add and Create results, and unit-returning JsonArray.Add.
 [DOM construction and mutation](json.md#nested-json-construction-development).
+
+The development native reference renders all six DeserializeNode signatures,
+including the input-specific ad-hoc unions, JsonParseError,
+JsonDocumentOptionsError and JsonError.FromParse. [DOM parsing errors](json.md#dom-parsing-errors).

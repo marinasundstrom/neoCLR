@@ -90,7 +90,7 @@ internal class JsonTokenizer {
     }
 
     private func DecodeToken(bytes: ReadOnlySpan<byte>) -> Result<string, JsonError> {
-        return JsonSyntax.DecodeUtf8(bytes)
+        return JsonSyntax.DecodeUtf8(bytes).MapError(error => JsonError.FromParse(error))
     }
 
     private func ReadString(bytes: ReadOnlySpan<byte>) -> Result<string, JsonError> {
@@ -208,7 +208,7 @@ internal class JsonTokenizer {
     }
 
     func Parse(bytes: ReadOnlySpan<byte>) -> Result<ArrayList<JsonToken>, JsonError> {
-        _ = DocumentReader.Validate(options)?
+        _ = DocumentReader.Validate(options).MapError(error => JsonError.InvalidOptions(error.Message))?
         if !JsonSyntax.ValidUtf8(bytes) {
             return Failure(JsonError.Read(TextReadError.InvalidUtf8))
         }

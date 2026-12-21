@@ -48,7 +48,10 @@ only for string values, names and number lexemes. Escaped tokens still need scra
 storage. DeserializeNode and typed Deserialize also accept `ReadOnlySpan<byte>`;
 buffered HTTP content uses these byte overloads without a document string.
 Stream deserialization still decodes full text; incremental readers remain future work.
-See [byte input and errors](/docs/json.html#utf-8-byte-input-development).
+DOM text parsing reports `JsonParseError`. Byte input can also report malformed
+UTF-8, and stream input can report the text reader’s failure. Overloads taking
+document options identify invalid settings before reading any input.
+[DOM parsing errors](/docs/json.html#dom-parsing-errors).
 
 ## Token and converter foundation (development)
 

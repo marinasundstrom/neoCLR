@@ -2,6 +2,7 @@ module System.Data.Json
 
 import System.*
 import System.IO.*
+import System.Text.*
 import System.Runtime.Reflection.*
 
 public union JsonError {
@@ -21,6 +22,21 @@ public union JsonError {
     case Write(reason: StreamError)
     case Reflection(reason: ReflectionError)
     case UnsupportedMapping(message: string)
+
+    /// Converts a DOM reader failure at a boundary that also exposes serializer or mapping errors.
+    static func FromParse(error: JsonParseError | InvalidUtf8Error | TextReadError | JsonDocumentOptionsError) -> JsonError {
+        return error match {
+            JsonParseError parse => parse match {
+                JsonParseError.Syntax(let message) => JsonError.Syntax(message)
+                JsonParseError.InvalidNumber => JsonError.InvalidNumber
+                JsonParseError.DuplicateProperty(let name) => JsonError.DuplicateField(name)
+                JsonParseError.DepthExceeded(_) => JsonError.LimitExceeded("Container depth exceeds MaxDepth")
+            }
+            InvalidUtf8Error => JsonError.Read(TextReadError.InvalidUtf8)
+            TextReadError read => JsonError.Read(read)
+            JsonDocumentOptionsError options => JsonError.InvalidOptions(options.Message)
+        }
+    }
 
     override func ToString() -> string {
         return match self {

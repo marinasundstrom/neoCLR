@@ -60,7 +60,7 @@ public extension HttpContentJsonExtensions for HttpContent {
                 return Task.FromResult<Result<JsonValue, JsonError>>(Result<JsonValue, JsonError>.Failure(JsonError.Read(TextReadError.IoFailure)))
             }
             if let Some(stream) = self.TryGetStream() {
-                return JsonSerializer.DeserializeNode(HttpContentTextInput(self, stream, cancellationToken))
+                return JsonContent.ReadStreamNode(HttpContentTextInput(self, stream, cancellationToken))
             }
         }
         let source = Promise<Result<JsonValue, JsonError>>()

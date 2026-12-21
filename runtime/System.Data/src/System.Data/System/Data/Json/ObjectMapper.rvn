@@ -112,7 +112,7 @@ internal class ObjectMapper {
             writer.MappingDepth = depth
             _ = converter.WriteObject(writer, present, options)?
             let encoded = writer.Finish()?
-            return JsonSerializer.DeserializeNode(encoded)
+            return JsonSerializer.DeserializeNode(encoded).MapError(error => JsonError.FromParse(error))
         }
         if polymorphism {
             let mapped = JsonPolymorphism.Write(present, type, depth, options)?

@@ -14,13 +14,13 @@ func Check(condition: bool) {
 // MappingError still owns the application's schema-specific cases.
 async func ReadReport(stream: MemoryStream) -> Task<Result<StationReport, StreamError | JsonError | MappingError>> {
     _ = stream.Seek(0)?
-    let document = await JsonSerializer.DeserializeNode(stream)?
+    let document = (await JsonSerializer.DeserializeNode(stream)).MapError(error => JsonError.FromParse(error))?
     let report = DecodeReport(document)?
     return Ok(report)
 }
 
 async func RoundTrip() -> Task<Result<unit, StreamError | JsonError | MappingError>> {
-    let document = JsonSerializer.DeserializeNode("{\"station\":\"Café\"}")?
+    let document = JsonSerializer.DeserializeNode("{\"station\":\"Café\"}").MapError(error => JsonError.FromParse(error))?
     let report = DecodeReport(document)?
     Check(report.Station == "Café")
     Check(report.Assignments == 1)

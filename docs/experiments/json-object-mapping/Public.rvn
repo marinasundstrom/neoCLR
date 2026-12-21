@@ -144,7 +144,7 @@ async func RoundTrip() -> Task<Result<unit, JsonError>> {
     Check(JsonContent.ReadNode(HttpMemoryContent(oversized)) is Failure(JsonError.LimitExceeded(_)))
     Check(JsonContent.Create(UnsupportedReading()) is Failure(JsonError.UnsupportedMapping(_)))
     let serialized = JsonSerializer.Serialize(instance)?
-    let dom = JsonSerializer.DeserializeNode(serialized)?
+    let dom = JsonSerializer.DeserializeNode(serialized).MapError(error => JsonError.FromParse(error))?
     if dom is JsonObject document {
         Check(document.Count == 4)
         let Ok(summary) = document.GetProperty("Summary") else {

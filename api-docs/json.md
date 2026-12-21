@@ -82,12 +82,33 @@ its original StreamError remains wrapped by JsonError.Write. A pending write ret
 its owned byte array until completion. Shared OutputStream currently accepts an
 array and range; the wider Memory signature migration remains separate.
 
+## DOM parsing errors
+
+`JsonSerializer.DeserializeNode` reports the causes reachable for its input.
+Stream overloads deliver the result in a task. Each overload that takes
+`JsonDocumentOptions` also reports [JsonDocumentOptionsError](/docs/api/System/Data/Json/JsonDocumentOptionsError/),
+whose `Message` explains the invalid setting.
+
+| Input | Default options | Caller-supplied options |
+| --- | --- | --- |
+| Decoded string | `JsonParseError` | `JsonParseError \| JsonDocumentOptionsError` |
+| Borrowed UTF-8 | `JsonParseError \| InvalidUtf8Error` | `JsonParseError \| InvalidUtf8Error \| JsonDocumentOptionsError` |
+| Input stream | `JsonParseError \| TextReadError` | `JsonParseError \| TextReadError \| JsonDocumentOptionsError` |
+
+[JsonParseError](/docs/api/System/Data/Json/JsonParseError/) distinguishes
+`Syntax(message)`, `InvalidNumber`, `DuplicateProperty(name)` and
+`DepthExceeded(maxDepth)`. The duplicate name is decoded and the depth is the
+effective limit. For streams, malformed UTF-8 is `TextReadError.InvalidUtf8`;
+other read failures preserve the text reader's cause. Parsing leaves the
+caller's stream open. Typed object mapping, converter and HTTP APIs that
+return `JsonError` adapt parsing failures via `JsonError.FromParse`.
+
 ## UTF-8 byte input (development)
 
 The native reference includes these synchronous overloads:
 
 ```text
-DeserializeNode(utf8: ReadOnlySpan<byte>) -> Result<JsonValue, JsonError>
+DeserializeNode(utf8: ReadOnlySpan<byte>) -> Result<JsonValue, JsonParseError | InvalidUtf8Error>
 Deserialize<T>(utf8: ReadOnlySpan<byte>) -> Result<T, JsonError>
 Deserialize(utf8: ReadOnlySpan<byte>, type: TypeInfo) -> Result<Object, JsonError>
 ```
@@ -99,7 +120,7 @@ uses the same supported types and errors as the text overloads.
 
 Complete strict UTF-8
 validation runs without creating a document string. Malformed UTF-8 returns
-`JsonError.Read(TextReadError.InvalidUtf8)`, even if a JSON syntax error appears
+`System.Text.InvalidUtf8Error` from the DOM byte reader, even if a JSON syntax error appears
 earlier in the bytes. JSON parsing and mapping follow validation. Overlong sequences,
 surrogate encodings, truncated sequences and values above U+10FFFF are rejected.
 A BOM remains a JSON syntax/number error; it is not stripped. Empty input fails
@@ -135,8 +156,8 @@ stream writes; the stream remains open. Formatting counts toward the existing
 Use the explicit Node methods for the DOM boundary:
 
 ```text
-DeserializeNode(text: string) -> Result<JsonValue, JsonError>
-DeserializeNode(input: InputStream) -> Task<Result<JsonValue, JsonError>>
+DeserializeNode(text: string) -> Result<JsonValue, JsonParseError>
+DeserializeNode(input: InputStream) -> Task<Result<JsonValue, JsonParseError | TextReadError>>
 SerializeNode(value: JsonValue) -> Result<string, JsonError>
 SerializeNode(output: OutputStream, value: JsonValue) -> Task<Result<unit, JsonError>>
 ```
@@ -308,12 +329,11 @@ accept it. Omitting options uses the same defaults:
 | CommentHandling | JsonCommentHandling.Disallow | Skip accepts and discards line and block comments. Allow is reserved for future token readers and is rejected by document parsing, as in .NET. |
 | MaxDepth | 0 | Zero means 64 nested containers. A positive value overrides this; scalar roots consume no container depth. |
 
-Options are copied for the call. Negative depth, Allow or undefined comment policies
-return `JsonError.InvalidOptions` before consuming input. This uses neoCLR's Result
-error model rather than .NET's throwing property setters. Exceeded depth returns
-LimitExceeded. Duplicate decoded property names still return DuplicateField;
-.NET's duplicate-property policy is not yet exposed. Generic object mapping still
-uses strict defaults; serializer read options are a follow-up API gap.
+Options are copied for the call. Negative depth, Allow and undefined comment
+policies produce `JsonDocumentOptionsError` before input validation or stream
+consumption. Exceeding the effective depth produces `DepthExceeded(maxDepth)`.
+Repeated decoded names produce `DuplicateProperty(name)`. Generic object
+mapping uses strict defaults.
 
 ```raven
 var options = JsonDocumentOptions()
@@ -402,7 +422,7 @@ are shared JSON nodes. If a map enumerates a name twice under ordinal comparison
 the factory returns [JsonDuplicatePropertyError](/docs/api/System/Data/Json/JsonDuplicatePropertyError/).
 Its `Name` property retains the repeated name. `JsonObject.Add(name, value)`
 returns `Result<unit, JsonDuplicatePropertyError>` and preserves the existing
-value on failure. Document parsing still reports `JsonError.DuplicateField`
+value on failure. DOM document parsing reports `JsonParseError.DuplicateProperty`
 for duplicate names in the input text.
 
 `JsonArray.Create(items: Object?[])` accepts JSON nodes, strings, booleans,

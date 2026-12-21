@@ -22,9 +22,8 @@ constructor and setter causes in [operation-specific errors](../api-docs/xml.md#
 Finish the JSON and XML recovery contracts before reviewing unrelated APIs.
 JSON [named property and positional lookups](../api-docs/json.md#dom-collection-views)
 now report single-error records. Object insertion and construction report the
-duplicate property name, and array append returns unit. Continue with the text,
-UTF-8 and stream codecs.
-Only the stream overloads perform stream I/O. For XML, review name and tree
+duplicate property name, and array append returns unit. DOM readers now expose [input-specific parse failures](../api-docs/json.md#dom-parsing-errors)
+for decoded text, UTF-8 and streams. Writing and token-reader contracts remain open. For XML, review name and tree
 validation separately from document quotas and scalar conversion. Track
 downstream HTTP and converter signatures when changing each boundary.
 

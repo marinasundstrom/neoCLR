@@ -40,7 +40,7 @@ func CreateReport() -> Result<JsonObject, JsonError> {
 }
 
 func Acknowledge(payload: string) -> Result<JsonObject, JsonError> {
-    let value = JsonSerializer.DeserializeNode(payload)?
+    let value = JsonSerializer.DeserializeNode(payload).MapError(error => JsonError.FromParse(error))?
     if value is JsonObject report {
         let Ok(stationValue) = report.GetProperty("station") else {
             return Failure(JsonError.MissingField("station"))
@@ -66,7 +66,7 @@ async func ReadReply(response: HttpClientResponse) -> Task<Result<string, AppErr
         return Failure(AppError.Http(HttpError.UnsuccessfulStatus(response.StatusCode)))
     }
     let text = (await HttpStringContent.Read(response.Content)).MapError(error => AppError.Body("Invalid UTF-8 response"))?
-    let value = JsonSerializer.DeserializeNode(text)?
+    let value = JsonSerializer.DeserializeNode(text).MapError(error => JsonError.FromParse(error))?
     if value is JsonObject reply {
         let Ok(accepted) = reply.GetProperty("accepted") else {
             return Failure(AppError.Json(JsonError.MissingField("accepted")))

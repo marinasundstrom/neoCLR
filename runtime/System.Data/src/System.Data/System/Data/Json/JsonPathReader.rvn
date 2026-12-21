@@ -37,7 +37,7 @@ internal class JsonPathReader {
         while Current >= 0 {
             if Take(quote) {
                 let bytes = source.Utf8Bytes.Slice(start, offset - start)
-                let Ok(text) = MessageReader().ReadQuoted(bytes, bytes.Length, (byte)quote) else {
+                let Ok(text) = MessageReader().ReadQuoted(bytes, (byte)quote) else {
                     return Failure(JsonPathError.InvalidExpression("Invalid quoted string"))
                 }
                 return Ok(text)

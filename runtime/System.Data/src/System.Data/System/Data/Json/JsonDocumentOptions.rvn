@@ -11,7 +11,7 @@ public enum JsonCommentHandling {
 }
 
 /// <summary>Controls JSON document parsing, independently of output formatting.</summary>
-/// <remarks>Passed by value. Invalid options return JsonError.InvalidOptions before reading input. Unlike .NET property setters, assignment itself does not throw.</remarks>
+/// <remarks>Passed by value. Invalid options return a JsonDocumentOptionsError from DOM parsing before reading input. Unlike .NET property setters, assignment itself does not throw.</remarks>
 public struct JsonDocumentOptions {
     init() {
         AllowTrailingCommas = false

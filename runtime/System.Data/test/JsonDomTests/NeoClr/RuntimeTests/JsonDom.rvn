@@ -78,7 +78,7 @@ func `JSON scalar nodes expose their typed values`() -> Result<unit, TestFailure
 
 [Test]
 func `JSON parsing rejects escaped aliases of duplicate names`() -> Result<unit, TestFailure> {
-    if JsonSerializer.DeserializeNode("{\"a\":1,\"\\u0061\":2}") is Failure(JsonError.DuplicateField(let name)) {
+    if JsonSerializer.DeserializeNode("{\"a\":1,\"\\u0061\":2}") is Failure(JsonParseError.DuplicateProperty(let name)) {
         return Assert.Equal("a", name)
     }
     return Assert.True(false, "Escaped aliases must compare after decoding")
@@ -363,20 +363,20 @@ func `JSON depth defaults to 64 and validates document options`() -> Result<unit
     var document = "0"
     for index in 0..64 { document = "[" + document + "]" }
     _ = Assert.True(JsonSerializer.DeserializeNode(document) is Ok(_), "Depth 64 accepted")?
-    _ = Assert.True(JsonSerializer.DeserializeNode("[" + document + "]") is Failure(JsonError.LimitExceeded(_)), "Depth 65 rejected")?
+    _ = Assert.True(JsonSerializer.DeserializeNode("[" + document + "]") is Failure(JsonParseError.DepthExceeded(64)), "Depth 65 rejected")?
     var options = JsonDocumentOptions()
     options.MaxDepth = 65
     _ = Assert.True(JsonSerializer.DeserializeNode("[" + document + "]", options) is Ok(_), "Custom larger depth")?
     options.MaxDepth = 1
     _ = Assert.True(JsonSerializer.DeserializeNode("[0]", options) is Ok(_), "Single container")?
-    _ = Assert.True(JsonSerializer.DeserializeNode("[[]]", options) is Failure(JsonError.LimitExceeded(_)), "Empty nested container counts")?
+    _ = Assert.True(JsonSerializer.DeserializeNode("[[]]", options) is Failure(let reason) && reason is JsonParseError parse && parse is JsonParseError.DepthExceeded(1), "Empty nested container counts")?
     options.MaxDepth = -1
-    _ = Assert.True(JsonSerializer.DeserializeNode("null", options) is Failure(JsonError.InvalidOptions(_)), "Negative depth")?
+    _ = Assert.True(JsonSerializer.DeserializeNode("null", options) is Failure(JsonDocumentOptionsError), "Negative depth")?
     options.MaxDepth = 0
     options.CommentHandling = JsonCommentHandling.Allow
-    _ = Assert.True(JsonSerializer.DeserializeNode("null", options) is Failure(JsonError.InvalidOptions(_)), "DOM cannot retain comment tokens")?
+    _ = Assert.True(JsonSerializer.DeserializeNode("null", options) is Failure(JsonDocumentOptionsError), "DOM cannot retain comment tokens")?
     options.CommentHandling = (JsonCommentHandling)99
-    return Assert.True(JsonSerializer.DeserializeNode("null", options) is Failure(JsonError.InvalidOptions(_)), "Unknown comment policy")
+    return Assert.True(JsonSerializer.DeserializeNode("null", options) is Failure(JsonDocumentOptionsError), "Unknown comment policy")
 }
 
 [Test]

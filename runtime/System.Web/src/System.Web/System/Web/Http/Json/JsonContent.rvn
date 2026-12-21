@@ -5,6 +5,7 @@ import System.Diagnostics.CodeAnalysis.*
 import System.Data.Json.*
 import System.Introspection.*
 import System.IO.*
+import System.Concurrency.Tasks.*
 import System.Result.*
 import System.Text.*
 import System.Web.Http.*
@@ -23,12 +24,17 @@ public class JsonContent {
         return Ok(HttpMemoryContent(bytes, "application/json; charset=utf-8"))
     }
 
+    internal async static func ReadStreamNode(input: InputStream) -> Task<Result<JsonValue, JsonError>> {
+        let parsed = await JsonSerializer.DeserializeNode(input)
+        return parsed.MapError(error => JsonError.FromParse(error))
+    }
+
     static func ReadNode(content: HttpContent) -> Result<JsonValue, JsonError> {
         if content is HttpMemoryContent buffered {
-            return JsonSerializer.DeserializeNode(buffered.Memory)
+            return JsonSerializer.DeserializeNode(buffered.Memory).MapError(error => JsonError.FromParse(error))
         }
         let bytes = BufferedBytes(content)?
-        return JsonSerializer.DeserializeNode(bytes)
+        return JsonSerializer.DeserializeNode(bytes).MapError(error => JsonError.FromParse(error))
     }
 
     static func Read(content: HttpContent, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, JsonError> {

@@ -17,7 +17,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   Object `Add` and `Create` report duplicate names as `JsonDuplicatePropertyError`
   with a `Name` property. Array `Add` returns unit. Remove result checks and
   propagation after appending a node. Document readers retain their duplicate
-  input diagnostic.
+  input diagnostic at serializer boundaries.
+- JSON DOM parsing now returns `JsonParseError` for text. Byte spans add
+  `InvalidUtf8Error`, streams add `TextReadError`, and explicit document options
+  add `JsonDocumentOptionsError`. Match the parser cause directly or narrow the
+  input-specific union. Object mapping and HTTP helpers retain their existing
+  `JsonError` contracts.
 
 - XML object serialization and deserialization now return `XmlSerializeError`
   and `XmlDeserializeError`. Getter, constructor and setter failures carry their
