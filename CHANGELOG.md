@@ -8,8 +8,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-21
 
-- API design guidance scopes error unions to reachable recovery cases and explains
-  when to compose existing typed errors. A review of existing unions is planned.
+- API design guidance scopes error types to reachable failures, uses records for
+  single data-bearing failures, and reserves unions for distinct alternatives.
+  It covers composing typed causes and using implicit conversions sparingly. A review of existing unions is planned.
 
 - JsonValue.JsonPathSelect queries JSON nodes with member, index, wildcard, slice,
   multi-selector, descendant and basic filter expressions. Results preserve node

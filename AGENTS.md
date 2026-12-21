@@ -75,8 +75,9 @@
   conversions are consumption tools, not reasons to make an API fallible. Follow
   [the failure convention](docs/raven-conventions.md#recoverable-failures-versus-terminal-failure-2026-10-30).
 
-- Scope public error unions to the operation’s recovery contract and compose typed
-  causes when an operation spans contracts. Follow the [error design guideline](docs/raven-conventions.md#scope-error-types-to-a-recovery-contract).
+- Scope public error types to failures the operation can report. Use a record for
+  one data-bearing failure form, a union for distinct alternatives, and compose
+  typed causes where contracts meet. Use implicit conversion extensions sparingly. Follow the [error design guideline](docs/raven-conventions.md#scope-error-types-to-a-recovery-contract).
 
 - Use `await` by default for asynchronous work, including async `Main`. Reserve
   explicit `OnCompleted` for a documented adapter, outcome-observation or callback-test purpose.

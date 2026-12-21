@@ -457,11 +457,21 @@ to the operation that parses or maps the document. Within one query API,
 several syntax diagnostics can share an invalid-expression case when callers
 recover from them the same way. Separate cases when a caller can act differently.
 
+Use a record when the error has one meaningful form and carries data. For
+example, an invalid query expression can carry its diagnostic message in a
+record. Callers can read the message directly after matching `Failure`.
+Use a union when the contract has distinct alternatives. Functions can share
+a record or a union when each reports the failures that type represents.
+
 When an operation spans contracts, compose their errors at that boundary.
 Use a union of existing types when the original causes are sufficient. A named
 outer union with a typed cause is useful when the caller must distinguish
 stages or roles, such as reading a document and then querying it. Preserve
-the original payload. A new string message alone loses that information.
+the original payload. Choose these public types before considering how `?`
+propagates between them. Use an implicit conversion extension sparingly, when
+the source error has one unambiguous meaning in the destination contract. If
+the same cause can mean different things at different stages, wrap it explicitly
+where the stage is known.
 See [propagating several existing error types](#propagating-several-existing-error-types).
 
 ## Propagating several existing error types
@@ -498,13 +508,9 @@ the current bridge uses System.Union carriers with two through five alternatives
 
 Raven's `?` can implicitly convert the error to the enclosing Result's error type,
 including a conversion defined in an extension. Keep domain adaptation owned by the
-application instead of forcing each API to return a shared catch-all error. For example:
+application. The HTTP status compiler fixture exercises this extension:
 
 ```raven
-union AppError {
-    case Http(reason: HttpError)
-}
-
 extension HttpErrorConversion for HttpError {
     static func implicit(error: HttpError) -> AppError {
         return AppError.Http(error)

@@ -8,8 +8,11 @@ descendant searches and basic filters alongside names, indexes, wildcards, slice
 and multiple selectors. The JSON contacts sample now selects the home phone number.
 The author questioned why tree queries exposed serializer and mapping failures,
 requested an error-design guideline, and deferred a wider review. The query
-APIs now expose their own reachable failures. Composed operations can retain
-their typed causes. [Error design guideline](raven-conventions.md#scope-error-types-to-a-recovery-contract).
+APIs now expose their own reachable failures. After the review, the author
+clarified that a single data-bearing failure should use a record. Operations
+should extract and compose error types as needed, with implicit conversions
+reserved for unambiguous adaptations. The assistant updated the design guidance
+and identified the current one-case XPathError union as a migration candidate. [Error design guideline](raven-conventions.md#scope-error-types-to-a-recovery-contract).
 [XPath gaps](../api-docs/xml.md#remaining-xpath-gaps) and [JSONPath scope](../api-docs/json.md#jsonpath-selection-development).
 
 ## 2026-12-21 — First XPath slice
