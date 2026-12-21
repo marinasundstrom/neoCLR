@@ -36,7 +36,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   format and overflow errors available from `GetInt32`. Writer operations expose
   state and output limits, raw number writes also report invalid text, and
   finishing reports only writer state. Converter overrides can adapt these
-  errors with `JsonError.FromTokenRead` and `JsonError.FromTokenWrite`.
+  errors with `JsonError.FromTokenRead` and `JsonError.FromTokenWrite`. The roadmap
+  tracks the remaining broad numeric, registration and callback contracts for review.
 
 - XML object serialization and deserialization now return `XmlSerializeError`
   and `XmlDeserializeError`. Getter, constructor and setter failures carry their

@@ -26387,3 +26387,13 @@ The assistant preserved that runtime behavior in this persistence slice and reco
 it as an open alignment question, not an author-approved new divergence. No new user
 decision on enum-unboxing equivalence is available. Focused evidence is recorded in
 [the imported-enum boxing validation](validation/cli-imported-enum-boxes-20261127/README.md).
+
+## 2026-12-21 — Scope of the remaining JsonError review
+
+The author clarified that the goal is to eliminate or limit the broad
+`JsonError` union wherever it lacks a concrete need. After narrowing the
+[token APIs](../api-docs/json-converters.md#utf8jsonreader), the assistant
+identified numeric conversion and converter registration as remaining public
+operations with smaller failure sets. Converter dispatch currently propagates
+errors chosen by application callbacks. The [roadmap](platform-roadmap.md)
+records the callback contract itself for review alongside mapping and HTTP.

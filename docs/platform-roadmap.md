@@ -27,7 +27,17 @@ for decoded text, UTF-8 and streams. The [JSON stream tests](../runtime/System.D
 exercise direct typed error patterns inside `Failure` on both engines.
 [DOM writing](../api-docs/json.md#dom-writing-errors) reports output limits for text and UTF-8,
 and stream failures for stream destinations. [Token operations](../api-docs/json-converters.md#utf8jsonreader) now distinguish
-input validation, cursor access, writer state and output limits. Object-mapping contracts remain open. For XML, review name and tree
+input validation, cursor access, writer state and output limits.
+
+Retire `JsonError` wherever a narrower recovery contract covers the operation.
+Start the remaining review with `JsonNumber.Parse` (invalid number text),
+`JsonNumber.AsInt32` (integer conversion), and converter registration (frozen
+options). Then trace object mapping and HTTP helpers through the callbacks they
+actually invoke. Today a custom `JsonConverter<T>` can return any `JsonError`;
+preserve its cause at dispatch while reviewing the callback contract itself.
+Keep a broad union only where callers need the full set of alternatives.
+
+For XML, review name and tree
 validation separately from document quotas and scalar conversion. Track
 downstream HTTP and converter signatures when changing each boundary.
 
