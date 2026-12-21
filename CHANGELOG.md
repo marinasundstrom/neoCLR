@@ -11,7 +11,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 - XmlDocument and XmlElement can select child elements and attributes by XPath,
   with absolute or relative paths, wildcards and explicit namespace bindings.
   Descendant steps (//) and attribute presence or quoted equality predicates
-  select matching nodes once in document order.
+  select matching nodes once in document order. Element steps accept one-based
+  positions and last() after earlier predicates, evaluated per parent.
 
 - XML serialization supports vector arrays, built-in list and sequence contracts,
   and string-keyed maps as roots and DTO properties. XmlArray and XmlArrayItem

@@ -36,6 +36,13 @@ func Contacts() -> Result<XmlElement, XmlError> {
                 XmlElement.Create("State", ["WA"])?,
                 XmlElement.Create("Postal", ["68042"])?
             ])?
+        ])?,
+        XmlElement.Create("Contact", [
+            XmlElement.Create("Name", ["Robin Lee"])?,
+            XmlElement.Create("Phone", [
+                "425-555-0100",
+                XmlAttribute.Create("Type", "Mobile")?
+            ])?
         ])?
     ])
 }
@@ -62,6 +69,12 @@ func Main() -> int {
     let home = contacts.XPathSelectElements("//Phone[@Type='Home']")!
     if home.Count != 1 || home[0].Value != "206-555-0144" { return 5 }
     Console.WriteLine(home[0].Value)
+    let firstPhones = contacts.XPathSelectElements("//Contact/*[@Type][1]")!
+    let lastPhones = contacts.XPathSelectElements("//Contact/*[@Type][last()]")!
+    if firstPhones.Count != 2 || lastPhones.Count != 2 { return 6 }
+    for i in 0..firstPhones.Count {
+        Console.WriteLine("First: ${firstPhones[i].Value}, last: ${lastPhones[i].Value}")
+    }
     let contactName = XmlName.Create("Contact", "urn:contacts")!
     let id: XmlName = "id"
     let entry = XmlElement.Create(contactName, [XmlAttribute.Create(id, "42")!])!

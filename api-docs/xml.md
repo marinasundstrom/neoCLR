@@ -324,13 +324,29 @@ For example, `group//c:phone[@p:type="Work"]/@id` returns the unqualified IDs
 of matching phones below each group. `.//@id` includes the current element’s
 own ID and IDs on descendants. Overlapping matches return each node once.
 
+On an element step, `[1]` selects the first matching child of each parent,
+`[2]` the second, and `[last()]` the last. Positions are one-based unsigned
+decimal integers. Zero and out-of-range positions select nothing. Text nodes
+and children excluded by the name test do not count. The same per-parent
+rule applies after `//`. See the [XPath 1.0 location path examples](https://www.w3.org/TR/1999/REC-xpath-19991116/#location-paths).
+
+```raven
+let firstPhones = contacts.XPathSelectElements("//Contact/*[@Type][1]")!
+let lastPhones = contacts.XPathSelectElements("//Contact/*[@Type][last()]")!
+```
+
+In the sample, Patrick’s first and last numbers differ. Robin has one phone,
+so both queries return that same phone for Robin. Predicate order matters:
+`Phone[@Type='Work'][1]` selects the first work phone, whereas
+`Phone[1][@Type='Work']` selects the first phone only if it is a work phone.
+
 A valid path returns a snapshot, possibly empty. Elements appear in document
 order and remain editable. Attribute values are captured in owner order and
 then insertion order. Invalid syntax, an unbound prefix or a selector with
 the wrong final step returns `XmlError.InvalidXPath`, even when an earlier
 step has no matches. This subset uses the XML model’s ASCII name grammar.
-Positional and general expression predicates, functions, explicit axes and
-XQuery are outside this slice.
+General predicate expressions such as `last()-1`, functions other than
+`last()`, predicates on attribute steps, explicit axes and XQuery remain unsupported.
 
 ## Extracting phone numbers with patterns
 
