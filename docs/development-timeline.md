@@ -12,7 +12,8 @@ APIs now expose their own reachable failures. After the review, the author
 clarified that a single data-bearing failure should use a record. Operations
 should extract and compose error types as needed, with implicit conversions
 reserved for unambiguous adaptations. The assistant updated the design guidance
-and identified the current one-case XPathError union as a migration candidate. [Error design guideline](raven-conventions.md#scope-error-types-to-a-recovery-contract).
+and identified the one-case XPathError union as a migration candidate. The author then
+requested the conversion, and XPath failures now carry a record with a Message property. [Error design guideline](raven-conventions.md#scope-error-types-to-a-recovery-contract).
 [XPath gaps](../api-docs/xml.md#remaining-xpath-gaps) and [JSONPath scope](../api-docs/json.md#jsonpath-selection-development).
 
 ## 2026-12-21 — First XPath slice

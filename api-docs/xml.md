@@ -380,7 +380,7 @@ contact with any direct phone element, even an empty one.
 Inner positions count matching siblings of their own parent. For example,
 `[Phone[1][@Type='Home']]` requires the first phone to be a home phone.
 Named child steps can be nested up to 32 predicate levels. Deeper queries
-return `XPathError.InvalidExpression`. Descendant searches inside a predicate operand and
+return an `XPathError` with a nesting-limit message. Descendant searches inside a predicate operand and
 steps after a terminal attribute remain unsupported.
 
 On an element step, `[1]` selects the first matching child of each parent,
@@ -399,16 +399,23 @@ so both queries return that same phone for Robin. Predicate order matters:
 `Phone[@Type='Work'][1]` selects the first work phone, whereas
 `Phone[1][@Type='Work']` selects the first phone only if it is a work phone.
 
-Both XPath selectors return a `Result` with the query-specific error type
-[XPathError](/docs/api/System/Data/Xml/XPathError/). Code that previously
-matched `XmlError.InvalidXPath(message)` should match
-`XPathError.InvalidExpression(message)`. Tree construction and deserialization
-continue to report `XmlError` at their own entry points.
+Both XPath selectors return a `Result` whose failure carries an
+[XPathError record](/docs/api/System/Data/Xml/XPathError/). Match the failure
+and read its `Message` property directly.
+
+```raven
+if root.XPathSelectElements(path) is Failure(let error) {
+    Console.WriteLine(error.Message)
+}
+```
+
+To migrate from the earlier union, replace `Failure(XPathError.InvalidExpression(let message))`
+with `Failure(let error)` and use `error.Message`.
 
 A valid path returns a snapshot, possibly empty. Elements appear in document
 order and remain editable. Attribute values are captured in owner order and
 then insertion order. Invalid syntax, an unbound prefix or a selector with
-the wrong final step returns `XPathError.InvalidExpression(message)`, even when an earlier
+the wrong final step returns an `XPathError` describing the failure, even when an earlier
 step has no matches. This subset uses the XML model’s ASCII name grammar.
 General predicate expressions such as `last()-1`, functions other than
 `last()`, predicates on attribute steps, explicit axes and XQuery remain unsupported.

@@ -15,8 +15,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 - JsonValue.JsonPathSelect queries JSON nodes with member, index, wildcard, slice,
   multi-selector, descendant and basic filter expressions. Results preserve node
   identity and location order. JsonPathError separates invalid expressions, cyclic
-  input and numeric range failures. XPath selectors now return XPathError.
-  Migrate XmlError.InvalidXPath matches to XPathError.InvalidExpression.
+  input and numeric range failures. XPath selectors return an XPathError record with a Message
+  property. Replace matches on XmlError.InvalidXPath or XPathError.InvalidExpression
+  with a match on Failure and read the record’s Message.
 
 - XmlDocument and XmlElement can select child elements and attributes by XPath,
   with absolute or relative paths, wildcards and explicit namespace bindings.

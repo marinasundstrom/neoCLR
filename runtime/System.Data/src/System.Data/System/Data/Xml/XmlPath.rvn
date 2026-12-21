@@ -137,7 +137,7 @@ internal class XmlPathReader {
         }
         let token = source.SliceUtf8(start, offset - start)!
         let Ok(name) = scope.Resolve(token, false) else {
-            return Failure(XPathError.InvalidExpression("Invalid name or unbound prefix: " + token))
+            return Failure(XPathError("Invalid name or unbound prefix: " + token))
         }
         return Ok(name)
     }
@@ -152,7 +152,7 @@ internal class XmlPathReader {
     }
 
     func Predicate(scope: NamespaceScope, depth: int) -> Result<XmlPathPredicate, XPathError> {
-        if depth > 32 { return Failure(XPathError.InvalidExpression("Predicate nesting exceeds 32 levels")) }
+        if depth > 32 { return Failure(XPathError("Predicate nesting exceeds 32 levels")) }
         Space()
         if Current >= 48 && Current <= 57 {
             let start = offset
@@ -161,14 +161,14 @@ internal class XmlPathReader {
             // A position larger than any representable sequence cannot match.
             let index = match Int32.Parse(digits) { Ok(let value) => value, _ => 0 }
             Space()
-            if !Take(93) { return Failure(XPathError.InvalidExpression("Expected ] after position")) }
+            if !Take(93) { return Failure(XPathError("Expected ] after position")) }
             return Ok(XmlPathPredicate.Position(index))
         }
         if TakeLastCall() {
             Space()
-            if !Take(41) { return Failure(XPathError.InvalidExpression("Expected ) after last(")) }
+            if !Take(41) { return Failure(XPathError("Expected ) after last(")) }
             Space()
-            if !Take(93) { return Failure(XPathError.InvalidExpression("Expected ] after last()")) }
+            if !Take(93) { return Failure(XPathError("Expected ] after last()")) }
             return Ok(XmlPathPredicate.Last)
         }
         let path = ArrayList<XmlPathStep>()
@@ -196,17 +196,17 @@ internal class XmlPathReader {
     }
 
     private func ComparisonValue() -> Result<string, XPathError> {
-        if !Take(61) { return Failure(XPathError.InvalidExpression("Expected = in value predicate")) }
+        if !Take(61) { return Failure(XPathError("Expected = in value predicate")) }
         Space()
         let quote = Current
-        if quote != 34 && quote != 39 { return Failure(XPathError.InvalidExpression("Expected a quoted value")) }
+        if quote != 34 && quote != 39 { return Failure(XPathError("Expected a quoted value")) }
         offset += 1
         let literalStart = offset
         while Current >= 0 && Current != quote { offset += 1 }
         let expected = source.SliceUtf8(literalStart, offset - literalStart)!
-        if !Take(quote) { return Failure(XPathError.InvalidExpression("Unterminated predicate value")) }
+        if !Take(quote) { return Failure(XPathError("Unterminated predicate value")) }
         Space()
-        if !Take(93) { return Failure(XPathError.InvalidExpression("Expected ] after value predicate")) }
+        if !Take(93) { return Failure(XPathError("Expected ] after value predicate")) }
         return Ok(expected)
     }
 }
@@ -231,7 +231,7 @@ internal class XmlPath {
         if namespaces is Map<string, string> bindings {
             for pair in bindings {
                 if pair.Key.IsEmpty || scope.Declare(pair.Key, pair.Value) is Failure(_) {
-                    return Failure(XPathError.InvalidExpression("Invalid query namespace binding"))
+                    return Failure(XPathError("Invalid query namespace binding"))
                 }
             }
         }
@@ -242,7 +242,7 @@ internal class XmlPath {
         var descendant = false
         if absolute { descendant = reader.Take(47) }
         else if reader.Take(46) {
-            if !reader.Take(47) { return Failure(XPathError.InvalidExpression("Expected / after .")) }
+            if !reader.Take(47) { return Failure(XPathError("Expected / after .")) }
             descendant = reader.Take(47)
         }
         while true {
@@ -250,7 +250,7 @@ internal class XmlPath {
             var name: XmlName? = null
             if !reader.Take(42) { name = reader.Name(scope)? }
             if isAttribute {
-                if !attributes || reader.Current >= 0 { return Failure(XPathError.InvalidExpression("Unexpected attribute step")) }
+                if !attributes || reader.Current >= 0 { return Failure(XPathError("Unexpected attribute step")) }
                 query.attribute = name
                 query.descendantAttributes = descendant
                 return Ok(query)
@@ -259,10 +259,10 @@ internal class XmlPath {
             while reader.Take(91) { step.Add(reader.Predicate(scope, 1)?) }
             query.steps.Add(step)
             if reader.Current < 0 { break }
-            if !reader.Take(47) { return Failure(XPathError.InvalidExpression("Expected / between path steps")) }
+            if !reader.Take(47) { return Failure(XPathError("Expected / between path steps")) }
             descendant = reader.Take(47)
         }
-        if attributes { return Failure(XPathError.InvalidExpression("Expected a final attribute step")) }
+        if attributes { return Failure(XPathError("Expected a final attribute step")) }
         return Ok(query)
     }
 
