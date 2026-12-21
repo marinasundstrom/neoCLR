@@ -7,7 +7,7 @@ import System.Result.*
 
 internal union XmlPathPredicate {
     case Attribute(name: XmlName, expected: string?)
-    case ChildValue(name: XmlName, value: string)
+    case ChildValue(path: Sequence<XmlName>, value: string)
     case Position(index: int)
     case Last
 
@@ -17,8 +17,17 @@ internal union XmlPathPredicate {
             if expected is string value { return String.CompareOrdinal(actual, value) == 0 }
             return true
         }
-        if self is ChildValue(let childName, let value) {
-            for child in element.Elements(childName) {
+        if self is ChildValue(let path, let value) {
+            var matches = element.Elements(path[0])
+            for i in 1..path.Count {
+                if matches.Count == 0 { return false }
+                let next = ArrayList<XmlElement>()
+                for parent in matches {
+                    for child in parent.Elements(path[i]) { next.Add(child) }
+                }
+                matches = next
+            }
+            for child in matches {
                 if String.CompareOrdinal(child.Value, value) == 0 { return true }
             }
         }
@@ -150,7 +159,23 @@ internal class XmlPathReader {
         let attribute = Take(64)
         let name = Name(scope)?
         Space()
-        if attribute && Take(93) { return Ok(XmlPathPredicate.Attribute(name, null)) }
+        if attribute {
+            if Take(93) { return Ok(XmlPathPredicate.Attribute(name, null)) }
+            let value = ComparisonValue()?
+            return Ok(XmlPathPredicate.Attribute(name, value))
+        }
+        let path = ArrayList<XmlName>()
+        path.Add(name)
+        while Take(47) {
+            Space()
+            path.Add(Name(scope)?)
+            Space()
+        }
+        let expected = ComparisonValue()?
+        return Ok(XmlPathPredicate.ChildValue(path, expected))
+    }
+
+    private func ComparisonValue() -> Result<string, XmlError> {
         if !Take(61) { return Failure(XmlError.InvalidXPath("Expected = in value predicate")) }
         Space()
         let quote = Current
@@ -162,8 +187,7 @@ internal class XmlPathReader {
         if !Take(quote) { return Failure(XmlError.InvalidXPath("Unterminated predicate value")) }
         Space()
         if !Take(93) { return Failure(XmlError.InvalidXPath("Expected ] after value predicate")) }
-        if attribute { return Ok(XmlPathPredicate.Attribute(name, expected)) }
-        return Ok(XmlPathPredicate.ChildValue(name, expected))
+        return Ok(expected)
     }
 }
 

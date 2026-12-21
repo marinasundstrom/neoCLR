@@ -22,7 +22,7 @@ public class XmlElement : XmlNode {
         return root
     }
 
-    /// Selects elements by child or descendant steps with child-value filters, attribute filters and per-parent positions in document order. Query prefixes come from namespaces.
+    /// Selects elements by child or descendant steps with child-path value filters, attribute filters and per-parent positions in document order. Query prefixes come from namespaces.
     func XPathSelectElements(path: string, namespaces: Map<string, string>? = null) -> Result<Sequence<XmlElement>, XmlError> {
         let query = XmlPath.Parse(path, namespaces, false)?
         return Ok(query.Elements(self))

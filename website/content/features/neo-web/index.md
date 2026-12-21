@@ -358,7 +358,7 @@ it as a long-lived wire format.
   attribute or element members, and namespaces. For mixed content, build or parse
   an [editable XML element tree](/docs/xml.html#editable-element-trees-development).
   Element and attribute lookups accept expanded XML names, including namespace URIs.
-  Query a parsed tree with [XPath child and descendant paths, child-value filters, attribute filters and per-parent positions](/docs/xml.html#xpath-child-paths-and-attributes).
+  Query a parsed tree with [XPath child and descendant paths, nested child-value filters, attribute filters and per-parent positions](/docs/xml.html#xpath-child-paths-and-attributes).
   The [contacts example](/docs/xml.html#editable-element-trees-development)
   constructs nested elements with text and attributes in one expression.
   Trees support 32 element levels. Use the

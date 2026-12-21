@@ -342,6 +342,20 @@ as in path steps. For example, `[c:Name='Patrick Hines']` selects by a name
 in the namespace bound to `c`. Child-value, attribute and positional
 predicates run from left to right. See the [XPath 1.0 equality rules](https://www.w3.org/TR/1999/REC-xpath-19991116/#booleans).
 
+A value predicate can follow a relative path of named child elements. The
+contacts sample finds Patrick by following `Address/City` from each contact.
+
+```raven
+let islandContacts = contacts.XPathSelectElements("//Contact[Address/City='Mercer Island']")!
+```
+
+A contact matches if any of its addresses has a direct `City` child with the
+requested value. Multiple matching cities still select the contact once. A missing
+step yields no match, even for an empty comparison string. Each step can use its
+own namespace prefix, as in `[a:Address/g:City='Mercer Island']`. The operand
+supports named child steps joined by `/`. Descendant searches (`//`), attribute
+steps and predicates within that operand remain unsupported.
+
 On an element step, `[1]` selects the first matching child of each parent,
 `[2]` the second, and `[last()]` the last. Positions are one-based unsigned
 decimal integers. Zero and out-of-range positions select nothing. Text nodes
