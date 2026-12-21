@@ -103,6 +103,10 @@ other read failures preserve the text reader's cause. Parsing leaves the
 caller's stream open. Typed object mapping, converter and HTTP APIs that
 return `JsonError` adapt parsing failures via `JsonError.FromParse`.
 
+For byte input, `result is Failure(InvalidUtf8Error)` matches the encoding
+error directly. The pattern evaluates to false for malformed JSON in valid
+UTF-8 and for successful reads.
+
 ## UTF-8 byte input (development)
 
 The native reference includes these synchronous overloads:

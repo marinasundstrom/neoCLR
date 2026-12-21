@@ -21,7 +21,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 - JSON DOM parsing now returns `JsonParseError` for text. Byte spans add
   `InvalidUtf8Error`, streams add `TextReadError`, and explicit document options
   add `JsonDocumentOptionsError`. Match the parser cause directly or narrow the
-  input-specific union. Object mapping and HTTP helpers retain their existing
+  input-specific union. The JIT now supports matching a typed error directly
+  inside `Failure(InvalidUtf8Error)` when the payload getter returns an inline
+  union. Object mapping and HTTP helpers retain their existing
   `JsonError` contracts.
 
 - XML object serialization and deserialization now return `XmlSerializeError`

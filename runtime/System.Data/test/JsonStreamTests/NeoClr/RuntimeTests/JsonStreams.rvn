@@ -384,11 +384,11 @@ func `JSON byte input rejects invalid UTF-8 before syntax at any document size`(
     _ = ExpectInvalidJsonUtf8([(byte)194, (byte)32])?
     _ = ExpectInvalidJsonUtf8([(byte)226, (byte)130, (byte)32])?
     let syntaxThenUtf8 = [(byte)63, (byte)255]
-    _ = Assert.True(JsonSerializer.DeserializeNode(syntaxThenUtf8) is Failure(let cause) && cause is InvalidUtf8Error, "Validate the entire input first")?
+    _ = Assert.True(JsonSerializer.DeserializeNode(syntaxThenUtf8) is Failure(InvalidUtf8Error), "Validate the entire input first")?
     var options = JsonDocumentOptions()
     options.MaxDepth = -1
     let invalidOptions = JsonSerializer.DeserializeNode(syntaxThenUtf8, options)
-    _ = Assert.True(invalidOptions is Failure(let cause) && cause is JsonDocumentOptionsError bad && bad.Message == "MaxDepth must be non-negative", "Options precede UTF-8 validation")?
+    _ = Assert.True(invalidOptions is Failure(JsonDocumentOptionsError bad) && bad.Message == "MaxDepth must be non-negative", "Options precede UTF-8 validation")?
     let empty: byte[] = []
     _ = Assert.True(JsonSerializer.DeserializeNode(empty) is Failure(let reason) && reason is JsonParseError parse && parse is JsonParseError.Syntax("Missing value"), "Empty window is valid UTF-8 but not JSON")?
     let oversized = System.Array<byte>.Create(1025)
@@ -397,7 +397,17 @@ func `JSON byte input rejects invalid UTF-8 before syntax at any document size`(
         oversized[index] = (byte)255
         index += 1
     }
-    return Assert.True(JsonSerializer.DeserializeNode(oversized) is Failure(let cause) && cause is InvalidUtf8Error, "Validate UTF-8 beyond the former document quota")
+    return Assert.True(JsonSerializer.DeserializeNode(oversized) is Failure(InvalidUtf8Error), "Validate UTF-8 beyond the former document quota")
+}
+
+[Test]
+func `Nested failure patterns distinguish UTF-8 errors from JSON errors and success`() -> Result<unit, TestFailure> {
+    let invalidEncoding = [(byte)255]
+    let invalidJson = [(byte)63]
+    let validJson = [(byte)49]
+    _ = Assert.True(JsonSerializer.DeserializeNode(invalidEncoding) is Failure(InvalidUtf8Error), "Match the UTF-8 error directly")?
+    _ = Assert.True(!(JsonSerializer.DeserializeNode(invalidJson) is Failure(InvalidUtf8Error)), "Reject a different failure payload")?
+    return Assert.True(!(JsonSerializer.DeserializeNode(validJson) is Failure(InvalidUtf8Error)), "Reject success")
 }
 
 [Test]
@@ -437,7 +447,7 @@ func `JSON HTTP byte input preserves memory windows and aliases and rejects unbu
 
 
 func ExpectInvalidJsonUtf8(bytes: byte[]) -> Result<unit, TestFailure> {
-    return Assert.True(JsonSerializer.DeserializeNode(bytes) is Failure(let cause) && cause is InvalidUtf8Error, "Reject malformed UTF-8")
+    return Assert.True(JsonSerializer.DeserializeNode(bytes) is Failure(InvalidUtf8Error), "Reject malformed UTF-8")
 }
 
 func ExpectValidJsonUtf8(bytes: byte[]) -> Result<unit, TestFailure> {

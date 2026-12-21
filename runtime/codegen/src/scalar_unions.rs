@@ -80,6 +80,10 @@ pub(crate) fn query(module: &Module, f: &Function, pc: usize) -> bool {
             .argument_types()
             .get(*i)
             .is_some_and(|t| inline(module, t)),
+        // A nested case pattern can test the result of its payload getter directly.
+        // Use the closed callee's return type, just as for a typed local.
+        Op::Call(target) => crate::selection::resolve(module, target)
+            .is_ok_and(|index| inline(module, &module.functions[index].returns)),
         Op::CastClass(t) | Op::UnboxAny(t) => inline(module, t),
         _ => false,
     }
