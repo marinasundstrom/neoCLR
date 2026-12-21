@@ -1,10 +1,10 @@
 # Error context (development)
 
-`System.Error` is an opt-in contract for recoverable failure diagnostics. Platform
-failure types follow this convention incrementally; applications may implement it,
-but `Result<T,E>`, `Optional<T>` and `?` do not require it. This development slice
-adopts it for `FileReadError`, `NumberParseError` and `StreamError`. Other existing
-platform failure types are not yet migrated.
+`System.Error` is an opt-in contract for recoverable failure diagnostics. Implement it
+when a consumer needs common reporting, cause traversal or context attachment.
+Examples include FileReadError, NumberParseError and StreamError. A public
+error can also be a plain record used directly for recovery. See the
+[selection guideline](../docs/raven-conventions.md#when-to-implement-systemerror).
 
 ContextError is an error decorator: it adds operation context, causal chaining and
 optional stack diagnostics familiar from .NET exceptions, without exception

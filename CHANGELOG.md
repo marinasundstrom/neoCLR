@@ -29,7 +29,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   single data-bearing failures, and reserves unions for distinct alternatives.
   It covers composing typed causes and using implicit conversions sparingly.
   The HTTP JSON and XML setter examples illustrate when to compose original
-  errors directly and when a named case supplies context.
+  errors directly and when a named case supplies context. Implement System.Error
+  when a reporting boundary needs shared diagnostics or context attachment.
 
 - JsonValue.JsonPathSelect queries JSON nodes with member, index, wildcard, slice,
   multi-selector, descendant and basic filter expressions. Results preserve node

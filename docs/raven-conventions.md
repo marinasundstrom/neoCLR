@@ -474,6 +474,21 @@ the same cause can mean different things at different stages, wrap it explicitly
 where the stage is known.
 See [propagating several existing error types](#propagating-several-existing-error-types).
 
+### When to implement System.Error
+
+Choose the concrete recovery type first. Implement `System.Error` when a
+reporting boundary needs to handle that type alongside other errors, for
+example to format a diagnostic, attach context, or follow its cause. Public
+visibility or membership in a named error category invites this question but
+does not by itself justify implementing the interface.
+
+A file reader can return `FileReadError` for precise recovery while a logger
+formats it through `System.Error`. For a duplicate JSON property, a caller
+can recover directly from the record's `Name`. Keep that record simple until
+a consumer needs common diagnostics. An ad-hoc union can expose independent
+causes directly. `Result` and propagation work with all of these shapes.
+[Diagnostic members and context attachment](../api-docs/error-context.md).
+
 ## Propagating several existing error types
 
 Prefer an ad-hoc union when a function composes independent operations with different

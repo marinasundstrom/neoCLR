@@ -35,6 +35,12 @@ record. Positional object lookup now retrieves the name and value together.
 [.NET GetAt](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.nodes.jsonobject.getat),
 and [OpenJDK JsonValue](https://cr.openjdk.org/~naoto/json/javadoc/api/jdk.incubator.json/jdk/incubator/json/JsonValue.html).
 
+The author asked when a public or categorized failure should implement
+System.Error. The assistant proposed using the interface when a consumer needs
+shared reporting or context attachment, while keeping recovery signatures
+concrete. The author requested the guideline and prioritized JSON parsing next.
+[Error interface guideline](raven-conventions.md#when-to-implement-systemerror).
+
 ## 2026-12-21 — First XPath slice
 
 The author moved XPath child paths, attributes and namespace-aware selection
