@@ -4075,3 +4075,6 @@ including the token mismatch, writer state and invalid numeric text records.
 The native reference covers the narrowed `JsonNumber.Parse`, `JsonNumber.AsInt32`
 and `JsonConverterCollection.Add` signatures, including `JsonOptionsReadOnlyError.Message`.
 [Number conversion](json.md#json-number-conversion) and [converter registration](json-converters.md#registering-and-selecting-converters).
+
+The native reference includes the directional mapping unions and the composed
+serializer overloads. [Object-mapping errors](json.md#object-mapping-errors).

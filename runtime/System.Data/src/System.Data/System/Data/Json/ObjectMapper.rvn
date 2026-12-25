@@ -30,7 +30,7 @@ internal class ObjectMapper {
            type.Equals(typeof(RuntimeTypeHandle))
     }
 
-    private static func CheckType(type: TypeInfo, options: JsonSerializerOptions) -> Result<unit, JsonError> {
+    private static func CheckType(type: TypeInfo, options: JsonSerializerOptions) -> Result<unit, string> {
         if type.IsEnum || IsNodeType(type) || type.Equals(typeof(string)) || type.Equals(typeof(int)) || type.Equals(typeof(bool)) {
             return Ok(())
         }
@@ -46,32 +46,32 @@ internal class ObjectMapper {
         // Primitive descriptors are nominal too; admitting records must not turn
         // unsupported numeric values into empty JSON objects.
         if IsUnmappedScalar(type) {
-            return Failure(JsonError.UnsupportedMapping("Unsupported scalar type"))
+            return Failure("Unsupported scalar type")
         }
         if type is NominalTypeInfo nominal {
             if nominal.IsUnionDeclaration {
-                return Failure(JsonError.UnsupportedMapping("Nominal unions require an explicit JSON mapping"))
+                return Failure("Nominal unions require an explicit JSON mapping")
             }
         }
         if (type.IsValueType && (!type.IsNominalType || type.IsEnum || type.IsUnion)) || type.IsInterface || type.IsArray || type.IsByRef || type.IsPointer || type.ContainsGenericParameters || type.GenericArgumentCount != 0 {
-            return Failure(JsonError.UnsupportedMapping("Expected a scalar, typed array or nongeneric object record"))
+            return Failure("Expected a scalar, typed array or nongeneric object record")
         }
         return Ok(())
     }
 
-    private static func CheckProperty(property: PropertyInfo, options: JsonSerializerOptions) -> Result<unit, JsonError> {
+    private static func CheckProperty(property: PropertyInfo, options: JsonSerializerOptions) -> Result<unit, string> {
         if property.GetIndexParameters().Count != 0 {
-            return Failure(JsonError.UnsupportedMapping("Indexed property: " + property.Name))
+            return Failure("Indexed property: " + property.Name)
         }
         return Ok(())
     }
 
-    private static func Properties(type: TypeInfo) -> Result<Sequence<PropertyInfo>, JsonError> {
+    private static func Properties(type: TypeInfo) -> Result<Sequence<PropertyInfo>, string> {
         let properties = ArrayList<PropertyInfo>()
         var owner = type
         while !owner.Equals(typeof(Object)) && !owner.Equals(typeof(ValueType)) {
             if owner.GenericArgumentCount != 0 {
-                return Failure(JsonError.UnsupportedMapping("Generic base properties are unsupported"))
+                return Failure("Generic base properties are unsupported")
             }
             for property in owner.GetProperties() {
                 var hidden = false
@@ -86,39 +86,39 @@ internal class ObjectMapper {
         return Ok(properties)
     }
 
-    internal static func WriteDefault(value: Object, type: TypeInfo, depth: int, options: JsonSerializerOptions) -> Result<JsonValue, JsonError> {
+    internal static func WriteDefault(value: Object, type: TypeInfo, depth: int, options: JsonSerializerOptions) -> Result<JsonValue, JsonWriteMappingError> {
         return WriteResolved(value, type, depth, options, None, false)
     }
 
-    internal static func ReadDefault(value: JsonValue, type: TypeInfo, depth: int, options: JsonSerializerOptions) -> Result<Object, JsonError> {
+    internal static func ReadDefault(value: JsonValue, type: TypeInfo, depth: int, options: JsonSerializerOptions) -> Result<Object, JsonReadMappingError> {
         return ReadResolved(value, type, depth, options, None, false)
     }
 
-    static func Write(value: Object) -> Result<JsonValue, JsonError> {
+    static func Write(value: Object) -> Result<JsonValue, JsonWriteMappingError> {
         return WriteAt(value, value.GetType(), 0, JsonSerializerOptions())
     }
 
-    internal static func WriteAt(value: Object?, type: TypeInfo, depth: int, options: JsonSerializerOptions) -> Result<JsonValue, JsonError> {
+    internal static func WriteAt(value: Object?, type: TypeInfo, depth: int, options: JsonSerializerOptions) -> Result<JsonValue, JsonWriteMappingError> {
         options.Freeze()
-        let selected = JsonConverterResolver.Type(type, options)?
+        let selected = JsonConverterResolver.Type(type, options).MapError(error => error.ForWrite())?
         return WriteResolved(value, type, depth, options, selected)
     }
 
-    private static func WriteResolved(value: Object?, type: TypeInfo, depth: int, options: JsonSerializerOptions, selected: Optional<JsonConverter>, polymorphism: bool = true) -> Result<JsonValue, JsonError> {
-        let present: Object = value ?? return Failure(JsonError.UnsupportedMapping("Null mapped value"))
+    private static func WriteResolved(value: Object?, type: TypeInfo, depth: int, options: JsonSerializerOptions, selected: Optional<JsonConverter>, polymorphism: bool = true) -> Result<JsonValue, JsonWriteMappingError> {
+        let present: Object = value ?? return Failure(JsonWriteMappingError.UnsupportedMapping("Null mapped value"))
         if let Some(converter) = selected {
-            if depth > 4 { return Failure(JsonError.LimitExceeded("Converter depth exceeds four")) }
+            if depth > 4 { return Failure(JsonWriteMappingError.LimitExceeded("Converter depth exceeds four")) }
             let writer = Utf8JsonWriter()
             writer.MappingDepth = depth
-            _ = converter.WriteObject(writer, present, options)?
-            let encoded = writer.Finish().MapError(error => JsonError.FromTokenWrite(error))?
-            return JsonSerializer.DeserializeNode(encoded).MapError(error => JsonError.FromParse(error))
+            _ = converter.WriteObject(writer, present, options).MapError(cause => JsonWriteMappingError.ConverterFailure(cause))?
+            let encoded = writer.Finish().MapError(error => JsonWriteMappingError.ConverterContract(error.Message))?
+            return JsonSerializer.DeserializeNode(encoded).MapError(error => JsonWriteMappingError.InvalidConverterOutput(error))
         }
         if polymorphism {
             let mapped = JsonPolymorphism.Write(present, type, depth, options)?
             if let Some(node) = mapped { return Ok(node) }
         }
-        _ = CheckType(type, options)?
+        _ = CheckType(type, options).MapError(message => JsonWriteMappingError.UnsupportedMapping(message))?
         if IsNodeType(type) {
             if present is JsonValue node {
                 if MatchesNode(node, type) {
@@ -127,17 +127,17 @@ internal class ObjectMapper {
                     return Ok(node)
                 }
             }
-            return Failure(JsonError.TypeMismatch("declared JSON node kind"))
+            return Failure(JsonWriteMappingError.TypeMismatch("declared JSON node kind"))
         }
         let collection = neoCLR.Runtime.ReflectionCollectionKind(type)
         let actual = present.GetType()
         if collection != 0 {
             if neoCLR.Runtime.ReflectionCollectionKind(actual) != collection ||
                !actual.GetGenericArgument(collection - 1).Equals(type.GetGenericArgument(collection - 1)) {
-                return Failure(JsonError.UnsupportedMapping("Incompatible collection value"))
+                return Failure(JsonWriteMappingError.UnsupportedMapping("Incompatible collection value"))
             }
         } else if !actual.Equals(type) {
-            return Failure(JsonError.UnsupportedMapping("Polymorphic mapped value"))
+            return Failure(JsonWriteMappingError.UnsupportedMapping("Polymorphic mapped value"))
         }
         if type.IsEnum {
             let number = neoCLR.Runtime.ReflectionEnumValue(present)
@@ -155,13 +155,17 @@ internal class ObjectMapper {
             return Ok(JsonBoolean(flag))
         }
         if depth >= 4 {
-            return Failure(JsonError.LimitExceeded("Container depth exceeds four (or cyclic graph)"))
+            return Failure(JsonWriteMappingError.LimitExceeded("Container depth exceeds four (or cyclic graph)"))
         }
+        return WriteContainer(present, type, collection, depth, options)
+    }
+
+    private static func WriteContainer(present: Object, type: TypeInfo, collection: int, depth: int, options: JsonSerializerOptions) -> Result<JsonValue, JsonWriteMappingError> {
         if collection != 0 {
             let element = type.GetGenericArgument(collection - 1)
             let count = neoCLR.Runtime.ReflectionCollectionCount(type, present)
             if count > 31 {
-                return Failure(JsonError.LimitExceeded("Collection exceeds 31 items"))
+                return Failure(JsonWriteMappingError.LimitExceeded("Collection exceeds 31 items"))
             }
             if collection == 1 {
                 let sequence = JsonArray()
@@ -177,17 +181,17 @@ internal class ObjectMapper {
                 let key = neoCLR.Runtime.ReflectionCollectionKey(type, present, index)
                 let item = neoCLR.Runtime.ReflectionCollectionGet(type, present, index)
                 let child = WriteAt(item, element, depth + 1, options)?
-                _ = map.AddDocumentProperty(key, child)?
+                _ = map.Add(key, child).MapError(error => JsonWriteMappingError.DuplicateProperty(error.Name))?
             }
             return Ok(map)
         }
         if type.IsArray {
             let Some(element) = type.GetElementType() else {
-                return Failure(JsonError.UnsupportedMapping("Missing array element type"))
+                return Failure(JsonWriteMappingError.UnsupportedMapping("Missing array element type"))
             }
             let count = ArrayReflection.GetLength(present)
             if count > 31 {
-                return Failure(JsonError.LimitExceeded("Array exceeds 31 items"))
+                return Failure(JsonWriteMappingError.LimitExceeded("Array exceeds 31 items"))
             }
             let array = JsonArray()
             for index in 0..count {
@@ -197,52 +201,56 @@ internal class ObjectMapper {
             }
             return Ok(array)
         }
+        return WriteProperties(present, type, depth, options)
+    }
+
+    private static func WriteProperties(present: Object, type: TypeInfo, depth: int, options: JsonSerializerOptions) -> Result<JsonValue, JsonWriteMappingError> {
         let document = JsonObject()
-        let readable = Properties(type)?
+        let readable = Properties(type).MapError(message => JsonWriteMappingError.UnsupportedMapping(message))?
         for property in readable {
             if !property.IsStatic && property.GetGetMethod() is Some(_) {
-                _ = CheckProperty(property, options)?
+                _ = CheckProperty(property, options).MapError(message => JsonWriteMappingError.UnsupportedMapping(message))?
                 let item: Object? = match property.GetValue(present) {
                     Ok(let content) => content
-                    Failure(let reason) => return Failure(JsonError.Reflection(reason))
+                    Failure(let reason) => return Failure(JsonWriteMappingError.Reflection(reason))
                 }
-                let selected = JsonConverterResolver.Property(property, options)?
+                let selected = JsonConverterResolver.Property(property, options).MapError(error => error.ForWrite())?
                 let node = WriteResolved(item, property.PropertyType, depth + 1, options, selected)?
-                _ = document.AddDocumentProperty(property.Name, node)?
+                _ = document.Add(property.Name, node).MapError(error => JsonWriteMappingError.DuplicateProperty(error.Name))?
             }
         }
         return Ok(document)
     }
 
-    static func Read(value: JsonValue, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, JsonError> {
+    static func Read(value: JsonValue, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, JsonReadMappingError> {
         return ReadAt(value, type, 0, JsonSerializerOptions())
     }
 
-    internal static func ReadAt(value: JsonValue, type: TypeInfo, depth: int, options: JsonSerializerOptions) -> Result<Object, JsonError> {
+    internal static func ReadAt(value: JsonValue, type: TypeInfo, depth: int, options: JsonSerializerOptions) -> Result<Object, JsonReadMappingError> {
         options.Freeze()
         // Syntax is validated first; all conversions execute exactly once.
         return ReadValue(value, type, depth, options)
     }
 
-    private static func ReadValue(value: JsonValue, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, depth: int, options: JsonSerializerOptions) -> Result<Object, JsonError> {
-        let selected = JsonConverterResolver.Type(type, options)?
+    private static func ReadValue(value: JsonValue, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, depth: int, options: JsonSerializerOptions) -> Result<Object, JsonReadMappingError> {
+        let selected = JsonConverterResolver.Type(type, options).MapError(error => error.ForRead())?
         return ReadResolved(value, type, depth, options, selected)
     }
 
-    private static func ReadResolved(value: JsonValue, type: TypeInfo, depth: int, options: JsonSerializerOptions, selected: Optional<JsonConverter>, polymorphism: bool = true) -> Result<Object, JsonError> {
+    private static func ReadResolved(value: JsonValue, type: TypeInfo, depth: int, options: JsonSerializerOptions, selected: Optional<JsonConverter>, polymorphism: bool = true) -> Result<Object, JsonReadMappingError> {
         if let Some(converter) = selected {
-            if depth > 4 { return Failure(JsonError.LimitExceeded("Converter depth exceeds four")) }
-            let encoded = DocumentWriter(false).Write(value).MapError(error => JsonError.LimitExceeded(error.Message))?
-            let reader = Utf8JsonReader.Create(encoded).MapError(error => JsonError.FromParse(error))?
+            if depth > 4 { return Failure(JsonReadMappingError.LimitExceeded("Converter depth exceeds four")) }
+            let encoded = DocumentWriter(false).Write(value).MapError(error => JsonReadMappingError.LimitExceeded(error.Message))?
+            let reader = Utf8JsonReader.Create(encoded)!
             reader.MappingDepth = depth
             _ = reader.Read()
             let end = reader.ValueEnd
-            let result = converter.ReadObject(reader, type, options)?
+            let result = converter.ReadObject(reader, type, options).MapError(cause => JsonReadMappingError.ConverterFailure(cause))?
             if reader.Position != end {
-                return Failure(JsonError.Converter("Converter must consume exactly one value"))
+                return Failure(JsonReadMappingError.ConverterContract("Converter must consume exactly one value"))
             }
             if !type.IsInstanceOfType(result) {
-                return Failure(JsonError.Converter("Converter returned an incompatible value"))
+                return Failure(JsonReadMappingError.ConverterContract("Converter returned an incompatible value"))
             }
             return Ok(result)
         }
@@ -250,45 +258,49 @@ internal class ObjectMapper {
             let mapped = JsonPolymorphism.Read(value, type, depth, options)?
             if let Some(instance) = mapped { return Ok(instance) }
         }
-        _ = CheckType(type, options)?
+        _ = CheckType(type, options).MapError(message => JsonReadMappingError.UnsupportedMapping(message))?
         if IsNodeType(type) {
             if MatchesNode(value, type) {
                 return Ok(value)
             }
-            return Failure(JsonError.TypeMismatch("declared JSON node kind"))
+            return Failure(JsonReadMappingError.TypeMismatch("declared JSON node kind"))
         }
         if type.Equals(typeof(string)) {
             if value is JsonString text {
                 return Ok(text.Value)
             }
-            return Failure(JsonError.TypeMismatch("string"))
+            return Failure(JsonReadMappingError.TypeMismatch("string"))
         }
         if type.Equals(typeof(int)) {
             if value is JsonNumber number {
-                let parsed = number.AsInt32().MapError(_ => JsonError.NumberOutOfRange)?
+                let parsed = number.AsInt32().MapError(reason => JsonReadMappingError.InvalidInteger(reason))?
                 return Ok(parsed)
             }
-            return Failure(JsonError.TypeMismatch("Int32"))
+            return Failure(JsonReadMappingError.TypeMismatch("Int32"))
         }
         if type.Equals(typeof(bool)) {
             if value is JsonBoolean flag {
                 return Ok(flag.Value)
             }
-            return Failure(JsonError.TypeMismatch("Boolean"))
+            return Failure(JsonReadMappingError.TypeMismatch("Boolean"))
         }
         if type.IsEnum {
             if value is JsonNumber number {
-                let bits = number.AsInt32().MapError(_ => JsonError.NumberOutOfRange)?
+                let bits = number.AsInt32().MapError(reason => JsonReadMappingError.InvalidInteger(reason))?
                 return Ok(neoCLR.Runtime.ReflectionEnumCreate(type, bits))
             }
-            return Failure(JsonError.TypeMismatch("enum Int32 number"))
+            return Failure(JsonReadMappingError.TypeMismatch("enum Int32 number"))
         }
         if type.IsValueType {
-            return Failure(JsonError.UnsupportedMapping("Value-record deserialization requires constructor mapping"))
+            return Failure(JsonReadMappingError.UnsupportedMapping("Value-record deserialization requires constructor mapping"))
         }
         if depth >= 4 {
-            return Failure(JsonError.LimitExceeded("Container depth exceeds four"))
+            return Failure(JsonReadMappingError.LimitExceeded("Container depth exceeds four"))
         }
+        return ReadContainer(value, type, depth, options)
+    }
+
+    private static func ReadContainer(value: JsonValue, type: TypeInfo, depth: int, options: JsonSerializerOptions) -> Result<Object, JsonReadMappingError> {
         let collection = neoCLR.Runtime.ReflectionCollectionKind(type)
         if collection != 0 {
             let element = type.GetGenericArgument(collection - 1)
@@ -302,7 +314,7 @@ internal class ObjectMapper {
                     }
                     return Ok(neoCLR.Runtime.ReflectionCollectionCreate(type, items, []))
                 }
-                return Failure(JsonError.TypeMismatch("array"))
+                return Failure(JsonReadMappingError.TypeMismatch("array"))
             }
             if value is JsonObject map {
                 let items = System.Array<Object>.Create(map.Count)
@@ -315,11 +327,11 @@ internal class ObjectMapper {
                 }
                 return Ok(neoCLR.Runtime.ReflectionCollectionCreate(type, items, keys))
             }
-            return Failure(JsonError.TypeMismatch("object"))
+            return Failure(JsonReadMappingError.TypeMismatch("object"))
         }
         if type.IsArray {
             let Some(element) = type.GetElementType() else {
-                return Failure(JsonError.UnsupportedMapping("Missing array element type"))
+                return Failure(JsonReadMappingError.UnsupportedMapping("Missing array element type"))
             }
             if value is JsonArray array {
                 let items = System.Array<Object>.Create(array.Count)
@@ -330,35 +342,39 @@ internal class ObjectMapper {
                 }
                 return Ok(ArrayReflection.Create(type, items))
             }
-            return Failure(JsonError.TypeMismatch("array"))
+            return Failure(JsonReadMappingError.TypeMismatch("array"))
         }
         if value is JsonObject document {
-            let properties = ArrayList<PropertyInfo>()
-            let values = ArrayList<Object>()
-            let writable = Properties(type)?
-            for property in writable {
-                if !property.IsStatic && property.GetSetMethod() is Some(_) {
-                    _ = CheckProperty(property, options)?
-                    let Some(item) = document.Find(property.Name) else {
-                        return Failure(JsonError.MissingField(property.Name))
-                    }
-                    let selected = JsonConverterResolver.Property(property, options)?
-                    let mapped = ReadResolved(item, property.PropertyType, depth + 1, options, selected)?
-                    values.Add(mapped)
-                    properties.Add(property)
-                }
-            }
-            let instance = match type.CreateInstance() {
-                Ok(let created) => created
-                Failure(let reason) => return Failure(JsonError.Reflection(reason))
-            }
-            for index in 0..properties.Count {
-                if let Failure(reason) = properties[index].SetValue(instance, values[index]) {
-                    return Failure(JsonError.Reflection(reason))
-                }
-            }
-            return Ok(instance)
+            return ReadProperties(document, type, depth, options)
         }
-        return Failure(JsonError.TypeMismatch("object"))
+        return Failure(JsonReadMappingError.TypeMismatch("object"))
+    }
+
+    private static func ReadProperties(document: JsonObject, type: TypeInfo, depth: int, options: JsonSerializerOptions) -> Result<Object, JsonReadMappingError> {
+        let properties = ArrayList<PropertyInfo>()
+        let values = ArrayList<Object>()
+        let writable = Properties(type).MapError(message => JsonReadMappingError.UnsupportedMapping(message))?
+        for property in writable {
+            if !property.IsStatic && property.GetSetMethod() is Some(_) {
+                _ = CheckProperty(property, options).MapError(message => JsonReadMappingError.UnsupportedMapping(message))?
+                let Some(item) = document.Find(property.Name) else {
+                    return Failure(JsonReadMappingError.MissingField(property.Name))
+                }
+                let selected = JsonConverterResolver.Property(property, options).MapError(error => error.ForRead())?
+                let mapped = ReadResolved(item, property.PropertyType, depth + 1, options, selected)?
+                values.Add(mapped)
+                properties.Add(property)
+            }
+        }
+        let instance = match type.CreateInstance() {
+            Ok(let created) => created
+            Failure(let reason) => return Failure(JsonReadMappingError.Reflection(reason))
+        }
+        for index in 0..properties.Count {
+            if let Failure(reason) = properties[index].SetValue(instance, values[index]) {
+                return Failure(JsonReadMappingError.Reflection(reason))
+            }
+        }
+        return Ok(instance)
     }
 }

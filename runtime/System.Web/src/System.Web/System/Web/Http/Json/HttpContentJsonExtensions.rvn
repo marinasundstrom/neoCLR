@@ -22,7 +22,7 @@ public extension HttpContentJsonExtensions for HttpContent {
                 return Task.FromResult<Result<T, JsonError>>(Result<T, JsonError>.Failure(JsonError.Read(TextReadError.IoFailure)))
             }
             if let Some(stream) = self.TryGetStream() {
-                return JsonSerializer.Deserialize<T>(HttpContentTextInput(self, stream, cancellationToken))
+                return JsonContent.ReadStream<T>(HttpContentTextInput(self, stream, cancellationToken))
             }
         }
         let source = Promise<Result<T, JsonError>>()
@@ -41,7 +41,7 @@ public extension HttpContentJsonExtensions for HttpContent {
                 return Task.FromResult<Result<Object, JsonError>>(Result<Object, JsonError>.Failure(JsonError.Read(TextReadError.IoFailure)))
             }
             if let Some(stream) = self.TryGetStream() {
-                return JsonSerializer.Deserialize(HttpContentTextInput(self, stream, cancellationToken), type)
+                return JsonContent.ReadStream(HttpContentTextInput(self, stream, cancellationToken), type)
             }
         }
         let source = Promise<Result<Object, JsonError>>()

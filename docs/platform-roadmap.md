@@ -33,8 +33,8 @@ Retire `JsonError` wherever a narrower recovery contract covers the operation.
 [JSON numbers](../api-docs/json.md#json-number-conversion) report malformed
 number text or checked integer conversion errors at the respective operation.
 [Converter registration](../api-docs/json-converters.md#registering-and-selecting-converters)
-reports read-only options. Next, trace object mapping and HTTP helpers through
-the callbacks they actually invoke. Today a custom `JsonConverter<T>` can return any `JsonError`;
+reports read-only options. [Object mapping](../api-docs/json.md#object-mapping-errors) now distinguishes read and write
+failures and retains callback errors. HTTP helper and converter callback contracts remain for review. Today a custom `JsonConverter<T>` can return any `JsonError`;
 preserve its cause at dispatch while reviewing the callback contract itself.
 Keep a broad union only where callers need the full set of alternatives.
 

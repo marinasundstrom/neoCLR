@@ -76,7 +76,7 @@ func ReadReply(result: Result<HttpClientResponse, HttpError | JsonError>) -> Res
     }
     let reply = JsonContent.Read<Acknowledgement>(response.Content)?
     if reply.accepted {
-        let output = JsonSerializer.Serialize(reply)?
+        let output = JsonSerializer.Serialize(reply).MapError(error => JsonError.FromMappingWrite(error))?
         return Ok(output)
     }
     return Failure(AppError.Body("Unexpected acknowledgement"))

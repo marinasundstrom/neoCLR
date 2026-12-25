@@ -1,0 +1,66 @@
+module System.Data.Json
+
+import System.*
+import System.Runtime.Reflection.*
+
+/// Failures while mapping a JSON value to a declared type. ConverterFailure preserves the callback error.
+public union JsonReadMappingError {
+    case UnsupportedMapping(message: string)
+    case TypeMismatch(expected: string)
+    case LimitExceeded(message: string)
+    case InvalidOptions(message: string)
+    case Reflection(reason: ReflectionError)
+    case ConverterContract(message: string)
+    case ConverterFailure(cause: JsonError)
+    case MissingField(name: string)
+    case InvalidInteger(reason: NumberParseError)
+    case DiscriminatorOrder(message: string)
+
+    /// Adapts the mapping failure for existing converter and HTTP contracts.
+    func ToJsonError() -> JsonError {
+        return self match {
+            UnsupportedMapping(let message) => JsonError.UnsupportedMapping(message)
+            TypeMismatch(let expected) => JsonError.TypeMismatch(expected)
+            LimitExceeded(let message) => JsonError.LimitExceeded(message)
+            InvalidOptions(let message) => JsonError.InvalidOptions(message)
+            Reflection(let reason) => JsonError.Reflection(reason)
+            ConverterContract(let message) => JsonError.Converter(message)
+            ConverterFailure(let cause) => cause
+            MissingField(let name) => JsonError.MissingField(name)
+            InvalidInteger(let reason) => JsonError.NumberOutOfRange
+            DiscriminatorOrder(let message) => JsonError.Syntax(message)
+        }
+    }
+
+    override func ToString() -> string => ToJsonError().ToString()
+}
+
+/// Failures while mapping an object to a JSON value. ConverterFailure preserves the callback error.
+public union JsonWriteMappingError {
+    case UnsupportedMapping(message: string)
+    case TypeMismatch(expected: string)
+    case LimitExceeded(message: string)
+    case InvalidOptions(message: string)
+    case Reflection(reason: ReflectionError)
+    case ConverterContract(message: string)
+    case ConverterFailure(cause: JsonError)
+    case DuplicateProperty(name: string)
+    case InvalidConverterOutput(reason: JsonParseError)
+
+    /// Adapts the mapping failure for existing converter and HTTP contracts.
+    func ToJsonError() -> JsonError {
+        return self match {
+            UnsupportedMapping(let message) => JsonError.UnsupportedMapping(message)
+            TypeMismatch(let expected) => JsonError.TypeMismatch(expected)
+            LimitExceeded(let message) => JsonError.LimitExceeded(message)
+            InvalidOptions(let message) => JsonError.InvalidOptions(message)
+            Reflection(let reason) => JsonError.Reflection(reason)
+            ConverterContract(let message) => JsonError.Converter(message)
+            ConverterFailure(let cause) => cause
+            DuplicateProperty(let name) => JsonError.DuplicateField(name)
+            InvalidConverterOutput(let reason) => JsonError.FromParse(reason)
+        }
+    }
+
+    override func ToString() -> string => ToJsonError().ToString()
+}

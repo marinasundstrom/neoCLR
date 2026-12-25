@@ -11,41 +11,41 @@ enum Availability { Available = 1, BackOrder = 2 }
 
 async func Run() -> Task<Result<string, JsonError>> {
     // Numeric enum values are the default; names require explicit registration.
-    let numeric = JsonSerializer.Deserialize<Availability>("2")?
-    let numericJson = JsonSerializer.Serialize(numeric)?
+    let numeric = JsonSerializer.Deserialize<Availability>("2").MapError(error => JsonError.FromMappingRead(error))?
+    let numericJson = JsonSerializer.Serialize(numeric).MapError(error => JsonError.FromMappingWrite(error))?
     if numeric != Availability.BackOrder || numericJson != "2" {
         return Failure(JsonError.Converter("Unexpected numeric enum mapping"))
     }
     let options = JsonSerializerOptions()
     _ = options.Converters.Add(JsonStringEnumConverter<Availability>())!
     _ = options.Converters.Add(ProductCodeConverter())!
-    let availability = JsonSerializer.Deserialize<Availability>("\"available\"", options)?
-    let availabilityJson = JsonSerializer.Serialize<Availability>(availability, options)?
+    let availability = JsonSerializer.Deserialize<Availability>("\"available\"", options).MapError(error => JsonError.FromMappingRead(error))?
+    let availabilityJson = JsonSerializer.Serialize<Availability>(availability, options).MapError(error => JsonError.FromMappingWrite(error))?
     if availabilityJson != "\"Available\"" {
         return Failure(JsonError.Converter("Unexpected enum mapping"))
     }
-    let catalog = JsonSerializer.Deserialize<Catalog>("{\"Featured\":\"A-1\",\"Codes\":[\"B-2\"],\"Aliases\":{\"new\":\"C-3\"}}", options)?
+    let catalog = JsonSerializer.Deserialize<Catalog>("{\"Featured\":\"A-1\",\"Codes\":[\"B-2\"],\"Aliases\":{\"new\":\"C-3\"}}", options).MapError(error => JsonError.FromMappingRead(error))?
     if catalog.Featured.Value != "A-1" || catalog.Codes[0].Value != "B-2" || catalog.Aliases["new"].Value != "C-3" {
         return Failure(JsonError.Converter("Unexpected nested mapping"))
     }
     // Attributes need no options registration.
-    let attributed = JsonSerializer.Deserialize<AnnotatedCatalog>("{\"Featured\":\"D-4\",\"Other\":\"E-5\"}")?
+    let attributed = JsonSerializer.Deserialize<AnnotatedCatalog>("{\"Featured\":\"D-4\",\"Other\":\"E-5\"}").MapError(error => JsonError.FromMappingRead(error))?
     if attributed.Featured.Value != "D-4" || attributed.Other.Value != "E-5" {
         return Failure(JsonError.Converter("Unexpected attribute mapping"))
     }
     // Preserve the declared base type when selecting its discriminator policy.
-    let shape = JsonSerializer.Deserialize<Shape>("{\"\$type\":\"circle\",\"Radius\":3,\"Name\":\"round\"}")?
-    let shapeJson = JsonSerializer.Serialize<Shape>(shape, options)?
+    let shape = JsonSerializer.Deserialize<Shape>("{\"\$type\":\"circle\",\"Radius\":3,\"Name\":\"round\"}").MapError(error => JsonError.FromMappingRead(error))?
+    let shapeJson = JsonSerializer.Serialize<Shape>(shape, options).MapError(error => JsonError.FromMappingWrite(error))?
     if !(shape is Circle) || shapeJson != "{\"\$type\":\"circle\",\"Radius\":3,\"Name\":\"round\"}" {
         return Failure(JsonError.Converter("Unexpected hierarchy mapping"))
     }
     let memory = MemoryStream()
-    _ = await JsonSerializer.Serialize(memory, catalog, options)?
+    _ = (await JsonSerializer.Serialize(memory, catalog, options)).MapError(error => JsonError.FromMappingWrite(error))?
     _ = memory.Seek(0)!
     let result = await JsonSerializer.Deserialize<Catalog>(memory, options)
     memory.Close()
-    let restored = result?
-    return JsonSerializer.Serialize<Catalog>(restored, options)
+    let restored = result.MapError(error => JsonError.FromMappingRead(error))?
+    return JsonSerializer.Serialize<Catalog>(restored, options).MapError(error => JsonError.FromMappingWrite(error))
 }
 
 async func Main() -> Task<int> {

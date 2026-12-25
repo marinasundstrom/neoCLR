@@ -13,10 +13,32 @@ and maps supported objects and arrays. Use JsonValue for a document tree, or the
 typed overloads for nongeneric reference objects, typed arrays and root String,
 Int32 or Boolean values.
 
-Object-mapping operations return Result with
-[JsonError](xref:System.Data.Json.JsonError). The mapping rules and size limits
-below define the supported subset. Stream operations return Tasks; use `await`.
+## Object-mapping errors
 
+`JsonReadMappingError` describes conversion from a validated JSON value to a
+declared type. Missing properties carry their names. Integer failures carry
+`NumberParseError`, and reflection failures retain their original causes.
+`JsonWriteMappingError` describes conversion in the other direction, including
+duplicate output properties, getter failures and document limits.
+
+| Serializer operation | Recoverable errors |
+| --- | --- |
+| Read an existing node | `JsonReadMappingError` |
+| Read text | Mapping or `JsonParseError` |
+| Read UTF-8 bytes | Mapping, `JsonParseError` or `InvalidUtf8Error` |
+| Read a stream | Mapping, `JsonParseError` or `TextReadError` |
+| Read the current token | Mapping or `JsonTokenMismatchError` |
+| Write text or owned bytes | `JsonWriteMappingError` |
+| Write a stream | Mapping or the destination's `StreamError` |
+| Write into a token writer | Mapping or `JsonWriterStateError` |
+
+Both directions report `ConverterFailure(cause)` when a selected converter or
+its attribute factory returns a failure. The original `JsonError` case and
+payload are preserved, including at a nested property or collection element.
+`ConverterContract(message)` diagnoses a callback that returns success with an
+incompatible value, incorrect cursor position, or incomplete output. HTTP
+helpers and converter overrides that expose `JsonError` can adapt these results
+explicitly with `JsonError.FromMappingRead` and `FromMappingWrite`.
 
 ## JSON number conversion
 
@@ -29,8 +51,7 @@ example, `1e0` is valid, while `01` returns the rejected spelling in
 spellings in the inclusive range −2147483648 through 2147483647. Fractional
 and exponent spellings, including `1.0` and `1e0`, return
 `NumberParseError.InvalidFormat`. An integer such as `2147483648` returns
-`NumberParseError.Overflow`. Object mapping adapts both conversion failures
-to its existing `JsonError.NumberOutOfRange` case.
+`NumberParseError.Overflow`. Object mapping preserves the reason in `JsonReadMappingError.InvalidInteger`.
 
 ## JSONPath selection (development)
 
@@ -96,7 +117,7 @@ adapts a DOM write failure to `LimitExceeded` or `Write`.
 ## UTF-8 byte output (development)
 
 `JsonSerializer.SerializeToUtf8Bytes(value)` and
-`SerializeToUtf8Bytes(value, options)` return `Result<byte[], JsonError>` containing
+`SerializeToUtf8Bytes(value, options)` return `Result<byte[], JsonWriteMappingError>` containing
 newly owned UTF-8 storage. They accept the same supported objects and JsonValue
 nodes as Serialize, with the same mapping errors, 1024-byte output limit, 32-value
 limit and maximum container depth of four. Formatting counts toward the byte limit.
@@ -113,7 +134,7 @@ whole-document text before invoking the parser. Incremental stream parsing remai
 
 Stream APIs validate the complete document before the first write and leave the
 stream open without flushing it. An output I/O failure can follow partial output;
-the DOM overload returns the original StreamError and the object-mapping overload wraps it in JsonError.Write. A pending write retains
+both overloads return the original StreamError. A pending write retains
 its owned byte array until completion. Shared OutputStream currently accepts an
 array and range; the wider Memory signature migration remains separate.
 
@@ -135,8 +156,8 @@ whose `Message` explains the invalid setting.
 `DepthExceeded(maxDepth)`. The duplicate name is decoded and the depth is the
 effective limit. For streams, malformed UTF-8 is `TextReadError.InvalidUtf8`;
 other read failures preserve the text reader's cause. Parsing leaves the
-caller's stream open. Typed object mapping, converter and HTTP APIs that
-return `JsonError` adapt parsing failures via `JsonError.FromParse`.
+caller's stream open. Typed object reads preserve parsing failures as `JsonParseError`. Converter
+and HTTP boundaries can adapt them with `JsonError.FromParse`.
 
 For byte input, `result is Failure(InvalidUtf8Error)` matches the encoding
 error directly. The pattern evaluates to false for malformed JSON in valid
@@ -148,8 +169,8 @@ The native reference includes these synchronous overloads:
 
 ```text
 DeserializeNode(utf8: ReadOnlySpan<byte>) -> Result<JsonValue, JsonParseError | InvalidUtf8Error>
-Deserialize<T>(utf8: ReadOnlySpan<byte>) -> Result<T, JsonError>
-Deserialize(utf8: ReadOnlySpan<byte>, type: TypeInfo) -> Result<Object, JsonError>
+Deserialize<T>(utf8: ReadOnlySpan<byte>) -> Result<T, JsonReadMappingError | JsonParseError | InvalidUtf8Error>
+Deserialize(utf8: ReadOnlySpan<byte>, type: TypeInfo) -> Result<Object, JsonReadMappingError | JsonParseError | InvalidUtf8Error>
 ```
 
 Only the selected window is read. Input is borrowed for the call and never stored;
@@ -205,12 +226,12 @@ SerializeNode(output: OutputStream, value: JsonValue) -> Task<Result<unit, JsonW
 Object mapping uses these methods:
 
 ```text
-Deserialize<T>(text: string) -> Result<T, JsonError>
-Deserialize<T>(input: InputStream) -> Result<T, JsonError>
-Deserialize(text: string, type: TypeInfo) -> Result<Object, JsonError>
-Deserialize(input: InputStream, type: TypeInfo) -> Result<Object, JsonError>
-Serialize(value: Object) -> Result<string, JsonError>
-Serialize(output: OutputStream, value: Object) -> Result<unit, JsonError>
+Deserialize<T>(text: string) -> Result<T, JsonReadMappingError | JsonParseError>
+Deserialize<T>(input: InputStream) -> Task<Result<T, JsonReadMappingError | JsonParseError | TextReadError>>
+Deserialize(text: string, type: TypeInfo) -> Result<Object, JsonReadMappingError | JsonParseError>
+Deserialize(input: InputStream, type: TypeInfo) -> Task<Result<Object, JsonReadMappingError | JsonParseError | TextReadError>>
+Serialize(value: Object) -> Result<string, JsonWriteMappingError>
+Serialize(output: OutputStream, value: Object) -> Task<Result<unit, JsonWriteMappingError | StreamError>>
 ```
 
 Use `JsonSerializer.Deserialize<YourClass>(text)?` for a typed result, or pass
@@ -230,7 +251,7 @@ held as Object. Prefer SerializeNode when explicitly working with nodes.
 Declare a property or array element as `JsonValue` to retain any JSON kind inside
 an otherwise typed model. `JsonObject`, `JsonArray`, `JsonString`, `JsonNumber`,
 `JsonBoolean` and `JsonNull` require the matching kind; a mismatch returns
-`JsonError.TypeMismatch` before constructing the containing model; earlier nested
+`JsonReadMappingError.TypeMismatch` before constructing the containing model; earlier nested
 values may already have been converted. The same rule
 applies to root `Deserialize<T>` calls and the TypeInfo overload.
 
@@ -568,7 +589,7 @@ or array `GetElement` when absence or invalid bounds should be recoverable.
 
 Match `Failure(let missing)` and read `missing.Name` when a required field is
 absent. For an optional field, `Find(name)` returns `None` on absence. DTO readers
-that require a property still report `JsonError.MissingField` as a mapping failure.
+that require a property still report `JsonReadMappingError.MissingField` as a mapping failure.
 
 The contacts sample reads the name from an existing object.
 
@@ -634,7 +655,7 @@ _ = settings.Converters.Add(JsonUnionContracts.ForOptional<string>())!
 The default classifier matches JSON tokens before parsing the payload.
 For Result&lt;int, string&gt;, `42` reads as Ok(42) and `"42"` reads as
 Failure("42"). For Result&lt;string, string&gt;, either case can write a string,
-but reading a string returns JsonError.TypeMismatch. Supply a custom contract
+but the union converter can report a type mismatch through ConverterFailure. Supply a custom contract
 with a classifier when an existing format distinguishes the cases. A classifier
 must return an in-range index. A JsonNull case passes the null node to the
 construction callback. Mapped null object payloads are unsupported.

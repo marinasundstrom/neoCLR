@@ -6,6 +6,15 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-12-26
+
+- JSON object-mapping overloads now report directional read or write errors,
+  composing parsing, encoding, cursor and stream failures only where applicable.
+  Custom converter and attribute factory failures retain their original
+  `JsonError` payload. Update matches or adapt at converter and HTTP boundaries.
+- Structural-signature verification scales its bounded closed-call graph budget
+  with the size of the linked module, up to 4,096 calls.
+
 ### 2026-12-21
 
 - JSON DOM lookups expose their single recoverable failure directly.

@@ -61,6 +61,10 @@ document options identify invalid settings before reading any input.
 frozen options returns `JsonOptionsReadOnlyError`. [Number conversion](/docs/json.html#json-number-conversion)
 and [converter registration](/docs/json-converters.html#registering-and-selecting-converters).
 
+Object mapping reports `JsonReadMappingError` or `JsonWriteMappingError`. A
+custom converter failure retains its original case and payload in `ConverterFailure`.
+[Mapping and I/O errors](/docs/json.html#object-mapping-errors).
+
 Token accessors report the expected and actual token on a mismatch. Integer
 conversion also reports format or overflow. Token writes distinguish invalid
 writer state and output limits. Only raw number text can fail numeric syntax

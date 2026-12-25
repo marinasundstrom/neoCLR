@@ -132,11 +132,11 @@ public class JsonSerializer {
     /// <param name="value">The supported object or JSON node.</param>
     /// <returns>A newly owned compact JSON array or a mapping, validation or quota error.</returns>
     /// <remarks>The 1024-byte document, 32-value and four-level depth limits apply. No document string is created.</remarks>
-    static func SerializeToUtf8Bytes(value: Object) -> Result<byte[], JsonError> {
+    static func SerializeToUtf8Bytes(value: Object) -> Result<byte[], JsonWriteMappingError> {
         if value is JsonValue document {
-            return SerializeNodeToUtf8Bytes(document).MapError(error => JsonError.LimitExceeded(error.Message))
+            return SerializeNodeToUtf8Bytes(document).MapError(error => JsonWriteMappingError.LimitExceeded(error.Message))
         }
-        return SerializeNodeToUtf8Bytes(ObjectMapper.Write(value)?).MapError(error => JsonError.LimitExceeded(error.Message))
+        return SerializeNodeToUtf8Bytes(ObjectMapper.Write(value)?).MapError(error => JsonWriteMappingError.LimitExceeded(error.Message))
     }
 
     /// <summary>Serializes an object or JSON node directly into owned UTF-8 bytes with selected formatting.</summary>
@@ -144,13 +144,13 @@ public class JsonSerializer {
     /// <param name="options">Output formatting, included in the document byte limit.</param>
     /// <returns>A newly owned JSON array or a mapping, validation or quota error.</returns>
     /// <remarks>All validation completes before returning. The caller owns the returned bytes.</remarks>
-    static func SerializeToUtf8Bytes(value: Object, options: JsonSerializerOptions) -> Result<byte[], JsonError> {
+    static func SerializeToUtf8Bytes(value: Object, options: JsonSerializerOptions) -> Result<byte[], JsonWriteMappingError> {
         options.Freeze()
         let mapped = ObjectMapper.WriteAt(value, value.GetType(), 0, options)?
-        return DocumentWriter(options.WriteIndented).WriteBytes(mapped).MapError(error => JsonError.LimitExceeded(error.Message))
+        return DocumentWriter(options.WriteIndented).WriteBytes(mapped).MapError(error => JsonWriteMappingError.LimitExceeded(error.Message))
     }
 
-    static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(text: string) -> Result<T, JsonError> {
+    static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(text: string) -> Result<T, JsonReadMappingError | JsonParseError> {
         let instance = Deserialize(text, typeof(T))?
         return Ok((T)instance)
     }
@@ -158,59 +158,60 @@ public class JsonSerializer {
     /// <summary>Deserializes a complete borrowed UTF-8 document using the supported object mapping contract.</summary>
     /// <param name="utf8">The complete document, borrowed only during this call.</param>
     /// <returns>An independently owned value or a quota, UTF-8, syntax or mapping error.</returns>
-    static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(utf8: ReadOnlySpan<byte>) -> Result<T, JsonError> {
+    static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(utf8: ReadOnlySpan<byte>) -> Result<T, JsonReadMappingError | JsonParseError | InvalidUtf8Error> {
         let instance = Deserialize(utf8, typeof(T))?
         return Ok((T)instance)
     }
 
-    async static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(input: InputStream) -> Task<Result<T, JsonError>> {
+    async static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(input: InputStream) -> Task<Result<T, JsonReadMappingError | JsonParseError | TextReadError>> {
         let instance = await Deserialize(input, typeof(T))?
         return Ok((T)instance)
     }
 
-    static func Deserialize(text: string, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, JsonError> {
-        let document = DeserializeNode(text).MapError(error => JsonError.FromParse(error))?
-        return ObjectMapper.Read(document, type)
+    static func Deserialize(text: string, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, JsonReadMappingError | JsonParseError> {
+        let document = DeserializeNode(text)?
+        let mapped = ObjectMapper.Read(document, type)?
+        return Ok(mapped)
     }
 
     /// <summary>Deserializes a complete borrowed UTF-8 document into the specified supported type.</summary>
     /// <param name="utf8">The complete document, borrowed only during this call.</param>
     /// <param name="type">The supported target type.</param>
     /// <returns>An independently owned object or a quota, UTF-8, syntax or mapping error.</returns>
-    static func Deserialize(utf8: ReadOnlySpan<byte>, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, JsonError> {
-        let document = DeserializeNode(utf8).MapError(error => JsonError.FromParse(error))?
-        return ObjectMapper.Read(document, type)
+    static func Deserialize(utf8: ReadOnlySpan<byte>, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, JsonReadMappingError | JsonParseError | InvalidUtf8Error> {
+        let document = DeserializeNode(utf8)?
+        let mapped = ObjectMapper.Read(document, type)?
+        return Ok(mapped)
     }
 
-    async static func Deserialize(input: InputStream, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Task<Result<Object, JsonError>> {
-        let document = (await DeserializeNode(input)).MapError(error => JsonError.FromParse(error))?
-        return ObjectMapper.Read(document, type)
+    async static func Deserialize(input: InputStream, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Task<Result<Object, JsonReadMappingError | JsonParseError | TextReadError>> {
+        let document = (await DeserializeNode(input))?
+        let mapped = ObjectMapper.Read(document, type)?
+        return Ok(mapped)
     }
 
-    static func Serialize(value: Object) -> Result<string, JsonError> {
+    static func Serialize(value: Object) -> Result<string, JsonWriteMappingError> {
         if value is JsonValue document {
-            return SerializeNode(document).MapError(error => JsonError.LimitExceeded(error.Message))
+            return SerializeNode(document).MapError(error => JsonWriteMappingError.LimitExceeded(error.Message))
         }
         let mapped = ObjectMapper.Write(value)?
-        return SerializeNode(mapped).MapError(error => JsonError.LimitExceeded(error.Message))
+        return SerializeNode(mapped).MapError(error => JsonWriteMappingError.LimitExceeded(error.Message))
     }
 
     /// <summary>Serializes an object or JSON node using the selected output formatting.</summary>
     /// <param name="value">The supported object or JSON node.</param>
     /// <param name="options">Output formatting options.</param>
     /// <returns>JSON text or a mapping, validation or quota error.</returns>
-    static func Serialize(value: Object, options: JsonSerializerOptions) -> Result<string, JsonError> {
+    static func Serialize(value: Object, options: JsonSerializerOptions) -> Result<string, JsonWriteMappingError> {
         options.Freeze()
         let mapped = ObjectMapper.WriteAt(value, value.GetType(), 0, options)?
-        return DocumentWriter(options.WriteIndented).Write(mapped).MapError(error => JsonError.LimitExceeded(error.Message))
+        return DocumentWriter(options.WriteIndented).Write(mapped).MapError(error => JsonWriteMappingError.LimitExceeded(error.Message))
     }
 
-    async static func Serialize(output: OutputStream, value: Object) -> Task<Result<unit, JsonError>> {
-        if value is JsonValue document {
-            return (await SerializeNode(output, document)).MapError(error => JsonError.FromWrite(error))
-        }
-        let mapped = ObjectMapper.Write(value)?
-        return (await SerializeNode(output, mapped)).MapError(error => JsonError.FromWrite(error))
+    async static func Serialize(output: OutputStream, value: Object) -> Task<Result<unit, JsonWriteMappingError | StreamError>> {
+        let bytes = SerializeToUtf8Bytes(value)?
+        _ = (await output.Write(bytes, 0, bytes.Length))?
+        return Ok(())
     }
 
     /// <summary>Serializes an object or JSON node with selected formatting to a stream left open.</summary>
@@ -218,81 +219,88 @@ public class JsonSerializer {
     /// <param name="value">The supported object or JSON node.</param>
     /// <param name="options">Output formatting options.</param>
     /// <returns>Success or a mapping, validation, quota or stream error.</returns>
-    async static func Serialize(output: OutputStream, value: Object, options: JsonSerializerOptions) -> Task<Result<unit, JsonError>> {
+    async static func Serialize(output: OutputStream, value: Object, options: JsonSerializerOptions) -> Task<Result<unit, JsonWriteMappingError | StreamError>> {
         let bytes = SerializeToUtf8Bytes(value, options)?
         return match await output.Write(bytes, 0, bytes.Length) {
             Ok(_) => Ok(())
-            Failure(let error) => Failure(JsonError.Write(error))
+            Failure(let error) => Failure(error)
         }
     }
 
 
     /// Maps an already parsed JSON node with the declared type and configured converters.
-    static func Deserialize(node: JsonValue, type: TypeInfo, options: JsonSerializerOptions) -> Result<Object, JsonError> {
+    static func Deserialize(node: JsonValue, type: TypeInfo, options: JsonSerializerOptions) -> Result<Object, JsonReadMappingError> {
         return ObjectMapper.ReadAt(node, type, 0, options)
     }
 
     /// <summary>Deserializes text with ordered converters, including nested properties and collection elements.</summary>
-    static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(text: string, options: JsonSerializerOptions) -> Result<T, JsonError> {
+    static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(text: string, options: JsonSerializerOptions) -> Result<T, JsonReadMappingError | JsonParseError> {
         let value = Deserialize(text, typeof(T), options)?
         return Ok((T)value)
     }
 
     /// <summary>Deserializes borrowed UTF-8 with converters. No input storage is retained.</summary>
-    static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(utf8: ReadOnlySpan<byte>, options: JsonSerializerOptions) -> Result<T, JsonError> {
+    static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(utf8: ReadOnlySpan<byte>, options: JsonSerializerOptions) -> Result<T, JsonReadMappingError | JsonParseError | InvalidUtf8Error> {
         let value = Deserialize(utf8, typeof(T), options)?
         return Ok((T)value)
     }
 
     /// <summary>Deserializes buffered stream input with converters, leaving the stream open.</summary>
-    async static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(input: InputStream, options: JsonSerializerOptions) -> Task<Result<T, JsonError>> {
+    async static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(input: InputStream, options: JsonSerializerOptions) -> Task<Result<T, JsonReadMappingError | JsonParseError | TextReadError>> {
         let value = await Deserialize(input, typeof(T), options)?
         return Ok((T)value)
     }
 
     /// <summary>Deserializes a declared type with converters after validating complete JSON syntax.</summary>
-    static func Deserialize(text: string, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, options: JsonSerializerOptions) -> Result<Object, JsonError> {
+    static func Deserialize(text: string, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, options: JsonSerializerOptions) -> Result<Object, JsonReadMappingError | JsonParseError> {
         options.Freeze()
-        let node = DeserializeNode(text).MapError(error => JsonError.FromParse(error))?
-        return ObjectMapper.ReadAt(node, type, 0, options)
+        let node = DeserializeNode(text)?
+        let mapped = ObjectMapper.ReadAt(node, type, 0, options)?
+        return Ok(mapped)
     }
 
     /// <summary>Deserializes a declared type from complete borrowed UTF-8 with converters.</summary>
-    static func Deserialize(utf8: ReadOnlySpan<byte>, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, options: JsonSerializerOptions) -> Result<Object, JsonError> {
+    static func Deserialize(utf8: ReadOnlySpan<byte>, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, options: JsonSerializerOptions) -> Result<Object, JsonReadMappingError | JsonParseError | InvalidUtf8Error> {
         options.Freeze()
-        let node = DeserializeNode(utf8).MapError(error => JsonError.FromParse(error))?
-        return ObjectMapper.ReadAt(node, type, 0, options)
+        let node = DeserializeNode(utf8)?
+        let mapped = ObjectMapper.ReadAt(node, type, 0, options)?
+        return Ok(mapped)
     }
 
     /// <summary>Buffers stream input, then maps a declared type with converters. Leaves input open.</summary>
-    async static func Deserialize(input: InputStream, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, options: JsonSerializerOptions) -> Task<Result<Object, JsonError>> {
+    async static func Deserialize(input: InputStream, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, options: JsonSerializerOptions) -> Task<Result<Object, JsonReadMappingError | JsonParseError | TextReadError>> {
         options.Freeze()
-        let node = (await DeserializeNode(input)).MapError(error => JsonError.FromParse(error))?
-        return ObjectMapper.ReadAt(node, type, 0, options)
+        let node = (await DeserializeNode(input))?
+        let mapped = ObjectMapper.ReadAt(node, type, 0, options)?
+        return Ok(mapped)
     }
 
     /// <summary>Maps the current token value using the same options. Leaves the reader on its final token.</summary>
     /// <remarks>Calling this for a type handled by the current converter recurses; no converter is implicitly suppressed.</remarks>
-    static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(reader: Utf8JsonReader, options: JsonSerializerOptions) -> Result<T, JsonError> {
+    static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(reader: Utf8JsonReader, options: JsonSerializerOptions) -> Result<T, JsonReadMappingError | JsonTokenMismatchError> {
         options.Freeze()
         let depth = reader.MappingDepth + reader.CurrentDepth
-        let node = reader.ReadNode().MapError(error => JsonError.Converter("Expected " + error.Expected))?
+        let node = reader.ReadNode()?
         let value = ObjectMapper.ReadAt(node, typeof(T), depth, options)?
         return Ok((T)value)
     }
 
     /// <summary>Serializes using the declared T contract and registered converters.</summary>
-    static func Serialize<T>(value: T, options: JsonSerializerOptions) -> Result<string, JsonError> {
+    static func Serialize<T>(value: T, options: JsonSerializerOptions) -> Result<string, JsonWriteMappingError> {
         options.Freeze()
         let node = ObjectMapper.WriteAt(value, typeof(T), 0, options)?
-        return DocumentWriter(options.WriteIndented).Write(node).MapError(error => JsonError.LimitExceeded(error.Message))
+        return DocumentWriter(options.WriteIndented).Write(node).MapError(error => JsonWriteMappingError.LimitExceeded(error.Message))
     }
 
     /// <summary>Serializes a nested declared value into the current writer, preserving depth and options.</summary>
-    static func Serialize<T>(writer: Utf8JsonWriter, value: T, options: JsonSerializerOptions) -> Result<unit, JsonError> {
+    static func Serialize<T>(writer: Utf8JsonWriter, value: T, options: JsonSerializerOptions) -> Result<unit, JsonWriteMappingError | JsonWriterStateError> {
         options.Freeze()
         let depth = writer.MappingDepth + writer.CurrentDepth
         let node = ObjectMapper.WriteAt(value, typeof(T), depth, options)?
-        return writer.WriteNode(node).MapError(error => JsonError.FromTokenWrite(error))
+        if let Failure(error) = writer.WriteNode(node) {
+            if error is JsonWriteLimitError limit { return Failure(JsonWriteMappingError.LimitExceeded(limit.Message)) }
+            return Failure((JsonWriterStateError)error)
+        }
+        return Ok(())
     }
 }

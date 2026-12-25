@@ -51,7 +51,7 @@ func `Declared hierarchy round trips derived and inherited properties`() -> Resu
     _ = Assert.Equal("round", shape.Name)?
     _ = Assert.Equal("{\"\$type\":\"circle\",\"Radius\":3,\"Name\":\"round\"}", JsonSerializer.Serialize<Shape>(shape, options)!)?
     let baseResult = JsonSerializer.Deserialize<Shape>("{\"Name\":\"base\"}")
-    if let Failure(error) = baseResult { return Assert.True(false, error.ToString()) }
+    if let Failure(error) = baseResult { return Assert.True(false, JsonError.FromMappingRead(error).ToString()) }
     let baseValue = baseResult!
     _ = Assert.True(baseValue.GetType().Equals(typeof(Shape)), "Missing metadata maps the base")?
     _ = Assert.Equal("{\"\$type\":\"shape\",\"Name\":\"base\"}", JsonSerializer.Serialize<Shape>(baseValue, options)!)?
@@ -66,7 +66,7 @@ func `Hierarchy conversion works in properties arrays and closed classes`() -> R
     let restored = JsonSerializer.Deserialize<ShapeEnvelope>(text)!
     _ = Assert.Equal("item", restored.Items[0].Name)?
     let closedResult = JsonSerializer.Deserialize<ClosedMessage>("{\"\$type\":\"text\",\"Text\":\"message\",\"Code\":7}")
-    if let Failure(error) = closedResult { return Assert.True(false, error.ToString()) }
+    if let Failure(error) = closedResult { return Assert.True(false, JsonError.FromMappingRead(error).ToString()) }
     let closed = closedResult!
     _ = Assert.True(typeof(ClosedMessage).IsClosedHierarchy && closed is TextMessage, "Explicit closed hierarchy")?
     _ = Assert.Equal("{\"\$type\":\"text\",\"Text\":\"message\",\"Code\":7}", JsonSerializer.Serialize<ClosedMessage>(closed, JsonSerializerOptions())!)?
@@ -78,8 +78,8 @@ func `Hierarchy metadata rejects unknown malformed and conflicting registrations
     for input in ["{\"\$type\":\"unknown\"}", "{\"\$type\":1}", "{\"Name\":\"late\",\"\$type\":\"circle\",\"Radius\":1}", "{\"\$type\":\"circle\",\"\$type\":\"label\"}"] {
         _ = Assert.True(JsonSerializer.Deserialize<Shape>(input) is Failure(_), "Reject invalid discriminator")?
     }
-    _ = Assert.True(JsonSerializer.Serialize<Shape>(UnregisteredShape(), JsonSerializerOptions()) is Failure(JsonError.UnsupportedMapping(_)), "Unknown runtime type")?
-    return Assert.True(JsonSerializer.Deserialize<DuplicateBase>("{}") is Failure(JsonError.InvalidOptions(_)), "Invalid registration precedes construction")
+    _ = Assert.True(JsonSerializer.Serialize<Shape>(UnregisteredShape(), JsonSerializerOptions()) is Failure(JsonWriteMappingError.UnsupportedMapping(_)), "Unknown runtime type")?
+    return Assert.True(JsonSerializer.Deserialize<DuplicateBase>("{}") is Failure(JsonReadMappingError err) && err is JsonReadMappingError.InvalidOptions(_), "Invalid registration precedes construction")
 }
 
 [Test]

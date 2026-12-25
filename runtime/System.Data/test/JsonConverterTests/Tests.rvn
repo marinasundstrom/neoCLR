@@ -9,6 +9,29 @@ import System.Text.*
 import NeoClr.Testing.*
 import JsonConvertersDemo.*
 
+class RejectingCodeConverter : JsonConverter<ProductCode> {
+    init(): base() { }
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<ProductCode, JsonError> {
+        return Failure(JsonError.InvalidIndex(73))
+    }
+    override func Write(writer: Utf8JsonWriter, value: ProductCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
+        return Failure(JsonError.MissingField("external code"))
+    }
+}
+
+[Test]
+func `Nested converter failures preserve their original cases and payloads`() -> Result<unit, TestFailure> {
+    let options = JsonSerializerOptions()
+    options.Converters.Add(RejectingCodeConverter())!
+    let catalog = Catalog()
+    catalog.Featured = ProductCode("x")
+    let written = JsonSerializer.Serialize(catalog, options)
+    _ = Assert.True(written is Failure(JsonWriteMappingError.ConverterFailure(JsonError.MissingField("external code"))), "Preserve the write callback error")?
+    let input = JsonSerializer.DeserializeNode("{\"Featured\":\"x\"}")!
+    let read = JsonSerializer.Deserialize(input, typeof(Catalog), options)
+    return Assert.True(read is Failure(JsonReadMappingError.ConverterFailure(JsonError.InvalidIndex(73))), "Preserve the read callback error")
+}
+
 class CountingConverter : JsonConverter<ProductCode> {
     var Reads: int = 0
     init(): base() { }
@@ -45,7 +68,7 @@ class BoxConverter : JsonConverter<Box> {
         if reader.TokenType != JsonTokenType.StartArray || !reader.Read() {
             return Failure(JsonError.TypeMismatch("single-element array"))
         }
-        let value = JsonSerializer.Deserialize<ProductCode>(reader, options)?
+        let value = JsonSerializer.Deserialize<ProductCode>(reader, options).MapError(error => JsonError.FromMappingRead(error))?
         if !reader.Read() || reader.TokenType != JsonTokenType.EndArray {
             return Failure(JsonError.TypeMismatch("single-element array end"))
         }
@@ -53,7 +76,7 @@ class BoxConverter : JsonConverter<Box> {
     }
     override func Write(writer: Utf8JsonWriter, value: Box, options: JsonSerializerOptions) -> Result<unit, JsonError> {
         _ = writer.WriteStartArray().MapError(error => JsonError.FromTokenWrite(error))?
-        _ = JsonSerializer.Serialize<ProductCode>(writer, value.Value, options)?
+        _ = JsonSerializer.Serialize<ProductCode>(writer, value.Value, options).MapError(error => JsonError.FromMappingWrite(error))?
         return writer.WriteEndArray().MapError(error => JsonError.FromTokenWrite(error))
     }
 }
@@ -139,14 +162,14 @@ func `Registered scalar converters override defaults and can consume null`() -> 
     _ = Assert.Equal("\"42\"", JsonSerializer.Serialize<int>(42, options)!)?
     _ = Assert.Equal(42, JsonSerializer.Deserialize<int>("\"42\"", options)!)?
     _ = Assert.Equal(0, JsonSerializer.Deserialize<int>("null", options)!)?
-    _ = Assert.True(JsonSerializer.Deserialize<Map<int, int>>("{}") is Failure(JsonError.UnsupportedMapping(_)), "Unsupported interface mapping needs no attribute retention")?
-    _ = Assert.True(JsonSerializer.Deserialize<long>("1") is Failure(JsonError.UnsupportedMapping(_)), "Unsupported built-in scalar needs no custom attribute retention")?
-    return Assert.True(JsonSerializer.Deserialize<int>("42", options) is Failure(JsonError.TypeMismatch(_)), "Converter overrides numeric default")
+    _ = Assert.True(JsonSerializer.Deserialize<Map<int, int>>("{}") is Failure(JsonReadMappingError err) && err is JsonReadMappingError.UnsupportedMapping(_), "Unsupported interface mapping needs no attribute retention")?
+    _ = Assert.True(JsonSerializer.Deserialize<long>("1") is Failure(JsonReadMappingError err) && err is JsonReadMappingError.UnsupportedMapping(_), "Unsupported built-in scalar needs no custom attribute retention")?
+    return Assert.True(JsonSerializer.Deserialize<int>("42", options) is Failure(JsonReadMappingError err) && err is JsonReadMappingError.ConverterFailure(JsonError.TypeMismatch(_)), "Converter overrides numeric default")
 }
 
 [Test]
 func `Incompatible attribute converters fail before invoking conversion`() -> Result<unit, TestFailure> {
-    return Assert.True(JsonSerializer.Serialize(WrongConverterTarget()) is Failure(JsonError.InvalidOptions(_)), "Attribute converter must match declared type")
+    return Assert.True(JsonSerializer.Serialize(WrongConverterTarget()) is Failure(JsonWriteMappingError.InvalidOptions(_)), "Attribute converter must match declared type")
 }
 
 [Test]
@@ -184,9 +207,9 @@ func `Converter boundaries reject underread overread and incomplete writes`() ->
     _ = under.Converters.Add(BrokenConverter(false))!
     let over = JsonSerializerOptions()
     _ = over.Converters.Add(BrokenConverter(true))!
-    _ = Assert.True(JsonSerializer.Deserialize<ProductCode>("[]", under) is Failure(JsonError.Converter(_)), "Container underread")?
-    _ = Assert.True(JsonSerializer.Deserialize<ProductCode>("1", over) is Failure(JsonError.Converter(_)), "Scalar overread")?
-    return Assert.True(JsonSerializer.Serialize<ProductCode>(ProductCode("x"), under) is Failure(JsonError.Converter(_)), "Incomplete write")
+    _ = Assert.True(JsonSerializer.Deserialize<ProductCode>("[]", under) is Failure(JsonReadMappingError err) && err is JsonReadMappingError.ConverterContract(_), "Container underread")?
+    _ = Assert.True(JsonSerializer.Deserialize<ProductCode>("1", over) is Failure(JsonReadMappingError err) && err is JsonReadMappingError.ConverterContract(_), "Scalar overread")?
+    return Assert.True(JsonSerializer.Serialize<ProductCode>(ProductCode("x"), under) is Failure(JsonWriteMappingError.ConverterContract(_)), "Incomplete write")
 }
 
 [Test]
@@ -390,6 +413,7 @@ func Main(arguments: string[]) -> int {
     suite.Add("json.converters.delegate", "Converters delegate nested values through the same options", `Converters delegate nested values through the same options`)
     suite.Add("json.converters.boundaries", "Converter boundaries reject underread overread and incomplete writes", `Converter boundaries reject underread overread and incomplete writes`)
     suite.Add("json.converters.options", "Options freeze and copies keep independent registration storage", `Options freeze and copies keep independent registration storage`)
+    suite.Add("json.mapping.callback-errors", "Nested converter failures preserve their original cases and payloads", `Nested converter failures preserve their original cases and payloads`)
     suite.Add("json.tokens.read-errors", "Token creation and access expose only input and cursor failures", `Token creation and access expose only input and cursor failures`)
     suite.Add("json.tokens.write-errors", "Token writes preserve the failure at the operation that detects it", `Token writes preserve the failure at the operation that detects it`)
     suite.Add("json.tokens.read", "Token reader owns data and preserves number text and cursor boundaries", `Token reader owns data and preserves number text and cursor boundaries`)

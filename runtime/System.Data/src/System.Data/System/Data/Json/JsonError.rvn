@@ -63,6 +63,26 @@ public union JsonError {
         }
     }
 
+    /// Adapts typed mapping and input failures for converters and HTTP callers.
+    static func FromMappingRead(error: JsonReadMappingError | JsonParseError | InvalidUtf8Error | TextReadError | JsonTokenMismatchError) -> JsonError {
+        return error match {
+            JsonReadMappingError mapping => mapping.ToJsonError()
+            JsonParseError parse => FromParse(parse)
+            InvalidUtf8Error => JsonError.Read(TextReadError.InvalidUtf8)
+            TextReadError read => JsonError.Read(read)
+            JsonTokenMismatchError mismatch => JsonError.Converter("Expected " + mismatch.Expected)
+        }
+    }
+
+    /// Adapts typed mapping and destination failures for converters and HTTP callers.
+    static func FromMappingWrite(error: JsonWriteMappingError | StreamError | JsonWriterStateError) -> JsonError {
+        return error match {
+            JsonWriteMappingError mapping => mapping.ToJsonError()
+            StreamError write => JsonError.Write(write)
+            JsonWriterStateError state => JsonError.Converter(state.Message)
+        }
+    }
+
     override func ToString() -> string {
         return match self {
             InvalidOptions(let message) => message

@@ -57,7 +57,7 @@ public class JsonUnionContract<T> : JsonConverter<T>, JsonUnionShape {
         let selected = Select(node)?
         if selected < 0 || selected >= cases.Count { return Failure(JsonError.TypeMismatch("No JSON union case matches")) }
         if cases[selected].Equals(typeof(JsonNull)) && node is JsonNull { return Ok(pack(selected, node)) }
-        let value = ObjectMapper.ReadAt(node, cases[selected], reader.MappingDepth + 1, options)?
+        let value = ObjectMapper.ReadAt(node, cases[selected], reader.MappingDepth + 1, options).MapError(error => error.ToJsonError())?
         return Ok(pack(selected, value))
     }
 
@@ -81,7 +81,7 @@ public class JsonUnionContract<T> : JsonConverter<T>, JsonUnionShape {
         if active.Index < 0 || active.Index >= cases.Count { return Failure(JsonError.UnsupportedMapping("Invalid union case")) }
         let type = cases[active.Index]
         if type.Equals(typeof(JsonNull)) { return writer.WriteNullValue().MapError(error => JsonError.FromTokenWrite(error)) }
-        let node = ObjectMapper.WriteAt(active.Payload, type, writer.MappingDepth + 1, options)?
+        let node = ObjectMapper.WriteAt(active.Payload, type, writer.MappingDepth + 1, options).MapError(error => error.ToJsonError())?
         return writer.WriteNode(node).MapError(error => JsonError.FromTokenWrite(error))
     }
 }

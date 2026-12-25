@@ -273,6 +273,9 @@ pub(crate) fn validate_surface(module: &Module) -> Result<(), Fault> {
         .iter()
         .map(|function| (std::borrow::Cow::Borrowed(function), None))
         .collect();
+    // This worklist covers every function in the linked module. Allow larger
+    // libraries more distinct closed calls while bounding generic expansion.
+    let max_closed_calls = module.functions.len().clamp(256, 4096);
     let mut visited = std::collections::HashSet::new();
     while let Some((function, inherited_context)) = pending.pop_front() {
         let mut has_compound = false;
@@ -397,7 +400,7 @@ pub(crate) fn validate_surface(module: &Module) -> Result<(), Fault> {
                 {
                     check(function_type)?;
                     if visited.insert(target.clone()) {
-                        if visited.len() > 256 {
+                        if visited.len() > max_closed_calls {
                             return Err(Fault::new("composition callback graph exceeds limit"));
                         }
                         let body = crate::vm::resolve(module, target)?;
@@ -428,7 +431,7 @@ pub(crate) fn validate_surface(module: &Module) -> Result<(), Fault> {
                         ));
                     }
                     if visited.insert(target.clone()) {
-                        if visited.len() > 256 {
+                        if visited.len() > max_closed_calls {
                             return Err(Fault::new("composition wrapper call graph exceeds limit"));
                         }
                         let body = if matches!(op, Op::Construct(_)) {
@@ -451,7 +454,7 @@ pub(crate) fn validate_surface(module: &Module) -> Result<(), Fault> {
                 }
                 Op::Call(target) if target.owner.is_none() => {
                     if !target.generic_arguments.is_empty() && visited.insert(target.clone()) {
-                        if visited.len() > 256 {
+                        if visited.len() > max_closed_calls {
                             return Err(Fault::new("composition call graph exceeds limit"));
                         }
                         pending.push_back((

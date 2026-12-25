@@ -45,47 +45,67 @@ public open class JsonConverterAttribute : Attribute {
     }
 }
 
+internal union JsonConverterResolutionError {
+    case InvalidOptions(message: string)
+    case Reflection(reason: ReflectionError)
+    case Callback(cause: JsonError)
+    func ForRead() -> JsonReadMappingError {
+        return self match {
+            InvalidOptions(let message) => JsonReadMappingError.InvalidOptions(message)
+            Reflection(let reason) => JsonReadMappingError.Reflection(reason)
+            Callback(let cause) => JsonReadMappingError.ConverterFailure(cause)
+        }
+    }
+    func ForWrite() -> JsonWriteMappingError {
+        return self match {
+            InvalidOptions(let message) => JsonWriteMappingError.InvalidOptions(message)
+            Reflection(let reason) => JsonWriteMappingError.Reflection(reason)
+            Callback(let cause) => JsonWriteMappingError.ConverterFailure(cause)
+        }
+    }
+}
+
 internal class JsonConverterResolver {
     private init() { }
-    static func Attribute(attributes: Sequence<CustomAttributeData>, type: TypeInfo) -> Result<Optional<JsonConverter>, JsonError> {
+    static func Attribute(attributes: Sequence<CustomAttributeData>, type: TypeInfo) -> Result<Optional<JsonConverter>, JsonConverterResolutionError> {
         var selected: Optional<JsonConverter> = None
         for attribute in attributes {
             if attribute.AttributeType.AssignableTo(typeof(JsonConverterAttribute)) {
-                if selected is Some(_) { return Failure(JsonError.InvalidOptions("Multiple JSON converter attributes")) }
+                if selected is Some(_) { return Failure(JsonConverterResolutionError.InvalidOptions("Multiple JSON converter attributes")) }
                 if attribute.GetNamedArguments().Count != 0 {
-                    return Failure(JsonError.InvalidOptions("Named converter attribute arguments are unsupported"))
+                    return Failure(JsonConverterResolutionError.InvalidOptions("Named converter attribute arguments are unsupported"))
                 }
                 let arguments = attribute.GetConstructorArguments()
                 var instance: Object = JsonConverterAttribute(typeof(JsonConverter))
                 if attribute.AttributeType.Equals(typeof(JsonConverterAttribute)) {
-                    if arguments.Count != 1 { return Failure(JsonError.InvalidOptions("Converter attribute requires a type")) }
+                    if arguments.Count != 1 { return Failure(JsonConverterResolutionError.InvalidOptions("Converter attribute requires a type")) }
                     if arguments[0].Value is TypeInfo converterType {
                         instance = JsonConverterAttribute(converterType)
                     } else {
-                        return Failure(JsonError.InvalidOptions("Converter attribute argument must be a type"))
+                        return Failure(JsonConverterResolutionError.InvalidOptions("Converter attribute argument must be a type"))
                     }
                 } else {
-                    if arguments.Count != 0 { return Failure(JsonError.InvalidOptions("Custom converter attributes must be parameterless")) }
+                    if arguments.Count != 0 { return Failure(JsonConverterResolutionError.InvalidOptions("Custom converter attributes must be parameterless")) }
                     instance = match attribute.AttributeType.CreateInstance() {
                         Ok(let value) => value
-                        Failure(let reason) => return Failure(JsonError.Reflection(reason))
+                        Failure(let reason) => return Failure(JsonConverterResolutionError.Reflection(reason))
                     }
                 }
                 if instance is JsonConverterAttribute factory {
-                    let converter = factory.CreateConverter(type)?
+                    let converter = factory.CreateConverter(type).MapError(error => JsonConverterResolutionError.Callback(error))?
                     if !converter.CanConvert(type) {
-                        return Failure(JsonError.InvalidOptions("Attribute converter does not support the declared type"))
+                        return Failure(JsonConverterResolutionError.InvalidOptions("Attribute converter does not support the declared type"))
                     }
                     selected = Some(converter)
                 } else {
-                    return Failure(JsonError.InvalidOptions("Invalid converter attribute"))
+                    return Failure(JsonConverterResolutionError.InvalidOptions("Invalid converter attribute"))
                 }
             }
         }
         return Ok(selected)
     }
 
-    static func Type(type: TypeInfo, options: JsonSerializerOptions) -> Result<Optional<JsonConverter>, JsonError> {
+    static func Type(type: TypeInfo, options: JsonSerializerOptions) -> Result<Optional<JsonConverter>, JsonConverterResolutionError> {
         let registered = options.Find(type)
         if registered is Some(_) { return Ok(registered) }
         if type.Equals(typeof(string)) || type.Equals(typeof(int)) || type.Equals(typeof(bool)) ||
@@ -98,7 +118,7 @@ internal class JsonConverterResolver {
         return Ok(None)
     }
 
-    static func Property(property: PropertyInfo, options: JsonSerializerOptions) -> Result<Optional<JsonConverter>, JsonError> {
+    static func Property(property: PropertyInfo, options: JsonSerializerOptions) -> Result<Optional<JsonConverter>, JsonConverterResolutionError> {
         let selected = Attribute(property.GetCustomAttributesData(), property.PropertyType)?
         if selected is Some(_) { return Ok(selected) }
         return Type(property.PropertyType, options)

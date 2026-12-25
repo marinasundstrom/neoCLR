@@ -9,7 +9,7 @@ import System.Result.*
 internal class JsonPolymorphism {
     private init() { }
 
-    private static func Registrations(type: TypeInfo) -> Result<Sequence<JsonDerivedTypeAttribute>, JsonError> {
+    private static func Registrations(type: TypeInfo) -> Result<Sequence<JsonDerivedTypeAttribute>, string> {
         let registrations = ArrayList<JsonDerivedTypeAttribute>()
         if type.IsInterface || type.IsValueType || type.IsArray || type.Equals(typeof(string)) ||
             type.AssignableTo(typeof(JsonValue)) || neoCLR.Runtime.ReflectionCollectionKind(type) != 0 {
@@ -20,23 +20,23 @@ internal class JsonPolymorphism {
                 if attribute.AttributeType.Equals(typeof(JsonDerivedTypeAttribute)) {
                     let arguments = attribute.GetConstructorArguments()
                     if arguments.Count != 2 || attribute.GetNamedArguments().Count != 0 {
-                        return Failure(JsonError.InvalidOptions("Derived type attributes require a type and string discriminator"))
+                        return Failure("Derived type attributes require a type and string discriminator")
                     }
                     let derived = arguments[0].Value
                     let discriminator = arguments[1].Value
                     if derived is TypeInfo candidate && discriminator is string name {
                         if candidate.ContainsGenericParameters || candidate.GenericArgumentCount != 0 || candidate.IsAbstract ||
                             candidate.IsInterface || candidate.IsValueType || !candidate.AssignableTo(type) {
-                            return Failure(JsonError.InvalidOptions("Expected a concrete nongeneric derived class"))
+                            return Failure("Expected a concrete nongeneric derived class")
                         }
                         for previous in registrations {
                             if previous.DerivedType.Equals(candidate) || previous.TypeDiscriminator == name {
-                                return Failure(JsonError.InvalidOptions("Duplicate derived type or discriminator"))
+                                return Failure("Duplicate derived type or discriminator")
                             }
                         }
                         registrations.Add(JsonDerivedTypeAttribute(candidate, name))
                     } else {
-                        return Failure(JsonError.InvalidOptions("Invalid derived type attribute arguments"))
+                        return Failure("Invalid derived type attribute arguments")
                     }
                 }
             }
@@ -44,8 +44,8 @@ internal class JsonPolymorphism {
         return Ok(registrations)
     }
 
-    internal static func Write(value: Object, type: TypeInfo, depth: int, options: JsonSerializerOptions) -> Result<Optional<JsonValue>, JsonError> {
-        let registrations = Registrations(type)?
+    internal static func Write(value: Object, type: TypeInfo, depth: int, options: JsonSerializerOptions) -> Result<Optional<JsonValue>, JsonWriteMappingError> {
+        let registrations = Registrations(type).MapError(message => JsonWriteMappingError.InvalidOptions(message))?
         if registrations.Count == 0 { return Ok(None) }
         let actual = value.GetType()
         var discriminator: Optional<string> = None
@@ -55,7 +55,7 @@ internal class JsonPolymorphism {
             }
         }
         if discriminator is None && !actual.Equals(type) {
-            return Failure(JsonError.UnsupportedMapping("Unregistered derived JSON type"))
+            return Failure(JsonWriteMappingError.UnsupportedMapping("Unregistered derived JSON type"))
         }
         let mapping = if actual.Equals(type) {
             ObjectMapper.WriteDefault(value, type, depth, options)
@@ -65,21 +65,21 @@ internal class JsonPolymorphism {
         let node = mapping?
         if node is JsonObject payload {
             if payload.ContainsKey("\$type") {
-                return Failure(JsonError.InvalidOptions("Mapped property conflicts with \$type metadata"))
+                return Failure(JsonWriteMappingError.InvalidOptions("Mapped property conflicts with \$type metadata"))
             }
             if let Some(name) = discriminator {
                 let tagged = JsonObject()
-                _ = tagged.AddDocumentProperty("\$type", JsonString(name))?
-                for pair in payload { _ = tagged.AddDocumentProperty(pair.Key, pair.Value)? }
+                _ = tagged.Add("\$type", JsonString(name))!
+                for pair in payload { _ = tagged.Add(pair.Key, pair.Value)! }
                 return Ok(Some(tagged))
             }
             return Ok(Some(payload))
         }
-        return Failure(JsonError.UnsupportedMapping("Polymorphic JSON payload must be an object"))
+        return Failure(JsonWriteMappingError.UnsupportedMapping("Polymorphic JSON payload must be an object"))
     }
 
-    internal static func Read(value: JsonValue, type: TypeInfo, depth: int, options: JsonSerializerOptions) -> Result<Optional<Object>, JsonError> {
-        let registrations = Registrations(type)?
+    internal static func Read(value: JsonValue, type: TypeInfo, depth: int, options: JsonSerializerOptions) -> Result<Optional<Object>, JsonReadMappingError> {
+        let registrations = Registrations(type).MapError(message => JsonReadMappingError.InvalidOptions(message))?
         if registrations.Count == 0 { return Ok(None) }
         if value is JsonObject document {
             let metadata = document.Find("\$type")
@@ -90,10 +90,10 @@ internal class JsonPolymorphism {
             // Match .NET's default metadata ordering, even though input is buffered.
             let first = document.GetPropertyAt(0)!
             if first.Key != "\$type" {
-                return Failure(JsonError.Syntax("\$type metadata must precede payload properties"))
+                return Failure(JsonReadMappingError.DiscriminatorOrder("\$type metadata must precede payload properties"))
             }
             let Some(metadataValue) = metadata else {
-                return Failure(JsonError.TypeMismatch("type discriminator"))
+                return Failure(JsonReadMappingError.TypeMismatch("type discriminator"))
             }
             if metadataValue is JsonString identifier {
                 var selected: Optional<TypeInfo> = None
@@ -103,11 +103,11 @@ internal class JsonPolymorphism {
                     }
                 }
                 let Some(target) = selected else {
-                    return Failure(JsonError.TypeMismatch("registered type discriminator"))
+                    return Failure(JsonReadMappingError.TypeMismatch("registered type discriminator"))
                 }
                 let payload = JsonObject()
                 for pair in document {
-                    if pair.Key != "\$type" { _ = payload.AddDocumentProperty(pair.Key, pair.Value)? }
+                    if pair.Key != "\$type" { _ = payload.Add(pair.Key, pair.Value)! }
                 }
                 let mapping = if target.Equals(type) {
                     ObjectMapper.ReadDefault(payload, target, depth, options)
@@ -117,8 +117,8 @@ internal class JsonPolymorphism {
                 let result = mapping?
                 return Ok(Some(result))
             }
-            return Failure(JsonError.TypeMismatch("string type discriminator"))
+            return Failure(JsonReadMappingError.TypeMismatch("string type discriminator"))
         }
-        return Failure(JsonError.TypeMismatch("polymorphic object"))
+        return Failure(JsonReadMappingError.TypeMismatch("polymorphic object"))
     }
 }

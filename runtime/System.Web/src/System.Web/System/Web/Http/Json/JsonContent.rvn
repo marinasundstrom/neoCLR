@@ -15,7 +15,7 @@ public class JsonContent {
     private init() { }
 
     static func Create(value: Object) -> Result<HttpContent, JsonError> {
-        let bytes = JsonSerializer.SerializeToUtf8Bytes(value)?
+        let bytes = JsonSerializer.SerializeToUtf8Bytes(value).MapError(error => JsonError.FromMappingWrite(error))?
         return Ok(HttpMemoryContent(bytes, "application/json; charset=utf-8"))
     }
 
@@ -23,6 +23,16 @@ public class JsonContent {
     static func CreateNode(value: JsonValue) -> Result<HttpContent, JsonWriteLimitError> {
         let bytes = JsonSerializer.SerializeNodeToUtf8Bytes(value)?
         return Ok(HttpMemoryContent(bytes, "application/json; charset=utf-8"))
+    }
+
+    internal async static func ReadStream<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(input: InputStream) -> Task<Result<T, JsonError>> {
+        let result = await JsonSerializer.Deserialize<T>(input)
+        return result.MapError(error => JsonError.FromMappingRead(error))
+    }
+
+    internal async static func ReadStream(input: InputStream, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Task<Result<Object, JsonError>> {
+        let result = await JsonSerializer.Deserialize(input, type)
+        return result.MapError(error => JsonError.FromMappingRead(error))
     }
 
     internal async static func ReadStreamNode(input: InputStream) -> Task<Result<JsonValue, JsonError>> {
@@ -40,10 +50,10 @@ public class JsonContent {
 
     static func Read(content: HttpContent, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, JsonError> {
         if content is HttpMemoryContent buffered {
-            return JsonSerializer.Deserialize(buffered.Memory, type)
+            return JsonSerializer.Deserialize(buffered.Memory, type).MapError(error => JsonError.FromMappingRead(error))
         }
         let bytes = BufferedBytes(content)?
-        return JsonSerializer.Deserialize(bytes, type)
+        return JsonSerializer.Deserialize(bytes, type).MapError(error => JsonError.FromMappingRead(error))
     }
 
     static func Read<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(content: HttpContent) -> Result<T, JsonError> {

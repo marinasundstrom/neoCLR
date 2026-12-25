@@ -46,7 +46,7 @@ cover converter precedence, closed generic converters and hierarchy policies. Ge
 separate follow-up; a future generic attribute can derive from this same base.
 
 Invalid, conflicting or incompatible attributes return `InvalidOptions`; failed
-construction preserves `JsonError.Reflection`. Inherited attribute lookup, interface/field attributes,
+construction preserves the reflection error in the read or write mapping error. Inherited attribute lookup, interface/field attributes,
 open generic factories and automatic hierarchy discovery are not implemented.
 Explicit class polymorphism is described below.
 
@@ -65,7 +65,7 @@ use converters. Added entry points:
 | Method | Contract |
 | --- | --- |
 | `Serialize<T>(value, options)` | Declared T contract; returns JSON text |
-| `Serialize<T>(writer, value, options)` | Nested declared value; returns Result<unit, JsonError> |
+| `Serialize<T>(writer, value, options)` | Maps a nested declared value. The writer can also report its current state |
 | `Deserialize<T>(text or utf8 or input, options)` | Typed mapping with converter selection; stream overload returns Task |
 | `Deserialize(text or utf8 or input, type, options)` | Runtime TypeInfo mapping with the same selection; stream overload returns Task |
 | `Deserialize<T>(reader, options)` | Maps current token value and leaves cursor on its last token |
@@ -139,8 +139,11 @@ No stream, flush, reset or raw unvalidated fragment API is exposed.
 
 ## Errors, limits and deliberately incomplete behavior
 
-`JsonError.Converter(message)` reports invalid cursor consumption, incompatible
-converter results and invalid writer sequences. Converter code can return existing
+The mapper reports invalid cursor consumption, incompatible converter results
+and incomplete output as `ConverterContract(message)` in its directional error
+type. A converter or attribute factory that returns `Failure(cause)` produces
+`ConverterFailure(cause)`, preserving its original case and payload.
+[Object-mapping errors](json.md#object-mapping-errors). Converter code can return existing
 JSON errors for domain validation. Recoverable failures propagate without replacing
 IO/reflection payloads. Terminal programmer faults are not caught.
 

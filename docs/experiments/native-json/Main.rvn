@@ -51,69 +51,81 @@ func CheckCollections() -> Result<bool, JsonError> {
     let flags = ArrayList<bool>()
     flags.Add(true)
     flags.Add(false)
-    if JsonSerializer.Serialize(flags)? != "[true,false]" {
+    if JsonSerializer.Serialize(flags).MapError(error => JsonError.FromMappingWrite(error))? != "[true,false]" {
         return Ok(false)
     }
     let settings = HashMap<string, bool>(StringComparer.Ordinal)
     _ = settings.TryAdd("enabled", true)
-    if JsonSerializer.Serialize(settings)? != "{\"enabled\":true}" {
+    if JsonSerializer.Serialize(settings).MapError(error => JsonError.FromMappingWrite(error))? != "{\"enabled\":true}" {
         return Ok(false)
     }
-    let integers = JsonSerializer.Deserialize<MutableList<int>>("[1,-2,0]")?
+    let integers = JsonSerializer.Deserialize<MutableList<int>>("[1,-2,0]").MapError(error => JsonError.FromMappingRead(error))?
     if integers.Count != 3 || integers[1] != -2 {
         return Ok(false)
     }
     integers.Add(4)
-    let text = JsonSerializer.Serialize(integers)?
+    let text = JsonSerializer.Serialize(integers).MapError(error => JsonError.FromMappingWrite(error))?
     if text != "[1,-2,0,4]" {
         return Ok(false)
     }
+    return CheckCollectionEnvelope()
+}
+
+func CheckCollectionEnvelope() -> Result<bool, JsonError> {
     let input = "{\"Reports\":[{\"Name\":\"Café\",\"Count\":3,\"Active\":true}],\"Content\":{\"extra\":{\"values\":[1,null]},\"empty\":[]}}"
-    let value = JsonSerializer.Deserialize<CollectionEnvelope>(input)?
+    let value = JsonSerializer.Deserialize<CollectionEnvelope>(input).MapError(error => JsonError.FromMappingRead(error))?
     if value.Reports.Count != 1 || value.Reports[0].Name != "Café" || value.Content.Count != 2 {
         return Ok(false)
     }
     if value.Content.Find("extra") is not Some(JsonObject) {
         return Ok(false)
     }
-    let output = JsonSerializer.Serialize(value)?
+    let output = JsonSerializer.Serialize(value).MapError(error => JsonError.FromMappingWrite(error))?
     if output != input {
         return Ok(false)
     }
-    let copy = JsonSerializer.Deserialize<CollectionEnvelope>(output)?
-    let copied = JsonSerializer.Serialize(copy)?
+    let copy = JsonSerializer.Deserialize<CollectionEnvelope>(output).MapError(error => JsonError.FromMappingRead(error))?
+    let copied = JsonSerializer.Serialize(copy).MapError(error => JsonError.FromMappingWrite(error))?
     if copied != input {
         return Ok(false)
     }
-    let empty = JsonSerializer.Deserialize<HashMap<string, int>>("{}")?
-    let noItems = JsonSerializer.Deserialize<ArrayList<string>>("[]")?
+    return CheckCollectionFailures()
+}
+
+func CheckCollectionFailures() -> Result<bool, JsonError> {
+    let empty = JsonSerializer.Deserialize<HashMap<string, int>>("{}").MapError(error => JsonError.FromMappingRead(error))?
+    let noItems = JsonSerializer.Deserialize<ArrayList<string>>("[]").MapError(error => JsonError.FromMappingRead(error))?
     if empty.Count != 0 || noItems.Count != 0 {
         return Ok(false)
     }
-    if JsonSerializer.Deserialize<List<int>>("[1,\"bad\"]") is not Failure(JsonError.TypeMismatch(_)) ||
-       JsonSerializer.Deserialize<Map<string, int>>("{\"a\":false}") is not Failure(JsonError.TypeMismatch(_)) ||
-       JsonSerializer.Deserialize<Map<int, int>>("{\"a\":1}") is not Failure(JsonError.UnsupportedMapping(_)) {
+    if JsonSerializer.Deserialize<List<int>>("[1,\"bad\"]").MapError(error => JsonError.FromMappingRead(error)) is not Failure(JsonError.TypeMismatch(_)) ||
+       JsonSerializer.Deserialize<Map<string, int>>("{\"a\":false}").MapError(error => JsonError.FromMappingRead(error)) is not Failure(JsonError.TypeMismatch(_)) ||
+       JsonSerializer.Deserialize<Map<int, int>>("{\"a\":1}").MapError(error => JsonError.FromMappingRead(error)) is not Failure(JsonError.UnsupportedMapping(_)) {
         return Ok(false)
     }
-    let keys = JsonSerializer.Deserialize<MutableMap<string, int>>("{\"A\":1,\"a\":2,\"雪\":3,\"café\":4,\"a key longer than thirty one UTF-8 bytes\":5}")?
+    return CheckMapKeys()
+}
+
+func CheckMapKeys() -> Result<bool, JsonError> {
+    let keys = JsonSerializer.Deserialize<MutableMap<string, int>>("{\"A\":1,\"a\":2,\"雪\":3,\"café\":4,\"a key longer than thirty one UTF-8 bytes\":5}").MapError(error => JsonError.FromMappingRead(error))?
     if keys.Count != 5 || keys.Find("A") is not Some(1) || keys.Find("a") is not Some(2) ||
        keys.Find("雪") is not Some(3) {
         return Ok(false)
     }
-    let keyText = JsonSerializer.Serialize(keys)?
-    let keyCopy = JsonSerializer.Deserialize<Map<string, int>>(keyText)?
+    let keyText = JsonSerializer.Serialize(keys).MapError(error => JsonError.FromMappingWrite(error))?
+    let keyCopy = JsonSerializer.Deserialize<Map<string, int>>(keyText).MapError(error => JsonError.FromMappingRead(error))?
     if keyCopy.Count != 5 || keyCopy.Find("a key longer than thirty one UTF-8 bytes") is not Some(5) {
         return Ok(false)
     }
-    let nested = JsonSerializer.Deserialize<Map<string, Sequence<int>>>("{\"items\":[1,2],\"empty\":[]}")?
-    if JsonSerializer.Serialize(nested)? != "{\"items\":[1,2],\"empty\":[]}" {
+    let nested = JsonSerializer.Deserialize<Map<string, Sequence<int>>>("{\"items\":[1,2],\"empty\":[]}").MapError(error => JsonError.FromMappingRead(error))?
+    if JsonSerializer.Serialize(nested).MapError(error => JsonError.FromMappingWrite(error))? != "{\"items\":[1,2],\"empty\":[]}" {
         return Ok(false)
     }
     // Later mapping failure may occur after earlier elements have been constructed.
-    if JsonSerializer.Deserialize<List<Report>>("[{\"Name\":\"first\",\"Count\":1,\"Active\":true},{\"Name\":\"later\",\"Count\":\"bad\",\"Active\":true}]") is not Failure(JsonError.TypeMismatch(_)) {
+    if JsonSerializer.Deserialize<List<Report>>("[{\"Name\":\"first\",\"Count\":1,\"Active\":true},{\"Name\":\"later\",\"Count\":\"bad\",\"Active\":true}]").MapError(error => JsonError.FromMappingRead(error)) is not Failure(JsonError.TypeMismatch(_)) {
         return Ok(false)
     }
-    if JsonSerializer.Deserialize<Map<string, Report>>("{\"first\":{\"Name\":\"first\",\"Count\":1,\"Active\":true},\"later\":{\"Name\":\"later\",\"Count\":false,\"Active\":true}}") is not Failure(JsonError.TypeMismatch(_)) {
+    if JsonSerializer.Deserialize<Map<string, Report>>("{\"first\":{\"Name\":\"first\",\"Count\":1,\"Active\":true},\"later\":{\"Name\":\"later\",\"Count\":false,\"Active\":true}}").MapError(error => JsonError.FromMappingRead(error)) is not Failure(JsonError.TypeMismatch(_)) {
         return Ok(false)
     }
     return Ok(true)
@@ -128,7 +140,7 @@ func CheckNodes() -> Result<bool, JsonError> {
         return Ok(false)
     }
     let input = "{\"Payload\":{\"message\":\"Café\"},\"Details\":{\"number\":1.25e2},\"Items\":[true,null,{\"value\":1}]}"
-    let value = JsonSerializer.Deserialize<NodeEnvelope>(input)?
+    let value = JsonSerializer.Deserialize<NodeEnvelope>(input).MapError(error => JsonError.FromMappingRead(error))?
     if value.Payload is not JsonObject || value.Items.Length != 3 ||
        value.Items[0] is not JsonBoolean || value.Items[1] is not JsonNull ||
        value.Items[2] is not JsonObject {
@@ -144,45 +156,50 @@ func CheckNodes() -> Result<bool, JsonError> {
     } else {
         return Ok(false)
     }
-    let text = JsonSerializer.Serialize(value)?
+    let text = JsonSerializer.Serialize(value).MapError(error => JsonError.FromMappingWrite(error))?
     if text != input {
         return Ok(false)
     }
-    let copy = JsonSerializer.Deserialize<NodeEnvelope>(text)?
-    let copiedText = JsonSerializer.Serialize(copy)?
+    let copy = JsonSerializer.Deserialize<NodeEnvelope>(text).MapError(error => JsonError.FromMappingRead(error))?
+    let copiedText = JsonSerializer.Serialize(copy).MapError(error => JsonError.FromMappingWrite(error))?
     if copiedText != input {
         return Ok(false)
     }
-    for scalar in ["null", "true", "1.25e2", "\"雪\"", "[]", "{}"] {
-        let node = JsonSerializer.Deserialize<JsonValue>(scalar)?
-        let serialized = JsonSerializer.Serialize(node)?
-        if serialized != scalar {
-            return Ok(false)
-        }
-    }
-    let scalarString = JsonSerializer.Deserialize<JsonString>("\"text\"")?
-    let scalarNumber = JsonSerializer.Deserialize<JsonNumber>("12.5")?
-    let scalarBoolean = JsonSerializer.Deserialize<JsonBoolean>("false")?
-    _ = JsonSerializer.Deserialize<JsonNull>("null")?
-    let array = JsonSerializer.Deserialize<JsonArray>("[1]")?
-    if scalarString.Value != "text" || scalarNumber.Text != "12.5" || scalarBoolean.Value || array.Count != 1 {
-        return Ok(false)
-    }
-    if JsonSerializer.Deserialize<JsonObject>("[]") is not Failure(JsonError.TypeMismatch(_)) ||
-       JsonSerializer.Deserialize<JsonArray>("{}") is not Failure(JsonError.TypeMismatch(_)) ||
-       JsonSerializer.Deserialize<JsonString>("null") is not Failure(JsonError.TypeMismatch(_)) ||
-       JsonSerializer.Deserialize<GuardedNode>("{\"Payload\":[]}") is not Failure(JsonError.TypeMismatch(_)) {
-        return Ok(false)
-    }
+    if !CheckScalarNodes()? { return Ok(false) }
     let deep = JsonSerializer.DeserializeNode("[[[[]]]]").MapError(error => JsonError.FromParse(error))?
     value.Payload = deep
-    if JsonSerializer.Serialize(value) is not Failure(JsonError.LimitExceeded(_)) {
+    if JsonSerializer.Serialize(value).MapError(error => JsonError.FromMappingWrite(error)) is not Failure(JsonError.LimitExceeded(_)) {
         return Ok(false)
     }
     let cycle = JsonArray()
     cycle.Add(cycle)
     value.Payload = cycle
-    return Ok(JsonSerializer.Serialize(value) is Failure(JsonError.LimitExceeded(_)))
+    return Ok(JsonSerializer.Serialize(value).MapError(error => JsonError.FromMappingWrite(error)) is Failure(JsonError.LimitExceeded(_)))
+}
+
+func CheckScalarNodes() -> Result<bool, JsonError> {
+    for scalar in ["null", "true", "1.25e2", "\"雪\"", "[]", "{}"] {
+        let node = JsonSerializer.Deserialize<JsonValue>(scalar).MapError(error => JsonError.FromMappingRead(error))?
+        let serialized = JsonSerializer.Serialize(node).MapError(error => JsonError.FromMappingWrite(error))?
+        if serialized != scalar {
+            return Ok(false)
+        }
+    }
+    let scalarString = JsonSerializer.Deserialize<JsonString>("\"text\"").MapError(error => JsonError.FromMappingRead(error))?
+    let scalarNumber = JsonSerializer.Deserialize<JsonNumber>("12.5").MapError(error => JsonError.FromMappingRead(error))?
+    let scalarBoolean = JsonSerializer.Deserialize<JsonBoolean>("false").MapError(error => JsonError.FromMappingRead(error))?
+    _ = JsonSerializer.Deserialize<JsonNull>("null").MapError(error => JsonError.FromMappingRead(error))?
+    let array = JsonSerializer.Deserialize<JsonArray>("[1]").MapError(error => JsonError.FromMappingRead(error))?
+    if scalarString.Value != "text" || scalarNumber.Text != "12.5" || scalarBoolean.Value || array.Count != 1 {
+        return Ok(false)
+    }
+    if JsonSerializer.Deserialize<JsonObject>("[]").MapError(error => JsonError.FromMappingRead(error)) is not Failure(JsonError.TypeMismatch(_)) ||
+       JsonSerializer.Deserialize<JsonArray>("{}").MapError(error => JsonError.FromMappingRead(error)) is not Failure(JsonError.TypeMismatch(_)) ||
+       JsonSerializer.Deserialize<JsonString>("null").MapError(error => JsonError.FromMappingRead(error)) is not Failure(JsonError.TypeMismatch(_)) ||
+       JsonSerializer.Deserialize<GuardedNode>("{\"Payload\":[]}").MapError(error => JsonError.FromMappingRead(error)) is not Failure(JsonError.TypeMismatch(_)) {
+        return Ok(false)
+    }
+    return Ok(true)
 }
 
 func CheckDocument(input: string, canonical: string) -> Result<bool, JsonError> {
@@ -202,33 +219,33 @@ func CheckBulletin(input: string, canonical: string, title: string,
     if !documentMatches {
         return Ok(false)
     }
-    let value = JsonSerializer.Deserialize<Bulletin>(input)?
+    let value = JsonSerializer.Deserialize<Bulletin>(input).MapError(error => JsonError.FromMappingRead(error))?
     if value.Title != title || value.Current.Name != currentName ||
        value.Current.Count != count || value.Current.Active != active ||
        value.Previous.Name != "Before" || value.Previous.Count != 0 || value.Previous.Active {
         return Ok(false)
     }
-    let serialized = JsonSerializer.Serialize(value)?
+    let serialized = JsonSerializer.Serialize(value).MapError(error => JsonError.FromMappingWrite(error))?
     if serialized != canonical {
         return Ok(false)
     }
-    let copy = JsonSerializer.Deserialize<Bulletin>(serialized)?
+    let copy = JsonSerializer.Deserialize<Bulletin>(serialized).MapError(error => JsonError.FromMappingRead(error))?
     return Ok(copy.Title == value.Title && copy.Current.Name == value.Current.Name &&
               copy.Current.Count == count && copy.Current.Active == active &&
               copy.Previous.Name == "Before" && copy.Previous.Count == 0 && !copy.Previous.Active)
 }
 
 func CheckArrays() -> Result<bool, JsonError> {
-    let integers = JsonSerializer.Deserialize<int[]>("[1,-2,0]")?
+    let integers = JsonSerializer.Deserialize<int[]>("[1,-2,0]").MapError(error => JsonError.FromMappingRead(error))?
     if integers.Length != 3 || integers[0] != 1 || integers[1] != -2 || integers[2] != 0 {
         return Ok(false)
     }
-    let integerText = JsonSerializer.Serialize(integers)?
-    let flags = JsonSerializer.Deserialize<bool[]>("[true,false]")?
-    let names = JsonSerializer.Deserialize<string[]>("[\"Café\",\"雪\"]")?
-    let empty = JsonSerializer.Deserialize<Report[]>("[]")?
-    let reports = JsonSerializer.Deserialize<Report[]>("[{\"Name\":\"Café\",\"Count\":3,\"Active\":true}]")?
-    let reportText = JsonSerializer.Serialize(reports)?
+    let integerText = JsonSerializer.Serialize(integers).MapError(error => JsonError.FromMappingWrite(error))?
+    let flags = JsonSerializer.Deserialize<bool[]>("[true,false]").MapError(error => JsonError.FromMappingRead(error))?
+    let names = JsonSerializer.Deserialize<string[]>("[\"Café\",\"雪\"]").MapError(error => JsonError.FromMappingRead(error))?
+    let empty = JsonSerializer.Deserialize<Report[]>("[]").MapError(error => JsonError.FromMappingRead(error))?
+    let reports = JsonSerializer.Deserialize<Report[]>("[{\"Name\":\"Café\",\"Count\":3,\"Active\":true}]").MapError(error => JsonError.FromMappingRead(error))?
+    let reportText = JsonSerializer.Serialize(reports).MapError(error => JsonError.FromMappingWrite(error))?
     return Ok(integerText == "[1,-2,0]" && flags.Length == 2 && flags[0] && !flags[1] &&
               names.Length == 2 && names[0] == "Café" && names[1] == "雪" && empty.Length == 0 &&
               reports.Length == 1 && reports[0].Name == "Café" && reports[0].Count == 3 && reports[0].Active &&

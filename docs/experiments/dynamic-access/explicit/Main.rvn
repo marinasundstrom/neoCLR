@@ -21,11 +21,11 @@ public class Other {
 }
 
 func Read([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, JsonError> {
-    return JsonSerializer.Deserialize("{\"Text\":\"retained\"}", type)
+    return JsonSerializer.Deserialize("{\"Text\":\"retained\"}", type).MapError(error => JsonError.FromMappingRead(error))
 }
 
 func ReadUnannotated(type: TypeInfo) -> Result<Object, JsonError> {
-    return JsonSerializer.Deserialize("{\"Text\":\"retained\"}", type)
+    return JsonSerializer.Deserialize("{\"Text\":\"retained\"}", type).MapError(error => JsonError.FromMappingRead(error))
 }
 
 func Main() -> int {
