@@ -141,14 +141,14 @@ internal class ObjectMapper {
         }
         if type.IsEnum {
             let number = neoCLR.Runtime.ReflectionEnumValue(present)
-            let scalar = JsonNumber.Parse(number.ToString())?
+            let scalar = JsonNumber.Parse(number.ToString())!
             return Ok(scalar)
         }
         if present is string text {
             return Ok(JsonString(text))
         }
         if present is int number {
-            let scalar = JsonNumber.Parse(number.ToString())?
+            let scalar = JsonNumber.Parse(number.ToString())!
             return Ok(scalar)
         }
         if present is bool flag {
@@ -265,7 +265,7 @@ internal class ObjectMapper {
         }
         if type.Equals(typeof(int)) {
             if value is JsonNumber number {
-                let parsed = number.AsInt32()?
+                let parsed = number.AsInt32().MapError(_ => JsonError.NumberOutOfRange)?
                 return Ok(parsed)
             }
             return Failure(JsonError.TypeMismatch("Int32"))
@@ -278,7 +278,7 @@ internal class ObjectMapper {
         }
         if type.IsEnum {
             if value is JsonNumber number {
-                let bits = number.AsInt32()?
+                let bits = number.AsInt32().MapError(_ => JsonError.NumberOutOfRange)?
                 return Ok(neoCLR.Runtime.ReflectionEnumCreate(type, bits))
             }
             return Failure(JsonError.TypeMismatch("enum Int32 number"))

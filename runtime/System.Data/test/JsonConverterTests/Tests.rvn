@@ -195,7 +195,8 @@ func `Options freeze and copies keep independent registration storage`() -> Resu
     _ = options.Converters.Add(ProductCodeConverter())!
     _ = JsonSerializer.Serialize<ProductCode>(ProductCode("x"), options)!
     _ = Assert.True(options.IsReadOnly, "First use freezes options")?
-    _ = Assert.True(options.Converters.Add(ProductCodeConverter()) is Failure(JsonError.InvalidOptions(_)), "Frozen registration fails")?
+    let rejected: Result<unit, JsonOptionsReadOnlyError> = options.Converters.Add(ProductCodeConverter())
+    _ = Assert.True(rejected is Failure(let error) && error.Message == "Converters are read-only", "Frozen registration fails")?
     let copy = JsonSerializerOptions(options)
     copy.WriteIndented = true
     _ = copy.Converters.Add(ProductCodeConverter())!

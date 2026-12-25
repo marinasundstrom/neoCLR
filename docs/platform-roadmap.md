@@ -30,10 +30,11 @@ and stream failures for stream destinations. [Token operations](../api-docs/json
 input validation, cursor access, writer state and output limits.
 
 Retire `JsonError` wherever a narrower recovery contract covers the operation.
-Start the remaining review with `JsonNumber.Parse` (invalid number text),
-`JsonNumber.AsInt32` (integer conversion), and converter registration (frozen
-options). Then trace object mapping and HTTP helpers through the callbacks they
-actually invoke. Today a custom `JsonConverter<T>` can return any `JsonError`;
+[JSON numbers](../api-docs/json.md#json-number-conversion) report malformed
+number text or checked integer conversion errors at the respective operation.
+[Converter registration](../api-docs/json-converters.md#registering-and-selecting-converters)
+reports read-only options. Next, trace object mapping and HTTP helpers through
+the callbacks they actually invoke. Today a custom `JsonConverter<T>` can return any `JsonError`;
 preserve its cause at dispatch while reviewing the callback contract itself.
 Keep a broad union only where callers need the full set of alternatives.
 

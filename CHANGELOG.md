@@ -37,7 +37,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   state and output limits, raw number writes also report invalid text, and
   finishing reports only writer state. Converter overrides can adapt these
   errors with `JsonError.FromTokenRead` and `JsonError.FromTokenWrite`. The roadmap
-  tracks the remaining broad numeric, registration and callback contracts for review.
+  tracks mapping and callback contracts for review.
+- `JsonNumber.Parse` now returns `JsonInvalidNumberError` with the rejected text.
+  `AsInt32` exposes `NumberParseError.InvalidFormat` and `Overflow` directly.
+  `JsonConverterCollection.Add` reports only `JsonOptionsReadOnlyError` when
+  registration is attempted after first use.
 
 - XML object serialization and deserialization now return `XmlSerializeError`
   and `XmlDeserializeError`. Getter, constructor and setter failures carry their

@@ -66,7 +66,16 @@ func `JSON numbers preserve spelling and reject fractional Int32 conversion`() -
         return Assert.True(false, "Valid decimal must parse")
     }
     _ = Assert.Equal("22.5", number.Text)?
-    return Assert.True(number.AsInt32() is Failure(JsonError.NumberOutOfRange), "Fraction must not silently truncate")
+    _ = Assert.True(number.AsInt32() is Failure(NumberParseError.InvalidFormat), "Reject a fraction")?
+    _ = Assert.True(JsonNumber.Parse("1e0")!.AsInt32() is Failure(NumberParseError.InvalidFormat), "Reject exponent notation")?
+    for spelling in ["2147483648", "-2147483649"] {
+        _ = Assert.True(JsonNumber.Parse(spelling)!.AsInt32() is Failure(NumberParseError.Overflow), "Preserve integer overflow")?
+    }
+    for spelling in ["2147483647", "-2147483648"] {
+        _ = Assert.Equal(spelling, JsonNumber.Parse(spelling)!.AsInt32()!.ToString())?
+    }
+    let invalid: Result<JsonNumber, JsonInvalidNumberError> = JsonNumber.Parse("01")
+    return Assert.True(invalid is Failure(let error) && error.Text == "01", "Preserve the rejected spelling")
 }
 
 [Test]

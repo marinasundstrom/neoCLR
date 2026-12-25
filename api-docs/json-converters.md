@@ -18,7 +18,9 @@ Derive `JsonConverter<T>` and implement:
   The nongeneric `JsonConverter` base exposes selection; derive the typed class to
   supply conversion. The library owns its internal boxed dispatch adapter.
 
-`options.Converters.Add(converter)` returns `Result<unit, JsonError>`. Registrations
+`options.Converters.Add(converter)` returns `Result<unit, JsonOptionsReadOnlyError>`.
+After the owning options freeze, `Add` leaves the collection unchanged and
+returns the read-only error with a diagnostic `Message`. Registrations
 are ordered, and the first matching converter wins. `Converters.Count` reports their
 number. Selection applies to roots, writable/readable properties, array elements,
 sequence elements and string-keyed map values. It precedes built-in type admission,
@@ -53,7 +55,7 @@ Explicit class polymorphism is described below.
 `JsonSerializerOptions()` starts mutable. `JsonSerializerOptions(other)` creates a
 mutable copy with independent registration storage and shared converter instances.
 `IsReadOnly` becomes true on first use. `WriteIndented` retains two-space/LF formatting;
-changing it after freezing faults. Adding to frozen `Converters` returns InvalidOptions.
+changing it after freezing faults. To register another converter after first use, add it to a mutable copy of the options.
 Do not mutate settings concurrently, or store per-call state in reusable converters.
 No cross-thread safety or shared metadata cache is claimed.
 

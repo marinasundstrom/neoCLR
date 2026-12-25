@@ -4071,3 +4071,7 @@ and stream write signatures, and `JsonContent.CreateNode`. [DOM writing errors](
 The native reference includes the operation-specific token reader and writer errors,
 including the token mismatch, writer state and invalid numeric text records.
 [Token API contracts](json-converters.md#utf8jsonreader).
+
+The native reference covers the narrowed `JsonNumber.Parse`, `JsonNumber.AsInt32`
+and `JsonConverterCollection.Add` signatures, including `JsonOptionsReadOnlyError.Message`.
+[Number conversion](json.md#json-number-conversion) and [converter registration](json-converters.md#registering-and-selecting-converters).

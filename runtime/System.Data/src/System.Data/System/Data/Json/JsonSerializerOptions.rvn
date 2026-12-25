@@ -6,6 +6,9 @@ import System.Introspection.*
 import System.Optional.*
 import System.Result.*
 
+/// Registration was attempted after the serializer options became read-only.
+public record class JsonOptionsReadOnlyError(val Message: string)
+
 /// <summary>Ordered converter registration, frozen with its owning serializer options.</summary>
 public class JsonConverterCollection {
     private val items = ArrayList<JsonConverter>()
@@ -13,9 +16,9 @@ public class JsonConverterCollection {
     internal init() { }
     /// <summary>Number of explicitly registered converters.</summary>
     val Count: int => items.Count
-    /// <summary>Adds a converter. Returns InvalidOptions after the owning options are frozen.</summary>
-    func Add(converter: JsonConverter) -> Result<unit, JsonError> {
-        if frozen { return Failure(JsonError.InvalidOptions("Converters are read-only")) }
+    /// <summary>Adds a converter. Returns JsonOptionsReadOnlyError after the owning options are frozen.</summary>
+    func Add(converter: JsonConverter) -> Result<unit, JsonOptionsReadOnlyError> {
+        if frozen { return Failure(JsonOptionsReadOnlyError("Converters are read-only")) }
         items.Add(converter)
         return Ok(())
     }

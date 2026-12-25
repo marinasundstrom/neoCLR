@@ -21,7 +21,7 @@ public sealed class JsonValue {
         if value is string text { return Ok(JsonString(text)) }
         if value is bool flag { return Ok(JsonBoolean(flag)) }
         if value is int number {
-            let node = JsonNumber.Parse(number.ToString())?
+            let node = JsonNumber.Parse(number.ToString())!
             return Ok(node)
         }
         return Failure(JsonError.UnsupportedMapping("Expected a JSON node, string, Int32, Boolean or null"))
@@ -211,19 +211,17 @@ public class JsonNumber : JsonValue {
 
     val Text: string => text
 
-    static func Parse(text: string) -> Result<JsonNumber, JsonError> {
+    /// Validates one JSON number and preserves its exact spelling. Failure carries the rejected text.
+    static func Parse(text: string) -> Result<JsonNumber, JsonInvalidNumberError> {
         if !JsonSyntax.ValidNumber(text) {
-            return Failure(JsonError.InvalidNumber)
+            return Failure(JsonInvalidNumberError(text))
         }
         return Ok(JsonNumber(text))
     }
 
-    func AsInt32() -> Result<int, JsonError> {
-        return match Int32.Parse(text) {
-            Ok(let value) => Ok(value)
-            Failure(_) => Failure(JsonError.NumberOutOfRange)
-        }
-    }
+    /// Converts an integer spelling to Int32. Fractional and exponent spellings fail format validation.
+    /// Integers outside the Int32 range report overflow.
+    func AsInt32() -> Result<int, NumberParseError> => Int32.Parse(text)
 }
 
 public class JsonBoolean : JsonValue {

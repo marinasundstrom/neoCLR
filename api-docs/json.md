@@ -13,10 +13,24 @@ and maps supported objects and arrays. Use JsonValue for a document tree, or the
 typed overloads for nongeneric reference objects, typed arrays and root String,
 Int32 or Boolean values.
 
-In-memory operations return Result with
+Object-mapping operations return Result with
 [JsonError](xref:System.Data.Json.JsonError). The mapping rules and size limits
 below define the supported subset. Stream operations return Tasks; use `await`.
 
+
+## JSON number conversion
+
+`JsonNumber.Parse(text) -> Result<JsonNumber, JsonInvalidNumberError>` validates
+one complete JSON number and preserves its spelling in `JsonNumber.Text`. For
+example, `1e0` is valid, while `01` returns the rejected spelling in
+`JsonInvalidNumberError.Text`.
+
+`JsonNumber.AsInt32() -> Result<int, NumberParseError>` converts integer
+spellings in the inclusive range −2147483648 through 2147483647. Fractional
+and exponent spellings, including `1.0` and `1e0`, return
+`NumberParseError.InvalidFormat`. An integer such as `2147483648` returns
+`NumberParseError.Overflow`. Object mapping adapts both conversion failures
+to its existing `JsonError.NumberOutOfRange` case.
 
 ## JSONPath selection (development)
 

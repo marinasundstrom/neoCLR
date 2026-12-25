@@ -56,6 +56,11 @@ document options identify invalid settings before reading any input.
 
 ## Token and converter foundation (development)
 
+`JsonNumber.Parse` preserves rejected number text in `JsonInvalidNumberError`.
+`AsInt32` distinguishes integer format from overflow. Adding a converter to
+frozen options returns `JsonOptionsReadOnlyError`. [Number conversion](/docs/json.html#json-number-conversion)
+and [converter registration](/docs/json-converters.html#registering-and-selecting-converters).
+
 Token accessors report the expected and actual token on a mismatch. Integer
 conversion also reports format or overflow. Token writes distinguish invalid
 writer state and output limits. Only raw number text can fail numeric syntax

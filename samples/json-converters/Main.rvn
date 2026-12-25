@@ -17,8 +17,8 @@ async func Run() -> Task<Result<string, JsonError>> {
         return Failure(JsonError.Converter("Unexpected numeric enum mapping"))
     }
     let options = JsonSerializerOptions()
-    _ = options.Converters.Add(JsonStringEnumConverter<Availability>())?
-    _ = options.Converters.Add(ProductCodeConverter())?
+    _ = options.Converters.Add(JsonStringEnumConverter<Availability>())!
+    _ = options.Converters.Add(ProductCodeConverter())!
     let availability = JsonSerializer.Deserialize<Availability>("\"available\"", options)?
     let availabilityJson = JsonSerializer.Serialize<Availability>(availability, options)?
     if availabilityJson != "\"Available\"" {
