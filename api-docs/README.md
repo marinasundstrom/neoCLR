@@ -4087,3 +4087,8 @@ adapters and retained payloads. [JSON converters](json-converters.md).
 
 The reference includes `JsonConverterFactoryError` and the matching
 `CreateConverter` signature. [Factory failure cases](json-converters.md#registering-and-selecting-converters).
+
+The array factory reference includes `JsonUnsupportedArrayItemError.Index`.
+The localization provider exposes `JsonStringMapError` and the configuration
+provider preserves `JsonParseError`. See [JSON construction](json.md#nested-json-construction-development)
+and the [localization provider](localization.md#json-provider).

@@ -7,7 +7,7 @@ import System.Storage.*
 /// Recoverable catalogue loading failures; no partial catalogue is returned.
 public union LocalizationError {
     /// Invalid JSON, duplicate keys, unsupported structure or a catalogue quota violation.
-    case Json(reason: JsonError)
+    case Json(reason: JsonStringMapError)
     /// The resource file could not be read or decoded within the byte limit.
     case File(reason: FileReadError)
     /// The stream could not be decoded or read within the byte limit.

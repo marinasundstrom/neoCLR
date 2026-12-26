@@ -15,18 +15,6 @@ public sealed class JsonValue {
         return query.Select(self)
     }
 
-    internal static func FromContent(value: Object?) -> Result<JsonValue, JsonError> {
-        if value is null { return Ok(JsonNull()) }
-        if value is JsonValue node { return Ok(node) }
-        if value is string text { return Ok(JsonString(text)) }
-        if value is bool flag { return Ok(JsonBoolean(flag)) }
-        if value is int number {
-            let node = JsonNumber.Parse(number.ToString())!
-            return Ok(node)
-        }
-        return Failure(JsonError.UnsupportedMapping("Expected a JSON node, string, Int32, Boolean or null"))
-    }
-
     /// <summary>Converts this node to compact JSON text, including JSON quoting and escaping for strings.</summary>
     /// <returns>JSON text or a write-limit error. This does not return an unquoted scalar display value.</returns>
     func ToJsonString() -> Result<string, JsonWriteLimitError> {
@@ -120,13 +108,6 @@ public class JsonObject : JsonValue, Map<string, JsonValue> {
         return Ok(KeyValuePair<string, JsonValue>(names[index], values[index]))
     }
 
-    internal func AddDocumentProperty(name: string, value: JsonValue) -> Result<unit, JsonError> {
-        if Add(name, value) is Failure(let duplicate) {
-            return Failure(JsonError.DuplicateField(duplicate.Name))
-        }
-        return Ok(())
-    }
-
     /// Adds the original value or returns the duplicate property name, preserving the existing value.
     func Add(name: string, value: JsonValue) -> Result<unit, JsonDuplicatePropertyError> {
         for previous in names {
@@ -147,12 +128,25 @@ public class JsonArray : JsonValue, Sequence<JsonValue> {
 
     init(): base() { }
 
+    private static func ConvertItem(value: Object?, index: int) -> Result<JsonValue, JsonUnsupportedArrayItemError> {
+        if value is null { return Ok(JsonNull()) }
+        if value is JsonValue node { return Ok(node) }
+        if value is string text { return Ok(JsonString(text)) }
+        if value is bool flag { return Ok(JsonBoolean(flag)) }
+        if value is int number {
+            let node = JsonNumber.Parse(number.ToString())!
+            return Ok(node)
+        }
+        return Failure(JsonUnsupportedArrayItemError(index))
+    }
+
     /// Creates an array in input order. Unsupported values fail without publishing a partial array.
+    /// The error carries the zero-based index of the first unsupported item.
     /// Values may be JSON nodes, strings, Int32, Boolean or null. Existing nodes retain identity.
-    static func Create(items: Object?[]) -> Result<JsonArray, JsonError> {
+    static func Create(items: Object?[]) -> Result<JsonArray, JsonUnsupportedArrayItemError> {
         let result = JsonArray()
-        for item in items {
-            let node = JsonValue.FromContent(item)?
+        for index in 0..items.Length {
+            let node = ConvertItem(items[index], index)?
             result.Add(node)
         }
         return Ok(result)

@@ -4,16 +4,16 @@ uid: N:System.Data.Json
 ## JSON values and serialization
 
 JsonValue and its object, array and scalar forms represent JSON data. JsonSerializer
-provides parsing, writing and supported value mapping, with JsonError describing
-syntax, type, field, size and mapping failures.
+provides parsing, writing and supported value mapping. Each operation exposes
+the failures its caller can recover from.
 
 See [JSON](/docs/json.html) for supported shapes and limits, and
 [error payloads](/docs/json-error-payloads.html) for inspecting failures.
 System.Web.Http.Json adds HTTP integration on top of these contracts.
 
 Build nested objects from maps of field names to JSON nodes with `JsonObject.Create`, and
-arrays with `JsonArray.Create`. Both factories report construction errors through
-`Result`. See the [contacts example](/docs/json.html#nested-json-construction-development). The same sample shows how to
+arrays with `JsonArray.Create`. The object factory reports the duplicate property name. The array
+factory reports the zero-based index of the first unsupported item. See the [contacts example](/docs/json.html#nested-json-construction-development). The same sample shows how to
 [match required phones and capture the rest](/docs/json.html#extracting-phone-numbers-with-patterns).
 
 `JsonObject` implements `Map<string, JsonValue>`. Use `value["name"]`

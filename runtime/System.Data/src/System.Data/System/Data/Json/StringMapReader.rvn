@@ -24,12 +24,9 @@ internal class StringMapReader {
         return false
     }
 
-    private func Text(bytes: ReadOnlySpan<byte>) -> Result<string, JsonError> {
-        Skip(bytes)
-        let start = position
-        if !Take(bytes, (byte)34) {
-            return Failure(JsonError.TypeMismatch("JSON string"))
-        }
+    // The opening quote was consumed by the caller.
+    private func Text(bytes: ReadOnlySpan<byte>) -> Result<string, string> {
+        let start = position - 1
         var escaped = false
         var needsDecoding = false
         while position < bytes.Length {
@@ -41,54 +38,56 @@ internal class StringMapReader {
                 escaped = true
                 needsDecoding = true
             } else if value <= 31 {
-                return Failure(JsonError.Syntax("Unescaped control byte"))
+                return Failure("Unescaped control byte")
             } else if value == 34 {
                 if needsDecoding {
-                    return MessageReader().Read(bytes.Slice(start, position - start), 65536)
+                    return MessageReader().ReadQuoted(bytes.Slice(start, position - start), (byte)34)
                 }
                 return match Encodings.Utf8.Decode(bytes.Slice(start + 1, position - start - 2)) {
                     Ok(let text) => Ok(text)
-                    Failure(_) => Failure(JsonError.Syntax("Invalid UTF-8"))
+                    Failure(_) => Failure("Invalid UTF-8")
                 }
             }
         }
-        return Failure(JsonError.Syntax("Unclosed string"))
+        return Failure("Unclosed string")
     }
 
-    func Read(bytes: ReadOnlySpan<byte>) -> Result<HashMap<string, string>, JsonError> {
+    func Read(bytes: ReadOnlySpan<byte>) -> Result<HashMap<string, string>, JsonStringMapError> {
         if bytes.Length > 65536 {
-            return Failure(JsonError.LimitExceeded("Catalogue exceeds 65536 UTF-8 bytes"))
+            return Failure(JsonStringMapError.LimitExceeded("Catalogue exceeds 65536 UTF-8 bytes"))
         }
         if !JsonSyntax.ValidUtf8(bytes) {
-            return Failure(JsonError.Syntax("Invalid UTF-8"))
+            return Failure(JsonStringMapError.Syntax("Invalid UTF-8"))
         }
         if !Take(bytes, (byte)123) {
-            return Failure(JsonError.TypeMismatch("JSON object of strings"))
+            return Failure(JsonStringMapError.TypeMismatch("JSON object of strings"))
         }
         let entries = HashMap<string, string>(StringComparer.Ordinal)
         if !Take(bytes, (byte)125) {
             var closed = false
             while !closed {
                 if entries.Count == 4096 {
-                    return Failure(JsonError.LimitExceeded("Catalogue exceeds 4096 entries"))
+                    return Failure(JsonStringMapError.LimitExceeded("Catalogue exceeds 4096 entries"))
                 }
-                let key = Text(bytes)?
+                if !Take(bytes, (byte)34) { return Failure(JsonStringMapError.TypeMismatch("JSON string")) }
+                let key = Text(bytes).MapError(message => JsonStringMapError.Syntax(message))?
                 if !Take(bytes, (byte)58) {
-                    return Failure(JsonError.Syntax("Expected colon"))
+                    return Failure(JsonStringMapError.Syntax("Expected colon"))
                 }
-                let value = Text(bytes)?
+                if !Take(bytes, (byte)34) { return Failure(JsonStringMapError.TypeMismatch("JSON string")) }
+                let value = Text(bytes).MapError(message => JsonStringMapError.Syntax(message))?
                 if !entries.TryAdd(key, value) {
-                    return Failure(JsonError.DuplicateField(key))
+                    return Failure(JsonStringMapError.DuplicateProperty(key))
                 }
                 closed = Take(bytes, (byte)125)
                 if !closed && !Take(bytes, (byte)44) {
-                    return Failure(JsonError.Syntax("Expected comma or object end"))
+                    return Failure(JsonStringMapError.Syntax("Expected comma or object end"))
                 }
             }
         }
         Skip(bytes)
         if position != bytes.Length {
-            return Failure(JsonError.Syntax("Trailing content"))
+            return Failure(JsonStringMapError.Syntax("Trailing content"))
         }
         return Ok(entries)
     }

@@ -86,7 +86,7 @@ The abstractions and base implementation do not reference System.Data.
 | JsonConfigurationProvider | Constructor `(path: string, optional: bool = false, reloadOnChange: bool = false)`; Path/Optional/ReloadOnChange, Find, Set, GetChildKeys, Load and Dispose. Relative paths use the working directory. Set changes memory only. Load faults on failure; Reload through the root rereads the file. |
 | JsonConfigurationProvider.TryLoad | Returns `Result<unit, JsonConfigurationError>`. Failed reads/parsing preserve previous values. A missing optional file replaces values with an empty provider. |
 | JsonConfigurationProvider.LoadText | Parses supplied text with the same rules and atomic replacement; future Load rereads Path. Returns the same Result. |
-| JsonConfigurationError | File(FileReadError), Json(JsonError), Watch(FileSystemWatcherError), Disposed, InvalidRoot and DuplicateKey(string). Duplicate flattened keys compare ignoring case. |
+| JsonConfigurationError | File(FileReadError), Json(JsonParseError), Watch(FileSystemWatcherError), Disposed, InvalidRoot and DuplicateKey(string). Duplicate flattened keys compare ignoring case. |
 
 Objects use colon keys and arrays numeric segments. Strings decode JSON escapes;
 numbers retain their text, booleans become True/False, null stays null, empty

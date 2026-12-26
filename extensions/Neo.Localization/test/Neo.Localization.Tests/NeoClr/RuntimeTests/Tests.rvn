@@ -44,7 +44,7 @@ func `Localizer uses ordinal keys and decodes JSON escapes`() -> Result<unit, Te
     _ = Assert.Equal("two", strings["é"])?
     _ = Assert.Equal("😀", strings["emoji"])?
     _ = Assert.Equal("a\nb", strings["line"])?
-    return Assert.True(JsonLocalizerProvider.Create("{\"a\":\"1\",\"\\u0061\":\"2\"}") is Failure(LocalizationError.Json(JsonError.DuplicateField("a"))), "Decoded duplicate")
+    return Assert.True(JsonLocalizerProvider.Create("{\"a\":\"1\",\"\\u0061\":\"2\"}") is Failure(JsonStringMapError.DuplicateProperty("a")), "Decoded duplicate")
 }
 
 [Test]
@@ -53,7 +53,7 @@ func `Localizer rejects malformed and non-string catalogues`() -> Result<unit, T
         _ = Assert.True(JsonLocalizerProvider.Create(text) is Failure(_), "Invalid catalogue")?
     }
     let invalid: byte[] = [(byte)123, (byte)255, (byte)125]
-    _ = Assert.True(JsonLocalizerProvider.Create(invalid[..]) is Failure(_), "Invalid UTF-8")?
+    _ = Assert.True(JsonLocalizerProvider.Create(invalid[..]) is Failure(JsonStringMapError.Syntax("Invalid UTF-8")), "Invalid UTF-8")?
     return Assert.True(JsonLocalizerProvider.Create(" {} \n") is Ok(_), "Empty catalogue")
 }
 
@@ -71,7 +71,7 @@ func `Localizer supports catalogues beyond provisional DOM limits`() -> Result<u
     }
     _ = Assert.Equal("translation", strings["key99"])?
     let tooLarge = System.Array<byte>.Create(65537)
-    return Assert.True(JsonLocalizerProvider.Create(tooLarge[..]) is Failure(LocalizationError.Json(JsonError.LimitExceeded(_))), "Byte quota before parsing")
+    return Assert.True(JsonLocalizerProvider.Create(tooLarge[..]) is Failure(JsonStringMapError.LimitExceeded(_)), "Byte quota before parsing")
 }
 
 [Test]
@@ -93,7 +93,7 @@ func `Localizer reads borrowed streams and explicit files`() -> Result<unit, Tes
         return Assert.True(false, "Load explicit file")
     }
     _ = Assert.Equal("Hej världen", fileStrings["hello"])?
-    _ = Assert.True(JsonLocalizerProvider.Load("invalid.json") is Failure(LocalizationError.Json(_)), "Bad file content")?
+    _ = Assert.True(JsonLocalizerProvider.Load("invalid.json") is Failure(LocalizationError.Json(JsonStringMapError.TypeMismatch("JSON string"))), "Bad file content")?
     return Assert.True(JsonLocalizerProvider.Load("absent-localization-file.json") is Failure(LocalizationError.File(_)), "Missing file")
 }
 

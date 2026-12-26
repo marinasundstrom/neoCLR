@@ -133,7 +133,7 @@ func `JSON configuration rejects ambiguous malformed and deeply nested input ato
     _ = Assert.True(provider.LoadText("{/* comment }") is Failure(_), "Unterminated comment")?
     var deep = "{}"
     for index in 0..64 { deep = "{\"a\":" + deep + "}" }
-    _ = Assert.True(provider.LoadText(deep) is Failure(JsonConfigurationError.Json(JsonError.LimitExceeded(_))), "Default container depth quota")?
+    _ = Assert.True(provider.LoadText(deep) is Failure(JsonConfigurationError.Json(JsonParseError.DepthExceeded(64))), "Default container depth quota")?
     return Assert.True(provider.Find("Name") is Some(let value) && value == "retained", "Failure preserves prior data")
 }
 

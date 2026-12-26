@@ -18,7 +18,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   token operations and `ConverterFailure(cause)` for a custom failure. Attribute
   factories now return `JsonConverterFactoryError`. Invalid options and constructor
   failures reach readers and writers directly, while explicit custom rejections
-  retain their original `JsonError` payload.
+  retain their original `JsonError` payload. `JsonArray.Create` now returns
+  `JsonUnsupportedArrayItemError` with the first unsupported index. Match
+  `JsonStringMapError` for in-memory localization catalogues and inside
+  `LocalizationError.Json`. `JsonConfigurationError.Json` now carries `JsonParseError`.
 - Structural-signature verification scales its bounded closed-call graph budget
   with the size of the linked module, up to 4,096 calls.
 

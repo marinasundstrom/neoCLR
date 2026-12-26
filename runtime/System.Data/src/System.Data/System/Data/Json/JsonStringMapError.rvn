@@ -1,0 +1,18 @@
+module System.Data.Json
+
+/// Failures while reading a bounded JSON object of ordinal string keys and string values.
+public union JsonStringMapError {
+    case Syntax(message: string)
+    case TypeMismatch(expected: string)
+    case DuplicateProperty(name: string)
+    case LimitExceeded(message: string)
+
+    override func ToString() -> string {
+        return self match {
+            Syntax(let message) => message
+            TypeMismatch(let expected) => "Expected " + expected
+            DuplicateProperty(let name) => "Duplicate property: " + name
+            LimitExceeded(let message) => message
+        }
+    }
+}

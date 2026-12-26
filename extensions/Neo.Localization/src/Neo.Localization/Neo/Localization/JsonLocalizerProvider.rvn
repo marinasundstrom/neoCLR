@@ -55,18 +55,14 @@ public class JsonLocalizerProvider {
 
     /// Creates an owned, immutable catalogue from a borrowed complete UTF-8 document.
     /// The input is not retained; parsing allocates stored keys, values and the lookup map.
-    static func Create(utf8: ReadOnlySpan<byte>) -> Result<Localizer, LocalizationError> {
-        return match StringMapReader().Read(utf8) {
-            Ok(let entries) => {
-                let localizer: Localizer = CatalogueLocalizer(entries)
-                Ok(localizer)
-            }
-            Failure(let error) => Failure(LocalizationError.Json(error))
-        }
+    static func Create(utf8: ReadOnlySpan<byte>) -> Result<Localizer, JsonStringMapError> {
+        let entries = StringMapReader().Read(utf8)?
+        let localizer: Localizer = CatalogueLocalizer(entries)
+        return Ok(localizer)
     }
 
     /// Creates a catalogue from JSON text without encoding it into a temporary byte array.
-    static func Create(json: string) -> Result<Localizer, LocalizationError> => Create(json.Utf8Bytes)
+    static func Create(json: string) -> Result<Localizer, JsonStringMapError> => Create(json.Utf8Bytes)
 
     /// Reads a UTF-8 catalogue from the current stream position through EOF; leaves the stream open.
     /// Loading buffers at most 65536 UTF-8 bytes. The resulting catalogue does not retain the stream.
@@ -78,7 +74,7 @@ public class JsonLocalizerProvider {
         let result = await reader.ReadToEnd(65536)
         reader.Close()
         return match result {
-            Ok(let text) => Create(text)
+            Ok(let text) => Create(text).MapError(error => LocalizationError.Json(error))
             Failure(let error) => Failure(LocalizationError.Read(error))
         }
     }
@@ -88,7 +84,7 @@ public class JsonLocalizerProvider {
     /// Use Read with an InputStream for asynchronous input.
     static func Load(path: string) -> Result<Localizer, LocalizationError> {
         return match ReadAllTextSync(path, 65536) {
-            Ok(let text) => Create(text)
+            Ok(let text) => Create(text).MapError(error => LocalizationError.Json(error))
             Failure(let error) => Failure(LocalizationError.File(error))
         }
     }
@@ -122,7 +118,7 @@ public class JsonLocalizerProvider {
             invariant = scope + ".json"
             scopePrefix = scope + "."
         }
-        let empty = Create("{}")?
+        let empty = Create("{}")!
         var result = empty
         if fallbackToInvariant || culture.Name == "" {
             result = Layer(prefix + invariant, result)?

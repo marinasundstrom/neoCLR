@@ -15,7 +15,7 @@ import Neo.Configuration.*
 /// Recoverable file, JSON syntax/quota, root-shape and flattened-key errors.
 public union JsonConfigurationError {
     case File(error: FileReadError)
-    case Json(error: JsonError)
+    case Json(error: JsonParseError)
     case Watch(error: FileSystemWatcherError)
     case Disposed
     case InvalidRoot
@@ -89,7 +89,9 @@ public class JsonConfigurationProvider : ConfigurationProvider, ConfigurationRel
         }
         let document = match JsonSerializer.DeserializeNode(utf8, options) {
             Ok(let value) => value
-            Failure(let error) => return Failure(JsonConfigurationError.Json(JsonError.FromParse(error)))
+            Failure(JsonParseError parse) => return Failure(JsonConfigurationError.Json(parse))
+            // utf8 borrows valid string bytes and options are fixed above.
+            Failure(_) => Panic("Invalid configuration parser inputs")
         }
         if !(document is JsonObject) { return Failure(JsonConfigurationError.InvalidRoot) }
         let next = MemoryConfigurationProvider(ArrayList<ConfigurationEntry>())

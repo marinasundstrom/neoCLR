@@ -90,7 +90,7 @@ internal class JsonTokenizer {
     }
 
     private func DecodeToken(bytes: ReadOnlySpan<byte>) -> Result<string, JsonParseError> {
-        return JsonSyntax.DecodeUtf8(bytes)
+        return JsonSyntax.DecodeUtf8(bytes).MapError(message => JsonParseError.Syntax(message))
     }
 
     private func ReadString(bytes: ReadOnlySpan<byte>) -> Result<string, JsonParseError> {
@@ -114,7 +114,7 @@ internal class JsonTokenizer {
                 if !needsDecoding {
                     return DecodeToken(bytes.Slice(start + 1, position - start - 2))
                 }
-                return MessageReader().ReadQuoted(bytes.Slice(start, position - start), (byte)34)
+                return MessageReader().ReadQuoted(bytes.Slice(start, position - start), (byte)34).MapError(message => JsonParseError.Syntax(message))
             } else if value <= 31 {
                 needsDecoding = true
             }

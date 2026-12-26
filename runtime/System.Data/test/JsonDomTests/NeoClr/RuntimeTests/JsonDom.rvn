@@ -434,7 +434,7 @@ func `JSON factories preserve order and leave supplied nodes intact on failure`(
     repeated["x"] = child
     repeated["x"] = JsonNull()
     _ = Assert.True(JsonObject.Create(repeated) is Failure(let duplicate) && duplicate.Name == "x", "Reject duplicate ordinal name")?
-    _ = Assert.True(JsonArray.Create([child, JsonSerializerOptions()]) is Failure(JsonError.UnsupportedMapping(_)),
+    _ = Assert.True(JsonArray.Create([child, JsonSerializerOptions(), null]) is Failure(let rejected) && rejected.Index == 1,
         "Reject unsupported array content")?
     let emptyArray = JsonArray.Create([])!.ToJsonString()!
     _ = Assert.Equal("[]", emptyArray)?

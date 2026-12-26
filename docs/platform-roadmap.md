@@ -38,7 +38,9 @@ failures and retains callback errors. [HTTP JSON helpers](../api-docs/json.md#ht
 [Converter callbacks](../api-docs/json-converters.md) return the directional mapping
 errors and preserve custom causes across nested calls. Attribute factories now report invalid configuration,
 reflection failures and explicit custom rejections through `JsonConverterFactoryError`.
-Keep a broad union only where callers need the full set of alternatives.
+Array construction now identifies the first unsupported item. Localization catalogues
+expose string-map errors and configuration preserves DOM parse errors. The remaining
+`JsonError` uses support explicit adaptation and caller-supplied failure payloads.
 
 For XML, review name and tree
 validation separately from document quotas and scalar conversion. Track

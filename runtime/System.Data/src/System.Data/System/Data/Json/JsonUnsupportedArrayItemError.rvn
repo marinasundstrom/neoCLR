@@ -1,0 +1,4 @@
+module System.Data.Json
+
+/// The first item that could not be converted while constructing a JSON array.
+public record class JsonUnsupportedArrayItemError(val Index: int)

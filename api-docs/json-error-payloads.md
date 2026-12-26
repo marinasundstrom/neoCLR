@@ -1,5 +1,9 @@
 # JSON error payloads
 
+DOM factories, parsing, writing and provider APIs expose operation-specific errors.
+Custom converter and factory rejections can still carry a `JsonError`, and callers
+can explicitly adapt narrower errors at a boundary that uses it.
+
 The [JsonError union](xref:System.Data.Json.JsonError) exposes these case payloads.
 The pinned RavenDoc build renders case signatures but does not yet generate
 individual payload-property pages. This reference preserves those members until

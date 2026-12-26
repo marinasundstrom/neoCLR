@@ -487,8 +487,8 @@ for duplicate names in the input text.
 Int32 values and null in input order. For other JSON numbers pass a `JsonNumber`
 to preserve the original spelling. To append an existing node, call
 `array.Add(node)` directly. It appends the original reference and returns unit.
-Unsupported factory content yields
-`JsonError.UnsupportedMapping`. Both factories return a `Result`; use `?` to
+The factory returns `Result<JsonArray, JsonUnsupportedArrayItemError>`. On failure,
+`Index` identifies the first unsupported item, counting from zero. Use `?` to
 propagate a nested failure. Neither factory modifies its inputs or exposes a
 partial container. Serialization checks the writer's four-container depth limit.
 
@@ -510,7 +510,7 @@ func Phone(kind: string, number: string) -> Result<JsonObject, JsonDuplicateProp
     return JsonObject.Create(["Type": JsonString(kind), "Number": JsonString(number)])
 }
 
-func Contacts() -> Result<JsonArray, JsonDuplicatePropertyError | JsonError> {
+func Contacts() -> Result<JsonArray, JsonDuplicatePropertyError | JsonUnsupportedArrayItemError> {
     let phones = JsonArray.Create([
         Phone("Home", "206-555-0144")?,
         Phone("Work", "425-555-0145")?

@@ -40,6 +40,11 @@ reference includes their members. Replace old System.Localization imports and
 retention names and rebuild consumers; there is no old-name compatibility shim.
 See the [assembly boundary and migration](https://github.com/marinasundstrom/neoCLR/blob/main/docs/application-services.md).
 
+Both `Create` overloads return `Result<Localizer, JsonStringMapError>`. Match
+`Syntax(message)` for malformed input, `TypeMismatch(expected)` for an unexpected
+shape, `DuplicateProperty(name)` for a repeated decoded name, or `LimitExceeded(message)`
+for a catalogue quota. Stream and file loaders retain that cause in `LocalizationError.Json`.
+
 Construct `JsonLocalizerProvider(directory)` to enable invariant fallback, or
 `JsonLocalizerProvider(directory, fallbackToInvariant: false)` to disable it.
 Construction performs no I/O. `Load(culture)` loads unscoped resources;
