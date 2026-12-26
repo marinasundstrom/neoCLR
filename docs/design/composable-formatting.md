@@ -1,6 +1,6 @@
 # First composable formatting API slice
 
-Development design, 2026-12-26. The [Raven experiment](../experiments/composable-formatters/#checked-bulk-utf-8-copy) qualifies a shared UTF-8 destination and explicit formatter composition on the interpreter and macOS ARM64 JIT. The following signatures are proposed public contracts.
+Development design, 2026-12-26. The [Raven experiment](../experiments/composable-formatters/#checked-bulk-utf-8-copy) qualifies a shared UTF-8 destination and explicit formatter composition on the interpreter and macOS ARM64 JIT. The public contracts below are implemented in System.Runtime. The [Length sample](../../samples/formatting/) exercises nested writes and explicit culture.
 
 ## Consumer contract
 
@@ -13,7 +13,7 @@ if writer.TryFormat(distance, style, Culture.SwedishSweden, lengthFormatter) {
 }
 ```
 
-| Proposed member | Contract |
+| Member | Contract |
 | --- | --- |
 | `FormatWriter(buffer: byte[])` | Borrows the array for synchronous use. Starts at offset zero. |
 | `BytesWritten: int` | Read-only length of the committed UTF-8 prefix in bytes. |
@@ -28,6 +28,6 @@ An application's Length formatter would call the writer’s TryFormat method for
 
 Keep the existing System.Formattable.ToString(format, culture) entry point for current callers. The writer API parallels .NET’s caller-provided UTF-8 destination and insufficient-space result. Passing the formatter explicitly lets an application replace the number formatter independently of the Length type. A shared cursor adds mutable state and requires an explicit rollback boundary. [IUtf8SpanFormattable.TryFormat](https://learn.microsoft.com/en-us/dotnet/api/system.iutf8spanformattable.tryformat?view=net-10.0)
 
-First qualify a library-defined numeric formatter and an application-defined Length formatter through the public generic interface on both engines. Exercise exact fit, empty writes, nested failure after a successful numeric write, retry, and two cultures. Measure guest allocations across generic dispatch as well as native copy costs. Keep options typed and validated before the hot path. The current capacity-only contract needs a Boolean. A future format-string parser can expose its own recoverable errors.
+System.Globalization.DecimalFormatter adapts the existing Decimal.ToString format strings to the writer. It materializes numeric text. The qualification fixture compares direct writes, a formatter issuing the same writes, and the complete Length formatter including decimal formatting. Keep options typed and validated before the hot path. The current capacity-only contract needs a Boolean. A future format-string parser can expose its own recoverable errors.
 
-Use the measurements from that consumer to settle API names and ownership before layering convenience string production and formatter resolution. The explicit Culture already supplies the context needed by the first consumer.
+Convenience string production and formatter resolution remain potential follow-up slices. The explicit Culture already supplies the context needed by the first consumer.

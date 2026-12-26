@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
-- Added a Raven experiment that composes application and numeric formatters on one UTF-8 destination and measures the cost of intermediate strings on both execution engines. The formatter now prototypes a checked bulk copy and compares it with bytewise append and String.Join on ASCII and Unicode. A follow-up design proposes the public writer and typed formatter contracts for qualification.
+- Added a Raven experiment that composes application and numeric formatters on one UTF-8 destination and measures the cost of intermediate strings on both execution engines. The formatter now prototypes a checked bulk copy and compares it with bytewise append and String.Join on ASCII and Unicode. System.FormatWriter and Formatter<T, TOptions> now support explicit culture and nested rollback. The Length sample delegates numeric text to System.Globalization.DecimalFormatter.
 
 - Neo.Configuration adds AddTomlFile for file-backed snapshots and explicit reload. Neo.Web now loads optional appsettings.toml and appsettings.{Environment}.toml before environment variables. Register existing JSON settings explicitly with AddJsonFile.
 

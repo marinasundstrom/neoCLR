@@ -77,3 +77,11 @@ Median milliseconds per 1,024-byte render on the Apple M1:
 Both append paths used zero additional guest allocations per render on the JIT. Join used one, requesting 1,032 bytes. The interpreter reported zero additional tracked objects for all three paths. Its measured host allocator traffic for the ASCII workload fell from about 73.1 MB per render with bytewise writes to 6.8 MB with bulk writes. Join requested about 1.9 MB. These totals include VM overhead.
 
 Use bulk append for incremental formatting. String.Join remains competitive when all fragments already exist. These results support proceeding with the shared UTF-8 destination in the formatting API. [All 24 measurements](bulk-measurements.csv)
+
+## Public writer qualification
+
+The [public API fixture](public/Main.rvn) compiles against development System.Runtime and includes the [sample's Length formatter](../../../samples/formatting/Length.rvn). It checks exact capacity, empty appends, multibyte writes, two cultures, and restoration of a nonempty prefix after failure in either the numeric text or its suffix. An outer formatter also recovers from a nested failure and commits a shorter representation. The separate `invalid-ascii` invocation faults on 128 on both engines, even with zero capacity.
+
+Build `public/PublicWriter.rvnproj` and add `--suite writer` to the measurement commands above. On the Apple M1, direct writes of `Aé` and the same writes through the generic formatter both used zero tracked interpreter objects and zero JIT guest allocations per render. The full Length case converts metres to decimal kilometres, formats with F2 and appends the suffix. It used one tracked interpreter object and two JIT allocations requesting 32 payload bytes per render.
+
+Formatter objects, culture, writer and storage are created before measurement. Interpreter allocator traffic includes VM bookkeeping, decimal arithmetic and formatting. The complete Length case requested approximately 187 MB of cumulative host allocations per render on this build. This measures allocation traffic, not retained memory. [All six measurements](public/measurements.csv)

@@ -1,0 +1,8 @@
+module System
+
+/// Formats a value with typed options and an explicit culture into a shared UTF-8 destination.
+public interface Formatter<T, TOptions> {
+    /// Implementation hook. Write through writer and return false for insufficient capacity.
+    /// Invoke nested formatters through writer.TryFormat to give them a rollback boundary.
+    func TryFormat(value: T, options: TOptions, culture: Globalization.Culture, writer: FormatWriter) -> bool
+}

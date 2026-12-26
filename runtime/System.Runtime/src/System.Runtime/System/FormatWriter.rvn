@@ -1,0 +1,39 @@
+module System
+
+/// Synchronously appends UTF-8 to a caller-owned byte array. Use one writer per destination.
+public class FormatWriter {
+    private val buffer: byte[]
+    private var written = 0
+
+    /// Starts an empty committed prefix in the supplied storage.
+    init(buffer: byte[]) { self.buffer = buffer }
+
+    /// Length in bytes of the committed prefix of the caller's array.
+    val BytesWritten: int => written
+
+    /// Appends the entire string. Returns false without writing if it does not fit.
+    func TryWrite(text: string) -> bool {
+        let end = neoCLR.Runtime.TryCopyUtf8(text, buffer, written)
+        if end < 0 { return false }
+        written = end
+        return true
+    }
+
+    /// Appends one ASCII byte. Values above 127 fault. Returns false if the buffer is full.
+    func TryWriteAscii(value: byte) -> bool {
+        if value > 127 { Panic("Expected an ASCII byte") }
+        if written == buffer.Length { return false }
+        buffer[written] = value
+        written += 1
+        return true
+    }
+
+    /// Invokes the formatter with this writer and the supplied culture. On false, restores
+    /// BytesWritten to its value before the call. Bytes beyond the committed prefix are scratch.
+    func TryFormat<T, TOptions>(value: T, options: TOptions, culture: Globalization.Culture, formatter: Formatter<T, TOptions>) -> bool {
+        let start = written
+        if formatter.TryFormat(value, options, culture, self) { return true }
+        written = start
+        return false
+    }
+}

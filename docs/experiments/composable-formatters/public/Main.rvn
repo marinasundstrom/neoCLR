@@ -1,0 +1,106 @@
+import System.*
+import System.Globalization.*
+import System.Optional.*
+import System.Text.*
+
+class Partial : Formatter<int, int> {
+    func TryFormat(value: int, options: int, culture: Culture, writer: FormatWriter) -> bool {
+        return writer.TryWriteAscii((byte)65) && writer.TryWrite("é")
+    }
+}
+
+// Recover from the child's short write, then commit a shorter representation.
+class Fallback : Formatter<int, int> {
+    private val child = Partial()
+    func TryFormat(value: int, options: int, culture: Culture, writer: FormatWriter) -> bool {
+        return writer.TryFormat(value, options, culture, child) || writer.TryWrite("?")
+    }
+}
+
+func Text(buffer: byte[], writer: FormatWriter) -> string {
+    let bytes: ReadOnlySpan<byte> = buffer
+    return Encodings.Utf8.Decode(bytes.Slice(0, writer.BytesWritten))!
+}
+
+func Verify() {
+    let formatter = LengthFormatter(DecimalFormatter())
+    let length = Length(2400)
+    let swedish = Culture.SwedishSweden
+    let invariant = Culture.Invariant
+    for size in 1..8 {
+        let buffer = System.Array<byte>.Create(size)
+        let shortWriter = FormatWriter(buffer)
+        if !shortWriter.TryWrite("!") || shortWriter.TryFormat(length, LengthUnit.Kilometers, swedish, formatter) { Panic("Short write") }
+        if Text(buffer, shortWriter) != "!" { Panic("Lost committed prefix") }
+    }
+    let exact = System.Array<byte>.Create(8)
+    let writer = FormatWriter(exact)
+    if !writer.TryWrite("!") || !writer.TryFormat(length, LengthUnit.Kilometers, swedish, formatter) { Panic("Retry") }
+    if !writer.TryWrite("") || writer.TryWriteAscii((byte)65) || Text(exact, writer) != "!2,40 km" { Panic("Exact fit") }
+    let other = System.Array<byte>.Create(7)
+    let localized = FormatWriter(other)
+    if !localized.TryFormat(length, LengthUnit.Kilometers, invariant, formatter) || Text(other, localized) != "2.40 km" { Panic("Culture") }
+    let spare = System.Array<byte>.Create(2)
+    let fallback = FormatWriter(spare)
+    if !fallback.TryWrite("!") || !fallback.TryFormat(0, 0, swedish, Fallback()) || Text(spare, fallback) != "!?" { Panic("Nested fallback") }
+}
+
+class Workload {
+    private val buffer = System.Array<byte>.Create(1024)
+    private val writer: FormatWriter
+    private val formatter = LengthFormatter(DecimalFormatter())
+    private val small = Partial()
+    private val culture = Culture.SwedishSweden
+    private val length = Length(2400)
+    private val mode: string
+    private var iterations = 0
+
+    init(mode: string) {
+        self.mode = mode
+        writer = FormatWriter(buffer)
+    }
+
+    func Batch(count: int) {
+        for i in 0..count {
+            let success = if mode == "length" {
+                writer.TryFormat(length, LengthUnit.Kilometers, culture, formatter)
+            } else if mode == "dispatch" {
+                writer.TryFormat(0, 0, culture, small)
+            } else {
+                writer.TryWriteAscii((byte)65) && writer.TryWrite("é")
+            }
+            if !success { Panic("Capacity") }
+        }
+        iterations += count
+    }
+
+    func Check() {
+        let fragment = if mode == "length" { "2,40 km" } else { "Aé" }
+        let size = fragment.Utf8Bytes.Length
+        if writer.BytesWritten != size * iterations { Panic("Byte count") }
+        let bytes: ReadOnlySpan<byte> = buffer
+        if Encodings.Utf8.Decode(bytes.Slice(writer.BytesWritten - size, size))! != fragment { Panic("Payload") }
+    }
+}
+
+func Main(args: string[]) {
+    if args[0] == "invalid-ascii" {
+        let writer = FormatWriter(System.Array<byte>.Create(0))
+        _ = writer.TryWriteAscii((byte)128)
+        return
+    }
+    Verify()
+    let count = Int32.Parse(args[1])!
+    let workload = Workload(args[0])
+    workload.Batch(2)
+    workload.Check()
+    Console.WriteLine("ready")
+    while true {
+        let Some(command) = Console.ReadLine()! else { break }
+        if command == "quit" { break }
+        if command == "run" { workload.Batch(count) }
+        else if command == "check" { workload.Check() }
+        else { Panic("Unexpected command") }
+        Console.WriteLine("ok")
+    }
+}

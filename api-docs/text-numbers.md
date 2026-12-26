@@ -247,3 +247,13 @@ NumberStyles.Currency, accounting formats or customizable culture providers.
 
 `Language.IsRightToLeft` is true for Hebrew and false for English, Swedish and
 Undetermined. This is default writing direction, not a Unicode bidi layout engine.
+
+## Composable UTF-8 formatting (development)
+
+Construct a System.FormatWriter over a caller-owned byte array and read BytesWritten to locate the committed prefix. A writer has one synchronous owner. TryWrite appends an entire string, including an empty string at capacity. TryWriteAscii writes one byte in the range 0–127. An out-of-range byte faults, including when the buffer is full. Both operations return false for insufficient capacity.
+
+Implement System.Formatter<T, TOptions> to supply a representation for an application or framework type. Pass the formatter and an explicit Culture to the writer’s TryFormat method. Each invocation saves the current cursor. A formatter that cannot fit its output returns false, and the writer restores that cursor. Earlier committed bytes remain available. Treat bytes beyond BytesWritten as scratch. Retry with a larger destination or use a shorter representation. Calling the implementation hook directly bypasses the writer’s rollback boundary.
+
+System.Globalization.DecimalFormatter accepts Decimal and a Decimal format string. It delegates rounding, validation and culture conventions to Decimal.ToString, then writes the resulting string. This adapter materializes numeric text. Applications can write digits directly through TryWriteAscii when they provide their own formatter.
+
+The [Length sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting) composes a numeric formatter with application-defined metre and kilometre units. Its nested call receives the same culture and writer as its caller.

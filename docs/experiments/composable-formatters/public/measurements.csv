@@ -1,0 +1,7 @@
+engine,case,parts,batch_size,median_us_per_render,tracked_objects_per_render,native_payload_bytes_per_render,host_calls_per_render,host_requested_bytes_per_render
+interpreter,direct,1,32,1342.84,0.00,,1063.03,288770.25
+interpreter,dispatch,1,32,903.59,0.00,,1742.94,453668.56
+interpreter,length,1,8,42922.83,1.00,,332240.29,186511122.58
+jit,direct,1,32,35.93,0.00,0.00,,
+jit,dispatch,1,32,26.35,0.00,0.00,,
+jit,length,1,8,1889.64,2.00,32.00,,

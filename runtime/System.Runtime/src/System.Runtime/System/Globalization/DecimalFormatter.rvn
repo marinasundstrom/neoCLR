@@ -1,0 +1,10 @@
+module System.Globalization
+
+/// Formats Decimal using the existing culture-aware Decimal format strings.
+public class DecimalFormatter : System.Formatter<decimal, string> {
+    /// Appends the formatted decimal as UTF-8. Decimal.ToString owns specifier validation
+    /// and rounding. This adapter materializes the numeric string before writing it.
+    func TryFormat(value: decimal, options: string, culture: Culture, writer: System.FormatWriter) -> bool {
+        return writer.TryWrite(value.ToString(options, culture))
+    }
+}

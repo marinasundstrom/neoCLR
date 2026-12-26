@@ -1,0 +1,20 @@
+import System.*
+import System.Globalization.*
+
+record struct Length(val Meters: int)
+
+enum LengthUnit { Meters, Kilometers }
+
+class LengthFormatter : Formatter<Length, LengthUnit> {
+    private val numbers: Formatter<Decimal, string>
+
+    init(numbers: Formatter<Decimal, string>) { self.numbers = numbers }
+
+    func TryFormat(value: Length, options: LengthUnit, culture: Culture, writer: FormatWriter) -> bool {
+        let kilometers = options == LengthUnit.Kilometers
+        let amount = if kilometers { Decimal(value.Meters) / Decimal(1000) } else { Decimal(value.Meters) }
+        let digits = if kilometers { "F2" } else { "F0" }
+        if !writer.TryFormat(amount, digits, culture, numbers) { return false }
+        return writer.TryWrite(if kilometers { " km" } else { " m" })
+    }
+}

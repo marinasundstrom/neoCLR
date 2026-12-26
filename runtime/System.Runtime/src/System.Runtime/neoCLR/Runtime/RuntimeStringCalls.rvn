@@ -141,3 +141,6 @@ internal extern func FormatSingle(value: float, code: int, precision: int, swedi
 
 [MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func FormatDouble(value: double, code: int, precision: int, swedish: bool) -> string;
+
+[MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func TryCopyUtf8(text: string, destination: byte[], offset: int) -> int;
