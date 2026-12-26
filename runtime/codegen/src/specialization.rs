@@ -581,6 +581,8 @@ impl Specializer<'_> {
                     | Type::UInt32
                     | Type::Int64
                     | Type::UInt64
+                    | Type::IntPtr
+                    | Type::UIntPtr
                     | Type::Function(_)
                     | Type::Tuple(_)
                     | Type::Union(_)

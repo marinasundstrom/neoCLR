@@ -54,7 +54,8 @@ type. Partially substituted signatures preserve unresolved components.
 A configuration reader can declare `where T: Parsable<E>` and return
 `T.Parse(text, culture)`. Passing a Decimal fallback selects Decimal as the
 value type and NumberParseError as its error type. Callers can distinguish
-overflow from malformed input. The [numeric parsing sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/parsable/Main.rvn)
+overflow from malformed input. The same reader accepts `nint` and `nuint`
+fallbacks and checks the corresponding native-width range. The [numeric parsing sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/parsable/Main.rvn)
 reads a Swedish decimal price and handles an out-of-range byte setting.
 
 ## Constraints describe what a body may rely on

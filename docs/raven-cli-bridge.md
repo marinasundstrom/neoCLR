@@ -21810,3 +21810,6 @@ use the closed interface. The metadata test exercises a matching argument,
 a mismatched argument and a binary round trip (`--authored-method-bounds`).
 This uses the native image under the existing Runtime Contract configuration.
 The development core uses this bound for [typed numeric parsing](raven-parsing-api.md).
+Closed generic method calls on the interpreter and JIT preserve IntPtr and
+UIntPtr as distinct native-width arguments. Each resolves its own signed or
+unsigned Parse implementation, including the explicit-culture overload.

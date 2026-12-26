@@ -86,8 +86,8 @@ numeric grammar or require a byte-oriented Parse signature.
 ### Typed parsing capability
 
 `System.Parsable<TError>` supports static parsing with a type's default grammar
-or an explicit Culture. The eight fixed-width integers, Single, Double and
-Decimal implement it using their existing NumberParseError contract. Its
+or an explicit Culture. The eight fixed-width integers, IntPtr, UIntPtr, Single,
+Double and Decimal implement it using their existing NumberParseError contract. Its
 unconstrained error parameter also accommodates application-defined errors.
 
 [.NET IParsable](https://learn.microsoft.com/en-us/dotnet/api/system.iparsable-1?view=net-10.0)

@@ -52,8 +52,10 @@ The executable report consumer is maintained in
 `+`, `-`, `*`, `/` operators, and inherited `CompareTo`. Implementers are SByte,
 Byte, Int16, UInt16, Int32, UInt32, Int64, UInt64, Single and Double, plus the
 development native Decimal value type described below. Boolean and
-Character are not numbers. The eleven numeric types listed above implement
+Character are not numbers. The eleven Number implementations above also implement
 `System.Parsable<NumberParseError>` in development builds after Preview 20.
+IntPtr (`nint`) and UIntPtr (`nuint`) implement the same parsing contract.
+They use the signed and unsigned native-width ranges, respectively.
 
 <a id="parsable"></a>
 
