@@ -4,7 +4,7 @@ import System.*
 import System.Globalization.*
 
 /// Culture-aware formatting for captured interpolation.
-public extension InterpolatedTextFormattingExtensions for InterpolatedText {
+public extension FormattableTextFormattingExtensions for FormattableText {
     /// Formats captured fields for the supplied culture. Plain holes use ordinary object display.
     func Render(culture: Culture) -> string {
         let writer = FormatWriter()

@@ -5,20 +5,20 @@ import System.Text.*
 
 class TextChoice {
     static func Choose(value: string) -> string => "string"
-    static func Choose(value: InterpolatedText) -> string => "capture"
-    static func WithOther(value: InterpolatedText, other: int) -> string => "capture"
+    static func Choose(value: FormattableText) -> string => "capture"
+    static func WithOther(value: FormattableText, other: int) -> string => "capture"
     static func WithOther(value: string, other: string) -> string => "string"
 }
 
 class ReverseTextChoice {
-    static func Choose(value: InterpolatedText) -> string => "capture"
+    static func Choose(value: FormattableText) -> string => "capture"
     static func Choose(value: string) -> string => "string"
 }
 
 func CheckOverloads() {
     let n = 7
     let text = "value=$n"
-    let capture: InterpolatedText = "value=$n"
+    let capture: FormattableText = "value=$n"
     if TextChoice.Choose("value=$n") != "capture" || ReverseTextChoice.Choose("value=$n") != "capture" {
         Panic("Direct interpolation should select capture in either declaration order")
     }

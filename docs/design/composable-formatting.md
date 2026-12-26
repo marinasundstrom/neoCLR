@@ -134,7 +134,7 @@ sites has distinct identity. Static storage follows neoCLR's execution lifetime.
 
 `TaggedTemplate` supplies positional values in their original types. For a
 consumer that needs field names, alignment or format metadata, Raven also
-supports `InterpolatedText`. JavaScript exposes raw literal spelling and uses
+supports `FormattableText`. JavaScript exposes raw literal spelling and uses
 dedicated tag syntax. Raven currently supplies decoded segments through an
 ordinary target-typed argument. [Executable example](../../samples/interpolation-capture/TaggedTemplate.rvn).
 [JavaScript tagged templates](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals#tagged_templates)
@@ -143,7 +143,7 @@ ordinary target-typed argument. [Executable example](../../samples/interpolation
 
 | Operation | .NET | neoCLR |
 | --- | --- | --- |
-| Capture type | `System.FormattableString` | `System.Text.InterpolatedText` |
+| Capture type | `System.FormattableString` | `System.Text.FormattableText` |
 | Inspect captured data | `Format` and `GetArguments()` | `Parts` and the `InterpolationPart.Field` pattern |
 | Render with invariant culture | `message.ToString(CultureInfo.InvariantCulture)` | `message.Render(Culture.Invariant)` |
 | Render in Swedish | `message.ToString(CultureInfo.GetCultureInfo("sv-SE"))` | `message.Render(Culture.SwedishSweden)` |
@@ -162,7 +162,7 @@ The invariant render produces `Readings 1.00 / 2.00 kPa` and the Swedish render 
 
 ### Target-typed interpolation for structured logging (development)
 
-When the expected type is `System.Text.InterpolatedText`, Raven on neoCLR
+When the expected type is `System.Text.FormattableText`, Raven on neoCLR
 captures literals and holes in source order. Each hole evaluates once.
 `Parts` exposes a frozen sequence. A field retains its original value, its
 format and its signed alignment. Simple identifiers also supply a field
@@ -182,7 +182,7 @@ A direct `LogStructured` call asks the receiver whether the level is enabled bef
 it constructs the capture. Disabled calls skip every hole. A capture constructed
 earlier retains the values evaluated at its own creation.
 
-If equally good overloads accept `string` and `InterpolatedText`, a direct
+If equally good overloads accept `string` and `FormattableText`, a direct
 interpolation with holes selects capture. A plain literal or string variable
 selects string. Other arguments still determine which overloads are applicable.
 Adding a capture overload can change the selected method when callers recompile.

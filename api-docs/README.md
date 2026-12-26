@@ -1,6 +1,6 @@
 # API reference maintenance
 
-The development native reference includes System.Text.InterpolatedText, its
+The development native reference includes System.Text.FormattableText, its
 builder and InterpolationPart, plus Neo.Logging.LoggerExtensions.LogStructured.
 The [capture contract](text-numbers.md#captured-interpolation-development)
 describes the target-typed syntax and shallow value lifetime.

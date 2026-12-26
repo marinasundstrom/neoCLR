@@ -25,6 +25,11 @@ and separated a reusable `TemplateShape` from the `TaggedTemplate` that holds
 one evaluation's values. The native compiler realizes that identity with a
 readonly static field for each source site.
 
+The author asked whether the deferred-display type should still be called
+`InterpolatedText`. The assistant suggested `FormattableText` to distinguish
+its purpose from `TaggedTemplate`. The author directed renaming the capture,
+builder and formatting extensions across neoCLR and Raven.
+
 ## 2026-12-26 — Formatting into one UTF-8 destination
 
 The author shared a formatting proposal, then asked for a Raven prototype using an application-defined length and a numeric formatter. The author also asked whether stressing the string model would justify larger changes. The assistant compared direct writes with materializing the same number, and repeated byte appends with concatenation for equal-length ASCII and Unicode inputs. The [experiment](experiments/composable-formatters/) records the engine-specific measurements and limits of the comparison.

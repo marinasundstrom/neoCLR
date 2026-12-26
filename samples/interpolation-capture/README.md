@@ -11,7 +11,7 @@ Each render applies `N2` to those same values using the supplied culture.
 
 | Operation | .NET | neoCLR |
 | --- | --- | --- |
-| Capture type | `System.FormattableString` | `System.Text.InterpolatedText` |
+| Capture type | `System.FormattableString` | `System.Text.FormattableText` |
 | Inspect captured data | `Format` and `GetArguments()` | `Parts` and the `InterpolationPart.Field` pattern |
 | Render with invariant culture | `message.ToString(CultureInfo.InvariantCulture)` | `message.Render(Culture.Invariant)` |
 | Render in Swedish | `message.ToString(CultureInfo.GetCultureInfo("sv-SE"))` | `message.Render(Culture.SwedishSweden)` |

@@ -6,7 +6,7 @@ func CheckWriter() {
     let label = "é"
     let number = 3
     let missing: object? = null
-    let capture: InterpolatedText = "[$label|${label,2}|${number,-6:N2}|$missing]"
+    let capture: FormattableText = "[$label|${label,2}|${number,-6:N2}|$missing]"
     let expected = "#[é| é|3,00  |]"
     let length = expected.Utf8Bytes.Length
     for capacity in 1..(length + 1) {

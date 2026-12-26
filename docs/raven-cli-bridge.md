@@ -21750,7 +21750,7 @@ and hole sequence. [Formatter and template design](design/composable-formatting.
 
 ## Captured interpolations for neoCLR structured logging (development)
 
-With the selected neoCLR object assembly's `System.Text.InterpolatedText` as
+With the selected neoCLR object assembly's `System.Text.FormattableText` as
 the expected type, Raven lowers a source interpolation to ordinary calls to
 `Begin`, builder append methods and `Finish`. A builder captures literal
 segments, values, simple identifier names, format strings and constant
@@ -21762,7 +21762,7 @@ library owns rendering and logging dispatch. The .NET target keeps its
 existing string behavior. The neoCLR structured logging sample exercises
 capture, deferred display and composition.
 
-A direct interpolation with holes prefers an InterpolatedText parameter over
+A direct interpolation with holes prefers an FormattableText parameter over
 an otherwise equally good string parameter. Ordinary literals and stored strings
 retain their string type. Raven emits a caller-side branch for the matched
 core InterpolationGuardAttribute. Neo.Logging uses Logger.IsEnabled(level).

@@ -382,32 +382,33 @@ returns a snapshot of the accumulated text. Interpolation can grow beyond the
 
 ### Captured interpolation (development)
 
-`System.Text.InterpolatedText.Parts: FrozenList<InterpolationPart>` exposes
+`System.Text.FormattableText.Parts: FrozenList<InterpolationPart>` exposes
 ordered `Literal(text)` and `Field(name, value, format, alignment)` cases.
 A plain field has a null format. A field with alignment alone has an empty
 format. Identifier holes retain their name and other holes use an empty name.
-`System.Text.InterpolatedTextFormattingExtensions` supplies both rendering operations.
-Import `System.Text.*` to call them fluently. Recompile binaries that previously
-called the instance methods.
+`System.Text.FormattableTextFormattingExtensions` supplies both rendering operations.
+Import `System.Text.*` to call them fluently. When migrating from the development
+`InterpolatedText` API, update explicit type names and recompile consumers with
+the matching Raven compiler and neoCLR core library.
 
 `Render(culture: Culture) -> string` displays the captured values.
 `TryRender(culture: Culture, writer: FormatWriter) -> bool` appends the same
 display to a UTF-8 destination. On insufficient capacity it returns false and
 restores the original `BytesWritten`. Bytes beyond that prefix are scratch.
 Retrying renders the stored values again, including any custom display methods.
-`Concat(other: InterpolatedText) -> InterpolatedText` copies parts into an
+`Concat(other: FormattableText) -> FormattableText` copies parts into an
 independent snapshot. Neither operation reevaluates source expressions.
 References retain their identity and value types can box.
 
 Raven selects capture when the interpolation is expected to produce this type.
-Its construction protocol is `InterpolatedText.Begin() -> InterpolatedTextBuilder`,
+Its construction protocol is `FormattableText.Begin() -> FormattableTextBuilder`,
 followed by `AppendText(text)`, `AppendHole(name, value)` or
 `AppendFormattedHole(name, value, format, alignment)`. Each returns the builder.
-Alignment outside −65536 through 65536 faults. `Finish() -> InterpolatedText`
+Alignment outside −65536 through 65536 faults. `Finish() -> FormattableText`
 takes a shallow snapshot. Further builder appends leave its membership intact.
 
 A direct interpolation containing holes prefers the capture overload when both
-`string` and `InterpolatedText` are otherwise equally good. Plain string
+`string` and `FormattableText` are otherwise equally good. Plain string
 literals and variables select the string overload.
 
 `System.Runtime.CompilerServices.InterpolationGuardAttribute(methodName: string,
@@ -415,7 +416,7 @@ argumentName: string)` names a public instance Boolean predicate on the
 extension receiver and a preceding by-value argument to pass to it. Its
 `MethodName` and `ArgumentName` properties expose those names. The supported
 call shape is a unit-returning extension with by-value parameters ending in
-InterpolatedText. The compiler tests the predicate before capturing an inline
+FormattableText. The compiler tests the predicate before capturing an inline
 interpolation. Other message expressions evaluate normally before the check.
 
 ### Tagged templates (development)

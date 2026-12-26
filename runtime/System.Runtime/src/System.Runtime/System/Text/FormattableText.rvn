@@ -10,7 +10,7 @@ public union InterpolationPart {
 }
 
 /// A shallow, reusable capture of a Raven interpolation. A null format denotes ordinary display.
-public class InterpolatedText {
+public class FormattableText {
     /// Literal and field parts in source order. Values retain their original types.
     val Parts: FrozenList<InterpolationPart>
 
@@ -19,39 +19,39 @@ public class InterpolatedText {
     }
 
     /// Starts capturing parts into a fresh builder.
-    static func Begin() -> InterpolatedTextBuilder => InterpolatedTextBuilder()
+    static func Begin() -> FormattableTextBuilder => FormattableTextBuilder()
 
     /// Combines the two sequences of parts without evaluating or rendering their fields.
-    func Concat(other: InterpolatedText) -> InterpolatedText {
+    func Concat(other: FormattableText) -> FormattableText {
         let combined = ArrayList<InterpolationPart>(Parts)
         for part in other.Parts { combined.Add(part) }
-        return InterpolatedText(combined)
+        return FormattableText(combined)
     }
 }
 
-/// Compiler construction protocol for InterpolatedText.
-public class InterpolatedTextBuilder {
+/// Compiler construction protocol for FormattableText.
+public class FormattableTextBuilder {
     private val parts = ArrayList<InterpolationPart>()
 
     /// Captures literal text.
-    func AppendText(text: string) -> InterpolatedTextBuilder {
+    func AppendText(text: string) -> FormattableTextBuilder {
         parts.Add(InterpolationPart.Literal(text))
         return self
     }
 
     /// Captures an ordinary display field without rendering it.
-    func AppendHole(name: string, value: object?) -> InterpolatedTextBuilder {
+    func AppendHole(name: string, value: object?) -> FormattableTextBuilder {
         parts.Add(InterpolationPart.Field(name, value, null, 0))
         return self
     }
 
     /// Captures a composite field. Signed alignment is measured in graphemes.
-    func AppendFormattedHole(name: string, value: object?, format: string, alignment: int) -> InterpolatedTextBuilder {
+    func AppendFormattedHole(name: string, value: object?, format: string, alignment: int) -> FormattableTextBuilder {
         if alignment < -65536 || alignment > 65536 { Panic("Invalid interpolation alignment") }
         parts.Add(InterpolationPart.Field(name, value, format, alignment))
         return self
     }
 
     /// Returns an independent shallow snapshot of the parts captured so far.
-    func Finish() -> InterpolatedText => InterpolatedText(parts)
+    func Finish() -> FormattableText => FormattableText(parts)
 }

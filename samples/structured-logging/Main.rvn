@@ -18,7 +18,7 @@ class RequestSink : Logger {
             return
         }
         let boxed: object? = state
-        if boxed is InterpolatedText message {
+        if boxed is FormattableText message {
             if eventId.Id != 42 || message.Parts.Count != 3 { Panic("Unexpected event") }
             let InterpolationPart.Field(name, value, format, width) = message.Parts[1] else { Panic("Expected a field") }
             if name != "status" || !(value is int code && code == 7) || format != "D2" || width != 4 {
@@ -67,7 +67,7 @@ class CallInputs {
         Trace += "E"
         return EventId(7)
     }
-    func Existing(message: InterpolatedText) -> InterpolatedText {
+    func Existing(message: FormattableText) -> FormattableText {
         Trace += "M"
         return message
     }
@@ -81,8 +81,8 @@ func Main() {
     logger.LogStructured(LogLevel.Information, EventId(42, "RequestCompleted"), "Status [${status,4:D2}]")
 
     let counter = Counter()
-    let prefix: InterpolatedText = "[${counter.Next()}"
-    let suffix: InterpolatedText = "/${counter.Next()}]"
+    let prefix: FormattableText = "[${counter.Next()}"
+    let suffix: FormattableText = "/${counter.Next()}]"
     let combined = prefix.Concat(suffix)
     if counter.Evaluations != 2 || counter.Displays != 0 { Panic("Capture rendered a field") }
     if combined.Render(Culture.Invariant) != "[1/2]" || combined.Render(Culture.Invariant) != "[3/4]" {
