@@ -21,20 +21,20 @@ func `Method generic state separates owner and method parameters`() -> Result<un
     var other: TypeInfo? = null
     for method in InspectMethods<MethodOwner<int>>() {
         if method.Name == "Read" {
-            _ = Assert.True(!method.IsGenericMethod, "ordinary method")?
-            _ = Assert.True(!method.IsGenericMethodDefinition, "ordinary definition")?
-            _ = Assert.True(!method.ContainsGenericParameters, "closed owner")?
-            _ = Assert.True(method.ReturnType.Equals(typeof(int)), "owner substitution")?
+            Assert.True(!method.IsGenericMethod, "ordinary method")?
+            Assert.True(!method.IsGenericMethodDefinition, "ordinary definition")?
+            Assert.True(!method.ContainsGenericParameters, "closed owner")?
+            Assert.True(method.ReturnType.Equals(typeof(int)), "owner substitution")?
             count += 1
         }
         if method.Name == "Echo" || method.Name == "Other" {
-            _ = Assert.True(method.IsGenericMethod, "generic method")?
-            _ = Assert.True(method.IsGenericMethodDefinition, "generic definition")?
-            _ = Assert.True(method.ContainsGenericParameters, "unbound method parameter")?
-            _ = Assert.True(method.ReturnType.IsGenericParameter, "parameter descriptor")?
-            _ = Assert.Equal("U", method.ReturnType.DisplayName)?
+            Assert.True(method.IsGenericMethod, "generic method")?
+            Assert.True(method.IsGenericMethodDefinition, "generic definition")?
+            Assert.True(method.ContainsGenericParameters, "unbound method parameter")?
+            Assert.True(method.ReturnType.IsGenericParameter, "parameter descriptor")?
+            Assert.Equal("U", method.ReturnType.DisplayName)?
             for parameter in method.GetParameters() {
-                _ = Assert.True(parameter.ParameterType.Equals(method.ReturnType), "same parameter identity")?
+                Assert.True(parameter.ParameterType.Equals(method.ReturnType), "same parameter identity")?
             }
             if method.Name == "Echo" {
                 echo = method.ReturnType
@@ -44,7 +44,7 @@ func `Method generic state separates owner and method parameters`() -> Result<un
             count += 1
         }
     }
-    _ = Assert.Equal(3, count)?
+    Assert.Equal(3, count)?
     if echo is TypeInfo first && other is TypeInfo second {
         return Assert.True(!first.Equals(second), "different method declarations")
     }
@@ -61,19 +61,19 @@ struct MethodValue {
 func `Method discovery filters visibility and scope on value types`() -> Result<unit, TestFailure> {
     var count = 0
     for method in typeof(MethodValue).GetMethods(BindingFlags.Static | BindingFlags.NonPublic) {
-        _ = Assert.Equal("Hidden", method.Name)?
-        _ = Assert.True(method.IsStatic && method.IsPrivate, "private static metadata")?
-        _ = Assert.True(!method.IsGenericMethod && !method.ContainsGenericParameters, "closed nongeneric signature")?
+        Assert.Equal("Hidden", method.Name)?
+        Assert.True(method.IsStatic && method.IsPrivate, "private static metadata")?
+        Assert.True(!method.IsGenericMethod && !method.ContainsGenericParameters, "closed nongeneric signature")?
         count += 1
     }
-    _ = Assert.Equal(1, count)?
+    Assert.Equal(1, count)?
     count = 0
     for method in typeof(MethodValue).GetMethods(BindingFlags.Instance | BindingFlags.Public) {
-        _ = Assert.Equal("Read", method.Name)?
-        _ = Assert.True(!method.IsStatic && method.IsPublic, "public instance metadata")?
+        Assert.Equal("Read", method.Name)?
+        Assert.True(!method.IsStatic && method.IsPublic, "public instance metadata")?
         count += 1
     }
-    _ = Assert.Equal(1, count)?
+    Assert.Equal(1, count)?
     count = 0
     for method in typeof(MethodValue).GetMethods(BindingFlags.Default) {
         count += 1

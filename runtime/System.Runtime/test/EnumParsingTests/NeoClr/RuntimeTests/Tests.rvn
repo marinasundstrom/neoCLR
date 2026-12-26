@@ -16,13 +16,13 @@ func ParseEnum<TEnum>(text: string) -> Result<TEnum, NumberParseError> where TEn
 func `Enum names preserve aliases ordinal case and imported types`() -> Result<unit, TestFailure> {
     let Ok(ready) = Enum.Parse<State>("Ready") else { return Assert.True(false, "Named value") }
     let Ok(alias) = Enum.Parse<State>(" Alias ") else { return Assert.True(false, "Alias and whitespace") }
-    _ = Assert.True(ready == State.Ready && alias == ready, "Aliases preserve value")?
+    Assert.True(ready == State.Ready && alias == ready, "Aliases preserve value")?
     let Ok(folded) = Enum.Parse<State>("rEaDy", true) else { return Assert.True(false, "Ignore case") }
-    _ = Assert.True(folded == ready && Enum.Parse<State>("ready") is Failure(_), "Case is explicit")?
+    Assert.True(folded == ready && Enum.Parse<State>("ready") is Failure(_), "Case is explicit")?
     let Ok(imported) = Enum.Parse<StringComparison>("Ordinal") else { return Assert.True(false, "Imported enum") }
-    _ = Assert.True(imported == StringComparison.Ordinal, "Imported identity")?
+    Assert.True(imported == StringComparison.Ordinal, "Imported identity")?
     let Ok(forwarded) = ParseEnum<State>("Ready") else { return Assert.True(false, "Constrained forwarding") }
-    _ = Assert.True(forwarded == ready, "Forwarded enum identity")?
+    Assert.True(forwarded == ready, "Forwarded enum identity")?
     System.Runtime.GC.Collect()
     return Assert.True(ready.ToString() == "Ready", "Parsed value retains normal enum display")
 }
@@ -32,9 +32,9 @@ func `Enum numbers preserve signed bounds and unnamed values`() -> Result<unit, 
     let Ok(positive) = Enum.Parse<State>(" +42 ") else { return Assert.True(false, "Unnamed positive") }
     let Ok(negative) = Enum.Parse<State>("-2147483648") else { return Assert.True(false, "Minimum") }
     let Ok(maximum) = Enum.Parse<State>("2147483647") else { return Assert.True(false, "Maximum") }
-    _ = Assert.True((int)positive == 42 && (int)negative == -2147483648 && (int)maximum == 2147483647, "Numeric bits")?
-    _ = Assert.True(Enum.Parse<State>("2147483648") is Failure(NumberParseError.Overflow()), "Positive overflow")?
-    _ = Assert.True(Enum.Parse<State>("-2147483649") is Failure(NumberParseError.Overflow()), "Negative overflow")?
+    Assert.True((int)positive == 42 && (int)negative == -2147483648 && (int)maximum == 2147483647, "Numeric bits")?
+    Assert.True(Enum.Parse<State>("2147483648") is Failure(NumberParseError.Overflow()), "Positive overflow")?
+    Assert.True(Enum.Parse<State>("-2147483649") is Failure(NumberParseError.Overflow()), "Negative overflow")?
     let Ok(empty) = Enum.Parse<Empty>("0") else { return Assert.True(false, "Empty enum numeric value") }
     return Assert.True((int)empty == 0, "Empty enum bits")
 }
@@ -42,9 +42,9 @@ func `Enum numbers preserve signed bounds and unnamed values`() -> Result<unit, 
 [Test]
 func `Enum lists combine names independently of Flags metadata`() -> Result<unit, TestFailure> {
     let Ok(access) = Enum.Parse<Access>(" Read, Write , Execute ") else { return Assert.True(false, "Flag names") }
-    _ = Assert.True((int)access == 7, "Combined flags")?
+    Assert.True((int)access == 7, "Combined flags")?
     let Ok(ordinary) = Enum.Parse<State>("Ready, Failed") else { return Assert.True(false, "Ordinary enum list") }
-    _ = Assert.True((int)ordinary == -1, "Lists also work without Flags")?
+    Assert.True((int)ordinary == -1, "Lists also work without Flags")?
     let Ok(duplicate) = Enum.Parse<Access>("Read, Alias, Read") else { return Assert.True(false, "Repeated names") }
     return Assert.True(duplicate == Access.Read, "Duplicate names are idempotent")
 }
@@ -52,12 +52,12 @@ func `Enum lists combine names independently of Flags metadata`() -> Result<unit
 [Test]
 func `Enum TryParse resets output and rejects malformed input`() -> Result<unit, TestFailure> {
     var value = State.Failed
-    _ = Assert.True(Enum.TryParse<State>("Ready", out value) && value == State.Ready, "Try success")?
-    _ = Assert.True(Enum.TryParse<State>("READY", true, out value) && value == State.Ready, "Try case")?
+    Assert.True(Enum.TryParse<State>("Ready", out value) && value == State.Ready, "Try success")?
+    Assert.True(Enum.TryParse<State>("READY", true, out value) && value == State.Ready, "Try case")?
     let invalid: string?[] = [null, "", " ", "Missing", "Ready,", ",Ready", "Ready,,Alias", "1,2", "Ready,1", "0x1", "1.0", "2147483648"]
     for text in invalid {
         value = State.Failed
-        _ = Assert.True(!Enum.TryParse<State>(text, out value) && value == State.Zero, "Failure resets output")?
+        Assert.True(!Enum.TryParse<State>(text, out value) && value == State.Zero, "Failure resets output")?
     }
     return Ok(())
 }
@@ -65,12 +65,12 @@ func `Enum TryParse resets output and rejects malformed input`() -> Result<unit,
 [Test]
 func `Enum names preserve Unicode and explicit ordinal identity`() -> Result<unit, TestFailure> {
     let Ok(accent) = Enum.Parse<Letters>("Café") else { return Assert.True(false, "Accented name") }
-    _ = Assert.True(accent == Letters.Café, "Accented identity")?
+    Assert.True(accent == Letters.Café, "Accented identity")?
     let Ok(folded) = Enum.Parse<Letters>("ångström", true) else { return Assert.True(false, "Unicode case folding") }
-    _ = Assert.True(folded == Letters.Ångström, "Unicode case value")?
+    Assert.True(folded == Letters.Ångström, "Unicode case value")?
     let Ok(hebrew) = Enum.Parse<Letters>("שלום") else { return Assert.True(false, "Hebrew name") }
-    _ = Assert.True(hebrew == Letters.שלום, "Hebrew identity")?
-    _ = Assert.True(Enum.Parse<Letters>("Café") is Failure(_), "Ordinal names do not normalize")?
+    Assert.True(hebrew == Letters.שלום, "Hebrew identity")?
+    Assert.True(Enum.Parse<Letters>("Café") is Failure(_), "Ordinal names do not normalize")?
     let Ok(list) = Enum.Parse<Letters>("Ångström, Café") else { return Assert.True(false, "Unicode list") }
     System.Runtime.GC.Collect()
     return Assert.True((int)list == 3 && accent.ToString().Equals("Café", StringComparison.Ordinal), "Names retain bytes through display")

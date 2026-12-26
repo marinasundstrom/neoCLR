@@ -39,12 +39,12 @@ class InProcessEndpoint {
         Aborted = context.RequestAborted
         if context.Request.Target == "/hold" {
             _ = Entered.Complete(())
-            _ = await Release.Task
+            await Release.Task
         }
         if scoped.Disposed { Panic("Scope disposed before endpoint completion") }
-        _ = context.Response.SetHeader("X-Target", context.Request.Target)!
+        context.Response.SetHeader("X-Target", context.Request.Target)!
         if context.RouteValues.Get("id") is Ok(let value) {
-            _ = context.Response.SetHeader("X-Route", value)!
+            context.Response.SetHeader("X-Route", value)!
         }
         Trace += "endpoint"
         context.RespondText("response from endpoint")
@@ -62,10 +62,10 @@ async func InProcessServerContract() -> Task<Result<unit, TestFailure>> {
     use builder = WebApplication.CreateBuilder()
     // A replacement must not resolve or validate the default HttpServer options.
     _ = builder.Configuration.AddInMemoryCollection([ConfigurationEntry("Server:Port", "invalid")])
-    _ = builder.Services.AddSingleton<WebServer>(provider => Ok(server))!
-    _ = builder.Services.AddScoped<ScopedProbe>(provider => Ok(ScopedProbe(endpoint.Tracker)))!
+    builder.Services.AddSingleton<WebServer>(provider => Ok(server))!
+    builder.Services.AddScoped<ScopedProbe>(provider => Ok(ScopedProbe(endpoint.Tracker)))!
     let app = builder.Build()!
-    _ = Assert.True(server.Validated, "Selected provider validates at Build")?
+    Assert.True(server.Validated, "Selected provider validates at Build")?
     _ = app.Use(endpoint.Around)!
     let items = app.MapGroup("/items")!
     let item = items.MapContext("GET", "/{id}", endpoint.Handle)!
@@ -75,56 +75,56 @@ async func InProcessServerContract() -> Task<Result<unit, TestFailure>> {
     use cancelled = CancellationTokenSource()
     cancelled.Cancel()
     let early = app.RunAsync(cancelled.Token)
-    _ = Assert.True(early.IsCancelled && server.ServeCalls == 0, "Pre-cancellation does not invoke provider")?
+    Assert.True(early.IsCancelled && server.ServeCalls == 0, "Pre-cancellation does not invoke provider")?
     let lifetime = app.RunAsync()
-    _ = Assert.True(item.WithName("Late") is Failure(WebError.InvalidState), "Metadata freezes with app")?
-    _ = Assert.True(items.Map("/late", Empty) is Failure(WebError.InvalidState), "Group registration freezes with app")?
-    _ = Assert.True(app.MapGroup("/late") is Failure(WebError.InvalidState), "New groups freeze with app")?
-    _ = Assert.True(app.GetLocalPort() is Failure(_), "Port is an optional provider capability")?
+    Assert.True(item.WithName("Late") is Failure(WebError.InvalidState), "Metadata freezes with app")?
+    Assert.True(items.Map("/late", Empty) is Failure(WebError.InvalidState), "Group registration freezes with app")?
+    Assert.True(app.MapGroup("/late") is Failure(WebError.InvalidState), "New groups freeze with app")?
+    Assert.True(app.GetLocalPort() is Failure(_), "Port is an optional provider capability")?
     use response = (await server.Send(HttpMethod.Get, "/items/42"))!
-    _ = Assert.Equal(200, (int)response.StatusCode)?
-    _ = Assert.Equal("/items/{id}", endpoint.SelectedPattern)?
-    _ = Assert.Equal("ReadItem", endpoint.SelectedName)?
-    _ = Assert.Equal("42", response.GetHeaderValues("X-Route")[0])?
-    _ = Assert.Equal("before>endpoint<after", endpoint.Trace)?
-    _ = Assert.Equal(1, endpoint.Tracker.Created)?
-    _ = Assert.Equal(1, endpoint.Tracker.Disposed)?
-    _ = Assert.True(!endpoint.Aborted.IsCancellationRequested, "Normal request completion is not cancellation")?
+    Assert.Equal(200, (int)response.StatusCode)?
+    Assert.Equal("/items/{id}", endpoint.SelectedPattern)?
+    Assert.Equal("ReadItem", endpoint.SelectedName)?
+    Assert.Equal("42", response.GetHeaderValues("X-Route")[0])?
+    Assert.Equal("before>endpoint<after", endpoint.Trace)?
+    Assert.Equal(1, endpoint.Tracker.Created)?
+    Assert.Equal(1, endpoint.Tracker.Disposed)?
+    Assert.True(!endpoint.Aborted.IsCancellationRequested, "Normal request completion is not cancellation")?
     use missing = (await server.Send(HttpMethod.Get, "/missing"))!
-    _ = Assert.Equal(404, (int)missing.StatusCode)?
-    _ = Assert.Equal("", endpoint.SelectedPattern)?
+    Assert.Equal(404, (int)missing.StatusCode)?
+    Assert.Equal("", endpoint.SelectedPattern)?
     use wrongMethod = (await server.Send(HttpMethod.Post, "/items/42"))!
-    _ = Assert.Equal(405, (int)wrongMethod.StatusCode)?
-    _ = Assert.Equal("", endpoint.SelectedPattern)?
+    Assert.Equal(405, (int)wrongMethod.StatusCode)?
+    Assert.Equal("", endpoint.SelectedPattern)?
     use bad = (await server.Send(HttpMethod.Get, "/bad"))!
-    _ = Assert.Equal(400, (int)bad.StatusCode)?
+    Assert.Equal(400, (int)bad.StatusCode)?
     let pending = server.Send(HttpMethod.Get, "/hold")
-    _ = await endpoint.Entered.Task
+    await endpoint.Entered.Task
     app.Stop()
-    _ = Assert.True(endpoint.Aborted.IsCancellationRequested, "Provider cancels active request")?
-    _ = Assert.True(!lifetime.IsCompleted, "Lifetime joins the active pipeline")?
-    _ = Assert.Equal(endpoint.Tracker.Created - 1, endpoint.Tracker.Disposed)?
+    Assert.True(endpoint.Aborted.IsCancellationRequested, "Provider cancels active request")?
+    Assert.True(!lifetime.IsCompleted, "Lifetime joins the active pipeline")?
+    Assert.Equal(endpoint.Tracker.Created - 1, endpoint.Tracker.Disposed)?
     _ = endpoint.Release.Complete(())
     use completed = (await pending)!
-    _ = (await lifetime)!
-    _ = Assert.Equal(endpoint.Tracker.Created, endpoint.Tracker.Disposed)?
+    (await lifetime)!
+    Assert.Equal(endpoint.Tracker.Created, endpoint.Tracker.Disposed)?
     app.Dispose()
-    _ = Assert.True(items.MapGroup("/late") is Failure(WebError.InvalidState), "Disposed group owner")?
+    Assert.True(items.MapGroup("/late") is Failure(WebError.InvalidState), "Disposed group owner")?
     return Assert.True(server.Disposed, "DI factory-created provider is disposed by application")
 }
 
 [Test]
 func `Server request factories validate targets and snapshot headers`() -> Result<unit, TestFailure> {
     let fields = MutableHttpHeaderCollection.Create()
-    _ = fields.Append("X-Test", "before")!
+    fields.Append("X-Test", "before")!
     use request = HttpServerRequest.Create(HttpMethod.Post, "/items?q=42", "test.local:8080", fields, HttpStringContent("abc"))!
-    _ = fields.Set("X-Test", "after")!
-    _ = Assert.Equal("before", request.GetHeaderValues("X-Test")[0])?
-    _ = Assert.Equal(3, request.Content.Length)?
+    fields.Set("X-Test", "after")!
+    Assert.Equal("before", request.GetHeaderValues("X-Test")[0])?
+    Assert.Equal(3, request.Content.Length)?
     use retained: HttpContent = HttpStringContent("retained on failure")
-    _ = Assert.True(HttpServerRequest.Create(HttpMethod.Get, "relative", "test.local", fields, retained) is Failure(_), "Reject non-origin target")?
-    _ = Assert.True(HttpServerRequest.Create(HttpMethod.Get, "/path#fragment", "test.local", fields, retained) is Failure(_), "Reject fragment")?
-    _ = Assert.True(HttpServerRequest.Create(HttpMethod.Get, "/", "bad host", fields, retained) is Failure(_), "Reject authority")?
+    Assert.True(HttpServerRequest.Create(HttpMethod.Get, "relative", "test.local", fields, retained) is Failure(_), "Reject non-origin target")?
+    Assert.True(HttpServerRequest.Create(HttpMethod.Get, "/path#fragment", "test.local", fields, retained) is Failure(_), "Reject fragment")?
+    Assert.True(HttpServerRequest.Create(HttpMethod.Get, "/", "bad host", fields, retained) is Failure(_), "Reject authority")?
     let invalid = [HttpHeader("Invalid Name", "value")]
     return Assert.True(HttpServerRequest.Create(HttpMethod.Get, "/", "test.local", invalid, retained) is Failure(_), "Reject invalid field syntax")
 }
@@ -134,15 +134,15 @@ func `Server request factories validate targets and snapshot headers`() -> Resul
 func `Server selection preserves external ownership and validation failures`() -> Result<unit, TestFailure> {
     let supplied = InProcessServer()
     use builder = WebApplication.CreateBuilder()
-    _ = builder.Services.AddSingleton<WebServer>(supplied)!
+    builder.Services.AddSingleton<WebServer>(supplied)!
     let app = builder.Build()!
     app.Dispose()
-    _ = Assert.True(!supplied.Disposed, "Instance registration remains caller-owned")?
+    Assert.True(!supplied.Disposed, "Instance registration remains caller-owned")?
     supplied.Dispose()
     let rejected = InProcessServer()
     rejected.RejectStartup = true
     use invalid = WebApplication.CreateBuilder()
-    _ = invalid.Services.AddSingleton<WebServer>(provider => Ok(rejected))!
-    _ = Assert.True(invalid.Build() is Failure(WebError.InvalidOptions(_)), "Selected provider validation propagates")?
+    invalid.Services.AddSingleton<WebServer>(provider => Ok(rejected))!
+    Assert.True(invalid.Build() is Failure(WebError.InvalidOptions(_)), "Selected provider validation propagates")?
     return Assert.True(rejected.Disposed, "Failed Build releases DI-owned provider")
 }

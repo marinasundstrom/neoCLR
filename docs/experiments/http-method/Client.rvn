@@ -26,7 +26,7 @@ async func `Custom HTTP method client preserves response status and length`(url:
     let result = await client.Send(request)
     client.Dispose()
     let Ok(response) = result else { return Assert.True(false, "Custom method request succeeds") }
-    _ = Assert.Equal(200, (int)response.StatusCode)?
+    Assert.Equal(200, (int)response.StatusCode)?
     return Assert.True(response.Content.Length == 4, "Custom method response has four body bytes")
 }
 

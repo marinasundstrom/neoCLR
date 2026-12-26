@@ -26,7 +26,7 @@ func `Single header lookup and cached views allocate no managed objects`() -> Re
         index += 1
     }
     let allocated = System.Runtime.GC.AllocatedObjectCount - before
-    _ = Assert.True(correct, "Lookup results")?
+    Assert.True(correct, "Lookup results")?
     return Assert.True(allocated == 0, String.Concat("Managed allocations: ", allocated.ToString()))
 }
 
@@ -44,13 +44,13 @@ func CheckParsed(headers: HttpHeaderCollection) -> Result<unit, TestFailure> {
         index += 1
     }
     let allocated = System.Runtime.GC.AllocatedObjectCount - before
-    _ = Assert.True(valid, "Parsed lookup")?
-    _ = Assert.True(allocated == 0, String.Concat("Parsed lookup allocations: ", allocated.ToString()))?
-    _ = Assert.True(headers.Count > 0, "Parsed fields exist")?
+    Assert.True(valid, "Parsed lookup")?
+    Assert.True(allocated == 0, String.Concat("Parsed lookup allocations: ", allocated.ToString()))?
+    Assert.True(headers.Count > 0, "Parsed fields exist")?
     let entryBefore = System.Runtime.GC.AllocatedObjectCount
     let entry = headers[0]
     let entryAllocations = System.Runtime.GC.AllocatedObjectCount - entryBefore
-    _ = Assert.True(entryAllocations == 1, "Positional access materializes one header")?
+    Assert.True(entryAllocations == 1, "Positional access materializes one header")?
     return Assert.Equal(entry.Value, headers[entry.Name][0])
 }
 
@@ -60,8 +60,8 @@ class HeaderProbe {
         Check = CheckParsed(request.Headers)
         let response = HttpServerResponse(200, HttpHeaderCollection.Empty, HttpStringContent("headers"))
         for i in 0..12 { _ = response.Headers.Append("X-Test-" + i.ToString(), "value")! }
-        _ = response.Headers.Append("Set-Cookie", "a=1,2")!
-        _ = response.Headers.Append("Set-Cookie", "b=2")!
+        response.Headers.Append("Set-Cookie", "a=1,2")!
+        response.Headers.Append("Set-Cookie", "b=2")!
         return Task.FromResult<Result<HttpServerResponse, HttpError>>(Result<HttpServerResponse, HttpError>.Ok(response))
     }
 }
@@ -75,15 +75,15 @@ async func `Parsed HTTP fields materialize entries only for positional access`()
     let received = await client.Get("http://127.0.0.1:" + server.GetLocalPort()!.ToString() + "/")
     server.Close()
     _ = await serving
-    _ = probe.Check?
+    probe.Check?
     let Ok(response) = received else {
         return Assert.True(false, "HTTP response received")
     }
     use owned = response
-    _ = CheckParsed(response.Headers)?
+    CheckParsed(response.Headers)?
     let cookies = response.GetHeaderValues("SET-cookie")
-    _ = Assert.Equal(2, cookies.Count)?
-    _ = Assert.Equal("a=1,2", cookies[0])?
+    Assert.Equal(2, cookies.Count)?
+    Assert.Equal("a=1,2", cookies[0])?
     return Assert.Equal("b=2", cookies[1])
 }
 
@@ -103,10 +103,10 @@ func `Respond without content type retains headers without managed allocations`(
     if allocated != 0 {
         Console.WriteLine(String.Concat("Response header allocations: ", allocated.ToString()))
     }
-    _ = Assert.True(allocated == 0, String.Concat("Response header allocations: ", allocated.ToString()))?
-    _ = Assert.True(Object.ReferenceEquals(headers, response.Headers), "Attached view retained")?
-    _ = Assert.Equal(1, headers.Count)?
-    _ = Assert.Equal("retained", headers[0].Value)?
-    _ = headers.Set("X-After", "visible")!
+    Assert.True(allocated == 0, String.Concat("Response header allocations: ", allocated.ToString()))?
+    Assert.True(Object.ReferenceEquals(headers, response.Headers), "Attached view retained")?
+    Assert.Equal(1, headers.Count)?
+    Assert.Equal("retained", headers[0].Value)?
+    headers.Set("X-After", "visible")!
     return Assert.Equal(2, response.Headers.Count)
 }

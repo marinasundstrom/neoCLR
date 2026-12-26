@@ -14,7 +14,7 @@ func `For completion disposes its iterator`() -> Result<unit, TestFailure> {
     for value in input {
         sum = sum + value
     }
-    _ = Assert.Equal(10, sum)?
+    Assert.Equal(10, sum)?
     return CheckObservation(input, 1, 5, 4, 1)
 }
 
@@ -30,7 +30,7 @@ func `For continue preserves traversal and disposal`() -> Result<unit, TestFailu
 [Test]
 func `For return disposes before returning to its caller`() -> Result<unit, TestFailure> {
     let input = ObservedNumbers()
-    _ = Assert.Equal(1, FirstFromLoop(input))?
+    Assert.Equal(1, FirstFromLoop(input))?
     return CheckObservation(input, 1, 1, 1, 1)
 }
 

@@ -39,14 +39,14 @@ func `Warm media type access performs no managed allocations`() -> Result<unit, 
         index += 1
     }
     let allocated = System.Runtime.GC.AllocatedObjectCount - before
-    _ = Assert.True(correct, "Repeated operations retain values")?
+    Assert.True(correct, "Repeated operations retain values")?
     return Assert.True(allocated == 0, String.Concat("Managed allocations: ", allocated.ToString()))
 }
 
 [Test]
 func `Raw media type validation performs no managed allocations`() -> Result<unit, TestFailure> {
     let text = "Multipart/Form-Data; boundary=\"AbC; 123\"; Charset=\"UTF-8\"; x=one; ;"
-    _ = Assert.True(MediaTypeSyntax.Validate(text) is Ok, "Raw grammar accepts value")?
+    Assert.True(MediaTypeSyntax.Validate(text) is Ok, "Raw grammar accepts value")?
     let before = System.Runtime.GC.AllocatedObjectCount
     var index = 0
     var valid = true
@@ -55,6 +55,6 @@ func `Raw media type validation performs no managed allocations`() -> Result<uni
         index += 1
     }
     let allocated = System.Runtime.GC.AllocatedObjectCount - before
-    _ = Assert.True(valid, "Repeated primitive validation")?
+    Assert.True(valid, "Repeated primitive validation")?
     return Assert.True(allocated == 0, String.Concat("Raw validation allocations: ", allocated.ToString()))
 }

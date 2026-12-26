@@ -46,11 +46,11 @@ func `HTTP borrowed handler survives one client and serves another`() -> Result<
     let handler = LifetimeHandler()
     let first = HttpClient(handler, false)
     first.Dispose()
-    _ = Assert.Equal(0, handler.DisposeCount)?
+    Assert.Equal(0, handler.DisposeCount)?
     use second = HttpClient(handler, false)
     _ = handler.Completion.Complete(Ok(HttpClientResponse(200, ArrayList<HttpHeader>(), HttpMemoryContent(default(ReadOnlyMemory<byte>)))))
     let result = second.Get("http://example.test/")
-    _ = Assert.True(result.IsCompleted && !result.IsCancelled, "Borrowed handler remains usable")?
+    Assert.True(result.IsCompleted && !result.IsCancelled, "Borrowed handler remains usable")?
     return Assert.Equal(1, handler.Calls)
 }
 
@@ -60,11 +60,11 @@ func `HTTP disposal requests cancellation and waits for handler acknowledgement`
     let client = HttpClient(handler)
     let result = client.Get("http://example.test/")
     client.Dispose()
-    _ = Assert.True(handler.Token.IsCancellationRequested, "Disposal requests cancellation")?
-    _ = Assert.True(!result.IsCompleted, "Provider still owns cleanup")?
+    Assert.True(handler.Token.IsCancellationRequested, "Disposal requests cancellation")?
+    Assert.True(!result.IsCompleted, "Provider still owns cleanup")?
     _ = handler.Completion.Cancel()
     TaskQueue.Default.Drain()
-    _ = Assert.True(result.IsCancelled, "Acknowledged cancellation is preserved")?
+    Assert.True(result.IsCancelled, "Acknowledged cancellation is preserved")?
     return Assert.Equal(1, handler.DisposeCount)
 }
 
@@ -75,10 +75,10 @@ func `HTTP caller cancellation propagates without disposing the handler`() -> Re
     use caller = CancellationTokenSource()
     let result = client.Get("http://example.test/", caller.Token)
     caller.Cancel()
-    _ = Assert.True(handler.Token.IsCancellationRequested, "Caller token reaches handler")?
+    Assert.True(handler.Token.IsCancellationRequested, "Caller token reaches handler")?
     _ = handler.Completion.Cancel()
     TaskQueue.Default.Drain()
-    _ = Assert.True(result.IsCancelled, "Cancelled task preserved")?
+    Assert.True(result.IsCancelled, "Cancelled task preserved")?
     return Assert.Equal(0, handler.DisposeCount)
 }
 
@@ -90,8 +90,8 @@ func `HTTP completed responses survive disposal and retain request association`(
     let client = HttpClient(handler)
     let result = client.Get("http://example.test/answer")
     client.Dispose()
-    _ = Assert.True(!handler.Token.IsCancellationRequested, "Completed request registrations released")?
-    _ = Assert.True(result.IsCompleted && !result.IsCancelled, "Completed response preserved")?
+    Assert.True(!handler.Token.IsCancellationRequested, "Completed request registrations released")?
+    Assert.True(result.IsCompleted && !result.IsCancelled, "Completed response preserved")?
     let Some(request) = response.Request else {
         return Failure(TestFailure("Request association", "Some", "None"))
     }
@@ -104,7 +104,7 @@ func `HTTP pre-cancellation skips custom handlers`() -> Result<unit, TestFailure
     use client = HttpClient(handler)
     use caller = CancellationTokenSource()
     caller.Cancel()
-    _ = Assert.True(client.Get("bad\r\n", caller.Token).IsCancelled, "Cancellation precedes URI parsing")?
+    Assert.True(client.Get("bad\r\n", caller.Token).IsCancelled, "Cancellation precedes URI parsing")?
     return Assert.Equal(0, handler.Calls)
 }
 
@@ -153,14 +153,14 @@ func `HTTP delegating handlers run outward and unwind inward`() -> Result<unit, 
     outer.InnerHandler = inner
     let client = HttpClient(outer)
     let response = client.Get("http://example.test/")
-    _ = Assert.Equal(2, events.Count)?
+    Assert.Equal(2, events.Count)?
     _ = terminal.Completion.Complete(Ok(HttpClientResponse(200, ArrayList<HttpHeader>(), HttpMemoryContent(default(ReadOnlyMemory<byte>)))))
     TaskQueue.Default.Drain()
-    _ = Assert.True(response.IsCompleted && !response.IsCancelled, "Pipeline completes")?
-    _ = Assert.Equal("outer before", events[0])?
-    _ = Assert.Equal("inner before", events[1])?
-    _ = Assert.Equal("inner after", events[2])?
-    _ = Assert.Equal("outer after", events[3])?
+    Assert.True(response.IsCompleted && !response.IsCancelled, "Pipeline completes")?
+    Assert.Equal("outer before", events[0])?
+    Assert.Equal("inner before", events[1])?
+    Assert.Equal("inner after", events[2])?
+    Assert.Equal("outer after", events[3])?
     client.Dispose()
     outer.Dispose()
     inner.Dispose()
@@ -174,12 +174,12 @@ func `HTTP borrowed delegating pipeline remains reusable`() -> Result<unit, Test
     let outer = RecordingMiddleware("outer", events, terminal)
     let first = HttpClient(outer, false)
     first.Dispose()
-    _ = Assert.Equal(0, terminal.DisposeCount)?
+    Assert.Equal(0, terminal.DisposeCount)?
     let second = HttpClient(outer)
     _ = terminal.Completion.Complete(Ok(HttpClientResponse(200, ArrayList<HttpHeader>(), HttpMemoryContent(default(ReadOnlyMemory<byte>)))))
     let response = second.Get("http://example.test/")
     TaskQueue.Default.Drain()
-    _ = Assert.True(response.IsCompleted && !response.IsCancelled, "Borrowed pipeline remains usable")?
+    Assert.True(response.IsCompleted && !response.IsCancelled, "Borrowed pipeline remains usable")?
     second.Dispose()
     return Assert.Equal(1, terminal.DisposeCount)
 }
@@ -204,12 +204,12 @@ func `HTTP borrowed clients cancel only their own pending sends`() -> Result<uni
     let cancelled = first.Get("http://example.test/first")
     let survivor = second.Get("http://example.test/second")
     first.Dispose()
-    _ = Assert.True(shared.Tokens[0].IsCancellationRequested, "First owner requests cancellation")?
-    _ = Assert.True(!shared.Tokens[1].IsCancellationRequested, "Other owner is independent")?
+    Assert.True(shared.Tokens[0].IsCancellationRequested, "First owner requests cancellation")?
+    Assert.True(!shared.Tokens[1].IsCancellationRequested, "Other owner is independent")?
     _ = shared.Completions[0].Cancel()
     _ = shared.Completions[1].Complete(Failure(HttpError.Handler("expected")))
     TaskQueue.Default.Drain()
-    _ = Assert.True(cancelled.IsCancelled, "First send acknowledges cancellation")?
+    Assert.True(cancelled.IsCancelled, "First send acknowledges cancellation")?
     return Assert.True(survivor.GetResult() is Failure(HttpError.Handler("expected")), "Independent failure preserved")
 }
 
@@ -220,7 +220,7 @@ func `HTTP disposed requests are rejected before invoking a custom handler`() ->
     let Ok(request) = HttpClientRequest.Get("http://example.test/") else { return Assert.True(false, "Create request") }
     request.Dispose()
     let operation = client.Send(request)
-    _ = Assert.True(operation.IsCompleted, "Disposed request fails immediately")?
-    _ = Assert.True(operation.GetResult() is Failure(HttpError.InvalidRequest(_)), "Disposed request error")?
+    Assert.True(operation.IsCompleted, "Disposed request fails immediately")?
+    Assert.True(operation.GetResult() is Failure(HttpError.InvalidRequest(_)), "Disposed request error")?
     return Assert.Equal(0, handler.Calls)
 }

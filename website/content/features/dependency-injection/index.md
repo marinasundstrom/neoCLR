@@ -77,8 +77,8 @@ public class Greeter {
 // A scope can represent one command, request or other bounded unit of work.
 public func CreateGreeting(name: string) -> Result<string, InvalidServiceRegistrationError | ServiceBuildError | ServiceProviderDisposedError | RequiredServiceError> {
     let services: ServiceCollection = DefaultServiceCollection()
-    _ = services.AddSingleton<GreetingSettings>(GreetingSettings("Hello"))?
-    _ = services.AddScoped<Greeter>()?
+    services.AddSingleton<GreetingSettings>(GreetingSettings("Hello"))?
+    services.AddScoped<Greeter>()?
     use root = services.Build()?
     use scope = root.CreateScope()?
     let greeter = scope.GetRequiredService<Greeter>()?

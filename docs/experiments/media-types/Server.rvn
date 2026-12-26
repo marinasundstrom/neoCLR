@@ -50,7 +50,7 @@ async func `Media type server preserves quoted boundary case and value`() -> Tas
     let probe = MediaTypeProbe()
     let result = await server.ServeOne(probe.Respond)
     server.Close()
-    _ = Assert.True(result is Ok(_), "Media type server completes one request")?
+    Assert.True(result is Ok(_), "Media type server completes one request")?
     return probe.Result()
 }
 

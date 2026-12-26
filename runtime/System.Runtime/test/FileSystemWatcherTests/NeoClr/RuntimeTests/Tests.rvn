@@ -11,9 +11,9 @@ import NeoClr.Testing.*
 [Test]
 func `Watchers start disabled and disposal permanently closes them`() -> Result<unit, TestFailure> {
     let watcher = FileSystemWatcher(".")
-    _ = Assert.True(!watcher.EnableRaisingEvents, "Starts disabled")?
-    _ = Assert.True(!watcher.IncludeSubdirectories, "Defaults to direct children")?
-    _ = Assert.Equal("*", watcher.Filter)?
+    Assert.True(!watcher.EnableRaisingEvents, "Starts disabled")?
+    Assert.True(!watcher.IncludeSubdirectories, "Defaults to direct children")?
+    Assert.Equal("*", watcher.Filter)?
     watcher.Path = "missing"
     watcher.Filter = "*.json"
     watcher.IncludeSubdirectories = true

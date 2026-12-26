@@ -12,7 +12,7 @@ func `Date parsing accepts bounds and Gregorian leap years`() -> Result<unit, Te
         let Ok(date) = Date.Parse(text, Culture.Invariant) else {
             return Failure(TestFailure("Expected valid date: " + text, "Ok", "Error"))
         }
-        _ = Assert.Equal(text, date.ToString(Culture.Invariant))?
+        Assert.Equal(text, date.ToString(Culture.Invariant))?
     }
     return Assert.True(true, "Date corpus completed")
 }
@@ -20,10 +20,10 @@ func `Date parsing accepts bounds and Gregorian leap years`() -> Result<unit, Te
 [Test]
 func `Date parsing separates malformed text from invalid civil fields`() -> Result<unit, TestFailure> {
     for text in ["", "2024-2-29", "2024/02/29", " 2024-02-29", "2024-02-29\n", "2024-02-29x", "２０２４-02-29", "2024-0é-29", "2024-02-2x", "2024-02-29T00:00:00"] {
-        _ = Assert.True(Date.Parse(text, Culture.Invariant) is Failure(DateTimeParseError.InvalidFormat), "Expected invalid format: " + text)?
+        Assert.True(Date.Parse(text, Culture.Invariant) is Failure(DateTimeParseError.InvalidFormat), "Expected invalid format: " + text)?
     }
     for text in ["0000-01-01", "1900-02-29", "2023-02-29", "2024-04-31", "2024-00-01", "2024-13-01", "2024-01-00", "2024-01-32"] {
-        _ = Assert.True(Date.Parse(text, Culture.Invariant) is Failure(DateTimeParseError.OutOfRange), "Expected invalid date: " + text)?
+        Assert.True(Date.Parse(text, Culture.Invariant) is Failure(DateTimeParseError.OutOfRange), "Expected invalid date: " + text)?
     }
     return Assert.True(true, "Invalid date corpus rejected")
 }
@@ -36,11 +36,11 @@ func `Time parsing scales one through seven fraction digits without rounding`() 
         let Ok(time) = TimeOfDay.Parse(inputs[index], Culture.Invariant) else {
             return Failure(TestFailure("Expected valid time", "Ok", inputs[index]))
         }
-        _ = Assert.Equal(fractions[index], time.FractionTicks)?
+        Assert.Equal(fractions[index], time.FractionTicks)?
         let Ok(copy) = TimeOfDay.Parse(time.ToString(Culture.Invariant), Culture.Invariant) else {
             return Failure(TestFailure("Expected time round trip", "Ok", "Error"))
         }
-        _ = Assert.True(time.Equals(copy), "Time ticks must round trip")?
+        Assert.True(time.Equals(copy), "Time ticks must round trip")?
     }
     return Assert.True(true, "Fractions preserve 100ns precision")
 }
@@ -48,10 +48,10 @@ func `Time parsing scales one through seven fraction digits without rounding`() 
 [Test]
 func `Time parsing rejects malformed clocks leap seconds and excess precision`() -> Result<unit, TestFailure> {
     for text in ["", "12:34", "1:02:03", "12-34-56", "12:34:56.", "12:34:56.12345678", "12:34:56,1", "12:34:56Z", "12:34:56 ", "12:34:5é", "12:34:56.12x", "12:34:56+01:00"] {
-        _ = Assert.True(TimeOfDay.Parse(text, Culture.Invariant) is Failure(DateTimeParseError.InvalidFormat), "Expected malformed time: " + text)?
+        Assert.True(TimeOfDay.Parse(text, Culture.Invariant) is Failure(DateTimeParseError.InvalidFormat), "Expected malformed time: " + text)?
     }
     for text in ["24:00:00", "23:60:00", "23:59:60", "99:00:00"] {
-        _ = Assert.True(TimeOfDay.Parse(text, Culture.Invariant) is Failure(DateTimeParseError.OutOfRange), "Expected invalid clock fields: " + text)?
+        Assert.True(TimeOfDay.Parse(text, Culture.Invariant) is Failure(DateTimeParseError.OutOfRange), "Expected invalid clock fields: " + text)?
     }
     return Assert.True(true, "Invalid time corpus rejected")
 }
@@ -69,18 +69,18 @@ func `Civil parsers round trip all supported numeric culture conventions`() -> R
         let Ok(parsedDate) = Date.Parse(date.ToString(culture), culture) else {
             return Failure(TestFailure("Culture date parse", "Ok", culture.Name))
         }
-        _ = Assert.True(date.Equals(parsedDate), "Culture date round trip")?
+        Assert.True(date.Equals(parsedDate), "Culture date round trip")?
         let Ok(parsedTime) = TimeOfDay.Parse(time.ToString(culture), culture) else {
             return Failure(TestFailure("Culture time parse", "Ok", culture.Name))
         }
-        _ = Assert.True(time.Equals(parsedTime), "Culture time round trip")?
+        Assert.True(time.Equals(parsedTime), "Culture time round trip")?
         let Ok(text) = culture.DateTimeFormat.FormatLocalDateTime(local) else {
             return Failure(TestFailure("Culture local formatting", "Ok", culture.Name))
         }
         let Ok(parsedLocal) = LocalDateTime.Parse(text, culture) else {
             return Failure(TestFailure("Culture local parse", "Ok", text))
         }
-        _ = Assert.True(date.Equals(parsedLocal.Date) && time.Equals(parsedLocal.Time), "Culture local round trip")?
+        Assert.True(date.Equals(parsedLocal.Date) && time.Equals(parsedLocal.Time), "Culture local round trip")?
     }
     return Assert.True(true, "Supported cultures completed")
 }
@@ -92,14 +92,14 @@ func `Localized clock fractions count digits independently of separator bytes`()
         let prefix = "12:34:56" + separator
         let tenth = TimeOfDay.Parse(prefix + "1", culture)!
         let tick = TimeOfDay.Parse(prefix + "0000001", culture)!
-        _ = Assert.Equal(1000000, tenth.FractionTicks)?
-        _ = Assert.Equal(1, tick.FractionTicks)?
+        Assert.Equal(1000000, tenth.FractionTicks)?
+        Assert.Equal(1, tick.FractionTicks)?
         for malformed in [prefix, prefix + "00000001", prefix + separator + "1", prefix + "١"] {
-            _ = Assert.True(TimeOfDay.Parse(malformed, culture) is Failure(DateTimeParseError.InvalidFormat), malformed)?
+            Assert.True(TimeOfDay.Parse(malformed, culture) is Failure(DateTimeParseError.InvalidFormat), malformed)?
         }
         let legacy = LocalDateTime.Parse("2024-02-29 12:34:56.1", culture)!
         let clock = legacy.Time
-        _ = Assert.Equal(1000000, clock.FractionTicks)?
+        Assert.Equal(1000000, clock.FractionTicks)?
     }
     return Assert.True(TimeOfDay.Parse("12:34:56٫1", Culture.FrenchSwitzerland) is Failure(DateTimeParseError.InvalidFormat), "French separator")
 }
@@ -110,24 +110,24 @@ func `Egyptian Arabic dates round trip with localized and ASCII clocks`() -> Res
     let leap = Date.Create(2024, 2, 29)!
     let dates = DateFormatter()
     for format in ["", "G", "d"] {
-        _ = Assert.Equal("٢٠٢٤-٠٢-٢٩", dates.Format(leap, format, culture))?
+        Assert.Equal("٢٠٢٤-٠٢-٢٩", dates.Format(leap, format, culture))?
     }
-    _ = Assert.Equal("2024-02-29", dates.Format(leap, "O", culture))?
+    Assert.Equal("2024-02-29", dates.Format(leap, "O", culture))?
     for text in ["٠٠٠١-٠١-٠١", "٢٠٢٤-٠٢-٢٩", "٩٩٩٩-١٢-٣١"] {
         let date = Date.Parse(text, culture)!
-        _ = Assert.Equal(text, date.ToString(culture))?
+        Assert.Equal(text, date.ToString(culture))?
     }
     let clock = TimeOfDay.Create(13, 4, 5, 1)!
     let expected = LocalDateTime.Create(leap, clock)
     for text in ["٢٠٢٤-٠٢-٢٩T١٣:٠٤:٠٥٫٠٠٠٠٠٠١", "2024-02-29T13:04:05.0000001",
         "2024-02-29T١٣:٠٤:٠٥٫٠٠٠٠٠٠١", "٢٠٢٤-٠٢-٢٩ 13:04:05.0000001"] {
         let parsed = LocalDateTime.Parse(text, culture)!
-        _ = Assert.True(parsed.Equals(expected), text)?
+        Assert.True(parsed.Equals(expected), text)?
     }
     for text in ["٢٠٢٤-02-٢٩", "٢٠٢٤/٠٢/٢٩", "۲۰۲۴-۰۲-۲۹", "٢٠٢٤-٠٢-٢"] {
-        _ = Assert.True(Date.Parse(text, culture) is Failure(DateTimeParseError.InvalidFormat), text)?
+        Assert.True(Date.Parse(text, culture) is Failure(DateTimeParseError.InvalidFormat), text)?
     }
-    _ = Assert.True(Date.Parse("٢٠٢٣-٠٢-٢٩", culture) is Failure(DateTimeParseError.OutOfRange), "Non-leap year")?
+    Assert.True(Date.Parse("٢٠٢٣-٠٢-٢٩", culture) is Failure(DateTimeParseError.OutOfRange), "Non-leap year")?
     return Assert.True(Date.Parse("٢٠٢٤-٠٢-٢٩", Culture.Invariant) is Failure(DateTimeParseError.InvalidFormat), "Invariant digits")
 }
 
@@ -136,29 +136,29 @@ func `Egyptian Arabic clocks accept either digit set and preserve fractional tic
     let culture = Culture.ArabicEgypt
     let time = TimeOfDay.Create(23, 58, 49, 1234567)!
     let formatter = TimeOfDayFormatter()
-    _ = Assert.Equal("٢٣:٥٨", formatter.Format(time, "t", culture))?
-    _ = Assert.Equal("٢٣:٥٨:٤٩", formatter.Format(time, "T", culture))?
-    _ = Assert.Equal("٢٣:٥٨:٤٩٫١٢٣٤٥٦٧", formatter.Format(time, "G", culture))?
-    _ = Assert.Equal("23:58:49.1234567", formatter.Format(time, "O", culture))?
+    Assert.Equal("٢٣:٥٨", formatter.Format(time, "t", culture))?
+    Assert.Equal("٢٣:٥٨:٤٩", formatter.Format(time, "T", culture))?
+    Assert.Equal("٢٣:٥٨:٤٩٫١٢٣٤٥٦٧", formatter.Format(time, "G", culture))?
+    Assert.Equal("23:58:49.1234567", formatter.Format(time, "O", culture))?
     for text in ["٢٣:٥٨:٤٩٫١٢٣٤٥٦٧", "٢٣:٥٨:٤٩.١٢٣٤٥٦٧", "23:58:49٫1234567", "23:58:49.1234567"] {
         let parsed = TimeOfDay.Parse(text, culture)!
-        _ = Assert.True(time.Ticks == parsed.Ticks, text)?
+        Assert.True(time.Ticks == parsed.Ticks, text)?
     }
     let tenth = TimeOfDay.Parse("٠٠:٠٠:٠٠٫٩", culture)!
-    _ = Assert.Equal(9000000, tenth.FractionTicks)?
+    Assert.Equal(9000000, tenth.FractionTicks)?
     for text in ["١:٠٢:٠٣", "١٢:٣٤:٥", "١٢:٣٤:٥٦٫", "١٢:٣٤:٥٦٫١٢٣٤٥٦٧٨", "١٢:34:٥٦", "۱۲:۳۴:۵۶"] {
-        _ = Assert.True(TimeOfDay.Parse(text, culture) is Failure(DateTimeParseError.InvalidFormat), text)?
+        Assert.True(TimeOfDay.Parse(text, culture) is Failure(DateTimeParseError.InvalidFormat), text)?
     }
-    _ = Assert.True(TimeOfDay.Parse("٢٤:٠٠:٠٠", culture) is Failure(DateTimeParseError.OutOfRange), "Hour out of range")?
+    Assert.True(TimeOfDay.Parse("٢٤:٠٠:٠٠", culture) is Failure(DateTimeParseError.OutOfRange), "Hour out of range")?
     return Assert.True(TimeOfDay.Parse("١٢:٣٤:٥٦", Culture.Invariant) is Failure(DateTimeParseError.InvalidFormat), "Explicit invariant culture")
 }
 
 [Test]
 func `Explicit cultures reject mismatched date and fraction separators`() -> Result<unit, TestFailure> {
-    _ = Assert.True(Date.Parse("29.02.2024", Culture.Invariant) is Failure(DateTimeParseError.InvalidFormat), "Invariant date order")?
-    _ = Assert.True(Date.Parse("2024-02-29", Culture.HebrewIsrael) is Failure(DateTimeParseError.InvalidFormat), "Hebrew Israel numeric date order")?
-    _ = Assert.True(TimeOfDay.Parse("12:34:56.1", Culture.SwedishSweden) is Failure(DateTimeParseError.InvalidFormat), "Swedish decimal comma")?
-    _ = Assert.True(LocalDateTime.Parse("2024-02-29 12:34:56", Culture.Invariant) is Failure(DateTimeParseError.InvalidFormat), "Invariant T separator")?
+    Assert.True(Date.Parse("29.02.2024", Culture.Invariant) is Failure(DateTimeParseError.InvalidFormat), "Invariant date order")?
+    Assert.True(Date.Parse("2024-02-29", Culture.HebrewIsrael) is Failure(DateTimeParseError.InvalidFormat), "Hebrew Israel numeric date order")?
+    Assert.True(TimeOfDay.Parse("12:34:56.1", Culture.SwedishSweden) is Failure(DateTimeParseError.InvalidFormat), "Swedish decimal comma")?
+    Assert.True(LocalDateTime.Parse("2024-02-29 12:34:56", Culture.Invariant) is Failure(DateTimeParseError.InvalidFormat), "Invariant T separator")?
     return Assert.True(LocalDateTime.Parse("2024-02-29T12:34:56", Culture.SwedishSweden) is Failure(DateTimeParseError.InvalidFormat), "Named culture space separator")
 }
 
@@ -171,12 +171,12 @@ func `Local date time parsing preserves boundaries and rejects zone suffixes`() 
         let Ok(formatted) = Culture.Invariant.DateTimeFormat.FormatLocalDateTime(value) else {
             return Failure(TestFailure("Local formatting", "Ok", "Error"))
         }
-        _ = Assert.Equal(text, formatted)?
+        Assert.Equal(text, formatted)?
     }
     for text in ["2024-02-29", "2024-02-29T12:34:56Z", "2024-02-29T12:34:56+01:00", "2024-02-29T12:34:56.12345678", "2024-02-29T12:34:56\n"] {
-        _ = Assert.True(LocalDateTime.Parse(text, Culture.Invariant) is Failure(DateTimeParseError.InvalidFormat), "Expected invalid local grammar: " + text)?
+        Assert.True(LocalDateTime.Parse(text, Culture.Invariant) is Failure(DateTimeParseError.InvalidFormat), "Expected invalid local grammar: " + text)?
     }
-    _ = Assert.True(LocalDateTime.Parse("2023-02-29T12:34:56", Culture.Invariant) is Failure(DateTimeParseError.OutOfRange), "Invalid local date")?
+    Assert.True(LocalDateTime.Parse("2023-02-29T12:34:56", Culture.Invariant) is Failure(DateTimeParseError.OutOfRange), "Invalid local date")?
     return Assert.True(LocalDateTime.Parse("2024-02-29T24:00:00", Culture.Invariant) is Failure(DateTimeParseError.OutOfRange), "Invalid local clock")
 }
 
@@ -197,36 +197,36 @@ func `Default civil parsers use the current culture formatting convention`() -> 
     let Ok(parsedTime) = TimeOfDay.Parse(timeText) else { return Assert.True(false, "Current time") }
     let Ok(parsedLocal) = LocalDateTime.Parse(dateText + joiner + timeText) else { return Assert.True(false, "Current local parse") }
     let local = LocalDateTime.Create(date, time)
-    _ = Assert.True(date.Equals(parsedDate) && time.Equals(parsedTime) && local.Equals(parsedLocal), "Current culture parsing")?
+    Assert.True(date.Equals(parsedDate) && time.Equals(parsedTime) && local.Equals(parsedLocal), "Current culture parsing")?
     return Assert.Equal(LocalDateTimeFormatter().Format(local, "", culture), local.ToString())
 }
 
 func CheckLocalFormat(value: LocalDateTime, format: string, culture: Culture, expected: string) -> Result<unit, TestFailure> {
     let formatter = LocalDateTimeFormatter()
-    _ = Assert.Equal(expected, value.ToString(format, culture))?
-    _ = Assert.Equal(expected, formatter.Format(value, format, culture))?
+    Assert.Equal(expected, value.ToString(format, culture))?
+    Assert.Equal(expected, formatter.Format(value, format, culture))?
     let width = expected.Utf8Bytes.Length
     let bytes = System.Array<byte>.Create(width + 1)
     let writer = FormatWriter(bytes)
-    _ = Assert.True(writer.TryWrite(">"), "Prefix")?
-    _ = Assert.True(writer.TryFormat(value, format, culture, formatter), "Exact remaining capacity")?
-    _ = Assert.Equal(">" + expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+    Assert.True(writer.TryWrite(">"), "Prefix")?
+    Assert.True(writer.TryFormat(value, format, culture, formatter), "Exact remaining capacity")?
+    Assert.Equal(">" + expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
     let shortBytes = System.Array<byte>.Create(width)
     let shortWriter = FormatWriter(shortBytes)
-    _ = Assert.True(shortWriter.TryWrite(">"), "Short prefix")?
-    _ = Assert.True(!formatter.TryFormat(value, format, culture, shortWriter), "One UTF-8 byte short")?
+    Assert.True(shortWriter.TryWrite(">"), "Short prefix")?
+    Assert.True(!formatter.TryFormat(value, format, culture, shortWriter), "One UTF-8 byte short")?
     return Assert.True(shortWriter.BytesWritten == 1 && shortBytes[0] == (byte)62, "Preserved prefix")
 }
 
 [Test]
 func `Local date time formatting preserves cultural date order clock and fraction`() -> Result<unit, TestFailure> {
     let local = LocalDateTime.Parse("2024-02-29T13:04:05.0000001", Culture.Invariant)!
-    _ = CheckLocalFormat(local, "", Culture.Invariant, "2024-02-29T13:04:05.0000001")?
-    _ = CheckLocalFormat(local, "G", Culture.SwedishSweden, "2024-02-29 13:04:05,0000001")?
-    _ = CheckLocalFormat(local, "G", Culture.HebrewIsrael, "29.02.2024 13:04:05.0000001")?
-    _ = CheckLocalFormat(local, "G", Culture.EnglishUnitedKingdom, "29/02/2024 13:04:05.0000001")?
-    _ = CheckLocalFormat(local, "", Culture.EnglishUnitedStates, "2/29/2024 1:04:05.0000001 PM")?
-    _ = CheckLocalFormat(local, "G", Culture.ArabicEgypt, "٢٠٢٤-٠٢-٢٩T١٣:٠٤:٠٥٫٠٠٠٠٠٠١")?
+    CheckLocalFormat(local, "", Culture.Invariant, "2024-02-29T13:04:05.0000001")?
+    CheckLocalFormat(local, "G", Culture.SwedishSweden, "2024-02-29 13:04:05,0000001")?
+    CheckLocalFormat(local, "G", Culture.HebrewIsrael, "29.02.2024 13:04:05.0000001")?
+    CheckLocalFormat(local, "G", Culture.EnglishUnitedKingdom, "29/02/2024 13:04:05.0000001")?
+    CheckLocalFormat(local, "", Culture.EnglishUnitedStates, "2/29/2024 1:04:05.0000001 PM")?
+    CheckLocalFormat(local, "G", Culture.ArabicEgypt, "٢٠٢٤-٠٢-٢٩T١٣:٠٤:٠٥٫٠٠٠٠٠٠١")?
     let midnight = LocalDateTime.Create(local.Date, TimeOfDay.FromTicks(0L)!)
     return CheckLocalFormat(midnight, "", Culture.EnglishUnitedStates, "2/29/2024 12:00:00.0000000 AM")
 }
@@ -237,16 +237,16 @@ func `Local date time round trip and sortable formats remain invariant and zone 
     for text in ["0001-01-01T00:00:00.0000000", "9999-12-31T23:59:59.9999999"] {
         let local = LocalDateTime.Parse(text, Culture.Invariant)!
         for format in ["O", "o"] {
-            _ = CheckLocalFormat(local, format, Culture.EnglishUnitedStates, text)?
-            _ = Assert.True(LocalDateTime.Parse(formatter.Format(local, format, Culture.SwedishSweden), Culture.Invariant)!.Equals(local), "All ticks round trip")?
+            CheckLocalFormat(local, format, Culture.EnglishUnitedStates, text)?
+            Assert.True(LocalDateTime.Parse(formatter.Format(local, format, Culture.SwedishSweden), Culture.Invariant)!.Equals(local), "All ticks round trip")?
         }
-        _ = CheckLocalFormat(local, "s", Culture.HebrewIsrael, text.SliceUtf8(0, 19)!)?
+        CheckLocalFormat(local, "s", Culture.HebrewIsrael, text.SliceUtf8(0, 19)!)?
     }
     let hebrew = Culture.HebrewIsrael.DateTimeFormat.WithCalendar(Calendar.Hebrew)
     let leapDay = LocalDateTime.Parse("2024-02-29T13:04:05.7654321", Culture.Invariant)!
-    _ = Assert.Equal(hebrew.FormatDate(leapDay.Date)! + " 13:04:05.7654321", hebrew.FormatLocalDateTime(leapDay)!)?
+    Assert.Equal(hebrew.FormatDate(leapDay.Date)! + " 13:04:05.7654321", hebrew.FormatLocalDateTime(leapDay)!)?
     let early = LocalDateTime.Parse("0001-01-01T00:00:00", Culture.Invariant)!
-    _ = Assert.True(hebrew.FormatLocalDateTime(early, "G") is Failure(_), "Calendar range failure")?
+    Assert.True(hebrew.FormatLocalDateTime(early, "G") is Failure(_), "Calendar range failure")?
     return Assert.Equal("0001-01-01T00:00:00.0000000", hebrew.FormatLocalDateTime(early, "O")!)
 }
 
@@ -254,24 +254,24 @@ func `Local date time round trip and sortable formats remain invariant and zone 
 func `Date formatter preserves field order and explicit calendar selection`() -> Result<unit, TestFailure> {
     let date = Date.Create(2023, 9, 16)!
     let dates = DateFormatter()
-    _ = Assert.Equal(date.ToString(), dates.Format(date, "", Culture.Current))?
-    _ = Assert.Equal("9/16/2023", dates.Format(date, "G", Culture.EnglishUnitedStates))?
-    _ = Assert.Equal("16/09/2023", dates.Format(date, "d", Culture.EnglishUnitedKingdom))?
-    _ = Assert.Equal("16.09.2023", dates.Format(date, "", Culture.HebrewIsrael))?
-    _ = Assert.Equal("2023-09-16", dates.Format(date, "O", Culture.EnglishUnitedStates))?
+    Assert.Equal(date.ToString(), dates.Format(date, "", Culture.Current))?
+    Assert.Equal("9/16/2023", dates.Format(date, "G", Culture.EnglishUnitedStates))?
+    Assert.Equal("16/09/2023", dates.Format(date, "d", Culture.EnglishUnitedKingdom))?
+    Assert.Equal("16.09.2023", dates.Format(date, "", Culture.HebrewIsrael))?
+    Assert.Equal("2023-09-16", dates.Format(date, "O", Culture.EnglishUnitedStates))?
     let hebrew = Culture.HebrewIsrael.DateTimeFormat.WithCalendar(Calendar.Hebrew)
     let expected = "א׳ תשרי ה׳תשפ״ד"
     let bytes = System.Array<byte>.Create(expected.Utf8Bytes.Length + 1)
     let writer = FormatWriter(bytes)
-    _ = Assert.True(writer.TryWrite(">"), "Prefix")?
-    _ = Assert.True(hebrew.TryWriteDate(date, "d", writer)!, "Exact capacity")?
-    _ = Assert.Equal(">" + expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+    Assert.True(writer.TryWrite(">"), "Prefix")?
+    Assert.True(hebrew.TryWriteDate(date, "d", writer)!, "Exact capacity")?
+    Assert.Equal(">" + expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
     let shortWriter = FormatWriter(System.Array<byte>.Create(expected.Utf8Bytes.Length))
-    _ = Assert.True(shortWriter.TryWrite(">"), "Short prefix")?
-    _ = Assert.True(!hebrew.TryWriteDate(date, "G", shortWriter)!, "One byte short")?
+    Assert.True(shortWriter.TryWrite(">"), "Short prefix")?
+    Assert.True(!hebrew.TryWriteDate(date, "G", shortWriter)!, "One byte short")?
     let early = Date.Create(1, 1, 1)!
-    _ = Assert.True(hebrew.TryWriteDate(early, "", shortWriter) is Failure(_), "Calendar range")?
-    _ = Assert.True(shortWriter.BytesWritten == 1, "Prefix retained")?
+    Assert.True(hebrew.TryWriteDate(early, "", shortWriter) is Failure(_), "Calendar range")?
+    Assert.True(shortWriter.BytesWritten == 1, "Prefix retained")?
     return Assert.Equal("0001-01-01", hebrew.FormatDate(early, "o")!)
 }
 
@@ -279,31 +279,31 @@ func `Date formatter preserves field order and explicit calendar selection`() ->
 func `Time of day formatter preserves clock conventions and tick precision`() -> Result<unit, TestFailure> {
     let clock = TimeOfDayFormatter()
     let time = TimeOfDay.Create(13, 4, 5, 1)!
-    _ = Assert.Equal(time.ToString(), clock.Format(time, "", Culture.Current))?
-    _ = Assert.Equal("1:04:05.0000001 PM", clock.Format(time, "G", Culture.EnglishUnitedStates))?
-    _ = Assert.Equal("13:04:05,0000001", clock.Format(time, "", Culture.SwedishSweden))?
-    _ = Assert.Equal("12:00 AM", clock.Format(TimeOfDay.FromTicks(0L)!, "t", Culture.EnglishUnitedStates))?
-    _ = Assert.Equal("12:00:00 PM", clock.Format(TimeOfDay.Create(12, 0, 0, 0)!, "T", Culture.EnglishUnitedStates))?
-    _ = Assert.Equal("13:04:05", clock.Format(time, "T", Culture.EnglishUnitedKingdom))?
-    _ = Assert.Equal("13:04", clock.Format(time, "t", Culture.EnglishUnitedKingdom))?
+    Assert.Equal(time.ToString(), clock.Format(time, "", Culture.Current))?
+    Assert.Equal("1:04:05.0000001 PM", clock.Format(time, "G", Culture.EnglishUnitedStates))?
+    Assert.Equal("13:04:05,0000001", clock.Format(time, "", Culture.SwedishSweden))?
+    Assert.Equal("12:00 AM", clock.Format(TimeOfDay.FromTicks(0L)!, "t", Culture.EnglishUnitedStates))?
+    Assert.Equal("12:00:00 PM", clock.Format(TimeOfDay.Create(12, 0, 0, 0)!, "T", Culture.EnglishUnitedStates))?
+    Assert.Equal("13:04:05", clock.Format(time, "T", Culture.EnglishUnitedKingdom))?
+    Assert.Equal("13:04", clock.Format(time, "t", Culture.EnglishUnitedKingdom))?
     for text in ["00:00:00.0000000", "13:04:05.0000001", "23:59:59.9999999"] {
         let parsed = TimeOfDay.Parse(text, Culture.Invariant)!
         for format in ["O", "o"] {
             let actual = clock.Format(parsed, format, Culture.EnglishUnitedStates)
-            _ = Assert.Equal(text, actual)?
+            Assert.Equal(text, actual)?
             let recovered = TimeOfDay.Parse(actual, Culture.Invariant)!
-            _ = Assert.True(recovered.Ticks == parsed.Ticks, "All ticks round trip")?
+            Assert.True(recovered.Ticks == parsed.Ticks, "All ticks round trip")?
         }
     }
     let expected = ">١٣:٠٤:٠٥٫٠٠٠٠٠٠١"
     let bytes = System.Array<byte>.Create(expected.Utf8Bytes.Length)
     let writer = FormatWriter(bytes)
-    _ = Assert.True(writer.TryWrite(">"), "Prefix")?
-    _ = Assert.True(clock.TryFormat(time, "G", Culture.ArabicEgypt, writer), "Exact UTF-8 capacity")?
-    _ = Assert.Equal(expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+    Assert.True(writer.TryWrite(">"), "Prefix")?
+    Assert.True(clock.TryFormat(time, "G", Culture.ArabicEgypt, writer), "Exact UTF-8 capacity")?
+    Assert.Equal(expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
     let shortBytes = System.Array<byte>.Create(bytes.Length - 1)
     let shortWriter = FormatWriter(shortBytes)
-    _ = Assert.True(shortWriter.TryWrite(">"), "Prefix")?
-    _ = Assert.True(!clock.TryFormat(time, "G", Culture.ArabicEgypt, shortWriter), "One byte short")?
+    Assert.True(shortWriter.TryWrite(">"), "Prefix")?
+    Assert.True(!clock.TryFormat(time, "G", Culture.ArabicEgypt, shortWriter), "One byte short")?
     return Assert.True(shortWriter.BytesWritten == 1 && shortBytes[0] == (byte)62, "Preserved prefix")
 }

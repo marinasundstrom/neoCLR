@@ -28,7 +28,7 @@ func CheckSnapshot() -> int {
 
 func CheckDescriptors() -> int {
     use builder = WebApplication.CreateBuilder()
-    _ = builder.Services.AddOpenApi()!
+    builder.Services.AddOpenApi()!
     use app = builder.Build()!
     let empty = app.GetEndpoints()
     let route = app.MapContext("GET", "/health", Empty)!

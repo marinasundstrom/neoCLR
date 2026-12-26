@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Removed redundant discard assignments from unit-valued operations across the class library, extensions, tests and samples. Neo.Web's middleware registration and OpenAPI tests chain compatible Result-returning members with `?.`.
+
 - Added `System.Web.Html.HtmlWriter` for forward-only UTF-8 rendering with escaped text and quoted attributes. The Neo.Web HTML sample serves live and cached renderings of the same fragment. The Raven conventions clarify when propagated or unwrapped values need an explicit discard.
 
 - Decimal.ToSingle, FromSingle, ToDouble, FromDouble and the corresponding explicit casts use .NET 11 nearest-even rounding directly from the source value. ToSingle rounds directly to binary32 precision. FromSingle and FromDouble return DecimalConversionError.NonFinite for NaN and infinities and Overflow for finite values outside the decimal range.

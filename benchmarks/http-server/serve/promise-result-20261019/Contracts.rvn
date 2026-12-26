@@ -184,7 +184,7 @@ async func Main() -> Task<()> {
     Require(zero.Task.IsCompleted && zero.Task.GetResult() == 0)
     let unit = Promise<()>()
     Require(unit.Complete(()))
-    _ = await unit.Task
+    await unit.Task
     let empty = Promise<StoredResult>()
     Require(empty.Complete(StoredResult.Empty))
     Require(empty.Task.GetResult() is .Empty)

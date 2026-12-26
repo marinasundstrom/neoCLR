@@ -11,9 +11,9 @@ import NeoClr.Testing.*
 [Test]
 func `Map iteration snapshots pairs before mutation`() -> Result<unit, TestFailure> {
     let map: MutableMap<string, int> = HashMap<string, int>(StringComparer.Ordinal)
-    _ = Assert.True(map.TryAdd("answer", 42), "First key must be added")?
-    _ = Assert.True(!map.TryAdd("answer", 99), "Duplicate key must be rejected")?
-    _ = Assert.True(map.TryAdd("雪", 7), "Unicode key must be added")?
+    Assert.True(map.TryAdd("answer", 42), "First key must be added")?
+    Assert.True(!map.TryAdd("answer", 99), "Duplicate key must be rejected")?
+    Assert.True(map.TryAdd("雪", 7), "Unicode key must be added")?
     let view: Map<string, int> = map
     let iterable: Iterable<KeyValuePair<string, int>> = view
     use snapshot = iterable.GetIterator()
@@ -24,31 +24,31 @@ func `Map iteration snapshots pairs before mutation`() -> Result<unit, TestFailu
     // The iterator was captured before mutation; a new for loop would not test that.
     while snapshot.MoveNext() {
         let (key, value) = snapshot.Current
-        _ = Assert.True(key == "answer" || key == "雪", "Snapshot must exclude inserted keys")?
+        Assert.True(key == "answer" || key == "雪", "Snapshot must exclude inserted keys")?
         let expected = if key == "answer" {
             42
         } else {
             7
         }
-        _ = Assert.Equal(expected, value)?
+        Assert.Equal(expected, value)?
         total = total + value
         count = count + 1
     }
-    _ = Assert.Equal(2, count)?
-    _ = Assert.Equal(49, total)?
-    _ = Assert.Equal(3, view.Count)?
+    Assert.Equal(2, count)?
+    Assert.Equal(49, total)?
+    Assert.Equal(3, view.Count)?
     total = 0
     for pair in iterable {
         let (key, value) = pair
         total = total + value
     }
-    _ = Assert.Equal(206, total)?
+    Assert.Equal(206, total)?
     let original = KeyValuePair<string, int>("copy", 12)
     let copy = original
     let (key, value) = copy
-    _ = Assert.Equal("copy", key)?
-    _ = Assert.Equal(12, value)?
-    _ = Assert.Equal(original.Key, key)?
+    Assert.Equal("copy", key)?
+    Assert.Equal(12, value)?
+    Assert.Equal(original.Key, key)?
     return Assert.Equal(original.Value, value)
 }
 
@@ -60,8 +60,8 @@ func `HashMap copies sequences and maps independently`() -> Result<unit, TestFai
     let sequence: Sequence<KeyValuePair<string, int>> = pairs
     let copy = HashMap<string, int>(sequence, StringComparer.Ordinal)
     pairs[0] = KeyValuePair<string, int>("changed", 50)
-    _ = Assert.Equal(2, copy.Count)?
-    _ = Assert.True(copy.Find("Café") is Some(7), "Sequence mutation must not change the copy")?
+    Assert.Equal(2, copy.Count)?
+    Assert.True(copy.Find("Café") is Some(7), "Sequence mutation must not change the copy")?
     let copiedMap = HashMap<string, int>(copy, StringComparer.Ordinal)
     copy.Set("Café", 70)
     return Assert.True(copiedMap.Find("Café") is Some(7), "Map mutation must not change its copy")
@@ -74,11 +74,11 @@ func `ToHashMap materializes pair queries and selectors`() -> Result<unit, TestF
     pairs.Add(KeyValuePair<string, int>("雪", 9))
     let source = HashMap<string, int>(pairs, StringComparer.Ordinal)
     let materialized = source.Filter(pair => pair.Value > 7).ToHashMap(StringComparer.Ordinal)
-    _ = Assert.Equal(1, materialized.Count)?
-    _ = Assert.True(materialized.Find("雪") is Some(9), "Pair query must retain the selected pair")?
+    Assert.Equal(1, materialized.Count)?
+    Assert.True(materialized.Find("雪") is Some(9), "Pair query must retain the selected pair")?
     pairs[0] = KeyValuePair<string, int>("changed", 50)
     let selected = pairs.ToHashMap(pair => pair.Key, pair => pair.Value + 1, StringComparer.Ordinal)
-    _ = Assert.True(selected.Find("changed") is Some(51), "Key and value selectors must both run")?
+    Assert.True(selected.Find("changed") is Some(51), "Key and value selectors must both run")?
     return Assert.True(selected.Find("雪") is Some(10), "Selectors must preserve Unicode keys")
 }
 
@@ -88,9 +88,9 @@ func `Map materialization handles collisions and empty input`() -> Result<unit, 
     integers.Add(KeyValuePair<int, int>(1, 2))
     integers.Add(KeyValuePair<int, int>(2, 3))
     let map = HashMap<int, int>(integers, (left, right) => left == right, key => 1)
-    _ = Assert.Equal(2, map.Count)?
-    _ = Assert.True(map.Find(1) is Some(2), "First colliding entry must survive")?
-    _ = Assert.True(map.Find(2) is Some(3), "Second colliding entry must survive")?
+    Assert.Equal(2, map.Count)?
+    Assert.True(map.Find(1) is Some(2), "First colliding entry must survive")?
+    Assert.True(map.Find(2) is Some(3), "Second colliding entry must survive")?
     let empty = ArrayList<KeyValuePair<string, int>>()
     return Assert.Equal(0, empty.ToHashMap(StringComparer.Ordinal).Count)
 }

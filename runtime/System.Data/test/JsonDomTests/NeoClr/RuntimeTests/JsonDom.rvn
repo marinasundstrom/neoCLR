@@ -12,17 +12,17 @@ import NeoClr.Testing.*
 func `JSON arrays report invalid indices`() -> Result<unit, TestFailure> {
     let array = JsonArray()
     array.Add(JsonBoolean(true))
-    _ = Assert.Equal(1, array.Count)?
-    _ = Assert.True(array.GetElement(0) is Ok(JsonBoolean), "Read array element")?
-    _ = Assert.True(array.GetElement(-1) is Failure(let negative) && negative.Index == -1, "Negative index must preserve its value")?
+    Assert.Equal(1, array.Count)?
+    Assert.True(array.GetElement(0) is Ok(JsonBoolean), "Read array element")?
+    Assert.True(array.GetElement(-1) is Failure(let negative) && negative.Index == -1, "Negative index must preserve its value")?
     return Assert.True(array.GetElement(1) is Failure(let pastEnd) && pastEnd.Index == 1, "Past-end index must be rejected")
 }
 
 [Test]
 func `JSON objects distinguish present null from missing fields`() -> Result<unit, TestFailure> {
     let document = JsonObject()
-    _ = Assert.True(document.Add("note", JsonNull()) is Ok(_), "Add explicit null")?
-    _ = Assert.True(document.GetProperty("note") is Ok(JsonNull), "Present null must remain a node")?
+    Assert.True(document.Add("note", JsonNull()) is Ok(_), "Add explicit null")?
+    Assert.True(document.GetProperty("note") is Ok(JsonNull), "Present null must remain a node")?
     return Assert.True(document.GetProperty("missing") is Failure(let missing) && missing.Name == "missing",
         "Missing field must preserve its name")
 }
@@ -30,13 +30,13 @@ func `JSON objects distinguish present null from missing fields`() -> Result<uni
 [Test]
 func `JSON duplicate insertion preserves the original value`() -> Result<unit, TestFailure> {
     let document = JsonObject()
-    _ = Assert.True(document.Add("note", JsonNull()) is Ok(_), "Add original value")?
+    Assert.True(document.Add("note", JsonNull()) is Ok(_), "Add original value")?
     if document.Add("note", JsonBoolean(false)) is Failure(let duplicate) {
-        _ = Assert.Equal("note", duplicate.Name)?
+        Assert.Equal("note", duplicate.Name)?
     } else {
         return Assert.True(false, "Reject duplicate name")
     }
-    _ = Assert.Equal(1, document.Count)?
+    Assert.Equal(1, document.Count)?
     return Assert.True(document.GetProperty("note") is Ok(JsonNull), "Rejected insertion must preserve original null")
 }
 
@@ -45,18 +45,18 @@ func `JSON object indexed access preserves insertion order`() -> Result<unit, Te
     let document = JsonObject()
     let array = JsonArray()
     array.Add(JsonBoolean(true))
-    _ = Assert.True(document.Add("readings", array) is Ok(_), "Add first member")?
-    _ = Assert.True(document.Add("note", JsonNull()) is Ok(_), "Add second member")?
-    _ = Assert.Equal(2, document.Count)?
+    Assert.True(document.Add("readings", array) is Ok(_), "Add first member")?
+    Assert.True(document.Add("note", JsonNull()) is Ok(_), "Add second member")?
+    Assert.Equal(2, document.Count)?
     if document.GetPropertyAt(0) is Ok(let first) && document.GetPropertyAt(1) is Ok(let second) {
-        _ = Assert.Equal("readings", first.Key)?
-        _ = Assert.Equal("note", second.Key)?
-        _ = Assert.True(Object.ReferenceEquals(first.Value, array), "Indexed property preserves node identity")?
-        _ = Assert.True(second.Value is JsonNull, "Present null remains a node")?
+        Assert.Equal("readings", first.Key)?
+        Assert.Equal("note", second.Key)?
+        Assert.True(Object.ReferenceEquals(first.Value, array), "Indexed property preserves node identity")?
+        Assert.True(second.Value is JsonNull, "Present null remains a node")?
     } else {
         return Assert.True(false, "Indexed names must be present")
     }
-    _ = Assert.True(document.GetPropertyAt(-1) is Failure(let invalidName) && invalidName.Index == -1, "Negative name index")?
+    Assert.True(document.GetPropertyAt(-1) is Failure(let invalidName) && invalidName.Index == -1, "Negative name index")?
     return Assert.True(document.GetPropertyAt(document.Count) is Failure(let invalidItem) && invalidItem.Index == document.Count, "Past-end property index")
 }
 
@@ -65,14 +65,14 @@ func `JSON numbers preserve spelling and reject fractional Int32 conversion`() -
     let Ok(number) = JsonNumber.Parse("22.5") else {
         return Assert.True(false, "Valid decimal must parse")
     }
-    _ = Assert.Equal("22.5", number.Text)?
-    _ = Assert.True(number.AsInt32() is Failure(NumberParseError.InvalidFormat), "Reject a fraction")?
-    _ = Assert.True(JsonNumber.Parse("1e0")!.AsInt32() is Failure(NumberParseError.InvalidFormat), "Reject exponent notation")?
+    Assert.Equal("22.5", number.Text)?
+    Assert.True(number.AsInt32() is Failure(NumberParseError.InvalidFormat), "Reject a fraction")?
+    Assert.True(JsonNumber.Parse("1e0")!.AsInt32() is Failure(NumberParseError.InvalidFormat), "Reject exponent notation")?
     for spelling in ["2147483648", "-2147483649"] {
-        _ = Assert.True(JsonNumber.Parse(spelling)!.AsInt32() is Failure(NumberParseError.Overflow), "Preserve integer overflow")?
+        Assert.True(JsonNumber.Parse(spelling)!.AsInt32() is Failure(NumberParseError.Overflow), "Preserve integer overflow")?
     }
     for spelling in ["2147483647", "-2147483648"] {
-        _ = Assert.Equal(spelling, JsonNumber.Parse(spelling)!.AsInt32()!.ToString())?
+        Assert.Equal(spelling, JsonNumber.Parse(spelling)!.AsInt32()!.ToString())?
     }
     let invalid: Result<JsonNumber, JsonInvalidNumberError> = JsonNumber.Parse("01")
     return Assert.True(invalid is Failure(let error) && error.Text == "01", "Preserve the rejected spelling")
@@ -80,8 +80,8 @@ func `JSON numbers preserve spelling and reject fractional Int32 conversion`() -
 
 [Test]
 func `JSON scalar nodes expose their typed values`() -> Result<unit, TestFailure> {
-    _ = Assert.Equal("hello", JsonString("hello").Value)?
-    _ = Assert.True(JsonBoolean(true).Value, "Boolean true must be preserved")?
+    Assert.Equal("hello", JsonString("hello").Value)?
+    Assert.True(JsonBoolean(true).Value, "Boolean true must be preserved")?
     return Assert.True(!JsonBoolean(false).Value, "Boolean false must be preserved")
 }
 
@@ -95,7 +95,7 @@ func `JSON parsing rejects escaped aliases of duplicate names`() -> Result<unit,
 
 [Test]
 func `JSON parsing rejects trailing commas and truncated input`() -> Result<unit, TestFailure> {
-    _ = Assert.True(JsonSerializer.DeserializeNode("[1,]") is Failure(_), "Trailing comma must fail")?
+    Assert.True(JsonSerializer.DeserializeNode("[1,]") is Failure(_), "Trailing comma must fail")?
     return Assert.True(JsonSerializer.DeserializeNode("[1,") is Failure(_), "Truncated array must fail")
 }
 
@@ -114,7 +114,7 @@ func `JSON document round trip removes surrounding whitespace`() -> Result<unit,
 func `JSON documents support every root node kind`() -> Result<unit, TestFailure> {
     let roots: string[] = ["null", "true", "1.25e2", "\"雪\"", "[]", "{}"]
     for text in roots {
-        _ = CheckJsonDocument(text, text)?
+        CheckJsonDocument(text, text)?
     }
     return Assert.True(true, "All root kinds round trip")
 }
@@ -133,7 +133,7 @@ func CheckJsonDocument(input: string, canonical: string) -> Result<unit, TestFai
     let Ok(text) = JsonSerializer.SerializeNode(tree) else {
         return Assert.True(false, "Parsed document must serialize")
     }
-    _ = Assert.Equal(canonical, text)?
+    Assert.Equal(canonical, text)?
     let Ok(copy) = JsonSerializer.DeserializeNode(text) else {
         return Assert.True(false, "Serialized document must parse again")
     }
@@ -148,18 +148,18 @@ func `JSON map lookup distinguishes null absence and ordinal keys`() -> Result<u
     let document = JsonObject()
     let nullNode = JsonNull()
     let textNode = JsonString("text")
-    _ = Assert.True(document.Add("name", nullNode) is Ok(_), "Insert explicit null")?
-    _ = Assert.True(document.Add("Name", textNode) is Ok(_), "Case-distinct key")?
+    Assert.True(document.Add("name", nullNode) is Ok(_), "Insert explicit null")?
+    Assert.True(document.Add("Name", textNode) is Ok(_), "Case-distinct key")?
     let map: System.Collections.Map<string, JsonValue> = document
-    _ = Assert.Equal(2, map.Count)?
-    _ = Assert.True(Object.ReferenceEquals(nullNode, map["name"]), "Indexer retains JsonNull identity")?
-    _ = Assert.True(Object.ReferenceEquals(textNode, document["Name"]), "Concrete indexer retains node identity")?
+    Assert.Equal(2, map.Count)?
+    Assert.True(Object.ReferenceEquals(nullNode, map["name"]), "Indexer retains JsonNull identity")?
+    Assert.True(Object.ReferenceEquals(textNode, document["Name"]), "Concrete indexer retains node identity")?
     if map.Find("name") is System.Optional<JsonValue>.Some(let node) {
-        _ = Assert.True(Object.ReferenceEquals(node, nullNode), "Find distinguishes present null")?
+        Assert.True(Object.ReferenceEquals(node, nullNode), "Find distinguishes present null")?
     } else {
         return Assert.True(false, "Present JsonNull must be Some")
     }
-    _ = Assert.True(map.Find("absent") is System.Optional<JsonValue>.None, "Absent key is None")?
+    Assert.True(map.Find("absent") is System.Optional<JsonValue>.None, "Absent key is None")?
     return Assert.True(map.ContainsKey("name") && !map.ContainsKey("NAME"), "Keys use ordinal equality")
 }
 
@@ -168,25 +168,25 @@ func `JSON map snapshots preserve insertion order and node identity`() -> Result
     let document = JsonObject()
     let first = JsonString("first")
     let second = JsonArray()
-    _ = Assert.True(document.Add("雪", first) is Ok(_), "Insert first field")?
-    _ = Assert.True(document.Add("second", second) is Ok(_), "Insert second field")?
+    Assert.True(document.Add("雪", first) is Ok(_), "Insert first field")?
+    Assert.True(document.Add("second", second) is Ok(_), "Insert second field")?
     let map: System.Collections.Map<string, JsonValue> = document
     let keys = map.Keys
     use pairs = map.GetIterator()
-    _ = Assert.True(document.Add("later", JsonBoolean(true)) is Ok(_), "Mutate after snapshots")?
-    _ = Assert.Equal(2, keys.Count)?
-    _ = Assert.Equal("雪", keys[0])?
-    _ = Assert.Equal("second", keys[1])?
+    Assert.True(document.Add("later", JsonBoolean(true)) is Ok(_), "Mutate after snapshots")?
+    Assert.Equal(2, keys.Count)?
+    Assert.Equal("雪", keys[0])?
+    Assert.Equal("second", keys[1])?
     // Deliberately drive the snapshot captured before mutation.
-    _ = Assert.True(pairs.MoveNext(), "First pair exists")?
+    Assert.True(pairs.MoveNext(), "First pair exists")?
     let (key, value) = pairs.Current
-    _ = Assert.Equal("雪", key)?
-    _ = Assert.True(Object.ReferenceEquals(first, value), "First node identity retained")?
-    _ = Assert.True(pairs.MoveNext(), "Second pair exists")?
+    Assert.Equal("雪", key)?
+    Assert.True(Object.ReferenceEquals(first, value), "First node identity retained")?
+    Assert.True(pairs.MoveNext(), "Second pair exists")?
     let pair = pairs.Current
-    _ = Assert.Equal("second", pair.Key)?
-    _ = Assert.True(Object.ReferenceEquals(second, pair.Value), "Second node identity retained")?
-    _ = Assert.True(!pairs.MoveNext(), "Snapshot excludes later addition")?
+    Assert.Equal("second", pair.Key)?
+    Assert.True(Object.ReferenceEquals(second, pair.Value), "Second node identity retained")?
+    Assert.True(!pairs.MoveNext(), "Snapshot excludes later addition")?
     var count = 0
     for entry in map {
         count += 1
@@ -202,7 +202,7 @@ func `JSON map views keep JSON node serialization precedence`() -> Result<unit, 
     if node is JsonObject document {
         let map: System.Collections.Map<string, JsonValue> = document
         let boxed: Object = map
-        _ = Assert.True(map["nested"] is JsonArray, "Parsed object supports map access")?
+        Assert.True(map["nested"] is JsonArray, "Parsed object supports map access")?
         let Ok(text) = JsonSerializer.Serialize(boxed) else {
             return Assert.True(false, "Serialize node through Object")
         }
@@ -214,11 +214,11 @@ func `JSON map views keep JSON node serialization precedence`() -> Result<unit, 
 [Test]
 func `Empty JSON objects support empty map snapshots and safe lookup`() -> Result<unit, TestFailure> {
     let map: System.Collections.Map<string, JsonValue> = JsonObject()
-    _ = Assert.Equal(0, map.Count)?
-    _ = Assert.Equal(0, map.Keys.Count)?
+    Assert.Equal(0, map.Count)?
+    Assert.Equal(0, map.Keys.Count)?
     use pairs = map.GetIterator()
-    _ = Assert.True(!pairs.MoveNext(), "Empty pair iterator")?
-    _ = Assert.True(!map.ContainsKey("missing"), "Empty membership")?
+    Assert.True(!pairs.MoveNext(), "Empty pair iterator")?
+    Assert.True(!map.ContainsKey("missing"), "Empty membership")?
     return Assert.True(map.Find("missing") is System.Optional<JsonValue>.None, "Empty safe lookup")
 }
 
@@ -230,8 +230,8 @@ func `JSON sequence indexing retains node identity and explicit null`() -> Resul
     array.Add(first)
     array.Add(second)
     let sequence: System.Collections.Sequence<JsonValue> = array
-    _ = Assert.Equal(2, sequence.Count)?
-    _ = Assert.True(Object.ReferenceEquals(first, sequence[0]), "Interface indexer retains null identity")?
+    Assert.Equal(2, sequence.Count)?
+    Assert.True(Object.ReferenceEquals(first, sequence[0]), "Interface indexer retains null identity")?
     return Assert.True(Object.ReferenceEquals(second, array[1]), "Concrete indexer retains string identity")
 }
 
@@ -246,16 +246,16 @@ func `JSON sequence snapshots preserve order and shared child contents`() -> Res
     use items = sequence.GetIterator()
     array.Add(JsonBoolean(true))
     child.Add(JsonBoolean(false))
-    _ = Assert.True(items.MoveNext(), "First item")?
-    _ = Assert.True(Object.ReferenceEquals(child, items.Current), "Child identity")?
+    Assert.True(items.MoveNext(), "First item")?
+    Assert.True(Object.ReferenceEquals(child, items.Current), "Child identity")?
     if items.Current is JsonArray captured {
-        _ = Assert.Equal(1, captured.Count)?
+        Assert.Equal(1, captured.Count)?
     } else {
         return Assert.True(false, "Snapshot preserves node kind")
     }
-    _ = Assert.True(items.MoveNext(), "Second item")?
-    _ = Assert.True(Object.ReferenceEquals(last, items.Current), "Null identity")?
-    _ = Assert.True(!items.MoveNext(), "Snapshot excludes later append")?
+    Assert.True(items.MoveNext(), "Second item")?
+    Assert.True(Object.ReferenceEquals(last, items.Current), "Null identity")?
+    Assert.True(!items.MoveNext(), "Snapshot excludes later append")?
     var count = 0
     for node in sequence {
         count += 1
@@ -268,9 +268,9 @@ func `Empty JSON arrays expose empty sequence snapshots`() -> Result<unit, TestF
     let array = JsonArray()
     let sequence: System.Collections.Sequence<JsonValue> = array
     use items = sequence.GetIterator()
-    _ = Assert.Equal(0, sequence.Count)?
+    Assert.Equal(0, sequence.Count)?
     array.Add(JsonNull())
-    _ = Assert.True(!items.MoveNext(), "Empty snapshot stays empty")?
+    Assert.True(!items.MoveNext(), "Empty snapshot stays empty")?
     return Assert.Equal(1, sequence.Count)
 }
 
@@ -282,7 +282,7 @@ func `JSON sequence views retain node serialization precedence`() -> Result<unit
     }
     if node is JsonArray array {
         let sequence: System.Collections.Sequence<JsonValue> = array
-        _ = Assert.Equal(4, sequence.Count)?
+        Assert.Equal(4, sequence.Count)?
         let boxed: Object = sequence
         let Ok(text) = JsonSerializer.Serialize(boxed) else {
             return Assert.True(false, "Serialize sequence as JSON DOM")
@@ -300,41 +300,41 @@ func `JSON node text supports compact and indented round trips`() -> Result<unit
         return Assert.True(false, "Parse formatting source")
     }
     let options = JsonSerializerOptions()
-    _ = Assert.True(!options.WriteIndented, "Compact is the default")?
+    Assert.True(!options.WriteIndented, "Compact is the default")?
     let Ok(defaultText) = node.ToJsonString() else {
         return Assert.True(false, "Serialize node")
     }
-    _ = Assert.Equal(compact, defaultText)?
+    Assert.Equal(compact, defaultText)?
     options.WriteIndented = true
     let Ok(formatted) = node.ToJsonString(options) else {
         return Assert.True(false, "Indent node")
     }
-    _ = Assert.Equal(pretty, formatted)?
+    Assert.Equal(pretty, formatted)?
     let Ok(mapped) = JsonSerializer.Serialize(node, options) else {
         return Assert.True(false, "Object overload preserves node semantics")
     }
-    _ = Assert.Equal(pretty, mapped)?
+    Assert.Equal(pretty, mapped)?
     let Ok(restored) = JsonSerializer.DeserializeNode(formatted) else {
         return Assert.True(false, "Read indented JSON")
     }
     let Ok(roundTrip) = restored.ToJsonString() else {
         return Assert.True(false, "Compact restored JSON")
     }
-    _ = Assert.Equal(compact, roundTrip)?
+    Assert.Equal(compact, roundTrip)?
     let Ok(scalar) = JsonString("hello").ToJsonString(options) else {
         return Assert.True(false, "Serialize string scalar")
     }
-    _ = Assert.Equal("\"hello\"", scalar)?
+    Assert.Equal("\"hello\"", scalar)?
     let cycle = JsonArray()
     cycle.Add(cycle)
-    _ = Assert.True(cycle.ToJsonString(options) is Failure(JsonWriteLimitError), "Reject cycles")?
+    Assert.True(cycle.ToJsonString(options) is Failure(JsonWriteLimitError), "Reject cycles")?
     let large = JsonArray()
     var text = ""
     for index in 0..1018 {
         text += "a"
     }
     large.Add(JsonString(text))
-    _ = Assert.True(large.ToJsonString() is Ok(_), "Compact fits the byte quota")?
+    Assert.True(large.ToJsonString() is Ok(_), "Compact fits the byte quota")?
     return Assert.True(large.ToJsonString(options) is Failure(JsonWriteLimitError), "Indentation counts toward the byte quota")
 }
 
@@ -342,27 +342,27 @@ func `JSON node text supports compact and indented round trips`() -> Result<unit
 [Test]
 func `JSON document options follow strict defaults and independent relaxed syntax`() -> Result<unit, TestFailure> {
     var options = JsonDocumentOptions()
-    _ = Assert.Equal(0, options.MaxDepth)?
-    _ = Assert.True(!options.AllowTrailingCommas && options.CommentHandling == JsonCommentHandling.Disallow, "Strict defaults")?
-    _ = Assert.True(JsonSerializer.DeserializeNode("/* c */{}", options) is Failure(_), "Comments disallowed")?
+    Assert.Equal(0, options.MaxDepth)?
+    Assert.True(!options.AllowTrailingCommas && options.CommentHandling == JsonCommentHandling.Disallow, "Strict defaults")?
+    Assert.True(JsonSerializer.DeserializeNode("/* c */{}", options) is Failure(_), "Comments disallowed")?
     options.AllowTrailingCommas = true
-    _ = Assert.True(JsonSerializer.DeserializeNode("[1,]", options) is Ok(_), "Array trailing comma")?
-    _ = Assert.True(JsonSerializer.DeserializeNode("{\"a\":1,}", options) is Ok(_), "Object trailing comma")?
-    _ = Assert.True(JsonSerializer.DeserializeNode("/* c */{}", options) is Failure(_), "Comma setting does not enable comments")?
+    Assert.True(JsonSerializer.DeserializeNode("[1,]", options) is Ok(_), "Array trailing comma")?
+    Assert.True(JsonSerializer.DeserializeNode("{\"a\":1,}", options) is Ok(_), "Object trailing comma")?
+    Assert.True(JsonSerializer.DeserializeNode("/* c */{}", options) is Failure(_), "Comma setting does not enable comments")?
     options.AllowTrailingCommas = false
     options.CommentHandling = JsonCommentHandling.Skip
-    _ = Assert.True(JsonSerializer.DeserializeNode("/* head */[1/* value */,// line\r\n2]// tail", options) is Ok(_), "Comments at token boundaries")?
-    _ = Assert.True(JsonSerializer.DeserializeNode("[1,/*tail*/]", options) is Failure(_), "Comments do not enable trailing comma")?
+    Assert.True(JsonSerializer.DeserializeNode("/* head */[1/* value */,// line\r\n2]// tail", options) is Ok(_), "Comments at token boundaries")?
+    Assert.True(JsonSerializer.DeserializeNode("[1,/*tail*/]", options) is Failure(_), "Comments do not enable trailing comma")?
     options.AllowTrailingCommas = true
     let source = "/*before*/{ /*name*/ \"url\"/*colon*/:/*value*/\"https://example/a/*literal*/\",\"array\":[1,//next\n2,/*end*/],}//after"
     let Ok(node) = JsonSerializer.DeserializeNode(source.Utf8Bytes, options) else {
         return Assert.True(false, "Combined options on borrowed UTF-8")
     }
     let document = (JsonObject)node
-    _ = Assert.Equal("https://example/a/*literal*/", ((JsonString)document["url"]).Value)?
+    Assert.Equal("https://example/a/*literal*/", ((JsonString)document["url"]).Value)?
     let invalidDocuments: string[] = ["[,]", "{,}", "[1,,]", "{\"a\":,}", "[1/*unterminated", "{}/*unterminated", "[1/2]", "[tr/*x*/ue]", "[1/*x*/2]", "{}{}", "// only comment"]
     for invalid in invalidDocuments {
-        _ = Assert.True(JsonSerializer.DeserializeNode(invalid, options) is Failure(_), "Relaxed syntax still rejects malformed input")?
+        Assert.True(JsonSerializer.DeserializeNode(invalid, options) is Failure(_), "Relaxed syntax still rejects malformed input")?
     }
     return Assert.True(JsonSerializer.DeserializeNode("/*empty*/{}//EOF", options) is Ok(_), "Line comment at EOF")
 }
@@ -371,19 +371,19 @@ func `JSON document options follow strict defaults and independent relaxed synta
 func `JSON depth defaults to 64 and validates document options`() -> Result<unit, TestFailure> {
     var document = "0"
     for index in 0..64 { document = "[" + document + "]" }
-    _ = Assert.True(JsonSerializer.DeserializeNode(document) is Ok(_), "Depth 64 accepted")?
-    _ = Assert.True(JsonSerializer.DeserializeNode("[" + document + "]") is Failure(JsonParseError.DepthExceeded(64)), "Depth 65 rejected")?
+    Assert.True(JsonSerializer.DeserializeNode(document) is Ok(_), "Depth 64 accepted")?
+    Assert.True(JsonSerializer.DeserializeNode("[" + document + "]") is Failure(JsonParseError.DepthExceeded(64)), "Depth 65 rejected")?
     var options = JsonDocumentOptions()
     options.MaxDepth = 65
-    _ = Assert.True(JsonSerializer.DeserializeNode("[" + document + "]", options) is Ok(_), "Custom larger depth")?
+    Assert.True(JsonSerializer.DeserializeNode("[" + document + "]", options) is Ok(_), "Custom larger depth")?
     options.MaxDepth = 1
-    _ = Assert.True(JsonSerializer.DeserializeNode("[0]", options) is Ok(_), "Single container")?
-    _ = Assert.True(JsonSerializer.DeserializeNode("[[]]", options) is Failure(let reason) && reason is JsonParseError parse && parse is JsonParseError.DepthExceeded(1), "Empty nested container counts")?
+    Assert.True(JsonSerializer.DeserializeNode("[0]", options) is Ok(_), "Single container")?
+    Assert.True(JsonSerializer.DeserializeNode("[[]]", options) is Failure(let reason) && reason is JsonParseError parse && parse is JsonParseError.DepthExceeded(1), "Empty nested container counts")?
     options.MaxDepth = -1
-    _ = Assert.True(JsonSerializer.DeserializeNode("null", options) is Failure(JsonDocumentOptionsError), "Negative depth")?
+    Assert.True(JsonSerializer.DeserializeNode("null", options) is Failure(JsonDocumentOptionsError), "Negative depth")?
     options.MaxDepth = 0
     options.CommentHandling = JsonCommentHandling.Allow
-    _ = Assert.True(JsonSerializer.DeserializeNode("null", options) is Failure(JsonDocumentOptionsError), "DOM cannot retain comment tokens")?
+    Assert.True(JsonSerializer.DeserializeNode("null", options) is Failure(JsonDocumentOptionsError), "DOM cannot retain comment tokens")?
     options.CommentHandling = (JsonCommentHandling)99
     return Assert.True(JsonSerializer.DeserializeNode("null", options) is Failure(JsonDocumentOptionsError), "Unknown comment policy")
 }
@@ -399,14 +399,14 @@ func `JSON parsing supports large containers and long UTF-8 escaped strings`() -
     let Ok(node) = JsonSerializer.DeserializeNode(fields) else {
         return Assert.True(false, "More than 1024 bytes, 32 nodes and 31 fields")
     }
-    _ = Assert.Equal(128, ((JsonObject)node).Count)?
+    Assert.Equal(128, ((JsonObject)node).Count)?
     var content = "é雪😀"
     for index in 0..13 { content += content }
     // More than 64 KiB; chunk boundaries fall inside multi-byte scalars.
     let Ok(plain) = JsonSerializer.DeserializeNode("\"" + content + "\"") else {
         return Assert.True(false, "Long unescaped string")
     }
-    _ = Assert.Equal(content, ((JsonString)plain).Value)?
+    Assert.Equal(content, ((JsonString)plain).Value)?
     let Ok(escaped) = JsonSerializer.DeserializeNode("\"\\t" + content + "\\uD83D\\uDE00\"") else {
         return Assert.True(false, "Long escaped string")
     }
@@ -416,15 +416,15 @@ func `JSON parsing supports large containers and long UTF-8 escaped strings`() -
 [Test]
 func `JSON factories preserve order and leave supplied nodes intact on failure`() -> Result<unit, TestFailure> {
     let unicode = JsonObject.Create(["é": JsonString("composed"), "é": JsonString("decomposed")])!
-    _ = Assert.Equal(2, unicode.Count)?
-    _ = Assert.True(unicode.ContainsKey("é") && unicode.ContainsKey("é"), "Literal keys use ordinal equality")?
+    Assert.Equal(2, unicode.Count)?
+    Assert.True(unicode.ContainsKey("é") && unicode.ContainsKey("é"), "Literal keys use ordinal equality")?
     let empty = JsonObject.Create([])!
-    _ = Assert.Equal(0, empty.Count)?
+    Assert.Equal(0, empty.Count)?
     let number = JsonNumber.Parse("1.00")!
     let child = JsonArray.Create([null, true, -12, number])!
     let fields = HashMap<string, JsonValue>(StringComparer.Ordinal)
     let emptyObject = JsonObject.Create(fields)!.ToJsonString()!
-    _ = Assert.Equal("{}", emptyObject)?
+    Assert.Equal("{}", emptyObject)?
     fields["name"] = JsonString("sample")
     fields["Name"] = child
     let document = JsonObject.Create(fields)!
@@ -433,11 +433,11 @@ func `JSON factories preserve order and leave supplied nodes intact on failure`(
     let repeated = HashMap<string, JsonValue>((left, right) => false, key => 0)
     repeated["x"] = child
     repeated["x"] = JsonNull()
-    _ = Assert.True(JsonObject.Create(repeated) is Failure(let duplicate) && duplicate.Name == "x", "Reject duplicate ordinal name")?
-    _ = Assert.True(JsonArray.Create([child, JsonSerializerOptions(), null]) is Failure(let rejected) && rejected.Index == 1,
+    Assert.True(JsonObject.Create(repeated) is Failure(let duplicate) && duplicate.Name == "x", "Reject duplicate ordinal name")?
+    Assert.True(JsonArray.Create([child, JsonSerializerOptions(), null]) is Failure(let rejected) && rejected.Index == 1,
         "Reject unsupported array content")?
     let emptyArray = JsonArray.Create([])!.ToJsonString()!
-    _ = Assert.Equal("[]", emptyArray)?
+    Assert.Equal("[]", emptyArray)?
     child.Add(JsonString("shared"))
     let json = document.ToJsonString()!
     return Assert.Equal("{\"name\":\"sample\",\"Name\":[null,true,-12,1.00,\"shared\"]}", json)
@@ -476,7 +476,7 @@ func `Nested JSON patterns extract fields and fall through across node shapes`()
         "no match", "no match", "no match"]
     for index in 0..inputs.Length {
         let node = JsonSerializer.DeserializeNode(inputs[index])!
-        _ = Assert.Equal(expected[index], ContactPattern(node))?
+        Assert.Equal(expected[index], ContactPattern(node))?
     }
     return Ok(())
 }
@@ -495,20 +495,20 @@ func MatchSequence(sequence: Sequence<int>) -> string {
 [Test]
 func `Collection interface patterns support exact lengths suffixes guards and nonstring keys`() -> Result<unit, TestFailure> {
     let values = ArrayList<int>()
-    _ = Assert.Equal("empty", MatchSequence(values))?
+    Assert.Equal("empty", MatchSequence(values))?
     values.Add(1)
-    _ = Assert.Equal("no match", MatchSequence(values))?
+    Assert.Equal("no match", MatchSequence(values))?
     values.Add(3)
-    _ = Assert.Equal("ends", MatchSequence(values))?
+    Assert.Equal("ends", MatchSequence(values))?
     values.Add(3)
-    _ = Assert.Equal("exact", MatchSequence(values))?
+    Assert.Equal("exact", MatchSequence(values))?
     values[1] = -1
-    _ = Assert.Equal("ends", MatchSequence(values))?
+    Assert.Equal("ends", MatchSequence(values))?
     values.Add(9)
-    _ = Assert.Equal("suffix", MatchSequence(values))?
+    Assert.Equal("suffix", MatchSequence(values))?
     values[0] = 7
     values[3] = 8
-    _ = Assert.Equal("prefix", MatchSequence(values))?
+    Assert.Equal("prefix", MatchSequence(values))?
     let map: MutableMap<int, string> = HashMap<int, string>((left, right) => left == right, key => key)
     map[7] = "seven"
     let text = match map {
@@ -530,51 +530,51 @@ func Middle(values: Sequence<int>) -> int[] {
 func `Sequence captures copy exactly the unmatched elements in order`() -> Result<unit, TestFailure> {
     let values = ArrayList<int>()
     values.Add(1)
-    _ = Assert.Equal(-1, Middle(values)[0])?
+    Assert.Equal(-1, Middle(values)[0])?
     values.Add(9)
-    _ = Assert.Equal(0, Middle(values).Length)?
+    Assert.Equal(0, Middle(values).Length)?
     values[1] = 4
     values.Add(5)
     values.Add(9)
     let middle = Middle(values)
-    _ = Assert.Equal(2, middle.Length)?
+    Assert.Equal(2, middle.Length)?
     let nested: int[] = match middle {
         [...let beforeFive, 5] => beforeFive
         _ => [-1]
     }
-    _ = Assert.Equal(1, nested.Length)?
-    _ = Assert.Equal(4, nested[0])?
-    _ = Assert.Equal(4, middle[0])?
+    Assert.Equal(1, nested.Length)?
+    Assert.Equal(4, nested[0])?
+    Assert.Equal(4, middle[0])?
     values[2] = 6
-    _ = Assert.Equal(5, middle[1])?
+    Assert.Equal(5, middle[1])?
     middle[0] = 42
-    _ = Assert.Equal(4, values[1])?
+    Assert.Equal(4, values[1])?
     let prefix = match values {
         [...let head, 9] when head.Length == 3 => head[2]
         _ => -1
     }
-    _ = Assert.Equal(6, prefix)?
+    Assert.Equal(6, prefix)?
     let tail: int[] = match values {
         [1, ...let rest] => rest
         _ => [-1]
     }
-    _ = Assert.Equal(3, tail.Length)?
-    _ = Assert.Equal(9, tail[2])?
+    Assert.Equal(3, tail.Length)?
+    Assert.Equal(9, tail[2])?
     let fixedElement = match values {
         [1, ..2 let pair, 9] => pair[1]
         _ => -1
     }
-    _ = Assert.Equal(6, fixedElement)?
+    Assert.Equal(6, fixedElement)?
     let afterGap = match values {
         [1, ..., ..2 let lastTwo] => lastTwo[0] + lastTwo[1]
         _ => -1
     }
-    _ = Assert.Equal(15, afterGap)?
+    Assert.Equal(15, afterGap)?
     let empty = ArrayList<int>()
     let copied = match empty {
         [...let all] => all
     }
-    _ = Assert.Equal(0, copied.Length)?
+    Assert.Equal(0, copied.Length)?
     let node = JsonString("shared")
     let nodes = JsonArray.Create([node])!
     let captured = match nodes {
@@ -587,18 +587,18 @@ func `Sequence captures copy exactly the unmatched elements in order`() -> Resul
 func `JSONPath selects named children indices slices and wildcards in order`() -> Result<unit, TestFailure> {
     let root = JsonSerializer.DeserializeNode("{\"a.b\":[0,1,2,3],\"é\":null}")!
     let reverse = root.JsonPathSelect("$['a.b'][::-1]")!
-    _ = Assert.Equal(4, reverse.Count)?
-    _ = Assert.Equal("3", reverse[0].ToJsonString()!)?
-    _ = Assert.Equal("0", reverse[3].ToJsonString()!)?
+    Assert.Equal(4, reverse.Count)?
+    Assert.Equal("3", reverse[0].ToJsonString()!)?
+    Assert.Equal("0", reverse[3].ToJsonString()!)?
     let picked = root.JsonPathSelect("$[\"a.b\"][ 1:4:2, -1, 0 ]")!
-    _ = Assert.Equal(4, picked.Count)?
-    _ = Assert.Equal("1", picked[0].ToJsonString()!)?
-    _ = Assert.True(Object.ReferenceEquals(picked[1], picked[2]), "Repeated locations retain identity")?
-    _ = Assert.Equal(0, root.JsonPathSelect("$['a.b'][::0]")!.Count)?
-    _ = Assert.Equal(1, root.JsonPathSelect("$.é")!.Count)?
-    _ = Assert.True(root.JsonPathSelect("$['\\u00e9']")![0] is JsonNull, "Quoted names decode Unicode escapes")?
-    _ = Assert.True(root.JsonPathSelect("$.*")![1] is JsonNull, "Object wildcard returns values in insertion order")?
-    _ = Assert.True(Object.ReferenceEquals(root, root.JsonPathSelect("$")![0]), "Root selects receiver")?
+    Assert.Equal(4, picked.Count)?
+    Assert.Equal("1", picked[0].ToJsonString()!)?
+    Assert.True(Object.ReferenceEquals(picked[1], picked[2]), "Repeated locations retain identity")?
+    Assert.Equal(0, root.JsonPathSelect("$['a.b'][::0]")!.Count)?
+    Assert.Equal(1, root.JsonPathSelect("$.é")!.Count)?
+    Assert.True(root.JsonPathSelect("$['\\u00e9']")![0] is JsonNull, "Quoted names decode Unicode escapes")?
+    Assert.True(root.JsonPathSelect("$.*")![1] is JsonNull, "Object wildcard returns values in insertion order")?
+    Assert.True(Object.ReferenceEquals(root, root.JsonPathSelect("$")![0]), "Root selects receiver")?
     return Assert.Equal(0, root.JsonPathSelect("$.absent[*].x")!.Count)
 }
 
@@ -606,19 +606,19 @@ func `JSONPath selects named children indices slices and wildcards in order`() -
 func `JSONPath descendants and filters preserve locations and distinguish missing from null`() -> Result<unit, TestFailure> {
     let root = JsonSerializer.DeserializeNode("{\"a\":[{\"v\":null,\"n\":1},{\"n\":2.5},{\"v\":false,\"n\":3}],\"v\":true}")!
     let found = root.JsonPathSelect("$..v")!
-    _ = Assert.Equal(3, found.Count)?
-    _ = Assert.Equal("true", found[0].ToJsonString()!)?
-    _ = Assert.True(found[1] is JsonNull, "Descendant member preserves present null")?
-    _ = Assert.Equal(2, root.JsonPathSelect("$.a[?@.v]")!.Count)?
-    _ = Assert.Equal(1, root.JsonPathSelect("$.a[?@.v == null]")!.Count)?
-    _ = Assert.Equal(2, root.JsonPathSelect("$.a[?@.v != null]")!.Count)?
-    _ = Assert.Equal(2, root.JsonPathSelect("$.a[?(@['n'] >= 2.5)]")!.Count)?
-    _ = Assert.True(root.JsonPathSelect("$.a[?@.n > 1e500]") is Failure(JsonPathError.NumberOutOfRange), "Nonfinite comparison bound")?
+    Assert.Equal(3, found.Count)?
+    Assert.Equal("true", found[0].ToJsonString()!)?
+    Assert.True(found[1] is JsonNull, "Descendant member preserves present null")?
+    Assert.Equal(2, root.JsonPathSelect("$.a[?@.v]")!.Count)?
+    Assert.Equal(1, root.JsonPathSelect("$.a[?@.v == null]")!.Count)?
+    Assert.Equal(2, root.JsonPathSelect("$.a[?@.v != null]")!.Count)?
+    Assert.Equal(2, root.JsonPathSelect("$.a[?(@['n'] >= 2.5)]")!.Count)?
+    Assert.True(root.JsonPathSelect("$.a[?@.n > 1e500]") is Failure(JsonPathError.NumberOutOfRange), "Nonfinite comparison bound")?
     let shared = JsonObject.Create(["v": JsonString("same")])!
     let branches = JsonArray.Create([shared, shared])!
     let both = branches.JsonPathSelect("$..v")!
-    _ = Assert.Equal(2, both.Count)?
-    _ = Assert.True(Object.ReferenceEquals(both[0], both[1]), "Shared references occur at both locations")?
+    Assert.Equal(2, both.Count)?
+    Assert.True(Object.ReferenceEquals(both[0], both[1]), "Shared references occur at both locations")?
     branches.Add(branches)
     return Assert.True(branches.JsonPathSelect("$..v") is Failure(JsonPathError.CyclicInput), "Descendant cycles fail")
 }
@@ -627,7 +627,7 @@ func `JSONPath descendants and filters preserve locations and distinguish missin
 func `JSONPath validates the whole expression before reading the tree`() -> Result<unit, TestFailure> {
     let root = JsonNull()
     for path in ["", "@", "$.", "$..", "$.absent[", "$[01]", "$[-0]", "$[9007199254740992]", "$[1,]", "$['bad\\q']", "$[?@.v = 1]", "$[?@.v && @.w]"] {
-        _ = Assert.True(root.JsonPathSelect(path) is Failure(JsonPathError.InvalidExpression(_)), path)?
+        Assert.True(root.JsonPathSelect(path) is Failure(JsonPathError.InvalidExpression(_)), path)?
     }
     return Assert.Equal(0, root.JsonPathSelect("$[9007199254740991]")!.Count)
 }

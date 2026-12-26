@@ -45,21 +45,21 @@ async func `Socket memory windows preserve snapshots ownership cancellation and 
     bytes[1] = (byte)99
     GC.Collect()
     let sent = await sending
-    _ = Assert.True(sent is Ok(2), "Selected send transfers two bytes")?
+    Assert.True(sent is Ok(2), "Selected send transfers two bytes")?
     let received = await receiving
-    _ = Assert.True(received is Ok(2), "Selected receive transfers two bytes")?
-    _ = Assert.True(result[0] == 9 && result[1] == 40 && result[2] == 255 && result[3] == 9, "Send snapshots original bytes and receive preserves sentinels")?
+    Assert.True(received is Ok(2), "Selected receive transfers two bytes")?
+    Assert.True(result[0] == 9 && result[1] == 40 && result[2] == 255 && result[3] == 9, "Send snapshots original bytes and receive preserves sentinels")?
     let emptySend = await client.Send(default(ReadOnlyMemory<byte>))
-    _ = Assert.True(emptySend is Ok(0), "Default send window is empty")?
+    Assert.True(emptySend is Ok(0), "Default send window is empty")?
     let emptyReceive = await peer.Receive(default(Memory<byte>))
-    _ = Assert.True(emptyReceive is Ok(0), "Default receive window is empty")?
+    Assert.True(emptyReceive is Ok(0), "Default receive window is empty")?
     let endSend = await client.Send(source.Slice(4))
-    _ = Assert.True(endSend is Ok(0), "End-position send is empty")?
+    Assert.True(endSend is Ok(0), "End-position send is empty")?
     let endReceive = await peer.Receive(destination.Slice(4))
-    _ = Assert.True(endReceive is Ok(0), "End-position receive is empty")?
+    Assert.True(endReceive is Ok(0), "End-position receive is empty")?
     let expired = NetworkDeadline.Expired
     let timedOut = await peer.ReceiveUntil(destination, expired, CancellationToken.None)
-    _ = Assert.True(timedOut is Failure(SocketError.TimedOut), "Expired receive deadline returns TimedOut")?
+    Assert.True(timedOut is Failure(SocketError.TimedOut), "Expired receive deadline returns TimedOut")?
     let cancellation = CancellationTokenSource()
     let cancelled = peer.Receive(destination.Slice(1, 2), cancellation.Token)
     let observer = CancellationObserver(cancelled)
@@ -67,21 +67,21 @@ async func `Socket memory windows preserve snapshots ownership cancellation and 
     GC.Collect()
     cancellation.Cancel()
     let acknowledged = await observer.Done.Task
-    _ = Assert.True(acknowledged, "Pending receive acknowledges cancellation")?
-    _ = Assert.True(result[1] == 40 && result[2] == 255, "Cancelled receive leaves destination bytes unchanged")?
-    _ = Assert.True(peer.Receive(default(Memory<byte>), cancellation.Token).IsCancelled, "Pre-cancellation precedes empty receive")?
+    Assert.True(acknowledged, "Pending receive acknowledges cancellation")?
+    Assert.True(result[1] == 40 && result[2] == 255, "Cancelled receive leaves destination bytes unchanged")?
+    Assert.True(peer.Receive(default(Memory<byte>), cancellation.Token).IsCancelled, "Pre-cancellation precedes empty receive")?
     let retainedReceive = StartOwnedReceive(peer)
     GC.Collect()
     let detachedSend = StartOwnedSend(client)
     GC.Collect()
     let detached = await detachedSend
-    _ = Assert.True(detached is Ok(2), "Send retains its detached source owner across collection")?
+    Assert.True(detached is Ok(2), "Send retains its detached source owner across collection")?
     GC.Collect()
     let retained = await retainedReceive
-    _ = Assert.True(retained is Ok(2), "Receive retains its detached destination owner across collection")?
+    Assert.True(retained is Ok(2), "Receive retains its detached destination owner across collection")?
     client.Close()
     let eof = await peer.Receive(destination)
-    _ = Assert.True(eof is Ok(0), "Closed client produces peer EOF")?
+    Assert.True(eof is Ok(0), "Closed client produces peer EOF")?
     peer.Close()
     let closed = await peer.Receive(destination)
     return Assert.True(closed is Failure(SocketError.Closed), "Closed peer rejects receive")

@@ -81,7 +81,7 @@ internal class JsonTokenizer {
     }
 
     private func Take(bytes: ReadOnlySpan<byte>, value: byte) -> Result<bool, JsonParseError> {
-        _ = Skip(bytes)?
+        Skip(bytes)?
         if position < bytes.Length && bytes[position] == value {
             position += 1
             return Ok(true)
@@ -95,7 +95,7 @@ internal class JsonTokenizer {
 
     private func ReadString(bytes: ReadOnlySpan<byte>) -> Result<string, JsonParseError> {
         let length = bytes.Length
-        _ = Skip(bytes)?
+        Skip(bytes)?
         let start = position
         if !(Take(bytes, (byte)34)?) {
             return Failure(JsonParseError.Syntax("Expected string"))
@@ -132,7 +132,7 @@ internal class JsonTokenizer {
     }
 
     private func Value(bytes: ReadOnlySpan<byte>, depth: int) -> Result<unit, JsonParseError> {
-        _ = Skip(bytes)?
+        Skip(bytes)?
         if position == bytes.Length {
             return Failure(JsonParseError.Syntax("Missing value"))
         }
@@ -155,7 +155,7 @@ internal class JsonTokenizer {
             var closed = Take(bytes, closing)?
             while !closed {
                 if objectValue {
-                    _ = Skip(bytes)?
+                    Skip(bytes)?
                     let offset = position
                     let name = ReadString(bytes)?
                     for previous in names {
@@ -209,7 +209,7 @@ internal class JsonTokenizer {
 
     func Parse(bytes: ReadOnlySpan<byte>) -> Result<ArrayList<JsonToken>, JsonParseError> {
         _ = Value(bytes, 0)?
-        _ = Skip(bytes)?
+        Skip(bytes)?
         if position != bytes.Length {
             return Failure(JsonParseError.Syntax("Trailing content"))
         }
@@ -234,7 +234,7 @@ public class Utf8JsonReader {
 
     /// <summary>Validates complete borrowed UTF-8 with selected syntax options and retains only owned token data.</summary>
     static func Create(bytes: ReadOnlySpan<byte>, options: JsonDocumentOptions) -> Result<Utf8JsonReader, JsonParseError | InvalidUtf8Error | JsonDocumentOptionsError> {
-        _ = DocumentReader.Validate(options)?
+        DocumentReader.Validate(options)?
         let reader = ParseUtf8(bytes, options)?
         return Ok(reader)
     }

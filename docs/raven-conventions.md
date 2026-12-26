@@ -621,8 +621,10 @@ this rule after `await`, propagation (`?`) or unwrap-or-fail (`!`).
 - Handle a bare `Result` or `Optional`, including `Result<unit, E>`. Returning
   the carrier passes responsibility to the caller. Propagation handles one
   layer: `Result<Optional<Page>, E>` still yields an `Optional<Page>` to handle.
-  Await or return
-  tasks and handle the resulting value. An explicit discard is a deliberate
+  Unwrap-or-fail also handles one layer. For a terminal write failure policy,
+  `html.WriteText(text)!` yields unit and needs no discard. If `lookup()!`
+  yields an Optional, handle that Optional.
+  Await or return tasks and handle the resulting value. An explicit discard is a deliberate
   decision to give up that information. For example, `_ = html.WriteText(text)`
   explicitly accepts losing a stream failure, while `html.WriteText(text)?`
   propagates it. Prefer propagation in renderers.

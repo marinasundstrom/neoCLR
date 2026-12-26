@@ -54,7 +54,7 @@ func DecodeReport(value: JsonValue) -> Result<StationReport, MappingError> {
             let instance = typeof(StationReport).CreateInstance()?
             if instance is StationReport report {
                 let property = StationProperty()?
-                _ = property.SetValue(report, station.Value)?
+                property.SetValue(report, station.Value)?
                 return Ok(report)
             }
             return Failure(MappingError.Schema("Unexpected constructed type"))

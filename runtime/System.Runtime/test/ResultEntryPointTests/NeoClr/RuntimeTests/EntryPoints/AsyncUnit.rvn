@@ -17,6 +17,6 @@ func Read(fail: bool) -> Result<(), AppError> {
 }
 async func Main(args: string[]) -> Task<Result<(), Error>> {
     await Task.CompletedTask
-    _ = Read(args.Length > 0)?
+    Read(args.Length > 0)?
     return Ok(())
 }

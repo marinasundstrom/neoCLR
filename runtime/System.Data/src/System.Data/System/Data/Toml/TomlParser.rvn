@@ -171,10 +171,10 @@ internal class TomlParser {
             _ = Trivia()?
             while !Take(125) {
                 _ = Assignment(table, depth + 1)?
-                _ = Trivia()?
+                Trivia()?
                 if Take(125) { break }
                 if !Take(44) { return Failure(Error("Expected comma or closing brace")) }
-                _ = Trivia()?
+                Trivia()?
             }
             table.Closed = true
             return Ok(table)

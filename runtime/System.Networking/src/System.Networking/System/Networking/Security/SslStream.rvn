@@ -227,7 +227,7 @@ public class SslStream : InputStream, OutputStream, Disposable {
         }
         busy = true
         use operation = SslOperation(self, cancellationToken)
-        _ = (await output.Flush(operation.Token))?
+        (await output.Flush(operation.Token))?
         if closed {
             return Failure(StreamError.Closed)
         }
@@ -251,7 +251,7 @@ public class SslStream : InputStream, OutputStream, Disposable {
         busy = true
         use operation = SslOperation(self, cancellationToken)
         _ = (await Pump(4, [], operation.Token))?
-        _ = (await output.Flush(operation.Token))?
+        (await output.Flush(operation.Token))?
         if closed {
             return Failure(StreamError.Closed)
         }

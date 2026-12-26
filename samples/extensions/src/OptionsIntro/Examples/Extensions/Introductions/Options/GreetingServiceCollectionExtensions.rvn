@@ -11,14 +11,14 @@ import Neo.Options.*
 internal extension GreetingServiceCollectionExtensions for ServiceCollection {
     func AddGreeting(configure: (AppSettings) -> Void) -> Result<unit, InvalidServiceRegistrationError> {
         let options = self.AddOptions<AppSettings>(() => AppSettings())?
-        _ = options.BindConfiguration("App", (section, value) => {
+        options.BindConfiguration("App", (section, value) => {
             value.Greeting = section["Greeting"] ?? "Hello"
             let repeat = Int32.Parse(section["Repeat"] ?? "1")!
             value.Repeat = repeat
             if value.Repeat < 1 { Panic("App:Repeat must be positive") }
         })?
         // Code configuration runs after binding, including when reload creates a fresh value.
-        _ = options.Configure(configure)?
+        options.Configure(configure)?
         return self.AddSingleton<GreetingService>(provider => {
             let options = provider.GetRequiredService<OptionsMonitor<AppSettings>>().MapError(error => ServiceFactoryError(error))?
             return Ok(GreetingService(options))

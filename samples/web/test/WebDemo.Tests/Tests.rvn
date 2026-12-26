@@ -20,37 +20,37 @@ func `Greeting uses the supplied configuration and name`() -> Result<unit, TestF
     use root = configuration.Build()
     use service = GreetingService(root)
     let result = Greeting("Ada", service)
-    _ = Assert.Equal(200, result.StatusCode)?
-    _ = Assert.True(result is Http.Ok<string>, "Greeting returns Ok")?
-    _ = Assert.Equal("Welcome, Ada!", Describe(result))?
-    _ = Assert.Equal("Welcome, Ada! Page 2", Describe(Search("Ada", 2, service)))?
+    Assert.Equal(200, result.StatusCode)?
+    Assert.True(result is Http.Ok<string>, "Greeting returns Ok")?
+    Assert.Equal("Welcome, Ada!", Describe(result))?
+    Assert.Equal("Welcome, Ada! Page 2", Describe(Search("Ada", 2, service)))?
     let input = GreetingInput()
     input.Name = "Grace"
     let created = CreateGreeting(input, service)
-    _ = Assert.Equal(201, created.StatusCode)?
+    Assert.Equal(201, created.StatusCode)?
     return Assert.Equal("Welcome, Grace!", Describe(created))
 }
 
 [Test]
 func `Visits retain application state and return created results`() -> Result<unit, TestFailure> {
     let cache = DemoResponseCache()
-    _ = Assert.True(cache.TryGet() is null, "Cache starts empty")?
+    Assert.True(cache.TryGet() is null, "Cache starts empty")?
     let calculated = Computed(cache)
-    _ = Assert.Equal(1, cache.Executions)?
+    Assert.Equal(1, cache.Executions)?
     cache.Store(Describe(calculated))
-    _ = Assert.Equal(Describe(calculated), cache.TryGet() ?? "")?
-    _ = Assert.Equal(1, cache.Hits)?
+    Assert.Equal(Describe(calculated), cache.TryGet() ?? "")?
+    Assert.Equal(1, cache.Hits)?
     cache.Clear()
-    _ = Assert.True(cache.TryGet() is null, "Invalidation removes cached value")?
+    Assert.True(cache.TryGet() is null, "Invalidation removes cached value")?
     let visits = VisitStore()
     use logging = DefaultLoggerFactory()
     let first = Visit(visits, logging)
     let second = Visit(visits, logging)
-    _ = Assert.True(first is Created<string>, "First visit returns Created")?
-    _ = Assert.True(second is Created<string>, "Second visit returns Created")?
-    _ = Assert.Equal(201, first.StatusCode)?
-    _ = Assert.Equal(201, second.StatusCode)?
-    _ = Assert.Equal("Visit 1", Describe(first))?
+    Assert.True(first is Created<string>, "First visit returns Created")?
+    Assert.True(second is Created<string>, "Second visit returns Created")?
+    Assert.Equal(201, first.StatusCode)?
+    Assert.Equal(201, second.StatusCode)?
+    Assert.Equal("Visit 1", Describe(first))?
     return Assert.Equal("Visit 2", Describe(second))
 }
 
@@ -72,14 +72,14 @@ func Describe(result: Results<Http.Ok<string>, BadRequest, NotFound>) -> string 
 
 [Test]
 func `Item lookup chooses among the closed result alternatives`() -> Result<unit, TestFailure> {
-    _ = Assert.True(MappedItem(42) is Ok(Optional<string>.Some("The answer")), "Domain success retains optional payload")?
-    _ = Assert.True(MappedItem(7) is Ok(Optional<string>.None), "Domain absence retains None")?
-    _ = Assert.True(MappedItem(-1) is Failure(_), "Domain error needs no HTTP context")?
-    _ = Assert.Equal(200, Item(42).StatusCode)?
-    _ = Assert.Equal(404, Item(7).StatusCode)?
-    _ = Assert.Equal(400, Item(-1).StatusCode)?
-    _ = Assert.Equal("The answer", Describe(Item(42)))?
-    _ = Assert.True(Item(7) is NotFound, "Unknown item returns NotFound")?
+    Assert.True(MappedItem(42) is Ok(Optional<string>.Some("The answer")), "Domain success retains optional payload")?
+    Assert.True(MappedItem(7) is Ok(Optional<string>.None), "Domain absence retains None")?
+    Assert.True(MappedItem(-1) is Failure(_), "Domain error needs no HTTP context")?
+    Assert.Equal(200, Item(42).StatusCode)?
+    Assert.Equal(404, Item(7).StatusCode)?
+    Assert.Equal(400, Item(-1).StatusCode)?
+    Assert.Equal("The answer", Describe(Item(42)))?
+    Assert.True(Item(7) is NotFound, "Unknown item returns NotFound")?
     return Assert.True(Item(-1) is BadRequest, "Negative ID returns BadRequest")
 }
 
@@ -89,9 +89,9 @@ async func AsyncGreeting() -> Task<Result<unit, TestFailure>> {
     use cancellation = CancellationTokenSource()
     cancellation.Cancel()
     let aborted = await WaitForAbort(cancellation.Token)
-    _ = Assert.True(aborted.Value == "aborted", "Handler accepts an ordinary cancelled token without hosting")?
+    Assert.True(aborted.Value == "aborted", "Handler accepts an ordinary cancelled token without hosting")?
     let result = await Home(service)
-    _ = Assert.True(result is Http.Ok<string>, "Home returns Ok after await")?
+    Assert.True(result is Http.Ok<string>, "Home returns Ok after await")?
     return Assert.Equal("Hello, neoCLR!", Describe(result))
 }
 

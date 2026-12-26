@@ -33,9 +33,9 @@ and are exercised by dedicated framework contract fixtures:
 ```raven
 [Test]
 func `IPv4 parsing and canonical formatting round trip`() -> Result<unit, TestFailure> {
-    _ = CheckAddress("0.0.0.0", "0.0.0.0", false)?
-    _ = CheckAddress("127.0.0.1", "127.0.0.1", false)?
-    _ = CheckAddress("255.255.255.255", "255.255.255.255", false)?
+    CheckAddress("0.0.0.0", "0.0.0.0", false)?
+    CheckAddress("127.0.0.1", "127.0.0.1", false)?
+    CheckAddress("255.255.255.255", "255.255.255.255", false)?
     return Assert.True(true, "Valid address corpus completed")
 }
 ```

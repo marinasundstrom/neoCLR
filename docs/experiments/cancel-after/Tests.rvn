@@ -24,12 +24,12 @@ async func `reset countdown and deferred zero`() -> Task<Result<unit, TestFailur
     let registration = source.Token.Register(() => { done.Complete(()) })
     source.CancelAfter(Duration.FromTicks(21474836470000L))
     source.CancelAfter(Duration.FromTicks(0L))
-    _ = Assert.True(!source.IsCancellationRequested, "Zero countdown is deferred until dispatch")?
+    Assert.True(!source.IsCancellationRequested, "Zero countdown is deferred until dispatch")?
     await done.Task
-    _ = Assert.True(source.IsCancellationRequested, "Reset countdown cancels the source")?
+    Assert.True(source.IsCancellationRequested, "Reset countdown cancels the source")?
     source.CancelAfter(Duration.FromTicks(0L))
     source.CancelAfter(Optional<Duration>.None())
-    _ = Assert.True(source.IsCancellationRequested, "CancelAfter cannot undo cancellation")?
+    Assert.True(source.IsCancellationRequested, "CancelAfter cannot undo cancellation")?
     registration.Dispose()
     source.Dispose()
     return Ok(())
@@ -41,10 +41,10 @@ async func `disable and reenable countdown`() -> Task<Result<unit, TestFailure>>
     source.CancelAfter(Duration.FromTicks(0L))
     source.CancelAfter(Optional<Duration>.None())
     await Pause()
-    _ = Assert.True(!source.IsCancellationRequested, "Disabled countdown does not cancel")?
+    Assert.True(!source.IsCancellationRequested, "Disabled countdown does not cancel")?
     source.CancelAfter(Optional<Duration>.Some(Duration.FromTicks(0L)))
     await Pause()
-    _ = Assert.True(source.IsCancellationRequested, "Reenabled countdown cancels")?
+    Assert.True(source.IsCancellationRequested, "Reenabled countdown cancels")?
     source.Dispose()
     return Ok(())
 }
@@ -57,7 +57,7 @@ async func `disposal suppresses timed cancellation`() -> Task<Result<unit, TestF
     source.Dispose()
     source.Dispose()
     await Pause()
-    _ = Assert.True(!token.IsCancellationRequested, "Disposal suppresses the queued countdown")?
+    Assert.True(!token.IsCancellationRequested, "Disposal suppresses the queued countdown")?
     return Ok(())
 }
 
@@ -74,7 +74,7 @@ async func `manual cancellation removes countdown`() -> Task<Result<unit, TestFa
     source.CancelAfter(Duration.FromTicks(0L))
     source.Cancel()
     await Pause()
-    _ = Assert.True(counter.Count == 1 && source.IsCancellationRequested, "Manual cancellation delivers exactly one notification")?
+    Assert.True(counter.Count == 1 && source.IsCancellationRequested, "Manual cancellation delivers exactly one notification")?
     registration.Dispose()
     source.Dispose()
     return Ok(())

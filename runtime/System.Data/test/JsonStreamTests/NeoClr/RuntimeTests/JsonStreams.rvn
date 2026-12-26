@@ -21,13 +21,13 @@ func `JSON streams retry single-byte reads and writes without taking ownership`(
         return Assert.True(false, "Parse round-trip document")
     }
     let output = ShortOutput(-1, false)
-    _ = Assert.True(CompletedValue(JsonSerializer.SerializeNode(output, original)) is Ok(_), "Partial writes must complete")?
-    _ = Assert.True(!output.Closed, "Serializer borrows output")?
-    _ = Assert.Equal(0, output.Flushes)?
+    Assert.True(CompletedValue(JsonSerializer.SerializeNode(output, original)) is Ok(_), "Partial writes must complete")?
+    Assert.True(!output.Closed, "Serializer borrows output")?
+    Assert.Equal(0, output.Flushes)?
     let input = ShortInput(output.Bytes, -1)
     let restored = CompletedValue(JsonSerializer.DeserializeNode(input))
-    _ = Assert.True(!input.Closed, "Deserializer borrows input")?
-    _ = Assert.Equal(output.Count, input.Position)?
+    Assert.True(!input.Closed, "Deserializer borrows input")?
+    Assert.Equal(output.Count, input.Position)?
     input.Close()
     output.Close()
     if restored is Ok(let value) {
@@ -45,10 +45,10 @@ func `JSON memory stream round trip preserves document content`() -> Result<unit
         return Assert.True(false, "Parse source document")
     }
     let memory = MemoryStream()
-    _ = Assert.True(CompletedValue(JsonSerializer.SerializeNode(memory, value)) is Ok(_), "Write document")?
-    _ = Assert.True(memory.Seek(0) is Ok(_), "Serializer must leave memory stream open")?
+    Assert.True(CompletedValue(JsonSerializer.SerializeNode(memory, value)) is Ok(_), "Write document")?
+    Assert.True(memory.Seek(0) is Ok(_), "Serializer must leave memory stream open")?
     let result = CompletedValue(JsonSerializer.DeserializeNode(memory))
-    _ = Assert.True(memory.GetPosition() is Ok(_), "Deserializer must leave memory stream open")?
+    Assert.True(memory.GetPosition() is Ok(_), "Deserializer must leave memory stream open")?
     memory.Close()
     if result is Ok(let restored) {
         if JsonSerializer.SerializeNode(restored) is Ok(let actual) {
@@ -62,7 +62,7 @@ func `JSON memory stream round trip preserves document content`() -> Result<unit
 func `JSON stream reads preserve the underlying I/O failure`() -> Result<unit, TestFailure> {
     let input = ShortInput(EncodedBytes("{}")?, 1)
     let result = CompletedValue(JsonSerializer.DeserializeNode(input))
-    _ = Assert.True(!input.Closed, "Failure must not close borrowed input")?
+    Assert.True(!input.Closed, "Failure must not close borrowed input")?
     input.Close()
     return Assert.True(result is Failure(let reason) && reason is TextReadError read && read is TextReadError.IoFailure, "JSON stream reads preserve the underlying I/O failure")
 }
@@ -72,7 +72,7 @@ func `JSON stream reads reject split invalid UTF-8`() -> Result<unit, TestFailur
     let bytes: byte[] = [(byte)34, (byte)195, (byte)34]
     let input = ShortInput(bytes, -1)
     let result = CompletedValue(JsonSerializer.DeserializeNode(input))
-    _ = Assert.True(!input.Closed, "Failure must not close borrowed input")?
+    Assert.True(!input.Closed, "Failure must not close borrowed input")?
     input.Close()
     return Assert.True(result is Failure(let reason) && reason is TextReadError read && read is TextReadError.InvalidUtf8, "JSON stream reads reject split invalid UTF-8")
 }
@@ -81,7 +81,7 @@ func `JSON stream reads reject split invalid UTF-8`() -> Result<unit, TestFailur
 func `JSON stream reads reject a truncated document`() -> Result<unit, TestFailure> {
     let input = ShortInput(EncodedBytes("[1,")?, -1)
     let result = CompletedValue(JsonSerializer.DeserializeNode(input))
-    _ = Assert.True(!input.Closed, "Failure must not close borrowed input")?
+    Assert.True(!input.Closed, "Failure must not close borrowed input")?
     input.Close()
     return Assert.True(result is Failure(let reason) && reason is JsonParseError parse && parse is JsonParseError.Syntax(_), "JSON stream reads reject a truncated document")
 }
@@ -102,14 +102,14 @@ func `JSON streams read beyond the former document quota and preserve ownership`
     var options = JsonDocumentOptions()
     options.AllowTrailingCommas = true
     let result = CompletedValue(JsonSerializer.DeserializeNode(input, options))
-    _ = Assert.Equal(1029, input.Position)?
-    _ = Assert.True(!input.Closed, "Large read must not close input")?
+    Assert.Equal(1029, input.Position)?
+    Assert.True(!input.Closed, "Large read must not close input")?
     input.Close()
-    _ = Assert.True(result is Ok(JsonArray), "Read whitespace and relaxed array beyond old limit")?
+    Assert.True(result is Ok(JsonArray), "Read whitespace and relaxed array beyond old limit")?
     let invalidInput = ShortInput(bytes, -1)
     options.MaxDepth = -1
-    _ = Assert.True(CompletedValue(JsonSerializer.DeserializeNode(invalidInput, options)) is Failure(let cause) && cause is JsonDocumentOptionsError, "Invalid options")?
-    _ = Assert.True(!invalidInput.Closed, "Invalid options leave input open")?
+    Assert.True(CompletedValue(JsonSerializer.DeserializeNode(invalidInput, options)) is Failure(let cause) && cause is JsonDocumentOptionsError, "Invalid options")?
+    Assert.True(!invalidInput.Closed, "Invalid options leave input open")?
     return Assert.Equal(0, invalidInput.Position)
 }
 
@@ -120,9 +120,9 @@ func `JSON stream writes preserve partial output and failure cause`() -> Result<
     }
     let output = ShortOutput(2, false)
     let result = CompletedValue(JsonSerializer.SerializeNode(output, value))
-    _ = Assert.Equal(2, output.Count)?
-    _ = Assert.Equal(0, output.Flushes)?
-    _ = Assert.True(!output.Closed, "Write failure must not close output")?
+    Assert.Equal(2, output.Count)?
+    Assert.Equal(0, output.Flushes)?
+    Assert.True(!output.Closed, "Write failure must not close output")?
     output.Close()
     return Assert.True(result is Failure(StreamError write) && write is StreamError.AccessDenied, "Underlying write error must survive")
 }
@@ -131,9 +131,9 @@ func `JSON stream writes preserve partial output and failure cause`() -> Result<
 func `JSON stream writes reject zero progress without looping`() -> Result<unit, TestFailure> {
     let output = ShortOutput(-1, true)
     let result = CompletedValue(JsonSerializer.SerializeNode(output, JsonNull()))
-    _ = Assert.Equal(0, output.Count)?
-    _ = Assert.Equal(0, output.Flushes)?
-    _ = Assert.True(!output.Closed, "Zero-progress failure must not close output")?
+    Assert.Equal(0, output.Count)?
+    Assert.Equal(0, output.Flushes)?
+    Assert.True(!output.Closed, "Zero-progress failure must not close output")?
     output.Close()
     return Assert.True(result is Failure(StreamError write) && write is StreamError.IoFailure, "Zero progress must return I/O failure")
 }
@@ -144,13 +144,13 @@ func `JSON stream serialization detects cycles before writing`() -> Result<unit,
     cycle.Add(cycle)
     let output = ShortOutput(-1, false)
     let result = CompletedValue(JsonSerializer.SerializeNode(output, cycle))
-    _ = Assert.Equal(0, output.Count)?
-    _ = Assert.Equal(0, output.Flushes)?
-    _ = Assert.True(!output.Closed, "Validation failure must not close output")?
+    Assert.Equal(0, output.Count)?
+    Assert.Equal(0, output.Flushes)?
+    Assert.True(!output.Closed, "Validation failure must not close output")?
     output.Close()
     let buffered = System.Web.Http.Json.JsonContent.CreateNode(cycle)
     let Failure(limit) = buffered else { return Assert.True(false, "Reject cyclic buffered content") }
-    _ = Assert.Equal("Container depth exceeds four (or cyclic tree)", limit.Message)?
+    Assert.Equal("Container depth exceeds four (or cyclic tree)", limit.Message)?
     return Assert.True(result is Failure(JsonWriteLimitError), "Cycle must fail before output begins")
 }
 
@@ -158,14 +158,14 @@ func `JSON stream serialization detects cycles before writing`() -> Result<unit,
 func `JSON stream boundary counts UTF-8 bytes rather than characters`() -> Result<unit, TestFailure> {
     let content = Repeat511("é")
     let text = "\"" + content + "\""
-    _ = Assert.Equal(1024, text.GetUtf8ByteCount())?
+    Assert.Equal(1024, text.GetUtf8ByteCount())?
     let input = ShortInput(EncodedBytes(text)?, -1)
     let result = CompletedValue(JsonSerializer.DeserializeNode(input))
-    _ = Assert.True(!input.Closed, "Boundary success must preserve ownership")?
+    Assert.True(!input.Closed, "Boundary success must preserve ownership")?
     input.Close()
     if result is Ok(let node) {
         if node is JsonString value {
-            _ = Assert.Equal(content, value.Value)?
+            Assert.Equal(content, value.Value)?
         } else {
             return Assert.True(false, "Boundary document must be a string")
         }
@@ -182,17 +182,17 @@ func `JSON stream output quota includes escaping and validates before writes`() 
     let Ok(text) = JsonSerializer.SerializeNode(value) else {
         return Assert.True(false, "Exact escaped quota must serialize")
     }
-    _ = Assert.Equal(1024, text.GetUtf8ByteCount())?
+    Assert.Equal(1024, text.GetUtf8ByteCount())?
     let output = ShortOutput(-1, false)
-    _ = Assert.True(CompletedValue(JsonSerializer.SerializeNode(output, value)) is Ok(_), "Write exact escaped quota")?
-    _ = Assert.Equal(1024, output.Count)?
-    _ = Assert.True(!output.Closed, "Successful write borrows output")?
+    Assert.True(CompletedValue(JsonSerializer.SerializeNode(output, value)) is Ok(_), "Write exact escaped quota")?
+    Assert.Equal(1024, output.Count)?
+    Assert.True(!output.Closed, "Successful write borrows output")?
     output.Close()
     let untouched = ShortOutput(-1, false)
     let rejected = CompletedValue(JsonSerializer.SerializeNode(untouched, JsonString(content + "a")))
-    _ = Assert.Equal(0, untouched.Count)?
-    _ = Assert.Equal(0, untouched.Flushes)?
-    _ = Assert.True(!untouched.Closed, "Quota rejection borrows output")?
+    Assert.Equal(0, untouched.Count)?
+    Assert.Equal(0, untouched.Flushes)?
+    Assert.True(!untouched.Closed, "Quota rejection borrows output")?
     untouched.Close()
     return Assert.True(rejected is Failure(JsonWriteLimitError), "Escaped output exceeding quota must fail before writing")
 }
@@ -210,7 +210,7 @@ func `JSON long numbers preserve spelling with separate write limits`() -> Resul
     input.Close()
     if result is Ok(let value) {
         if JsonSerializer.SerializeNode(value) is Ok(let text) {
-            _ = Assert.Equal(digits, text)?
+            Assert.Equal(digits, text)?
         } else {
             return Assert.True(false, "Exact number quota must serialize")
         }
@@ -220,7 +220,7 @@ func `JSON long numbers preserve spelling with separate write limits`() -> Resul
     let Ok(longNumber) = JsonNumber.Parse(digits + "0") else {
         return Assert.True(false, "Number reading has no fixed token-size cap")
     }
-    _ = Assert.Equal(digits + "0", longNumber.Text)?
+    Assert.Equal(digits + "0", longNumber.Text)?
     return Assert.True(JsonSerializer.SerializeNode(longNumber) is Failure(JsonWriteLimitError), "Writing retains its separate byte limit")
 }
 
@@ -263,15 +263,15 @@ func `JSON indented stream output matches node text and preflights quotas`() -> 
     options.WriteIndented = true
     let expected = "{\n  \"items\": [\n    1,\n    null\n  ]\n}"
     let output = ShortOutput(-1, false)
-    _ = Assert.True(CompletedValue(JsonSerializer.SerializeNode(output, node, options)) is Ok(_), "Write indented node")?
+    Assert.True(CompletedValue(JsonSerializer.SerializeNode(output, node, options)) is Ok(_), "Write indented node")?
     let Ok(actual) = Encodings.Utf8.Decode(ArrayList<byte>(output.Bytes)[..]) else {
         return Assert.True(false, "Decode output")
     }
-    _ = Assert.Equal(expected, actual)?
-    _ = Assert.True(!output.Closed, "Leave output open")?
+    Assert.Equal(expected, actual)?
+    Assert.True(!output.Closed, "Leave output open")?
     let objectOutput = ShortOutput(-1, false)
-    _ = Assert.True(CompletedValue(JsonSerializer.Serialize(objectOutput, node, options)) is Ok(_), "Write object overload")?
-    _ = Assert.Equal(output.Count, objectOutput.Count)?
+    Assert.True(CompletedValue(JsonSerializer.Serialize(objectOutput, node, options)) is Ok(_), "Write object overload")?
+    Assert.Equal(output.Count, objectOutput.Count)?
     let large = JsonArray()
     var text = ""
     for index in 0..1018 {
@@ -279,11 +279,11 @@ func `JSON indented stream output matches node text and preflights quotas`() -> 
     }
     large.Add(JsonString(text))
     let rejected = ShortOutput(-1, false)
-    _ = Assert.True(CompletedValue(JsonSerializer.SerializeNode(rejected, large, options)) is Failure(JsonWriteLimitError), "Reject formatted output quota")?
+    Assert.True(CompletedValue(JsonSerializer.SerializeNode(rejected, large, options)) is Failure(JsonWriteLimitError), "Reject formatted output quota")?
     let bytes: Result<byte[], JsonWriteLimitError> = JsonSerializer.SerializeNodeToUtf8Bytes(large, options)
     let Failure(limit) = bytes else { return Assert.True(false, "Reject the same formatted byte output") }
-    _ = Assert.Equal("Document exceeds 1024 UTF-8 bytes", limit.Message)?
-    _ = Assert.Equal(0, rejected.Count)?
+    Assert.Equal("Document exceeds 1024 UTF-8 bytes", limit.Message)?
+    Assert.Equal(0, rejected.Count)?
     return Assert.True(!rejected.Closed, "Rejected output remains open")
 }
 
@@ -304,12 +304,12 @@ func `JSON UTF-8 byte output preserves escaping formatting and independent owner
     let Ok(actual) = Encodings.Utf8.Decode(bytes) else {
         return Assert.True(false, "Decode result")
     }
-    _ = Assert.Equal(expected, actual)?
+    Assert.Equal(expected, actual)?
     let Ok(second) = JsonSerializer.SerializeNodeToUtf8Bytes(node, options) else {
         return Assert.True(false, "Serialize independent bytes")
     }
     bytes[0] = (byte)0
-    _ = Assert.Equal(123, (int)second[0])?
+    Assert.Equal(123, (int)second[0])?
     let Ok(compact) = JsonSerializer.SerializeNodeToUtf8Bytes(node) else {
         return Assert.True(false, "Serialize compact bytes")
     }
@@ -331,7 +331,7 @@ func `JSON borrowed token parsing preserves empty Unicode escaped and scalar val
         let Ok(text) = JsonSerializer.SerializeNode(value) else {
             return Assert.True(false, "Serialize token fixture")
         }
-        _ = Assert.Equal(expected[index], text)?
+        Assert.Equal(expected[index], text)?
         index += 1
     }
     return Ok(())
@@ -341,7 +341,7 @@ func `JSON borrowed token parsing preserves empty Unicode escaped and scalar val
 func `JSON borrowed token parsing rejects malformed escapes controls and numbers`() -> Result<unit, TestFailure> {
     let sources = ["\"\\uD800\"", "\"\\uDC00\"", "\"\\uD800\\u0061\"", "\"\\u12\"", "\"\\x\"", "\"line\nfeed\"", "01", "-", "1.", "1e", "truex", "\"ok\" false"]
     for source in sources {
-        _ = Assert.True(JsonSerializer.DeserializeNode(source) is Failure(_), "Reject malformed token")?
+        Assert.True(JsonSerializer.DeserializeNode(source) is Failure(_), "Reject malformed token")?
     }
     return Assert.True(JsonSerializer.DeserializeNode("{\"a\":1,\"\\u0061\":2}") is Failure(JsonParseError.DuplicateProperty("a")), "Compare decoded names")
 }
@@ -355,49 +355,49 @@ func `JSON byte input borrows selected windows and returns owned mapped values`(
     }
     bytes[2] = (byte)65
     if node is JsonString text {
-        _ = Assert.Equal("é", text.Value)?
+        Assert.Equal("é", text.Value)?
     } else {
         return Assert.True(false, "Return an owned string node")
     }
-    _ = Assert.Equal(255, (int)bytes[0])?
-    _ = Assert.True(JsonSerializer.Deserialize<string>("\"mapped\"".Utf8Bytes) is Ok("mapped"), "Generic byte mapping")?
+    Assert.Equal(255, (int)bytes[0])?
+    Assert.True(JsonSerializer.Deserialize<string>("\"mapped\"".Utf8Bytes) is Ok("mapped"), "Generic byte mapping")?
     let Ok(number) = JsonSerializer.Deserialize("42".Utf8Bytes, typeof(int)) else {
         return Assert.True(false, "Explicit type byte mapping")
     }
-    _ = Assert.Equal(42, (int)number)?
+    Assert.Equal(42, (int)number)?
     let arrayType = typeof(int).MakeArrayType()
     let Ok(array) = JsonSerializer.Deserialize("[10,20]", arrayType) else {
         return Assert.True(false, "Runtime element type selects JSON array target")
     }
     let values = (int[])array
-    _ = Assert.Equal(2, values.Length)?
+    Assert.Equal(2, values.Length)?
     return Assert.Equal(20, values[1])
 }
 
 [Test]
 func `JSON byte input rejects invalid UTF-8 before syntax at any document size`() -> Result<unit, TestFailure> {
-    _ = ExpectInvalidJsonUtf8([(byte)128])?
-    _ = ExpectInvalidJsonUtf8([(byte)192, (byte)128])?
-    _ = ExpectInvalidJsonUtf8([(byte)193, (byte)191])?
-    _ = ExpectInvalidJsonUtf8([(byte)224, (byte)159, (byte)191])?
-    _ = ExpectInvalidJsonUtf8([(byte)237, (byte)160, (byte)128])?
-    _ = ExpectInvalidJsonUtf8([(byte)240, (byte)143, (byte)191, (byte)191])?
-    _ = ExpectInvalidJsonUtf8([(byte)244, (byte)144, (byte)128, (byte)128])?
-    _ = ExpectInvalidJsonUtf8([(byte)245, (byte)128, (byte)128, (byte)128])?
-    _ = ExpectInvalidJsonUtf8([(byte)255])?
-    _ = ExpectInvalidJsonUtf8([(byte)194])?
-    _ = ExpectInvalidJsonUtf8([(byte)226, (byte)130])?
-    _ = ExpectInvalidJsonUtf8([(byte)240, (byte)159, (byte)152])?
-    _ = ExpectInvalidJsonUtf8([(byte)194, (byte)32])?
-    _ = ExpectInvalidJsonUtf8([(byte)226, (byte)130, (byte)32])?
+    ExpectInvalidJsonUtf8([(byte)128])?
+    ExpectInvalidJsonUtf8([(byte)192, (byte)128])?
+    ExpectInvalidJsonUtf8([(byte)193, (byte)191])?
+    ExpectInvalidJsonUtf8([(byte)224, (byte)159, (byte)191])?
+    ExpectInvalidJsonUtf8([(byte)237, (byte)160, (byte)128])?
+    ExpectInvalidJsonUtf8([(byte)240, (byte)143, (byte)191, (byte)191])?
+    ExpectInvalidJsonUtf8([(byte)244, (byte)144, (byte)128, (byte)128])?
+    ExpectInvalidJsonUtf8([(byte)245, (byte)128, (byte)128, (byte)128])?
+    ExpectInvalidJsonUtf8([(byte)255])?
+    ExpectInvalidJsonUtf8([(byte)194])?
+    ExpectInvalidJsonUtf8([(byte)226, (byte)130])?
+    ExpectInvalidJsonUtf8([(byte)240, (byte)159, (byte)152])?
+    ExpectInvalidJsonUtf8([(byte)194, (byte)32])?
+    ExpectInvalidJsonUtf8([(byte)226, (byte)130, (byte)32])?
     let syntaxThenUtf8 = [(byte)63, (byte)255]
-    _ = Assert.True(JsonSerializer.DeserializeNode(syntaxThenUtf8) is Failure(InvalidUtf8Error), "Validate the entire input first")?
+    Assert.True(JsonSerializer.DeserializeNode(syntaxThenUtf8) is Failure(InvalidUtf8Error), "Validate the entire input first")?
     var options = JsonDocumentOptions()
     options.MaxDepth = -1
     let invalidOptions = JsonSerializer.DeserializeNode(syntaxThenUtf8, options)
-    _ = Assert.True(invalidOptions is Failure(JsonDocumentOptionsError bad) && bad.Message == "MaxDepth must be non-negative", "Options precede UTF-8 validation")?
+    Assert.True(invalidOptions is Failure(JsonDocumentOptionsError bad) && bad.Message == "MaxDepth must be non-negative", "Options precede UTF-8 validation")?
     let empty: byte[] = []
-    _ = Assert.True(JsonSerializer.DeserializeNode(empty) is Failure(let reason) && reason is JsonParseError parse && parse is JsonParseError.Syntax("Missing value"), "Empty window is valid UTF-8 but not JSON")?
+    Assert.True(JsonSerializer.DeserializeNode(empty) is Failure(let reason) && reason is JsonParseError parse && parse is JsonParseError.Syntax("Missing value"), "Empty window is valid UTF-8 but not JSON")?
     let oversized = System.Array<byte>.Create(1025)
     var index = 0
     while index < oversized.Length {
@@ -412,23 +412,23 @@ func `Nested failure patterns distinguish UTF-8 errors from JSON errors and succ
     let invalidEncoding = [(byte)255]
     let invalidJson = [(byte)63]
     let validJson = [(byte)49]
-    _ = Assert.True(JsonSerializer.DeserializeNode(invalidEncoding) is Failure(InvalidUtf8Error), "Match the UTF-8 error directly")?
-    _ = Assert.True(!(JsonSerializer.DeserializeNode(invalidJson) is Failure(InvalidUtf8Error)), "Reject a different failure payload")?
+    Assert.True(JsonSerializer.DeserializeNode(invalidEncoding) is Failure(InvalidUtf8Error), "Match the UTF-8 error directly")?
+    Assert.True(!(JsonSerializer.DeserializeNode(invalidJson) is Failure(InvalidUtf8Error)), "Reject a different failure payload")?
     return Assert.True(!(JsonSerializer.DeserializeNode(validJson) is Failure(InvalidUtf8Error)), "Reject success")
 }
 
 [Test]
 func `JSON byte input accepts UTF-8 scalar boundaries and rejects BOM and raw controls`() -> Result<unit, TestFailure> {
-    _ = ExpectValidJsonUtf8([(byte)34, (byte)194, (byte)128, (byte)34])?
-    _ = ExpectValidJsonUtf8([(byte)34, (byte)223, (byte)191, (byte)34])?
-    _ = ExpectValidJsonUtf8([(byte)34, (byte)224, (byte)160, (byte)128, (byte)34])?
-    _ = ExpectValidJsonUtf8([(byte)34, (byte)237, (byte)159, (byte)191, (byte)34])?
-    _ = ExpectValidJsonUtf8([(byte)34, (byte)238, (byte)128, (byte)128, (byte)34])?
-    _ = ExpectValidJsonUtf8([(byte)34, (byte)239, (byte)191, (byte)191, (byte)34])?
-    _ = ExpectValidJsonUtf8([(byte)34, (byte)240, (byte)144, (byte)128, (byte)128, (byte)34])?
-    _ = ExpectValidJsonUtf8([(byte)34, (byte)244, (byte)143, (byte)191, (byte)191, (byte)34])?
+    ExpectValidJsonUtf8([(byte)34, (byte)194, (byte)128, (byte)34])?
+    ExpectValidJsonUtf8([(byte)34, (byte)223, (byte)191, (byte)34])?
+    ExpectValidJsonUtf8([(byte)34, (byte)224, (byte)160, (byte)128, (byte)34])?
+    ExpectValidJsonUtf8([(byte)34, (byte)237, (byte)159, (byte)191, (byte)34])?
+    ExpectValidJsonUtf8([(byte)34, (byte)238, (byte)128, (byte)128, (byte)34])?
+    ExpectValidJsonUtf8([(byte)34, (byte)239, (byte)191, (byte)191, (byte)34])?
+    ExpectValidJsonUtf8([(byte)34, (byte)240, (byte)144, (byte)128, (byte)128, (byte)34])?
+    ExpectValidJsonUtf8([(byte)34, (byte)244, (byte)143, (byte)191, (byte)191, (byte)34])?
     let bom = [(byte)239, (byte)187, (byte)191, (byte)49]
-    _ = Assert.True(JsonSerializer.DeserializeNode(bom) is Failure(let reason) && reason is JsonParseError parse && parse is JsonParseError.InvalidNumber, "Keep existing BOM rejection")?
+    Assert.True(JsonSerializer.DeserializeNode(bom) is Failure(let reason) && reason is JsonParseError parse && parse is JsonParseError.InvalidNumber, "Keep existing BOM rejection")?
     let control = [(byte)34, (byte)0, (byte)34]
     return Assert.True(JsonSerializer.DeserializeNode(control) is Failure(let reason) && reason is JsonParseError parse && parse is JsonParseError.Syntax("Unescaped control byte"), "UTF-8 NUL is not a raw JSON string character")
 }
@@ -437,18 +437,18 @@ func `JSON byte input accepts UTF-8 scalar boundaries and rejects BOM and raw co
 func `JSON HTTP byte input preserves memory windows and aliases and rejects unbuffered content`() -> Result<unit, TestFailure> {
     let bytes = [(byte)49]
     let content = System.Web.Http.HttpMemoryContent(bytes)
-    _ = Assert.True(System.Web.Http.Json.JsonContent.Read<int>(content) is Ok(1), "Read array-backed content")?
+    Assert.True(System.Web.Http.Json.JsonContent.Read<int>(content) is Ok(1), "Read array-backed content")?
     bytes[0] = (byte)50
-    _ = Assert.True(System.Web.Http.Json.JsonContent.Read<int>(content) is Ok(2), "Preserve existing alias semantics")?
+    Assert.True(System.Web.Http.Json.JsonContent.Read<int>(content) is Ok(2), "Preserve existing alias semantics")?
     let surrounded: byte[] = [(byte)255, (byte)51, (byte)255]
     let window: ReadOnlyMemory<byte> = surrounded
-    _ = Assert.True(System.Web.Http.Json.JsonContent.Read<int>(System.Web.Http.HttpMemoryContent(window[1..2])) is Ok(3), "Read only selected memory window")?
+    Assert.True(System.Web.Http.Json.JsonContent.Read<int>(System.Web.Http.HttpMemoryContent(window[1..2])) is Ok(3), "Read only selected memory window")?
     let input = ShortInput(bytes, -1)
     let Ok(streamed) = System.Web.Http.HttpStreamContent.Create(input, 1, true) else {
         return Assert.True(false, "Create stream content")
     }
-    _ = Assert.True(System.Web.Http.Json.JsonContent.ReadNode(streamed) is Failure(JsonContentBufferError buffer) && buffer is JsonContentBufferError.Unavailable, "Reject unbuffered content")?
-    _ = Assert.Equal(0, input.Position)?
+    Assert.True(System.Web.Http.Json.JsonContent.ReadNode(streamed) is Failure(JsonContentBufferError buffer) && buffer is JsonContentBufferError.Unavailable, "Reject unbuffered content")?
+    Assert.Equal(0, input.Position)?
     return Assert.True(!input.Closed, "Do not consume or close stream content")
 }
 
@@ -467,26 +467,26 @@ func `HTTP JSON async reads consume streams once preserve ownership and honor ca
     let Ok(content) = HttpStreamContent.Create(input, 1, true) else {
         return Assert.True(false, "Create stream content")
     }
-    _ = Assert.True(CompletedValue(content.ReadFromJson<int>()) is Ok(1), "Read streamed integer")?
-    _ = Assert.Equal(1, input.Position)?
-    _ = Assert.True(!input.Closed, "Borrow stream ownership")?
-    _ = Assert.True(CompletedValue(content.ReadJsonNode()) is Failure(JsonContentBufferError buffer) && buffer is JsonContentBufferError.Unavailable, "Reject second consumption")?
+    Assert.True(CompletedValue(content.ReadFromJson<int>()) is Ok(1), "Read streamed integer")?
+    Assert.Equal(1, input.Position)?
+    Assert.True(!input.Closed, "Borrow stream ownership")?
+    Assert.True(CompletedValue(content.ReadJsonNode()) is Failure(JsonContentBufferError buffer) && buffer is JsonContentBufferError.Unavailable, "Reject second consumption")?
     let secondInput = ShortInput([(byte)50], -1)
     let Ok(second) = HttpStreamContent.Create(secondInput, 1, true) else {
         return Assert.True(false, "Create second content")
     }
     let cancellation = CancellationTokenSource()
     cancellation.Cancel()
-    _ = Assert.True(second.ReadFromJson<int>(cancellation.Token).IsCancelled, "Pre-cancel before consumption")?
-    _ = Assert.Equal(0, secondInput.Position)?
+    Assert.True(second.ReadFromJson<int>(cancellation.Token).IsCancelled, "Pre-cancel before consumption")?
+    Assert.Equal(0, secondInput.Position)?
     let mapped = CompletedValue(second.ReadFromJson(typeof(int)))
-    _ = Assert.True(mapped is Ok(_), "Runtime type stream mapping")?
+    Assert.True(mapped is Ok(_), "Runtime type stream mapping")?
     cancellation.Dispose()
     let badInput = ShortInput([(byte)255], -1)
     let Ok(bad) = HttpStreamContent.Create(badInput, 1, true) else {
         return Assert.True(false, "Create invalid content")
     }
-    _ = Assert.True(CompletedValue(bad.ReadJsonNode()) is Failure(TextReadError read) && read is TextReadError.InvalidUtf8, "Reject invalid streamed UTF-8")?
+    Assert.True(CompletedValue(bad.ReadJsonNode()) is Failure(TextReadError read) && read is TextReadError.InvalidUtf8, "Reject invalid streamed UTF-8")?
     return Assert.True(!badInput.Closed, "Failed JSON read preserves ownership")
 }
 
@@ -508,10 +508,10 @@ public class RejectedBodyConverter : JsonConverter<RejectedBody> {
 [Test]
 func `HTTP JSON preserves converter failures on buffered and streamed reads and on writes`() -> Result<unit, TestFailure> {
     let written = JsonContent.Create(RejectedBody())
-    _ = Assert.True(written is Failure(JsonWriteMappingError.ConverterFailure(JsonError.MissingField("external code"))), "Write callback cause")?
+    Assert.True(written is Failure(JsonWriteMappingError.ConverterFailure(JsonError.MissingField("external code"))), "Write callback cause")?
     let buffered = HttpStringContent("1")
     let read = JsonContent.Read<RejectedBody>(buffered)
-    _ = Assert.True(read is Failure(JsonReadMappingError err) && err is JsonReadMappingError.ConverterFailure(JsonError.InvalidIndex(73)), "Buffered callback cause")?
+    Assert.True(read is Failure(JsonReadMappingError err) && err is JsonReadMappingError.ConverterFailure(JsonError.InvalidIndex(73)), "Buffered callback cause")?
     let input = ShortInput([(byte)49], -1)
     let streamed = HttpStreamContent.Create(input, 1, true)!
     let result = CompletedValue(streamed.ReadFromJson(typeof(RejectedBody)))
@@ -521,13 +521,13 @@ func `HTTP JSON preserves converter failures on buffered and streamed reads and 
 [Test]
 func `HTTP JSON distinguishes snapshot limits from invalid UTF-8 and JSON syntax`() -> Result<unit, TestFailure> {
     let invalid = HttpMemoryContent([(byte)255])
-    _ = Assert.True(JsonContent.ReadNode(invalid) is Failure(InvalidUtf8Error), "Buffered encoding failure")?
+    Assert.True(JsonContent.ReadNode(invalid) is Failure(InvalidUtf8Error), "Buffered encoding failure")?
     let syntax = JsonContent.ReadNode(HttpStringContent("{"))
-    _ = Assert.True(syntax is Failure(JsonParseError parse) && parse is JsonParseError.Syntax(_), "Malformed JSON")?
+    Assert.True(syntax is Failure(JsonParseError parse) && parse is JsonParseError.Syntax(_), "Malformed JSON")?
     var text = ""
     for index in 0..1025 { text += " " }
     let limited = JsonContent.ReadNode(HttpStringContent(text))
-    _ = Assert.True(limited is Failure(JsonContentBufferError buffer) && buffer is JsonContentBufferError.SnapshotTooLarge(1024), "Sequence snapshot limit")?
+    Assert.True(limited is Failure(JsonContentBufferError buffer) && buffer is JsonContentBufferError.SnapshotTooLarge(1024), "Sequence snapshot limit")?
     let memory = HttpMemoryContent((text + "1").Utf8Bytes.ToArray())
     return Assert.True(JsonContent.Read<int>(memory) is Ok(1), "Retained memory avoids the snapshot limit")
 }

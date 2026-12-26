@@ -62,7 +62,7 @@ internal extension GreetingServiceCollectionExtensions for ServiceCollection {
             value.Repeat = repeat
             if value.Repeat < 1 { Panic("App:Repeat must be positive") }
         })?
-        _ = options.Configure(configure)?
+        options.Configure(configure)?
         return self.AddSingleton<GreetingService>(provider => {
             let options = provider.GetRequiredService<OptionsMonitor<AppSettings>>()?
             return Ok(GreetingService(options))

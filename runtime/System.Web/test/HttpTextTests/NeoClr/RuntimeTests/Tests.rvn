@@ -26,10 +26,10 @@ func LargePrefix() -> string {
 [Test]
 func `HTTP buffered text preserves scalars beyond the one-shot codec quota`() -> Result<unit, TestFailure> {
     let text = String.Concat(LargePrefix(), "😀é")
-    _ = Assert.True(Encodings.Utf8.Encode(text) is Failure(EncodingError.LimitExceeded), "Fixture exceeds one-shot quota")?
+    Assert.True(Encodings.Utf8.Encode(text) is Failure(EncodingError.LimitExceeded), "Fixture exceeds one-shot quota")?
     let content = HttpStringContent(text)
-    _ = Assert.True(content is HttpStringContent, "Text factory creates specialization")?
-    _ = Assert.Equal(65541, content.Length)?
+    Assert.True(content is HttpStringContent, "Text factory creates specialization")?
+    Assert.Equal(65541, content.Length)?
     let Ok(decoded) = HttpStringContent.Read(content).GetResult() else {
         return Failure(TestFailure("Large body decode", "Ok", "Error"))
     }
@@ -40,9 +40,9 @@ func `HTTP buffered text preserves scalars beyond the one-shot codec quota`() ->
 func `HTTP buffered text rejects malformed and truncated large bodies`() -> Result<unit, TestFailure> {
     let bytes: byte[] = [for index in 0..65537 => (byte)120]
     bytes[bytes.Length - 1] = (byte)195
-    _ = Assert.True(HttpStringContent.Read(HttpMemoryContent(bytes)).GetResult() is Failure(_), "Truncated final scalar")?
+    Assert.True(HttpStringContent.Read(HttpMemoryContent(bytes)).GetResult() is Failure(_), "Truncated final scalar")?
     bytes[bytes.Length - 1] = (byte)128
-    _ = Assert.True(HttpStringContent.Read(HttpMemoryContent(bytes)).GetResult() is Failure(_), "Stray continuation")?
+    Assert.True(HttpStringContent.Read(HttpMemoryContent(bytes)).GetResult() is Failure(_), "Stray continuation")?
     bytes[bytes.Length - 1] = (byte)65
     let Ok(text) = HttpStringContent.Read(HttpMemoryContent(bytes)).GetResult() else {
         return Failure(TestFailure("Fresh decode after errors", "Ok", "Error"))
@@ -56,7 +56,7 @@ func `HTTP buffered text preserves empty BOM and NUL data`() -> Result<unit, Tes
         let Ok(decoded) = HttpStringContent.Read(HttpStringContent(text)).GetResult() else {
             return Failure(TestFailure("Buffered text decode", "Ok", "Error"))
         }
-        _ = Assert.Equal(text, decoded)?
+        Assert.Equal(text, decoded)?
     }
     return Assert.True(true, "Complete text preserved")
 }

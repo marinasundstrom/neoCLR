@@ -94,9 +94,9 @@ public class DocumentReader {
                 }
                 let child = Value(depth + 1)?
                 if objectValue {
-                    _ = result.Put(name, child)?
+                    result.Put(name, child)?
                 } else {
-                    _ = result.Add(child)?
+                    result.Add(child)?
                 }
                 containerClosed = Take(closing)
                 if !containerClosed && !Take((byte)44) {
@@ -202,7 +202,7 @@ public class DocumentWriter {
                 let name = value.Name(index)?
                 let quoted = WriteMessage(name)?
                 _ = Append(quoted)?
-                _ = Append(":")?
+                Append(":")?
             }
             let child = value.Item(index)?
             _ = Value(child, depth + 1)?

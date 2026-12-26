@@ -23,14 +23,14 @@ async func Main(arguments: string[]) -> Task<int> {
     if arguments.Length > 1 { seconds = Int32.Parse(arguments[1])! }
     if seconds < 1 || seconds > 3600 { return 1 }
     use builder = WebApplication.CreateBuilder()
-    _ = builder.Services.ConfigureHttpJsonOptions(options => {
-        _ = options.SerializerOptions.Converters.Add(JsonUnionContracts.ForResult<int, string>())!
-        _ = options.SerializerOptions.Converters.Add(JsonUnionContracts.ForOptional<string>())!
+    builder.Services.ConfigureHttpJsonOptions(options => {
+        options.SerializerOptions.Converters.Add(JsonUnionContracts.ForResult<int, string>())!
+        options.SerializerOptions.Converters.Add(JsonUnionContracts.ForOptional<string>())!
     })!
-    _ = builder.Services.AddOpenApi("WebDemo", "1.0")!
+    builder.Services.AddOpenApi("WebDemo", "1.0")!
     if arguments.Length > 0 && !listEndpoints && !openApi {
         let port = Int32.Parse(arguments[0])!
-        _ = builder.Services.ConfigureWebServer(options => { options.Port = port })!
+        builder.Services.ConfigureWebServer(options => { options.Port = port })!
     }
     builder.Logging.AddConsole()
     _ = builder.Services.AddSingleton<VisitStore>((provider) => Ok(VisitStore()))!
@@ -41,12 +41,12 @@ async func Main(arguments: string[]) -> Task<int> {
     _ = builder.Services.AddSingleton<DemoResponseCache>((provider) => Ok(DemoResponseCache()))!
     _ = builder.Services.AddScoped<DemoResponseCacheMiddleware>()!
     _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpResultMapperKey(typeof(LookupError)), LookupErrorMapper())!
-    _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpMethod.Post, DefaultHttpResultMapper(201))!
+    builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpMethod.Post, DefaultHttpResultMapper(201))!
     _ = builder.Services.AddKeyedSingleton<HttpResultMapper>(HttpResultMapperKey(typeof(DownloadNote)), DownloadNoteMapper())!
-    _ = builder.Services.AddSingleton<XmlHttpInputFormatter>(XmlHttpInputFormatter([typeof(GreetingInput)]))!
-    _ = builder.Formatting.AddInput<XmlHttpInputFormatter>("application/xml")!
-    _ = builder.Services.AddSingleton<XmlHttpOutputFormatter>(XmlHttpOutputFormatter())!
-    _ = builder.Formatting.AddOutput<XmlHttpOutputFormatter>("application/xml; charset=utf-8")!
+    builder.Services.AddSingleton<XmlHttpInputFormatter>(XmlHttpInputFormatter([typeof(GreetingInput)]))!
+    builder.Formatting.AddInput<XmlHttpInputFormatter>("application/xml")!
+    builder.Services.AddSingleton<XmlHttpOutputFormatter>(XmlHttpOutputFormatter())!
+    builder.Formatting.AddOutput<XmlHttpOutputFormatter>("application/xml; charset=utf-8")!
     let Ok(app) = builder.Build() else { return 1 }
     use application = app
     if listEndpoints || openApi {

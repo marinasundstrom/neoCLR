@@ -8,12 +8,12 @@ import NeoClr.Testing.*
 
 [Test]
 func `Zoned parsing preserves UTC and the pinned database version`() -> Result<unit, TestFailure> {
-    _ = Assert.Equal("2025b", TimeZone.DatabaseVersion)?
+    Assert.Equal("2025b", TimeZone.DatabaseVersion)?
     let Ok(value) = ZonedDateTime.Parse("1970-01-01T00:00:00Z", TimeZone.Utc) else {
         return Failure(TestFailure("UTC parse", "Ok", "Error"))
     }
-    _ = Assert.Equal("UTC", value.Zone.Id)?
-    _ = Assert.True(value.Instant.UnixTimeTicks == 0L, "Unix epoch")?
+    Assert.Equal("UTC", value.Zone.Id)?
+    Assert.True(value.Instant.UnixTimeTicks == 0L, "Unix epoch")?
     return Assert.Equal(0, value.Offset.Seconds)
 }
 
@@ -26,10 +26,10 @@ func `Zoned parsing validates winter and summer offsets`() -> Result<unit, TestF
         let Ok(value) = ZonedDateTime.Parse(text, zone) else {
             return Failure(TestFailure("Season parse", "Ok", text))
         }
-        _ = Assert.Equal(12, value.LocalDateTime.Time.Hour)?
-        _ = Assert.Equal("Europe/Stockholm", value.Zone.Id)?
+        Assert.Equal(12, value.LocalDateTime.Time.Hour)?
+        Assert.Equal("Europe/Stockholm", value.Zone.Id)?
     }
-    _ = Assert.True(ZonedDateTime.Parse("2024-07-15T12:00:00+01:00", zone) is Failure(DateTimeParseError.OffsetMismatch), "Summer offset must match")?
+    Assert.True(ZonedDateTime.Parse("2024-07-15T12:00:00+01:00", zone) is Failure(DateTimeParseError.OffsetMismatch), "Summer offset must match")?
     return Assert.True(ZonedDateTime.Parse("2024-01-15T12:00:00Z", zone) is Failure(DateTimeParseError.OffsetMismatch), "Z must match zone UTC offset")
 }
 
@@ -44,8 +44,8 @@ func `Explicit offsets select both DST overlap candidates without losing ticks`(
     let Ok(later) = ZonedDateTime.Parse("2024-10-27T02:30:00.1234567+01:00", zone) else {
         return Failure(TestFailure("Later overlap", "Ok", "Error"))
     }
-    _ = Assert.True(later.Instant.UnixTimeTicks - earlier.Instant.UnixTimeTicks == 36000000000L, "Overlap candidates differ by one hour")?
-    _ = Assert.Equal(1234567, earlier.LocalDateTime.Time.FractionTicks)?
+    Assert.True(later.Instant.UnixTimeTicks - earlier.Instant.UnixTimeTicks == 36000000000L, "Overlap candidates differ by one hour")?
+    Assert.Equal(1234567, earlier.LocalDateTime.Time.FractionTicks)?
     return Assert.Equal(1234567, later.LocalDateTime.Time.FractionTicks)
 }
 
@@ -55,7 +55,7 @@ func `Zoned parsing rejects skipped local times for either adjacent offset`() ->
         return Failure(TestFailure("Zone lookup", "Ok", "Error"))
     }
     for text in ["2024-03-31T02:30:00+01:00", "2024-03-31T02:30:00+02:00"] {
-        _ = Assert.True(ZonedDateTime.Parse(text, zone) is Failure(DateTimeParseError.OffsetMismatch), "Gap cannot be normalized silently")?
+        Assert.True(ZonedDateTime.Parse(text, zone) is Failure(DateTimeParseError.OffsetMismatch), "Gap cannot be normalized silently")?
     }
     return Assert.True(true, "Skipped local times rejected")
 }
@@ -71,17 +71,17 @@ func `Zoned parsing handles half hour transitions`() -> Result<unit, TestFailure
     let Ok(second) = ZonedDateTime.Parse("2024-04-07T01:45:00+10:30", zone) else {
         return Failure(TestFailure("Second half-hour candidate", "Ok", "Error"))
     }
-    _ = Assert.True(second.Instant.UnixTimeTicks - first.Instant.UnixTimeTicks == 18000000000L, "Half-hour overlap")?
+    Assert.True(second.Instant.UnixTimeTicks - first.Instant.UnixTimeTicks == 18000000000L, "Half-hour overlap")?
     return Assert.True(ZonedDateTime.Parse("2024-10-06T02:15:00+10:30", zone) is Failure(DateTimeParseError.OffsetMismatch), "Half-hour gap")
 }
 
 [Test]
 func `Zoned parsing enforces rule bounds and historical second precision`() -> Result<unit, TestFailure> {
     for text in ["1900-01-01T00:00:00Z", "2099-12-31T23:59:59.9999999Z", "1969-12-31T23:59:59.9999999Z"] {
-        _ = Assert.True(ZonedDateTime.Parse(text, TimeZone.Utc) is Ok(_), "Supported UTC boundary")?
+        Assert.True(ZonedDateTime.Parse(text, TimeZone.Utc) is Ok(_), "Supported UTC boundary")?
     }
     for text in ["1899-12-31T23:59:59.9999999Z", "2100-01-01T00:00:00Z"] {
-        _ = Assert.True(ZonedDateTime.Parse(text, TimeZone.Utc) is Failure(DateTimeParseError.OutOfRange), "Named rules range")?
+        Assert.True(ZonedDateTime.Parse(text, TimeZone.Utc) is Failure(DateTimeParseError.OutOfRange), "Named rules range")?
     }
     let Ok(paris) = TimeZone.Find("Europe/Paris") else {
         return Failure(TestFailure("Paris lookup", "Ok", "Error"))
@@ -89,17 +89,17 @@ func `Zoned parsing enforces rule bounds and historical second precision`() -> R
     let Ok(historical) = ZonedDateTime.Parse("1900-01-02T00:00:00+00:09:21", paris) else {
         return Failure(TestFailure("Historical seconds", "Ok", "Error"))
     }
-    _ = Assert.Equal(561, historical.Offset.Seconds)?
+    Assert.Equal(561, historical.Offset.Seconds)?
     return Assert.True(ZonedDateTime.Parse("1900-01-01T00:00:00+00:09:21", paris) is Failure(DateTimeParseError.OutOfRange), "UTC also must be in range")
 }
 
 [Test]
 func `Zoned parsing preserves lexical and civil range errors`() -> Result<unit, TestFailure> {
     for text in ["", "2024-01-01T00:00:00", "2024-01-01T00:00:00Z[UTC]", "2024-01-01 00:00:00Z"] {
-        _ = Assert.True(ZonedDateTime.Parse(text, TimeZone.Utc) is Failure(DateTimeParseError.InvalidFormat), "Strict timestamp grammar")?
+        Assert.True(ZonedDateTime.Parse(text, TimeZone.Utc) is Failure(DateTimeParseError.InvalidFormat), "Strict timestamp grammar")?
     }
     for text in ["2023-02-29T00:00:00Z", "2024-01-01T24:00:00Z", "2024-01-01T00:00:00+18:00:01"] {
-        _ = Assert.True(ZonedDateTime.Parse(text, TimeZone.Utc) is Failure(DateTimeParseError.OutOfRange), "Civil and offset ranges")?
+        Assert.True(ZonedDateTime.Parse(text, TimeZone.Utc) is Failure(DateTimeParseError.OutOfRange), "Civil and offset ranges")?
     }
     return Assert.True(true, "Error categories retained")
 }
@@ -110,7 +110,7 @@ func `Named zone lookup remains ordinal and accepts pinned aliases`() -> Result<
         let Failure(error) = TimeZone.Find(name) else {
             return Failure(TestFailure("Unknown zone", "Failure", "Ok"))
         }
-        _ = Assert.Equal(name, error.Id)?
+        Assert.Equal(name, error.Id)?
     }
     let Ok(alias) = TimeZone.Find("Etc/UTC") else {
         return Failure(TestFailure("Alias lookup", "Ok", "Error"))
@@ -125,19 +125,19 @@ func `Named zone lookup remains ordinal and accepts pinned aliases`() -> Result<
 func `Named zone conversion checks both UTC and local rule boundaries`() -> Result<unit, TestFailure> {
     let paris = TimeZone.Find("Europe/Paris")!
     let end = Instant.Parse("2099-12-31T23:59:59Z")!
-    _ = Assert.True(TimeZone.Utc.GetUtcOffset(end) is Ok(_), "UTC stays in range")?
-    _ = Assert.True(paris.GetUtcOffset(end) is Failure(TimeZoneRangeError), "Paris projects into 2100")?
-    _ = Assert.True(paris.AtInstant(end) is Failure(TimeZoneRangeError), "AtInstant preserves the range failure")?
+    Assert.True(TimeZone.Utc.GetUtcOffset(end) is Ok(_), "UTC stays in range")?
+    Assert.True(paris.GetUtcOffset(end) is Failure(TimeZoneRangeError), "Paris projects into 2100")?
+    Assert.True(paris.AtInstant(end) is Failure(TimeZoneRangeError), "AtInstant preserves the range failure")?
     return Assert.True(ZonedDateTime.Create(end, paris) is Failure(TimeZoneRangeError), "Create preserves the range failure")
 }
 
 [Test]
 func `System discovery distinguishes absent and unknown names and retains aliases`() -> Result<unit, TestFailure> {
-    _ = Assert.True(ResolveSystemTimeZone("") is Failure(SystemTimeZoneUnavailableError), "Host returned no name")?
+    Assert.True(ResolveSystemTimeZone("") is Failure(SystemTimeZoneUnavailableError), "Host returned no name")?
     let Failure(UnknownTimeZoneError(id)) = ResolveSystemTimeZone("Host/Unknown") else {
         return Failure(TestFailure("Unknown host name", "UnknownTimeZoneError", "Other result"))
     }
-    _ = Assert.Equal("Host/Unknown", id)?
+    Assert.Equal("Host/Unknown", id)?
     let Ok(zone) = ResolveSystemTimeZone("Etc/UTC") else {
         return Failure(TestFailure("Known host alias", "Ok", "Failure"))
     }
@@ -150,34 +150,34 @@ func CheckZonedFormat(id: string, utc: string, expected: string) -> Result<unit,
     let value = zone.AtInstant(instant)!
     let formatter = ZonedDateTimeFormatter()
     let culture = Culture.ArabicEgypt
-    _ = Assert.Equal(expected, value.ToString())?
-    _ = Assert.Equal(expected, formatter.Format(value, culture))?
+    Assert.Equal(expected, value.ToString())?
+    Assert.Equal(expected, formatter.Format(value, culture))?
     let parsed = ZonedDateTime.Parse(expected, zone)!
-    _ = Assert.True(parsed.Equals(value) && parsed.Offset.Equals(value.Offset), "Same named zone, instant and actual offset")?
+    Assert.True(parsed.Equals(value) && parsed.Offset.Equals(value.Offset), "Same named zone, instant and actual offset")?
 
     let width = expected.Utf8Bytes.Length
     let bytes = System.Array<byte>.Create(width + 1)
     let writer = FormatWriter(bytes)
-    _ = Assert.True(writer.TryWrite(">"), "Prefix")?
-    _ = Assert.True(writer.TryFormat(value, (), culture, formatter), "Exact remaining capacity")?
-    _ = Assert.Equal(">" + expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+    Assert.True(writer.TryWrite(">"), "Prefix")?
+    Assert.True(writer.TryFormat(value, (), culture, formatter), "Exact remaining capacity")?
+    Assert.Equal(">" + expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
     let shortBytes = System.Array<byte>.Create(width)
     let shortWriter = FormatWriter(shortBytes)
-    _ = Assert.True(shortWriter.TryWrite(">"), "Short destination prefix")?
-    _ = Assert.True(!formatter.TryFormat(value, (), culture, shortWriter), "One byte short")?
+    Assert.True(shortWriter.TryWrite(">"), "Short destination prefix")?
+    Assert.True(!formatter.TryFormat(value, (), culture, shortWriter), "One byte short")?
     return Assert.True(shortWriter.BytesWritten == 1 && shortBytes[0] == (byte)62, "Preserved prefix")
 }
 
 [Test]
 func `Zoned formatting distinguishes both occurrences of an overlapping local time`() -> Result<unit, TestFailure> {
-    _ = CheckZonedFormat("Europe/Stockholm", "2024-10-27T00:30:00.1234567Z", "2024-10-27T02:30:00.1234567+02:00")?
+    CheckZonedFormat("Europe/Stockholm", "2024-10-27T00:30:00.1234567Z", "2024-10-27T02:30:00.1234567+02:00")?
     return CheckZonedFormat("Europe/Stockholm", "2024-10-27T01:30:00.1234567Z", "2024-10-27T02:30:00.1234567+01:00")
 }
 
 [Test]
 func `Zoned formatting preserves fractional ticks and whole-second offsets across midnight`() -> Result<unit, TestFailure> {
-    _ = CheckZonedFormat("Europe/Paris", "1900-01-01T23:50:39.0000001Z", "1900-01-02T00:00:00.0000001+00:09:21")?
-    _ = CheckZonedFormat("America/New_York", "2024-01-01T00:00:00Z", "2023-12-31T19:00:00.0000000-05:00")?
+    CheckZonedFormat("Europe/Paris", "1900-01-01T23:50:39.0000001Z", "1900-01-02T00:00:00.0000001+00:09:21")?
+    CheckZonedFormat("America/New_York", "2024-01-01T00:00:00Z", "2023-12-31T19:00:00.0000000-05:00")?
     return CheckZonedFormat("Etc/UTC", "2099-12-31T23:59:59.9999999Z", "2099-12-31T23:59:59.9999999Z")
 }
 
@@ -185,24 +185,24 @@ func `Zoned formatting preserves fractional ticks and whole-second offsets acros
 func `DateTime formatting preserves the active alternative culture and offset`() -> Result<unit, TestFailure> {
     let formatter = DateTimeFormatter()
     let civil: DateTime = LocalDateTime.Parse("2024-10-27T02:30:00.0000001", Culture.Invariant)!
-    _ = Assert.Equal("10/27/2024 2:30:00.0000001 AM", formatter.Format(civil, "G", Culture.EnglishUnitedStates))?
-    _ = Assert.Equal("2024-10-27T02:30:00.0000001", civil.ToString("o", Culture.SwedishSweden))?
-    _ = Assert.Equal(formatter.Format(civil, "", Culture.Current), civil.ToString())?
+    Assert.Equal("10/27/2024 2:30:00.0000001 AM", formatter.Format(civil, "G", Culture.EnglishUnitedStates))?
+    Assert.Equal("2024-10-27T02:30:00.0000001", civil.ToString("o", Culture.SwedishSweden))?
+    Assert.Equal(formatter.Format(civil, "", Culture.Current), civil.ToString())?
     let zone = TimeZone.Find("Europe/Stockholm")!
     for offset in ["+02:00", "+01:00"] {
         let stamp = "2024-10-27T02:30:00.0000001" + offset
         let resolved: DateTime = ZonedDateTime.Parse(stamp, zone)!
-        _ = Assert.Equal(stamp, formatter.Format(resolved, "O", Culture.EnglishUnitedStates))?
+        Assert.Equal(stamp, formatter.Format(resolved, "O", Culture.EnglishUnitedStates))?
         let expected = "2024-10-27 02:30:00,0000001 " + offset
-        _ = Assert.Equal(expected, resolved.ToString("G", Culture.SwedishSweden))?
+        Assert.Equal(expected, resolved.ToString("G", Culture.SwedishSweden))?
         let bytes = System.Array<byte>.Create(expected.Utf8Bytes.Length)
         let writer = FormatWriter(bytes)
-        _ = Assert.True(formatter.TryFormat(resolved, "", Culture.SwedishSweden, writer), "Exact fit")?
-        _ = Assert.Equal(expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+        Assert.True(formatter.TryFormat(resolved, "", Culture.SwedishSweden, writer), "Exact fit")?
+        Assert.Equal(expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
         let shortWriter = FormatWriter(bytes)
-        _ = Assert.True(shortWriter.TryWrite(">"), "Prefix")?
-        _ = Assert.True(!formatter.TryFormat(resolved, "G", Culture.SwedishSweden, shortWriter), "One byte short")?
-        _ = Assert.True(shortWriter.BytesWritten == 1 && bytes[0] == (byte)62, "Preserved prefix")?
+        Assert.True(shortWriter.TryWrite(">"), "Prefix")?
+        Assert.True(!formatter.TryFormat(resolved, "G", Culture.SwedishSweden, shortWriter), "One byte short")?
+        Assert.True(shortWriter.BytesWritten == 1 && bytes[0] == (byte)62, "Preserved prefix")?
     }
     let empty = default(DateTime)
     return Assert.Equal("", empty.ToString())

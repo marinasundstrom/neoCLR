@@ -46,7 +46,7 @@ func ContractChecks() -> Result<string, string> {
     let retained = document.Field("a")?
     Check(retained is JsonNull)
     let array = JsonValue.ArrayValue()
-    _ = array.Add(JsonValue.BooleanValue(false))?
+    array.Add(JsonValue.BooleanValue(false))?
     match array.Item(-1) {
         Failure(_) => { }
         Ok(_) => Panic("Negative index accepted")
@@ -70,7 +70,7 @@ func ContractChecks() -> Result<string, string> {
 
 func WriterChecks() -> Result<string, string> {
     let cycle = JsonValue.ArrayValue()
-    _ = cycle.Add(cycle)?
+    cycle.Add(cycle)?
     match WriteDocument(cycle) {
         Failure(_) => { }
         Ok(_) => Panic("Cyclic tree accepted")
@@ -79,17 +79,17 @@ func WriterChecks() -> Result<string, string> {
     let wide = JsonValue.ArrayValue()
     let zero = JsonValue.NumberValue("0")?
     for index in 0..31 {
-        _ = wide.Add(zero)?
+        wide.Add(zero)?
     }
-    _ = root.Add(wide)?
+    root.Add(wide)?
     match WriteDocument(root) {
         Failure(_) => { }
         Ok(_) => Panic("Oversized tree accepted")
     }
     // Each string fits the message codec, but the combined document does not.
     let large = JsonValue.ArrayValue()
-    _ = large.Add(JsonValue.StringValue("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"))?
-    _ = large.Add(JsonValue.StringValue("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"))?
+    large.Add(JsonValue.StringValue("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"))?
+    large.Add(JsonValue.StringValue("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"))?
     match WriteDocument(large) {
         Failure(_) => { }
         Ok(_) => Panic("Oversized output accepted")

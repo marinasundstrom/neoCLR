@@ -10,82 +10,82 @@ import System.Collections.*
 [Test]
 func `URI reference resolution corpus group 1`() -> Result<unit, TestFailure> {
     let baseUri = RequiredUri("http://a/b/c/d;p?q")?
-    _ = CheckResolution(baseUri, "g:h", "g:h")?
-    _ = CheckResolution(baseUri, "g", "http://a/b/c/g")?
-    _ = CheckResolution(baseUri, "./g", "http://a/b/c/g")?
-    _ = CheckResolution(baseUri, "g/", "http://a/b/c/g/")?
-    _ = CheckResolution(baseUri, "/g", "http://a/g")?
-    _ = CheckResolution(baseUri, "//g", "http://g")?
-    _ = CheckResolution(baseUri, "?y", "http://a/b/c/d;p?y")?
-    _ = CheckResolution(baseUri, "g?y", "http://a/b/c/g?y")?
+    CheckResolution(baseUri, "g:h", "g:h")?
+    CheckResolution(baseUri, "g", "http://a/b/c/g")?
+    CheckResolution(baseUri, "./g", "http://a/b/c/g")?
+    CheckResolution(baseUri, "g/", "http://a/b/c/g/")?
+    CheckResolution(baseUri, "/g", "http://a/g")?
+    CheckResolution(baseUri, "//g", "http://g")?
+    CheckResolution(baseUri, "?y", "http://a/b/c/d;p?y")?
+    CheckResolution(baseUri, "g?y", "http://a/b/c/g?y")?
     return Assert.True(true, "Resolution corpus group completed")
 }
 
 [Test]
 func `URI reference resolution corpus group 2`() -> Result<unit, TestFailure> {
     let baseUri = RequiredUri("http://a/b/c/d;p?q")?
-    _ = CheckResolution(baseUri, "#s", "http://a/b/c/d;p?q#s")?
-    _ = CheckResolution(baseUri, "g#s", "http://a/b/c/g#s")?
-    _ = CheckResolution(baseUri, "g?y#s", "http://a/b/c/g?y#s")?
-    _ = CheckResolution(baseUri, ";x", "http://a/b/c/;x")?
-    _ = CheckResolution(baseUri, "g;x", "http://a/b/c/g;x")?
-    _ = CheckResolution(baseUri, "g;x?y#s", "http://a/b/c/g;x?y#s")?
-    _ = CheckResolution(baseUri, "", "http://a/b/c/d;p?q")?
-    _ = CheckResolution(baseUri, ".", "http://a/b/c/")?
+    CheckResolution(baseUri, "#s", "http://a/b/c/d;p?q#s")?
+    CheckResolution(baseUri, "g#s", "http://a/b/c/g#s")?
+    CheckResolution(baseUri, "g?y#s", "http://a/b/c/g?y#s")?
+    CheckResolution(baseUri, ";x", "http://a/b/c/;x")?
+    CheckResolution(baseUri, "g;x", "http://a/b/c/g;x")?
+    CheckResolution(baseUri, "g;x?y#s", "http://a/b/c/g;x?y#s")?
+    CheckResolution(baseUri, "", "http://a/b/c/d;p?q")?
+    CheckResolution(baseUri, ".", "http://a/b/c/")?
     return Assert.True(true, "Resolution corpus group completed")
 }
 
 [Test]
 func `URI reference resolution corpus group 3`() -> Result<unit, TestFailure> {
     let baseUri = RequiredUri("http://a/b/c/d;p?q")?
-    _ = CheckResolution(baseUri, "./", "http://a/b/c/")?
-    _ = CheckResolution(baseUri, "..", "http://a/b/")?
-    _ = CheckResolution(baseUri, "../", "http://a/b/")?
-    _ = CheckResolution(baseUri, "../g", "http://a/b/g")?
-    _ = CheckResolution(baseUri, "../..", "http://a/")?
-    _ = CheckResolution(baseUri, "../../", "http://a/")?
-    _ = CheckResolution(baseUri, "../../g", "http://a/g")?
-    _ = CheckResolution(baseUri, "../../../g", "http://a/g")?
+    CheckResolution(baseUri, "./", "http://a/b/c/")?
+    CheckResolution(baseUri, "..", "http://a/b/")?
+    CheckResolution(baseUri, "../", "http://a/b/")?
+    CheckResolution(baseUri, "../g", "http://a/b/g")?
+    CheckResolution(baseUri, "../..", "http://a/")?
+    CheckResolution(baseUri, "../../", "http://a/")?
+    CheckResolution(baseUri, "../../g", "http://a/g")?
+    CheckResolution(baseUri, "../../../g", "http://a/g")?
     return Assert.True(true, "Resolution corpus group completed")
 }
 
 [Test]
 func `URI reference resolution corpus group 4`() -> Result<unit, TestFailure> {
     let baseUri = RequiredUri("http://a/b/c/d;p?q")?
-    _ = CheckResolution(baseUri, "../../../../g", "http://a/g")?
-    _ = CheckResolution(baseUri, "/./g", "http://a/g")?
-    _ = CheckResolution(baseUri, "/../g", "http://a/g")?
-    _ = CheckResolution(baseUri, "g.", "http://a/b/c/g.")?
-    _ = CheckResolution(baseUri, ".g", "http://a/b/c/.g")?
-    _ = CheckResolution(baseUri, "g..", "http://a/b/c/g..")?
-    _ = CheckResolution(baseUri, "..g", "http://a/b/c/..g")?
-    _ = CheckResolution(baseUri, "./../g", "http://a/b/g")?
+    CheckResolution(baseUri, "../../../../g", "http://a/g")?
+    CheckResolution(baseUri, "/./g", "http://a/g")?
+    CheckResolution(baseUri, "/../g", "http://a/g")?
+    CheckResolution(baseUri, "g.", "http://a/b/c/g.")?
+    CheckResolution(baseUri, ".g", "http://a/b/c/.g")?
+    CheckResolution(baseUri, "g..", "http://a/b/c/g..")?
+    CheckResolution(baseUri, "..g", "http://a/b/c/..g")?
+    CheckResolution(baseUri, "./../g", "http://a/b/g")?
     return Assert.True(true, "Resolution corpus group completed")
 }
 
 [Test]
 func `URI reference resolution corpus group 5`() -> Result<unit, TestFailure> {
     let baseUri = RequiredUri("http://a/b/c/d;p?q")?
-    _ = CheckResolution(baseUri, "./g/.", "http://a/b/c/g/")?
-    _ = CheckResolution(baseUri, "g/./h", "http://a/b/c/g/h")?
-    _ = CheckResolution(baseUri, "g/../h", "http://a/b/c/h")?
-    _ = CheckResolution(baseUri, "g;x=1/./y", "http://a/b/c/g;x=1/y")?
-    _ = CheckResolution(baseUri, "g;x=1/../y", "http://a/b/c/y")?
-    _ = CheckResolution(baseUri, "g?y/./x", "http://a/b/c/g?y/./x")?
-    _ = CheckResolution(baseUri, "g?y/../x", "http://a/b/c/g?y/../x")?
-    _ = CheckResolution(baseUri, "g#s/./x", "http://a/b/c/g#s/./x")?
+    CheckResolution(baseUri, "./g/.", "http://a/b/c/g/")?
+    CheckResolution(baseUri, "g/./h", "http://a/b/c/g/h")?
+    CheckResolution(baseUri, "g/../h", "http://a/b/c/h")?
+    CheckResolution(baseUri, "g;x=1/./y", "http://a/b/c/g;x=1/y")?
+    CheckResolution(baseUri, "g;x=1/../y", "http://a/b/c/y")?
+    CheckResolution(baseUri, "g?y/./x", "http://a/b/c/g?y/./x")?
+    CheckResolution(baseUri, "g?y/../x", "http://a/b/c/g?y/../x")?
+    CheckResolution(baseUri, "g#s/./x", "http://a/b/c/g#s/./x")?
     return Assert.True(true, "Resolution corpus group completed")
 }
 
 [Test]
 func `URI reference resolution corpus group 6`() -> Result<unit, TestFailure> {
     let baseUri = RequiredUri("http://a/b/c/d;p?q")?
-    _ = CheckResolution(baseUri, "g#s/../x", "http://a/b/c/g#s/../x")?
-    _ = CheckResolution(baseUri, "http:g", "http:g")?
-    _ = CheckResolution(baseUri, "?", "http://a/b/c/d;p?")?
-    _ = CheckResolution(baseUri, "#", "http://a/b/c/d;p?q#")?
-    _ = CheckResolution(baseUri, "a%2Fb", "http://a/b/c/a%2Fb")?
-    _ = CheckResolution(baseUri, "%2e%2e/g", "http://a/b/c/%2e%2e/g")?
+    CheckResolution(baseUri, "g#s/../x", "http://a/b/c/g#s/../x")?
+    CheckResolution(baseUri, "http:g", "http:g")?
+    CheckResolution(baseUri, "?", "http://a/b/c/d;p?")?
+    CheckResolution(baseUri, "#", "http://a/b/c/d;p?q#")?
+    CheckResolution(baseUri, "a%2Fb", "http://a/b/c/a%2Fb")?
+    CheckResolution(baseUri, "%2e%2e/g", "http://a/b/c/%2e%2e/g")?
     return Assert.True(true, "Resolution corpus group completed")
 }
 
@@ -93,7 +93,7 @@ func `URI reference resolution corpus group 6`() -> Result<unit, TestFailure> {
 func `URI parsing rejects every invalid grammar corpus input`() -> Result<unit, TestFailure> {
     for text in ["a b", "a\\b", "a\n", "%", "%0", "%zz", "1:a", ":a", "a#b#c", "http://a:xyz/", "http://a:1:2/", "http://a@b@c/", "é", "<x>"] {
         if Uri.Parse(text) is Failure(let error) {
-            _ = Assert.True(error is UriError.InvalidFormat, "Invalid grammar error kind")?
+            Assert.True(error is UriError.InvalidFormat, "Invalid grammar error kind")?
         } else {
             return Assert.True(false, "Invalid URI accepted: " + text)
         }
@@ -105,11 +105,11 @@ func `URI parsing rejects every invalid grammar corpus input`() -> Result<unit, 
 func `URI byte parsing preserves ASCII boundaries and encoded Unicode`() -> Result<unit, TestFailure> {
     for text in ["AZaz09+.-:a", "http://user:secret@example.test:80/a%2Fb?q=%C3%A9#%fF", "/-._~!$&'()*+,;=@/?:#", "%00%7F%80%ff"] {
         let uri = RequiredUri(text)?
-        _ = Assert.Equal(text, uri.Text)?
+        Assert.Equal(text, uri.Text)?
     }
     for text in ["a%0G", "a%G0", "a%/0", "a%:0", "a%`0", "a%g0", "a%é", "http://a/雪", "http://a/?😀", "http://a/#é", "a\t", "a\r"] {
         if Uri.Parse(text) is Failure(let error) {
-            _ = Assert.True(error is UriError.InvalidFormat, "Byte grammar must reject raw non-ASCII and invalid hex")?
+            Assert.True(error is UriError.InvalidFormat, "Byte grammar must reject raw non-ASCII and invalid hex")?
         } else {
             return Assert.True(false, "Invalid byte grammar accepted: " + text)
         }
@@ -122,27 +122,27 @@ func `URI classification and equality preserve literal identity`() -> Result<uni
     let empty = RequiredUri("")?
     let mail = RequiredUri("mailto:a@example.test")?
     let authority = RequiredUri("//a/path")?
-    _ = Assert.True(empty.IsRelative && mail.IsAbsolute && authority.IsRelative, "URI reference classification")?
+    Assert.True(empty.IsRelative && mail.IsAbsolute && authority.IsRelative, "URI reference classification")?
     let upper = RequiredUri("http://A/")?
     let lower = RequiredUri("http://a/")?
-    _ = Assert.True(!upper.Equals(lower), "Current URI value equality is ordinal")?
+    Assert.True(!upper.Equals(lower), "Current URI value equality is ordinal")?
     let value: Object = RequiredUri("a")?
     return Assert.True(!value.Equals("a"), "URI does not equal plain text")
 }
 
 [Test]
 func `URI resolution handles authority and path bases and rejects relative bases`() -> Result<unit, TestFailure> {
-    _ = CheckResolution(RequiredUri("http://a")?, "child", "http://a/child")?
-    _ = CheckResolution(RequiredUri("http://a/b/")?, "child", "http://a/b/child")?
-    _ = CheckResolution(RequiredUri("http://a/b")?, "child", "http://a/child")?
+    CheckResolution(RequiredUri("http://a")?, "child", "http://a/child")?
+    CheckResolution(RequiredUri("http://a/b/")?, "child", "http://a/b/child")?
+    CheckResolution(RequiredUri("http://a/b")?, "child", "http://a/child")?
     // Dot removal may expose an authority marker; subsequent resolution must
     // use the same components as parsing the resulting text.
     let unusual = RequiredUri("x:/a")?
     let Ok(exposed) = unusual.Resolve(".//b") else {
         return Assert.True(false, "Exposed authority")
     }
-    _ = Assert.Equal("x://b", exposed.Text)?
-    _ = CheckResolution(exposed, "child", "x://b/child")?
+    Assert.Equal("x://b", exposed.Text)?
+    CheckResolution(exposed, "child", "x://b/child")?
     let relative = RequiredUri("relative")?
     if relative.Resolve("http://a/") is Failure(let error) {
         return Assert.True(error is UriError.BaseNotAbsolute, "Resolution requires an absolute base")
@@ -167,9 +167,9 @@ func `URI parsing and resolution enforce the byte quota`() -> Result<unit, TestF
         index += 1
     }
     let maximum = RequiredUri(text)?
-    _ = Assert.Equal(text, maximum.Text)?
+    Assert.Equal(text, maximum.Text)?
     if Uri.Parse(text + "x") is Failure(let error) {
-        _ = Assert.True(error is UriError.TooLong, "One extra byte exceeds URI quota")?
+        Assert.True(error is UriError.TooLong, "One extra byte exceeds URI quota")?
     } else {
         return Assert.True(false, "Oversized URI must fail")
     }
@@ -191,18 +191,18 @@ func CheckResolution(baseUri: Uri, reference: string, expected: string) -> Resul
     let Ok(uri) = baseUri.Resolve(reference) else {
         return Assert.True(false, "URI resolution failed: " + reference)
     }
-    _ = Assert.Equal(expected, uri.Text)?
-    _ = Assert.True(uri.IsAbsolute && !uri.IsRelative, "Resolved URI is absolute")?
+    Assert.Equal(expected, uri.Text)?
+    Assert.True(uri.IsAbsolute && !uri.IsRelative, "Resolved URI is absolute")?
     let same = RequiredUri(expected)?
-    _ = Assert.True(uri.Equals(same), "Resolved value equality")?
-    _ = Assert.Equal(same.GetHashCode(), uri.GetHashCode())?
+    Assert.True(uri.Equals(same), "Resolved value equality")?
+    Assert.Equal(same.GetHashCode(), uri.GetHashCode())?
     let values = ArrayList<Uri>()
     values.Add(uri)
-    _ = Assert.True(values[0].Equals(same), "Collection retains URI value")?
+    Assert.True(values[0].Equals(same), "Collection retains URI value")?
     let comparable: EquatableTo<Uri> = uri
     let boxed: Object = uri
-    _ = Assert.True(comparable.Equals(same) && boxed.Equals(same), "Interface and Object dispatch agree")?
-    _ = Assert.Equal(expected, boxed.ToString())?
+    Assert.True(comparable.Equals(same) && boxed.Equals(same), "Interface and Object dispatch agree")?
+    Assert.Equal(expected, boxed.ToString())?
     let parsedReference = RequiredUri(reference)?
     if baseUri.Resolve(parsedReference) is Ok(let typed) {
         return Assert.True(typed.Equals(uri), "Typed and text resolution agree")

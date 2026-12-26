@@ -33,9 +33,9 @@ func `Unchanged line endings retain the original string`() -> Result<unit, TestF
     let plain = "é👨‍👩‍👧‍👦"
     let lf = "a\nb\n"
     let crlf = "a\r\nb\r\n"
-    _ = Assert.True(Object.ReferenceEquals(plain, plain.ReplaceLineEndings()), "Plain text retains its owner")?
-    _ = Assert.True(Object.ReferenceEquals(lf, lf.ReplaceLineEndings()), "Default LF retains its owner")?
-    _ = Assert.True(Object.ReferenceEquals(crlf, crlf.ReplaceLineEndings("\r\n")), "Matching CRLF retains its owner")?
+    Assert.True(Object.ReferenceEquals(plain, plain.ReplaceLineEndings()), "Plain text retains its owner")?
+    Assert.True(Object.ReferenceEquals(lf, lf.ReplaceLineEndings()), "Default LF retains its owner")?
+    Assert.True(Object.ReferenceEquals(crlf, crlf.ReplaceLineEndings("\r\n")), "Matching CRLF retains its owner")?
     return Ok(())
 }
 

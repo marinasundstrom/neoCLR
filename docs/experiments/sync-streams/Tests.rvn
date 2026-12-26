@@ -45,7 +45,7 @@ async func `Synchronous stream capabilities share cursor quota and close state w
     let destination: byte[] = [(byte)9, (byte)9, (byte)9, (byte)9]
     let read = await stream.Read(destination, 1, 1)
     _ = Count(read, 1)?
-    _ = Assert.True(destination[0] == 9 && destination[1] == 2 && destination[2] == 9, "Async read preserves window sentinels")?
+    Assert.True(destination[0] == 9 && destination[1] == 2 && destination[2] == 9, "Async read preserves window sentinels")?
     _ = ReadRemaining(input, destination)?
     let flushed = await stream.Flush()
     _ = Succeeded(flushed)?
@@ -62,7 +62,7 @@ async func `Synchronous stream capabilities share cursor quota and close state w
 func ReadRemaining(input: SyncInputStream, destination: byte[]) -> Result<unit, TestFailure> {
     let view: Span<byte> = destination
     _ = Count(input.Read(view.Slice(2, 2)), 1)?
-    _ = Assert.True(destination[2] == 3 && destination[3] == 9, "Sync read shares cursor and preserves sentinel")?
+    Assert.True(destination[2] == 3 && destination[3] == 9, "Sync read shares cursor and preserves sentinel")?
     _ = Count(input.Read(view), 0)?
     return Ok(())
 }

@@ -107,7 +107,7 @@ func RoundTrip(text: string) -> Result<string, string> {
     Check(actual == canonical)
     // Also force partial writes and reads independently of MemoryStream.
     let output = ShortOutput(-1, false)
-    _ = JsonSerializer.Serialize(output, original)?
+    JsonSerializer.Serialize(output, original)?
     Check(!output.Closed && output.Flushes == 0)
     let input = ShortInput(output.Bytes, -1)
     let shortValue = JsonSerializer.Deserialize(input)?

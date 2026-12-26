@@ -135,7 +135,7 @@ public class HttpContext {
     internal func RespondMethodNotAllowed(methods: string[]) {
         EnsureActive()
         response.Respond((HttpStatusCode)405, HttpStringContent("Method not allowed"))
-        _ = response.SetHeader("Allow", String.Join(", ", methods))!
+        response.SetHeader("Allow", String.Join(", ", methods))!
     }
 
     internal func Finish() -> HttpServerResponse {

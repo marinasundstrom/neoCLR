@@ -300,7 +300,7 @@ internal class MediaTypeParser {
     }
 
     func Parse() -> Result<MediaType, HttpError> {
-        _ = MediaTypeSyntax.Validate(source)?
+        MediaTypeSyntax.Validate(source)?
         // Only materialize after the shared wire grammar has admitted the input.
         SkipSpace()
         let typeToken = ReadToken()?

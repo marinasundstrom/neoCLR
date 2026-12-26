@@ -154,7 +154,7 @@ public class GZipStream : InputStream, OutputStream {
         let memory: ReadOnlyMemory<byte> = buffer
         let source = memory.Slice(offset, count)
         self.failed = true
-        _ = (await self.Header(sink, cancellationToken))?
+        (await self.Header(sink, cancellationToken))?
         var consumed = 0
         while consumed < count {
             let remaining = count - consumed
@@ -164,7 +164,7 @@ public class GZipStream : InputStream, OutputStream {
             let compressed = GZipEncoder().Encode(source.Slice(consumed, length))
             self.crc = GZipEncoder.AccumulateCrc(self.crc, source.Slice(consumed, length))
             self.size = (self.size + (long)length) % 4294967296L
-            _ = (await sink.Write(compressed, 0, compressed.Length, cancellationToken))?
+            (await sink.Write(compressed, 0, compressed.Length, cancellationToken))?
             if self.closed {
                 return Failure(StreamError.Closed)
             }
@@ -177,7 +177,7 @@ public class GZipStream : InputStream, OutputStream {
     private async func Header(sink: OutputStream, cancellationToken: CancellationToken) -> Task<Result<unit, StreamError>> {
         if !self.started {
             let header: byte[] = [(byte)31,(byte)139,(byte)8,(byte)0,(byte)0,(byte)0,(byte)0,(byte)0,(byte)0,(byte)255]
-            _ = (await sink.Write(header, 0, header.Length, cancellationToken))?
+            (await sink.Write(header, 0, header.Length, cancellationToken))?
             if self.closed {
                 return Failure(StreamError.Closed)
             }
@@ -208,7 +208,7 @@ public class GZipStream : InputStream, OutputStream {
             return Ok(())
         }
         self.failed = true
-        _ = (await self.Header(sink, cancellationToken))?
+        (await self.Header(sink, cancellationToken))?
         let trailer = System.Array<byte>.Create(13)
         trailer[0] = (byte)1
         trailer[1] = (byte)0
@@ -223,7 +223,7 @@ public class GZipStream : InputStream, OutputStream {
             sizeBytes = sizeBytes / 256L
             index += 1
         }
-        _ = (await sink.Write(trailer, 0, trailer.Length, cancellationToken))?
+        (await sink.Write(trailer, 0, trailer.Length, cancellationToken))?
         if self.closed {
             return Failure(StreamError.Closed)
         }
@@ -251,7 +251,7 @@ public class GZipStream : InputStream, OutputStream {
             return Failure(StreamError.IoFailure)
         }
         self.failed = true
-        _ = (await sink.Flush(cancellationToken))?
+        (await sink.Flush(cancellationToken))?
         if self.closed {
             return Failure(StreamError.Closed)
         }

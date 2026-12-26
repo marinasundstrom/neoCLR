@@ -10,8 +10,8 @@ import NeoClr.Testing.*
 func `PriorityArrayQueue grows and removes the lowest priority first`() -> Result<unit, TestFailure> {
     let comparer = CountingPriorityComparer()
     let queue = PriorityArrayQueue<int, int>(1, comparer)
-    _ = Assert.True(queue.Peek() is None, "New queue is empty")?
-    _ = Assert.True(queue.Dequeue() is None, "Empty removal is safe")?
+    Assert.True(queue.Peek() is None, "New queue is empty")?
+    Assert.True(queue.Dequeue() is None, "Empty removal is safe")?
     // A permutation exercises both child branches and many heap levels.
     var index = 0
     while index < 127 {
@@ -19,17 +19,17 @@ func `PriorityArrayQueue grows and removes the lowest priority first`() -> Resul
         queue.Enqueue(priority + 1000, priority)
         index = index + 1
     }
-    _ = Assert.Equal(127, queue.Count)?
-    _ = Assert.True(queue.Capacity >= 127, "Storage grows")?
+    Assert.Equal(127, queue.Count)?
+    Assert.True(queue.Capacity >= 127, "Storage grows")?
     index = 0
     while index < 127 {
-        _ = Assert.True(queue.PeekPriority() is Some(let priority) && priority == index, "Priority order")?
-        _ = Assert.True(queue.Peek() is Some(let value) && value == index + 1000, "Element stays paired with priority")?
-        _ = Assert.True(queue.Dequeue() is Some(let value) && value == index + 1000, "Removal order")?
+        Assert.True(queue.PeekPriority() is Some(let priority) && priority == index, "Priority order")?
+        Assert.True(queue.Peek() is Some(let value) && value == index + 1000, "Element stays paired with priority")?
+        Assert.True(queue.Dequeue() is Some(let value) && value == index + 1000, "Removal order")?
         index = index + 1
     }
-    _ = Assert.Equal(0, queue.Count)?
-    _ = Assert.True(queue.PeekPriority() is None, "Drained priority is absent")?
+    Assert.Equal(0, queue.Count)?
+    Assert.True(queue.PeekPriority() is None, "Drained priority is absent")?
     return Assert.True(comparer.Count <= 254 * 14, "Heap operations must not scan the whole queue")
 }
 
@@ -43,9 +43,9 @@ func `PriorityArrayQueue accepts reversed ordering and preserves reference ident
     second.Value = 17
     queue.Enqueue(first, 10)
     queue.Enqueue(second, 20)
-    _ = Assert.True(Object.ReferenceEquals(comparer, queue.Comparer), "Comparer identity")?
+    Assert.True(Object.ReferenceEquals(comparer, queue.Comparer), "Comparer identity")?
     if queue.Dequeue() is Some(let value) {
-        _ = Assert.True(Object.ReferenceEquals(second, value), "Highest priority with reverse comparer")?
+        Assert.True(Object.ReferenceEquals(second, value), "Highest priority with reverse comparer")?
     } else {
         return Assert.True(false, "Missing reference")
     }
@@ -67,12 +67,12 @@ func `PriorityArrayQueue duplicate priorities neither lose nor duplicate entries
     var sum = 0
     while queue.Count > 0 {
         if queue.Dequeue() is Some(let value) {
-            _ = Assert.True(!seen.Exists(item => item == value), "No duplicate removal")?
+            Assert.True(!seen.Exists(item => item == value), "No duplicate removal")?
             seen.Add(value)
             sum = sum + value
         }
     }
-    _ = Assert.Equal(32, seen.Count)?
+    Assert.Equal(32, seen.Count)?
     return Assert.Equal(528, sum)
 }
 
@@ -82,11 +82,11 @@ func `PriorityArrayQueue clear retains capacity and permits reuse`() -> Result<u
     queue.Enqueue("old", 1)
     queue.Enqueue("other", 2)
     queue.Clear()
-    _ = Assert.Equal(0, queue.Count)?
-    _ = Assert.Equal(8, queue.Capacity)?
-    _ = Assert.Equal(8, queue.EnsureCapacity(2))?
-    _ = Assert.Equal(16, queue.EnsureCapacity(16))?
-    _ = Assert.True(queue.Peek() is None, "Clear removes entries")?
+    Assert.Equal(0, queue.Count)?
+    Assert.Equal(8, queue.Capacity)?
+    Assert.Equal(8, queue.EnsureCapacity(2))?
+    Assert.Equal(16, queue.EnsureCapacity(16))?
+    Assert.True(queue.Peek() is None, "Clear removes entries")?
     queue.Enqueue("new", -1)
     return Assert.True(queue.Dequeue() is Some("new"), "Storage is reusable")
 }
@@ -96,12 +96,12 @@ func `PriorityArrayQueue interleaved insertions preserve the heap`() -> Result<u
     let queue = PriorityArrayQueue<int, int>(FunctionComparer<int>((left, right) => left.CompareTo(right)))
     queue.Enqueue(30, 30)
     queue.Enqueue(10, 10)
-    _ = Assert.True(queue.Dequeue() is Some(10), "First minimum")?
+    Assert.True(queue.Dequeue() is Some(10), "First minimum")?
     queue.Enqueue(20, 20)
     queue.Enqueue(5, 5)
-    _ = Assert.True(queue.Dequeue() is Some(5), "New minimum")?
-    _ = Assert.True(queue.Dequeue() is Some(20), "Single-child repair")?
-    _ = Assert.True(queue.Dequeue() is Some(30), "Last element")?
+    Assert.True(queue.Dequeue() is Some(5), "New minimum")?
+    Assert.True(queue.Dequeue() is Some(20), "Single-child repair")?
+    Assert.True(queue.Dequeue() is Some(30), "Last element")?
     queue.Enqueue(1, 1)
     return Assert.True(queue.Dequeue() is Some(1), "Reuse after drain")
 }

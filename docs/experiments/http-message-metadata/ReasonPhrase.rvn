@@ -18,18 +18,18 @@ async func Check(client: HttpClient, url: string, code: int, reason: string, str
     }
     use ownedResponse = response
     if disposeFirst { response.Dispose() }
-    _ = Assert.Equal(code, (int)response.StatusCode)?
-    _ = Assert.True(response.IsSuccessStatusCode == (code >= 200 && code <= 299), "Success follows the status code")?
-    _ = Assert.Equal(1, response.Version.Major)?
-    _ = Assert.Equal(1, response.Version.Minor)?
-    _ = Assert.Equal(reason, response.ReasonPhrase)?
-    _ = Assert.Equal(reason, response.ReasonPhrase)?
+    Assert.Equal(code, (int)response.StatusCode)?
+    Assert.True(response.IsSuccessStatusCode == (code >= 200 && code <= 299), "Success follows the status code")?
+    Assert.Equal(1, response.Version.Major)?
+    Assert.Equal(1, response.Version.Minor)?
+    Assert.Equal(reason, response.ReasonPhrase)?
+    Assert.Equal(reason, response.ReasonPhrase)?
     if streamed {
         Console.WriteLine("HEADERS_READY")
         let Ok(text) = await HttpStringContent.Read(response.Content) else {
             return Assert.True(false, "Body read failed")
         }
-        _ = Assert.Equal("x", text)?
+        Assert.Equal("x", text)?
     }
     return Ok(())
 }
@@ -37,9 +37,9 @@ async func Check(client: HttpClient, url: string, code: int, reason: string, str
 [Test]
 async func `HTTP response metadata preserves status version and reason phrases`(root: string) -> Task<Result<unit, TestFailure>> {
     let local = HttpClientResponse(200, ArrayList<HttpHeader>(), HttpMemoryContent(default(ReadOnlyMemory<byte>)))
-    _ = Assert.Equal("OK", local.ReasonPhrase)?
+    Assert.Equal("OK", local.ReasonPhrase)?
     let created = HttpClientResponse(201, ArrayList<HttpHeader>(), HttpMemoryContent(default(ReadOnlyMemory<byte>)))
-    _ = Assert.Equal("", created.ReasonPhrase)?
+    Assert.Equal("", created.ReasonPhrase)?
     use client = HttpClient()
     _ = (await Check(client, String.Concat(root, "/custom"), 201, "Created\tHere  ", false, false))?
     _ = (await Check(client, String.Concat(root, "/empty"), 204, "", false, false))?

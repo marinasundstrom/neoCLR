@@ -15,13 +15,13 @@ func GroupRead([FromRoute(Name: "team")] owner: string, id: int) -> Neo.Web.Http
 func `Route groups compose validated paths before binding and publication`() -> Result<unit, TestFailure> {
     use builder = WebApplication.CreateBuilder()
     use app = builder.Build()!
-    _ = Assert.True(app.MapGroup("relative") is Failure(_), "Prefix requires an absolute path")?
-    _ = Assert.True(app.MapGroup("/bad%2Fpath") is Failure(_), "Escaped separator rejects")?
+    Assert.True(app.MapGroup("relative") is Failure(_), "Prefix requires an absolute path")?
+    Assert.True(app.MapGroup("/bad%2Fpath") is Failure(_), "Escaped separator rejects")?
     let root = app.MapGroup("/")!
     let teams = root.MapGroup("/teams/{team}/")!
     let items = teams.MapGroup("/items")!
-    _ = Assert.Equal("/teams/{team}/items", items.Prefix)?
-    _ = Assert.Equal(0, app.GetEndpoints().Count)?
+    Assert.Equal("/teams/{team}/items", items.Prefix)?
+    Assert.Equal(0, app.GetEndpoints().Count)?
     _ = items.MapGet("/{id}", GroupRead)!
     _ = items.MapPost("", EchoBody)!
     _ = items.Map(HttpMethod.Get, "/current", GroupRead)!
@@ -29,27 +29,27 @@ func `Route groups compose validated paths before binding and publication`() -> 
     _ = items.MapContext("POST", "/manual", Empty)!
     _ = root.Map("/%7Bid%7D/", Empty)!
     let routes = app.GetEndpoints()
-    _ = Assert.Equal(6, routes.Count)?
-    _ = Assert.Equal("/teams/{team}/items/{id}", routes[0].Pattern)?
-    _ = Assert.Equal("owner", routes[0].Parameters[0].Name)?
-    _ = Assert.Equal("team", routes[0].Parameters[0].BindingName)?
-    _ = Assert.True(routes[0].Parameters[0].Source == EndpointParameterSource.Route, "Prefix supplies aliased capture")?
-    _ = Assert.True(routes[0].Parameters[1].Source == EndpointParameterSource.Route, "Child supplies capture")?
-    _ = Assert.Equal(items.Prefix, routes[1].Pattern)?
-    _ = Assert.True(routes[1].Parameters[0].Source == EndpointParameterSource.Body, "Body metadata preserved")?
-    _ = Assert.True(routes[2].Parameters[1].Source == EndpointParameterSource.Query, "Same handler binds separately")?
-    _ = Assert.True(routes[3].Method is null, "All methods")?
-    _ = Assert.Equal("POST", routes[4].Method!.Method)?
-    _ = Assert.Equal("/%7Bid%7D/", routes[5].Pattern)?
-    _ = Assert.True(items.MapGet("relative", GroupRead) is Failure(_), "Child needs a separator")?
-    _ = Assert.True(items.MapGroup("/{team}") is Failure(_), "Duplicate capture inside subgroup")?
-    _ = Assert.True(items.Map("/{team}", Empty) is Failure(_), "Duplicate across group and child")?
-    _ = Assert.True(app.MapContext("GET", "/teams/{name}/items/{other}", Empty) is Failure(_), "Direct ambiguity")?
-    _ = Assert.True(teams.MapContext("GET", "/items/{key}", Empty) is Failure(_), "Sibling ambiguity")?
-    _ = Assert.True(root.MapContext("bad method", "/x", Empty) is Failure(_), "Invalid method")?
+    Assert.Equal(6, routes.Count)?
+    Assert.Equal("/teams/{team}/items/{id}", routes[0].Pattern)?
+    Assert.Equal("owner", routes[0].Parameters[0].Name)?
+    Assert.Equal("team", routes[0].Parameters[0].BindingName)?
+    Assert.True(routes[0].Parameters[0].Source == EndpointParameterSource.Route, "Prefix supplies aliased capture")?
+    Assert.True(routes[0].Parameters[1].Source == EndpointParameterSource.Route, "Child supplies capture")?
+    Assert.Equal(items.Prefix, routes[1].Pattern)?
+    Assert.True(routes[1].Parameters[0].Source == EndpointParameterSource.Body, "Body metadata preserved")?
+    Assert.True(routes[2].Parameters[1].Source == EndpointParameterSource.Query, "Same handler binds separately")?
+    Assert.True(routes[3].Method is null, "All methods")?
+    Assert.Equal("POST", routes[4].Method!.Method)?
+    Assert.Equal("/%7Bid%7D/", routes[5].Pattern)?
+    Assert.True(items.MapGet("relative", GroupRead) is Failure(_), "Child needs a separator")?
+    Assert.True(items.MapGroup("/{team}") is Failure(_), "Duplicate capture inside subgroup")?
+    Assert.True(items.Map("/{team}", Empty) is Failure(_), "Duplicate across group and child")?
+    Assert.True(app.MapContext("GET", "/teams/{name}/items/{other}", Empty) is Failure(_), "Direct ambiguity")?
+    Assert.True(teams.MapContext("GET", "/items/{key}", Empty) is Failure(_), "Sibling ambiguity")?
+    Assert.True(root.MapContext("bad method", "/x", Empty) is Failure(_), "Invalid method")?
     let deep = root.MapGroup("/a/b/c/d/e/f/g/h/i/j/k/l/m/n/o/p")!
-    _ = Assert.True(deep.Map("/q", Empty) is Failure(_), "Combined segment limit")?
-    _ = Assert.Equal(6, app.GetEndpoints().Count)?
+    Assert.True(deep.Map("/q", Empty) is Failure(_), "Combined segment limit")?
+    Assert.Equal(6, app.GetEndpoints().Count)?
     return Assert.Equal(6, routes.Count)
 }
 
@@ -58,25 +58,25 @@ func `Versioned scopes constrain one capture without changing their parent`() ->
     use builder = WebApplication.CreateBuilder()
     use app = builder.Build()!
     let root = app.MapGroup("/api")!
-    _ = Assert.True(root.WithApiVersion("1") is Failure(_), "Capture required")?
+    Assert.True(root.WithApiVersion("1") is Failure(_), "Capture required")?
     let versions = root.MapGroup("/{apiVersion}")!
-    _ = Assert.True(versions.WithApiVersion("") is Failure(_), "Empty version")?
-    _ = Assert.True(versions.WithApiVersion("../2") is Failure(_), "Invalid token")?
+    Assert.True(versions.WithApiVersion("") is Failure(_), "Empty version")?
+    Assert.True(versions.WithApiVersion("../2") is Failure(_), "Invalid token")?
     let first = versions.WithApiVersion("1")!
     let second = versions.WithApiVersion("2.0-beta")!
-    _ = Assert.True(first.WithApiVersion("3") is Failure(_), "Cannot replace inherited constraint")?
+    Assert.True(first.WithApiVersion("3") is Failure(_), "Cannot replace inherited constraint")?
     let child = second.MapGroup("/{id}")!
     _ = first.MapContext("GET", "/{key}", Empty)!
     _ = child.MapContext("GET", "", Empty)!
-    _ = Assert.True(second.MapContext("GET", "/{x}", Empty) is Failure(_), "Same version")?
-    _ = Assert.True(versions.MapContext("GET", "/{x}", Empty) is Failure(_), "Unconstrained overlap")?
+    Assert.True(second.MapContext("GET", "/{x}", Empty) is Failure(_), "Same version")?
+    Assert.True(versions.MapContext("GET", "/{x}", Empty) is Failure(_), "Unconstrained overlap")?
     let shifted = root.MapGroup("/{id}/{apiVersion}")!
     let third = shifted.WithApiVersion("3")!
-    _ = Assert.True(third.MapContext("GET", "", Empty) is Failure(_), "Different capture slots can overlap")?
+    Assert.True(third.MapContext("GET", "", Empty) is Failure(_), "Different capture slots can overlap")?
     _ = versions.Map("/info", Empty)!
     let routes = app.GetEndpoints()
-    _ = Assert.Equal(3, routes.Count)?
-    _ = Assert.Equal("1", routes[0].ApiVersion!)?
-    _ = Assert.Equal("2.0-beta", routes[1].ApiVersion!)?
+    Assert.Equal(3, routes.Count)?
+    Assert.Equal("1", routes[0].ApiVersion!)?
+    Assert.Equal("2.0-beta", routes[1].ApiVersion!)?
     return Assert.True(routes[2].ApiVersion is null, "Parent stays unconstrained")
 }

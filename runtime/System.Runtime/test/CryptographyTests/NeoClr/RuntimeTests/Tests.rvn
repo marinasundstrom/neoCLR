@@ -15,7 +15,7 @@ func `SHA256 preserves aliases tails and short destinations`() -> Result<unit, T
         (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0,
         (byte)165
     ]
-    _ = Assert.True(SHA256.HashData(data, output) is Ok(32), "SHA result")?
+    Assert.True(SHA256.HashData(data, output) is Ok(32), "SHA result")?
     let expected: byte[] = [
         (byte)186, (byte)120, (byte)22, (byte)191, (byte)143, (byte)1, (byte)207, (byte)234,
         (byte)65, (byte)65, (byte)64, (byte)222, (byte)93, (byte)174, (byte)34, (byte)35,
@@ -24,20 +24,20 @@ func `SHA256 preserves aliases tails and short destinations`() -> Result<unit, T
     ]
     var index = 0
     while index < expected.Length {
-        _ = Assert.Equal((int)expected[index], (int)output[index])?
+        Assert.Equal((int)expected[index], (int)output[index])?
         index = index + 1
     }
-    _ = Assert.Equal(165, (int)output[32])?
+    Assert.Equal(165, (int)output[32])?
     let shortBuffer: byte[] = [(byte)165]
-    _ = Assert.True(SHA256.HashData(data, shortBuffer) is Failure(CryptographyError.DestinationTooSmall), "Short destination")?
-    _ = Assert.Equal(165, (int)shortBuffer[0])?
+    Assert.True(SHA256.HashData(data, shortBuffer) is Failure(CryptographyError.DestinationTooSmall), "Short destination")?
+    Assert.Equal(165, (int)shortBuffer[0])?
     let aliased: byte[] = [
         (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0,
         (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0,
         (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0,
         (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0
     ]
-    _ = Assert.True(SHA256.HashData(aliased, aliased) is Ok(32), "Alias result")?
+    Assert.True(SHA256.HashData(aliased, aliased) is Ok(32), "Alias result")?
     let aliasExpected: byte[] = [
         (byte)102, (byte)104, (byte)122, (byte)173, (byte)248, (byte)98, (byte)189, (byte)119,
         (byte)108, (byte)143, (byte)193, (byte)139, (byte)142, (byte)159, (byte)142, (byte)32,
@@ -46,7 +46,7 @@ func `SHA256 preserves aliases tails and short destinations`() -> Result<unit, T
     ]
     index = 0
     while index < aliased.Length {
-        _ = Assert.Equal((int)aliasExpected[index], (int)aliased[index])?
+        Assert.Equal((int)aliasExpected[index], (int)aliased[index])?
         index = index + 1
     }
     // Hash an overlapping subwindow; both surrounding sentinels survive.
@@ -55,15 +55,15 @@ func `SHA256 preserves aliases tails and short destinations`() -> Result<unit, T
     output[2] = (byte)98
     output[3] = (byte)99
     let read: ReadOnlySpan<byte> = output[1..4]
-    _ = Assert.True(SHA256.HashData(read, output[1..]) is Ok(32), "Window alias")?
-    _ = Assert.Equal(165, (int)output[0])?
+    Assert.True(SHA256.HashData(read, output[1..]) is Ok(32), "Window alias")?
+    Assert.Equal(165, (int)output[0])?
     index = 0
     while index < expected.Length {
-        _ = Assert.Equal((int)expected[index], (int)output[index + 1])?
+        Assert.Equal((int)expected[index], (int)output[index + 1])?
         index = index + 1
     }
-    _ = Assert.True(SHA256.HashData(data, output[1..32]) is Failure(CryptographyError.DestinationTooSmall), "Short window")?
-    _ = Assert.Equal((int)expected[0], (int)output[1])?
+    Assert.True(SHA256.HashData(data, output[1..32]) is Failure(CryptographyError.DestinationTooSmall), "Short window")?
+    Assert.Equal((int)expected[0], (int)output[1])?
     return Ok(())
 }
 
@@ -77,7 +77,7 @@ func `HMACSHA256 verifies known answers and rejects altered tags`() -> Result<un
         (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0,
         (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0
     ]
-    _ = Assert.True(HMACSHA256.HashData(key, data, tag) is Ok(32), "MAC result")?
+    Assert.True(HMACSHA256.HashData(key, data, tag) is Ok(32), "MAC result")?
     let expected: byte[] = [
         (byte)156, (byte)25, (byte)110, (byte)50, (byte)220, (byte)1, (byte)117, (byte)248,
         (byte)111, (byte)75, (byte)28, (byte)184, (byte)146, (byte)137, (byte)214, (byte)97,
@@ -86,35 +86,35 @@ func `HMACSHA256 verifies known answers and rejects altered tags`() -> Result<un
     ]
     var index = 0
     while index < tag.Length {
-        _ = Assert.Equal((int)expected[index], (int)tag[index])?
+        Assert.Equal((int)expected[index], (int)tag[index])?
         index = index + 1
     }
-    _ = Assert.True(HMACSHA256.VerifyData(key, data, tag), "Verify")?
+    Assert.True(HMACSHA256.VerifyData(key, data, tag), "Verify")?
     let paddedKey: byte[] = [(byte)165, (byte)107, (byte)101, (byte)121, (byte)166]
     let paddedData: byte[] = [(byte)165, (byte)97, (byte)98, (byte)99, (byte)166]
     let paddedTag: byte[] = [for index in 0..34 => (byte)0]
     paddedTag[0] = (byte)165
     paddedTag[33] = (byte)166
-    _ = Assert.True(HMACSHA256.HashData(paddedKey[1..4], paddedData[1..4], paddedTag[1..33]) is Ok(32), "MAC windows")?
-    _ = Assert.True(HMACSHA256.VerifyData(paddedKey[1..4], paddedData[1..4], paddedTag[1..33]), "Verify window")?
-    _ = Assert.Equal(165, (int)paddedTag[0])?
-    _ = Assert.Equal(166, (int)paddedTag[33])?
+    Assert.True(HMACSHA256.HashData(paddedKey[1..4], paddedData[1..4], paddedTag[1..33]) is Ok(32), "MAC windows")?
+    Assert.True(HMACSHA256.VerifyData(paddedKey[1..4], paddedData[1..4], paddedTag[1..33]), "Verify window")?
+    Assert.Equal(165, (int)paddedTag[0])?
+    Assert.Equal(166, (int)paddedTag[33])?
     index = 0
     while index < expected.Length {
-        _ = Assert.Equal((int)expected[index], (int)paddedTag[index + 1])?
+        Assert.Equal((int)expected[index], (int)paddedTag[index + 1])?
         index = index + 1
     }
     tag[0] = (byte)0
-    _ = Assert.True(!HMACSHA256.VerifyData(key, data, tag), "Reject altered tag")?
+    Assert.True(!HMACSHA256.VerifyData(key, data, tag), "Reject altered tag")?
     let small: byte[] = [(byte)165]
-    _ = Assert.True(!HMACSHA256.VerifyData(key, data, small), "Reject truncated tag")?
-    _ = Assert.True(HMACSHA256.HashData(key, data, small) is Failure(CryptographyError.DestinationTooSmall), "Short MAC destination")?
+    Assert.True(!HMACSHA256.VerifyData(key, data, small), "Reject truncated tag")?
+    Assert.True(HMACSHA256.HashData(key, data, small) is Failure(CryptographyError.DestinationTooSmall), "Short MAC destination")?
     return Assert.Equal(165, (int)small[0])
 }
 
 [Test]
 func `RandomNumberGenerator accepts empty and writable buffers`() -> Result<unit, TestFailure> {
-    _ = Assert.True(RandomNumberGenerator.Fill(default(Span<byte>)) is Ok, "Default empty fill")?
+    Assert.True(RandomNumberGenerator.Fill(default(Span<byte>)) is Ok, "Default empty fill")?
     let empty: byte[] = []
     let output: byte[] = [
         (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0,
@@ -122,13 +122,13 @@ func `RandomNumberGenerator accepts empty and writable buffers`() -> Result<unit
         (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0,
         (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0
     ]
-    _ = Assert.True(RandomNumberGenerator.Fill(empty) is Ok, "Empty fill")?
-    _ = Assert.True(RandomNumberGenerator.Fill(output) is Ok, "Nonempty fill")?
+    Assert.True(RandomNumberGenerator.Fill(empty) is Ok, "Empty fill")?
+    Assert.True(RandomNumberGenerator.Fill(output) is Ok, "Nonempty fill")?
     output[0] = (byte)165
     output[31] = (byte)166
-    _ = Assert.True(RandomNumberGenerator.Fill(output[1..31]) is Ok, "Fill window")?
-    _ = Assert.Equal(165, (int)output[0])?
-    _ = Assert.Equal(166, (int)output[31])?
-    _ = Assert.True(RandomNumberGenerator.Fill(output[32..]) is Ok, "Empty end window")?
+    Assert.True(RandomNumberGenerator.Fill(output[1..31]) is Ok, "Fill window")?
+    Assert.Equal(165, (int)output[0])?
+    Assert.Equal(166, (int)output[31])?
+    Assert.True(RandomNumberGenerator.Fill(output[32..]) is Ok, "Empty end window")?
     return Assert.Equal(32, output.Length)
 }

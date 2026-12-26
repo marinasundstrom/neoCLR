@@ -30,7 +30,7 @@ class AbortProbe {
     async func Wait(token: CancellationToken, context: HttpContext) -> Task<Http.Ok<string>> {
         use registration = token.Register(() => { _ = Aborted.Complete(()) })
         _ = Entered.Complete(())
-        _ = await Aborted.Task
+        await Aborted.Task
         ContextCancelled = context.RequestAborted.IsCancellationRequested
         return Http.Ok<string>("aborted")
     }
@@ -38,7 +38,7 @@ class AbortProbe {
 
 async func AbortContract() -> Task<Result<unit, TestFailure>> {
     use builder = WebApplication.CreateBuilder()
-    _ = builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
+    builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
     use app = builder.Build()!
     let probe = AbortProbe()
     let stoppingProbe = AbortProbe()
@@ -52,20 +52,20 @@ async func AbortContract() -> Task<Result<unit, TestFailure>> {
     let url = "http://127.0.0.1:" + app.GetLocalPort()!.ToString()
     let normal = await client.GetString(url + "/normal")
     let socket = await SendAbortRequest(app.GetLocalPort()!, "/wait")
-    _ = await probe.Entered.Task
+    await probe.Entered.Task
     socket.Close()
-    _ = await probe.Aborted.Task
+    await probe.Aborted.Task
     let stoppingSocket = await SendAbortRequest(app.GetLocalPort()!, "/stop")
-    _ = await stoppingProbe.Entered.Task
+    await stoppingProbe.Entered.Task
     app.Stop()
     _ = await lifetime
     stoppingSocket.Close()
-    _ = Assert.True(!probe.Expired, "Peer closure cancels the handler before the watchdog")?
-    _ = Assert.True(normal is Ok("normal"), "Normal request succeeds")?
-    _ = Assert.True(probe.NormalToken.CanBeCancelled, "Normal handler receives a cancellable request token")?
-    _ = Assert.True(!probe.NormalToken.IsCancellationRequested, "Successful completion does not cancel its token")?
-    _ = Assert.True(probe.ContextCancelled, "Context and injected token share request cancellation")?
-    _ = Assert.True(stoppingProbe.ContextCancelled, "Server shutdown cancels active request tokens and joins handlers")?
+    Assert.True(!probe.Expired, "Peer closure cancels the handler before the watchdog")?
+    Assert.True(normal is Ok("normal"), "Normal request succeeds")?
+    Assert.True(probe.NormalToken.CanBeCancelled, "Normal handler receives a cancellable request token")?
+    Assert.True(!probe.NormalToken.IsCancellationRequested, "Successful completion does not cancel its token")?
+    Assert.True(probe.ContextCancelled, "Context and injected token share request cancellation")?
+    Assert.True(stoppingProbe.ContextCancelled, "Server shutdown cancels active request tokens and joins handlers")?
     return Ok(())
 }
 

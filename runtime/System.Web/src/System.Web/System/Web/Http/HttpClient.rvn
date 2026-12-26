@@ -475,7 +475,7 @@ public abstract class HttpContent : Disposable {
         if disposed {
             return Failure(HttpError.Content(StreamError.Closed))
         }
-        _ = BeginUpload()?
+        BeginUpload()?
         if IsBuffered {
             if buffered is byte[] bytes {
                 if bytes.Length == 0 {

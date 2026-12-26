@@ -17,14 +17,14 @@ import System.Concurrency.*
 func `MemoryStream overwrites preserve length and untouched bytes`() -> Result<unit, TestFailure> {
     let stream = MemoryStream()
     let bytes: byte[] = [(byte)65, (byte)66, (byte)67]
-    _ = Assert.True(stream.GetLength() is Ok(0L), "New stream must have zero length")?
-    _ = Assert.True(CompletedValue(stream.Write(bytes, 0, 3)) is Ok(_), "Write complete buffer")?
-    _ = Assert.True(stream.Seek(1) is Ok(_), "Seek inside content")?
-    _ = Assert.True(CompletedValue(stream.Write(bytes, 0, 1)) is Ok(_), "Overwrite one byte")?
-    _ = Assert.True(stream.GetLength() is Ok(3L), "Overwrite must not grow length")?
-    _ = Assert.True(stream.Seek(0) is Ok(_), "Rewind")?
+    Assert.True(stream.GetLength() is Ok(0L), "New stream must have zero length")?
+    Assert.True(CompletedValue(stream.Write(bytes, 0, 3)) is Ok(_), "Write complete buffer")?
+    Assert.True(stream.Seek(1) is Ok(_), "Seek inside content")?
+    Assert.True(CompletedValue(stream.Write(bytes, 0, 1)) is Ok(_), "Overwrite one byte")?
+    Assert.True(stream.GetLength() is Ok(3L), "Overwrite must not grow length")?
+    Assert.True(stream.Seek(0) is Ok(_), "Rewind")?
     let output: byte[] = [(byte)0, (byte)0, (byte)0]
-    _ = Assert.True(CompletedValue(stream.Read(output, 0, 3)) is Ok(3), "Read stored bytes")?
+    Assert.True(CompletedValue(stream.Read(output, 0, 3)) is Ok(3), "Read stored bytes")?
     stream.Close()
     return Assert.True(output[0] == 65 && output[1] == 65 && output[2] == 67, "Only the overwritten byte changes")
 }
@@ -33,18 +33,18 @@ func `MemoryStream overwrites preserve length and untouched bytes`() -> Result<u
 func `MemoryStream gap writes zero-fill while empty writes preserve length`() -> Result<unit, TestFailure> {
     let stream = MemoryStream()
     let bytes: byte[] = [(byte)65, (byte)66, (byte)67]
-    _ = Assert.True(CompletedValue(stream.Write(bytes, 0, 3)) is Ok(_), "Write initial content")?
-    _ = Assert.True(stream.Seek(5) is Ok(_), "Seek beyond end")?
-    _ = Assert.True(CompletedValue(stream.Write(bytes, 0, 0)) is Ok(_), "Empty write succeeds")?
-    _ = Assert.True(stream.GetLength() is Ok(3L), "Empty write must not extend the stream")?
-    _ = Assert.True(CompletedValue(stream.Write(bytes, 2, 1)) is Ok(_), "Write after gap")?
-    _ = Assert.True(stream.Seek(0) is Ok(_), "Rewind")?
+    Assert.True(CompletedValue(stream.Write(bytes, 0, 3)) is Ok(_), "Write initial content")?
+    Assert.True(stream.Seek(5) is Ok(_), "Seek beyond end")?
+    Assert.True(CompletedValue(stream.Write(bytes, 0, 0)) is Ok(_), "Empty write succeeds")?
+    Assert.True(stream.GetLength() is Ok(3L), "Empty write must not extend the stream")?
+    Assert.True(CompletedValue(stream.Write(bytes, 2, 1)) is Ok(_), "Write after gap")?
+    Assert.True(stream.Seek(0) is Ok(_), "Rewind")?
     let output: byte[] = [(byte)9, (byte)9, (byte)9, (byte)9, (byte)9, (byte)9, (byte)9, (byte)9]
-    _ = Assert.True(CompletedValue(stream.Read(output, 1, 7)) is Ok(6), "Read only available bytes into offset")?
-    _ = Assert.True(output[0] == 9 && output[7] == 9, "Read must preserve outside destination range")?
-    _ = Assert.True(output[1] == 65 && output[2] == 66 && output[3] == 67, "Original bytes survive")?
-    _ = Assert.True(output[4] == 0 && output[5] == 0 && output[6] == 67, "Gap must be zero-filled")?
-    _ = Assert.True(CompletedValue(stream.Read(output, 0, 1)) is Ok(0), "EOF returns zero")?
+    Assert.True(CompletedValue(stream.Read(output, 1, 7)) is Ok(6), "Read only available bytes into offset")?
+    Assert.True(output[0] == 9 && output[7] == 9, "Read must preserve outside destination range")?
+    Assert.True(output[1] == 65 && output[2] == 66 && output[3] == 67, "Original bytes survive")?
+    Assert.True(output[4] == 0 && output[5] == 0 && output[6] == 67, "Gap must be zero-filled")?
+    Assert.True(CompletedValue(stream.Read(output, 0, 1)) is Ok(0), "EOF returns zero")?
     stream.Close()
     return Assert.True(true, "Gap and EOF checks completed")
 }
@@ -53,11 +53,11 @@ func `MemoryStream gap writes zero-fill while empty writes preserve length`() ->
 func `MemoryStream rejects invalid buffer and seek ranges without moving`() -> Result<unit, TestFailure> {
     let stream = MemoryStream()
     let bytes: byte[] = [(byte)1]
-    _ = Assert.True(CompletedValue(stream.Write(bytes, 2147483647, 1)) is Failure(StreamError.InvalidRange), "Overflowing write range")?
-    _ = Assert.True(CompletedValue(stream.Read(bytes, -1, 1)) is Failure(StreamError.InvalidRange), "Negative read offset")?
-    _ = Assert.True(stream.Seek(-1) is Failure(StreamError.InvalidRange), "Negative seek")?
-    _ = Assert.True(stream.GetPosition() is Ok(0L), "Rejected operations must preserve position")?
-    _ = Assert.True(stream.GetLength() is Ok(0L), "Rejected operations must preserve length")?
+    Assert.True(CompletedValue(stream.Write(bytes, 2147483647, 1)) is Failure(StreamError.InvalidRange), "Overflowing write range")?
+    Assert.True(CompletedValue(stream.Read(bytes, -1, 1)) is Failure(StreamError.InvalidRange), "Negative read offset")?
+    Assert.True(stream.Seek(-1) is Failure(StreamError.InvalidRange), "Negative seek")?
+    Assert.True(stream.GetPosition() is Ok(0L), "Rejected operations must preserve position")?
+    Assert.True(stream.GetLength() is Ok(0L), "Rejected operations must preserve length")?
     stream.Close()
     return Assert.True(true, "Range checks completed")
 }
@@ -66,13 +66,13 @@ func `MemoryStream rejects invalid buffer and seek ranges without moving`() -> R
 func `MemoryStream quota errors preserve length and position`() -> Result<unit, TestFailure> {
     let stream = MemoryStream()
     let bytes: byte[] = [(byte)1]
-    _ = Assert.True(CompletedValue(stream.Write(bytes, 0, 1)) is Ok(_), "Write initial byte")?
-    _ = Assert.True(stream.Seek(65537) is Failure(StreamError.LimitExceeded), "Seek beyond quota")?
-    _ = Assert.True(stream.GetPosition() is Ok(1L), "Rejected seek must not move")?
-    _ = Assert.True(stream.Seek(65536) is Ok(_), "Exact boundary seek")?
-    _ = Assert.True(CompletedValue(stream.Write(bytes, 0, 1)) is Failure(StreamError.LimitExceeded), "Write beyond quota")?
-    _ = Assert.True(stream.GetLength() is Ok(1L), "Rejected write must not extend length")?
-    _ = Assert.True(stream.GetPosition() is Ok(65536L), "Rejected write must not move")?
+    Assert.True(CompletedValue(stream.Write(bytes, 0, 1)) is Ok(_), "Write initial byte")?
+    Assert.True(stream.Seek(65537) is Failure(StreamError.LimitExceeded), "Seek beyond quota")?
+    Assert.True(stream.GetPosition() is Ok(1L), "Rejected seek must not move")?
+    Assert.True(stream.Seek(65536) is Ok(_), "Exact boundary seek")?
+    Assert.True(CompletedValue(stream.Write(bytes, 0, 1)) is Failure(StreamError.LimitExceeded), "Write beyond quota")?
+    Assert.True(stream.GetLength() is Ok(1L), "Rejected write must not extend length")?
+    Assert.True(stream.GetPosition() is Ok(65536L), "Rejected write must not move")?
     stream.Close()
     return Assert.True(true, "Quota checks completed")
 }
@@ -83,15 +83,15 @@ func `MemoryStream closure is shared across interfaces and idempotent`() -> Resu
     let input: InputStream = stream
     let output: OutputStream = stream
     let seek: SeekableStream = stream
-    _ = Assert.True(CompletedValue(output.Flush()) is Ok(_), "Flush open memory stream")?
+    Assert.True(CompletedValue(output.Flush()) is Ok(_), "Flush open memory stream")?
     input.Close()
     output.Close()
     let bytes: byte[] = [(byte)0]
-    _ = Assert.True(stream.GetLength() is Failure(StreamError.Closed), "Closed length")?
-    _ = Assert.True(seek.GetPosition() is Failure(StreamError.Closed), "Closed position")?
-    _ = Assert.True(CompletedValue(output.Write(bytes, 0, 0)) is Failure(StreamError.Closed), "Closed empty write")?
-    _ = Assert.True(CompletedValue(input.Read(bytes, 0, 0)) is Failure(StreamError.Closed), "Closed empty read")?
-    _ = Assert.True(CompletedValue(output.Flush()) is Failure(StreamError.Closed), "Closed flush")?
+    Assert.True(stream.GetLength() is Failure(StreamError.Closed), "Closed length")?
+    Assert.True(seek.GetPosition() is Failure(StreamError.Closed), "Closed position")?
+    Assert.True(CompletedValue(output.Write(bytes, 0, 0)) is Failure(StreamError.Closed), "Closed empty write")?
+    Assert.True(CompletedValue(input.Read(bytes, 0, 0)) is Failure(StreamError.Closed), "Closed empty read")?
+    Assert.True(CompletedValue(output.Flush()) is Failure(StreamError.Closed), "Closed flush")?
     return Assert.True(seek.Seek(0) is Failure(StreamError.Closed), "Closed seek")
 }
 
@@ -149,18 +149,18 @@ func `MemoryStream async cancellation and rejected ranges preserve storage`() ->
     cancellation.Cancel()
     let bytes: byte[] = [(byte)42]
     // Cancellation has no success value to await; inspect the documented outcome.
-    _ = Assert.True(stream.Write(bytes, 0, 1, cancellation.Token).IsCancelled, "Cancelled write")?
-    _ = Assert.True(stream.Read(bytes, -1, 1, cancellation.Token).IsCancelled, "Cancellation precedes range validation")?
-    _ = Assert.True(stream.Flush(cancellation.Token).IsCancelled, "Cancelled flush")?
-    _ = Assert.True(stream.GetLength() is Ok(0L) && stream.GetPosition() is Ok(0L), "No mutation on cancellation")?
+    Assert.True(stream.Write(bytes, 0, 1, cancellation.Token).IsCancelled, "Cancelled write")?
+    Assert.True(stream.Read(bytes, -1, 1, cancellation.Token).IsCancelled, "Cancellation precedes range validation")?
+    Assert.True(stream.Flush(cancellation.Token).IsCancelled, "Cancelled flush")?
+    Assert.True(stream.GetLength() is Ok(0L) && stream.GetPosition() is Ok(0L), "No mutation on cancellation")?
     let Some(Completed(Failure(StreamError.InvalidRange))) = stream.Write(bytes, 2147483647, 1, CancellationToken.None).Outcome else {
         return Assert.True(false, "Overflow-safe range rejection")
     }
-    _ = Assert.True(stream.Seek(65536) is Ok(_), "Quota boundary")?
+    Assert.True(stream.Seek(65536) is Ok(_), "Quota boundary")?
     let Some(Completed(Failure(StreamError.LimitExceeded))) = stream.Write(bytes, 0, 1, CancellationToken.None).Outcome else {
         return Assert.True(false, "Quota rejection")
     }
-    _ = Assert.True(stream.GetLength() is Ok(0L) && stream.GetPosition() is Ok(65536L), "Rejected writes preserve state")?
+    Assert.True(stream.GetLength() is Ok(0L) && stream.GetPosition() is Ok(65536L), "Rejected writes preserve state")?
     stream.Close()
     return Assert.True(stream.Read(bytes, 0, 1, cancellation.Token).IsCancelled, "Pre-cancellation precedes closed state")
 }
@@ -181,16 +181,16 @@ func `Omitted interface tokens are non cancellable while explicit tokens still c
     let input: InputStream = stream
     let output: OutputStream = stream
     let bytes: byte[] = [(byte)42]
-    _ = Assert.True(CompletedValue(output.Write(bytes, 0, 1)) is Ok(_), "Default output token")?
-    _ = Assert.True(CompletedValue(output.Flush()) is Ok(_), "Default flush token")?
+    Assert.True(CompletedValue(output.Write(bytes, 0, 1)) is Ok(_), "Default output token")?
+    Assert.True(CompletedValue(output.Flush()) is Ok(_), "Default flush token")?
     _ = stream.Seek(0)
     let received: byte[] = [(byte)0]
-    _ = Assert.True(CompletedValue(input.Read(received, offset: 0, count: 1)) is Ok(1), "Named call with omitted token")?
-    _ = Assert.True(received[0] == 42, "Bytes survive default-token calls")?
+    Assert.True(CompletedValue(input.Read(received, offset: 0, count: 1)) is Ok(1), "Named call with omitted token")?
+    Assert.True(received[0] == 42, "Bytes survive default-token calls")?
     use cancellation = CancellationTokenSource()
     cancellation.Cancel()
-    _ = Assert.True(input.Read(received, 0, 1, cancellationToken: cancellation.Token).IsCancelled, "Explicit input cancellation")?
-    _ = Assert.True(output.Flush(cancellationToken: cancellation.Token).IsCancelled, "Explicit output cancellation")?
+    Assert.True(input.Read(received, 0, 1, cancellationToken: cancellation.Token).IsCancelled, "Explicit input cancellation")?
+    Assert.True(output.Flush(cancellationToken: cancellation.Token).IsCancelled, "Explicit output cancellation")?
     stream.Close()
     return Ok(())
 }
@@ -200,22 +200,22 @@ func `Text and gzip factory defaults retain ownership and explicit encoding choi
     let owned = MemoryStream()
     let writer = StreamWriter.Create(owned, Encodings.Utf8)
     writer.Close()
-    _ = Assert.True(owned.GetLength() is Failure(StreamError.Closed), "Default writer owns its output")?
+    Assert.True(owned.GetLength() is Failure(StreamError.Closed), "Default writer owns its output")?
     let borrowed = MemoryStream()
     let reader = StreamReader.Create(borrowed, leaveOpen: true)
     reader.Close()
-    _ = Assert.True(borrowed.GetLength() is Ok(0L), "Explicit leaveOpen is retained")?
+    Assert.True(borrowed.GetLength() is Ok(0L), "Explicit leaveOpen is retained")?
     let syncReader = SyncStreamReader.Create(borrowed, Encodings.Ascii, leaveOpen: true)
     syncReader.Close()
     let syncWriter = SyncStreamWriter.Create(borrowed)
     syncWriter.Close()
-    _ = Assert.True(borrowed.GetLength() is Failure(StreamError.Closed), "Default synchronous writer owns output")?
+    Assert.True(borrowed.GetLength() is Failure(StreamError.Closed), "Default synchronous writer owns output")?
     let compressed = MemoryStream()
     GZipStream.CreateCompressor(compressed).Close()
-    _ = Assert.True(compressed.GetLength() is Failure(StreamError.Closed), "Default compressor owns output")?
+    Assert.True(compressed.GetLength() is Failure(StreamError.Closed), "Default compressor owns output")?
     let source = MemoryStream()
     GZipStream.CreateDecompressor(source, leaveOpen: true).Close()
-    _ = Assert.True(source.GetLength() is Ok(0L), "Decompressor can borrow input")?
+    Assert.True(source.GetLength() is Ok(0L), "Decompressor can borrow input")?
     source.Close()
     return Ok(())
 }
@@ -224,14 +224,14 @@ func `Text and gzip factory defaults retain ownership and explicit encoding choi
 func `Watcher and time creation preserve omitted and explicit scalar defaults`() -> Result<(), TestFailure> {
     use all = FileSystemWatcher(path: ".")
     use json = FileSystemWatcher(".", filter: "*.json")
-    _ = Assert.Equal("*", all.Filter)?
-    _ = Assert.Equal("*.json", json.Filter)?
+    Assert.Equal("*", all.Filter)?
+    Assert.Equal("*.json", json.Filter)?
     let Ok(whole) = TimeOfDay.Create(1, 2, 3) else {
         return Assert.True(false, "Create whole-second time")
     }
     let Ok(fractional) = TimeOfDay.Create(1, 2, 3, fractionTicks: 7) else {
         return Assert.True(false, "Create fractional time")
     }
-    _ = Assert.Equal(0, whole.FractionTicks)?
+    Assert.Equal(0, whole.FractionTicks)?
     return Assert.Equal(7, fractional.FractionTicks)
 }

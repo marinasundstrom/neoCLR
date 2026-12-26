@@ -1,3 +1,9 @@
+> **Unused results in native projects, 2026-12-26.** Raven's native project
+> driver checks ignored System.Result and System.Optional values. Propagation
+> and unwrap-or-fail handle one carrier layer. An explicit discard drops the
+> value of the complete expression. Native metadata and Runtime Contract
+> settings are unchanged. See [Raven conventions](raven-conventions.md#unused-results-and-explicit-discards).
+
 > **String-key map literals, 2026-12-20.** Raven main `bf1b51bb3` and
 > bootstrap `8134619bd` resolve the
 > collection types from the iteration contract's assembly and materializes

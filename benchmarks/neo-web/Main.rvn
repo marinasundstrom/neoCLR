@@ -72,7 +72,7 @@ async func Main(arguments: string[]) -> Task<int> {
         return 0
     }
     use builder = WebApplication.CreateBuilder()
-    _ = builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
+    builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
     if arguments[0] == "cached" || arguments[0] == "uncached" {
         _ = builder.Services.AddSingleton<DemoResponseCache>((provider) => Ok(DemoResponseCache()))!
         _ = builder.Services.AddScoped<DemoResponseCacheMiddleware>()!

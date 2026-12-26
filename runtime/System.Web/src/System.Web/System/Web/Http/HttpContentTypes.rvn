@@ -111,7 +111,7 @@ public class HttpStringContent : HttpContent {
         if content.IsBuffered {
             return DecodeBytes(content.Bytes)
         }
-        _ = content.BeginUpload()?
+        content.BeginUpload()?
         let Some(stream) = content.TryGetStream() else {
             return Failure(HttpError.Content(StreamError.IoFailure))
         }

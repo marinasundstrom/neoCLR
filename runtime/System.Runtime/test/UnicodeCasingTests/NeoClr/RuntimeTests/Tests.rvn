@@ -7,16 +7,16 @@ import NeoClr.Testing.*
 
 [Test]
 func `Invariant casing supports full Unicode expansions`() -> Result<unit, TestFailure> {
-    _ = Assert.Equal("STRASSE FFI", "Straße ﬃ".ToUpperInvariant())?
+    Assert.Equal("STRASSE FFI", "Straße ﬃ".ToUpperInvariant())?
     return Assert.Equal("i̇ıi", "İıI".ToLowerInvariant())
 }
 
 [Test]
 func `Invariant lowercase respects contextual Greek sigma`() -> Result<unit, TestFailure> {
-    _ = Assert.Equal("ος", "ΟΣ".ToLowerInvariant())?
-    _ = Assert.Equal("οσα", "ΟΣΑ".ToLowerInvariant())?
-    _ = Assert.Equal("aς́", "AΣ́".ToLowerInvariant())?
-    _ = Assert.Equal("aσ́b", "AΣ́B".ToLowerInvariant())?
+    Assert.Equal("ος", "ΟΣ".ToLowerInvariant())?
+    Assert.Equal("οσα", "ΟΣΑ".ToLowerInvariant())?
+    Assert.Equal("aς́", "AΣ́".ToLowerInvariant())?
+    Assert.Equal("aσ́b", "AΣ́B".ToLowerInvariant())?
     return Assert.Equal("σ", "Σ".ToLowerInvariant())
 }
 
@@ -32,7 +32,7 @@ func CasingNoNormalization() -> Result<unit, TestFailure> {
 
 [Test]
 func `Invariant casing preserves embedded NUL and empty strings`() -> Result<unit, TestFailure> {
-    _ = Assert.Equal("A\u0000B", "a\u0000b".ToUpperInvariant())?
+    Assert.Equal("A\u0000B", "a\u0000b".ToUpperInvariant())?
     return Assert.Equal("", "".ToLowerInvariant())
 }
 

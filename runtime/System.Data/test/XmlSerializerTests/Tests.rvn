@@ -63,25 +63,25 @@ func `XPath selects ordered children and attributes by expanded name`() -> Resul
     _ = ns.TryAdd("c", "urn:r")
     _ = ns.TryAdd("key", "urn:k")
     let items = doc.XPathSelectElements("/c:r/c:g/c:i", ns)!
-    _ = Assert.Equal(3, items.Count)?
-    _ = Assert.Equal("1", items[0].AttributeValue("id")!)?
-    _ = Assert.Equal(0, doc.XPathSelectElements("/r")!.Count)?
-    _ = Assert.Equal(2, doc.XPathSelectElements("c:r/*", ns)!.Count)?
-    _ = Assert.Equal(1, doc.Root.XPathSelectElements("./c:g/i", ns)!.Count)?
+    Assert.Equal(3, items.Count)?
+    Assert.Equal("1", items[0].AttributeValue("id")!)?
+    Assert.Equal(0, doc.XPathSelectElements("/r")!.Count)?
+    Assert.Equal(2, doc.XPathSelectElements("c:r/*", ns)!.Count)?
+    Assert.Equal(1, doc.Root.XPathSelectElements("./c:g/i", ns)!.Count)?
     let ids = doc.Root.XPathSelectAttributes("c:g/c:i/@id", ns)!
-    _ = Assert.Equal(3, ids.Count)?
-    _ = Assert.Equal("2", ids[1].Value)?
-    _ = Assert.Equal("3", ids[2].Value)?
-    _ = Assert.Equal("a", items[0].XPathSelectAttributes("@key:id", ns)![0].Value)?
-    _ = Assert.Equal("sv", items[2].XPathSelectAttributes("@xml:lang")![0].Value)?
-    _ = Assert.Equal("a", items[0].XPathSelectAttributes("@*")![1].Value)?
-    _ = Assert.Equal(0, doc.XPathSelectAttributes("@*")!.Count)?
-    _ = Assert.True(Object.ReferenceEquals(items[0], items[1].XPathSelectElements("/c:r/c:g/c:i", ns)![0]), "Absolute path starts at the tree root")?
+    Assert.Equal(3, ids.Count)?
+    Assert.Equal("2", ids[1].Value)?
+    Assert.Equal("3", ids[2].Value)?
+    Assert.Equal("a", items[0].XPathSelectAttributes("@key:id", ns)![0].Value)?
+    Assert.Equal("sv", items[2].XPathSelectAttributes("@xml:lang")![0].Value)?
+    Assert.Equal("a", items[0].XPathSelectAttributes("@*")![1].Value)?
+    Assert.Equal(0, doc.XPathSelectAttributes("@*")!.Count)?
+    Assert.True(Object.ReferenceEquals(items[0], items[1].XPathSelectElements("/c:r/c:g/c:i", ns)![0]), "Absolute path starts at the tree root")?
     items[0].Remove()
-    _ = items[0].SetAttributeValue("id", "new")!
-    _ = Assert.Equal("1", ids[0].Value)?
-    _ = Assert.Equal(3, items.Count)?
-    _ = Assert.Equal(2, doc.XPathSelectElements("/c:r/c:g/c:i", ns)!.Count)?
+    items[0].SetAttributeValue("id", "new")!
+    Assert.Equal("1", ids[0].Value)?
+    Assert.Equal(3, items.Count)?
+    Assert.Equal(2, doc.XPathSelectElements("/c:r/c:g/c:i", ns)!.Count)?
     return Assert.Equal(1, items[0].XPathSelectElements("/c:i", ns)!.Count)
 }
 
@@ -91,21 +91,21 @@ func `XPath descendants filter attributes and preserve document order across ove
     let prefixes = HashMap<string, string>(StringComparer.Ordinal)
     _ = prefixes.TryAdd("p", "urn:key")
     let ids = doc.XPathSelectAttributes("//g//i[@id]/@id")!
-    _ = Assert.Equal(3, ids.Count)?
-    _ = Assert.Equal("1", ids[0].Value)?
-    _ = Assert.Equal("2", ids[1].Value)?
-    _ = Assert.Equal("3", ids[2].Value)?
+    Assert.Equal(3, ids.Count)?
+    Assert.Equal("1", ids[0].Value)?
+    Assert.Equal("2", ids[1].Value)?
+    Assert.Equal("3", ids[2].Value)?
     let direct = doc.XPathSelectAttributes("//g/i/@id")!
-    _ = Assert.Equal("1", direct[0].Value)?
+    Assert.Equal("1", direct[0].Value)?
     let home = doc.XPathSelectElements("//i[ @p:t = 'a/]é' ][@id]", prefixes)!
-    _ = Assert.Equal(1, home.Count)?
-    _ = Assert.Equal("1", home[0].AttributeValue("id")!)?
-    _ = Assert.Equal(1, doc.XPathSelectElements("//i[@p:t=\"\"]", prefixes)!.Count)?
-    _ = Assert.Equal(0, doc.XPathSelectElements("//i[@id='ROOT']")!.Count)?
+    Assert.Equal(1, home.Count)?
+    Assert.Equal("1", home[0].AttributeValue("id")!)?
+    Assert.Equal(1, doc.XPathSelectElements("//i[@p:t=\"\"]", prefixes)!.Count)?
+    Assert.Equal(0, doc.XPathSelectElements("//i[@id='ROOT']")!.Count)?
     let nested = doc.Root.XPathSelectElements(".//g")!
-    _ = Assert.Equal(1, nested.Count)?
-    _ = Assert.Equal(2, nested[0].XPathSelectAttributes(".//@id")!.Count)?
-    _ = Assert.Equal(5, nested[0].XPathSelectAttributes("//@id")!.Count)?
+    Assert.Equal(1, nested.Count)?
+    Assert.Equal(2, nested[0].XPathSelectAttributes(".//@id")!.Count)?
+    Assert.Equal(5, nested[0].XPathSelectAttributes("//@id")!.Count)?
     return Assert.Equal(5, doc.XPathSelectAttributes("//g//@id")!.Count)
 }
 
@@ -115,23 +115,23 @@ func `XPath positions apply per parent after earlier predicates`() -> Result<uni
     let ns = HashMap<string, string>(StringComparer.Ordinal)
     _ = ns.TryAdd("c", "urn:c")
     let first = doc.XPathSelectAttributes("//c:p[1]/@id", ns)!
-    _ = Assert.Equal(2, first.Count)?
-    _ = Assert.Equal("1", first[0].Value)?
-    _ = Assert.Equal("4", first[1].Value)?
+    Assert.Equal(2, first.Count)?
+    Assert.Equal("1", first[0].Value)?
+    Assert.Equal("4", first[1].Value)?
     let last = doc.Root.XPathSelectAttributes("c:c/c:p[last()]/@id", ns)!
-    _ = Assert.Equal(2, last.Count)?
-    _ = Assert.Equal("3", last[0].Value)?
-    _ = Assert.Equal("4", last[1].Value)?
+    Assert.Equal(2, last.Count)?
+    Assert.Equal("3", last[0].Value)?
+    Assert.Equal("4", last[1].Value)?
     let filtered = doc.XPathSelectAttributes("//c:p[@work][1]/@id", ns)!
-    _ = Assert.Equal(2, filtered.Count)?
-    _ = Assert.Equal("2", filtered[0].Value)?
+    Assert.Equal(2, filtered.Count)?
+    Assert.Equal("2", filtered[0].Value)?
     let reversed = doc.XPathSelectAttributes("//c:p[1][@work]/@id", ns)!
-    _ = Assert.Equal(1, reversed.Count)?
-    _ = Assert.Equal("4", reversed[0].Value)?
-    _ = Assert.Equal("2", doc.XPathSelectAttributes("//c:p[2][last()]/@id", ns)![0].Value)?
-    _ = Assert.Equal(0, doc.XPathSelectElements("//c:p[last()][2]", ns)!.Count)?
-    _ = Assert.Equal(0, doc.XPathSelectElements("//c:p[0]", ns)!.Count)?
-    _ = Assert.Equal(0, doc.XPathSelectElements("//c:p[4294967297]", ns)!.Count)?
+    Assert.Equal(1, reversed.Count)?
+    Assert.Equal("4", reversed[0].Value)?
+    Assert.Equal("2", doc.XPathSelectAttributes("//c:p[2][last()]/@id", ns)![0].Value)?
+    Assert.Equal(0, doc.XPathSelectElements("//c:p[last()][2]", ns)!.Count)?
+    Assert.Equal(0, doc.XPathSelectElements("//c:p[0]", ns)!.Count)?
+    Assert.Equal(0, doc.XPathSelectElements("//c:p[4294967297]", ns)!.Count)?
     return Assert.Equal(1, doc.XPathSelectElements("/*[ last() ][1]")!.Count)
 }
 
@@ -141,13 +141,13 @@ func `XPath child value predicates compare any matching direct child in order`()
     let ns = HashMap<string, string>(StringComparer.Ordinal)
     _ = ns.TryAdd("p", "urn:n")
     let ids = doc.XPathSelectAttributes("//c[Name='Patrick & Jo'][@id][1]/@id")!
-    _ = Assert.Equal(1, ids.Count)?
-    _ = Assert.Equal("2", ids[0].Value)?
-    _ = Assert.Equal(0, doc.XPathSelectElements("//c[1][Name='Patrick & Jo']")!.Count)?
-    _ = Assert.Equal(0, doc.XPathSelectElements("//c[Name='patrick & Jo']")!.Count)?
-    _ = Assert.Equal(0, doc.XPathSelectElements("//c[Name='']")!.Count)?
+    Assert.Equal(1, ids.Count)?
+    Assert.Equal("2", ids[0].Value)?
+    Assert.Equal(0, doc.XPathSelectElements("//c[1][Name='Patrick & Jo']")!.Count)?
+    Assert.Equal(0, doc.XPathSelectElements("//c[Name='patrick & Jo']")!.Count)?
+    Assert.Equal(0, doc.XPathSelectElements("//c[Name='']")!.Count)?
     let empty = doc.Root.XPathSelectElements("c[ p:Name = \"\" ][last='yes']", ns)!
-    _ = Assert.Equal(1, empty.Count)?
+    Assert.Equal(1, empty.Count)?
     return Assert.Equal("2", empty[0].AttributeValue("id")!)
 }
 
@@ -158,14 +158,14 @@ func `XPath child paths compare terminal values across matching branches`() -> R
     _ = prefixes.TryAdd("addr", "urn:address")
     _ = prefixes.TryAdd("city", "urn:city")
     let matches = doc.XPathSelectAttributes("//x[addr:A/city:C='Mercer Island'][1]/@id", prefixes)!
-    _ = Assert.Equal(1, matches.Count)?
-    _ = Assert.Equal("1", matches[0].Value)?
+    Assert.Equal(1, matches.Count)?
+    Assert.Equal("1", matches[0].Value)?
     let deep = doc.Root.XPathSelectAttributes("x[addr:A / w / city:C = 'Mercer Island']/@id", prefixes)!
-    _ = Assert.Equal(1, deep.Count)?
-    _ = Assert.Equal("2", deep[0].Value)?
+    Assert.Equal(1, deep.Count)?
+    Assert.Equal("2", deep[0].Value)?
     let empty = doc.XPathSelectAttributes("//x[addr:A/city:C='']/@id", prefixes)!
-    _ = Assert.Equal(1, empty.Count)?
-    _ = Assert.Equal("3", empty[0].Value)?
+    Assert.Equal(1, empty.Count)?
+    Assert.Equal("3", empty[0].Value)?
     return Assert.Equal(0, doc.XPathSelectElements("//x[addr:A/C='Mercer Island']", prefixes)!.Count)
 }
 
@@ -175,15 +175,15 @@ func `XPath terminal attributes filter owners by presence and value`() -> Result
     let prefixes = HashMap<string, string>(StringComparer.Ordinal)
     _ = prefixes.TryAdd("kind", "urn:type")
     let ids = doc.XPathSelectAttributes("//c[g/p/@Type='Ho&me']/@id")!
-    _ = Assert.Equal(1, ids.Count)?
-    _ = Assert.Equal("1", ids[0].Value)?
+    Assert.Equal(1, ids.Count)?
+    Assert.Equal("1", ids[0].Value)?
     let present = doc.Root.XPathSelectElements("c[g/p/@Type]")!
-    _ = Assert.Equal(2, present.Count)?
+    Assert.Equal(2, present.Count)?
     let empty = doc.XPathSelectAttributes("//c[g/p/@Type='']/@id")!
-    _ = Assert.Equal(1, empty.Count)?
-    _ = Assert.Equal("3", empty[0].Value)?
+    Assert.Equal(1, empty.Count)?
+    Assert.Equal("3", empty[0].Value)?
     let qualified = doc.Root.XPathSelectAttributes("c[g/p/@kind:Type=''][last()]/@id", prefixes)!
-    _ = Assert.Equal(1, qualified.Count)?
+    Assert.Equal(1, qualified.Count)?
     return Assert.Equal("1", qualified[0].Value)
 }
 
@@ -193,15 +193,15 @@ func `Nested XPath predicates keep each condition on its own child`() -> Result<
     let prefixes = HashMap<string, string>(StringComparer.Ordinal)
     _ = prefixes.TryAdd("k", "urn:type")
     let ids = doc.XPathSelectAttributes("//c[g[p[@k:type='home'][@active]]]/@id", prefixes)!
-    _ = Assert.Equal(1, ids.Count)?
-    _ = Assert.Equal("1", ids[0].Value)?
-    _ = Assert.Equal(2, doc.Root.XPathSelectElements("c[g/p]", prefixes)!.Count)?
-    _ = Assert.Equal(1, doc.XPathSelectElements("//c[g/p[@k:type='home'][last()]='new']", prefixes)!.Count)?
-    _ = Assert.Equal(0, doc.XPathSelectElements("//c[g/p[1][@active]]")!.Count)?
-    _ = Assert.Equal(2, doc.XPathSelectElements("//c[g[p[@active]]/p/@k:type='home']", prefixes)!.Count)?
+    Assert.Equal(1, ids.Count)?
+    Assert.Equal("1", ids[0].Value)?
+    Assert.Equal(2, doc.Root.XPathSelectElements("c[g/p]", prefixes)!.Count)?
+    Assert.Equal(1, doc.XPathSelectElements("//c[g/p[@k:type='home'][last()]='new']", prefixes)!.Count)?
+    Assert.Equal(0, doc.XPathSelectElements("//c[g/p[1][@active]]")!.Count)?
+    Assert.Equal(2, doc.XPathSelectElements("//c[g[p[@active]]/p/@k:type='home']", prefixes)!.Count)?
     var nested = "g"
     for i in 0..32 { nested = "g[" + nested + "]" }
-    _ = Assert.Equal(0, doc.XPathSelectElements(nested)!.Count)?
+    Assert.Equal(0, doc.XPathSelectElements(nested)!.Count)?
     let Failure(depthError) = doc.XPathSelectElements("g[" + nested + "]") else {
         return Assert.True(false, "Expected nesting limit failure")
     }
@@ -212,18 +212,18 @@ func `Nested XPath predicates keep each condition on its own child`() -> Result<
 func `XPath reports invalid steps and prefix bindings even after an empty match`() -> Result<unit, TestFailure> {
     let root = XmlElement.Create("root")!
     for path in ["", "///x", "x/", "x//", "x///y", "x[@]", "x[@a=1]", "x[@a='open]", "x[@a", "missing//x[@bad:id]", "x[@a!='yes']", "..", "a[1.1]", "a[-1]", "a[last(1)]", "missing//a[last()-1]", "c[Name[]]", "c[Name[@id]", "missing/c[Name[@bad:id]]", "c[Name=Patrick]", "missing/c[q:Name='x']", "c[Name/='x']", "c[Name//part='x']", "c[/Name='x']", "c[Name/@id/other='x']", "c[Name/@='x']", "absent/c[Name/@bad:id='x']", "missing/c[Name/q:part='x']", "text()", "child::x", "absent/p:x", "a/@x/b", "@id", "./"] {
-        _ = Assert.True(root.XPathSelectElements(path) is Failure(_), path)?
+        Assert.True(root.XPathSelectElements(path) is Failure(_), path)?
     }
     for path in ["x", "@", "a/@", "absent/@p:id", "@id/child"] {
-        _ = Assert.True(root.XPathSelectAttributes(path) is Failure(_), path)?
+        Assert.True(root.XPathSelectAttributes(path) is Failure(_), path)?
     }
     let ns = HashMap<string, string>(StringComparer.Ordinal)
     _ = ns.TryAdd("xml", "urn:wrong")
     let Failure(bindingError) = root.XPathSelectElements("*", ns) else {
         return Assert.True(false, "Expected reserved binding failure")
     }
-    _ = Assert.Equal("Invalid query namespace binding", bindingError.Message)?
-    _ = Assert.True(Object.ReferenceEquals(root, root.XPathSelectElements(".")![0]), "Element context")?
+    Assert.Equal("Invalid query namespace binding", bindingError.Message)?
+    Assert.True(Object.ReferenceEquals(root, root.XPathSelectElements(".")![0]), "Element context")?
     return Assert.Equal(0, root.XPathSelectElements("absent")!.Count)
 }
 
@@ -231,21 +231,21 @@ func `XPath reports invalid steps and prefix bindings even after an empty match`
 func `XML collections round trip at roots and as DTO members`() -> Result<unit, TestFailure> {
     let numbers: int[] = [7, 7, -2]
     let arrayXml = XmlSerializer.Serialize(numbers)!
-    _ = Assert.Equal("<ArrayOfInt><int>7</int><int>7</int><int>-2</int></ArrayOfInt>", arrayXml)?
+    Assert.Equal("<ArrayOfInt><int>7</int><int>7</int><int>-2</int></ArrayOfInt>", arrayXml)?
     let list = XmlSerializer.Deserialize<List<int>>(arrayXml)!
-    _ = Assert.Equal(-2, list[2])?
-    _ = Assert.Equal(0, XmlSerializer.Deserialize<int[]>("<ArrayOfInt/>")!.Length)?
-    _ = Assert.Equal(arrayXml, XmlSerializer.Serialize(list)!)?
+    Assert.Equal(-2, list[2])?
+    Assert.Equal(0, XmlSerializer.Deserialize<int[]>("<ArrayOfInt/>")!.Length)?
+    Assert.Equal(arrayXml, XmlSerializer.Serialize(list)!)?
     let map = HashMap<string, int>(StringComparer.Ordinal)
     _ = map.TryAdd("<&", 4)
     _ = map.TryAdd("", 3)
     _ = map.TryAdd("é", 5)
     _ = map.TryAdd("e\u0301", 6)
     let mapXml = XmlSerializer.Serialize(map)!
-    _ = Assert.True(mapXml.ContainsOrdinal("<key>&lt;&amp;</key>"), "Keys are escaped text")?
+    Assert.True(mapXml.ContainsOrdinal("<key>&lt;&amp;</key>"), "Keys are escaped text")?
     let copy = XmlSerializer.Deserialize<Map<string, int>>(mapXml)!
-    _ = Assert.Equal(4, copy.Find("<&")!)?
-    _ = Assert.Equal(3, copy.Find("")!)?
+    Assert.Equal(4, copy.Find("<&")!)?
+    Assert.Equal(3, copy.Find("")!)?
     let catalog = Catalog()
     let labels = ArrayList<string>()
     labels.Add("one")
@@ -255,16 +255,16 @@ func `XML collections round trip at roots and as DTO members`() -> Result<unit, 
     let xml = XmlSerializer.Serialize(catalog)!
     let root = XmlSerializer.DeserializeNode(xml)!
     let wrapper = root.Element(XmlName.Create("labels", "urn:lists")!)!
-    _ = Assert.Equal(2, wrapper.Elements(XmlName.Create("label", "urn:items")!).Count)?
+    Assert.Equal(2, wrapper.Elements(XmlName.Create("label", "urn:items")!).Count)?
     let restored = XmlSerializer.Deserialize<Catalog>(xml)!
-    _ = Assert.Equal("one", restored.Labels[1])?
-    _ = Assert.Equal(4, restored.Lookup.Count)?
-    _ = Assert.Equal(6, restored.Lookup.Find("e\u0301")!)?
+    Assert.Equal("one", restored.Labels[1])?
+    Assert.Equal(4, restored.Lookup.Count)?
+    Assert.Equal(6, restored.Lookup.Find("e\u0301")!)?
     let grouped = HashMap<string, ArrayList<string>>(StringComparer.Ordinal)
     _ = grouped.TryAdd("phones", labels)
     let nestedXml = XmlSerializer.Serialize(grouped)!
     let nested = XmlSerializer.Deserialize<Map<string, ArrayList<string>>>(nestedXml)!
-    _ = Assert.Equal(2, nested.Find("phones")!.Count)?
+    Assert.Equal(2, nested.Find("phones")!.Count)?
     let entries: Item[] = [Item()]
     entries[0].Id = 42
     let bytes = XmlSerializer.SerializeToUtf8Bytes(entries)!
@@ -273,54 +273,54 @@ func `XML collections round trip at roots and as DTO members`() -> Result<unit, 
 
 [Test]
 func `XML collection input rejects malformed entries and duplicate keys`() -> Result<unit, TestFailure> {
-    _ = Assert.True(!XmlSerializer.CanSerialize(typeof(HashMap<int, string>)), "Keys must be strings")?
-    _ = Assert.True(!XmlSerializer.CanSerialize(typeof(long[])), "Unsupported item type")?
+    Assert.True(!XmlSerializer.CanSerialize(typeof(HashMap<int, string>)), "Keys must be strings")?
+    Assert.True(!XmlSerializer.CanSerialize(typeof(long[])), "Unsupported item type")?
     let emptyMap = XmlSerializer.Deserialize<HashMap<string, int>>("<MapOfStringToInt/>")!
-    _ = Assert.Equal(0, emptyMap.Count)?
+    Assert.Equal(0, emptyMap.Count)?
     let large = System.Array<int>.Create(256)
-    _ = Assert.True(XmlSerializer.Serialize(large) is Failure(XmlSerializeError.LimitExceeded), "Bound large collection before expansion")?
+    Assert.True(XmlSerializer.Serialize(large) is Failure(XmlSerializeError.LimitExceeded), "Bound large collection before expansion")?
     let prefix = "<MapOfStringToInt>"
     let suffix = "</MapOfStringToInt>"
     let entry = "<entry><key>x</key><value>1</value></entry>"
     for invalid in [entry + entry, "<entry><key>x</key></entry>", "<entry><key><x/></key><value>1</value></entry>", "junk"] {
-        _ = Assert.True(XmlSerializer.Deserialize<HashMap<string, int>>(prefix + invalid + suffix) is Failure(_), invalid)?
+        Assert.True(XmlSerializer.Deserialize<HashMap<string, int>>(prefix + invalid + suffix) is Failure(_), invalid)?
     }
-    _ = Assert.True(XmlSerializer.Deserialize<int[]>("<ArrayOfInt><string>1</string></ArrayOfInt>") is Failure(_), "Wrong item")?
+    Assert.True(XmlSerializer.Deserialize<int[]>("<ArrayOfInt><string>1</string></ArrayOfInt>") is Failure(_), "Wrong item")?
     return Assert.True(XmlSerializer.Deserialize<Catalog>("<catalog xmlns='urn:catalog'/>") is Failure(_), "Missing wrappers")
 }
 
 [Test]
 func `DTO annotations bind expanded names independently of prefix and order`() -> Result<unit, TestFailure> {
     let source = "<c:entry xmlns:c='urn:catalog' xmlns:k='urn:keys' Active='1' k:id='42'><c:Description>A &amp; B</c:Description><title/></c:entry>"
-    _ = Assert.True(XmlSerializer.CanSerialize(typeof(Entry)), "Valid annotated mapping")?
+    Assert.True(XmlSerializer.CanSerialize(typeof(Entry)), "Valid annotated mapping")?
     let entry = XmlSerializer.Deserialize<Entry>(source)!
-    _ = Assert.Equal(42, entry.Key)?
-    _ = Assert.True(entry.Active, "Attribute scalar")?
-    _ = Assert.Equal("", entry.Title)?
-    _ = Assert.Equal("A & B", entry.Description)?
+    Assert.Equal(42, entry.Key)?
+    Assert.True(entry.Active, "Attribute scalar")?
+    Assert.Equal("", entry.Title)?
+    Assert.Equal("A & B", entry.Description)?
     let xml = XmlSerializer.Serialize(entry)!
     let tree = XmlSerializer.DeserializeNode(xml)!
-    _ = Assert.True(tree.Name.Equals(XmlName.Create("entry", "urn:catalog")!), "Root name")?
-    _ = Assert.Equal("true", tree.AttributeValue("Active")!)?
-    _ = Assert.Equal("42", tree.AttributeValue(XmlName.Create("id", "urn:keys")!)!)?
-    _ = Assert.Equal("", tree.Element("title")!.Value)?
-    _ = Assert.Equal("A & B", tree.Element(XmlName.Create("Description", "urn:catalog")!)!.Value)?
+    Assert.True(tree.Name.Equals(XmlName.Create("entry", "urn:catalog")!), "Root name")?
+    Assert.Equal("true", tree.AttributeValue("Active")!)?
+    Assert.Equal("42", tree.AttributeValue(XmlName.Create("id", "urn:keys")!)!)?
+    Assert.Equal("", tree.Element("title")!.Value)?
+    Assert.Equal("A & B", tree.Element(XmlName.Create("Description", "urn:catalog")!)!.Value)?
     let bytes = XmlSerializer.SerializeToUtf8Bytes(entry)!
-    _ = Assert.Equal(42, XmlSerializer.Deserialize<Entry>(bytes[..])!.Key)?
+    Assert.Equal(42, XmlSerializer.Deserialize<Entry>(bytes[..])!.Key)?
     let created = Entry.Created
-    _ = Assert.True(XmlSerializer.Deserialize<Entry>(source.Replace("k:id=", "id=")) is Failure(XmlDeserializeError.Xml(XmlError.InvalidXml(_))), "Wrong attribute namespace")?
-    _ = Assert.True(XmlSerializer.Deserialize<Entry>(source.Replace("<title/>", "<title/><title/>")) is Failure(XmlDeserializeError.Xml(XmlError.InvalidXml(_))), "Duplicate element")?
-    _ = Assert.True(XmlSerializer.Deserialize<Entry>(source.Replace(" Active='1'", "")) is Failure(XmlDeserializeError.Xml(XmlError.InvalidXml(_))), "Missing attribute")?
-    _ = Assert.True(XmlSerializer.Deserialize<Entry>(source.Replace("<title/>", "<title><child/></title>")) is Failure(XmlDeserializeError.Xml(XmlError.InvalidXml(_))), "Nested scalar")?
-    _ = Assert.True(XmlSerializer.Deserialize<Entry>(source.Replace("k:id='42'", "k:id='x'")) is Failure(XmlDeserializeError.Xml(XmlError.TypeMismatch(_))), "Invalid attribute scalar")?
+    Assert.True(XmlSerializer.Deserialize<Entry>(source.Replace("k:id=", "id=")) is Failure(XmlDeserializeError.Xml(XmlError.InvalidXml(_))), "Wrong attribute namespace")?
+    Assert.True(XmlSerializer.Deserialize<Entry>(source.Replace("<title/>", "<title/><title/>")) is Failure(XmlDeserializeError.Xml(XmlError.InvalidXml(_))), "Duplicate element")?
+    Assert.True(XmlSerializer.Deserialize<Entry>(source.Replace(" Active='1'", "")) is Failure(XmlDeserializeError.Xml(XmlError.InvalidXml(_))), "Missing attribute")?
+    Assert.True(XmlSerializer.Deserialize<Entry>(source.Replace("<title/>", "<title><child/></title>")) is Failure(XmlDeserializeError.Xml(XmlError.InvalidXml(_))), "Nested scalar")?
+    Assert.True(XmlSerializer.Deserialize<Entry>(source.Replace("k:id='42'", "k:id='x'")) is Failure(XmlDeserializeError.Xml(XmlError.TypeMismatch(_))), "Invalid attribute scalar")?
     return Assert.Equal(created, Entry.Created)
 }
 
 [Test]
 func `Conflicting DTO mappings reject consistently`() -> Result<unit, TestFailure> {
-    _ = Assert.True(!XmlSerializer.CanSerialize(typeof(AmbiguousEntry)), "Duplicate expanded names")?
-    _ = Assert.True(XmlSerializer.Serialize(AmbiguousEntry()) is Failure(XmlSerializeError.UnsupportedMapping(_)), "Invalid output contract")?
-    _ = Assert.True(!XmlSerializer.CanSerialize(typeof(ConflictingEntry)), "Conflicting property annotations")?
+    Assert.True(!XmlSerializer.CanSerialize(typeof(AmbiguousEntry)), "Duplicate expanded names")?
+    Assert.True(XmlSerializer.Serialize(AmbiguousEntry()) is Failure(XmlSerializeError.UnsupportedMapping(_)), "Invalid output contract")?
+    Assert.True(!XmlSerializer.CanSerialize(typeof(ConflictingEntry)), "Conflicting property annotations")?
     return Assert.True(XmlSerializer.Deserialize<ConflictingEntry>("<ConflictingEntry/>") is Failure(XmlDeserializeError.Xml(XmlError.UnsupportedMapping(_))), "Invalid input contract")
 }
 
@@ -328,12 +328,12 @@ func `Conflicting DTO mappings reject consistently`() -> Result<unit, TestFailur
 func `Scalar XML escapes once and preserves UTF-8 and line breaks`() -> Result<unit, TestFailure> {
     let source = "Å雪 &amp; <a>\r\n"
     let Ok(text) = XmlSerializer.Serialize(source) else { return Assert.True(false, "Encode") }
-    _ = Assert.Equal("<string>Å雪 &amp;amp; &lt;a&gt;&#13;\n</string>", text)?
+    Assert.Equal("<string>Å雪 &amp;amp; &lt;a&gt;&#13;\n</string>", text)?
     let Ok(bytes) = XmlSerializer.SerializeToUtf8Bytes(source) else { return Assert.True(false, "UTF-8") }
     let Ok(restored) = XmlSerializer.Deserialize<string>(bytes[..]) else { return Assert.True(false, "Decode") }
-    _ = Assert.Equal(source, restored)?
-    _ = Assert.Equal("", XmlSerializer.Deserialize<string>("<string/>")!)?
-    _ = Assert.Equal(-42, XmlSerializer.Deserialize<int>("<int>-42</int>")!)?
+    Assert.Equal(source, restored)?
+    Assert.Equal("", XmlSerializer.Deserialize<string>("<string/>")!)?
+    Assert.Equal(-42, XmlSerializer.Deserialize<int>("<int>-42</int>")!)?
     return Assert.True(XmlSerializer.Deserialize<bool>("<boolean>true</boolean>")!, "Boolean")
 }
 
@@ -343,8 +343,8 @@ func `XML construction failures retain the DTO type and reflection reason`() -> 
     let Failure(XmlDeserializeError.Constructor(dto, reason)) = XmlSerializer.Deserialize<NeedsArgument>(source) else {
         return Assert.True(false, "Expected a DTO construction error")
     }
-    _ = Assert.True(dto.Equals(typeof(NeedsArgument)), "Constructor target")?
-    _ = Assert.True(reason is ReflectionError.MissingConstructor, "Original construction reason")?
+    Assert.True(dto.Equals(typeof(NeedsArgument)), "Constructor target")?
+    Assert.True(reason is ReflectionError.MissingConstructor, "Original construction reason")?
     let array: NeedsArgument[] = [NeedsArgument(7)]
     let encoded = XmlSerializer.SerializeToUtf8Bytes(array)!
     return Assert.True(XmlSerializer.Deserialize<NeedsArgument[]>(encoded[..]) is Failure(XmlDeserializeError.Constructor(_, ReflectionError.MissingConstructor)), "Nested array item")
@@ -358,14 +358,14 @@ func `Object properties bind by name and round trip`() -> Result<unit, TestFailu
     if result is Failure(XmlDeserializeError.Xml(XmlError.UnsupportedMapping(let message))) { return Assert.True(false, "Mapping: " + message) }
     if result is Failure(XmlDeserializeError.Xml(XmlError.TypeMismatch(let message))) { return Assert.True(false, "Value: " + message) }
     let item = result!
-    _ = Assert.Equal(42, item.Id)?
-    _ = Assert.Equal("A & B", item.Label)?
-    _ = Assert.True(item.Available, "Available")?
+    Assert.Equal(42, item.Id)?
+    Assert.Equal("A & B", item.Label)?
+    Assert.True(item.Available, "Available")?
     let Ok(text) = XmlSerializer.Serialize(item) else { return Assert.True(false, "Write item") }
-    _ = Assert.True(text.ContainsOrdinal("<Label>A &amp; B</Label>"), "Escaped member")?
+    Assert.True(text.ContainsOrdinal("<Label>A &amp; B</Label>"), "Escaped member")?
     let Ok(copy) = XmlSerializer.Deserialize<Item>(text) else { return Assert.True(false, "Read copy") }
-    _ = Assert.Equal(item.Id, copy.Id)?
-    _ = Assert.Equal(item.Label, copy.Label)?
+    Assert.Equal(item.Id, copy.Id)?
+    Assert.Equal(item.Label, copy.Label)?
     return Assert.True(copy.Available, "Round trip")
 }
 
@@ -374,12 +374,12 @@ func `Invalid documents and unsupported markup reject`() -> Result<unit, TestFai
     let invalid = ["<string>bad</int>", "<string>&unknown;</string>", "<string>]]></string>",
         "<!DOCTYPE string><string/>", "<string x=\"x\"/>", "<string/><string/>", "<string>\u0001</string>"]
     for input in invalid {
-        _ = Assert.True(XmlSerializer.Deserialize<string>(input) is Failure(_), input)?
+        Assert.True(XmlSerializer.Deserialize<string>(input) is Failure(_), input)?
     }
-    _ = Assert.True(XmlSerializer.Deserialize<int>("<int>no</int>") is Failure(_), "Bad number")?
-    _ = Assert.True(XmlSerializer.Deserialize<Item>("<Item><Id>1</Id><Id>2</Id></Item>") is Failure(_), "Duplicate")?
-    _ = Assert.True(XmlSerializer.Deserialize<Item>("<Item><Id>1</Id></Item>") is Failure(_), "Missing")?
-    _ = Assert.True(XmlSerializer.Serialize("\u0000") is Failure(_), "Control")?
+    Assert.True(XmlSerializer.Deserialize<int>("<int>no</int>") is Failure(_), "Bad number")?
+    Assert.True(XmlSerializer.Deserialize<Item>("<Item><Id>1</Id><Id>2</Id></Item>") is Failure(_), "Duplicate")?
+    Assert.True(XmlSerializer.Deserialize<Item>("<Item><Id>1</Id></Item>") is Failure(_), "Missing")?
+    Assert.True(XmlSerializer.Serialize("\u0000") is Failure(_), "Control")?
     var large = "&&&&"
     for index in 0..6 { large += large }
     return Assert.True(XmlSerializer.Serialize(large) is Failure(XmlSerializeError.LimitExceeded), "Escaped byte limit")
@@ -388,52 +388,52 @@ func `Invalid documents and unsupported markup reject`() -> Result<unit, TestFai
 [Test]
 func `Editable XML preserves mixed content and attribute values`() -> Result<unit, TestFailure> {
     let root = XmlSerializer.DeserializeNode("<p id='old'>Hello <b>Raven</b>!</p>")!
-    _ = Assert.Equal("Hello Raven!", root.Value)?
+    Assert.Equal("Hello Raven!", root.Value)?
     let bold = root.Element("b")!
-    _ = bold.SetValue("neoCLR")!
-    _ = root.SetAttributeValue("id", "A\t\"&")!
+    bold.SetValue("neoCLR")!
+    root.SetAttributeValue("id", "A\t\"&")!
     let snapshot = root.Elements()
     let last = root.AddElement("br")!
-    _ = Assert.Equal(1, snapshot.Count)?
-    _ = Assert.Equal(2, root.Elements().Count)?
-    _ = Assert.True(last.Add(root) is Failure(_), "Reject a cycle")?
-    _ = Assert.True(root.Add(bold) is Failure(_), "Reject attaching twice")?
+    Assert.Equal(1, snapshot.Count)?
+    Assert.Equal(2, root.Elements().Count)?
+    Assert.True(last.Add(root) is Failure(_), "Reject a cycle")?
+    Assert.True(root.Add(bold) is Failure(_), "Reject attaching twice")?
     let xml = XmlSerializer.SerializeNode(root)!
-    _ = Assert.Equal("<p id=\"A&#9;&quot;&amp;\">Hello <b>neoCLR</b>!<br/></p>", xml)?
+    Assert.Equal("<p id=\"A&#9;&quot;&amp;\">Hello <b>neoCLR</b>!<br/></p>", xml)?
     let copy = XmlSerializer.DeserializeNode(xml)!
-    _ = Assert.Equal("A\t\"&", copy.AttributeValue("id")!)?
-    _ = Assert.Equal("Hello neoCLR!", copy.Value)?
+    Assert.Equal("A\t\"&", copy.AttributeValue("id")!)?
+    Assert.Equal("Hello neoCLR!", copy.Value)?
     bold.Remove()
-    _ = last.Add(bold)!
-    _ = root.SetAttributeValue("id", null)!
-    _ = root.SetElementValue("title", "first")!
-    _ = root.SetElementValue("title", "second")!
-    _ = Assert.Equal("second", root.Element("title")!.Value)?
-    _ = root.SetElementValue("title", null)!
-    _ = Assert.Equal(0, root.Elements("title").Count)?
-    _ = Assert.Equal(XmlSerializer.SerializeNode(root)!, XmlSerializer.Serialize(root)!)?
-    _ = Assert.Equal(root.Value, XmlSerializer.Deserialize<XmlElement>(XmlSerializer.Serialize(root)!)!.Value)?
-    _ = root.SetValue("done")!
-    _ = Assert.Equal(0, root.Elements().Count)?
+    last.Add(bold)!
+    root.SetAttributeValue("id", null)!
+    root.SetElementValue("title", "first")!
+    root.SetElementValue("title", "second")!
+    Assert.Equal("second", root.Element("title")!.Value)?
+    root.SetElementValue("title", null)!
+    Assert.Equal(0, root.Elements("title").Count)?
+    Assert.Equal(XmlSerializer.SerializeNode(root)!, XmlSerializer.Serialize(root)!)?
+    Assert.Equal(root.Value, XmlSerializer.Deserialize<XmlElement>(XmlSerializer.Serialize(root)!)!.Value)?
+    root.SetValue("done")!
+    Assert.Equal(0, root.Elements().Count)?
     return Assert.Equal("<p>done</p>", XmlSerializer.SerializeNode(root)!)
 }
 
 [Test]
 func `XML tree inputs and edits reject unsupported markup atomically`() -> Result<unit, TestFailure> {
     let root = XmlElement.Create("root")!
-    _ = root.AddText("keep")!
-    _ = Assert.True(root.SetValue("\u0000") is Failure(_), "Invalid edit rejects")?
-    _ = Assert.Equal("keep", root.Value)?
-    _ = Assert.True(XmlElement.Create("x:y") is Failure(let invalid) && invalid.Message == "Invalid XML name", "Reject prefixed names")?
-    _ = Assert.True(XmlSerializer.DeserializeNode("<a x='1' x='2'/>") is Failure(_), "Reject duplicate attributes")?
-    _ = Assert.True(XmlSerializer.DeserializeNode("<a xmlns:p=''/>") is Failure(_), "Reject empty prefixed binding")?
-    _ = Assert.True(XmlSerializer.DeserializeNode("<a></b>") is Failure(XmlValidationError), "Require matching end tags")?
-    _ = Assert.True(XmlSerializer.DeserializeNode("<a/><b/>") is Failure(_), "Require one root")?
-    _ = Assert.True(XmlSerializer.DeserializeNode("<a>&unknown;</a>") is Failure(_), "Reject unknown entities")?
-    _ = Assert.True(XmlSerializer.DeserializeNode("<!DOCTYPE a><a/>") is Failure(_), "Reject unsupported markup")?
+    root.AddText("keep")!
+    Assert.True(root.SetValue("\u0000") is Failure(_), "Invalid edit rejects")?
+    Assert.Equal("keep", root.Value)?
+    Assert.True(XmlElement.Create("x:y") is Failure(let invalid) && invalid.Message == "Invalid XML name", "Reject prefixed names")?
+    Assert.True(XmlSerializer.DeserializeNode("<a x='1' x='2'/>") is Failure(_), "Reject duplicate attributes")?
+    Assert.True(XmlSerializer.DeserializeNode("<a xmlns:p=''/>") is Failure(_), "Reject empty prefixed binding")?
+    Assert.True(XmlSerializer.DeserializeNode("<a></b>") is Failure(XmlValidationError), "Require matching end tags")?
+    Assert.True(XmlSerializer.DeserializeNode("<a/><b/>") is Failure(_), "Require one root")?
+    Assert.True(XmlSerializer.DeserializeNode("<a>&unknown;</a>") is Failure(_), "Reject unknown entities")?
+    Assert.True(XmlSerializer.DeserializeNode("<!DOCTYPE a><a/>") is Failure(_), "Reject unsupported markup")?
     var text = "a"
     for index in 0..10 { text += text }
-    _ = root.SetValue(text)!
+    root.SetValue(text)!
     return Assert.True(XmlSerializer.SerializeNode(root) is Failure(XmlLimitError), "Bound escaped document size")
 }
 
@@ -441,19 +441,19 @@ func `XML tree inputs and edits reject unsupported markup atomically`() -> Resul
 func `Attribute enumeration snapshots names and decoded values in insertion order`() -> Result<unit, TestFailure> {
     let element = XmlSerializer.DeserializeNode("<item code='A&amp;B' empty=''><child id='1'/></item>")!
     let original = element.Attributes()
-    _ = element.SetAttributeValue("code", "updated")!
-    _ = element.SetAttributeValue("empty", null)!
-    _ = element.SetAttributeValue("new", "value")!
-    _ = element.SetAttributeValue("empty", "last")!
-    _ = Assert.Equal(2, original.Count)?
-    _ = Assert.Equal("code", original[0].Name.LocalName)?
-    _ = Assert.Equal("A&B", original[0].Value)?
-    _ = Assert.Equal("empty", original[1].Name.LocalName)?
-    _ = Assert.Equal("", original[1].Value)?
+    element.SetAttributeValue("code", "updated")!
+    element.SetAttributeValue("empty", null)!
+    element.SetAttributeValue("new", "value")!
+    element.SetAttributeValue("empty", "last")!
+    Assert.Equal(2, original.Count)?
+    Assert.Equal("code", original[0].Name.LocalName)?
+    Assert.Equal("A&B", original[0].Value)?
+    Assert.Equal("empty", original[1].Name.LocalName)?
+    Assert.Equal("", original[1].Value)?
     var names = ""
     for attribute in element.Attributes() { names += attribute.Name.LocalName + ";" }
-    _ = Assert.Equal("code;new;empty;", names)?
-    _ = Assert.Equal("updated", element.Attributes()[0].Value)?
+    Assert.Equal("code;new;empty;", names)?
+    Assert.Equal("updated", element.Attributes()[0].Value)?
     return Assert.Equal(0, XmlElement.Create("empty")!.Attributes().Count)
 }
 
@@ -463,25 +463,25 @@ func `Documents preserve declarations and expose ordered mixed nodes`() -> Resul
     let body = "<p>A&amp;<b/>!</p>"
     let doc = XmlSerializer.DeserializeDocument(declaration + body)!
     let documentNode: XmlNode = doc
-    _ = Assert.Equal(1, documentNode.Nodes().Count)?
-    _ = Assert.True(Object.ReferenceEquals(doc.Root, documentNode.Nodes()[0]), "Document contains its root")?
-    _ = Assert.Equal(declaration, doc.Declaration!.Text)?
+    Assert.Equal(1, documentNode.Nodes().Count)?
+    Assert.True(Object.ReferenceEquals(doc.Root, documentNode.Nodes()[0]), "Document contains its root")?
+    Assert.Equal(declaration, doc.Declaration!.Text)?
     let nodes = doc.Root.Nodes()
-    _ = Assert.Equal(3, nodes.Count)?
-    _ = Assert.Equal("A&", ((XmlText)nodes[0]).Value)?
-    _ = Assert.Equal(0, nodes[0].Nodes().Count)?
-    _ = Assert.Equal("b", ((XmlElement)nodes[1]).Name.LocalName)?
-    _ = Assert.Equal("!", ((XmlText)nodes[2]).Value)?
-    _ = Assert.Equal(declaration + body, XmlSerializer.Serialize(doc)!)?
+    Assert.Equal(3, nodes.Count)?
+    Assert.Equal("A&", ((XmlText)nodes[0]).Value)?
+    Assert.Equal(0, nodes[0].Nodes().Count)?
+    Assert.Equal("b", ((XmlElement)nodes[1]).Name.LocalName)?
+    Assert.Equal("!", ((XmlText)nodes[2]).Value)?
+    Assert.Equal(declaration + body, XmlSerializer.Serialize(doc)!)?
     let bytes = XmlSerializer.SerializeToUtf8Bytes(doc)!
-    _ = Assert.Equal(declaration, XmlSerializer.Deserialize<XmlDocument>(bytes[..])!.Declaration!.Text)?
-    _ = Assert.Equal(body, XmlSerializer.SerializeNode(doc.Root)!)?
-    _ = Assert.True(XmlDocument.Create(doc.Root) is Failure(_), "A document owns its root")?
-    _ = doc.Root.SetValue("new")!
-    _ = Assert.Equal(3, nodes.Count)?
-    _ = Assert.Equal(1, doc.Root.Nodes().Count)?
+    Assert.Equal(declaration, XmlSerializer.Deserialize<XmlDocument>(bytes[..])!.Declaration!.Text)?
+    Assert.Equal(body, XmlSerializer.SerializeNode(doc.Root)!)?
+    Assert.True(XmlDocument.Create(doc.Root) is Failure(_), "A document owns its root")?
+    doc.Root.SetValue("new")!
+    Assert.Equal(3, nodes.Count)?
+    Assert.Equal(1, doc.Root.Nodes().Count)?
     let plain = XmlSerializer.DeserializeDocument(body)!
-    _ = Assert.True(plain.Declaration is null, "Missing declaration stays absent")?
+    Assert.True(plain.Declaration is null, "Missing declaration stays absent")?
     return Assert.Equal(body, XmlSerializer.SerializeDocument(plain)!)
 }
 
@@ -492,15 +492,15 @@ func `XML declaration grammar and document limits are checked`() -> Result<unit,
         "<?xml encoding='utf-8' version='1.0'?><r/>", "<?xml version='1.0'encoding='utf-8'?><r/>",
         "<?xml version='1.0' encoding='utf-16'?><r/>", "<?xml version='1.0' standalone='true'?><r/>",
         "<r><?xml version='1.0'?></r>", header + header + "<r/>", header, header + "<r/><s/>"] {
-        _ = Assert.True(XmlSerializer.DeserializeDocument(invalid) is Failure(_), invalid)?
+        Assert.True(XmlSerializer.DeserializeDocument(invalid) is Failure(_), invalid)?
     }
-    _ = Assert.True(XmlDeclaration.Parse(header + " ") is Failure(_), "Reject trailing data")?
+    Assert.True(XmlDeclaration.Parse(header + " ") is Failure(_), "Reject trailing data")?
     let root = XmlElement.Create("r")!
     let document = XmlDocument.Create(root, XmlDeclaration.Parse(header)!)!
     var text = "aaaaaaaaaa"
     for index in 0..6 { text += text }
-    _ = root.SetValue(text + text.SliceUtf8(0, 360)!)!
-    _ = Assert.True(XmlSerializer.SerializeNode(root) is Ok(_), "Element fits alone")?
+    root.SetValue(text + text.SliceUtf8(0, 360)!)!
+    Assert.True(XmlSerializer.SerializeNode(root) is Ok(_), "Element fits alone")?
     return Assert.True(XmlSerializer.SerializeDocument(document) is Failure(XmlLimitError), "Count declaration bytes")
 }
 
@@ -512,44 +512,44 @@ func `Nested construction preserves order and adopts detached children only on s
     let owner = XmlElement.Create(ownerName)
     let childName: XmlName = "attached"
     let attached = owner.AddElement(childName)
-    _ = Assert.True(XmlAttribute.Create("xmlns", "x") is Failure(let error) && error.Message == "Invalid attribute name", "Reserved name")?
-    _ = Assert.True(XmlAttribute.Create("x", "\u0000") is Failure(_), "Invalid attribute value")?
-    _ = Assert.True(XmlElement.Create("root", [child, type, type]) is Failure(XmlValidationError), "Duplicate attribute")?
-    _ = Assert.True(XmlElement.Create("root", [child, child]) is Failure(_), "Repeated child")?
-    _ = Assert.True(XmlElement.Create("root", [child, attached]) is Failure(_), "Attached child")?
-    _ = Assert.True(XmlElement.Create("root", [child, "\u0000"]) is Failure(_), "Invalid text")?
-    _ = Assert.True(XmlElement.Create("root", [child, 1]) is Failure(XmlUnsupportedContentError item) && item.Index == 1, "Unsupported content index")?
-    _ = Assert.True(Object.ReferenceEquals(owner.Element("attached")!, attached), "Existing ownership preserved")?
+    Assert.True(XmlAttribute.Create("xmlns", "x") is Failure(let error) && error.Message == "Invalid attribute name", "Reserved name")?
+    Assert.True(XmlAttribute.Create("x", "\u0000") is Failure(_), "Invalid attribute value")?
+    Assert.True(XmlElement.Create("root", [child, type, type]) is Failure(XmlValidationError), "Duplicate attribute")?
+    Assert.True(XmlElement.Create("root", [child, child]) is Failure(_), "Repeated child")?
+    Assert.True(XmlElement.Create("root", [child, attached]) is Failure(_), "Attached child")?
+    Assert.True(XmlElement.Create("root", [child, "\u0000"]) is Failure(_), "Invalid text")?
+    Assert.True(XmlElement.Create("root", [child, 1]) is Failure(XmlUnsupportedContentError item) && item.Index == 1, "Unsupported content index")?
+    Assert.True(Object.ReferenceEquals(owner.Element("attached")!, attached), "Existing ownership preserved")?
     let text = XmlElement.Create("p", ["<"])!.Nodes()[0]
     let root = XmlElement.Create("root", ["start", child, type, text])!
-    _ = Assert.True(Object.ReferenceEquals(root.Element("child")!, child), "Adopted by identity")?
-    _ = Assert.True(owner.Add(child) is Failure(_), "Successful construction attaches child")?
+    Assert.True(Object.ReferenceEquals(root.Element("child")!, child), "Adopted by identity")?
+    Assert.True(owner.Add(child) is Failure(_), "Successful construction attaches child")?
     return Assert.Equal("<root Type=\"A&amp;B\">start<child/>&lt;</root>", XmlSerializer.SerializeNode(root)!)
 }
 
 [Test]
 func `Expanded XML names survive namespace scope changes and serialization`() -> Result<unit, TestFailure> {
     let plain: XmlName = "id"
-    _ = Assert.True(plain == "id" && "ID" != plain, "Strings convert to unqualified names in comparisons")?
+    Assert.True(plain == "id" && "ID" != plain, "Strings convert to unqualified names in comparisons")?
     let item = XmlName.Create("item", "urn:items")!
     let key = XmlName.Create("id", "urn:keys")!
     let xml = "<r xmlns='urn:items'><p:item id='a' k:id='b' xmlns:p='urn:items' xmlns:k='urn:keys'><item xmlns='' xml:lang='sv'/></p:item></r>"
     let doc = XmlSerializer.DeserializeDocument(xml)!
     let child = doc.Root.Element(item)!
-    _ = Assert.Equal(0, doc.Root.Elements("item").Count)?
-    _ = Assert.Equal(1, doc.Root.Elements(item).Count)?
-    _ = Assert.Equal("a", child.AttributeValue(plain)!)?
-    _ = Assert.Equal("b", child.AttributeValue(key)!)?
-    _ = Assert.Equal("sv", child.Element("item")!.AttributeValue(XmlName.Create("lang", "http://www.w3.org/XML/1998/namespace")!)!)?
-    _ = Assert.True(child.Name.Equals(item) && child.Name.GetHashCode() == item.GetHashCode(), "Expanded identity")?
-    _ = child.SetAttributeValue(key, "updated")!
+    Assert.Equal(0, doc.Root.Elements("item").Count)?
+    Assert.Equal(1, doc.Root.Elements(item).Count)?
+    Assert.Equal("a", child.AttributeValue(plain)!)?
+    Assert.Equal("b", child.AttributeValue(key)!)?
+    Assert.Equal("sv", child.Element("item")!.AttributeValue(XmlName.Create("lang", "http://www.w3.org/XML/1998/namespace")!)!)?
+    Assert.True(child.Name.Equals(item) && child.Name.GetHashCode() == item.GetHashCode(), "Expanded identity")?
+    child.SetAttributeValue(key, "updated")!
     let copy = XmlSerializer.DeserializeDocument(XmlSerializer.SerializeDocument(doc)!)!
-    _ = Assert.Equal("updated", copy.Root.Element(item)!.AttributeValue(key)!)?
+    Assert.Equal("updated", copy.Root.Element(item)!.AttributeValue(key)!)?
     let fresh = XmlElement.Create(item, [XmlAttribute.Create(key, "&")!, XmlElement.Create("item")!])!
     let rebuilt = XmlSerializer.DeserializeNode(XmlSerializer.SerializeNode(fresh)!)!
-    _ = Assert.True(rebuilt.Name.Equals(item), "Generated namespace binding")?
-    _ = Assert.Equal("&", rebuilt.AttributeValue(key)!)?
-    _ = Assert.Equal("", rebuilt.Element("item")!.Name.NamespaceUri)?
+    Assert.True(rebuilt.Name.Equals(item), "Generated namespace binding")?
+    Assert.Equal("&", rebuilt.AttributeValue(key)!)?
+    Assert.Equal("", rebuilt.Element("item")!.Name.NamespaceUri)?
     let outer = XmlSerializer.DeserializeNode("<outer xmlns='urn:items'/>")!
     _ = outer.AddElement("plain")!
     let nested = XmlSerializer.DeserializeNode(XmlSerializer.SerializeNode(outer)!)!
@@ -562,10 +562,10 @@ func `Invalid namespace bindings and duplicate expanded names reject`() -> Resul
         "<x xmlns:xml='u'/>", "<x xmlns:xmlns='u'/>", "<x xmlns:y='http://www.w3.org/XML/1998/namespace'/>",
         "<x xmlns='http://www.w3.org/2000/xmlns/'/>", "<x xmlns:p='a' xmlns:p='b'/>",
         "<x xmlns:p='u' xmlns:q='u' p:k='1' q:k='2'/>", "<p:x xmlns:p='u' xmlns:q='u'></q:x>"] {
-        _ = Assert.True(XmlSerializer.DeserializeNode(xml) is Failure(_), xml)?
+        Assert.True(XmlSerializer.DeserializeNode(xml) is Failure(_), xml)?
     }
     let scoped = XmlSerializer.DeserializeNode("<a xmlns:p='one'><p:x xmlns:p='two'/><p:x/></a>")!
-    _ = Assert.Equal("two", scoped.Elements()[0].Name.NamespaceUri)?
+    Assert.Equal("two", scoped.Elements()[0].Name.NamespaceUri)?
     return Assert.Equal("one", scoped.Elements()[1].Name.NamespaceUri)
 }
 

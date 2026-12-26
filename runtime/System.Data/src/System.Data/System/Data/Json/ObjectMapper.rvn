@@ -110,7 +110,7 @@ internal class ObjectMapper {
             if depth > 4 { return Failure(JsonWriteMappingError.LimitExceeded("Converter depth exceeds four")) }
             let writer = Utf8JsonWriter()
             writer.MappingDepth = depth
-            _ = converter.WriteObject(writer, present, options)?
+            converter.WriteObject(writer, present, options)?
             let encoded = writer.Finish().MapError(error => JsonWriteMappingError.ConverterContract(error.Message))?
             return JsonSerializer.DeserializeNode(encoded).MapError(error => JsonWriteMappingError.InvalidConverterOutput(error))
         }
@@ -118,7 +118,7 @@ internal class ObjectMapper {
             let mapped = JsonPolymorphism.Write(present, type, depth, options)?
             if let Some(node) = mapped { return Ok(node) }
         }
-        _ = CheckType(type, options).MapError(message => JsonWriteMappingError.UnsupportedMapping(message))?
+        CheckType(type, options).MapError(message => JsonWriteMappingError.UnsupportedMapping(message))?
         if IsNodeType(type) {
             if present is JsonValue node {
                 if MatchesNode(node, type) {
@@ -209,7 +209,7 @@ internal class ObjectMapper {
         let readable = Properties(type).MapError(message => JsonWriteMappingError.UnsupportedMapping(message))?
         for property in readable {
             if !property.IsStatic && property.GetGetMethod() is Some(_) {
-                _ = CheckProperty(property, options).MapError(message => JsonWriteMappingError.UnsupportedMapping(message))?
+                CheckProperty(property, options).MapError(message => JsonWriteMappingError.UnsupportedMapping(message))?
                 let item: Object? = match property.GetValue(present) {
                     Ok(let content) => content
                     Failure(let reason) => return Failure(JsonWriteMappingError.Reflection(reason))
@@ -356,7 +356,7 @@ internal class ObjectMapper {
         let writable = Properties(type).MapError(message => JsonReadMappingError.UnsupportedMapping(message))?
         for property in writable {
             if !property.IsStatic && property.GetSetMethod() is Some(_) {
-                _ = CheckProperty(property, options).MapError(message => JsonReadMappingError.UnsupportedMapping(message))?
+                CheckProperty(property, options).MapError(message => JsonReadMappingError.UnsupportedMapping(message))?
                 let Some(item) = document.Find(property.Name) else {
                     return Failure(JsonReadMappingError.MissingField(property.Name))
                 }

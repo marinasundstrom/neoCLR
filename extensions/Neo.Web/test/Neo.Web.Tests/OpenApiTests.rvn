@@ -33,36 +33,36 @@ func `OpenAPI documents describe later mappings and omit their own routes`() -> 
     use app = builder.Build()!
     _ = app.MapOpenApi()!
     _ = app.MapOpenApi("/spec")!
-    _ = Assert.Equal("/openapi/v1.json", app.GetEndpoints()[0].Pattern)?
-    _ = Assert.True(app.MapOpenApi("/spec") is Failure(_), "Reject a duplicate GET")?
-    _ = Assert.True(app.MapOpenApi("/invalid", apiVersion: "bad token") is Failure(_), "Validate version before registration")?
-    _ = Assert.Equal(2, app.GetEndpoints().Count)?
+    Assert.Equal("/openapi/v1.json", app.GetEndpoints()[0].Pattern)?
+    Assert.True(app.MapOpenApi("/spec") is Failure(_), "Reject a duplicate GET")?
+    Assert.True(app.MapOpenApi("/invalid", apiVersion: "bad token") is Failure(_), "Validate version before registration")?
+    Assert.Equal(2, app.GetEndpoints().Count)?
     let empty = app.GenerateOpenApi("Test", "v1")!
-    _ = Assert.True(empty.Contains("\"paths\":{}"), "Exclude document endpoints")?
-    _ = app.MapGet("/choice", SameStatus)!.WithSummary("With \"quotes\"")!
+    Assert.True(empty.Contains("\"paths\":{}"), "Exclude document endpoints")?
+    _ = app.MapGet("/choice", SameStatus)?.WithSummary("With \"quotes\"")!
     _ = app.MapPost("/messages", DescribeInput)!
     _ = app.Map("/wildcard", Empty)!
     let routes = app.GetEndpoints()
-    _ = Assert.True(routes[3].Parameters is FrozenList<EndpointParameter>, "Share frozen parameter metadata")?
-    _ = Assert.True(routes[2].Responses is FrozenList<EndpointResponse>, "Share frozen result alternatives")?
-    _ = Assert.Equal(2, routes[3].Parameters.Count)?
-    _ = Assert.Equal(2, routes[2].Responses.Count)?
+    Assert.True(routes[3].Parameters is FrozenList<EndpointParameter>, "Share frozen parameter metadata")?
+    Assert.True(routes[2].Responses is FrozenList<EndpointResponse>, "Share frozen result alternatives")?
+    Assert.Equal(2, routes[3].Parameters.Count)?
+    Assert.Equal(2, routes[2].Responses.Count)?
     let doc = app.GenerateOpenApi("Test", "v1")!
-    _ = Assert.True(doc.Contains("With \\\"quotes\\\""), "Escape operation text")?
-    _ = Assert.True(doc.Contains("\"anyOf\""), "Combine payloads for a shared status")?
-    _ = Assert.True(doc.Contains("\"name\":\"q\"") && doc.Contains("\"requestBody\""), "Describe query alias and body")?
+    Assert.True(doc.Contains("With \\\"quotes\\\""), "Escape operation text")?
+    Assert.True(doc.Contains("\"anyOf\""), "Combine payloads for a shared status")?
+    Assert.True(doc.Contains("\"name\":\"q\"") && doc.Contains("\"requestBody\""), "Describe query alias and body")?
     let api = app.MapGroup("/api/{apiVersion}")!
     let v2 = api.WithApiVersion("v2")!
     _ = v2.MapGet("/choice", SameStatus)!
     _ = app.MapGet("/tree", TreeResponse)!
     _ = v2.MapGet("/leaf", LeafResponse)!
     let selected = app.GenerateOpenApi("Test", "release", "v2")!
-    _ = Assert.True(selected.Contains("#/components/schemas/SchemaTree"), "Recursive array items reference their parent")?
-    _ = Assert.True(selected.Contains("\"readOnly\":true"), "Annotate getter-only properties")?
-    _ = Assert.True(selected.Contains("\"Value\":") && !selected.Contains("#/components/schemas/SchemaLeaf"), "Inline a single-use output object")?
+    Assert.True(selected.Contains("#/components/schemas/SchemaTree"), "Recursive array items reference their parent")?
+    Assert.True(selected.Contains("\"readOnly\":true"), "Annotate getter-only properties")?
+    Assert.True(selected.Contains("\"Value\":") && !selected.Contains("#/components/schemas/SchemaLeaf"), "Inline a single-use output object")?
     let other = app.GenerateOpenApi("Test", "release", "V2")!
-    _ = Assert.True(selected.Contains("/api/v2/choice") && selected.Contains("\"version\":\"release\""), "Preserve explicit document metadata")?
-    _ = Assert.True(!other.Contains("/api/v2/choice") && other.Contains("/messages"), "Match tokens exactly and retain shared routes")?
+    Assert.True(selected.Contains("/api/v2/choice") && selected.Contains("\"version\":\"release\""), "Preserve explicit document metadata")?
+    Assert.True(!other.Contains("/api/v2/choice") && other.Contains("/messages"), "Match tokens exactly and retain shared routes")?
     return Assert.True(!doc.Contains("wildcard") && !doc.Contains("application/xml"), "Omit wildcard routes and disabled XML")
 }
 
@@ -70,12 +70,12 @@ func `OpenAPI documents describe later mappings and omit their own routes`() -> 
 func `OpenAPI reports missing services and conflicting templates`() -> Result<unit, TestFailure> {
     use builder = WebApplication.CreateBuilder()
     use app = builder.Build()!
-    _ = Assert.True(app.MapOpenApi() is Failure(_), "Require service registration")?
-    _ = Assert.Equal(0, app.GetEndpoints().Count)?
-    _ = Assert.True(app.GenerateOpenApi(" ", "1") is Failure(_), "Require a title")?
+    Assert.True(app.MapOpenApi() is Failure(_), "Require service registration")?
+    Assert.Equal(0, app.GetEndpoints().Count)?
+    Assert.True(app.GenerateOpenApi(" ", "1") is Failure(_), "Require a title")?
     var title = "x"
     for index in 0..11 { title = title + title }
-    _ = Assert.True(app.GenerateOpenApi(title, "1") is Failure(_), "Reject oversized tokens")?
+    Assert.True(app.GenerateOpenApi(title, "1") is Failure(_), "Reject oversized tokens")?
     _ = app.MapContext("GET", "/items/{id}", Empty)!
     _ = app.MapContext("POST", "/items/{key}", Empty)!
     return Assert.True(app.GenerateOpenApi("Test", "1") is Failure(_), "Equivalent paths must use the same capture names")

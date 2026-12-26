@@ -84,8 +84,8 @@ Register a configured factory once. An open generic registration supplies
 ```raven
 let resources = JsonLocalizerProvider("resources")
 let services: ServiceCollection = DefaultServiceCollection()
-_ = Assert.True(services.AddLocalization(JsonLocalizerFactory(resources, Culture.SwedishSweden)) is Ok(_), "Register resources")?
-_ = Assert.True(services.AddScoped<LocalizedGreeting>() is Ok(_), "Register consumer")?
+Assert.True(services.AddLocalization(JsonLocalizerFactory(resources, Culture.SwedishSweden)) is Ok(_), "Register resources")?
+Assert.True(services.AddScoped<LocalizedGreeting>() is Ok(_), "Register consumer")?
 let Ok(provider) = services.Build() else {
     return Assert.True(false, "Build localized graph")
 }

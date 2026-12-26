@@ -16,11 +16,11 @@ func Acknowledge(payload: string) -> Result<string, string> {
     WriteLine(station)
     WriteLine(reading)
     let reply = JsonValue.ObjectValue()
-    _ = reply.Put("station", JsonValue.StringValue(station))?
-    _ = reply.Put("accepted", JsonValue.BooleanValue(true))?
+    reply.Put("station", JsonValue.StringValue(station))?
+    reply.Put("accepted", JsonValue.BooleanValue(true))?
     let count = JsonValue.NumberValue(readings.Count.ToString())?
-    _ = reply.Put("count", count)?
-    _ = reply.Put("note", JsonValue.NullValue())?
+    reply.Put("count", count)?
+    reply.Put("note", JsonValue.NullValue())?
     return WriteDocument(reply)
 }
 

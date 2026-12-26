@@ -10,7 +10,7 @@ import Neo.Web.*
 
 func Main() {
     let source = TomlConfigurationProvider("appsettings.toml")
-    _ = source.TryLoad()!
+    source.TryLoad()!
     if source.Find("servers:0:name")! != "first" { Panic("Array of tables") }
     if source.Find("enabled")! != "True" { Panic("Boolean configuration value") }
     if source.LoadText("bad =") is not Failure(TomlParseError _) { Panic("Expected syntax error") }
@@ -21,7 +21,7 @@ func Main() {
     if cause is FileReadError file {
         if file is not FileReadError.NotFound { Panic(file.Message) }
     } else { Panic("Expected the original file error") }
-    _ = TomlConfigurationProvider("missing.toml", true).TryLoad()!
+    TomlConfigurationProvider("missing.toml", true).TryLoad()!
 
     use builder = WebApplication.CreateBuilder("Development")
     use settings = builder.Configuration.Build()

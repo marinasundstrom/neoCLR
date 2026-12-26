@@ -18,28 +18,28 @@ func `Integral formatting preserves widths culture and interface dispatch`() -> 
     let Ok(f) = UInt64.Parse("18446744073709551615") else { return Assert.True(false, "Unsigned maximum") }
     let g = (nint)-1234
     let h = (nuint)1234
-    _ = Assert.True(a.ToString("D4", invariant) == "-0128", "SByte digits")?
-    _ = Assert.True(b.ToString("F", invariant) == "255.00", "Byte fixed")?
-    _ = Assert.True(c.ToString("N0", invariant) == "-32,768", "Int16 grouping")?
-    _ = Assert.True(d.ToString("N", swedish) == "65 535,00", "UInt16 culture")?
-    _ = Assert.True(e.ToString("N0", invariant) == "4,294,967,295", "UInt32 high bits")?
-    _ = Assert.True(f.ToString("G", invariant) == "18446744073709551615", "UInt64 maximum")?
-    _ = Assert.True(f.ToString("N2", swedish) == "18 446 744 073 709 551 615,00", "UInt64 grouping")?
-    _ = Assert.True(Int64.MinValue.ToString("N0", invariant) == "-9,223,372,036,854,775,808", "Signed minimum regression")?
-    _ = Assert.True(g.ToString("N0", invariant) == "-1,234" && h.ToString("F1", invariant) == "1234.0", "Native widths")?
+    Assert.True(a.ToString("D4", invariant) == "-0128", "SByte digits")?
+    Assert.True(b.ToString("F", invariant) == "255.00", "Byte fixed")?
+    Assert.True(c.ToString("N0", invariant) == "-32,768", "Int16 grouping")?
+    Assert.True(d.ToString("N", swedish) == "65 535,00", "UInt16 culture")?
+    Assert.True(e.ToString("N0", invariant) == "4,294,967,295", "UInt32 high bits")?
+    Assert.True(f.ToString("G", invariant) == "18446744073709551615", "UInt64 maximum")?
+    Assert.True(f.ToString("N2", swedish) == "18 446 744 073 709 551 615,00", "UInt64 grouping")?
+    Assert.True(Int64.MinValue.ToString("N0", invariant) == "-9,223,372,036,854,775,808", "Signed minimum regression")?
+    Assert.True(g.ToString("N0", invariant) == "-1,234" && h.ToString("F1", invariant) == "1234.0", "Native widths")?
     let integer = Int64Formatter()
     let arabic = Culture.ArabicEgypt
     let expected = ">؜-١٬٢٣٤٫٠٠"
     let bytes = System.Array<byte>.Create(expected.Utf8Bytes.Length)
     let writer = FormatWriter(bytes)
-    _ = Assert.True(writer.TryWrite(">"), "Prefix")?
-    _ = Assert.True(integer.TryFormat(-1234L, "N2", arabic, writer), "Exact remaining capacity")?
-    _ = Assert.Equal(expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
-    _ = Assert.True(!integer.TryFormat(0L, "G", invariant, writer), "Full destination")?
-    _ = Assert.Equal(bytes.Length, writer.BytesWritten)?
-    _ = Assert.Equal("-9223372036854775808", integer.Format(Int64.MinValue, "D", invariant))?
-    _ = Assert.Equal("18446744073709551615", UInt64Formatter().Format(f, "G", invariant))?
-    _ = Assert.Equal("-12,34,567.00", Int32Formatter().Format(-1234567, "N2", Culture.HindiIndia))?
+    Assert.True(writer.TryWrite(">"), "Prefix")?
+    Assert.True(integer.TryFormat(-1234L, "N2", arabic, writer), "Exact remaining capacity")?
+    Assert.Equal(expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+    Assert.True(!integer.TryFormat(0L, "G", invariant, writer), "Full destination")?
+    Assert.Equal(bytes.Length, writer.BytesWritten)?
+    Assert.Equal("-9223372036854775808", integer.Format(Int64.MinValue, "D", invariant))?
+    Assert.Equal("18446744073709551615", UInt64Formatter().Format(f, "G", invariant))?
+    Assert.Equal("-12,34,567.00", Int32Formatter().Format(-1234567, "N2", Culture.HindiIndia))?
     let fa: Formattable = a
     let fb: Formattable = b
     let fc: Formattable = c
@@ -48,14 +48,14 @@ func `Integral formatting preserves widths culture and interface dispatch`() -> 
     let ff: Formattable = f
     let fg: Formattable = g
     let fh: Formattable = h
-    _ = Assert.True(fa.ToString("D4", invariant) == a.ToString("D4", invariant), "SByte interface")?
-    _ = Assert.True(fb.ToString("F", invariant) == b.ToString("F", invariant), "Byte interface")?
-    _ = Assert.True(fc.ToString("N0", invariant) == c.ToString("N0", invariant), "Int16 interface")?
-    _ = Assert.True(fd.ToString("N", swedish) == d.ToString("N", swedish), "UInt16 interface")?
-    _ = Assert.True(fe.ToString("N0", invariant) == e.ToString("N0", invariant), "UInt32 interface")?
-    _ = Assert.True(ff.ToString("G", invariant) == f.ToString("G", invariant), "UInt64 interface")?
-    _ = Assert.True(fg.ToString("N0", invariant) == g.ToString("N0", invariant), "IntPtr interface")?
-    _ = Assert.True(fh.ToString("F1", invariant) == h.ToString("F1", invariant), "UIntPtr interface")?
+    Assert.True(fa.ToString("D4", invariant) == a.ToString("D4", invariant), "SByte interface")?
+    Assert.True(fb.ToString("F", invariant) == b.ToString("F", invariant), "Byte interface")?
+    Assert.True(fc.ToString("N0", invariant) == c.ToString("N0", invariant), "Int16 interface")?
+    Assert.True(fd.ToString("N", swedish) == d.ToString("N", swedish), "UInt16 interface")?
+    Assert.True(fe.ToString("N0", invariant) == e.ToString("N0", invariant), "UInt32 interface")?
+    Assert.True(ff.ToString("G", invariant) == f.ToString("G", invariant), "UInt64 interface")?
+    Assert.True(fg.ToString("N0", invariant) == g.ToString("N0", invariant), "IntPtr interface")?
+    Assert.True(fh.ToString("F1", invariant) == h.ToString("F1", invariant), "UIntPtr interface")?
     System.Runtime.GC.Collect()
     return Assert.True(ff.ToString("N0", invariant) == "18,446,744,073,709,551,615", "Integer interface retained across GC")
 }
@@ -69,52 +69,52 @@ func `Floating formatting preserves precision culture and boxed display`() -> Re
     for culture in [invariant, swedish, Culture.FrenchSwitzerland, Culture.ArabicEgypt, Culture.HindiIndia] {
         for format in ["G", "r", "E2", "e2", "N0", "n2", "F99"] {
             let number = -1234567.5
-            _ = Assert.Equal(number.ToString(format, culture), doubleFormatter.Format(number, format, culture))?
+            Assert.Equal(number.ToString(format, culture), doubleFormatter.Format(number, format, culture))?
             let small = -0.125f
-            _ = Assert.Equal(small.ToString(format, culture), single.Format(small, format, culture))?
+            Assert.Equal(small.ToString(format, culture), single.Format(small, format, culture))?
         }
     }
     let bytes = System.Array<byte>.Create(6)
     let writer = FormatWriter(bytes)
-    _ = Assert.True(writer.TryWrite(">"), "Prefix")?
-    _ = Assert.True(!doubleFormatter.TryFormat(1.25, "F99", invariant, writer), "Short buffer")?
-    _ = Assert.Equal(1, writer.BytesWritten)?
-    _ = Assert.True(single.TryFormat(-1.25f, "F2", invariant, writer), "Exact remaining capacity")?
-    _ = Assert.Equal(">-1.25", System.Text.Encodings.Utf8.Decode(bytes)!)?
+    Assert.True(writer.TryWrite(">"), "Prefix")?
+    Assert.True(!doubleFormatter.TryFormat(1.25, "F99", invariant, writer), "Short buffer")?
+    Assert.Equal(1, writer.BytesWritten)?
+    Assert.True(single.TryFormat(-1.25f, "F2", invariant, writer), "Exact remaining capacity")?
+    Assert.Equal(">-1.25", System.Text.Encodings.Utf8.Decode(bytes)!)?
     let b = (byte)255
     let x = 1234.5
     let y = (float)0.1
-    _ = Assert.True(x.ToString("N2", swedish) == "1 234,50", "Floating grouping")?
-    _ = Assert.True(x.ToString("e2", invariant) == "1.23e+003", "Scientific output")?
-    _ = Assert.True(x.ToString("G3", invariant) == "1.23E+03", "Significant digits")?
-    _ = Assert.True(y.ToString() == "0.1", "Single shortest precision")?
+    Assert.True(x.ToString("N2", swedish) == "1 234,50", "Floating grouping")?
+    Assert.True(x.ToString("e2", invariant) == "1.23e+003", "Scientific output")?
+    Assert.True(x.ToString("G3", invariant) == "1.23E+03", "Significant digits")?
+    Assert.True(y.ToString() == "0.1", "Single shortest precision")?
     let fx: Formattable = x
     let fy: Formattable = y
-    _ = Assert.True(fx.ToString("F1", invariant) == "1234.5" && fy.ToString("F2", invariant) == "0.10", "Floating interfaces")?
-    _ = Assert.True(String.Format(swedish, "{0:N2}", x) == "1 234,50", "Floating composite")?
-    _ = Assert.True(String.Format(invariant, "{0:D2}", b) == "255", "Unsigned composite")?
+    Assert.True(fx.ToString("F1", invariant) == "1234.5" && fy.ToString("F2", invariant) == "0.10", "Floating interfaces")?
+    Assert.True(String.Format(swedish, "{0:N2}", x) == "1 234,50", "Floating composite")?
+    Assert.True(String.Format(invariant, "{0:D2}", b) == "255", "Unsigned composite")?
     let midpoint = 2.5
     let oddMidpoint = 3.5
-    _ = Assert.True(midpoint.ToString("F0", invariant) == "2" && oddMidpoint.ToString("F0", invariant) == "4", "Ties to even")?
+    Assert.True(midpoint.ToString("F0", invariant) == "2" && oddMidpoint.ToString("F0", invariant) == "4", "Ties to even")?
     let negativeZero = -0.0
-    _ = Assert.True(negativeZero.ToString() == "-0" && negativeZero.ToString("F2", invariant) == "-0.00", "Negative zero")?
+    Assert.True(negativeZero.ToString() == "-0" && negativeZero.ToString("F2", invariant) == "-0.00", "Negative zero")?
     let nan = 0.0 / 0.0
     let infinity = 1.0 / 0.0
-    _ = Assert.True(nan.ToString() == "NaN" && infinity.ToString("N", swedish) == "Infinity", "Non-finite values")?
-    _ = Assert.True(String.Format(swedish, "{0}", x) == "1234,5", "Default composite culture")?
-    _ = Assert.True(x.ToString("F1", Culture.HebrewIsrael) == "1234.5", "Israeli numeric culture")?
-    _ = Assert.True(x.ToString("F1", Culture.EnglishUnitedKingdom) == "1234.5", "UK numeric culture")?
-    _ = Assert.True(x.ToString("F1", Culture.EnglishUnitedStates) == "1234.5", "US numeric culture")?
+    Assert.True(nan.ToString() == "NaN" && infinity.ToString("N", swedish) == "Infinity", "Non-finite values")?
+    Assert.True(String.Format(swedish, "{0}", x) == "1234,5", "Default composite culture")?
+    Assert.True(x.ToString("F1", Culture.HebrewIsrael) == "1234.5", "Israeli numeric culture")?
+    Assert.True(x.ToString("F1", Culture.EnglishUnitedKingdom) == "1234.5", "UK numeric culture")?
+    Assert.True(x.ToString("F1", Culture.EnglishUnitedStates) == "1234.5", "US numeric culture")?
     let boxed: Object = x
-    _ = Assert.True(boxed.ToString() == "1234.5", "Boxed floating display")?
+    Assert.True(boxed.ToString() == "1234.5", "Boxed floating display")?
     let Ok(tiny) = Double.Parse("5E-324") else { return Assert.True(false, "Subnormal parse") }
     let Ok(huge) = Double.Parse("1.7976931348623157E+308") else { return Assert.True(false, "Maximum parse") }
     let Ok(tinyRoundtrip) = Double.Parse(tiny.ToString("R", invariant)) else { return Assert.True(false, "Subnormal roundtrip parse") }
     let Ok(hugeRoundtrip) = Double.Parse(huge.ToString("R", invariant)) else { return Assert.True(false, "Maximum roundtrip parse") }
-    _ = Assert.True(tiny.Equals(tinyRoundtrip) && huge.Equals(hugeRoundtrip), "Double boundaries roundtrip")?
-    _ = Assert.True(huge.ToString("F99", invariant).Length == 409, "Bounded maximum precision")?
+    Assert.True(tiny.Equals(tinyRoundtrip) && huge.Equals(hugeRoundtrip), "Double boundaries roundtrip")?
+    Assert.True(huge.ToString("F99", invariant).Length == 409, "Bounded maximum precision")?
     System.Runtime.GC.Collect()
-    _ = Assert.True(fy.ToString("R", invariant) == "0.1", "Interfaces retained across GC")?
+    Assert.True(fy.ToString("R", invariant) == "0.1", "Interfaces retained across GC")?
     return Ok(())
 }
 
@@ -123,50 +123,50 @@ func `Culture parsing covers every numeric primitive and roundtrips formatting`(
     let swedish = Culture.SwedishSweden
     let invariant = Culture.Invariant
     if SByte.Parse("-128", swedish) is Ok(let parsedSByte) {
-        _ = Assert.True(parsedSByte.Equals((sbyte)-128), "SByte culture parsing")?
+        Assert.True(parsedSByte.Equals((sbyte)-128), "SByte culture parsing")?
     } else { return Assert.True(false, "SByte must parse valid culture text") }
     if Byte.Parse("255", swedish) is Ok(let parsedByte) {
-        _ = Assert.True(parsedByte.Equals((byte)255), "Byte culture parsing")?
+        Assert.True(parsedByte.Equals((byte)255), "Byte culture parsing")?
     } else { return Assert.True(false, "Byte must parse valid culture text") }
     if Int16.Parse("-32 768", swedish) is Ok(let parsedInt16) {
-        _ = Assert.True(parsedInt16.Equals((short)-32768), "Int16 culture parsing")?
+        Assert.True(parsedInt16.Equals((short)-32768), "Int16 culture parsing")?
     } else { return Assert.True(false, "Int16 must parse valid culture text") }
     if UInt16.Parse("65 535", swedish) is Ok(let parsedUInt16) {
-        _ = Assert.True(parsedUInt16.Equals((ushort)65535), "UInt16 culture parsing")?
+        Assert.True(parsedUInt16.Equals((ushort)65535), "UInt16 culture parsing")?
     } else { return Assert.True(false, "UInt16 must parse valid culture text") }
     if Int32.Parse("-2 147 483 648", swedish) is Ok(let parsedInt32) {
-        _ = Assert.True(parsedInt32.Equals(-2147483648), "Int32 culture parsing")?
+        Assert.True(parsedInt32.Equals(-2147483648), "Int32 culture parsing")?
     } else { return Assert.True(false, "Int32 must parse valid culture text") }
     if UInt32.Parse("4 294 967 295", swedish) is Ok(let parsedUInt32) {
-        _ = Assert.True(parsedUInt32.Equals((uint)4294967295L), "UInt32 culture parsing")?
+        Assert.True(parsedUInt32.Equals((uint)4294967295L), "UInt32 culture parsing")?
     } else { return Assert.True(false, "UInt32 must parse valid culture text") }
     if Int64.Parse("-9 223 372 036 854 775 808", swedish) is Ok(let parsedInt64) {
-        _ = Assert.True(parsedInt64.Equals(Int64.MinValue), "Int64 culture parsing")?
+        Assert.True(parsedInt64.Equals(Int64.MinValue), "Int64 culture parsing")?
     } else { return Assert.True(false, "Int64 must parse valid culture text") }
     if UInt64.Parse("18 446 744 073 709 551 615", swedish) is Ok(let parsedUInt64) {
-        _ = Assert.True(parsedUInt64.Equals(((ulong)9223372036854775807L * (ulong)2 + (ulong)1)), "UInt64 culture parsing")?
+        Assert.True(parsedUInt64.Equals(((ulong)9223372036854775807L * (ulong)2 + (ulong)1)), "UInt64 culture parsing")?
     } else { return Assert.True(false, "UInt64 must parse valid culture text") }
     if IntPtr.Parse("-1 234", swedish) is Ok(let parsedIntPtr) {
-        _ = Assert.True(parsedIntPtr.Equals((nint)-1234), "IntPtr culture parsing")?
+        Assert.True(parsedIntPtr.Equals((nint)-1234), "IntPtr culture parsing")?
     } else { return Assert.True(false, "IntPtr must parse valid culture text") }
     if UIntPtr.Parse("1 234", swedish) is Ok(let parsedUIntPtr) {
-        _ = Assert.True(parsedUIntPtr.Equals((nuint)1234), "UIntPtr culture parsing")?
+        Assert.True(parsedUIntPtr.Equals((nuint)1234), "UIntPtr culture parsing")?
     } else { return Assert.True(false, "UIntPtr must parse valid culture text") }
     if Single.Parse("1 234,5", swedish) is Ok(let parsedSingle) {
-        _ = Assert.True(parsedSingle.Equals((float)1234.5), "Single culture parsing")?
+        Assert.True(parsedSingle.Equals((float)1234.5), "Single culture parsing")?
     } else { return Assert.True(false, "Single must parse valid culture text") }
     if Double.Parse("1 234,5e+2", swedish) is Ok(let parsedDouble) {
-        _ = Assert.True(parsedDouble.Equals(123450.0), "Double culture parsing")?
+        Assert.True(parsedDouble.Equals(123450.0), "Double culture parsing")?
     } else { return Assert.True(false, "Double must parse valid culture text") }
     let roundtripValue = 1234.5678901234567
     if Double.Parse(roundtripValue.ToString("R", swedish), swedish) is Ok(let parsed) {
-        _ = Assert.True(roundtripValue.Equals(parsed), "Localized roundtrip")?
+        Assert.True(roundtripValue.Equals(parsed), "Localized roundtrip")?
     } else { return Assert.True(false, "Localized roundtrip must parse") }
     if Double.Parse("-0,0", swedish) is Ok(let zero) {
-        _ = Assert.True(zero.ToString("R", invariant) == "-0", "Parsing preserves negative zero")?
+        Assert.True(zero.ToString("R", invariant) == "-0", "Parsing preserves negative zero")?
     } else { return Assert.True(false, "Negative zero must parse") }
-    _ = Assert.True(Double.Parse("NaN", swedish) is Ok(let nan) && nan.Equals(nan), "NaN culture parse")?
-    _ = Assert.True(IntPtr.Parse("-1234") is Ok(let pointer) && pointer.Equals((nint)-1234), "Invariant native integer")?
+    Assert.True(Double.Parse("NaN", swedish) is Ok(let nan) && nan.Equals(nan), "NaN culture parse")?
+    Assert.True(IntPtr.Parse("-1234") is Ok(let pointer) && pointer.Equals((nint)-1234), "Invariant native integer")?
     return Assert.True(UIntPtr.Parse("1234") is Ok(let pointer) && pointer.Equals((nuint)1234), "Invariant native unsigned integer")
 }
 
@@ -174,34 +174,34 @@ func `Culture parsing covers every numeric primitive and roundtrips formatting`(
 func `Culture parsing rejects malformed groups mixed separators and overflow`() -> Result<unit, TestFailure> {
     let swedish = Culture.SwedishSweden
     let invariant = Culture.Invariant
-    _ = Assert.True(Int32.Parse("12,34", invariant) is Failure(NumberParseError.InvalidFormat), "Int32 rejects 12,34")?
-    _ = Assert.True(Int32.Parse("1234,567", invariant) is Failure(NumberParseError.InvalidFormat), "Int32 rejects 1234,567")?
-    _ = Assert.True(Int32.Parse("1,,234", invariant) is Failure(NumberParseError.InvalidFormat), "Int32 rejects 1,,234")?
-    _ = Assert.True(Int32.Parse("1,234,", invariant) is Failure(NumberParseError.InvalidFormat), "Int32 rejects 1,234,")?
-    _ = Assert.True(Int32.Parse("1 23", swedish) is Failure(NumberParseError.InvalidFormat), "Int32 rejects 1 23")?
-    _ = Assert.True(Int32.Parse("1.234", swedish) is Failure(NumberParseError.InvalidFormat), "Int32 rejects 1.234")?
-    _ = Assert.True(Int32.Parse("1,0", swedish) is Failure(NumberParseError.InvalidFormat), "Int32 rejects 1,0")?
-    _ = Assert.True(Double.Parse("1,234.5", swedish) is Failure(NumberParseError.InvalidFormat), "Double rejects 1,234.5")?
-    _ = Assert.True(Double.Parse("1,23", invariant) is Failure(NumberParseError.InvalidFormat), "Double rejects 1,23")?
-    _ = Assert.True(Double.Parse("1,234.5,678", invariant) is Failure(NumberParseError.InvalidFormat), "Double rejects 1,234.5,678")?
-    _ = Assert.True(Double.Parse("1 234,5 6", swedish) is Failure(NumberParseError.InvalidFormat), "Double rejects 1 234,5 6")?
-    _ = Assert.True(Double.Parse(" 1,5", swedish) is Failure(NumberParseError.InvalidFormat), "Double rejects  1,5")?
-    _ = Assert.True(Byte.Parse("256", invariant) is Failure(NumberParseError.Overflow), "Byte rejects 256")?
-    _ = Assert.True(UInt64.Parse("18 446 744 073 709 551 616", swedish) is Failure(NumberParseError.Overflow), "UInt64 rejects 18 446 744 073 709 551 616")?
-    _ = Assert.True(Single.Parse("1,0e99", swedish) is Failure(NumberParseError.Overflow), "Single rejects 1,0e99")?
+    Assert.True(Int32.Parse("12,34", invariant) is Failure(NumberParseError.InvalidFormat), "Int32 rejects 12,34")?
+    Assert.True(Int32.Parse("1234,567", invariant) is Failure(NumberParseError.InvalidFormat), "Int32 rejects 1234,567")?
+    Assert.True(Int32.Parse("1,,234", invariant) is Failure(NumberParseError.InvalidFormat), "Int32 rejects 1,,234")?
+    Assert.True(Int32.Parse("1,234,", invariant) is Failure(NumberParseError.InvalidFormat), "Int32 rejects 1,234,")?
+    Assert.True(Int32.Parse("1 23", swedish) is Failure(NumberParseError.InvalidFormat), "Int32 rejects 1 23")?
+    Assert.True(Int32.Parse("1.234", swedish) is Failure(NumberParseError.InvalidFormat), "Int32 rejects 1.234")?
+    Assert.True(Int32.Parse("1,0", swedish) is Failure(NumberParseError.InvalidFormat), "Int32 rejects 1,0")?
+    Assert.True(Double.Parse("1,234.5", swedish) is Failure(NumberParseError.InvalidFormat), "Double rejects 1,234.5")?
+    Assert.True(Double.Parse("1,23", invariant) is Failure(NumberParseError.InvalidFormat), "Double rejects 1,23")?
+    Assert.True(Double.Parse("1,234.5,678", invariant) is Failure(NumberParseError.InvalidFormat), "Double rejects 1,234.5,678")?
+    Assert.True(Double.Parse("1 234,5 6", swedish) is Failure(NumberParseError.InvalidFormat), "Double rejects 1 234,5 6")?
+    Assert.True(Double.Parse(" 1,5", swedish) is Failure(NumberParseError.InvalidFormat), "Double rejects  1,5")?
+    Assert.True(Byte.Parse("256", invariant) is Failure(NumberParseError.Overflow), "Byte rejects 256")?
+    Assert.True(UInt64.Parse("18 446 744 073 709 551 616", swedish) is Failure(NumberParseError.Overflow), "UInt64 rejects 18 446 744 073 709 551 616")?
+    Assert.True(Single.Parse("1,0e99", swedish) is Failure(NumberParseError.Overflow), "Single rejects 1,0e99")?
     return Assert.True(Double.Parse("1,5") is Failure(NumberParseError.InvalidFormat), "Invariant overload remains unchanged")
 }
 
 [Test]
 func `Grouped floating formats round before grouping and preserve localized signs`() -> Result<unit, TestFailure> {
     let midpoint = 99999.5f
-    _ = Assert.Equal("1,00,000", midpoint.ToString("n0", Culture.HindiIndia))?
+    Assert.Equal("1,00,000", midpoint.ToString("n0", Culture.HindiIndia))?
     let even = 99998.5
-    _ = Assert.Equal("99 998", even.ToString("N0", Culture.FrenchSwitzerland))?
+    Assert.Equal("99 998", even.ToString("N0", Culture.FrenchSwitzerland))?
     let zero = -0.0
-    _ = Assert.Equal("؜-٠٫٠٠", zero.ToString("N", Culture.ArabicEgypt))?
+    Assert.Equal("؜-٠٫٠٠", zero.ToString("N", Culture.ArabicEgypt))?
     let nonfinite = Single.NegativeInfinity
-    _ = Assert.Equal("؜-∞", nonfinite.ToString("N99", Culture.ArabicEgypt))?
+    Assert.Equal("؜-∞", nonfinite.ToString("N99", Culture.ArabicEgypt))?
     let huge = -1.7976931348623157E+308
     let text = huge.ToString("N99", Culture.ArabicEgypt)
     return Assert.True(text.Utf8Bytes.Length == 1025 && text.StartsWith("؜-١٧٩٬") && text.EndsWith("٠٠٠"), "Complete 309-digit magnitude and 99 fractional digits")

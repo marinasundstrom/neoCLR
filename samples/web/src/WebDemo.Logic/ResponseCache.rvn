@@ -46,8 +46,8 @@ public class DemoResponseCacheMiddleware : Middleware {
         }
         if cache.TryGet() is string text {
             context.RespondText(text)
-            _ = context.Response.SetHeader("Vary", "Accept")!
-            _ = context.Response.SetHeader("X-Demo-Cache", "hit")!
+            context.Response.SetHeader("Vary", "Accept")!
+            context.Response.SetHeader("X-Demo-Cache", "hit")!
             return Ok(())
         }
         cache.RecordMiss()
@@ -61,7 +61,7 @@ public class DemoResponseCacheMiddleware : Middleware {
             let buffered = await System.Web.Http.HttpStringContent.Read(context.Response.Content)
             if let Ok(text) = buffered {
                 cache.Store(text)
-                _ = context.Response.SetHeader("X-Demo-Cache", "miss")!
+                context.Response.SetHeader("X-Demo-Cache", "miss")!
             }
         }
         return result

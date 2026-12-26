@@ -71,12 +71,12 @@ async func `Timeout waits for handler acknowledgement`() -> Task<Result<unit, Te
     let handler = ControlledHandler()
     let client = HttpClient(handler)
     let Some(initial) = client.Timeout else { return Assert.True(false, "Default timeout is configured") }
-    _ = Assert.True(initial.Ticks == 1000000000L, "Default timeout is one hundred seconds")?
+    Assert.True(initial.Ticks == 1000000000L, "Default timeout is one hundred seconds")?
     client.Timeout = Some(Duration.FromTicks(1L))
     let task = client.Get("http://example.test/")
     let pending = handler.Requests[0]
     await pending.Observed.Task
-    _ = Assert.True(pending.Token.IsCancellationRequested && !task.IsCompleted, "Timeout requests cancellation and waits for acknowledgement")?
+    Assert.True(pending.Token.IsCancellationRequested && !task.IsCompleted, "Timeout requests cancellation and waits for acknowledgement")?
     pending.Result.Cancel()
     let result = await task
     let Failure(HttpError.TimedOut) = result else { return Assert.True(false, "Request reports HttpError.TimedOut") }
@@ -95,10 +95,10 @@ async func CancellationRace(mode: int) -> Task<Result<unit, TestFailure>> {
     if mode == 1 { client.Dispose() }
     await pending.Observed.Task
     if mode == 2 { caller.Cancel() }
-    _ = Assert.True(!task.IsCompleted, "Cancellation waits for handler acknowledgement")?
+    Assert.True(!task.IsCompleted, "Cancellation waits for handler acknowledgement")?
     pending.Result.Cancel()
     await Observe(task)
-    _ = Assert.True(task.IsCancelled, "Caller or disposal cancellation remains a cancelled task")?
+    Assert.True(task.IsCancelled, "Caller or disposal cancellation remains a cancelled task")?
     client.Dispose()
     handler.Dispose()
     caller.Dispose()
@@ -113,11 +113,11 @@ async func `Disabled timeout permits normal completion`() -> Task<Result<unit, T
     let task = client.Get("http://example.test/")
     let pending = handler.Requests[0]
     await Pause()
-    _ = Assert.True(!task.IsCompleted && !pending.Token.IsCancellationRequested, "Disabled timeout leaves the request pending")?
+    Assert.True(!task.IsCompleted && !pending.Token.IsCancellationRequested, "Disabled timeout leaves the request pending")?
     pending.Result.Complete(System.Result<HttpClientResponse, HttpError>.Ok(Response()))
     let result = await task
     let Ok(response) = result else { return Assert.True(false, "Request returns a successful response") }
-    _ = Assert.True((int)response.StatusCode == 200, "Normal completion preserves the response status")?
+    Assert.True((int)response.StatusCode == 200, "Normal completion preserves the response status")?
     client.Dispose()
     return Ok(())
 }
@@ -133,7 +133,7 @@ async func `Completed response removes pending timeout`() -> Task<Result<unit, T
     let success = await ExpectSuccess(task)
     _ = success?
     await Pause()
-    _ = Assert.True(!pending.Token.IsCancellationRequested, "Successful completion removes the timeout")?
+    Assert.True(!pending.Token.IsCancellationRequested, "Successful completion removes the timeout")?
     client.Dispose()
     return Ok(())
 }
@@ -161,7 +161,7 @@ async func `Concurrent requests own independent countdowns`() -> Task<Result<uni
     let firstSuccess = await ExpectSuccess(first)
     _ = firstSuccess?
     await handler.Requests[1].Observed.Task
-    _ = Assert.True(!handler.Requests[0].Token.IsCancellationRequested, "The first completed request is not cancelled by the second timeout")?
+    Assert.True(!handler.Requests[0].Token.IsCancellationRequested, "The first completed request is not cancelled by the second timeout")?
     handler.Requests[1].Result.Cancel()
     let secondTimeout = await ExpectTimeout(second)
     _ = secondTimeout?
@@ -214,7 +214,7 @@ async func `Default timeout permits requests beyond fifteen seconds`() -> Task<R
     timer.Start(Duration.FromTicks(160000000L))
     let result = await task
     let Ok(response) = result else { return Assert.True(false, "Long request returns a successful response") }
-    _ = Assert.True(!pending.Token.IsCancellationRequested, "Default timeout does not cancel the sixteen-second request")?
+    Assert.True(!pending.Token.IsCancellationRequested, "Default timeout does not cancel the sixteen-second request")?
     timer.Dispose()
     client.Dispose()
     return Ok(())
