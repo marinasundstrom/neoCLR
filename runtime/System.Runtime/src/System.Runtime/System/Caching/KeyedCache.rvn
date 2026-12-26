@@ -1,0 +1,32 @@
+module System.Caching
+
+import System.*
+import System.Collections.*
+
+/// Stores values by key until they are replaced or explicitly invalidated.
+public interface KeyedCache<TKey, TValue> {
+    /// Returns Some(value) for a hit and None for a miss.
+    func Find(key: TKey) -> Optional<TValue>
+    /// Inserts or replaces one value.
+    func Set(key: TKey, value: TValue)
+    /// Removes one value and reports whether it was present.
+    func Invalidate(key: TKey) -> bool
+}
+
+/// An in-process keyed cache with shallow value storage. The owner coordinates concurrent access.
+public class MemoryCache<TKey, TValue> : KeyedCache<TKey, TValue> {
+    private val entries: HashMap<TKey, TValue>
+
+    /// Uses the platform's default key equality.
+    init() { entries = HashMap<TKey, TValue>(EqualityComparer.Default<TKey>()) }
+
+    /// Uses the supplied key equality and hash policy for every operation.
+    init(comparer: EqualityComparer<TKey>) { entries = HashMap<TKey, TValue>(comparer) }
+
+    /// Returns the stored value, or None when key is absent.
+    func Find(key: TKey) -> Optional<TValue> => entries.Find(key)
+    /// Inserts or replaces the value for key.
+    func Set(key: TKey, value: TValue) { entries.Set(key, value) }
+    /// Removes the value for key. Repeated invalidation of an absent key returns false.
+    func Invalidate(key: TKey) -> bool => entries.Remove(key)
+}

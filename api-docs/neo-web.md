@@ -982,3 +982,55 @@ The [Neo.Web sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples
 renders on every `GET /live`. For `GET /cached`, the shared sample middleware stores
 the first successful buffered HTML response and serves its bytes on the next
 eligible request. Both responses retain `text/html; charset=utf-8`.
+
+## Keyed storage and output caching (development)
+
+`System.Caching.KeyedCache<TKey, TValue>` has three operations. `Find(key)` returns
+`Optional<TValue>`, so a stored default value is a hit. `Set(key, value)` adds or
+replaces that key. `Invalidate(key)` returns true only when it removes a stored
+value. `MemoryCache<TKey, TValue>()` uses default equality, or accepts an explicit
+`EqualityComparer<TKey>`. It holds shallow values until invalidation or replacement.
+The owner coordinates concurrent access and bounds the keys it admits.
+`HashMap.Remove(key)` removes one entry and keeps previously returned key snapshots valid.
+
+```raven
+let titles: KeyedCache<string, string> = MemoryCache<string, string>(StringComparer.Ordinal)
+titles.Set("/about", "About")
+let cached = titles.Find("/about")   // Some("About")
+let removed = titles.Invalidate("/about")
+```
+
+`Neo.Web.OutputCacheMiddleware(maxBodyBytes: int = 4096, emitCacheStatus: bool = false)`
+owns a cache for one application on its cooperative dispatcher. Register public
+representations with `Include(path, contentType)`, then add the middleware to the
+pipeline after any authorization stage. Paths use ordinal equality.
+
+```raven
+let cache = OutputCacheMiddleware(4096, true)
+cache.Include("/cached", MediaType.Parse("text/html; charset=utf-8")!)
+app.Use((context, next) => cache.InvokeAsync(context, next))!
+```
+
+- **Lookup.** Only a bodyless GET for an exact registered path is eligible. A query
+  produces a different target. Requests may carry Host, Connection, User-Agent and
+  Content-Length. Other fields, including Accept, Authorization, Cookie, Range and
+  Cache-Control, bypass both lookup and storage. Register only pages whose public
+  representation is independent of the user agent. A hit also requires the same
+  host, port and transport scheme.
+- **Storage.** A successful 200 response must have the configured Content-Type and
+  exactly `Vary: Accept` as its only other field. The middleware copies a buffered
+  `HttpMemoryContent` window or UTF-8 `HttpStringContent` within the byte limit.
+  It retains at most one body per registered path. Each hit creates fresh HTTP
+  content over the owned bytes and replays the two fields.
+- **Editing.** After changing the source, call `cache.Invalidate(path)`. The return
+  value reports whether a body was removed. Even when it returns false, a render
+  already in flight cannot publish its old output. Registering the same path again
+  also invalidates it. Other keys stay warm. Entries have no timed expiry.
+- **Observation.** `Hits` and `Misses` count eligible requests. With diagnostics
+  enabled, a hit or successfully stored miss also emits Cache-Status. Concurrent
+  misses can render independently.
+
+The [Markdown sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/html)
+edits one of two cached pages. The [ASP.NET Core output cache](https://learn.microsoft.com/en-us/aspnet/core/performance/caching/output)
+also separates middleware policy from storage. This first neoCLR policy uses explicit
+paths and per-key invalidation. The optional diagnostic field follows [RFC 9211](https://www.rfc-editor.org/rfc/rfc9211.html).

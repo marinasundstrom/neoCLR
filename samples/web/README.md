@@ -294,18 +294,12 @@ Optional parameters, arrays and nullable DTO values remain gaps.
 
 ### Response caching example
 
-`DemoResponseCacheMiddleware` caches only `GET /cached`, whose computation is
-immutable and public. A singleton `DemoResponseCache` owns one response body of
-at most 4096 bytes; each hit creates fresh response content. `/uncached` runs the
-same computation without caching. `/cache-stats` reports hits, misses and handler
-executions; `X-Demo-Cache` identifies hits/misses on cacheable responses.
-
-Authorization, Cookie, Cache-Control, Pragma or Accept request headers bypass the cache.
-Only successful buffered responses with the configured Content-Type and exactly `Vary: Accept` are stored.
-Other paths, queries, methods, errors and responses with additional headers bypass
-storage. There is no expiration, eviction policy or concurrent-miss coalescing:
-the known immutable response lives until Clear or application disposal. This is
-application middleware demonstrating the pipeline, not a general HTTP cache.
+WebDemo registers `Neo.Web.OutputCacheMiddleware` for the public `GET /cached`
+computation. A hit gets fresh HTTP content over the stored bytes. `/uncached` runs
+the same computation, and `/cache-stats` reports hits, misses and executions.
+The demo enables the Cache-Status response header. The
+[output cache contract](../../api-docs/neo-web.md#keyed-storage-and-output-caching-development)
+describes the request and response eligibility rules and the 4096-byte default.
 
 The [comparison harness](../../benchmarks/neo-web/README.md) measures cache enabled
 and disabled with identical computation/payload, separately from the constant-body
@@ -403,11 +397,12 @@ selection is independent. Custom results can write preformatted content directly
 
 The text-only demo cache bypasses requests carrying Accept, allowing negotiation
 and refusal to run normally. Its default-text cache entries retain Vary: Accept;
-it remains an application example, not a general representation-aware cache.
+the demo opts in only the public text representation.
 
 [Markdown pages](html/Main.rvn) renders headings, paragraphs and links through HtmlWriter.
 `/live` renders into the request's response-content stream and rewinds it for
 the transport. The first eligible request to `/cached` renders the page and fills
-the response cache. The second gets the stored HTML. The loopback check verifies
-the miss and hit headers, content type, exact UTF-8 bytes and a single execution
-of the cached handler.
+the response cache. The second gets the stored HTML. Editing its Markdown
+invalidates that path. The next request renders the edit, while `/about` still
+hits its original entry. The loopback check verifies exact UTF-8 bytes, response
+headers and the number of handler executions.

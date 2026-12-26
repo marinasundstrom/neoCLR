@@ -1,5 +1,7 @@
 # API reference maintenance
 
+The native development reference includes System.Caching.KeyedCache, MemoryCache, HashMap.Remove and Neo.Web.OutputCacheMiddleware. See the [cache contracts](neo-web.md#keyed-storage-and-output-caching-development).
+
 The native System.Web reference includes `System.Web.Markdown.MarkdownRenderer.Render`. See the [Markdown grammar and stream contract](neo-web.md#rendering-markdown-development).
 
 The native System.Web reference includes `System.Web.Html.HtmlWriter` and its

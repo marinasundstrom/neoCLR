@@ -1,5 +1,13 @@
 # Development conversation record
 
+## 2026-12-27 — A page edit invalidates one cache key
+
+The author asked to implement reusable keyed storage, keep HTTP policy in Neo.Web
+and demonstrate invalidation on a Markdown edit. The assistant used a typed
+optional for cache lookup, a Boolean removal result and per-path registration
+identity so an earlier request cannot refill an invalidated response.
+[API and example](../api-docs/neo-web.md#keyed-storage-and-output-caching-development)
+
 ## 2026-12-26 — Rendering and caching Markdown pages
 
 The author asked for a first Markdown renderer over HtmlWriter and clarified

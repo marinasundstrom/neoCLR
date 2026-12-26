@@ -1,0 +1,126 @@
+module Neo.Web
+
+import System.*
+import System.Caching.*
+import System.Collections.*
+import System.Concurrency.Tasks.*
+import System.Optional.*
+import System.Result.*
+import System.Web.Http.*
+
+internal class OutputCacheRoute {
+    val ContentType: MediaType
+    init(contentType: MediaType) { ContentType = contentType }
+}
+
+internal class CachedOutput {
+    private val host: string
+    private val port: int
+    private val secure: bool
+    val Bytes: ReadOnlyMemory<byte>
+    init(request: HttpServerRequest, bytes: ReadOnlyMemory<byte>) {
+        host = request.Host
+        port = request.Port
+        secure = request.IsSecure
+        Bytes = bytes
+    }
+    func Matches(request: HttpServerRequest) -> bool =>
+        port == request.Port && secure == request.IsSecure && StringComparer.Ordinal.Equals(host, request.Host)
+}
+
+/// Caches bounded public GET responses for explicitly registered exact paths on the application's dispatcher.
+public class OutputCacheMiddleware : Middleware {
+    private val routes = HashMap<string, OutputCacheRoute>(StringComparer.Ordinal)
+    private val bodies = MemoryCache<string, CachedOutput>(StringComparer.Ordinal)
+    private val limit: int
+    private val diagnostics: bool
+    private var hits = 0
+    private var misses = 0
+
+    /// Sets the maximum stored bytes per registered path and optionally emits Cache-Status.
+    init(maxBodyBytes: int = 4096, emitCacheStatus: bool = false) {
+        if maxBodyBytes < 0 { Panic("Negative output cache body limit") }
+        limit = maxBodyBytes
+        diagnostics = emitCacheStatus
+    }
+
+    /// Requests served from stored output.
+    val Hits: int => hits
+    /// Eligible requests that needed their handler.
+    val Misses: int => misses
+
+    /// Registers a public representation. Registering the same path again invalidates its previous output.
+    func Include(path: string, contentType: MediaType) {
+        if !path.StartsWithOrdinal("/") || path.ContainsOrdinal("?") || path.ContainsOrdinal("#") {
+            Panic("Expected an absolute request path without query or fragment")
+        }
+        routes.Set(path, OutputCacheRoute(contentType))
+        bodies.Invalidate(path)
+    }
+
+    /// Discards the path's body and prevents older in-flight renders from refilling it. Returns true if a body was removed.
+    func Invalidate(path: string) -> bool {
+        if let Some(route) = routes.Find(path) {
+            routes.Set(path, OutputCacheRoute(route.ContentType))
+            return bodies.Invalidate(path)
+        }
+        return false
+    }
+
+    private static func Eligible(request: HttpServerRequest) -> bool {
+        if request.Method.Method != "GET" || request.Content.Length != 0 { return false }
+        for header in request.Headers {
+            match header.Name.ToLowerInvariant() {
+                "host" or "connection" or "user-agent" or "content-length" => ()
+                _ => return false
+            }
+        }
+        return true
+    }
+
+    private func CanStore(response: HttpServerResponse, route: OutputCacheRoute) -> bool {
+        let vary = response.GetHeaderValues("Vary")
+        let types = response.GetHeaderValues("Content-Type")
+        return (int)response.StatusCode == 200 && response.Content.IsBuffered &&
+            response.Content.Length <= limit && response.Headers.Count == 2 &&
+            vary.Count == 1 && vary[0] == "Accept" && types.Count == 1 && types[0] == route.ContentType.ToString()
+    }
+
+    /// Replays an eligible hit or invokes the next stage and snapshots a successful buffered representation.
+    async func InvokeAsync(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
+        let request = context.Request
+        let path = request.Target
+        let Some(route) = routes.Find(path) else { return await next(context) }
+        if !Eligible(request) { return await next(context) }
+        if let Some(entry) = bodies.Find(path) {
+            if entry.Matches(request) {
+                hits += 1
+                context.Response.Respond(HttpStatusCode.OK, HttpMemoryContent(entry.Bytes, route.ContentType))
+                context.Response.SetHeader("Vary", "Accept")!
+                if diagnostics { context.Response.SetHeader("Cache-Status", "NeoWeb; hit")! }
+                return Ok(())
+            }
+        }
+        misses += 1
+        let result = await next(context)
+        if result is Ok(_) && CanStore(context.Response, route) {
+            let content = context.Response.Content
+            var owned: byte[] = System.Array<byte>.Empty
+            if content is HttpMemoryContent memory {
+                owned = memory.Memory.ToArray()
+            } else if content is HttpStringContent {
+                let Ok(text) = await HttpStringContent.Read(content) else { return result }
+                owned = text.Utf8Bytes.ToArray()
+            } else { return result }
+            // Invalidation can run while the downstream handler is suspended.
+            if let Some(current) = routes.Find(path) {
+                if Object.ReferenceEquals(current, route) {
+                    let bytes: ReadOnlyMemory<byte> = owned
+                    bodies.Set(path, CachedOutput(request, bytes))
+                    if diagnostics { context.Response.SetHeader("Cache-Status", "NeoWeb; fwd=uri-miss; stored")! }
+                }
+            }
+        }
+        return result
+    }
+}
