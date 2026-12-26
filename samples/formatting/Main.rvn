@@ -57,6 +57,14 @@ func Main() {
     Console.WriteLine(clock.Format(appointment.Time, "G", Culture.SwedishSweden))
     Console.WriteLine(clock.Format(appointment.Time, "O", Culture.EnglishUnitedStates))
 
+    let egyptianClock = clock.Format(appointment.Time, "G", egypt)
+    let localizedClock = TimeOfDay.Parse(egyptianClock, egypt)!
+    let asciiClock = TimeOfDay.Parse("13:04:05.0000001", egypt)!
+    if !localizedClock.Equals(appointment.Time) || !localizedClock.Equals(asciiClock) {
+        Panic("Egyptian Arabic clock spellings must preserve the same tick")
+    }
+    Console.WriteLine(egyptianClock)
+
     let civil = LocalDateTimeFormatter()
     Console.WriteLine(civil.Format(appointment, "G", Culture.EnglishUnitedStates))
     Console.WriteLine(civil.Format(appointment, "G", Culture.SwedishSweden))

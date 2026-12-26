@@ -132,6 +132,19 @@ public class DateTimeFormat {
         return false
     }
 
+    private static func WriteClockDigits(bytes: byte[], start: int, value: int, count: int, digitWidth: int) -> int {
+        if digitWidth == 1 { return FormatWriter.WriteDigits(bytes, start, value, count) }
+        let end = start + count * digitWidth
+        var cursor = end
+        var remaining = value
+        while cursor > start {
+            cursor -= digitWidth
+            _ = ArabicNumerals.WriteDigit(bytes, cursor, remaining % 10)
+            remaining /= 10
+        }
+        return end
+    }
+
     // Reserve the entire representation so a short destination retains its committed prefix.
     private func TryWriteClock(writer: FormatWriter, date: string, joiner: string, time: TimeOfDay, seconds: bool, fraction: bool, zoned: ZonedDateTime? = null) -> bool {
         let twelveHour = culture.Name == "en-US"
@@ -146,9 +159,10 @@ public class DateTimeFormat {
         if twelveHour {
             designator = if time.Hour < 12 { AMDesignator } else { PMDesignator }
         }
-        var length = date.Utf8Bytes.Length + joiner.Utf8Bytes.Length + hourWidth + 3
-        if seconds { length += 3 }
-        if fraction { length += point.Utf8Bytes.Length + 7 }
+        let digitWidth = if culture.Name == "ar-EG" { 2 } else { 1 }
+        var length = date.Utf8Bytes.Length + joiner.Utf8Bytes.Length + (hourWidth + 2) * digitWidth + 1
+        if seconds { length += 1 + 2 * digitWidth }
+        if fraction { length += point.Utf8Bytes.Length + 7 * digitWidth }
         if twelveHour { length += 1 + designator.Utf8Bytes.Length }
         if zoned is ZonedDateTime resolved { length += 1 + resolved.Offset.FormattedLength }
         var cursor = 0
@@ -156,16 +170,16 @@ public class DateTimeFormat {
         let bytes = writer.Storage
         cursor = neoCLR.Runtime.TryCopyUtf8(date, bytes, cursor)
         cursor = neoCLR.Runtime.TryCopyUtf8(joiner, bytes, cursor)
-        cursor = FormatWriter.WriteDigits(bytes, cursor, hour, hourWidth)
+        cursor = WriteClockDigits(bytes, cursor, hour, hourWidth, digitWidth)
         bytes[cursor] = (byte)58
-        cursor = FormatWriter.WriteDigits(bytes, cursor + 1, time.Minute, 2)
+        cursor = WriteClockDigits(bytes, cursor + 1, time.Minute, 2, digitWidth)
         if seconds {
             bytes[cursor] = (byte)58
-            cursor = FormatWriter.WriteDigits(bytes, cursor + 1, time.Second, 2)
+            cursor = WriteClockDigits(bytes, cursor + 1, time.Second, 2, digitWidth)
         }
         if fraction {
             cursor = neoCLR.Runtime.TryCopyUtf8(point, bytes, cursor)
-            cursor = FormatWriter.WriteDigits(bytes, cursor, time.FractionTicks, 7)
+            cursor = WriteClockDigits(bytes, cursor, time.FractionTicks, 7, digitWidth)
         }
         if twelveHour {
             bytes[cursor] = (byte)32

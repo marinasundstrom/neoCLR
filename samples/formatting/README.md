@@ -24,11 +24,11 @@ InstantFormatter converts `2024-02-29T23:59:58.1234567-05:30:15` to `2024-03-01T
 
 At the end of daylight saving time in Stockholm, two instants display as the same local clock time. ZonedDateTimeFormatter prints `2024-10-27T02:30:00.1234567+02:00` and `2024-10-27T02:30:00.1234567+01:00`. The sample parses each string with the original Stockholm zone and checks that it recovers the original occurrence.
 
-The civil appointment prints as `2/29/2024 1:04:05.0000001 PM` in US English and `2024-02-29 13:04:05,0000001` in Swedish. The invariant O form is `2024-02-29T13:04:05.0000001`. Each describes the same local fields at 100 ns precision. The sample also parses the Swiss French `2024-02-29T13:04:05,0000001` and Egyptian Arabic `2024-02-29T13:04:05٫0000001` displays and checks the recovered appointment.
+The civil appointment prints as `2/29/2024 1:04:05.0000001 PM` in US English and `2024-02-29 13:04:05,0000001` in Swedish. The invariant O form is `2024-02-29T13:04:05.0000001`. Each describes the same local fields at 100 ns precision. The sample also parses the Swiss French `2024-02-29T13:04:05,0000001` and Egyptian Arabic `2024-02-29T١٣:٠٤:٠٥٫٠٠٠٠٠٠١` displays and checks the recovered appointment.
 
 DateFormatter displays September 16, 2023 as `9/16/2023` in US English and `16/09/2023` in UK English. Selecting the Hebrew calendar with the Hebrew (Israel) culture displays the same day as `א׳ תשרי ה׳תשפ״ד`.
 
-TimeOfDayFormatter displays the appointment time as `1:04 PM` with the US short clock and `13:04:05,0000001` with Swedish general formatting. The invariant `O` format keeps the single fractional tick as `13:04:05.0000001`.
+TimeOfDayFormatter displays the appointment time as `1:04 PM` with the US short clock and `13:04:05,0000001` with Swedish general formatting. Egyptian Arabic general formatting uses Arabic-Indic clock digits. The sample reads both `١٣:٠٤:٠٥٫٠٠٠٠٠٠١` and `13:04:05.0000001` with that culture and checks for the same tick. The invariant `O` format keeps the single fractional tick as `13:04:05.0000001`.
 
 DateTimeFormatter accepts both the civil appointment and the two Stockholm occurrences. With Swedish general formatting the repeated clock reads `2024-10-27 02:30:00,1234567 +02:00` and `2024-10-27 02:30:00,1234567 +01:00`. The civil appointment has no offset suffix.
 

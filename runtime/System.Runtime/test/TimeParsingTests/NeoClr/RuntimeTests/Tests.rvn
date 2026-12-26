@@ -105,6 +105,28 @@ func `Localized clock fractions count digits independently of separator bytes`()
 }
 
 [Test]
+func `Egyptian Arabic clocks accept either digit set and preserve fractional ticks`() -> Result<unit, TestFailure> {
+    let culture = Culture.ArabicEgypt
+    let time = TimeOfDay.Create(23, 58, 49, 1234567)!
+    let formatter = TimeOfDayFormatter()
+    _ = Assert.Equal("٢٣:٥٨", formatter.Format(time, "t", culture))?
+    _ = Assert.Equal("٢٣:٥٨:٤٩", formatter.Format(time, "T", culture))?
+    _ = Assert.Equal("٢٣:٥٨:٤٩٫١٢٣٤٥٦٧", formatter.Format(time, "G", culture))?
+    _ = Assert.Equal("23:58:49.1234567", formatter.Format(time, "O", culture))?
+    for text in ["٢٣:٥٨:٤٩٫١٢٣٤٥٦٧", "٢٣:٥٨:٤٩.١٢٣٤٥٦٧", "23:58:49٫1234567", "23:58:49.1234567"] {
+        let parsed = TimeOfDay.Parse(text, culture)!
+        _ = Assert.True(time.Ticks == parsed.Ticks, text)?
+    }
+    let tenth = TimeOfDay.Parse("٠٠:٠٠:٠٠٫٩", culture)!
+    _ = Assert.Equal(9000000, tenth.FractionTicks)?
+    for text in ["١:٠٢:٠٣", "١٢:٣٤:٥", "١٢:٣٤:٥٦٫", "١٢:٣٤:٥٦٫١٢٣٤٥٦٧٨", "١٢:34:٥٦", "۱۲:۳۴:۵۶"] {
+        _ = Assert.True(TimeOfDay.Parse(text, culture) is Failure(DateTimeParseError.InvalidFormat), text)?
+    }
+    _ = Assert.True(TimeOfDay.Parse("٢٤:٠٠:٠٠", culture) is Failure(DateTimeParseError.OutOfRange), "Hour out of range")?
+    return Assert.True(TimeOfDay.Parse("١٢:٣٤:٥٦", Culture.Invariant) is Failure(DateTimeParseError.InvalidFormat), "Explicit invariant culture")
+}
+
+[Test]
 func `Explicit cultures reject mismatched date and fraction separators`() -> Result<unit, TestFailure> {
     _ = Assert.True(Date.Parse("29.02.2024", Culture.Invariant) is Failure(DateTimeParseError.InvalidFormat), "Invariant date order")?
     _ = Assert.True(Date.Parse("2024-02-29", Culture.HebrewIsrael) is Failure(DateTimeParseError.InvalidFormat), "Hebrew Israel numeric date order")?
@@ -177,7 +199,7 @@ func `Local date time formatting preserves cultural date order clock and fractio
     _ = CheckLocalFormat(local, "G", Culture.HebrewIsrael, "29.02.2024 13:04:05.0000001")?
     _ = CheckLocalFormat(local, "G", Culture.EnglishUnitedKingdom, "29/02/2024 13:04:05.0000001")?
     _ = CheckLocalFormat(local, "", Culture.EnglishUnitedStates, "2/29/2024 1:04:05.0000001 PM")?
-    _ = CheckLocalFormat(local, "G", Culture.ArabicEgypt, "2024-02-29T13:04:05٫0000001")?
+    _ = CheckLocalFormat(local, "G", Culture.ArabicEgypt, "2024-02-29T١٣:٠٤:٠٥٫٠٠٠٠٠٠١")?
     let midnight = LocalDateTime.Create(local.Date, TimeOfDay.FromTicks(0L)!)
     return CheckLocalFormat(midnight, "", Culture.EnglishUnitedStates, "2/29/2024 12:00:00.0000000 AM")
 }
@@ -246,7 +268,7 @@ func `Time of day formatter preserves clock conventions and tick precision`() ->
             _ = Assert.True(recovered.Ticks == parsed.Ticks, "All ticks round trip")?
         }
     }
-    let expected = ">13:04:05٫0000001"
+    let expected = ">١٣:٠٤:٠٥٫٠٠٠٠٠٠١"
     let bytes = System.Array<byte>.Create(expected.Utf8Bytes.Length)
     let writer = FormatWriter(bytes)
     _ = Assert.True(writer.TryWrite(">"), "Prefix")?
