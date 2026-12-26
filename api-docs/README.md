@@ -4092,3 +4092,6 @@ The array factory reference includes `JsonUnsupportedArrayItemError.Index`.
 The localization provider exposes `JsonStringMapError` and the configuration
 provider preserves `JsonParseError`. See [JSON construction](json.md#nested-json-construction-development)
 and the [localization provider](localization.md#json-provider).
+
+XML factory, tree and serializer signatures include the scoped validation, quota,
+unsupported content and mapping errors. [XML recovery contracts](xml.md#errors).

@@ -22,6 +22,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   `JsonUnsupportedArrayItemError` with the first unsupported index. Match
   `JsonStringMapError` for in-memory localization catalogues and inside
   `LocalizationError.Json`. `JsonConfigurationError.Json` now carries `JsonParseError`.
+- XML factories and tree edits now report validation failures directly. Nested
+  element construction identifies unsupported content by index. Remove the Result
+  unwrap from empty element creation and child creation with a validated XmlName.
+  DOM readers report validation or quota failures and DOM writers report quotas.
+  Typed serialization exposes validation, quota and unsupported mapping causes.
 - Structural-signature verification scales its bounded closed-call graph budget
   with the size of the linked module, up to 4,096 calls.
 

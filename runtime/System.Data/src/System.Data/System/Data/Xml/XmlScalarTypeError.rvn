@@ -1,0 +1,4 @@
+module System.Data.Xml
+
+/// The element value cannot be converted to its declared scalar type.
+internal record class XmlScalarTypeError(val Message: string)

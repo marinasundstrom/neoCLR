@@ -12,13 +12,13 @@ internal class NamespaceScope {
     private val parent: NamespaceScope?
     init(parent: NamespaceScope?) { self.parent = parent }
 
-    func Declare(prefix: string, uri: string) -> Result<unit, XmlError> {
+    func Declare(prefix: string, uri: string) -> Result<unit, XmlValidationError> {
         if prefix == "xmlns" || uri == XmlnsUri || (prefix == "xml") != (uri == XmlUri) ||
             (!prefix.IsEmpty && (uri.IsEmpty || !XmlName.IsValid(prefix))) {
-            return Failure(XmlError.InvalidXml("Invalid XML namespace binding"))
+            return Failure(XmlValidationError("Invalid XML namespace binding"))
         }
         for binding in Local {
-            if binding.Key == prefix { return Failure(XmlError.InvalidXml("Duplicate namespace declaration")) }
+            if binding.Key == prefix { return Failure(XmlValidationError("Duplicate namespace declaration")) }
         }
         Local.Add(KeyValuePair<string, string>(prefix, uri))
         return Ok(())
@@ -34,39 +34,39 @@ internal class NamespaceScope {
         return null
     }
 
-    func Resolve(raw: string, attribute: bool) -> Result<XmlName, XmlError> {
+    func Resolve(raw: string, attribute: bool) -> Result<XmlName, XmlValidationError> {
         let bytes = raw.Utf8Bytes
         var local = raw
         var prefix = ""
         for i in 0..bytes.Length {
             if bytes[i] == 58 {
                 prefix = raw.SliceUtf8(0, i)!
-                if !XmlName.IsValid(prefix) { return Failure(XmlError.InvalidXml("Invalid XML prefix")) }
+                if !XmlName.IsValid(prefix) { return Failure(XmlValidationError("Invalid XML prefix")) }
                 local = raw.SliceUtf8(i + 1, bytes.Length - i - 1)!
                 break
             }
         }
         if attribute && prefix.IsEmpty { return XmlName.Create(local) }
         if Lookup(prefix) is string uri { return XmlName.Create(local, uri) }
-        return Failure(XmlError.InvalidXml("Undeclared XML prefix"))
+        return Failure(XmlValidationError("Undeclared XML prefix"))
     }
 
     // Choose a currently visible prefix; an inner binding can shadow an outer one.
-    func Qualify(name: XmlName, attribute: bool) -> Result<string, XmlError> {
+    func Qualify(name: XmlName, attribute: bool) -> string {
         let uri = name.NamespaceUri
         if uri.IsEmpty {
-            if !attribute && Lookup("") != "" { Declare("", "")? }
-            return Ok(name.LocalName)
+            if !attribute && Lookup("") != "" { Local.Add(KeyValuePair<string, string>("", "")) }
+            return name.LocalName
         }
-        if uri == XmlUri { return Ok("xml:" + name.LocalName) }
+        if uri == XmlUri { return "xml:" + name.LocalName }
         var scope: NamespaceScope? = self
         while scope is NamespaceScope current {
             for binding in current.Local {
                 if binding.Key.IsEmpty && attribute { continue }
                 if String.CompareOrdinal(binding.Value, uri) != 0 { continue }
                 if Lookup(binding.Key) is string visible && String.CompareOrdinal(visible, uri) == 0 {
-                    if binding.Key.IsEmpty { return Ok(name.LocalName) }
-                    return Ok(binding.Key + ":" + name.LocalName)
+                    if binding.Key.IsEmpty { return name.LocalName }
+                    return binding.Key + ":" + name.LocalName
                 }
             }
             scope = current.parent
@@ -77,7 +77,7 @@ internal class NamespaceScope {
             index += 1
             prefix = "ns" + index.ToString()
         }
-        Declare(prefix, uri)?
-        return Ok(prefix + ":" + name.LocalName)
+        Local.Add(KeyValuePair<string, string>(prefix, uri))
+        return prefix + ":" + name.LocalName
     }
 }

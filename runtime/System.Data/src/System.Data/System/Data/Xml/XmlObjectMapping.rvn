@@ -37,7 +37,7 @@ internal class XmlObjectMapping {
         self.root = root
     }
 
-    private static func Name(local: string, uri: string, annotation: CustomAttributeData?) -> Result<XmlName, XmlError> {
+    private static func Name(local: string, uri: string, annotation: CustomAttributeData?) -> Result<XmlName, XmlUnsupportedMappingError> {
         var name = local
         var namespaceUri = uri
         if annotation is CustomAttributeData data {
@@ -51,15 +51,15 @@ internal class XmlObjectMapping {
             }
         }
         if XmlName.Create(name, namespaceUri) is Ok(let valid) { return Ok(valid) }
-        return Failure(XmlError.UnsupportedMapping("Invalid XML mapping name: " + name))
+        return Failure(XmlUnsupportedMappingError("Invalid XML mapping name: " + name))
     }
 
-    static func Create(type: TypeInfo, depth: int = 1) -> Result<XmlObjectMapping, XmlError> {
+    static func Create(type: TypeInfo, depth: int = 1) -> Result<XmlObjectMapping, XmlUnsupportedMappingError> {
         if type is not NominalTypeInfo nominal || type.IsValueType || type.IsArray || type.IsInterface || type.GenericArgumentCount != 0 {
-            return Failure(XmlError.UnsupportedMapping("Expected a simple object type"))
+            return Failure(XmlUnsupportedMappingError("Expected a simple object type"))
         }
         if type.BaseType is not Some(let parent) || !parent.Equals(typeof(Object)) {
-            return Failure(XmlError.UnsupportedMapping("Expected a class derived directly from Object"))
+            return Failure(XmlUnsupportedMappingError("Expected a class derived directly from Object"))
         }
         let qualified = nominal.Name
         let bytes = qualified.Utf8Bytes
@@ -75,42 +75,42 @@ internal class XmlObjectMapping {
             if property.IsStatic { continue }
             mapping.Add(property, depth)?
         }
-        if mapping.members.Count == 0 { return Failure(XmlError.UnsupportedMapping("No retained scalar properties")) }
+        if mapping.members.Count == 0 { return Failure(XmlUnsupportedMappingError("No retained scalar properties")) }
         return Ok(mapping)
     }
 
-    private func Add(property: PropertyInfo, depth: int) -> Result<unit, XmlError> {
+    private func Add(property: PropertyInfo, depth: int) -> Result<unit, XmlUnsupportedMappingError> {
         if property.GetGetMethod() is None || property.GetSetMethod() is None ||
             property.GetIndexParameters().Count != 0 {
-            return Failure(XmlError.UnsupportedMapping(property.Name))
+            return Failure(XmlUnsupportedMappingError(property.Name))
         }
         var annotation: CustomAttributeData? = null
         let type = property.PropertyType
         var collection: XmlCollectionMapping? = null
         if XmlCollectionMapping.SupportsShape(type) { collection = XmlCollectionMapping.Create(type, depth + 1)? }
-        else if !XmlSerializer.Scalar(type) { return Failure(XmlError.UnsupportedMapping(property.Name)) }
+        else if !XmlSerializer.Scalar(type) { return Failure(XmlUnsupportedMappingError(property.Name)) }
         var itemAnnotation: CustomAttributeData? = null
         var isAttribute = false
         for data in property.GetCustomAttributesData() {
             let attribute = data.AttributeType.Equals(typeof(XmlAttributeAttribute))
             let wrapper = data.AttributeType.Equals(typeof(XmlArrayAttribute))
             if data.AttributeType.Equals(typeof(XmlArrayItemAttribute)) {
-                if collection is null || itemAnnotation is not null { return Failure(XmlError.UnsupportedMapping(property.Name)) }
+                if collection is null || itemAnnotation is not null { return Failure(XmlUnsupportedMappingError(property.Name)) }
                 itemAnnotation = data
                 continue
             }
             if !attribute && !wrapper && !data.AttributeType.Equals(typeof(XmlElementAttribute)) { continue }
-            if wrapper != (collection is not null) { return Failure(XmlError.UnsupportedMapping(property.Name)) }
-            if annotation is not null { return Failure(XmlError.UnsupportedMapping("Conflicting XML mappings: " + property.Name)) }
+            if wrapper != (collection is not null) { return Failure(XmlUnsupportedMappingError(property.Name)) }
+            if annotation is not null { return Failure(XmlUnsupportedMappingError("Conflicting XML mappings: " + property.Name)) }
             annotation = data
             isAttribute = attribute
         }
         let uri = if isAttribute { "" } else { root.NamespaceUri }
         let name = Name(property.Name, uri, annotation)?
         if isAttribute && name.NamespaceUri.IsEmpty && name.LocalName == "xmlns" {
-            return Failure(XmlError.UnsupportedMapping("Reserved XML attribute name"))
+            return Failure(XmlUnsupportedMappingError("Reserved XML attribute name"))
         }
-        if Position(name, isAttribute) >= 0 { return Failure(XmlError.UnsupportedMapping("Duplicate XML mapping: " + name.ToString())) }
+        if Position(name, isAttribute) >= 0 { return Failure(XmlUnsupportedMappingError("Duplicate XML mapping: " + name.ToString())) }
         var itemName: XmlName? = null
         if collection is XmlCollectionMapping mapping {
             itemName = Name(mapping.ItemName.LocalName, name.NamespaceUri, itemAnnotation)?
@@ -127,32 +127,32 @@ internal class XmlObjectMapping {
     }
 
     func WriteAs(value: Object, elementName: XmlName, budget: XmlWriteBudget) -> Result<XmlElement, XmlSerializeError> {
-        let element = XmlElement.Create(elementName).ForXmlOutput()?
+        let element = XmlElement.Create(elementName)
         for member in members {
             let item = match member.Property.GetValue(value) {
                 Ok(let content) => content
                 Failure(let reason) => return Failure(XmlSerializeError.Getter(member.Property, reason))
             }
-            if item is null { return Failure(XmlSerializeError.Xml(XmlError.UnsupportedMapping("Null property"))) }
+            if item is null { return Failure(XmlSerializeError.UnsupportedMapping("Null property")) }
             if member.Collection is XmlCollectionMapping collection {
-                let wrapper = element.AddElement(member.Name).ForXmlOutput()?
+                let wrapper = element.AddElement(member.Name)
                 collection.Write(wrapper, item!, member.ItemName!, budget)?
                 continue
             }
-            let text = XmlSerializer.ScalarText(item!).ForXmlOutput()?
-            if member.IsAttribute { element.SetAttributeValue(member.Name, text).ForXmlOutput()? }
+            let text = XmlSerializer.ScalarText(item!).MapError(reason => XmlSerializeError.From(reason))?
+            if member.IsAttribute { element.SetAttributeValue(member.Name, text).MapError(reason => XmlSerializeError.From(reason))? }
             else {
-                let child = element.AddElement(member.Name).ForXmlOutput()?
-                child.SetValue(text).ForXmlOutput()?
+                let child = element.AddElement(member.Name)
+                child.SetValue(text).MapError(reason => XmlSerializeError.From(reason))?
             }
         }
         return Ok(element)
     }
 
-    private func Bind(values: Object?[], order: ArrayList<int>, name: XmlName, attribute: bool, text: string) -> Result<unit, XmlError> {
+    private func Bind(values: Object?[], order: ArrayList<int>, name: XmlName, attribute: bool, text: string) -> Result<unit, XmlValidationError | XmlScalarTypeError> {
         let i = Position(name, attribute)
-        if i < 0 { return Failure(XmlError.InvalidXml("Unknown property: " + name.ToString())) }
-        if values[i] is not null { return Failure(XmlError.InvalidXml("Duplicate property: " + name.ToString())) }
+        if i < 0 { return Failure(XmlValidationError("Unknown property: " + name.ToString())) }
+        if values[i] is not null { return Failure(XmlValidationError("Duplicate property: " + name.ToString())) }
         values[i] = ElementReader.ParseScalar(text, members[i].Property.PropertyType, name.LocalName)?
         order.Add(i)
         return Ok(())
@@ -161,7 +161,7 @@ internal class XmlObjectMapping {
     func ReadContent(element: XmlElement) -> Result<Object, XmlDeserializeError> {
         let values = System.Array<Object?>.Create(members.Count)
         let order = ArrayList<int>()
-        for attr in element.Attributes() { Bind(values, order, attr.Name, true, attr.Value).ForXmlInput()? }
+        for attr in element.Attributes() { Bind(values, order, attr.Name, true, attr.Value).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))? }
         for node in element.Nodes() {
             if node is XmlElement child {
                 let index = Position(child.Name, false)
@@ -172,7 +172,7 @@ internal class XmlObjectMapping {
                     continue
                 }
                 if child.Attributes().Count != 0 || child.Elements().Count != 0 { return Failure(XmlDeserializeError.Xml(XmlError.InvalidXml("Expected scalar element"))) }
-                Bind(values, order, child.Name, false, child.Value).ForXmlInput()?
+                Bind(values, order, child.Name, false, child.Value).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))?
             } else if node is XmlText text {
                 let bytes = text.Value.Utf8Bytes
                 for i in 0..bytes.Length {

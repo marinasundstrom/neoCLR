@@ -278,7 +278,7 @@ func `XML collection input rejects malformed entries and duplicate keys`() -> Re
     let emptyMap = XmlSerializer.Deserialize<HashMap<string, int>>("<MapOfStringToInt/>")!
     _ = Assert.Equal(0, emptyMap.Count)?
     let large = System.Array<int>.Create(256)
-    _ = Assert.True(XmlSerializer.Serialize(large) is Failure(XmlSerializeError.Xml(XmlError.LimitExceeded)), "Bound large collection before expansion")?
+    _ = Assert.True(XmlSerializer.Serialize(large) is Failure(XmlSerializeError.LimitExceeded), "Bound large collection before expansion")?
     let prefix = "<MapOfStringToInt>"
     let suffix = "</MapOfStringToInt>"
     let entry = "<entry><key>x</key><value>1</value></entry>"
@@ -319,7 +319,7 @@ func `DTO annotations bind expanded names independently of prefix and order`() -
 [Test]
 func `Conflicting DTO mappings reject consistently`() -> Result<unit, TestFailure> {
     _ = Assert.True(!XmlSerializer.CanSerialize(typeof(AmbiguousEntry)), "Duplicate expanded names")?
-    _ = Assert.True(XmlSerializer.Serialize(AmbiguousEntry()) is Failure(XmlSerializeError.Xml(XmlError.UnsupportedMapping(_))), "Invalid output contract")?
+    _ = Assert.True(XmlSerializer.Serialize(AmbiguousEntry()) is Failure(XmlSerializeError.UnsupportedMapping(_)), "Invalid output contract")?
     _ = Assert.True(!XmlSerializer.CanSerialize(typeof(ConflictingEntry)), "Conflicting property annotations")?
     return Assert.True(XmlSerializer.Deserialize<ConflictingEntry>("<ConflictingEntry/>") is Failure(XmlDeserializeError.Xml(XmlError.UnsupportedMapping(_))), "Invalid input contract")
 }
@@ -382,7 +382,7 @@ func `Invalid documents and unsupported markup reject`() -> Result<unit, TestFai
     _ = Assert.True(XmlSerializer.Serialize("\u0000") is Failure(_), "Control")?
     var large = "&&&&"
     for index in 0..6 { large += large }
-    return Assert.True(XmlSerializer.Serialize(large) is Failure(XmlSerializeError.Xml(XmlError.LimitExceeded)), "Escaped byte limit")
+    return Assert.True(XmlSerializer.Serialize(large) is Failure(XmlSerializeError.LimitExceeded), "Escaped byte limit")
 }
 
 [Test]
@@ -424,17 +424,17 @@ func `XML tree inputs and edits reject unsupported markup atomically`() -> Resul
     _ = root.AddText("keep")!
     _ = Assert.True(root.SetValue("\u0000") is Failure(_), "Invalid edit rejects")?
     _ = Assert.Equal("keep", root.Value)?
-    _ = Assert.True(XmlElement.Create("x:y") is Failure(_), "Reject prefixed names")?
+    _ = Assert.True(XmlElement.Create("x:y") is Failure(let invalid) && invalid.Message == "Invalid XML name", "Reject prefixed names")?
     _ = Assert.True(XmlSerializer.DeserializeNode("<a x='1' x='2'/>") is Failure(_), "Reject duplicate attributes")?
     _ = Assert.True(XmlSerializer.DeserializeNode("<a xmlns:p=''/>") is Failure(_), "Reject empty prefixed binding")?
-    _ = Assert.True(XmlSerializer.DeserializeNode("<a></b>") is Failure(_), "Require matching end tags")?
+    _ = Assert.True(XmlSerializer.DeserializeNode("<a></b>") is Failure(XmlValidationError), "Require matching end tags")?
     _ = Assert.True(XmlSerializer.DeserializeNode("<a/><b/>") is Failure(_), "Require one root")?
     _ = Assert.True(XmlSerializer.DeserializeNode("<a>&unknown;</a>") is Failure(_), "Reject unknown entities")?
     _ = Assert.True(XmlSerializer.DeserializeNode("<!DOCTYPE a><a/>") is Failure(_), "Reject unsupported markup")?
     var text = "a"
     for index in 0..10 { text += text }
     _ = root.SetValue(text)!
-    return Assert.True(XmlSerializer.SerializeNode(root) is Failure(_), "Bound escaped document size")
+    return Assert.True(XmlSerializer.SerializeNode(root) is Failure(XmlLimitError), "Bound escaped document size")
 }
 
 [Test]
@@ -501,22 +501,24 @@ func `XML declaration grammar and document limits are checked`() -> Result<unit,
     for index in 0..6 { text += text }
     _ = root.SetValue(text + text.SliceUtf8(0, 360)!)!
     _ = Assert.True(XmlSerializer.SerializeNode(root) is Ok(_), "Element fits alone")?
-    return Assert.True(XmlSerializer.SerializeDocument(document) is Failure(XmlError.LimitExceeded), "Count declaration bytes")
+    return Assert.True(XmlSerializer.SerializeDocument(document) is Failure(XmlLimitError), "Count declaration bytes")
 }
 
 [Test]
 func `Nested construction preserves order and adopts detached children only on success`() -> Result<unit, TestFailure> {
     let child = XmlElement.Create("child")!
     let type = XmlAttribute.Create("Type", "A&B")!
-    let owner = XmlElement.Create("owner")!
-    let attached = owner.AddElement("attached")!
-    _ = Assert.True(XmlAttribute.Create("xmlns", "x") is Failure(_), "Reserved name")?
+    let ownerName: XmlName = "owner"
+    let owner = XmlElement.Create(ownerName)
+    let childName: XmlName = "attached"
+    let attached = owner.AddElement(childName)
+    _ = Assert.True(XmlAttribute.Create("xmlns", "x") is Failure(let error) && error.Message == "Invalid attribute name", "Reserved name")?
     _ = Assert.True(XmlAttribute.Create("x", "\u0000") is Failure(_), "Invalid attribute value")?
-    _ = Assert.True(XmlElement.Create("root", [child, type, type]) is Failure(_), "Duplicate attribute")?
+    _ = Assert.True(XmlElement.Create("root", [child, type, type]) is Failure(XmlValidationError), "Duplicate attribute")?
     _ = Assert.True(XmlElement.Create("root", [child, child]) is Failure(_), "Repeated child")?
     _ = Assert.True(XmlElement.Create("root", [child, attached]) is Failure(_), "Attached child")?
     _ = Assert.True(XmlElement.Create("root", [child, "\u0000"]) is Failure(_), "Invalid text")?
-    _ = Assert.True(XmlElement.Create("root", [child, 1]) is Failure(_), "Unsupported content")?
+    _ = Assert.True(XmlElement.Create("root", [child, 1]) is Failure(XmlUnsupportedContentError item) && item.Index == 1, "Unsupported content index")?
     _ = Assert.True(Object.ReferenceEquals(owner.Element("attached")!, attached), "Existing ownership preserved")?
     let text = XmlElement.Create("p", ["<"])!.Nodes()[0]
     let root = XmlElement.Create("root", ["start", child, type, text])!

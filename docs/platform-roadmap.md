@@ -42,9 +42,10 @@ Array construction now identifies the first unsupported item. Localization catal
 expose string-map errors and configuration preserves DOM parse errors. The remaining
 `JsonError` uses support explicit adaptation and caller-supplied failure payloads.
 
-For XML, review name and tree
-validation separately from document quotas and scalar conversion. Track
-downstream HTTP and converter signatures when changing each boundary.
+[XML construction, mutation and document I/O](../api-docs/xml.md#errors) now
+expose validation, unsupported content or quotas at the operations that report them.
+Typed deserialization retains the full XML error union because converting a scalar
+can also fail. Reflection errors retain their member or type context.
 
 JSON nodes expose [JSONPath selection](../api-docs/json.md#jsonpath-selection-development), including descendant searches and basic scalar filters.
 

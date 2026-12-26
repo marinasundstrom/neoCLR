@@ -1,0 +1,4 @@
+module System.Data.Xml
+
+/// An XML document, tree or collection exceeded a supported size or depth limit.
+public record class XmlLimitError()

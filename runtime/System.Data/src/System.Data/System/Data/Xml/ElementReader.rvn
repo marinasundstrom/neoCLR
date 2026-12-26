@@ -54,39 +54,39 @@ internal class ElementReader {
         return position > before
     }
 
-    private func DeclarationValue(name: string) -> Result<string, XmlError> {
-        if !Take(name) { return Failure(XmlError.InvalidXml("Expected " + name)) }
+    private func DeclarationValue(name: string) -> Result<string, XmlValidationError> {
+        if !Take(name) { return Failure(XmlValidationError("Expected " + name)) }
         Space()
-        if !Take("=") { return Failure(XmlError.InvalidXml("Expected declaration assignment")) }
+        if !Take("=") { return Failure(XmlValidationError("Expected declaration assignment")) }
         Space()
         var quote = "\""
         if !Take(quote) {
             quote = "'"
-            if !Take(quote) { return Failure(XmlError.InvalidXml("Expected quoted declaration value")) }
+            if !Take(quote) { return Failure(XmlValidationError("Expected quoted declaration value")) }
         }
         let start = position
         while !AtEnd && !At(quote) { position += 1 }
         let value = source.SliceUtf8(start, position - start)!
-        if !Take(quote) { return Failure(XmlError.InvalidXml("Unclosed declaration value")) }
+        if !Take(quote) { return Failure(XmlValidationError("Unclosed declaration value")) }
         return Ok(value)
     }
 
-    func ReadDeclaration() -> Result<XmlDeclaration, XmlError> {
-        if !Take("<?xml") || !MoreAfterSpace() { return Failure(XmlError.InvalidXml("Expected XML declaration")) }
+    func ReadDeclaration() -> Result<XmlDeclaration, XmlValidationError> {
+        if !Take("<?xml") || !MoreAfterSpace() { return Failure(XmlValidationError("Expected XML declaration")) }
         let version = DeclarationValue("version")?
-        if version != "1.0" { return Failure(XmlError.InvalidXml("Expected XML version 1.0")) }
+        if version != "1.0" { return Failure(XmlValidationError("Expected XML version 1.0")) }
         var separated = MoreAfterSpace()
         if separated && At("encoding") {
             let encoding = DeclarationValue("encoding")?
-            if encoding.ToLowerInvariant() != "utf-8" { return Failure(XmlError.InvalidXml("Expected UTF-8 encoding")) }
+            if encoding.ToLowerInvariant() != "utf-8" { return Failure(XmlValidationError("Expected UTF-8 encoding")) }
             separated = MoreAfterSpace()
         }
         if separated && At("standalone") {
             let standalone = DeclarationValue("standalone")?
-            if standalone != "yes" && standalone != "no" { return Failure(XmlError.InvalidXml("Invalid standalone value")) }
+            if standalone != "yes" && standalone != "no" { return Failure(XmlValidationError("Invalid standalone value")) }
             Space()
         }
-        if !Take("?>") { return Failure(XmlError.InvalidXml("Expected end of declaration")) }
+        if !Take("?>") { return Failure(XmlValidationError("Expected end of declaration")) }
         return Ok(XmlDeclaration(source.SliceUtf8(0, position)!))
     }
 
@@ -101,32 +101,32 @@ internal class ElementReader {
         return source.SliceUtf8(start, position - start)!
     }
 
-    private func AttributeText() -> Result<string, XmlError> {
+    private func AttributeText() -> Result<string, XmlValidationError> {
         var quote = "\""
         if !Take(quote) {
             quote = "'"
-            if !Take(quote) { return Failure(XmlError.InvalidXml("Expected quoted attribute")) }
+            if !Take(quote) { return Failure(XmlValidationError("Expected quoted attribute")) }
         }
         let bytes = source.Utf8Bytes
         let start = position
         while position < bytes.Length && !At(quote) {
-            if bytes[position] == 60 { return Failure(XmlError.InvalidXml("Unexpected markup in attribute")) }
+            if bytes[position] == 60 { return Failure(XmlValidationError("Unexpected markup in attribute")) }
             if bytes[position] == 38 {
                 if Take("&amp;") || Take("&lt;") || Take("&gt;") || Take("&quot;") || Take("&apos;") ||
                     Take("&#13;") || Take("&#9;") || Take("&#10;") { continue }
-                return Failure(XmlError.InvalidXml("Unsupported entity"))
+                return Failure(XmlValidationError("Unsupported entity"))
             }
             position += 1
         }
         let raw = source.SliceUtf8(start, position - start)!
-        if !Take(quote) || !Valid(raw) { return Failure(XmlError.InvalidXml("Invalid attribute value")) }
+        if !Take(quote) || !Valid(raw) { return Failure(XmlValidationError("Invalid attribute value")) }
         let text = raw.Replace("\r\n", " ").Replace("\r", " ").Replace("\n", " ").Replace("\t", " ")
         return Ok(Decode(text.Replace("&#9;", "\t").Replace("&#10;", "\n")))
     }
 
-    func ReadElement(depth: int, parentScope: NamespaceScope? = null) -> Result<XmlElement, XmlError> {
-        if depth > 32 { return Failure(XmlError.LimitExceeded) }
-        if !Take("<") { return Failure(XmlError.InvalidXml("Expected XML element")) }
+    func ReadElement(depth: int, parentScope: NamespaceScope? = null) -> Result<XmlElement, XmlValidationError | XmlLimitError> {
+        if depth > 32 { return Failure(XmlLimitError()) }
+        if !Take("<") { return Failure(XmlValidationError("Expected XML element")) }
         let rawName = ReadName()
         let scope = NamespaceScope(parentScope)
         let attributes = ArrayList<KeyValuePair<string, string>>()
@@ -139,32 +139,33 @@ internal class ElementReader {
                 break
             }
             if Take(">") { break }
-            if before == position { return Failure(XmlError.InvalidXml("Expected space before attribute")) }
+            if before == position { return Failure(XmlValidationError("Expected space before attribute")) }
             let key = ReadName()
             Space()
-            if !Take("=") { return Failure(XmlError.InvalidXml("Expected attribute assignment")) }
+            if !Take("=") { return Failure(XmlValidationError("Expected attribute assignment")) }
             Space()
             let value = AttributeText()?
             if key == "xmlns" { scope.Declare("", value)? }
             else if key.StartsWithOrdinal("xmlns:") {
                 let prefix = key.SliceUtf8(6, key.Utf8Bytes.Length - 6)!
-                if prefix.IsEmpty { return Failure(XmlError.InvalidXml("Missing namespace prefix")) }
+                if prefix.IsEmpty { return Failure(XmlValidationError("Missing namespace prefix")) }
                 scope.Declare(prefix, value)?
             } else { attributes.Add(KeyValuePair<string, string>(key, value)) }
         }
-        let element = XmlElement.Create(scope.Resolve(rawName, false)?)?
+        let name = scope.Resolve(rawName, false)?
+        let element = XmlElement.Create(name)
         if scope.Local.Count > 0 { element.declarations = scope.Local }
         for attribute in attributes {
             let key = scope.Resolve(attribute.Key, true)?
-            if element.AttributeValue(key) is Some(_) { return Failure(XmlError.InvalidXml("Duplicate attribute")) }
+            if element.AttributeValue(key) is Some(_) { return Failure(XmlValidationError("Duplicate attribute")) }
             element.SetAttributeValue(key, attribute.Value)?
         }
         if empty { return Ok(element) }
         while position < source.Utf8Bytes.Length {
             if Take("</") {
-                if String.CompareOrdinal(ReadName(), rawName) != 0 { return Failure(XmlError.InvalidXml("Mismatched end tag")) }
+                if String.CompareOrdinal(ReadName(), rawName) != 0 { return Failure(XmlValidationError("Mismatched end tag")) }
                 Space()
-                if !Take(">") { return Failure(XmlError.InvalidXml("Expected end tag")) }
+                if !Take(">") { return Failure(XmlValidationError("Expected end tag")) }
                 return Ok(element)
             }
             if At("<") {
@@ -174,26 +175,27 @@ internal class ElementReader {
                 element.AddText(Content()?)?
             }
         }
-        return Failure(XmlError.InvalidXml("Unclosed element"))
+        return Failure(XmlValidationError("Unclosed element"))
     }
 
-    func End() -> Result<unit, XmlError> {
+    func End() -> Result<unit, XmlValidationError> {
         Space()
-        if position != source.Utf8Bytes.Length { return Failure(XmlError.InvalidXml("Trailing content")) }
+        if position != source.Utf8Bytes.Length { return Failure(XmlValidationError("Trailing content")) }
         return Ok(())
     }
 
-    func Read(name: string, type: TypeInfo) -> Result<Object, XmlError> {
+    func Read(name: string, type: TypeInfo) -> Result<Object, XmlValidationError | XmlScalarTypeError> {
         var text = ""
         if !Take("<" + name + "/>") {
-            if !Take("<" + name + ">") { return Failure(XmlError.InvalidXml("Expected " + name)) }
+            if !Take("<" + name + ">") { return Failure(XmlValidationError("Expected " + name)) }
             text = Content()?
-            if !Take("</" + name + ">") { return Failure(XmlError.InvalidXml("Expected closing " + name)) }
+            if !Take("</" + name + ">") { return Failure(XmlValidationError("Expected closing " + name)) }
         }
-        return ParseScalar(text, type, name)
+        let value = ParseScalar(text, type, name)?
+        return Ok(value)
     }
 
-    internal static func ParseScalar(text: string, type: TypeInfo, name: string) -> Result<Object, XmlError> {
+    internal static func ParseScalar(text: string, type: TypeInfo, name: string) -> Result<Object, XmlScalarTypeError> {
         if type.Equals(typeof(string)) { return Ok(text) }
         if type.Equals(typeof(bool)) {
             if text == "true" || text == "1" { return Ok(true) }
@@ -201,21 +203,21 @@ internal class ElementReader {
         } else if type.Equals(typeof(int)) {
             if let Ok(number) = Int32.Parse(text) { return Ok(number) }
         }
-        return Failure(XmlError.TypeMismatch(name))
+        return Failure(XmlScalarTypeError(name))
     }
 
-    private func Content() -> Result<string, XmlError> {
+    private func Content() -> Result<string, XmlValidationError> {
         let start = position
         let bytes = source.Utf8Bytes
         while position < bytes.Length && bytes[position] != 60 {
             if bytes[position] == 38 {
                 if Take("&amp;") || Take("&lt;") || Take("&gt;") || Take("&quot;") || Take("&apos;") || Take("&#13;") { continue }
-                return Failure(XmlError.InvalidXml("Unsupported entity"))
+                return Failure(XmlValidationError("Unsupported entity"))
             }
             position += 1
         }
         let raw = source.SliceUtf8(start, position - start)!
-        if !Valid(raw) || raw.ContainsOrdinal("]]>") { return Failure(XmlError.InvalidXml("Invalid character data")) }
+        if !Valid(raw) || raw.ContainsOrdinal("]]>") { return Failure(XmlValidationError("Invalid character data")) }
         // Normalize literal line breaks before expanding references. Decode ampersands last.
         let lines = raw.Replace("\r\n", "\n").Replace("\r", "\n")
         return Ok(Decode(lines))

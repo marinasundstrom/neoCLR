@@ -17,7 +17,7 @@ public class XmlDocument : XmlNode {
     }
 
     /// Creates a document owning the supplied detached root element.
-    static func Create(root: XmlElement, declaration: XmlDeclaration? = null) -> Result<XmlDocument, XmlError> {
+    static func Create(root: XmlElement, declaration: XmlDeclaration? = null) -> Result<XmlDocument, XmlValidationError> {
         let document = XmlDocument(root, declaration)
         root.AttachDocument(document)?
         return Ok(document)
@@ -51,11 +51,11 @@ public class XmlDeclaration {
     internal init(text: string) { Text = text }
 
     /// Reads exactly one XML declaration, including its opening and closing delimiters.
-    static func Parse(text: string) -> Result<XmlDeclaration, XmlError> {
-        if text.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
+    static func Parse(text: string) -> Result<XmlDeclaration, XmlValidationError | XmlLimitError> {
+        if text.Utf8Bytes.Length > 1024 { return Failure(XmlLimitError()) }
         let reader = ElementReader(text)
         let declaration = reader.ReadDeclaration()?
-        if !reader.AtEnd { return Failure(XmlError.InvalidXml("Trailing declaration content")) }
+        if !reader.AtEnd { return Failure(XmlValidationError("Trailing declaration content")) }
         return Ok(declaration)
     }
 }

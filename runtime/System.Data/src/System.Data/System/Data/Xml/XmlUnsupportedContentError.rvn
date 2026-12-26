@@ -1,0 +1,4 @@
+module System.Data.Xml
+
+/// The zero-based index of the first unsupported object in element content.
+public record class XmlUnsupportedContentError(val Index: int)

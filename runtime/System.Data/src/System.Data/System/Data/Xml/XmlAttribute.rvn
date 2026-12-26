@@ -12,17 +12,20 @@ public class XmlAttribute {
     val Value: string
 
     /// Creates an attribute for element construction. The value is supplied unescaped.
-    static func Create(name: XmlName, value: string) -> Result<XmlAttribute, XmlError> {
+    static func Create(name: XmlName, value: string) -> Result<XmlAttribute, XmlValidationError> {
         Validate(name, value)?
         return Ok(XmlAttribute(name, value))
     }
 
     /// Validates a string spelling before creating the attribute.
-    static func Create(name: string, value: string) -> Result<XmlAttribute, XmlError> => Create(XmlName.Create(name)?, value)
+    static func Create(name: string, value: string) -> Result<XmlAttribute, XmlValidationError> {
+        let valid = XmlName.Create(name)?
+        return Create(valid, value)
+    }
 
-    internal static func Validate(name: XmlName, value: string?) -> Result<unit, XmlError> {
-        if name.NamespaceUri.IsEmpty && name.LocalName == "xmlns" { return Failure(XmlError.InvalidXml("Invalid attribute name")) }
-        if value is string text && !ElementReader.Valid(text) { return Failure(XmlError.InvalidXml("Invalid XML character")) }
+    internal static func Validate(name: XmlName, value: string?) -> Result<unit, XmlValidationError> {
+        if name.NamespaceUri.IsEmpty && name.LocalName == "xmlns" { return Failure(XmlValidationError("Invalid attribute name")) }
+        if value is string text && !ElementReader.Valid(text) { return Failure(XmlValidationError("Invalid XML character")) }
         return Ok(())
     }
 

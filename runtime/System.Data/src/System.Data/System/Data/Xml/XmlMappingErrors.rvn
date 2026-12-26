@@ -7,10 +7,22 @@ import System.Runtime.Reflection.*
 
 /// Recoverable failures from serializing an object, scalar, collection or XML tree.
 public union XmlSerializeError {
-    /// An XML validation, quota or unsupported mapping failure.
-    case Xml(reason: XmlError)
+    /// A mapped value contains invalid XML.
+    case InvalidXml(message: string)
+    /// The output exceeds a document, depth or collection bound.
+    case LimitExceeded
+    /// The type or value cannot be mapped to XML.
+    case UnsupportedMapping(message: string)
     /// Reading the mapped property failed before its value could be written.
     case Getter(property: PropertyInfo, reason: ReflectionError)
+
+    internal static func From(reason: XmlValidationError | XmlLimitError | XmlUnsupportedMappingError) -> XmlSerializeError {
+        return reason match {
+            XmlValidationError invalid => XmlSerializeError.InvalidXml(invalid.Message)
+            XmlLimitError => XmlSerializeError.LimitExceeded
+            XmlUnsupportedMappingError mapping => XmlSerializeError.UnsupportedMapping(mapping.Message)
+        }
+    }
 }
 
 /// Recoverable failures from deserializing XML into a requested type.
@@ -21,20 +33,4 @@ public union XmlDeserializeError {
     case Constructor(type: TypeInfo, reason: ReflectionError)
     /// Assigning the decoded value to the mapped property failed.
     case Setter(property: PropertyInfo, reason: ReflectionError)
-}
-
-internal extension XmlMappingResults<T> for Result<T, XmlError> {
-    func ForXmlOutput() -> Result<T, XmlSerializeError> {
-        return self match {
-            Ok(let value) => Ok(value)
-            Failure(let reason) => Failure(XmlSerializeError.Xml(reason))
-        }
-    }
-
-    func ForXmlInput() -> Result<T, XmlDeserializeError> {
-        return self match {
-            Ok(let value) => Ok(value)
-            Failure(let reason) => Failure(XmlDeserializeError.Xml(reason))
-        }
-    }
 }

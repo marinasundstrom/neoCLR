@@ -37,37 +37,36 @@ public class XmlElement : XmlNode {
     /// Returns direct text and element children in their original order.
     override func Nodes() -> Sequence<XmlNode> => nodes.Copy()
 
-    internal func AttachDocument(document: XmlDocument) -> Result<unit, XmlError> {
-        if parent is not null { return Failure(XmlError.InvalidXml("Root already has a parent")) }
+    internal func AttachDocument(document: XmlDocument) -> Result<unit, XmlValidationError> {
+        if parent is not null { return Failure(XmlValidationError("Root already has a parent")) }
         parent = document
         return Ok(())
     }
 
     /// Creates a detached empty element. Names use the serializer's ASCII name syntax.
-    static func Create(name: XmlName) -> Result<XmlElement, XmlError> {
-        return Ok(XmlElement(name))
-    }
+    static func Create(name: XmlName) -> XmlElement => XmlElement(name)
 
     /// Builds a detached element from ordered strings, text nodes, detached elements and attributes.
     /// A recoverable failure leaves every supplied child with its original owner.
-    static func Create(name: XmlName, content: Object[]) -> Result<XmlElement, XmlError> {
-        let element = Create(name)?
-        for item in content {
+    static func Create(name: XmlName, content: Object[]) -> Result<XmlElement, XmlValidationError | XmlUnsupportedContentError> {
+        let element = Create(name)
+        for index in 0..content.Length {
+            let item = content[index]
             if item is XmlElement child {
-                if child.parent is not null { return Failure(XmlError.InvalidXml("Element already has a parent")) }
+                if child.parent is not null { return Failure(XmlValidationError("Element already has a parent")) }
                 for existing in element.nodes {
-                    if Object.ReferenceEquals(existing, child) { return Failure(XmlError.InvalidXml("Repeated child element")) }
+                    if Object.ReferenceEquals(existing, child) { return Failure(XmlValidationError("Repeated child element")) }
                 }
                 element.nodes.Add(child)
             } else if item is XmlAttribute attribute {
-                if element.AttributeValue(attribute.Name) is Some(_) { return Failure(XmlError.InvalidXml("Duplicate attribute")) }
+                if element.AttributeValue(attribute.Name) is Some(_) { return Failure(XmlValidationError("Duplicate attribute")) }
                 element.attributes.Add(attribute)
             } else if item is string value {
                 element.AddText(value)?
             } else if item is XmlText text {
                 element.AddText(text.Value)?
             } else {
-                return Failure(XmlError.UnsupportedMapping("Unsupported element content"))
+                return Failure(XmlUnsupportedContentError(index))
             }
         }
         // Publish ownership only after all content has passed validation.
@@ -78,11 +77,11 @@ public class XmlElement : XmlNode {
     }
 
     /// Appends a detached child. Remove an attached child before moving it.
-    func Add(child: XmlElement) -> Result<unit, XmlError> {
-        if child.parent is not null { return Failure(XmlError.InvalidXml("Element already has a parent")) }
+    func Add(child: XmlElement) -> Result<unit, XmlValidationError> {
+        if child.parent is not null { return Failure(XmlValidationError("Element already has a parent")) }
         var ancestor: XmlNode? = self
         while ancestor is XmlElement element {
-            if Object.ReferenceEquals(element, child) { return Failure(XmlError.InvalidXml("Element cycle")) }
+            if Object.ReferenceEquals(element, child) { return Failure(XmlValidationError("Element cycle")) }
             ancestor = element.parent
         }
         nodes.Add(child)
@@ -91,10 +90,11 @@ public class XmlElement : XmlNode {
     }
 
     /// Creates and appends an empty child, returning it for further editing.
-    func AddElement(name: XmlName) -> Result<XmlElement, XmlError> {
-        let child = Create(name)?
-        Add(child)?
-        return Ok(child)
+    func AddElement(name: XmlName) -> XmlElement {
+        let child = Create(name)
+        child.parent = self
+        nodes.Add(child)
+        return child
     }
 
     /// Detaches this node, preserving its subtree. Has no effect on a detached element.
@@ -110,15 +110,15 @@ public class XmlElement : XmlNode {
     }
 
     /// Appends character data at the end of the current content.
-    func AddText(value: string) -> Result<unit, XmlError> {
-        if !ElementReader.Valid(value) { return Failure(XmlError.InvalidXml("Invalid XML character")) }
+    func AddText(value: string) -> Result<unit, XmlValidationError> {
+        if !ElementReader.Valid(value) { return Failure(XmlValidationError("Invalid XML character")) }
         if !value.IsEmpty { nodes.Add(XmlText(value)) }
         return Ok(())
     }
 
     /// Replaces all text and children with one text value, preserving attributes.
-    func SetValue(value: string) -> Result<unit, XmlError> {
-        if !ElementReader.Valid(value) { return Failure(XmlError.InvalidXml("Invalid XML character")) }
+    func SetValue(value: string) -> Result<unit, XmlValidationError> {
+        if !ElementReader.Valid(value) { return Failure(XmlValidationError("Invalid XML character")) }
         for node in nodes { if node is XmlElement child { child.parent = null } }
         nodes = ArrayList<XmlNode>()
         if !value.IsEmpty { nodes.Add(XmlText(value)) }
@@ -182,12 +182,12 @@ public class XmlElement : XmlNode {
     }
 
     /// Replaces the first matching child's content or appends a child. Null removes the first match.
-    func SetElementValue(name: XmlName, value: string?) -> Result<unit, XmlError> {
+    func SetElementValue(name: XmlName, value: string?) -> Result<unit, XmlValidationError> {
         if let Some(child) = Element(name) {
             if value is string text { return child.SetValue(text) }
             child.Remove()
         } else if value is string text {
-            let child = Create(name)?
+            let child = Create(name)
             child.SetValue(text)?
             Add(child)?
         }
@@ -214,7 +214,7 @@ public class XmlElement : XmlNode {
     }
 
     /// Adds or updates an attribute. Null removes it.
-    func SetAttributeValue(name: XmlName, value: string?) -> Result<unit, XmlError> {
+    func SetAttributeValue(name: XmlName, value: string?) -> Result<unit, XmlValidationError> {
         XmlAttribute.Validate(name, value)?
         let updated = ArrayList<XmlAttribute>()
         var found = false
@@ -230,29 +230,44 @@ public class XmlElement : XmlNode {
     }
 
     /// Validates a string spelling before constructing an element.
-    static func Create(name: string) -> Result<XmlElement, XmlError> => Create(XmlName.Create(name)?)
+    static func Create(name: string) -> Result<XmlElement, XmlValidationError> {
+        let valid = XmlName.Create(name)?
+        return Ok(Create(valid))
+    }
 
     /// Validates the name before adopting any content.
-    static func Create(name: string, content: Object[]) -> Result<XmlElement, XmlError> => Create(XmlName.Create(name)?, content)
+    static func Create(name: string, content: Object[]) -> Result<XmlElement, XmlValidationError | XmlUnsupportedContentError> {
+        let valid = XmlName.Create(name)?
+        return Create(valid, content)
+    }
 
     /// Validates a string spelling before adding a child.
-    func AddElement(name: string) -> Result<XmlElement, XmlError> => AddElement(XmlName.Create(name)?)
+    func AddElement(name: string) -> Result<XmlElement, XmlValidationError> {
+        let valid = XmlName.Create(name)?
+        return Ok(AddElement(valid))
+    }
 
     /// Validates a string spelling before editing a child.
-    func SetElementValue(name: string, value: string?) -> Result<unit, XmlError> => SetElementValue(XmlName.Create(name)?, value)
+    func SetElementValue(name: string, value: string?) -> Result<unit, XmlValidationError> {
+        let valid = XmlName.Create(name)?
+        return SetElementValue(valid, value)
+    }
 
     /// Validates a string spelling before editing an attribute.
-    func SetAttributeValue(name: string, value: string?) -> Result<unit, XmlError> => SetAttributeValue(XmlName.Create(name)?, value)
+    func SetAttributeValue(name: string, value: string?) -> Result<unit, XmlValidationError> {
+        let valid = XmlName.Create(name)?
+        return SetAttributeValue(valid, value)
+    }
 
-    internal func Write(output: StringBuilder, depth: int, parentScope: NamespaceScope? = null) -> Result<unit, XmlError> {
-        if depth > 32 { return Failure(XmlError.LimitExceeded) }
+    internal func Write(output: StringBuilder, depth: int, parentScope: NamespaceScope? = null) -> Result<unit, XmlLimitError> {
+        if depth > 32 { return Failure(XmlLimitError()) }
         let scope = NamespaceScope(parentScope)
         if declarations is Sequence<KeyValuePair<string, string>> bindings {
-            for binding in bindings { scope.Declare(binding.Key, binding.Value)? }
+            for binding in bindings { scope.Local.Add(binding) }
         }
-        let elementName = scope.Qualify(Name, false)?
+        let elementName = scope.Qualify(Name, false)
         let attributeNames = ArrayList<string>()
-        for attribute in attributes { attributeNames.Add(scope.Qualify(attribute.Name, true)?) }
+        for attribute in attributes { attributeNames.Add(scope.Qualify(attribute.Name, true)) }
         Append(output, "<")?
         Append(output, elementName)?
         for binding in scope.Local {
@@ -284,8 +299,8 @@ public class XmlElement : XmlNode {
         return Append(output, ">")
     }
 
-    private static func Escape(output: StringBuilder, value: string, attribute: bool) -> Result<unit, XmlError> {
-        if value.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
+    private static func Escape(output: StringBuilder, value: string, attribute: bool) -> Result<unit, XmlLimitError> {
+        if value.Utf8Bytes.Length > 1024 { return Failure(XmlLimitError()) }
         var escaped = XmlSerializer.EscapeText(value)
         if attribute {
             escaped = escaped.Replace("\"", "&quot;").Replace("\t", "&#9;").Replace("\n", "&#10;")
@@ -293,8 +308,8 @@ public class XmlElement : XmlNode {
         return Append(output, escaped)
     }
 
-    private static func Append(output: StringBuilder, value: string) -> Result<unit, XmlError> {
-        if value.Utf8Bytes.Length > 1024 - output.Utf8ByteCount { return Failure(XmlError.LimitExceeded) }
+    private static func Append(output: StringBuilder, value: string) -> Result<unit, XmlLimitError> {
+        if value.Utf8Bytes.Length > 1024 - output.Utf8ByteCount { return Failure(XmlLimitError()) }
         output.Append(value)
         return Ok(())
     }

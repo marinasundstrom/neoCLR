@@ -8,8 +8,7 @@ may change. Check compatibility before storing documents or publishing a schema.
 
 [XmlSerializer](/docs/api/System/Data/Xml/XmlSerializer/) in
 `System.Data.dll` writes and reads a small XML vocabulary for scalar values
-and DTOs, ordered collections, string-keyed maps and editable element trees. It uses [XmlError](/docs/api/System/Data/Xml/XmlError/) for recoverable
-failures. The document limit is 1,024 UTF-8 bytes including markup and escaping.
+and DTOs, ordered collections, string-keyed maps and editable element trees. Each operation exposes its recoverable failures. The document limit is 1,024 UTF-8 bytes including markup and escaping.
 
 ## Operations
 
@@ -58,17 +57,21 @@ the failing DTO type or property. These cases also reach the caller when a DTO
 is an item in a collection. For example, a DTO without a public parameterless
 constructor can produce `Failure(XmlDeserializeError.Constructor(_, ReflectionError.MissingConstructor))`.
 
-Both contracts wrap XML errors in their `Xml(reason)` case. When migrating
-existing matches on `Failure(XmlError.InvalidXml(...))` from a typed reader,
-use `Failure(XmlDeserializeError.Xml(XmlError.InvalidXml(...)))`. The dedicated
-node and document readers and writers continue to return `XmlError` directly.
+For object serialization, match `XmlSerializeError.InvalidXml(message)`,
+`LimitExceeded` or `UnsupportedMapping(message)` for XML output failures.
+Typed deserialization can also fail while converting a scalar. Its
+`XmlDeserializeError.Xml(reason)` retains the full [XmlError](/docs/api/System/Data/Xml/XmlError/) union.
 
-| XmlError case | Meaning |
+Node and document readers and declaration parsing return `XmlValidationError | XmlLimitError`.
+Node and document writers accept validated trees and report only `XmlLimitError`
+for excessive depth or escaped output size.
+
+| Typed deserialization case | Meaning |
 | --- | --- |
 | `InvalidXml(message)` | Invalid encoding, unsupported syntax, malformed markup, forbidden characters, or missing, duplicate or unknown elements. |
 | `TypeMismatch(message)` | A scalar could not be parsed for its element. |
 | `UnsupportedMapping(message)` | Unsupported type or member, null member or unavailable mapping metadata. |
-| `LimitExceeded` | Input or escaped output exceeds the document bound. |
+| `LimitExceeded` | Input exceeds the supported document size or depth. |
 
 The scalar mapping uses bare, unqualified elements. DTOs support mapped attributes
 and namespaces. Both mappings exclude declarations, DTDs, external references,
@@ -88,7 +91,7 @@ XML names are case-sensitive, so the two phone elements
 keep the spellings `Phone` and `phone`.
 
 ```raven
-func Contacts() -> Result<XmlElement, XmlError> {
+func Contacts() -> Result<XmlElement, XmlValidationError | XmlUnsupportedContentError> {
     return XmlElement.Create("Contacts", [
         XmlElement.Create("Contact", [
             XmlElement.Create("Name", ["Patrick Hines"])?,
@@ -120,16 +123,18 @@ Each `Create` call validates its entire content before attaching any child.
 A repeated child, an already attached child, a duplicate attribute name or
 invalid XML text causes failure. A successful call adopts detached child
 elements by identity. Attributes are immutable values and may be reused.
-Unsupported item types return `UnsupportedMapping`. Atomicity applies per
+Unsupported item types return `XmlUnsupportedContentError` with the zero-based
+`Index` of the item. Structural and text validation failures carry an
+`XmlValidationError` with a `Message` diagnostic. Atomicity applies per
 factory call, including when several successful calls are nested in an
 expression.
 
 | Member | Behavior |
 | --- | --- |
-| `XmlElement.Create(name)` | Returns a detached empty element or InvalidXml for an invalid name. Name is read-only. |
+| `XmlElement.Create(name)` | With an XmlName, returns a detached XmlElement directly. With a string, returns a Result with XmlValidationError for an invalid spelling. Name is read-only. |
 | `XmlElement.Create(name: string, content: Object[])` | Returns a detached element built from strings, XmlText values, detached XmlElement children and XmlAttribute values. |
-| `XmlAttribute.Create(name: string, value: string)` | Returns a validated attribute or InvalidXml. Supply decoded text. Both factories also accept XmlName. The unqualified attribute name xmlns is reserved. |
-| `Add(child)` and `AddElement(name)` | Append a detached child or create and return a new one. Add rejects cycles and an already attached child. |
+| `XmlAttribute.Create(name: string, value: string)` | Returns a validated attribute or XmlValidationError. Supply decoded text. Both factories also accept XmlName. The unqualified attribute name xmlns is reserved. |
+| `Add(child)` and `AddElement(name)` | Append a detached child or create and return a new one. Add reports XmlValidationError for cycles and attached children. AddElement with an XmlName returns the new child directly. |
 | `Remove()` | Detach this element with its subtree. The operation also works on a detached root. |
 | `Element(name)` and `Elements(name = null)` | Look up the first direct child as Optional or get an ordered snapshot of matching child references. Omitting the filter returns all children. |
 | `AddText(value)`, `SetValue(value)`, `Value` | Append character data, replace content, or read the concatenated descendant text. SetValue detaches the old children and preserves attributes. |
@@ -172,7 +177,7 @@ namespace URI together determine ordinal equality and hashing. An empty URI
 denotes an unqualified name. A string converts implicitly to an unqualified
 name. Use `XmlName.Create(localName, namespaceUri)` when the namespace is
 known, or `XmlName.Create(text)` to validate external input and handle
-`InvalidXml`. The implicit conversion requires a valid local name.
+`XmlValidationError`. The implicit conversion requires a valid local name.
 
 ```raven
 let contactName = XmlName.Create("Contact", "urn:contacts")!
@@ -231,7 +236,8 @@ Supply a local name in the constructor or set `ElementName` or `AttributeName`
 as a named argument. Set `Namespace` to a URI, or to `""` for an explicitly
 unqualified member. An element and an attribute may share an expanded name.
 Within either kind, duplicate expanded names, conflicting annotations and invalid
-names give `UnsupportedMapping` and make `CanSerialize` return false.
+names produce `XmlSerializeError.UnsupportedMapping` on write and `XmlError.UnsupportedMapping`
+on typed read. `CanSerialize` returns false for these contracts.
 On input every member must occur exactly once with its declared kind and
 expanded name. The reader validates all scalar values before constructing
 the DTO or invoking setters. Empty string elements may serialize as empty tags.
@@ -505,7 +511,7 @@ let parsed = XmlSerializer.DeserializeDocument(XmlSerializer.SerializeDocument(d
 
 `XmlDocument.Create(root, declaration = null)` takes ownership of a detached
 element. Passing an attached child or an existing document root returns
-`InvalidXml`. The root remains attached for the lifetime of the document.
+`XmlValidationError`. The root remains attached for the lifetime of the document.
 Use `Root` to edit it or serialize it separately.
 
 [XmlDeclaration.Parse](/docs/api/System/Data/Xml/XmlDeclaration/) validates

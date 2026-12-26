@@ -9,26 +9,35 @@ import System.Result.*
 import System.Runtime.Reflection.*
 import System.Text.*
 
-/// Recoverable failures for the bounded XML element and scalar mapping.
+/// XML data and mapping failures from typed deserialization.
 public union XmlError {
     case InvalidXml(message: string)
     case UnsupportedMapping(message: string)
     case LimitExceeded
     case TypeMismatch(message: string)
+
+    internal static func From(reason: XmlValidationError | XmlLimitError | XmlUnsupportedMappingError | XmlScalarTypeError) -> XmlError {
+        return reason match {
+            XmlValidationError invalid => XmlError.InvalidXml(invalid.Message)
+            XmlLimitError => XmlError.LimitExceeded
+            XmlUnsupportedMappingError mapping => XmlError.UnsupportedMapping(mapping.Message)
+            XmlScalarTypeError scalar => XmlError.TypeMismatch(scalar.Message)
+        }
+    }
 }
 
 /// Reads and writes UTF-8 XML for editable element trees, scalars and flat objects.
 /// Documents are limited to 1024 bytes. Element trees support attributes and mixed content.
 public static class XmlSerializer {
     /// Serializes an editable tree as compact XML, up to 1024 UTF-8 bytes and 32 element levels.
-    static func SerializeNode(element: XmlElement) -> Result<string, XmlError> {
+    static func SerializeNode(element: XmlElement) -> Result<string, XmlLimitError> {
         let output = StringBuilder()
         element.Write(output, 1)?
         return Ok(output.ToString())
     }
 
     /// Writes the optional declaration followed by the root, within the document byte limit.
-    static func SerializeDocument(document: XmlDocument) -> Result<string, XmlError> {
+    static func SerializeDocument(document: XmlDocument) -> Result<string, XmlLimitError> {
         let output = StringBuilder()
         if document.Declaration is XmlDeclaration declaration { output.Append(declaration.Text) }
         document.Root.Write(output, 1)?
@@ -36,20 +45,21 @@ public static class XmlSerializer {
     }
 
     /// Reads one root and preserves an optional leading XML declaration.
-    static func DeserializeDocument(text: string) -> Result<XmlDocument, XmlError> {
-        if text.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
+    static func DeserializeDocument(text: string) -> Result<XmlDocument, XmlValidationError | XmlLimitError> {
+        if text.Utf8Bytes.Length > 1024 { return Failure(XmlLimitError()) }
         let reader = ElementReader(text)
         var declaration: XmlDeclaration? = null
         if reader.HasDeclaration { declaration = reader.ReadDeclaration()? }
         reader.Space()
         let root = reader.ReadElement(1)?
         reader.End()?
-        return XmlDocument.Create(root, declaration)
+        let document = XmlDocument.Create(root, declaration)?
+        return Ok(document)
     }
 
     /// Parses one namespace-aware element tree with attributes, text and child elements.
-    static func DeserializeNode(text: string) -> Result<XmlElement, XmlError> {
-        if text.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
+    static func DeserializeNode(text: string) -> Result<XmlElement, XmlValidationError | XmlLimitError> {
+        if text.Utf8Bytes.Length > 1024 { return Failure(XmlLimitError()) }
         let reader = ElementReader(text)
         reader.Space()
         let root = reader.ReadElement(1)?
@@ -67,26 +77,26 @@ public static class XmlSerializer {
     /// Writes a complete document. Retain the DTO's public properties and custom attributes for native execution.
     static func Serialize(value: Object) -> Result<string, XmlSerializeError> {
         if value is XmlDocument document {
-            return SerializeDocument(document).ForXmlOutput()
+            return SerializeDocument(document).MapError(reason => XmlSerializeError.From(reason))
         }
         if value is XmlElement element {
-            return SerializeNode(element).ForXmlOutput()
+            return SerializeNode(element).MapError(reason => XmlSerializeError.From(reason))
         }
         let type = value.GetType()
         if Scalar(type) {
             let name = ScalarName(type)
-            let scalar = ScalarText(value).ForXmlOutput()?
-            return Finish("<" + name + ">" + EscapeText(scalar) + "</" + name + ">").ForXmlOutput()
+            let scalar = ScalarText(value).MapError(reason => XmlSerializeError.From(reason))?
+            return Finish("<" + name + ">" + EscapeText(scalar) + "</" + name + ">").MapError(reason => XmlSerializeError.From(reason))
         }
         if XmlCollectionMapping.SupportsShape(type) {
-            let collection = XmlCollectionMapping.Create(type, 1).ForXmlOutput()?
-            let root = XmlElement.Create(collection.RootName).ForXmlOutput()?
+            let collection = XmlCollectionMapping.Create(type, 1).MapError(reason => XmlSerializeError.From(reason))?
+            let root = XmlElement.Create(collection.RootName)
             collection.Write(root, value, collection.ItemName, XmlWriteBudget())?
-            return SerializeNode(root).ForXmlOutput()
+            return SerializeNode(root).MapError(reason => XmlSerializeError.From(reason))
         }
-        let mapping = XmlObjectMapping.Create(type).ForXmlOutput()?
+        let mapping = XmlObjectMapping.Create(type).MapError(reason => XmlSerializeError.From(reason))?
         let dto = mapping.WriteAs(value, mapping.RootName, XmlWriteBudget())?
-        return SerializeNode(dto).ForXmlOutput()
+        return SerializeNode(dto).MapError(reason => XmlSerializeError.From(reason))
     }
 
     /// Returns independent UTF-8 bytes without a byte order mark.
@@ -117,28 +127,28 @@ public static class XmlSerializer {
     static func Deserialize(text: string, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, XmlDeserializeError> {
         if text.Utf8Bytes.Length > 1024 { return Failure(XmlDeserializeError.Xml(XmlError.LimitExceeded)) }
         if type.Equals(typeof(XmlDocument)) {
-            let document = DeserializeDocument(text).ForXmlInput()?
+            let document = DeserializeDocument(text).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))?
             return Ok(document)
         }
         if type.Equals(typeof(XmlElement)) {
-            let element = DeserializeNode(text).ForXmlInput()?
+            let element = DeserializeNode(text).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))?
             return Ok(element)
         }
         if Scalar(type) {
             let reader = ElementReader(text)
             reader.Space()
-            let scalar = reader.Read(ScalarName(type), type).ForXmlInput()?
-            reader.End().ForXmlInput()?
+            let scalar = reader.Read(ScalarName(type), type).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))?
+            reader.End().MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))?
             return Ok(scalar)
         }
         if XmlCollectionMapping.SupportsShape(type) {
-            let collection = XmlCollectionMapping.Create(type, 1).ForXmlInput()?
-            let wrapper = DeserializeNode(text).ForXmlInput()?
+            let collection = XmlCollectionMapping.Create(type, 1).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))?
+            let wrapper = DeserializeNode(text).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))?
             if wrapper.Name != collection.RootName { return Failure(XmlDeserializeError.Xml(XmlError.InvalidXml("Unexpected collection root"))) }
             return collection.Read(wrapper, collection.ItemName)
         }
-        let mapping = XmlObjectMapping.Create(type).ForXmlInput()?
-        let root = DeserializeNode(text).ForXmlInput()?
+        let mapping = XmlObjectMapping.Create(type).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))?
+        let root = DeserializeNode(text).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))?
         if root.Name != mapping.RootName { return Failure(XmlDeserializeError.Xml(XmlError.InvalidXml("Expected root " + mapping.RootName.ToString()))) }
         return mapping.ReadContent(root)
     }
@@ -153,21 +163,21 @@ public static class XmlSerializer {
         return "boolean"
     }
 
-    private static func Finish(text: string) -> Result<string, XmlError> {
-        if text.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
+    private static func Finish(text: string) -> Result<string, XmlLimitError> {
+        if text.Utf8Bytes.Length > 1024 { return Failure(XmlLimitError()) }
         return Ok(text)
     }
 
     internal static func EscapeText(content: string) -> string => content.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\r", "&#13;")
 
-    internal static func ScalarText(value: Object) -> Result<string, XmlError> {
+    internal static func ScalarText(value: Object) -> Result<string, XmlValidationError | XmlLimitError | XmlUnsupportedMappingError> {
         if value is string content {
-            if content.Utf8Bytes.Length > 1024 { return Failure(XmlError.LimitExceeded) }
-            if !ElementReader.Valid(content) { return Failure(XmlError.InvalidXml("Invalid XML character")) }
+            if content.Utf8Bytes.Length > 1024 { return Failure(XmlLimitError()) }
+            if !ElementReader.Valid(content) { return Failure(XmlValidationError("Invalid XML character")) }
             return Ok(content)
         }
         if value is int number { return Ok(number.ToString()) }
         if value is bool flag { return Ok(if flag { "true" } else { "false" }) }
-        return Failure(XmlError.UnsupportedMapping("Expected a scalar value"))
+        return Failure(XmlUnsupportedMappingError("Expected a scalar value"))
     }
 }

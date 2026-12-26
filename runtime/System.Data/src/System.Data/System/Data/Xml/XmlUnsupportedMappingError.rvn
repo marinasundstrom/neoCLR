@@ -1,0 +1,4 @@
+module System.Data.Xml
+
+/// The requested XML object mapping is unsupported.
+internal record class XmlUnsupportedMappingError(val Message: string)
