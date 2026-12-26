@@ -59,9 +59,19 @@ Request parse, handler, response validation and transfer errors close that excha
 and serving continues. Cancelled handler tasks count as a request failure. The
 cumulative counters cover Serve only; shutdown-driven cancellations are excluded.
 LastRequestError retains only the latest failure, not an unbounded error history.
-There is no automatic error response or retry. A listener failure stops the server
-and returns Error from its lifetime task, taking precedence over concurrent caller
-cancellation. Runtime Faults remain terminal.
+After Preview 20, a peer abort reported by socket accept advances immediately to
+the next connection. Temporary accept capacity pressure parks the listener's entire
+accept queue. Five retries wait 10, 20, 40, 80 and 160 milliseconds respectively.
+Existing exchanges continue. A successful accept gives the next accept a fresh
+budget. If the budget expires or the scheduler cannot admit a timer, the lifetime
+returns `HttpError.Transport(SocketError.ResourcePressure)`. Other listener
+failures retain their original cause. Close and caller cancellation wake a pending
+delay. These retries precede request dispatch and do not increment request counters.
+
+The [loopback recovery fixture](https://github.com/marinasundstrom/neoCLR/tree/main/docs/experiments/http-server/accept-recovery)
+holds all socket slots, queues one HTTP GET, then frees capacity so the original
+connection can receive its response. One-shot Accept, AcceptHeaders and ServeOne
+leave retry decisions to the caller.
 
 Close stops accepting and closes connections immediately. Serve's lifetime task
 then waits for all started handlers to settle and disposes late successful responses,

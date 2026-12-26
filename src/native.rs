@@ -945,6 +945,11 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
         {
             (Binding::Timer(crate::timers::Operation::Start), Type::Int64)
         }
+        ("neoCLR.Runtime.TimerTryStart", [Type::Int32, callback])
+            if *callback == crate::assembler::parse_type("fn<Void>")? =>
+        {
+            (Binding::Timer(crate::timers::Operation::TryStart), Type::Int64)
+        }
         ("neoCLR.Runtime.TimerCancel", [Type::Int64]) => (
             Binding::Timer(crate::timers::Operation::Cancel),
             Type::Boolean,

@@ -16,6 +16,8 @@ public union SocketError {
     case AddressInUse
     /// The address family has no transport implementation in this backend.
     case UnsupportedAddressFamily
+    /// An accept could not acquire temporary provider or operating-system capacity.
+    case ResourcePressure
 
     override func ToString() -> string {
         return match self {
@@ -29,6 +31,7 @@ public union SocketError {
             ConnectionRefused => "ConnectionRefused"
             ConnectionReset => "ConnectionReset"
             AccessDenied => "AccessDenied"
+            ResourcePressure => "ResourcePressure"
             TimedOut => "TimedOut"
             IoFailure => "IoFailure"
             InvalidOperation => "InvalidOperation"

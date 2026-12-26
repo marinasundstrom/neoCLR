@@ -223,3 +223,5 @@ overloads. This simplifies the contract at a source compatibility cost. Persiste
 windows currently execute natively only for array-backed bytes. The legacy CLI
 reference omits these six opaque-view overloads; their complete signatures are in
 the native Socket reference and this page.
+
+After Preview 20, `Socket.Accept` reports a peer abort as `ConnectionReset` and temporary socket, descriptor, buffer or operation capacity exhaustion as `ResourcePressure`. One-shot callers decide whether to try again.

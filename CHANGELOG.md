@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- HttpServer.Serve keeps listening after an abandoned peer and backs off on temporary accept resource pressure. Shutdown interrupts the delay. One-shot accepts expose SocketError.ResourcePressure. Timer.TryStart reports a full scheduler without faulting. Use matching runtime, libraries and JIT host.
+
 - The macOS ARM64 managed JIT now enumerates host directories and looks up entry kinds using the same ordering, listing bounds and recoverable errors as the interpreter. Rebuild the native JIT host with the matching code generator.
 
 - Process.Start reports ProcessStartError. WaitForExit and Kill report ProcessControlError, while Run preserves the stage in ProcessRunError. Non-launch OS errors retain their native code.

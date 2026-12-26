@@ -87,6 +87,7 @@ pub(super) fn native_body(
                 &d.runtime_async_iscompleted,
                 &d.runtime_async_waitcompletion,
                 &d.timer_start,
+                &d.timer_try_start,
                 &d.timer_cancel,
                 &d.socket_deadline_after,
                 &d.socket_deadline_expired,

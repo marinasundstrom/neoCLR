@@ -270,6 +270,7 @@ pub(crate) fn root_providers(module: &impl Module) -> Vec<(&'static str, Signatu
             make(&[I64, I32, I32, I64], &[I32]),
         ),
         ("neoclr_timer_start_v1", make(&[I32, I64, I64, I64], &[I32])),
+        ("neoclr_timer_try_start_v1", make(&[I32, I64, I64, I64], &[I32])),
         ("neoclr_timer_cancel_v1", make(&[I64, I64, I64], &[I32])),
         ("neoclr_task_queue_host_read_v1", make(&[I64, I64], &[I32])),
         ("experiment_gc_prepare_entry_v1", make(&[I64], &[I32])),

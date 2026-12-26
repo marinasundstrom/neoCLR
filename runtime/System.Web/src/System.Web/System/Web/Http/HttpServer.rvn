@@ -89,6 +89,8 @@ public class HttpServer {
         failedRequests += 1L
         lastRequestError = Some(error)
     }
+    internal val IsServing: bool => serving is HttpServerRun
+
     internal func ListenerFailed(error: HttpError) {
         if serving is HttpServerRun run {
             run.Fail(error)
@@ -851,6 +853,7 @@ internal class HttpServerExchange {
     private var shutdownRegistration: CancellationRegistration? = null
     private var source: Promise<Result<HttpContext, HttpError>> = Promise<Result<HttpContext, HttpError>>()
     private var socket: Optional<HttpConnection> = None()
+    private var recovering = false
     private var accepting: Optional<Task<Result<Socket, SocketError>>> = None()
     private var transfer: Optional<Task<Result<int, HttpError>>> = None()
     private var requestDecoder: HttpRequestDecoder? = null
@@ -925,12 +928,13 @@ internal class HttpServerExchange {
     private func OnAccepted() {
         if let Some(pending) = accepting {
             accepting = None()
-            owner.EndAccept()
             if pending.IsCancelled {
+                owner.EndAccept()
                 Fail(HttpError.InvalidRequest("Accept cancelled"))
                 return
             }
             if let Ok(connection) = pending.GetResult() {
+                owner.EndAccept()
                 let transport = HttpConnection(connection)
                 socket = Some(transport)
                 deadline = NetworkDeadline.AfterMilliseconds(owner.Settings.ReadMilliseconds)
@@ -940,7 +944,16 @@ internal class HttpServerExchange {
                     handshake.OnCompleted(self.OnAuthenticated)
                 } else { ReceiveNext() }
             } else if let Failure(reason) = pending.GetResult() {
-                owner.ListenerFailed(HttpError.Transport(reason))
+                if owner.IsServing && !recovering && !owner.IsClosed &&
+                    (reason is SocketError.ResourcePressure || reason is SocketError.ConnectionReset) {
+                    recovering = true
+                    let retry = HttpAcceptRecovery.Resume(listener, reason, cancellation.Token)
+                    accepting = Some(retry)
+                    retry.OnCompleted(self.OnAccepted)
+                    return
+                }
+                if !owner.IsClosed { owner.ListenerFailed(HttpError.Transport(reason)) }
+                owner.EndAccept()
                 Fail(HttpError.Transport(reason))
             }
         }

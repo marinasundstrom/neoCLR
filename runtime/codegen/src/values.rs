@@ -699,6 +699,7 @@ fn compile_with_driver<M: Module>(
                         || d.task_queue_current.contains(&i)
                         || d.task_schedule.contains(&i)
                         || d.timer_start.contains(&i)
+                        || d.timer_try_start.contains(&i)
                         || d.timer_cancel.contains(&i)
                         || d.socket_listen.contains(&i)
                         || d.socket_local_port.contains(&i)
@@ -1337,6 +1338,11 @@ fn compile_with_driver<M: Module>(
             (
                 &d.timer_start,
                 "neoclr_timer_start_v1",
+                vec![types::I32, types::I64, types::I64, types::I64],
+            ),
+            (
+                &d.timer_try_start,
+                "neoclr_timer_try_start_v1",
                 vec![types::I32, types::I64, types::I64, types::I64],
             ),
             (

@@ -78,6 +78,7 @@ int32_t neoclr_socket_close_v1(uint64_t handle, neoclr_aot_context *context, voi
  * Timer poll roots survive until the NEXT poll (or scope leave). Install/invoke
  * the returned callback before polling again. No public Timer API is implied. */
 int32_t neoclr_timer_start_v1(int32_t, void *, neoclr_aot_context *, int64_t *);
+int32_t neoclr_timer_try_start_v1(int32_t, void *, neoclr_aot_context *, int64_t *);
 int32_t neoclr_timer_cancel_v1(uint64_t, neoclr_aot_context *, int32_t *);
 /* Callback must be a verified fn<Void> descriptor from this image/context. */
 int32_t neoclr_socket_wait_read_closure_v1(uint64_t socket, void *callback, neoclr_aot_context *context, void *output);

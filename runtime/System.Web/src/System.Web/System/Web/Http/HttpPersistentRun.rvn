@@ -62,7 +62,10 @@ internal class HttpPersistentRun {
                 capacity = null
                 if server.IsClosed { break }
             }
-            let result = await listener.Accept(server.StopToken)
+            var result = await listener.Accept(server.StopToken)
+            if let Failure(cause) = result {
+                result = await HttpAcceptRecovery.Resume(listener, cause, server.StopToken)
+            }
             let Ok(socket) = result else {
                 let Failure(error) = result else { Panic("Accept outcome") }
                 return Failure(HttpError.Transport(error))

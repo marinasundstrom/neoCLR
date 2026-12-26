@@ -6,4 +6,7 @@ import System.Runtime.CompilerServices.*
 internal extern func TimerStart(milliseconds: int, callback: () -> System.Void) -> long;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func TimerTryStart(milliseconds: int, callback: () -> System.Void) -> long;
+
+[MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func TimerCancel(handle: long) -> bool;

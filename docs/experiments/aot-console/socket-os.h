@@ -106,4 +106,15 @@ static inline uint64_t neoclr_os_error_code(int error) {
     }
 }
 #endif
+
+static inline uint64_t neoclr_accept_error_code(int error) {
+#ifdef _WIN32
+    if (error == WSAECONNABORTED) return 8;
+    if (error == WSAEMFILE || error == WSAENOBUFS) return 14;
+#else
+    if (error == ECONNABORTED) return 8;
+    if (error == EMFILE || error == ENFILE || error == ENOMEM || error == ENOBUFS) return 14;
+#endif
+    return neoclr_os_error_code(error);
+}
 #endif

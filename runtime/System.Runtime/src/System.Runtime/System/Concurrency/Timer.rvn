@@ -41,13 +41,23 @@ public class Timer : Disposable {
     /// Replaces the current schedule with one callback after delay.
     /// Zero runs at a later completion boundary; negative or excessive delays fault.
     func Start(delay: Duration) {
-        Schedule(Milliseconds(delay, false), 0)
+        let milliseconds = Milliseconds(delay, false)
+        BeginSchedule(0).Schedule(milliseconds)
+    }
+
+    /// Starts a one-shot timer, returning false if the provider has no free timer slot.
+    func TryStart(delay: Duration) -> bool {
+        let milliseconds = Milliseconds(delay, false)
+        if BeginSchedule(0).TrySchedule(milliseconds) { return true }
+        registration = null
+        return false
     }
 
     /// Replaces the schedule, then repeats with a positive interval after each callback completes.
     /// Starting or stopping inside a callback takes precedence over the old schedule.
     func Start(delay: Duration, interval: Duration) {
-        Schedule(Milliseconds(delay, false), Milliseconds(interval, true))
+        let milliseconds = Milliseconds(delay, false)
+        BeginSchedule(Milliseconds(interval, true)).Schedule(milliseconds)
     }
 
     /// Stops scheduling and suppresses callbacks not yet started. Harmless after disposal.
@@ -68,7 +78,7 @@ public class Timer : Disposable {
         Stop()
     }
 
-    private func Schedule(delay: int, interval: int) {
+    private func BeginSchedule(interval: int) -> TimerRegistration {
         if disposed {
             Panic("Timer is disposed")
         }
@@ -77,7 +87,7 @@ public class Timer : Disposable {
         Stop()
         let next = TimerRegistration(self, interval)
         registration = next
-        next.Schedule(delay)
+        return next
     }
 
     internal func TryEnter(next: TimerRegistration) -> bool {
@@ -134,6 +144,11 @@ internal class TimerRegistration {
     }
 
     internal val IsActive: bool => active
+
+    internal func TrySchedule(delay: int) -> bool {
+        handle = neoCLR.Runtime.TimerTryStart(delay, Tick)
+        return handle != 0L
+    }
 
     internal func Schedule(delay: int) {
         handle = neoCLR.Runtime.TimerStart(delay, Tick)

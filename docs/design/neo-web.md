@@ -246,6 +246,15 @@ late registration/configuration returns an invalid-state error. Fixable preparat
 errors leave the application configurable. Once serving has started the application
 is single-run, including after a listener failure; recreation is the restart path.
 
+During normal serving, HttpServer owns recovery before dispatch. Like Kestrel's
+[socket listener](https://github.com/dotnet/aspnetcore/blob/main/src/Servers/Kestrel/Transport.Sockets/src/SocketConnectionListener.cs),
+it accepts again after a peer abandons a pending connection. neoCLR distinguishes
+resource pressure because its providers bound socket, operation and timer slots.
+A single delayed accept gives active exchanges time to release capacity. The
+tradeoff is extra latency for queued clients during pressure. Exhaustion preserves
+the typed transport cause on the server lifetime. The policy and loopback case are
+documented in the [HTTP server reference](../../api-docs/http-server.md).
+
 Reuse [RoutePattern](../route-parsing.md): compile patterns once, preserve its
 case-sensitive literals, slash distinctions, percent-decoding and limits. There is
 no new `{id:int}` syntax in the initial slice. For each method, literal segments

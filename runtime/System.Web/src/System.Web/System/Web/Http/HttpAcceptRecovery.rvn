@@ -1,0 +1,94 @@
+module System.Web.Http
+
+import System.*
+import System.Concurrency.*
+import System.Concurrency.Tasks.*
+import System.Networking.Sockets.*
+import System.Result.*
+import System.Time.*
+
+// One owner retains the accept queue while a retry or a delay is outstanding.
+internal class HttpAcceptRecovery {
+    private val listener: Socket
+    private val token: CancellationToken
+    private val source = Promise<Result<Socket, SocketError>>()
+    private var delay = 100000L
+    private var timer: Timer? = null
+    private var registration: CancellationRegistration? = null
+    private var pending: Task<Result<Socket, SocketError>>? = null
+
+    private init(listener: Socket, token: CancellationToken) {
+        self.listener = listener
+        self.token = token
+    }
+
+    internal static func Resume(listener: Socket, first: SocketError, token: CancellationToken) -> Task<Result<Socket, SocketError>> {
+        return HttpAcceptRecovery(listener, token).Start(first)
+    }
+
+    private func Start(first: SocketError) -> Task<Result<Socket, SocketError>> {
+        registration = token.Register(self.CancelDelay)
+        Handle(first)
+        return source.Task
+    }
+
+    private func Handle(reason: SocketError) {
+        if token.IsCancellationRequested {
+            Cancel()
+            return
+        }
+        if reason is SocketError.ConnectionReset {
+            Accept()
+            return
+        }
+        if reason is SocketError.ResourcePressure && delay <= 1600000L {
+            let wait = Timer(self.Accept)
+            timer = wait
+            if wait.TryStart(Duration.FromTicks(delay)) {
+                delay *= 2L
+                return
+            }
+        }
+        Cleanup()
+        _ = source.Complete(Failure(reason))
+    }
+
+    private func Accept() {
+        StopTimer()
+        let task = listener.Accept(token)
+        pending = task
+        // Observe cancellation before releasing the queue and the registration.
+        task.OnCompleted(self.Accepted)
+    }
+
+    private func Accepted() {
+        if pending is Task<Result<Socket, SocketError>> task {
+            pending = null
+            if task.IsCancelled { Cancel(); return }
+            let result = task.GetResult()
+            if let Failure(reason) = result { Handle(reason); return }
+            Cleanup()
+            _ = source.Complete(result)
+        }
+    }
+
+    private func StopTimer() {
+        if timer is Timer active { active.Dispose() }
+        timer = null
+    }
+
+    private func CancelDelay() {
+        if timer is Timer { Cancel() }
+    }
+
+    private func Cancel() {
+        Cleanup()
+        _ = source.Cancel()
+    }
+
+    private func Cleanup() {
+        StopTimer()
+        if registration is CancellationRegistration current { current.Dispose() }
+        registration = null
+    }
+}

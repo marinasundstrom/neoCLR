@@ -1831,6 +1831,16 @@ fn completion_services(
                 "timer-start-v1",
                 "neoclr_timer_start_v1",
             ),
+            Some("neoCLR.Runtime.TimerTryStart") => (
+                vec![
+                    Type::Int32,
+                    neoclr::assembler::parse_type("fn<Void>")
+                        .expect("fixed timer callback signature"),
+                ],
+                Type::Int64,
+                "timer-try-start-v1",
+                "neoclr_timer_try_start_v1",
+            ),
             Some("neoCLR.Runtime.TimerCancel") => (
                 vec![Type::Int64],
                 Type::Boolean,
@@ -2266,6 +2276,10 @@ mod deadline_tests {
             ),
             (
                 "TimerStart",
+                "Int32 milliseconds, fn<Void> callback) -> Int64",
+            ),
+            (
+                "TimerTryStart",
                 "Int32 milliseconds, fn<Void> callback) -> Int64",
             ),
             ("TimerCancel", "Int64 handle) -> Boolean"),

@@ -12,6 +12,7 @@ static NEXT_ID: AtomicI64 = AtomicI64::new(1);
 #[derive(Clone, Copy)]
 pub(crate) enum Operation {
     Start,
+    TryStart,
     Cancel,
 }
 
@@ -28,19 +29,35 @@ pub(crate) struct Timers {
 impl Timers {
     pub(crate) fn invoke(&mut self, operation: Operation, args: &[Value]) -> Result<Value, Fault> {
         match (operation, args) {
-            (Operation::Start, [Value::Int32(delay), callback]) => self
-                .start(*delay, callback.clone(), Instant::now())
+            (Operation::Start | Operation::TryStart, [Value::Int32(delay), callback]) => self
+                .schedule(
+                    *delay,
+                    callback.clone(),
+                    Instant::now(),
+                    matches!(operation, Operation::TryStart),
+                )
                 .map(Value::Int64),
             (Operation::Cancel, [Value::Int64(id)]) => Ok(Value::Boolean(self.cancel(*id))),
             _ => Err(Fault::new("Invalid timer arguments")),
         }
     }
 
+    #[cfg(test)]
     pub(crate) fn start(
         &mut self,
         milliseconds: i32,
         callback: Value,
         now: Instant,
+    ) -> Result<i64, Fault> {
+        self.schedule(milliseconds, callback, now, false)
+    }
+
+    fn schedule(
+        &mut self,
+        milliseconds: i32,
+        callback: Value,
+        now: Instant,
+        optional: bool,
     ) -> Result<i64, Fault> {
         if milliseconds < 0 {
             return Err(Fault::new("Timer delay must be nonnegative"));
@@ -51,6 +68,9 @@ impl Timers {
             return Err(Fault::new("Timer requires a unit callback"));
         }
         if self.entries.len() >= MAX_TIMERS {
+            if optional {
+                return Ok(0);
+            }
             return Err(Fault::new("Pending timer limit exceeded"));
         }
         let deadline = now
@@ -140,6 +160,7 @@ mod tests {
             timers.start(0, callback(), now).unwrap();
         }
         assert!(timers.start(0, callback(), now).is_err());
+        assert_eq!(timers.schedule(0, callback(), now, true).unwrap(), 0);
         assert!(timers.cancel(first));
         assert!(!timers.cancel(first));
         let next = timers.start(0, callback(), now).unwrap();

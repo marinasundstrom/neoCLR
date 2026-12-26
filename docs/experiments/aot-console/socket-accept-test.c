@@ -2,6 +2,14 @@
 #include "native-gc.h"
 #define CHECK(x) do { if (!(x)) return __LINE__; } while (0)
 int main(void) {
+#ifdef _WIN32
+    CHECK(neoclr_accept_error_code(WSAECONNABORTED) == 8);
+    CHECK(neoclr_accept_error_code(WSAENOBUFS) == 14);
+#else
+    CHECK(neoclr_accept_error_code(ECONNABORTED) == 8);
+    CHECK(neoclr_accept_error_code(EMFILE) == 14);
+    CHECK(neoclr_accept_error_code(ENOBUFS) == 14);
+#endif
     uint64_t buffer[129] = {0}; buffer[128] = 1234567;
     neoclr_aot_context c = {.text = {(unsigned char *)buffer, 1024, 0}};
     neoclr_socket_scope scope;

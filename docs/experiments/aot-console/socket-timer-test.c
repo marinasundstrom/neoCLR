@@ -38,6 +38,7 @@ int main(void) {
     for (unsigned i = 0; i < 64; i++) CHECK(!neoclr_timer_start_v1(INT32_MAX, callback, &c, &id));
     int64_t unchanged = 99;
     CHECK(neoclr_timer_start_v1(0, callback, &c, &unchanged) == 3 && unchanged == 99);
+    CHECK(!neoclr_timer_try_start_v1(0, callback, &c, &unchanged) && unchanged == 0);
     CHECK(!neoclr_timer_cancel_v1((uint64_t)id, &c, &cancelled) && cancelled);
     CHECK(!neoclr_timer_start_v1(0, callback, &c, &first) && first != id);
     CHECK(!neoclr_timer_cancel_v1((uint64_t)id, &c, &cancelled) && !cancelled);

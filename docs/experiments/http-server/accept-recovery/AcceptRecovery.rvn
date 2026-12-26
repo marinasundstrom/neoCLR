@@ -1,0 +1,89 @@
+import System.*
+import System.Collections.*
+import System.Concurrency.*
+import System.Concurrency.Tasks.*
+import System.Networking.*
+import System.Networking.Sockets.*
+import System.Result.*
+import System.Time.*
+import System.Web.Http.*
+
+func FillSocketTable() -> ArrayList<Socket> {
+    let sockets = ArrayList<Socket>()
+    while true {
+        let result = Socket.Listen("127.0.0.1", 0, 1)
+        if let Ok(socket) = result { sockets.Add(socket) }
+        else {
+            if result is not Failure(SocketError.LimitExceeded) { Panic("Unexpected listen failure") }
+            break
+        }
+    }
+    return sockets
+}
+
+func Release(sockets: ArrayList<Socket>) {
+    for socket in sockets { socket.Close() }
+}
+
+func Respond(request: HttpServerRequest) -> Task<Result<HttpServerResponse, HttpError>> {
+    if request.Target != "/recovered" { Panic("Unexpected request") }
+    let response: Result<HttpServerResponse, HttpError> = Ok(HttpServerResponse(200, HttpStringContent("recovered")))
+    return Task.FromResult(response)
+}
+
+func Listen() -> HttpServer {
+    let Ok(server) = HttpServer.Listen("127.0.0.1", 0, 4) else { Panic("Listen") }
+    return server
+}
+
+async func Wait(milliseconds: int) -> Task<()> {
+    let done = Promise<unit>()
+    let timer = Timer(() => { _ = done.Complete(()) })
+    timer.Start(Duration.FromTicks((long)milliseconds * 10000L))
+    await done.Task
+    timer.Dispose()
+}
+
+async func Main() -> Task<()> {
+    let exhausted = Listen()
+    let held = FillSocketTable()
+    let direct = await exhausted.Accept()
+    if direct is not Failure(HttpError.Transport(SocketError.ResourcePressure)) { Panic("One-shot accept must report pressure") }
+    let minimum = NetworkDeadline.AfterMilliseconds(300)
+    let failure = await exhausted.Serve(Respond)
+    if !minimum.IsExpired { Panic("Accept retries bypassed backoff") }
+    if failure is not Failure(HttpError.Transport(SocketError.ResourcePressure)) { Panic("Retry budget must preserve pressure") }
+    if exhausted.FailedRequests != 0L { Panic("Pressure counted as a request") }
+    Release(held)
+
+    let stopping = Listen()
+    let occupied = FillSocketTable()
+    let lifetime = stopping.Serve(Respond)
+    await Wait(1)
+    if lifetime.IsCompleted { Panic("Listener stopped before shutdown") }
+    stopping.Close()
+    if (await lifetime) is not Ok(_) { Panic("Close during backoff") }
+    Release(occupied)
+
+    let server = Listen()
+    let Ok(control) = Socket.Listen("127.0.0.1", 0, 1) else { Panic("Control listener") }
+    let Ok(controlPort) = control.GetLocalPort() else { Panic("Control port") }
+    Console.WriteLine("CONTROL " + controlPort.ToString())
+    let Ok(signal) = await control.Accept() else { Panic("Control connection") }
+    control.Close()
+    let sockets = FillSocketTable()
+    let Ok(port) = server.GetLocalPort() else { Panic("Port") }
+    let running = server.Serve(Respond)
+    Console.WriteLine("PORT " + port.ToString())
+    let buffer: byte[] = [(byte)0]
+    if (await signal.Receive((Memory<byte>)buffer)) is not Ok(1) { Panic("Release signal") }
+    if running.IsCompleted { Panic("Listener failed under pressure") }
+    Release(sockets)
+    signal.Close()
+    while server.CompletedRequests == 0L { await Wait(10) }
+    server.Close()
+    if (await running) is not Ok(_) || server.CompletedRequests != 1L || server.FailedRequests != 0L {
+        Panic("Expected one successful request after recovery")
+    }
+    Console.WriteLine("Accept recovery passed")
+}

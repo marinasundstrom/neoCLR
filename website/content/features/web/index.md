@@ -36,6 +36,12 @@ The server observes the original task in both variants; the context callback add
 no per-request Promise mapping wrapper. Development after Preview 16
 admits up to 16 exchanges; suspended async handlers allow other requests to advance.
 
+Development after Preview 20: a peer that disconnects during accept leaves the
+listener available to other clients. When socket capacity runs out, the server
+pauses acceptance while existing requests continue. A queued client can receive
+its response on the original connection once capacity returns. See the
+[accept recovery policy](/docs/http-server.html#server-managed-callbacks).
+
 Awaiting the task returned by `Serve` in async Main waits for **server lifetime**;
 it does not serialize requests. Alternatively, retain that task while coordinating
 shutdown, call `Close`, then await it and handle its Result. Shutdown closes

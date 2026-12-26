@@ -64,6 +64,7 @@ pub struct Options {
     pub scheduler_capture: Vec<usize>,
     pub scheduler_submit_to: Vec<usize>,
     pub timer_start: Vec<usize>,
+    pub timer_try_start: Vec<usize>,
     pub stack_trace_capture: Vec<usize>,
     pub gc_collect: Vec<usize>,
     pub runtime_async_create: Vec<usize>,
@@ -817,6 +818,13 @@ impl Options {
                 .into_iter()
                 .flatten()
                 .filter(|r| r["implementation"] == "timer-start-v1")
+                .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
+                .collect(),
+            timer_try_start: report
+                .and_then(|r| r["nativeBindings"].as_array())
+                .into_iter()
+                .flatten()
+                .filter(|r| r["implementation"] == "timer-try-start-v1")
                 .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
                 .collect(),
             timer_cancel: report

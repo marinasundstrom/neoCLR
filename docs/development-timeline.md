@@ -1,5 +1,14 @@
 # Development conversation record
 
+## 2026-12-26 — HTTP accept recovery
+
+The author distinguished HttpClient, HttpServer and WebApplication, and asked for
+an end-to-end retry case. The assistant proposed recovering at socket acceptance,
+before dispatch, and keeping request side effects with their endpoint. The author
+requested bounded listener backoff and shutdown coverage. The
+[loopback fixture](experiments/http-server/accept-recovery/) exercises server
+recovery with one client request. Outbound client retries remain a separate topic.
+
 ## 2026-12-26 — Error contracts beyond serialization
 
 The author chose to keep Neo.Web’s fluent API after the assistant verified that

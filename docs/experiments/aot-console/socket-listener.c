@@ -346,13 +346,17 @@ static uint64_t new_operation_id(void) {
 #include "file-append-internal.h"
 /* One-shot timer roots remain valid until the next owner-thread poll. The host
  * must install/invoke each returned callback before polling again. */
-int32_t neoclr_timer_start_v1(int32_t milliseconds, void *callback,
-    neoclr_aot_context *context, int64_t *output) {
+static int32_t timer_start(int32_t milliseconds, void *callback,
+    neoclr_aot_context *context, int64_t *output, int optional) {
     neoclr_socket_scope *scope = find_scope(context);
     if (!scope || !callback || !output || milliseconds < 0) return 3;
     unsigned slot = 0;
     while (slot < 64 && scope->operations[slot].state) slot++;
-    if (slot == 64) return 3;
+    if (slot == 64) {
+        if (!optional) return 3;
+        *output = 0;
+        return 0;
+    }
     uint64_t now = monotonic_ns(), delay = (uint64_t)milliseconds * UINT64_C(1000000);
     if (!now || now > UINT64_MAX - delay) return 3;
     uint64_t id = new_operation_id(), root = 0;
@@ -366,6 +370,14 @@ int32_t neoclr_timer_start_v1(int32_t milliseconds, void *callback,
     scope->operations[slot].state = 1;
     *output = (int64_t)id;
     return 0;
+}
+int32_t neoclr_timer_start_v1(int32_t milliseconds, void *callback,
+    neoclr_aot_context *context, int64_t *output) {
+    return timer_start(milliseconds, callback, context, output, 0);
+}
+int32_t neoclr_timer_try_start_v1(int32_t milliseconds, void *callback,
+    neoclr_aot_context *context, int64_t *output) {
+    return timer_start(milliseconds, callback, context, output, 1);
 }
 int32_t neoclr_timer_cancel_v1(uint64_t id, neoclr_aot_context *context, int32_t *output) {
     neoclr_socket_scope *scope = find_scope(context);
@@ -397,7 +409,7 @@ int32_t neoclr_socket_accept_v1(uint64_t listener, void *callback,
             return publish(output, 2, 2);
     }
     while (operation < 64 && scope->operations[operation].state) operation++;
-    if (operation == 64 || resources >= 64) return publish(output, 2, 4);
+    if (operation == 64 || resources >= 64) return publish(output, 2, 14);
     uint64_t id = new_operation_id(), root;
     if (!id) return publish(output, 2, 4);
     int32_t status = neoclr_gc_host_root_create_v1(context, callback, &root);
@@ -1000,12 +1012,13 @@ static int32_t socket_poll(neoclr_aot_context *context, uint64_t *callback) {
             if (listener == 64) return -3;
             neoclr_socket_descriptor fd = accept(scope->slots[listener].descriptor, NULL, NULL);
             if (fd == NEOCLR_INVALID_SOCKET && neoclr_os_retry(neoclr_os_error())) continue;
-            uint64_t tag = 2, value = fd == NEOCLR_INVALID_SOCKET ? error_code(neoclr_os_error()) : 0;
+            uint64_t tag = 2, value = fd == NEOCLR_INVALID_SOCKET ? neoclr_accept_error_code(neoclr_os_error()) : 0;
             if (fd != NEOCLR_INVALID_SOCKET) {
                 while (slot < 64 && scope->slots[slot].id) slot++;
                 uint64_t id = new_operation_id();
-                if (slot == 64 || !id) value = 4;
-                else if (neoclr_os_configure(fd)) value = error_code(neoclr_os_error());
+                if (slot == 64) value = 14;
+                else if (!id) value = 4;
+                else if (neoclr_os_configure(fd)) value = neoclr_accept_error_code(neoclr_os_error());
                 else {
                     scope->slots[slot].id = id; scope->slots[slot].descriptor = fd;
                     scope->slots[slot].listener = 0; tag = 5; value = id;

@@ -43,6 +43,7 @@ pub(crate) enum Error {
     InvalidAddress,
     ConnectionRefused,
     ConnectionReset,
+    ResourcePressure,
     AccessDenied,
     TimedOut,
     InvalidOperation,
@@ -58,6 +59,25 @@ impl From<io::Error> for Error {
             io::ErrorKind::AddrInUse => Self::AddressInUse,
             _ => Self::Io,
         }
+    }
+}
+fn accept_error(error: io::Error) -> Error {
+    if error.kind() == io::ErrorKind::ConnectionAborted {
+        return Error::ConnectionReset;
+    }
+    #[cfg(unix)]
+    let pressure = matches!(
+        error.raw_os_error(),
+        Some(libc::EMFILE | libc::ENFILE | libc::ENOMEM | libc::ENOBUFS)
+    );
+    #[cfg(windows)]
+    let pressure = matches!(error.raw_os_error(), Some(10024 | 10055));
+    #[cfg(not(any(unix, windows)))]
+    let pressure = false;
+    if pressure {
+        Error::ResourcePressure
+    } else {
+        Error::from(error)
     }
 }
 // Platform-specific pending-connect errno stays below the guest contract.
@@ -187,6 +207,7 @@ fn payload(result: Result<Value, Error>) -> Value {
             Error::TimedOut => 10,
             Error::InvalidOperation => 12,
             Error::AddressInUse => 13,
+            Error::ResourcePressure => 14,
             _ => 11,
         })
     })))
@@ -300,7 +321,7 @@ impl Sockets {
         if self.resource_count() >= self.budget.sockets
             || self.connects.len() + self.operations.len() >= self.budget.operations
         {
-            return Err(Error::Limit);
+            return Err(Error::ResourcePressure);
         }
         let id = OperationId(next_id()?);
         self.connects.insert(
@@ -984,10 +1005,10 @@ impl Sockets {
                         {
                             continue;
                         }
-                        result => result.map_err(Error::from),
+                        result => result.map_err(accept_error),
                     };
                     op.outcome = Some(accepted.and_then(|(stream, _)| {
-                        stream.set_nonblocking(true).map_err(Error::from)?;
+                        stream.set_nonblocking(true).map_err(accept_error)?;
                         let id = SocketId(next_id()?);
                         self.sockets.insert(id, stream);
                         Ok(id)
@@ -1981,6 +2002,22 @@ mod tests {
         assert_eq!(peer.read(&mut [0]).unwrap(), 0);
     }
     #[test]
+    fn accept_maps_abandoned_peers_and_resource_pressure_separately() {
+        assert_eq!(
+            accept_error(io::ErrorKind::ConnectionAborted.into()),
+            Error::ConnectionReset
+        );
+        #[cfg(unix)]
+        for code in [libc::EMFILE, libc::ENFILE, libc::ENOMEM, libc::ENOBUFS] {
+            assert_eq!(
+                accept_error(io::Error::from_raw_os_error(code)),
+                Error::ResourcePressure
+            );
+        }
+        assert_eq!(accept_error(io::ErrorKind::InvalidInput.into()), Error::Io);
+    }
+
+    #[test]
     fn listener_validation_wrong_kind_and_address_in_use_are_distinct() {
         let mut sockets = Sockets::default();
         let mut heap = ManagedHeap::default();
@@ -2060,7 +2097,10 @@ mod tests {
             .unwrap();
         deliver(&mut sockets, &heap);
         assert_eq!(sockets.resource_count(), 2);
-        assert_eq!(sockets.accept(listener, callback()), Err(Error::Limit));
+        assert_eq!(
+            sockets.accept(listener, callback()),
+            Err(Error::ResourcePressure)
+        );
         let _ = id; // result intentionally unconsumed at invocation teardown
         drop(sockets);
         assert_eq!(peer.read(&mut [0]).unwrap(), 0);
@@ -2538,7 +2578,10 @@ mod tests {
                 .invoke(Operation::ConnectResult, &args, &heap)
                 .is_err()
         );
-        assert_eq!(sockets.accept(listener, callback()), Err(Error::Limit));
+        assert_eq!(
+            sockets.accept(listener, callback()),
+            Err(Error::ResourcePressure)
+        );
         assert_eq!(sockets.resource_count(), 1);
         deliver(&mut sockets, &heap);
         assert!(sockets.poll(&heap).unwrap().is_none());
