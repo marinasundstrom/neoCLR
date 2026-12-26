@@ -28,6 +28,14 @@ without constraint inference. The [variance probe](variance/Main.rvn)
 continues to fail native metadata encoding because variant interfaces cannot
 use Self.
 
+The same app also defines [LogVerbosity and VerbosityParseError](app/LogVerbosity.rvn).
+Passing `LogVerbosity.Normal` as the fallback fixes the value type. The reader
+calls its static parser for present settings, while the app infers the full
+result before checking it against `Result<LogVerbosity, VerbosityParseError>`.
+An empty setting produces `Empty`, an unrecognized token produces
+`UnknownName(name)` with the original input, and a missing key returns the
+fallback. Both this call and the Date call use the same compiled reader DLL.
+
 Use [run.sh](run.sh) with RVNC pointing at the experiment compiler,
 NeoClrBundleRoot at a matching development bundle and JIT_HOST at its host
 library. The script rebuilds a scratch core with the experimental interface

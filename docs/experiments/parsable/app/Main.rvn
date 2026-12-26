@@ -6,6 +6,7 @@ import System.Collections.*
 import Experiments.Configuration.*
 
 func Main() {
+    CheckVerbosity()
     let settings = HashMap<string, string>(StringComparer.Ordinal)
     settings.Set("date", "2024-02-29")
     settings.Set("bad", "2023-02-29")
