@@ -1,12 +1,16 @@
 # Capture once and render in two cultures
 
-Both samples capture `"Readings ${meter.Next():N2} / ${meter.Next():N2}"`.
+Both samples capture `"Readings ${meter.Next():N2} / ${meter.Next():N2} $unit"`.
 The two calls to `Next()` run left to right at capture time and return 1 and 2.
+Before rendering, both samples sum the captured integers to get 3. On .NET,
+`$unit` occupies position `{2}` in the composite format. On neoCLR, the field
+retains the identifier `unit` alongside its value `kPa`.
 Each render applies `N2` to those same values using the supplied culture.
 
 | Operation | .NET | neoCLR |
 | --- | --- | --- |
 | Capture type | `System.FormattableString` | `System.Text.InterpolatedText` |
+| Inspect captured data | `Format` and `GetArguments()` | `Parts` and the `InterpolationPart.Field` pattern |
 | Render with invariant culture | `message.ToString(CultureInfo.InvariantCulture)` | `message.Render(Culture.Invariant)` |
 | Render in Swedish | `message.ToString(CultureInfo.GetCultureInfo("sv-SE"))` | `message.Render(Culture.SwedishSweden)` |
 
@@ -19,11 +23,15 @@ Set `NeoClrBundleRoot` to the matching development bundle and run from this dire
 rvnc neoclr --project InterpolationCapture.rvnproj --run "$(command -v neoclr)" --execution interpreter
 ```
 
-Use `--execution jit` for the JIT. Both targets print the same four lines.
+Use `--execution jit` for the JIT. Both neoCLR engines print the following output.
 
 ```text
 After capture: 2 reads
-Readings 1.00 / 2.00
-Readings 1,00 / 2,00
+Named field: unit=kPa
+Sum before rendering: 3
+Readings 1.00 / 2.00 kPa
+Readings 1,00 / 2,00 kPa
 After rendering twice: 2 reads
 ```
+
+The .NET sample prints `Composite format: Readings {0:N2} / {1:N2} {2}` on the second line.

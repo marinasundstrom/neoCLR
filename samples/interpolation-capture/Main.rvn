@@ -1,6 +1,7 @@
 import System.*
 import System.Globalization.*
 import System.Text.*
+
 class Meter {
     var Reads: int = 0
 
@@ -10,10 +11,24 @@ class Meter {
     }
 }
 
+func Inspect(message: InterpolatedText) {
+    var total = 0
+    for part in message.Parts {
+        let InterpolationPart.Field(name, value, _, _) = part else { continue }
+        if value is int reading { total += reading }
+        if name == "unit" && value is string symbol {
+            Console.WriteLine("Named field: ${name}=${symbol}")
+        }
+    }
+    Console.WriteLine("Sum before rendering: $total")
+}
+
 func Main() {
     let meter = Meter()
-    let message: InterpolatedText = "Readings ${meter.Next():N2} / ${meter.Next():N2}"
+    let unit = "kPa"
+    let message: InterpolatedText = "Readings ${meter.Next():N2} / ${meter.Next():N2} $unit"
     Console.WriteLine("After capture: ${meter.Reads} reads")
+    Inspect(message)
 
     Console.WriteLine(message.Render(Culture.Invariant))
     Console.WriteLine(message.Render(Culture.SwedishSweden))
