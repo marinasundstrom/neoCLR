@@ -1,0 +1,2 @@
+public open record class Reading(Station: int)
+public record class Measured(Station: int, Value: int) : Reading(Station)
