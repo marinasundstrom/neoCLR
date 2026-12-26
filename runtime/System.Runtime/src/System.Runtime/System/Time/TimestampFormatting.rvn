@@ -10,7 +10,22 @@ internal static class TimestampFormatting {
         let length = (if expanded { 30 } else { 27 }) + offset.FormattedLength
         if !writer.TryReserve(length, out cursor) { return false }
         let bytes = writer.Storage
-        if expanded {
+        cursor = WriteCivil(bytes, cursor, year, date, clock, true)
+        offset.WriteReserved(bytes, cursor)
+        return true
+    }
+
+    internal static func TryWriteLocal(value: LocalDateTime, fraction: bool, writer: FormatWriter) -> bool {
+        var cursor = 0
+        if !writer.TryReserve(if fraction { 27 } else { 19 }, out cursor) { return false }
+        let date = value.Date
+        _ = WriteCivil(writer.Storage, cursor, date.Year, date, value.Time.Ticks, fraction)
+        return true
+    }
+
+    private static func WriteCivil(bytes: byte[], start: int, year: int, date: Date, clock: long, fraction: bool) -> int {
+        var cursor = start
+        if year < 1 || year > 9999 {
             bytes[cursor] = if year < 0 { (byte)45 } else { (byte)43 }
             cursor = FormatWriter.WriteDigits(bytes, cursor + 1, if year < 0 { -year } else { year }, 6)
         } else {
@@ -27,9 +42,10 @@ internal static class TimestampFormatting {
         cursor = FormatWriter.WriteDigits(bytes, cursor + 1, seconds / 60 % 60, 2)
         bytes[cursor] = (byte)58
         cursor = FormatWriter.WriteDigits(bytes, cursor + 1, seconds % 60, 2)
-        bytes[cursor] = (byte)46
-        cursor = FormatWriter.WriteDigits(bytes, cursor + 1, (int)(clock % 10000000L), 7)
-        offset.WriteReserved(bytes, cursor)
-        return true
+        if fraction {
+            bytes[cursor] = (byte)46
+            cursor = FormatWriter.WriteDigits(bytes, cursor + 1, (int)(clock % 10000000L), 7)
+        }
+        return cursor
     }
 }

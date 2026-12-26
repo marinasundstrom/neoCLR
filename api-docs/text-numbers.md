@@ -315,3 +315,15 @@ Use `System.Globalization.PersonName` as the default application name value. Sup
 `System.Globalization.ZonedDateTimeFormatter` implements `Formatter<System.Time.ZonedDateTime, unit>`. Both `Format(value: ZonedDateTime, culture: Culture) -> string` and `ZonedDateTime.ToString() -> string` render the stored local Gregorian date and clock time with seven fractional digits. The suffix records the actual UTC offset as Z, signed HH:mm, or signed HH:mm:ss for historical offsets with nonzero seconds. The ASCII spelling is independent of culture.
 
 `TryFormat(value: ZonedDateTime, options: unit, culture: Culture, writer: FormatWriter) -> bool` appends the same 28, 33 or 36 bytes. If the timestamp cannot fit, it returns false and preserves the committed prefix. Supply the original named zone to `ZonedDateTime.Parse(text, zone)` to recover the same instant and zone under the same rules. The numeric offset distinguishes the two occurrences of an overlapping local time. Persist the zone identifier separately when the reader needs to recover it.
+
+## LocalDateTimeFormatter (development after Preview 20)
+
+`System.Globalization.LocalDateTimeFormatter` implements `Formatter<System.Time.LocalDateTime, string>`. The inherited `Format(value, options, culture) -> string` convenience and `LocalDateTime.ToString(format, culture)` share a UTF-8 writer. Parameterless `ToString()` uses the current culture. Every representation describes a civil time without a zone or offset.
+
+| Format | Output |
+| --- | --- |
+| Empty or `G` | The culture’s date order, date/time separator, clock convention and seven fractional digits. US English uses a twelve-hour clock and AM/PM. Swedish uses a decimal comma. |
+| `O` or `o` | Invariant Gregorian `yyyy-MM-ddTHH:mm:ss.fffffff`. Parse with `Culture.Invariant` to recover every tick. |
+| `s` | Invariant Gregorian `yyyy-MM-ddTHH:mm:ss`, at whole-second precision. |
+
+`TryFormat(value: LocalDateTime, options: string, culture: Culture, writer: FormatWriter) -> bool` returns false when the complete representation cannot fit and preserves the committed prefix. UTF-8 sizing includes multibyte separators. Unsupported formats fault as in LocalDateTime.ToString. For a separately selected calendar, DateTimeFormat.FormatLocalDateTime retains its typed calendar range error.

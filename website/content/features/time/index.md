@@ -178,3 +178,7 @@ Development after Preview 20 adds InstantFormatter. Instant.ToString returns the
 ## Formatting a zoned date and time
 
 Development after Preview 20 adds ZonedDateTimeFormatter. During Stockholm’s autumn overlap, the local clock reads 02:30 twice. ZonedDateTime.ToString appends the offset for the actual occurrence, first `+02:00` and then `+01:00`. Passing the same zone to ZonedDateTime.Parse recovers the occurrence with all seven fractional digits. [Formatter API](/docs/text-numbers.html#zoneddatetimeformatter-development-after-preview-20)
+
+## Formatting a local appointment
+
+Development after Preview 20 adds LocalDateTimeFormatter. A general display can show `2/29/2024 1:04:05.0000001 PM` in US English or `2024-02-29 13:04:05,0000001` in Swedish. Choose O for a culture-independent civil timestamp that preserves every tick. [Formatter API](/docs/text-numbers.html#localdatetimeformatter-development-after-preview-20)

@@ -1,0 +1,17 @@
+module System.Globalization
+
+import System.*
+import System.Time.*
+import System.Result.*
+
+/// Formats civil dates and times with the supplied culture. No UTC offset or zone is implied.
+public class LocalDateTimeFormatter : Formatter<LocalDateTime, string> {
+    /// Empty and G select the culture. O/o retain seven invariant fractional digits; s uses whole seconds.
+    /// A short destination returns false without advancing the writer. Unsupported formats fault.
+    func TryFormat(value: LocalDateTime, options: string, culture: Culture, writer: FormatWriter) -> bool {
+        let Ok(written) = culture.DateTimeFormat.TryWriteLocalDateTime(value, options, writer) else {
+            Panic("A supported culture must format every valid LocalDateTime")
+        }
+        return written
+    }
+}

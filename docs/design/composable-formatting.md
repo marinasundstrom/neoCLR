@@ -42,6 +42,10 @@ DurationFormatter and Duration.ToString use a shared UTF-8 renderer. It divides 
 
 Instant.ToString and InstantFormatter use one preflighted UTF-8 write. Seven fractional digits preserve the complete tick value. The ordinary four-digit spelling matches the UTC shape of .NET’s round-trip date/time format. Instant also carries signed Unix ticks beyond civil years 1–9999, so UTC output uses a signed six-digit year there. Those expanded timestamps require a consumer that understands expanded years. Gregorian calendar fields come from the existing Date implementation by projection into a 400-year cycle. [.NET round-trip format](https://learn.microsoft.com/en-us/dotnet/standard/base-types/standard-date-and-time-format-strings#the-round-trip-o-o-format-specifier) · [Instant formatter reference](../../api-docs/text-numbers.md#instantformatter-development-after-preview-20)
 
+## Local civil timestamps
+
+LocalDateTimeFormatter preserves the existing date and clock conventions. For general display, DateTimeFormat renders the calendar date with the selected rules and writes the clock fields directly into the same destination as the date. O/o and s use the invariant numeric timestamp writer shared with Instant. O/o retains all seven fractional digits; s has whole-second precision. [Local formatter reference](../../api-docs/text-numbers.md#localdatetimeformatter-development-after-preview-20)
+
 ## Zoned timestamps
 
 ZonedDateTimeFormatter writes the local date, time and offset already held by a resolved ZonedDateTime. It shares the invariant timestamp layout with InstantFormatter and the offset suffix with TimeOffsetFormatter. Sizing the complete timestamp before writing lets a caller retry a short destination. Like .NET’s round-trip DateTimeOffset spelling, the text carries an offset; neoCLR additionally preserves historical offset seconds. To recover the named zone, the caller supplies it to the parser. [Zoned formatter reference](../../api-docs/text-numbers.md#zoneddatetimeformatter-development-after-preview-20)

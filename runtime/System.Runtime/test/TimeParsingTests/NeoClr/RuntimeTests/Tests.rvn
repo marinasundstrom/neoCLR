@@ -121,17 +121,63 @@ func `Default civil parsers use the current culture formatting convention`() -> 
     let Ok(time) = TimeOfDay.Create(12, 34, 56, 7) else {
         return Failure(TestFailure("Fixture time", "Ok", "Error"))
     }
-    let Ok(parsedDate) = Date.Parse(date.ToString(culture)) else {
-        return Failure(TestFailure("Current date", "Ok", culture.Name))
+    // Current controls the default parser, whose supported numeric grammar is narrower than display.
+    let dateText = if culture.Name == "he-IL" { "09.10.2024" } else { "2024-10-09" }
+    let timeText = if culture.Name == "sv-SE" { "12:34:56,0000007" } else { "12:34:56.0000007" }
+    let joiner = if culture.Name.IsEmpty { "T" } else { " " }
+    let Ok(parsedDate) = Date.Parse(dateText) else { return Assert.True(false, "Current date") }
+    let Ok(parsedTime) = TimeOfDay.Parse(timeText) else { return Assert.True(false, "Current time") }
+    let Ok(parsedLocal) = LocalDateTime.Parse(dateText + joiner + timeText) else { return Assert.True(false, "Current local parse") }
+    let local = LocalDateTime.Create(date, time)
+    _ = Assert.True(date.Equals(parsedDate) && time.Equals(parsedTime) && local.Equals(parsedLocal), "Current culture parsing")?
+    return Assert.Equal(LocalDateTimeFormatter().Format(local, "", culture), local.ToString())
+}
+
+func CheckLocalFormat(value: LocalDateTime, format: string, culture: Culture, expected: string) -> Result<unit, TestFailure> {
+    let formatter = LocalDateTimeFormatter()
+    _ = Assert.Equal(expected, value.ToString(format, culture))?
+    _ = Assert.Equal(expected, formatter.Format(value, format, culture))?
+    let width = expected.Utf8Bytes.Length
+    let bytes = System.Array<byte>.Create(width + 1)
+    let writer = FormatWriter(bytes)
+    _ = Assert.True(writer.TryWrite(">"), "Prefix")?
+    _ = Assert.True(writer.TryFormat(value, format, culture, formatter), "Exact remaining capacity")?
+    _ = Assert.Equal(">" + expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+    let shortBytes = System.Array<byte>.Create(width)
+    let shortWriter = FormatWriter(shortBytes)
+    _ = Assert.True(shortWriter.TryWrite(">"), "Short prefix")?
+    _ = Assert.True(!formatter.TryFormat(value, format, culture, shortWriter), "One UTF-8 byte short")?
+    return Assert.True(shortWriter.BytesWritten == 1 && shortBytes[0] == (byte)62, "Preserved prefix")
+}
+
+[Test]
+func `Local date time formatting preserves cultural date order clock and fraction`() -> Result<unit, TestFailure> {
+    let local = LocalDateTime.Parse("2024-02-29T13:04:05.0000001", Culture.Invariant)!
+    _ = CheckLocalFormat(local, "", Culture.Invariant, "2024-02-29T13:04:05.0000001")?
+    _ = CheckLocalFormat(local, "G", Culture.SwedishSweden, "2024-02-29 13:04:05,0000001")?
+    _ = CheckLocalFormat(local, "G", Culture.HebrewIsrael, "29.02.2024 13:04:05.0000001")?
+    _ = CheckLocalFormat(local, "G", Culture.EnglishUnitedKingdom, "29/02/2024 13:04:05.0000001")?
+    _ = CheckLocalFormat(local, "", Culture.EnglishUnitedStates, "2/29/2024 1:04:05.0000001 PM")?
+    _ = CheckLocalFormat(local, "G", Culture.ArabicEgypt, "2024-02-29T13:04:05٫0000001")?
+    let midnight = LocalDateTime.Create(local.Date, TimeOfDay.FromTicks(0L)!)
+    return CheckLocalFormat(midnight, "", Culture.EnglishUnitedStates, "2/29/2024 12:00:00.0000000 AM")
+}
+
+[Test]
+func `Local date time round trip and sortable formats remain invariant and zone free`() -> Result<unit, TestFailure> {
+    let formatter = LocalDateTimeFormatter()
+    for text in ["0001-01-01T00:00:00.0000000", "9999-12-31T23:59:59.9999999"] {
+        let local = LocalDateTime.Parse(text, Culture.Invariant)!
+        for format in ["O", "o"] {
+            _ = CheckLocalFormat(local, format, Culture.EnglishUnitedStates, text)?
+            _ = Assert.True(LocalDateTime.Parse(formatter.Format(local, format, Culture.SwedishSweden), Culture.Invariant)!.Equals(local), "All ticks round trip")?
+        }
+        _ = CheckLocalFormat(local, "s", Culture.HebrewIsrael, text.SliceUtf8(0, 19)!)?
     }
-    let Ok(parsedTime) = TimeOfDay.Parse(time.ToString(culture)) else {
-        return Failure(TestFailure("Current time", "Ok", culture.Name))
-    }
-    let Ok(text) = culture.DateTimeFormat.FormatLocalDateTime(LocalDateTime.Create(date, time)) else {
-        return Failure(TestFailure("Current local formatting", "Ok", "Error"))
-    }
-    let Ok(parsedLocal) = LocalDateTime.Parse(text) else {
-        return Failure(TestFailure("Current local parse", "Ok", text))
-    }
-    return Assert.True(date.Equals(parsedDate) && time.Equals(parsedTime) && date.Equals(parsedLocal.Date) && time.Equals(parsedLocal.Time), "Current culture round trip")
+    let hebrew = Culture.HebrewIsrael.DateTimeFormat.WithCalendar(Calendar.Hebrew)
+    let leapDay = LocalDateTime.Parse("2024-02-29T13:04:05.7654321", Culture.Invariant)!
+    _ = Assert.Equal(hebrew.FormatDate(leapDay.Date)! + " 13:04:05.7654321", hebrew.FormatLocalDateTime(leapDay)!)?
+    let early = LocalDateTime.Parse("0001-01-01T00:00:00", Culture.Invariant)!
+    _ = Assert.True(hebrew.FormatLocalDateTime(early, "G") is Failure(_), "Calendar range failure")?
+    return Assert.Equal("0001-01-01T00:00:00.0000000", hebrew.FormatLocalDateTime(early, "O")!)
 }

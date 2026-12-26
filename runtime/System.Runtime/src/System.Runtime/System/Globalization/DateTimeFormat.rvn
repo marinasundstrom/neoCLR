@@ -86,8 +86,7 @@ public class DateTimeFormat {
 
     /// Invariant uses T; named cultures use a space. No offset or timezone is implied.
     func FormatLocalDateTime(value: System.Time.LocalDateTime) -> System.Result<string, System.Time.InvalidDateError> {
-        let date = FormatDate(value.Date)?
-        return Ok(date + DateTimeSeparator + FormatTime(value.Time))
+        return FormatLocalDateTime(value, "")
     }
 
     /// Supports empty/G/d for the selected numeric date, and O/o for invariant Gregorian yyyy-MM-dd.
@@ -120,45 +119,71 @@ public class DateTimeFormat {
     }
 
     private func FormatClock(time: System.Time.TimeOfDay, seconds: bool, fraction: bool) -> string {
-        let digits = DateTimeFormatDigits()
+        let writer = FormatWriter()
+        _ = TryWriteClock(writer, "", "", time, seconds, fraction)
+        return writer.GetText()
+    }
+
+    // Reserve the entire representation so a short destination retains its committed prefix.
+    private func TryWriteClock(writer: FormatWriter, date: string, joiner: string, time: TimeOfDay, seconds: bool, fraction: bool) -> bool {
         let twelveHour = culture.Name == "en-US"
         var hour = time.Hour
         if twelveHour {
             hour = hour % 12
-            if hour == 0 {
-                hour = 12
-            }
+            if hour == 0 { hour = 12 }
         }
-        var text = digits.Pad(hour, if twelveHour { 1 } else { 2 }) + TimeSeparator + digits.Pad(time.Minute, 2)
+        let hourWidth = if twelveHour && hour < 10 { 1 } else { 2 }
+        let point = if fraction { FractionalSecondSeparator } else { "" }
+        var designator = ""
+        if twelveHour {
+            designator = if time.Hour < 12 { AMDesignator } else { PMDesignator }
+        }
+        var length = date.Utf8Bytes.Length + joiner.Utf8Bytes.Length + hourWidth + 3
+        if seconds { length += 3 }
+        if fraction { length += point.Utf8Bytes.Length + 7 }
+        if twelveHour { length += 1 + designator.Utf8Bytes.Length }
+        var cursor = 0
+        if !writer.TryReserve(length, out cursor) { return false }
+        let bytes = writer.Storage
+        cursor = neoCLR.Runtime.TryCopyUtf8(date, bytes, cursor)
+        cursor = neoCLR.Runtime.TryCopyUtf8(joiner, bytes, cursor)
+        cursor = FormatWriter.WriteDigits(bytes, cursor, hour, hourWidth)
+        bytes[cursor] = (byte)58
+        cursor = FormatWriter.WriteDigits(bytes, cursor + 1, time.Minute, 2)
         if seconds {
-            text = text + TimeSeparator + digits.Pad(time.Second, 2)
+            bytes[cursor] = (byte)58
+            cursor = FormatWriter.WriteDigits(bytes, cursor + 1, time.Second, 2)
         }
         if fraction {
-            text = text + FractionalSecondSeparator + digits.Pad(time.FractionTicks, 7)
+            cursor = neoCLR.Runtime.TryCopyUtf8(point, bytes, cursor)
+            cursor = FormatWriter.WriteDigits(bytes, cursor, time.FractionTicks, 7)
         }
         if twelveHour {
-            text = text + " " + if time.Hour < 12 { AMDesignator } else { PMDesignator }
+            bytes[cursor] = (byte)32
+            _ = neoCLR.Runtime.TryCopyUtf8(designator, bytes, cursor + 1)
         }
-        return text
+        return true
     }
 
     /// Supports empty/G for the selected civil conventions, O/o for invariant seven-digit precision,
     /// and s for invariant yyyy-MM-ddTHH:mm:ss. No format adds an offset or a zone.
     /// Other specifiers fault; selected-calendar range failures retain InvalidDateError.
     func FormatLocalDateTime(value: System.Time.LocalDateTime, format: string) -> System.Result<string, System.Time.InvalidDateError> {
+        let writer = FormatWriter()
+        _ = TryWriteLocalDateTime(value, format, writer)?
+        return Ok(writer.GetText())
+    }
+
+    internal func TryWriteLocalDateTime(value: LocalDateTime, format: string, writer: FormatWriter) -> Result<bool, InvalidDateError> {
+        if format == "O" || format == "o" || format == "s" {
+            return Ok(TimestampFormatting.TryWriteLocal(value, format != "s", writer))
+        }
         if format == "" || format == "G" {
-            return FormatLocalDateTime(value)
-        }
-        if format == "O" || format == "o" {
-            return Invariant.FormatLocalDateTime(value)
-        }
-        if format == "s" {
-            let selected = Invariant
-            let date = selected.FormatDate(value.Date)?
-            return Ok(date + "T" + selected.FormatTime(value.Time, "T"))
+            let date = FormatDate(value.Date)?
+            return Ok(TryWriteClock(writer, date, DateTimeSeparator, value.Time, true, true))
         }
         Panic("Unsupported LocalDateTime format")
-        return Failure(System.Time.InvalidDateError())
+        return Failure(InvalidDateError())
     }
 
 }

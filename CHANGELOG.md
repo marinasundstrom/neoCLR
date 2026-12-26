@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Added LocalDateTimeFormatter and routed LocalDateTime.ToString through the shared UTF-8 writer. General and round-trip formats retain seven fractional digits; the sortable format retains its whole-second precision.
+
 - Added ZonedDateTimeFormatter and invariant ZonedDateTime.ToString output with seven fractional digits and the resolved UTC offset, including historical offset seconds. Parsing with the same zone recovers the original occurrence during a daylight-saving overlap.
 
 - Added InstantFormatter and UTC Instant.ToString output with seven fractional digits. Instant.Parse accepts signed six-digit UTC years outside the civil range so every signed Unix tick value round-trips.
