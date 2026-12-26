@@ -1,6 +1,6 @@
 # neoCLR platform roadmap
 
-**Keyed caching (2026-12-27).** The development core supports in-process keyed storage and explicit invalidation. Neo.Web applies HTTP policy in output-cache middleware. The [Markdown sample](../samples/web/html/Main.rvn) edits a cached page and verifies that another page stays warm.
+**Keyed caching (2026-12-27).** The development core supports in-process keyed storage and explicit invalidation. Neo.Web applies HTTP policy in output-cache middleware. The [Markdown sample](../samples/web/html/Main.rvn) serves a local directory, revalidates the requested Markdown file before cache lookup and returns 404 after deletion.
 
 **HTML production (2026-12-26).** At the author's request, development builds
 include a forward-only UTF-8 writer in `System.Web.Html`. The [Neo.Web

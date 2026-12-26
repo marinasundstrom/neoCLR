@@ -8,6 +8,13 @@ optional for cache lookup, a Boolean removal result and per-path registration
 identity so an earlier request cannot refill an invalidated response.
 [API and example](../api-docs/neo-web.md#keyed-storage-and-output-caching-development)
 
+The author then asked for file-backed pages. An idle-page probe on the local
+macOS host missed a deletion with native file notifications. The sample instead
+rechecks previously served files once a second and reads the requested Markdown
+file before cache lookup. This trades bounded local file reads for freshness
+even when an editor preserves the modification time.
+[Sample and loopback check](../samples/web/README.md#file-backed-markdown-pages)
+
 ## 2026-12-26 — Rendering and caching Markdown pages
 
 The author asked for a first Markdown renderer over HtmlWriter and clarified

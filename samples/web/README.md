@@ -399,10 +399,47 @@ The text-only demo cache bypasses requests carrying Accept, allowing negotiation
 and refusal to run normally. Its default-text cache entries retain Vary: Accept;
 the demo opts in only the public text representation.
 
-[Markdown pages](html/Main.rvn) renders headings, paragraphs and links through HtmlWriter.
-`/live` renders into the request's response-content stream and rewinds it for
-the transport. The first eligible request to `/cached` renders the page and fills
-the response cache. The second gets the stored HTML. Editing its Markdown
-invalidates that path. The next request renders the edit, while `/about` still
-hits its original entry. The loopback check verifies exact UTF-8 bytes, response
-headers and the number of handler executions.
+### File-backed Markdown pages
+
+The [Markdown sample](html/Main.rvn) serves a trusted local directory on loopback.
+Start the built `HtmlPages` application with `[pages-directory] [port]`. The
+defaults are `pages` beneath the working directory and an ephemeral port. The
+sample prints its URL and runs until stopped. From the repository root with a
+matching development bundle, for example:
+
+```sh
+python3 scripts/build-native-project.py --profile http \
+  --bundle "$NeoClrBundleRoot" --aot target/release/neoclr-codegen \
+  --project samples/web/html/HtmlPages.rvnproj --output target/html-pages
+target/html-pages/app samples/web/html/pages 5080
+```
+
+Open `/cached` for `cached.md` or `/about` for `about.md`. `/live` always renders
+`cached.md` directly. Create `news.md` to publish `/news` without restarting.
+Names are one to 80 lowercase ASCII letters, digits or hyphens. Only direct
+children are addressed. The directory and any links it contains are controlled
+by the publisher.
+
+Once a second, the sample rechecks previously served files, including idle pages.
+It invalidates changed HTML and drops missing or unreadable source. Unrequested
+files are loaded on their first GET. This keeps the sample independent of native
+file-notification delivery. The work per pass grows with the number of active pages.
+
+Edit a file and request it again. Before the output cache can serve a hit, the
+handler reads up to 64 KiB of strict UTF-8 and compares the source using ordinal
+equality. An edit invalidates only that page, including edits that preserve file
+size and modification time. A hit saves rendering and uses the previously owned
+HTML bytes. Missing files and directories in place of files return 404. Other
+read failures, oversized files and invalid UTF-8 return 500. Both paths discard
+any previously cached page. A recreated file can immediately fill the cache again.
+
+The [loopback check](html/verify.py) edits a temporary copy of the bundled pages
+and checks HTML bytes, cache status, deletion and recovery. Pass the built server
+command, including its runtime flags. For a native executable:
+
+```sh
+python3 samples/web/html/verify.py target/html-pages/app
+```
+
+For `neoclr run`, end the runtime arguments with `--` so the checker can append
+the temporary directory and port as application arguments.
