@@ -15,6 +15,10 @@ file before cache lookup. This trades bounded local file reads for freshness
 even when an editor preserves the modification time.
 [Sample and loopback check](../samples/web/README.md#file-backed-markdown-pages)
 
+The author clarified that this sample should simply serve Markdown as HTML for
+a given path. The handler now reads and renders the file on each GET. Output
+caching remains illustrated in the WebDemo middleware example.
+
 ## 2026-12-26 — Rendering and caching Markdown pages
 
 The author asked for a first Markdown renderer over HtmlWriter and clarified
