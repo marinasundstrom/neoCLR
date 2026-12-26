@@ -5,6 +5,14 @@ import System.Result.*
 
 // Validate culture punctuation before calling the shared strict invariant parser.
 internal static class NumericParsing {
+    internal static func MatchesGroup(bytes: ReadOnlySpan<byte>, offset: int, token: ReadOnlySpan<byte>) -> bool {
+        if token.Length == 0 || bytes.Length - offset < token.Length { return false }
+        for i in 0..token.Length {
+            if bytes[offset + i] != token[i] { return false }
+        }
+        return true
+    }
+
     static func Normalize(text: string, culture: Culture, floating: bool) -> Result<string, NumberParseError> {
         if culture.Name == "ar-EG" {
             if floating {
@@ -16,7 +24,8 @@ internal static class NumericParsing {
             return Normalize(ascii, Culture.Invariant, floating)
         }
         let bytes = text.Utf8Bytes
-        let swedish = culture.Name == "sv-SE"
+        let group = NumberFormat.GroupSeparator(culture).Utf8Bytes
+        let point = NumberFormat.DecimalSeparator(culture).Utf8Bytes[0]
         var index = 0
         let sizes = NumberGrouping.ForCulture(culture)
         var digits = 0
@@ -28,26 +37,25 @@ internal static class NumericParsing {
         var changed = false
         while index < bytes.Length {
             let code = (int)bytes[index]
-            let group = if swedish { code == 194 && index + 1 < bytes.Length && (int)bytes[index + 1] == 160 } else { code == 44 }
-            if group {
+            if MatchesGroup(bytes, index, group) {
                 if !integer || digits == 0 || (grouped && digits != sizes.Secondary) || (!grouped && digits > sizes.Secondary) {
                     return Failure(NumberParseError.InvalidFormat())
                 }
                 grouped = true
                 digits = 0
-                let size = if swedish { 2 } else { 1 }
+                let size = group.Length
                 removed += size
                 index += size
                 changed = true
             } else {
-                if code == (if swedish { 44 } else { 46 }) {
+                if bytes[index] == point {
                     if !floating || decimalSeen || exponent || (grouped && digits != sizes.Primary) {
                         return Failure(NumberParseError.InvalidFormat())
                     }
                     decimalSeen = true
                     integer = false
-                    if swedish { changed = true }
-                } else if code == 46 && swedish {
+                    if point != (byte)46 { changed = true }
+                } else if code == 46 && point != (byte)46 {
                     return Failure(NumberParseError.InvalidFormat())
                 } else if code == 69 || code == 101 {
                     if integer && grouped && digits != sizes.Primary {
@@ -67,13 +75,10 @@ internal static class NumericParsing {
         index = 0
         var output = 0
         while index < bytes.Length {
-            let code = (int)bytes[index]
-            if swedish && code == 194 && index + 1 < bytes.Length && (int)bytes[index + 1] == 160 {
-                index += 2
-            } else if !swedish && code == 44 {
-                index += 1
+            if MatchesGroup(bytes, index, group) {
+                index += group.Length
             } else {
-                buffer[output] = if swedish && code == 44 { (byte)46 } else { bytes[index] }
+                buffer[output] = if bytes[index] == point { (byte)46 } else { bytes[index] }
                 output += 1
                 index += 1
             }

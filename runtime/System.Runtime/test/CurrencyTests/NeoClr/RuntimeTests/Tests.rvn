@@ -244,3 +244,55 @@ func `Egyptian pounds and foreign currency preserve CLDR token order and exact b
     let shortWriter = FormatWriter(System.Array<byte>.Create(bytes.Length - 1))
     return Assert.True(!symbol.TryFormat(money, "", culture, shortWriter) && shortWriter.BytesWritten == 0, "One byte short")
 }
+
+[Test]
+func `Swiss French numbers use a comma and narrow no-break groups`() -> Result<unit, TestFailure> {
+    let culture = Culture.FrenchSwitzerland
+    _ = Assert.Equal("fr-CH", SystemCultureProvider.FromPreference("fr_CH.UTF-8").Current.Name)?
+    _ = Assert.Equal("fr", culture.Language.Code)?
+    _ = Assert.Equal(",", culture.NumberFormat.NumberDecimalSeparator)?
+    _ = Assert.Equal(" ", culture.NumberFormat.NumberGroupSeparator)?
+    let integer = -1234567
+    _ = Assert.Equal("-1 234 567,00", integer.ToString("N", culture))?
+    _ = Assert.True(Int32.Parse("-1 234 567", culture) is Ok(let n) && n == integer, "Grouped integer")?
+    let single = 1234.5f
+    _ = Assert.Equal("1 234,50", single.ToString("N2", culture))?
+    let small = 12.5
+    _ = Assert.Equal("12,50", small.ToString("N2", culture))?
+    _ = Assert.Equal("1,25E+001", small.ToString("E2", culture))?
+    _ = Assert.True(Double.Parse("1,25E+001", culture) is Ok(let d) && d == small, "Scientific round trip")?
+    let amount = -1234567.89m
+    let text = amount.ToString("N2", culture)
+    _ = Assert.Equal("-1 234 567,89", text)?
+    _ = Assert.True(Decimal.Parse(text, culture) is Ok(let parsed) && parsed == amount, "Decimal round trip")?
+    _ = Assert.True(Decimal.Parse("1 234.50", culture) is Failure(_), "Period in ordinary number")?
+    _ = Assert.True(Int32.Parse("1 234", culture) is Failure(_), "NBSP in number")?
+    return Assert.True(Int32.Parse("1 23", culture) is Failure(_), "Incomplete group")
+}
+
+[Test]
+func `Swiss French currency separates the grouping space from the currency space`() -> Result<unit, TestFailure> {
+    let culture = Culture.FrenchSwitzerland
+    _ = Assert.Equal(".", culture.NumberFormat.CurrencyDecimalSeparator)?
+    _ = Assert.Equal(" ", culture.NumberFormat.CurrencyGroupSeparator)?
+    _ = Assert.True(culture.NumberFormat.Currency == Currency.CHF, "Swiss franc identity")?
+    let amount = -1234567.89m
+    let expected = "-1 234 567.89 CHF"
+    _ = Assert.Equal(expected, amount.ToString("C", culture))?
+    _ = Assert.True(Money.Parse(expected, Currency.CHF, culture) is Ok(let parsed) && parsed.Amount == amount, "CHF round trip")?
+    let dollars = Money(amount, Currency.USD)
+    let symbol = MoneyFormatter()
+    let code = MoneyFormatter(CurrencyDisplay.Code)
+    _ = Assert.Equal("-1 234 567.89 \$US", symbol.Format(dollars, "", culture))?
+    _ = Assert.Equal("-1 234 567.89 USD", code.Format(dollars, "", culture))?
+    _ = Assert.True(Money.Parse("1 234,50 CHF", Currency.CHF, culture) is Failure(_), "Comma in currency amount")?
+    _ = Assert.True(Money.Parse("1 234.50 CHF", Currency.CHF, culture) is Failure(_), "Wide space inside amount")?
+    _ = Assert.True(Money.Parse("1 234.50 CHF", Currency.CHF, culture) is Failure(_), "Narrow space before currency")?
+    let money = Money(amount, Currency.CHF)
+    let bytes = System.Array<byte>.Create(expected.Utf8Bytes.Length)
+    let writer = FormatWriter(bytes)
+    _ = Assert.True(writer.TryFormat(money, "", culture, symbol) && writer.BytesWritten == bytes.Length, "Exact capacity")?
+    _ = Assert.Equal(expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+    let shortWriter = FormatWriter(System.Array<byte>.Create(bytes.Length - 1))
+    return Assert.True(!symbol.TryFormat(money, "", culture, shortWriter) && shortWriter.BytesWritten == 0, "One byte short")
+}

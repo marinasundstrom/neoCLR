@@ -25,6 +25,9 @@ public class Culture {
     /// Arabic (Egypt) numeric and currency conventions.
     static val ArabicEgypt: Culture => Culture(6)
 
+    /// French (Switzerland) numeric and currency conventions.
+    static val FrenchSwitzerland: Culture => Culture(7)
+
     val Name: string {
         get {
             if kind == 1 {
@@ -41,6 +44,7 @@ public class Culture {
             }
             if kind == 5 { return "hi-IN" }
             if kind == 6 { return "ar-EG" }
+            if kind == 7 { return "fr-CH" }
             return ""
         }
     }
@@ -57,6 +61,7 @@ public class Culture {
             }
             if kind == 5 { return System.Globalization.Language.Hindi }
             if kind == 6 { return System.Globalization.Language.Arabic }
+            if kind == 7 { return System.Globalization.Language.French }
             return System.Globalization.Language.Undetermined
         }
     }

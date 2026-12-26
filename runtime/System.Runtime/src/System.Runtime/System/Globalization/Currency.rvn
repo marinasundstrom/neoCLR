@@ -4,7 +4,7 @@ import System.*
 import System.Result.*
 
 /// Immutable currency identity. Culture changes presentation, never the currency or amount.
-/// The bounded catalog contains SEK, ILS, GBP, USD, EUR, JPY, INR, EGP and unspecified XXX.
+/// The bounded catalog contains SEK, ILS, GBP, USD, EUR, JPY, INR, EGP, CHF and unspecified XXX.
 public struct Currency : EquatableTo<Currency> {
     private val kind: int
 
@@ -33,6 +33,9 @@ public struct Currency : EquatableTo<Currency> {
     /// Egyptian pound.
     static val EGP: Currency => Currency(8)
 
+    /// Swiss franc.
+    static val CHF: Currency => Currency(9)
+
     /// ISO 4217 identifier; XXX means that no currency has been specified.
     val Code: string {
         get {
@@ -56,6 +59,7 @@ public struct Currency : EquatableTo<Currency> {
             }
             if kind == 7 { return "INR" }
             if kind == 8 { return "EGP" }
+            if kind == 9 { return "CHF" }
             return "XXX"
         }
     }
@@ -86,6 +90,7 @@ public struct Currency : EquatableTo<Currency> {
         }
         if code == "INR" { return Ok(INR) }
         if code == "EGP" { return Ok(EGP) }
+        if code == "CHF" { return Ok(CHF) }
         if code == "XXX" {
             return Ok(Unspecified)
         }
@@ -129,6 +134,7 @@ public struct Currency : EquatableTo<Currency> {
         }
         if culture.Name == "hi-IN" { return INR }
         if culture.Name == "ar-EG" { return EGP }
+        if culture.Name == "fr-CH" { return CHF }
         return Unspecified
     }
 

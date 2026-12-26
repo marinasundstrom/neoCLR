@@ -40,7 +40,8 @@ public class SystemCultureProvider : CultureProvider {
                 return Culture.HebrewIsrael
             }
             let arabic = System.String.CompareOrdinalIgnoreCase(primary, "ar") == 0
-            if arabic || System.String.CompareOrdinalIgnoreCase(primary, "en") == 0 {
+            let french = System.String.CompareOrdinalIgnoreCase(primary, "fr") == 0
+            if french || arabic || System.String.CompareOrdinalIgnoreCase(primary, "en") == 0 {
                 // Region is explicit: an unsupported English region must not silently become US.
                 var region = ""
                 if index < preference.Length && (preference[index].ToString() == "-" || preference[index].ToString() == "_") {
@@ -53,6 +54,10 @@ public class SystemCultureProvider : CultureProvider {
                         region = region + part
                         index += 1
                     }
+                }
+                if french {
+                    if System.String.CompareOrdinalIgnoreCase(region, "CH") == 0 { return Culture.FrenchSwitzerland }
+                    return Culture.Invariant
                 }
                 if arabic {
                     if System.String.CompareOrdinalIgnoreCase(region, "EG") == 0 { return Culture.ArabicEgypt }

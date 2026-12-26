@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Added Swiss French numeric and currency formatting and parsing, with distinct decimal separators, narrow no-break grouping and Swiss franc support.
+
 - Added Egyptian Arabic numeric and currency formatting and parsing, including Arabic-Indic digits, localized signs and separators, and the Egyptian pound.
 
 - Added Hindi (India) numeric and currency formatting with INR and primary/secondary group sizes. Grouped parsing validates the same positions.

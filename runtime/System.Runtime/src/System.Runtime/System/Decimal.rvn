@@ -375,17 +375,18 @@ public struct Decimal : Number, EquatableTo<Decimal>, Formattable {
 
     /// Parses strict invariant decimal text with an optional sign and decimal point.
     /// Whitespace, exponent notation and group separators are not accepted.
-    static func Parse(text: string) -> Result<Decimal, NumberParseError> => ParseBytes(text.Utf8Bytes, false, false, false, default(Globalization.NumberGrouping))
+    static func Parse(text: string) -> Result<Decimal, NumberParseError> => ParseBytes(text.Utf8Bytes, "", (byte)46, false, default(Globalization.NumberGrouping))
 
-    internal static func ParseCurrencyDigits(bytes: ReadOnlySpan<byte>, culture: Globalization.Culture, negative: bool) -> Result<Decimal, NumberParseError> => ParseBytes(bytes, true, culture.Name == "sv-SE", negative, Globalization.NumberGrouping.ForCulture(culture))
+    internal static func ParseCurrencyDigits(bytes: ReadOnlySpan<byte>, culture: Globalization.Culture, negative: bool) -> Result<Decimal, NumberParseError> => ParseBytes(bytes, Globalization.NumberFormat.GroupSeparator(culture), Globalization.NumberFormat.MonetaryDecimalSeparator(culture).Utf8Bytes[0], negative, Globalization.NumberGrouping.ForCulture(culture))
 
-    private static func ParseBytes(bytes: ReadOnlySpan<byte>, grouping: bool, swedish: bool, sign: bool, sizes: Globalization.NumberGrouping) -> Result<Decimal, NumberParseError> {
+    private static func ParseBytes(bytes: ReadOnlySpan<byte>, groupToken: string, decimalPoint: byte, sign: bool, sizes: Globalization.NumberGrouping) -> Result<Decimal, NumberParseError> {
         if bytes.Length == 0 {
             return Failure(NumberParseError.InvalidFormat())
         }
         var index = 0
         var negative = sign
-        if !grouping && (bytes[0] == (byte)45 || bytes[0] == (byte)43) {
+        let group = groupToken.Utf8Bytes
+        if group.Length == 0 && (bytes[0] == (byte)45 || bytes[0] == (byte)43) {
             negative = bytes[0] == (byte)45
             index = 1
         }
@@ -400,17 +401,14 @@ public struct Decimal : Number, EquatableTo<Decimal>, Formattable {
         var groupDigits = 0
         while index < bytes.Length {
             let digit = (int)bytes[index] - 48
-            let group = grouping && (if swedish {
-                bytes[index] == (byte)194 && index + 1 < bytes.Length && bytes[index + 1] == (byte)160
-            } else { bytes[index] == (byte)44 })
-            if group {
+            if Globalization.NumericParsing.MatchesGroup(bytes, index, group) {
                 if point || groupDigits == 0 || (groupSeen && groupDigits != sizes.Secondary) || (!groupSeen && groupDigits > sizes.Secondary) {
                     return Failure(NumberParseError.InvalidFormat())
                 }
                 groupSeen = true
                 groupDigits = 0
-                if swedish { index += 1 }
-            } else if bytes[index] == (if swedish { (byte)44 } else { (byte)46 }) && !point {
+                index += group.Length - 1
+            } else if bytes[index] == decimalPoint && !point {
                 if groupSeen && groupDigits != sizes.Primary { return Failure(NumberParseError.InvalidFormat()) }
                 point = true
             } else if digit >= 0 && digit <= 9 {

@@ -39,9 +39,9 @@ internal struct DecimalFormatLayout {
         grouping = NumberGrouping.ForCulture(culture)
         arabic = culture.Name == "ar-EG"
         grouped = code == 78 || code == 67
-        separator = NumberFormat.DecimalSeparator(culture)
-        group = NumberFormat.GroupSeparator(culture)
         let monetary = code == 67
+        separator = if monetary { NumberFormat.MonetaryDecimalSeparator(culture) } else { NumberFormat.DecimalSeparator(culture) }
+        group = NumberFormat.GroupSeparator(culture)
         after = monetary && CurrencyFormatting.SymbolAfter(culture)
         direction = if monetary { CurrencyFormatting.DirectionMark(culture) } else { "" }
         symbol = token

@@ -9,9 +9,11 @@ public class NumberFormat {
         self.culture = culture
     }
 
-    internal static func DecimalSeparator(culture: Culture) -> string => if culture.Name == "sv-SE" { "," } else if culture.Name == "ar-EG" { "٫" } else { "." }
+    internal static func DecimalSeparator(culture: Culture) -> string => if culture.Name == "sv-SE" || culture.Name == "fr-CH" { "," } else if culture.Name == "ar-EG" { "٫" } else { "." }
 
-    internal static func GroupSeparator(culture: Culture) -> string => if culture.Name == "sv-SE" { " " } else if culture.Name == "ar-EG" { "٬" } else { "," }
+    internal static func MonetaryDecimalSeparator(culture: Culture) -> string => if culture.Name == "fr-CH" { "." } else { DecimalSeparator(culture) }
+
+    internal static func GroupSeparator(culture: Culture) -> string => if culture.Name == "fr-CH" { " " } else if culture.Name == "sv-SE" { " " } else if culture.Name == "ar-EG" { "٬" } else { "," }
     internal static val DefaultDecimalDigits: int => 2
 
     /// Selects the built-in numeric conventions without resolving ambient preferences.
@@ -38,7 +40,7 @@ public class NumberFormat {
     /// Default currency display precision; this never changes stored amounts.
     val CurrencyDecimalDigits: int => Currency.DecimalDigits
     /// Decimal separator for the bounded currency policy.
-    val CurrencyDecimalSeparator: string => NumberDecimalSeparator
+    val CurrencyDecimalSeparator: string => MonetaryDecimalSeparator(culture)
     /// Group separator for the bounded currency policy.
     val CurrencyGroupSeparator: string => NumberGroupSeparator
     /// A fresh snapshot of currency grouping sizes.

@@ -9,3 +9,5 @@ The same sample formats a USD price of 1234.5. In en-US it prints `$1,234.50` wi
 The Hindi (India) example prints `1,23,45,678.90` and `₹1,23,45,678.90`. Count from the right of the integer part: the first group contains three digits and each preceding full group contains two.
 
 The Egyptian Arabic example formats a debit of 1234.50 as `؜-١٬٢٣٤٫٥٠`. The two currency lines end with the Egyptian pound symbol and the ISO code respectively. Both contain an Arabic Letter Mark before the minus and a Right-to-Left Mark before the first digit. The local symbol includes its own trailing Right-to-Left Mark.
+
+The Swiss French example displays the same amount as `12 345 678,90` and `12 345 678.90 CHF`. The groups use U+202F NARROW NO-BREAK SPACE. The space before CHF is U+00A0 NO-BREAK SPACE.

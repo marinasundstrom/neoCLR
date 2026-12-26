@@ -7,6 +7,12 @@ import System.Result.*
 internal static class CurrencyFormatting {
     static func Symbol(currency: Currency, culture: Culture) -> string {
         let code = currency.Code
+        if culture.Name == "fr-CH" {
+            if code == "USD" { return "\$US" }
+            if code == "GBP" { return "£GB" }
+            if code == "JPY" { return "JPY" }
+            if code == "INR" { return "₹" }
+        }
         if culture.Name == "ar-EG" {
             if code == "EGP" { return "ج.م.‏" }
             if code == "USD" { return "US$" }
@@ -39,7 +45,7 @@ internal static class CurrencyFormatting {
         return code
     }
 
-    static func SymbolAfter(culture: Culture) -> bool => culture.Name == "sv-SE" || culture.Name == "he-IL" || culture.Name == "ar-EG"
+    static func SymbolAfter(culture: Culture) -> bool => culture.Name == "sv-SE" || culture.Name == "he-IL" || culture.Name == "ar-EG" || culture.Name == "fr-CH"
     static func DirectionMark(culture: Culture) -> string => if culture.Name == "he-IL" || culture.Name == "ar-EG" { "‏" } else { "" }
     static func NegativeSign(culture: Culture) -> string {
         if culture.Name == "sv-SE" {
