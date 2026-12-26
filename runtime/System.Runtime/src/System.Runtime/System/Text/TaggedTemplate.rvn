@@ -1,0 +1,33 @@
+module System.Text
+
+import System.*
+import System.Collections.*
+import System.Linq.*
+
+/// Decoded literal segments at one tagged interpolation site. Each gap is one positional slot.
+public class TemplateShape {
+    val Segments: FrozenList<string>
+
+    private init(segments: string[]) {
+        if segments.Length == 0 { Panic("A template needs at least one literal segment") }
+        Segments = segments.ToFrozenList()
+    }
+
+    /// Snapshots literal segments. Raven calls this once in the site's type initializer.
+    static func Create(segments: string[]) -> TemplateShape => TemplateShape(segments)
+}
+
+/// One evaluation of a tagged interpolation. Values retain their original types.
+public class TaggedTemplate {
+    val Shape: TemplateShape
+    val Values: FrozenList<object?>
+
+    private init(shape: TemplateShape, values: object?[]) {
+        if values.Length != shape.Segments.Count - 1 { Panic("Wrong number of template substitutions") }
+        Shape = shape
+        Values = values.ToFrozenList()
+    }
+
+    /// Binds a fresh shallow snapshot of the positional substitutions.
+    static func Bind(shape: TemplateShape, values: object?[]) -> TaggedTemplate => TaggedTemplate(shape, values)
+}

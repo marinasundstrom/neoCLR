@@ -417,3 +417,17 @@ extension receiver and a preceding by-value argument to pass to it. Its
 call shape is a unit-returning extension with by-value parameters ending in
 InterpolatedText. The compiler tests the predicate before capturing an inline
 interpolation. Other message expressions evaluate normally before the check.
+
+### Tagged templates (development)
+
+`System.Text.TemplateShape.Segments: FrozenList<string>` contains decoded literal
+segments. `TemplateShape.Create(segments: string[]) -> TemplateShape` takes
+a snapshot and requires at least one segment. Raven initializes one shape per
+tagged interpolation site.
+
+`System.Text.TaggedTemplate.Shape: TemplateShape` identifies that site.
+`Values: FrozenList<object?>` holds one evaluation's positional substitutions.
+`TaggedTemplate.Bind(shape: TemplateShape, values: object?[]) -> TaggedTemplate`
+takes a shallow snapshot and requires one fewer value than segments. Invalid
+arity faults. Format clauses do not convert the captured values. Tags can
+return any application-defined result. [Sample](../samples/interpolation-capture/)

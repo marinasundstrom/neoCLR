@@ -21769,3 +21769,11 @@ core InterpolationGuardAttribute. Neo.Logging uses Logger.IsEnabled(level).
 The receiver, level and event ID are evaluated once before that check. The
 enabled branch captures holes from left to right. This uses ordinary native
 locals and calls and requires recompiling the caller.
+
+Raven's native emitter recognizes the core-owned `System.Text.TaggedTemplate`
+as an interpolation target. The binder supplies a site and boxed value expressions.
+The emitter realizes each site as a non-generic type initializer and readonly
+static field, using existing native metadata and runtime initialization semantics.
+Only literal segments are hoisted. Arguments run at each evaluation in source
+order. Matching compiler and core revisions are required. The .NET target
+keeps its existing binding. [Sample and validation contract](../samples/interpolation-capture/)

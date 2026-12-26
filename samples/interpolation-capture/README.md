@@ -6,7 +6,7 @@ Before rendering, both samples sum the captured integers to get 3. On .NET,
 `$unit` occupies position `{2}` in the composite format. On neoCLR, the field
 retains the identifier `unit` alongside its value `kPa`.
 On neoCLR, `import System.Text.*` brings the rendering extensions into scope.
-The tagged-template consumer imports just the capture and part types.
+The tagged-template consumer imports `System.Text.TaggedTemplate`.
 Each render applies `N2` to those same values using the supplied culture.
 
 | Operation | .NET | neoCLR |
@@ -44,29 +44,21 @@ a multibyte label, left and right alignment, a localized number and a null
 field. A successful write leaves the UTF-8 bytes ready to consume. A failed
 write preserves the prefix. [Writer checks](WriterChecks.rvn)
 
-## Consume a template as data
-
-`SplitTemplate("${reading}${unit} = ${reading:N2}")` returns the literal segments
-`["", "", " = ", ""]` and the values `[42, "kPa", 42]`. The consumer reads the
-original integer even on the field carrying `N2`. This is an ordinary Raven
-function with an `InterpolatedText` parameter and an application-defined return
-type. [Tagged-template sample](TaggedTemplate.rvn)
-
-### Reuse the literal segments
+## Use an interpolation as tag input
 
 ```raven
-let site = ReadingTemplate()
-let meter = Meter()
-let first = site.Evaluate(meter, "kPa")
-let second = site.Evaluate(meter, "Pa")
+func ReadTemplate(template: TaggedTemplate) -> TaggedTemplate => template
+
+func Reading(meter: Meter, unit: string) -> TaggedTemplate =>
+    ReadTemplate("${meter.Next()}${unit} = ${meter.Next():N2}")
 ```
 
-Both results reference the same `Shape.Segments` list, including the empty
-segments around adjacent and boundary holes. The first call retains
-`[1, "kPa", 2]` and the second retains `[3, "Pa", 4]`. The sample checks
-reference identity, runtime types, and the meter's read count.
-
-`ReadingTemplate` declares its literal segments once and evaluates the three
-substitutions on each call. This models compiler hoisting in ordinary Raven.
-`SplitTemplate` shows how a consumer of an existing interpolation can derive
-the same shape from `Parts`. These types belong to the sample.
+The parameter type selects capture. Raven hoists the decoded literal segments
+`["", "", " = ", ""]` into one frozen shape for this source site. Each call
+evaluates its substitutions once in source order. Two calls retain
+`[1, "kPa", 2]` and `[3, "Pa", 4]` independently. The final field still
+supplies an integer to the tag. A second site with identical text has its
+own shape. A generic site called with an integer and a string shares one
+shape across both type arguments. The sample checks identity and values on
+each engine.
+[Tagged-template sample](TaggedTemplate.rvn)

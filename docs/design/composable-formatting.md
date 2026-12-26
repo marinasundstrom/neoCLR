@@ -112,7 +112,7 @@ The writer extension owns one rollback
 boundary across literals, formatted fields and grapheme alignment.
 
 A captured interpolation retains the values evaluated at its creation.
-The sample below explores a reusable shape with positional slots. A consumer
+The tagged-template target below provides a reusable shape with positional slots. A consumer
 can require particular types when it interprets those slots.
 
 The shared syntax follows the expression, optional width and optional format of
@@ -123,25 +123,20 @@ type on each target.
 
 ### Tagged-template consumers
 
-The author’s motivating case is a consumer that receives the literal segments and
-evaluated substitutions and chooses its own return type. In Raven an ordinary
-function can take an `InterpolatedText` argument and inspect `Parts`. For example,
-the [sample consumer](../../samples/interpolation-capture/TaggedTemplate.rvn)
-returns separate frozen lists of literal text and typed values. It inserts an
-empty segment between adjacent holes. A field with `N2` still supplies the
-original number to the consumer.
+A tag is an ordinary Raven function taking `System.Text.TaggedTemplate`.
+Its return type belongs to the application. When a direct interpolation targets
+that parameter, Raven emits a non-generic holder with one readonly static
+`TemplateShape` for the source site. The type initializer constructs its
+decoded literal segments, including empty segments around adjacent and boundary
+holes. Every visit to the expression evaluates the holes once, left to right,
+and binds a new shallow snapshot of their values. Equal text at different
+sites has distinct identity. Static storage follows neoCLR's execution lifetime.
 
-JavaScript also exposes the raw source spelling of literals and reuses a stable
-literal array at each tagged call site. The Raven prototype models that lifetime
-explicitly. A `ReadingTemplate` instance owns one `TemplateShape` with a frozen
-list of decoded segments. Each `Evaluate` runs the hole expressions in order
-and binds their values to that shape. Binding checks the slot count and retains
-a shallow snapshot. The application can inspect an earlier evaluation after
-later calls. Format strings, alignment and field names remain available on
-`InterpolatedText`; the sample shape uses positional values and literal text.
-
-The application owns the site lifetime. Automatic per-source-site hoisting,
-dedicated tag syntax and raw source literals remain open compiler questions.
+`TaggedTemplate` supplies positional values in their original types. For a
+consumer that needs field names, alignment or format metadata, Raven also
+supports `InterpolatedText`. JavaScript exposes raw literal spelling and uses
+dedicated tag syntax. Raven currently supplies decoded segments through an
+ordinary target-typed argument. [Executable example](../../samples/interpolation-capture/TaggedTemplate.rvn).
 [JavaScript tagged templates](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals#tagged_templates)
 
 ### Rendering one capture on .NET and neoCLR

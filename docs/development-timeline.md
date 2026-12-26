@@ -19,7 +19,11 @@ The author next requested a prototype that shares literal segments across
 calls and captures new values each time. The assistant modeled the site as an
 application-owned object. Its [sample](../samples/interpolation-capture/TaggedTemplate.rvn)
 checks shared segment identity and the independent results of two evaluations.
-Automatic compiler hoisting remains open.
+The author subsequently asked Raven to hoist the shape and clarified the two
+roles. The assistant compared `InterpolatedText` with .NET's `FormattableString`
+and separated a reusable `TemplateShape` from the `TaggedTemplate` that holds
+one evaluation's values. The native compiler realizes that identity with a
+readonly static field for each source site.
 
 ## 2026-12-26 — Formatting into one UTF-8 destination
 

@@ -1,85 +1,23 @@
 import System.*
 import System.Collections.*
-import System.Linq.*
-import System.Text.InterpolatedText
-import System.Text.InterpolationPart
+import System.Text.TaggedTemplate
 
-// A shape contains decoded literal text only. Each gap is one positional slot.
-class TemplateShape {
-    val Segments: FrozenList<string>
+// A tag is an ordinary function. This one returns the capture so callers can inspect it.
+func ReadTemplate(template: TaggedTemplate) -> TaggedTemplate => template
 
-    init(segments: Iterable<string>) {
-        Segments = segments.ToFrozenList()
-        if Segments.Count == 0 { Panic("A template needs at least one literal segment") }
-    }
+func Reading(meter: Meter, unit: string) -> TaggedTemplate =>
+    ReadTemplate("${meter.Next()}${unit} = ${meter.Next():N2}")
 
-    func Bind(values: Iterable<object?>) -> TemplateArguments {
-        let captured = values.ToFrozenList()
-        if captured.Count != Segments.Count - 1 { Panic("Wrong number of template substitutions") }
-        return TemplateArguments(self, captured)
-    }
-}
+// Identical source text at a different site has its own shape.
+func AnotherReading(meter: Meter, unit: string) -> TaggedTemplate =>
+    ReadTemplate("${meter.Next()}${unit} = ${meter.Next():N2}")
 
-class TemplateArguments {
-    val Shape: TemplateShape
-    val Values: FrozenList<object?>
-
-    internal init(shape: TemplateShape, values: FrozenList<object?>) {
-        Shape = shape
-        Values = values
-    }
-}
-
-// Model what a compiler could hoist at this particular template site.
-class ReadingTemplate {
-    private val shape: TemplateShape
-
-    init() {
-        let literals: string[] = ["", "", " = ", ""]
-        shape = TemplateShape(literals)
-    }
-
-    func Evaluate(meter: Meter, unit: string) -> TemplateArguments {
-        let values: object?[] = [meter.Next(), unit, meter.Next()]
-        return shape.Bind(values)
-    }
-}
-
-func SplitTemplate(template: InterpolatedText) -> TemplateArguments {
-    let segments = ArrayList<string>()
-    let values = ArrayList<object?>()
-    var literal = ""
-    for part in template.Parts {
-        match part {
-            InterpolationPart.Literal(let text) => { literal += text }
-            InterpolationPart.Field(_, let value, _, _) => {
-                segments.Add(literal)
-                values.Add(value)
-                literal = ""
-            }
-        }
-    }
-    segments.Add(literal)
-    return TemplateShape(segments).Bind(values)
-}
-
-func CheckTemplate() {
-    let reading = 42
-    let unit = "kPa"
-    let template = SplitTemplate("${reading}${unit} = ${reading:N2}")
-    CheckSegments(template.Shape.Segments)
-    if template.Values.Count != 3 || !(template.Values[0] is int first && first == reading) ||
-        !(template.Values[1] is string symbol && symbol == unit) ||
-        !(template.Values[2] is int last && last == reading) {
-        Panic("Unexpected template substitutions")
-    }
-}
+func CaptureOne<T>(value: T) -> TaggedTemplate => ReadTemplate("value=${value}")
 
 func CheckReusableTemplate() {
-    let site = ReadingTemplate()
     let meter = Meter()
-    let first = site.Evaluate(meter, "kPa")
-    let second = site.Evaluate(meter, "Pa")
+    let first = Reading(meter, "kPa")
+    let second = Reading(meter, "Pa")
     if !Object.ReferenceEquals(first.Shape, second.Shape) ||
         !Object.ReferenceEquals(first.Shape.Segments, second.Shape.Segments) {
         Panic("Repeat evaluations must share literal segments")
@@ -90,6 +28,17 @@ func CheckReusableTemplate() {
     CheckSegments(first.Shape.Segments)
     CheckReadings(first, 1, "kPa", 2)
     CheckReadings(second, 3, "Pa", 4)
+    let other = AnotherReading(meter, "Pa")
+    if Object.ReferenceEquals(first.Shape, other.Shape) { Panic("Different source sites shared a shape") }
+    CheckReadings(other, 5, "Pa", 6)
+
+    let integer = CaptureOne<int>(7)
+    let text = CaptureOne<string>("seven")
+    if !Object.ReferenceEquals(integer.Shape, text.Shape) ||
+        !(integer.Values[0] is int number && number == 7) ||
+        !(text.Values[0] is string spelling && spelling == "seven") {
+        Panic("A generic site must share its shape across element types")
+    }
 }
 
 func CheckSegments(segments: FrozenList<string>) {
@@ -99,7 +48,7 @@ func CheckSegments(segments: FrozenList<string>) {
     }
 }
 
-func CheckReadings(call: TemplateArguments, expectedFirst: int, expectedUnit: string, expectedLast: int) {
+func CheckReadings(call: TaggedTemplate, expectedFirst: int, expectedUnit: string, expectedLast: int) {
     if !(call.Values[0] is int first && first == expectedFirst) ||
         !(call.Values[1] is string unit && unit == expectedUnit) ||
         !(call.Values[2] is int last && last == expectedLast) {

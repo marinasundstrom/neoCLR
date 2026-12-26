@@ -133,3 +133,7 @@ Composite formatting shares the UTF-8 destination across built-in fields. For ex
 Braced Raven interpolation can format a hole directly. For example, with integer
 `item = 7`, `"item=${item:D3}"` produces `item=007`. The current culture supplies the
 formatting conventions. [Interpolation writer](/docs/text-numbers.html#interpolationwriter-development).
+
+In development, a tag taking `System.Text.TaggedTemplate` can consume a shared
+literal shape and fresh typed substitutions at each call. The tag chooses its
+own return type. [Tagged-template sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/interpolation-capture)

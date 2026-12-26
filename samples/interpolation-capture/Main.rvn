@@ -25,7 +25,6 @@ func Inspect(message: InterpolatedText) {
 
 func Main() {
     CheckWriter()
-    CheckTemplate()
     CheckReusableTemplate()
     let meter = Meter()
     let unit = "kPa"
