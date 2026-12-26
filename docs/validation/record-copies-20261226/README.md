@@ -58,6 +58,16 @@ The standalone fixture passed on the neoCLR interpreter and macOS ARM64 JIT with
 [Raven main](https://github.com/marinasundstrom/raven/commit/d051acbc2) and
 [Raven bootstrap](https://github.com/marinasundstrom/raven/commit/d86cce7c2).
 
+### Three levels in separate assemblies
+
+[BaseReadings](BaseLibrary/BaseReadings.rvnproj) declares `Reading`.
+[CalibratedReadings](MiddleLibrary/CalibratedReadings.rvnproj) imports that
+library and declares `CalibratedReading`. [LeafApp](LeafApp/LeafApp.rvnproj)
+references both DLLs and compiles only `SampledReading` and the shared
+[test](ThreeLevels/Main.rvn). Both root-typed `with` expressions run in the app.
+The three-assembly build passed on the interpreter and macOS ARM64 JIT with
+Raven main `d051acbc2` and bootstrap `d86cce7c2`.
+
 ## Reproduce
 
 From this directory, set `NeoClrBundleRoot` to the matching development bundle and `RVNC` to the Raven compiler DLL. These commands use the macOS ARM64 JIT host and a code generator containing neoCLR fix `679b34afc`.
@@ -92,6 +102,12 @@ check_both_engines Consumer/bin/neoclr/Consumer.dll --module Library/bin/neoclr/
 dotnet "$RVNC" neoclr --project BaseLibrary/BaseReadings.rvnproj
 dotnet "$RVNC" neoclr --project DerivedApp/DerivedApp.rvnproj
 check_both_engines DerivedApp/bin/neoclr/DerivedApp.dll --module BaseLibrary/bin/neoclr/BaseReadings.dll
+
+dotnet "$RVNC" neoclr --project MiddleLibrary/CalibratedReadings.rvnproj
+dotnet "$RVNC" neoclr --project LeafApp/LeafApp.rvnproj
+check_both_engines LeafApp/bin/neoclr/LeafApp.dll \
+    --module BaseLibrary/bin/neoclr/BaseReadings.dll \
+    --module MiddleLibrary/bin/neoclr/CalibratedReadings.dll
 ```
 
 The three-level fixture prints `Root-typed copies preserved all three record levels`. The two-level fixtures print `Record copies preserved subtype, inherited state and original values`.
