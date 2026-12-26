@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import platform
 import queue
+import signal
 import subprocess
 import sys
 import threading
@@ -15,11 +16,11 @@ ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / 'extensions/Neo.Configuration/test/Neo.Configuration.Reload.Tests/Neo.Configuration.Reload.Tests.rvnproj'
 
 
-def execute(command, root, env, mode):
+def execute(command, root, env, mode, *, startup_timeout=180, phase_timeout=30):
     root.mkdir(parents=True)
     (root / 'appsettings.json').write_text('{"Greeting":{"Name":"before"},"Logging":{"LogLevel":{"Default":"Warning"}}}')
     process = subprocess.Popen([*command, str(root)], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                               text=True, env=env, cwd=ROOT)
+                               text=True, env=env, cwd=ROOT, start_new_session=os.name == 'posix')
     messages = queue.Queue()
     errors = []
     def stdout():
@@ -36,7 +37,12 @@ def execute(command, root, env, mode):
     phases = []
     try:
         while True:
-            line = messages.get(timeout=180 if not lines else 30)
+            timeout = phase_timeout if phases else startup_timeout
+            try:
+                line = messages.get(timeout=timeout)
+            except queue.Empty:
+                stage = f"after READY {phases[-1]}" if phases else "before the first READY"
+                raise RuntimeError(f"{mode} configuration reload timed out {stage} ({timeout}s)") from None
             if line is None:
                 break
             lines.append(line)
@@ -74,9 +80,15 @@ def execute(command, root, env, mode):
             raise RuntimeError(f'Configuration reload consumer failed ({code}): {output}\n{"".join(errors)}')
         return dict(exitCode=code, stdout=output, stderr=stderr, compilerDiagnostic=diagnostic, phases=phases)
     finally:
-        if process.poll() is None:
+        if os.name == 'posix' and process.returncode is None:
+            # The JIT compiler can outlive the launcher and keep its pipes open.
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        elif process.poll() is None:
             process.kill()
-            process.wait()
+        process.wait()
 
 
 def main():
@@ -85,7 +97,11 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--runtime', type=Path, default=ROOT / 'target/debug' / ('neoclr.exe' if os.name == 'nt' else 'neoclr'))
     parser.add_argument('--aot', type=Path, default=ROOT / 'target/debug' / ('neoclr-codegen.exe' if os.name == 'nt' else 'neoclr-codegen'))
+    parser.add_argument('--startup-timeout', type=int, default=180, metavar='SECONDS',
+                        help='Time allowed for each consumer to reach its first READY (default: 180)')
     args = parser.parse_args()
+    if args.startup_timeout <= 0:
+        parser.error('--startup-timeout must be positive')
     out, bundle = args.output.resolve(), args.bundle.resolve()
     out.mkdir(parents=True, exist_ok=False)
     env = dict(os.environ)
@@ -114,19 +130,25 @@ def main():
         if result.returncode:
             raise RuntimeError('Build failed; see ' + str(out / 'build.log') + '\n' + (result.stdout + result.stderr)[-12000:])
         native = [str(build / ('app.exe' if os.name == 'nt' else 'app'))]
-        report['cases']['native'] = execute(native, out / 'native-files', env, 'native')
+        report['cases']['native'] = execute(
+            native, out / 'native-files', env, 'native', startup_timeout=args.startup_timeout
+        )
         lib = bundle / 'lib'
         interpreter = [str(args.runtime.resolve()), 'run', str(build / 'app.dll'), '--execution', 'interpreter', '--system', str(lib / 'System.runtime.neox'),
                        '--object-root', str(lib / 'System.Runtime.dll'), '--instructions', '100000000']
         for name in ('System.Runtime', 'System.Data', 'System.Networking', 'System.Web', 'Neo.DependencyInjection.Abstractions', 'Neo.DependencyInjection', 'Neo.Configuration.Abstractions', 'Neo.Configuration', 'Neo.Configuration.Json', 'Neo.Logging.Abstractions', 'Neo.Logging', 'Neo.Logging.Configuration'):
             interpreter += ['--module', str(lib / (name + '.dll'))]
-        report['cases']['interpreter'] = execute([*interpreter, '--'], out / 'interpreter-files', env, 'interpreter')
+        report['cases']['interpreter'] = execute(
+            [*interpreter, '--'], out / 'interpreter-files', env, 'interpreter', startup_timeout=args.startup_timeout
+        )
         jit = interpreter[:]
         jit[jit.index('--execution') + 1] = 'jit'
         limit = jit.index('--instructions')
         del jit[limit:limit + 2]
         jit += ['--jit-host', str(jit_host), '--jit-compiler', str(args.aot.resolve()), '--']
-        report['cases']['jit'] = execute(jit, out / 'jit-files', env, 'jit')
+        report['cases']['jit'] = execute(
+            jit, out / 'jit-files', env, 'jit', startup_timeout=args.startup_timeout
+        )
         report['passed'] = True
     finally:
         (out / 'results.json').write_text(json.dumps(report, indent=2) + '\n')

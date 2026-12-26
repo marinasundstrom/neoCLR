@@ -115,11 +115,29 @@ Windows watcher ownership/lifecycle; Windows reload additionally needs the newly
 implemented [native file-input binding](windows-native-host.md#bounded-utf-8-file-input-2026-10-30-development).
 The refreshed Windows package remains under qualification.
 
-The December 26 error-contract checks passed on the interpreter and JIT. On the
-validation Mac, the default FSEvents backend missed changes even in the standalone
-native provider probe. A validation-only kqueue build exercised live reload on
-both engines using physical file replacement, recreation and deletion. End-to-end
-FSEvents delivery remains unverified for this change.
+On December 26 the default FSEvents backend passed all six native provider
+tests on a clean macOS 26.7.3 ARM64 runner. The interpreter and JIT each passed
+the seven-phase configuration fixture with ordinary writes, malformed JSON,
+atomic replacement, required deletion, optional creation and deletion, and
+disposal. The test read through an existing DI section and logger and checked
+that the default unwatched configuration retained its original value. The runner
+built the runtime and code generator from source and used the Preview 20 JIT
+host with the updated configuration and test assemblies.
+[Qualification log](https://github.com/marinasundstrom/neoCLR/actions/runs/51875614121).
+
+On the macOS 27.0.1 development host, a standalone Apple FSEvents client
+reproduced the missed writes. Both host and per-device streams reported a
+successful start. A stream opened at a recorded event ID delivered the
+history-complete marker, but no matching live event arrived during 40 seconds
+of writes. The native provider also missed creates. This isolates the observed
+failure to host event delivery; the underlying OS cause is unknown.
+
+To distinguish a host delivery problem from a configuration failure, first run
+`cargo test -p neoclr-filewatch-provider native_watch_reports_changes_and_releases_handles`.
+Then run `scripts/validate-configuration-reload.py` with a matching bundle.
+The validator reports the last ready phase on timeout. On a slow JIT host,
+`--startup-timeout SECONDS` extends the wait before the first ready phase
+while preserving the deadline for each subsequent file change.
 
 Background failures retain the last valid data and are exposed by LastReloadError;
 optional deletion instead clears data. This deliberately avoids an unobserved

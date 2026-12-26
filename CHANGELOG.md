@@ -27,6 +27,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   File loads and `LastReloadError` now use `JsonConfigurationFileError` to distinguish
   storage and document failures. `TryLoad` reports watcher setup errors directly.
   Explicit loads report `JsonConfigurationDisposedError` after disposal.
+  Qualified live reload with default FSEvents on the interpreter and JIT on
+  macOS 26.7.3 ARM64. The reload validator identifies the last ready phase on
+  timeout, supports a separate startup deadline and cleans up POSIX compiler
+  children after a timeout.
 - XML factories and tree edits now report validation failures directly. Nested
   element construction identifies unsupported content by index. Remove the Result
   unwrap from empty element creation and child creation with a validated XmlName.

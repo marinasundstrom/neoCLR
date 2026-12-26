@@ -8851,6 +8851,9 @@ and [qualification evidence](validation/generic-function-methods-20261030/README
 
 Opt-in JSON file reload and native scalar parameter defaults are implemented and
 qualified in the [Configuration reload receipt](validation/configuration-reload-20261030/README.md).
+The [December 26 FSEvents qualification](configuration.md#opt-in-file-reload-and-native-defaults-2026-10-30)
+covers interpreter and JIT reload on macOS 26.7.3 ARM64 and records a local
+macOS 27.0.1 delivery failure.
 This bounded author request does not reorder the roadmap. The requested runtime
 overload review now consolidates token forwarding and selected scalar defaults,
 including CancellationToken = default; [qualification](validation/runtime-defaults-20261030/README.md).
