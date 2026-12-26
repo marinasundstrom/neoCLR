@@ -32,13 +32,12 @@ duplicate output properties, getter failures and document limits.
 | Write a stream | Mapping or the destination's `StreamError` |
 | Write into a token writer | Mapping or `JsonWriterStateError` |
 
-Both directions report `ConverterFailure(cause)` when a selected converter or
-its attribute factory returns a failure. The original `JsonError` case and
-payload are preserved, including at a nested property or collection element.
-`ConverterContract(message)` diagnoses a callback that returns success with an
-incompatible value, incorrect cursor position, or incomplete output.
-Converter overrides that expose `JsonError` can adapt these results
-explicitly with `JsonError.FromMappingRead` and `FromMappingWrite`.
+Converter callbacks use the same directional errors as object mapping. A converter
+can explicitly return `ConverterFailure(cause)` to retain its custom `JsonError`
+case and payload. The mapper also uses this case for attribute factory failures.
+Nested conversions preserve the original failure. `ConverterContract(message)`
+reports a callback that returned success with an incompatible value, incorrect
+cursor position or incomplete output. [Converter API](json-converters.md).
 
 ## JSON number conversion
 

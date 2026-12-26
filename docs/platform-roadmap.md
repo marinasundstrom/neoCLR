@@ -34,8 +34,10 @@ Retire `JsonError` wherever a narrower recovery contract covers the operation.
 number text or checked integer conversion errors at the respective operation.
 [Converter registration](../api-docs/json-converters.md#registering-and-selecting-converters)
 reports read-only options. [Object mapping](../api-docs/json.md#object-mapping-errors) now distinguishes read and write
-failures and retains callback errors. [HTTP JSON helpers](../api-docs/json.md#http-content-conversion) compose body access, decoding, mapping and transport failures per operation. Converter callback contracts remain for review. Today a custom `JsonConverter<T>` can return any `JsonError`;
-preserve its cause at dispatch while reviewing the callback contract itself.
+failures and retains callback errors. [HTTP JSON helpers](../api-docs/json.md#http-content-conversion) compose body access, decoding, mapping and transport failures per operation.
+[Converter callbacks](../api-docs/json-converters.md) return the directional mapping
+errors and preserve custom causes across nested calls. Attribute factory failures
+remain a separate contract to review.
 Keep a broad union only where callers need the full set of alternatives.
 
 For XML, review name and tree

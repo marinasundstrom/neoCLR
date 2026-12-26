@@ -13,7 +13,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   Custom converter and attribute factory failures retain their original
   `JsonError` payload. HTTP JSON helpers now expose the applicable mapping,
   decoding and transport failures. Match `JsonContentBufferError` for one-shot
-  body access or an exceeded sequence snapshot limit.
+  body access or an exceeded sequence snapshot limit. Converter overrides now
+  return the directional mapping error. Use `FromReader` or `FromWriter` for
+  token operations and `ConverterFailure(cause)` for a custom failure.
 - Structural-signature verification scales its bounded closed-call graph budget
   with the size of the linked module, up to 4,096 calls.
 

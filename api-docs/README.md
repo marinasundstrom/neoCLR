@@ -4081,3 +4081,6 @@ serializer overloads. [Object-mapping errors](json.md#object-mapping-errors).
 
 The HTTP JSON reference includes `JsonContentBufferError` and the directional
 content, client and response extension signatures. [HTTP JSON contracts](json.md#http-content-conversion).
+
+The converter reference includes the directional callback signatures, token error
+adapters and retained payloads. [JSON converters](json-converters.md).

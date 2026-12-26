@@ -11,12 +11,12 @@ public abstract class JsonConverter {
     internal func SetDispatch(value: JsonConverterDispatch) { dispatch = value }
     /// <summary>Tests the declared target type. The first matching registration wins.</summary>
     abstract func CanConvert(type: TypeInfo) -> bool
-    internal func ReadObject(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<Object, JsonError> {
-        let adapter = dispatch ?? return Failure(JsonError.UnsupportedMapping("Use JsonConverter<T>"))
+    internal func ReadObject(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<Object, JsonReadMappingError> {
+        let adapter = dispatch ?? return Failure(JsonReadMappingError.UnsupportedMapping("Use JsonConverter<T>"))
         return adapter.ReadObject(reader, type, options)
     }
-    internal func WriteObject(writer: Utf8JsonWriter, value: Object, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        let adapter = dispatch ?? return Failure(JsonError.UnsupportedMapping("Use JsonConverter<T>"))
+    internal func WriteObject(writer: Utf8JsonWriter, value: Object, options: JsonSerializerOptions) -> Result<unit, JsonWriteMappingError> {
+        let adapter = dispatch ?? return Failure(JsonWriteMappingError.UnsupportedMapping("Use JsonConverter<T>"))
         return adapter.WriteObject(writer, value, options)
     }
 }
@@ -27,26 +27,26 @@ public abstract class JsonConverter<T> : JsonConverter {
     protected init(): base() { SetDispatch(JsonTypedConverterDispatch<T>(self)) }
     override func CanConvert(type: TypeInfo) -> bool { return type.Equals(typeof(T)) }
     /// <summary>Reads exactly one value, returning a typed mapping failure when needed.</summary>
-    abstract func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<T, JsonError>
+    abstract func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<T, JsonReadMappingError>
     /// <summary>Writes exactly one value using the supplied writer.</summary>
-    abstract func Write(writer: Utf8JsonWriter, value: T, options: JsonSerializerOptions) -> Result<unit, JsonError>
+    abstract func Write(writer: Utf8JsonWriter, value: T, options: JsonSerializerOptions) -> Result<unit, JsonWriteMappingError>
 }
 
 // Internal method-group adapter avoids unsupported internal virtual dispatch in the
 // current native bridge, without exposing boxed operations in the public contract.
 internal interface JsonConverterDispatch {
-    func ReadObject(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<Object, JsonError>
-    func WriteObject(writer: Utf8JsonWriter, value: Object, options: JsonSerializerOptions) -> Result<unit, JsonError>
+    func ReadObject(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<Object, JsonReadMappingError>
+    func WriteObject(writer: Utf8JsonWriter, value: Object, options: JsonSerializerOptions) -> Result<unit, JsonWriteMappingError>
 }
 
 internal class JsonTypedConverterDispatch<T> : JsonConverterDispatch {
     private val converter: JsonConverter<T>
     init(converter: JsonConverter<T>) { self.converter = converter }
-    func ReadObject(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<Object, JsonError> {
+    func ReadObject(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<Object, JsonReadMappingError> {
         let value = converter.Read(reader, type, options)?
         return Ok(value)
     }
-    func WriteObject(writer: Utf8JsonWriter, value: Object, options: JsonSerializerOptions) -> Result<unit, JsonError> {
+    func WriteObject(writer: Utf8JsonWriter, value: Object, options: JsonSerializerOptions) -> Result<unit, JsonWriteMappingError> {
         return converter.Write(writer, (T)value, options)
     }
 }

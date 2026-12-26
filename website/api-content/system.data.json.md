@@ -95,3 +95,7 @@ String conversion remains opt-in; numeric input is checked against Int32 bounds.
 Development converter and hierarchy attributes also execute in the interpreter.
 Type-valued attribute metadata preserves its scoped descriptor identity without
 executing the attribute constructor during inspection.
+
+`JsonConverter<T>.Read` returns `JsonReadMappingError` on failure and `Write`
+returns `JsonWriteMappingError`. Use `FromReader` and `FromWriter` for token
+operations or nested mapping, and `ConverterFailure(cause)` for a custom cause.

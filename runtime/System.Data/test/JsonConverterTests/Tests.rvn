@@ -11,11 +11,11 @@ import JsonConvertersDemo.*
 
 class RejectingCodeConverter : JsonConverter<ProductCode> {
     init(): base() { }
-    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<ProductCode, JsonError> {
-        return Failure(JsonError.InvalidIndex(73))
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<ProductCode, JsonReadMappingError> {
+        return Failure(JsonReadMappingError.ConverterFailure(JsonError.InvalidIndex(73)))
     }
-    override func Write(writer: Utf8JsonWriter, value: ProductCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        return Failure(JsonError.MissingField("external code"))
+    override func Write(writer: Utf8JsonWriter, value: ProductCode, options: JsonSerializerOptions) -> Result<unit, JsonWriteMappingError> {
+        return Failure(JsonWriteMappingError.ConverterFailure(JsonError.MissingField("external code")))
     }
 }
 
@@ -35,25 +35,25 @@ func `Nested converter failures preserve their original cases and payloads`() ->
 class CountingConverter : JsonConverter<ProductCode> {
     var Reads: int = 0
     init(): base() { }
-    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<ProductCode, JsonError> {
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<ProductCode, JsonReadMappingError> {
         Reads += 1
-        let text = reader.GetString().MapError(error => JsonError.FromTokenRead(error))?
+        let text = reader.GetString().MapError(error => JsonReadMappingError.FromReader(error))?
         return Ok(ProductCode(text))
     }
-    override func Write(writer: Utf8JsonWriter, value: ProductCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        return writer.WriteStringValue("registered").MapError(error => JsonError.FromTokenWrite(error))
+    override func Write(writer: Utf8JsonWriter, value: ProductCode, options: JsonSerializerOptions) -> Result<unit, JsonWriteMappingError> {
+        return writer.WriteStringValue("registered").MapError(error => JsonWriteMappingError.FromWriter(error))
     }
 }
 
 class BrokenConverter : JsonConverter<ProductCode> {
     private val overread: bool
     init(overread: bool): base() { self.overread = overread }
-    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<ProductCode, JsonError> {
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<ProductCode, JsonReadMappingError> {
         if overread { _ = reader.Read() }
         return Ok(ProductCode("broken"))
     }
-    override func Write(writer: Utf8JsonWriter, value: ProductCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        return writer.WriteStartArray().MapError(error => JsonError.FromTokenWrite(error))
+    override func Write(writer: Utf8JsonWriter, value: ProductCode, options: JsonSerializerOptions) -> Result<unit, JsonWriteMappingError> {
+        return writer.WriteStartArray().MapError(error => JsonWriteMappingError.FromWriter(error))
     }
 }
 
@@ -64,20 +64,20 @@ class Box {
 
 class BoxConverter : JsonConverter<Box> {
     init(): base() { }
-    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<Box, JsonError> {
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<Box, JsonReadMappingError> {
         if reader.TokenType != JsonTokenType.StartArray || !reader.Read() {
-            return Failure(JsonError.TypeMismatch("single-element array"))
+            return Failure(JsonReadMappingError.TypeMismatch("single-element array"))
         }
-        let value = JsonSerializer.Deserialize<ProductCode>(reader, options).MapError(error => JsonError.FromMappingRead(error))?
+        let value = JsonSerializer.Deserialize<ProductCode>(reader, options).MapError(error => JsonReadMappingError.FromReader(error))?
         if !reader.Read() || reader.TokenType != JsonTokenType.EndArray {
-            return Failure(JsonError.TypeMismatch("single-element array end"))
+            return Failure(JsonReadMappingError.TypeMismatch("single-element array end"))
         }
         return Ok(Box(value))
     }
-    override func Write(writer: Utf8JsonWriter, value: Box, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        _ = writer.WriteStartArray().MapError(error => JsonError.FromTokenWrite(error))?
-        _ = JsonSerializer.Serialize<ProductCode>(writer, value.Value, options).MapError(error => JsonError.FromMappingWrite(error))?
-        return writer.WriteEndArray().MapError(error => JsonError.FromTokenWrite(error))
+    override func Write(writer: Utf8JsonWriter, value: Box, options: JsonSerializerOptions) -> Result<unit, JsonWriteMappingError> {
+        _ = writer.WriteStartArray().MapError(error => JsonWriteMappingError.FromWriter(error))?
+        _ = JsonSerializer.Serialize<ProductCode>(writer, value.Value, options).MapError(error => JsonWriteMappingError.FromWriter(error))?
+        return writer.WriteEndArray().MapError(error => JsonWriteMappingError.FromWriter(error))
     }
 }
 
@@ -101,22 +101,22 @@ public class AttributeCode {
 }
 public open class AttributeCodeConverter : JsonConverter<AttributeCode> {
     init(): base() { }
-    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<AttributeCode, JsonError> {
-        let text = reader.GetString().MapError(error => JsonError.FromTokenRead(error))?
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<AttributeCode, JsonReadMappingError> {
+        let text = reader.GetString().MapError(error => JsonReadMappingError.FromReader(error))?
         return Ok(AttributeCode(text))
     }
-    override func Write(writer: Utf8JsonWriter, value: AttributeCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        return writer.WriteStringValue("type").MapError(error => JsonError.FromTokenWrite(error))
+    override func Write(writer: Utf8JsonWriter, value: AttributeCode, options: JsonSerializerOptions) -> Result<unit, JsonWriteMappingError> {
+        return writer.WriteStringValue("type").MapError(error => JsonWriteMappingError.FromWriter(error))
     }
 }
 public class PropertyCodeConverter : JsonConverter<AttributeCode> {
     init(): base() { }
-    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<AttributeCode, JsonError> {
-        let text = reader.GetString().MapError(error => JsonError.FromTokenRead(error))?
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<AttributeCode, JsonReadMappingError> {
+        let text = reader.GetString().MapError(error => JsonReadMappingError.FromReader(error))?
         return Ok(AttributeCode("property:" + text))
     }
-    override func Write(writer: Utf8JsonWriter, value: AttributeCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        return writer.WriteStringValue("property").MapError(error => JsonError.FromTokenWrite(error))
+    override func Write(writer: Utf8JsonWriter, value: AttributeCode, options: JsonSerializerOptions) -> Result<unit, JsonWriteMappingError> {
+        return writer.WriteStringValue("property").MapError(error => JsonWriteMappingError.FromWriter(error))
     }
 }
 public class AttributeEnvelope {
@@ -126,27 +126,27 @@ public class AttributeEnvelope {
 }
 class RegisteredAttributeConverter : JsonConverter<AttributeCode> {
     init(): base() { }
-    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<AttributeCode, JsonError> {
-        let text = reader.GetString().MapError(error => JsonError.FromTokenRead(error))?
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<AttributeCode, JsonReadMappingError> {
+        let text = reader.GetString().MapError(error => JsonReadMappingError.FromReader(error))?
         return Ok(AttributeCode("options:" + text))
     }
-    override func Write(writer: Utf8JsonWriter, value: AttributeCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        return writer.WriteStringValue("options").MapError(error => JsonError.FromTokenWrite(error))
+    override func Write(writer: Utf8JsonWriter, value: AttributeCode, options: JsonSerializerOptions) -> Result<unit, JsonWriteMappingError> {
+        return writer.WriteStringValue("options").MapError(error => JsonWriteMappingError.FromWriter(error))
     }
 }
 
 class IntegerTextConverter : JsonConverter<int> {
     init(): base() { }
-    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<int, JsonError> {
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<int, JsonReadMappingError> {
         if reader.TokenType == JsonTokenType.Null { return Ok(0) }
-        let text = reader.GetString().MapError(error => JsonError.FromTokenRead(error))?
+        let text = reader.GetString().MapError(error => JsonReadMappingError.FromReader(error))?
         return match Int32.Parse(text) {
             Ok(let value) => Ok(value)
-            Failure(_) => Failure(JsonError.NumberOutOfRange)
+            Failure(let reason) => Failure(JsonReadMappingError.InvalidInteger(reason))
         }
     }
-    override func Write(writer: Utf8JsonWriter, value: int, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        return writer.WriteStringValue(value.ToString()).MapError(error => JsonError.FromTokenWrite(error))
+    override func Write(writer: Utf8JsonWriter, value: int, options: JsonSerializerOptions) -> Result<unit, JsonWriteMappingError> {
+        return writer.WriteStringValue(value.ToString()).MapError(error => JsonWriteMappingError.FromWriter(error))
     }
 }
 
@@ -164,7 +164,7 @@ func `Registered scalar converters override defaults and can consume null`() -> 
     _ = Assert.Equal(0, JsonSerializer.Deserialize<int>("null", options)!)?
     _ = Assert.True(JsonSerializer.Deserialize<Map<int, int>>("{}") is Failure(JsonReadMappingError err) && err is JsonReadMappingError.UnsupportedMapping(_), "Unsupported interface mapping needs no attribute retention")?
     _ = Assert.True(JsonSerializer.Deserialize<long>("1") is Failure(JsonReadMappingError err) && err is JsonReadMappingError.UnsupportedMapping(_), "Unsupported built-in scalar needs no custom attribute retention")?
-    return Assert.True(JsonSerializer.Deserialize<int>("42", options) is Failure(JsonReadMappingError err) && err is JsonReadMappingError.ConverterFailure(JsonError.TypeMismatch(_)), "Converter overrides numeric default")
+    return Assert.True(JsonSerializer.Deserialize<int>("42", options) is Failure(JsonReadMappingError err) && err is JsonReadMappingError.TokenMismatch(let token) && token.Actual == JsonTokenType.Number && token.Expected == "string token", "Converter overrides numeric default")
 }
 
 [Test]
@@ -199,6 +199,29 @@ func `Converters delegate nested values through the same options`() -> Result<un
     let box = JsonSerializer.Deserialize<Box>("[\"nested\"]", options)!
     _ = Assert.Equal("nested", box.Value.Value)?
     return Assert.Equal("[\"nested\"]", JsonSerializer.Serialize<Box>(box, options)!)
+}
+
+[Test]
+func `Delegating callbacks preserve the inner converter cause`() -> Result<unit, TestFailure> {
+    let options = JsonSerializerOptions()
+    options.Converters.Add(RejectingCodeConverter())!
+    options.Converters.Add(BoxConverter())!
+    let read = JsonSerializer.Deserialize<Box>("[1]", options)
+    _ = Assert.True(read is Failure(JsonReadMappingError err) && err is JsonReadMappingError.ConverterFailure(JsonError.InvalidIndex(73)), "Keep the inner read payload")?
+    let written = JsonSerializer.Serialize<Box>(Box(ProductCode("x")), options)
+    return Assert.True(written is Failure(JsonWriteMappingError.ConverterFailure(JsonError.MissingField("external code"))), "Keep the inner write payload")
+}
+
+[Test]
+func `Converter adapters retain numeric input and writer diagnostics`() -> Result<unit, TestFailure> {
+    let reader = Utf8JsonReader.Create("2147483648")!
+    _ = reader.Read()
+    let number = reader.GetInt32().MapError(error => JsonReadMappingError.FromReader(error))
+    _ = Assert.True(number is Failure(JsonReadMappingError.InvalidInteger(NumberParseError.Overflow)), "Keep integer overflow")?
+    let invalid = Utf8JsonWriter().WriteNumberText("01").MapError(error => JsonWriteMappingError.FromWriter(error))
+    _ = Assert.True(invalid is Failure(JsonWriteMappingError.InvalidNumberText(let reason)) && reason.Text == "01", "Keep rejected numeric spelling")?
+    let state = Utf8JsonWriter().WriteEndArray().MapError(error => JsonWriteMappingError.FromWriter(error))
+    return Assert.True(state is Failure(JsonWriteMappingError.WriterState(_)), "Keep writer state distinct from a custom rejection")
 }
 
 [Test]
@@ -411,6 +434,8 @@ func Main(arguments: string[]) -> int {
     suite.Add("json.enums.defaults", "Enums default to numbers preserving the full Int32 domain", `Enums default to numbers preserving the full Int32 domain`)
     suite.Add("json.converters.nested", "Converters map root properties arrays and maps exactly once", `Converters map root properties arrays and maps exactly once`)
     suite.Add("json.converters.delegate", "Converters delegate nested values through the same options", `Converters delegate nested values through the same options`)
+    suite.Add("json.converters.delegated-errors", "Delegating callbacks preserve the inner converter cause", `Delegating callbacks preserve the inner converter cause`)
+    suite.Add("json.converters.token-errors", "Converter adapters retain numeric input and writer diagnostics", `Converter adapters retain numeric input and writer diagnostics`)
     suite.Add("json.converters.boundaries", "Converter boundaries reject underread overread and incomplete writes", `Converter boundaries reject underread overread and incomplete writes`)
     suite.Add("json.converters.options", "Options freeze and copies keep independent registration storage", `Options freeze and copies keep independent registration storage`)
     suite.Add("json.mapping.callback-errors", "Nested converter failures preserve their original cases and payloads", `Nested converter failures preserve their original cases and payloads`)

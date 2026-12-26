@@ -14,13 +14,13 @@ public class ProductCode {
 
 public class ProductCodeConverter : JsonConverter<ProductCode> {
     init(): base() { }
-    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<ProductCode, JsonError> {
-        let text = reader.GetString().MapError(error => JsonError.FromTokenRead(error))?
-        if text == "" { return Failure(JsonError.Converter("Product code must not be empty")) }
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<ProductCode, JsonReadMappingError> {
+        let text = reader.GetString().MapError(error => JsonReadMappingError.FromReader(error))?
+        if text == "" { return Failure(JsonReadMappingError.ConverterFailure(JsonError.Converter("Product code must not be empty"))) }
         return Ok(ProductCode(text))
     }
-    override func Write(writer: Utf8JsonWriter, value: ProductCode, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        return writer.WriteStringValue(value.Value).MapError(error => JsonError.FromTokenWrite(error))
+    override func Write(writer: Utf8JsonWriter, value: ProductCode, options: JsonSerializerOptions) -> Result<unit, JsonWriteMappingError> {
+        return writer.WriteStringValue(value.Value).MapError(error => JsonWriteMappingError.FromWriter(error))
     }
 }
 

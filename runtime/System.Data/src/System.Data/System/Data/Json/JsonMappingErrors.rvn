@@ -13,10 +13,20 @@ public union JsonReadMappingError {
     case ConverterContract(message: string)
     case ConverterFailure(cause: JsonError)
     case MissingField(name: string)
+    case TokenMismatch(reason: JsonTokenMismatchError)
     case InvalidInteger(reason: NumberParseError)
     case DiscriminatorOrder(message: string)
 
-    /// Adapts the mapping failure for existing converter and HTTP contracts.
+    /// Propagates a nested read or token accessor failure from a converter.
+    static func FromReader(error: JsonReadMappingError | JsonTokenMismatchError | NumberParseError) -> JsonReadMappingError {
+        return error match {
+            JsonReadMappingError mapping => mapping
+            JsonTokenMismatchError mismatch => TokenMismatch(mismatch)
+            NumberParseError number => InvalidInteger(number)
+        }
+    }
+
+    /// Converts the mapping failure for a boundary that explicitly uses JsonError.
     func ToJsonError() -> JsonError {
         return self match {
             UnsupportedMapping(let message) => JsonError.UnsupportedMapping(message)
@@ -27,7 +37,8 @@ public union JsonReadMappingError {
             ConverterContract(let message) => JsonError.Converter(message)
             ConverterFailure(let cause) => cause
             MissingField(let name) => JsonError.MissingField(name)
-            InvalidInteger(let reason) => JsonError.NumberOutOfRange
+            TokenMismatch(let reason) => JsonError.TypeMismatch(reason.Expected)
+            InvalidInteger(_) => JsonError.NumberOutOfRange
             DiscriminatorOrder(let message) => JsonError.Syntax(message)
         }
     }
@@ -46,8 +57,20 @@ public union JsonWriteMappingError {
     case ConverterFailure(cause: JsonError)
     case DuplicateProperty(name: string)
     case InvalidConverterOutput(reason: JsonParseError)
+    case WriterState(reason: JsonWriterStateError)
+    case InvalidNumberText(reason: JsonInvalidNumberError)
 
-    /// Adapts the mapping failure for existing converter and HTTP contracts.
+    /// Propagates a nested write or token writer failure from a converter.
+    static func FromWriter(error: JsonWriteMappingError | JsonWriterStateError | JsonWriteLimitError | JsonInvalidNumberError) -> JsonWriteMappingError {
+        return error match {
+            JsonWriteMappingError mapping => mapping
+            JsonWriterStateError state => WriterState(state)
+            JsonWriteLimitError limit => LimitExceeded(limit.Message)
+            JsonInvalidNumberError number => InvalidNumberText(number)
+        }
+    }
+
+    /// Converts the mapping failure for a boundary that explicitly uses JsonError.
     func ToJsonError() -> JsonError {
         return self match {
             UnsupportedMapping(let message) => JsonError.UnsupportedMapping(message)
@@ -58,6 +81,8 @@ public union JsonWriteMappingError {
             ConverterContract(let message) => JsonError.Converter(message)
             ConverterFailure(let cause) => cause
             DuplicateProperty(let name) => JsonError.DuplicateField(name)
+            WriterState(let state) => JsonError.Converter(state.Message)
+            InvalidNumberText(_) => JsonError.InvalidNumber
             InvalidConverterOutput(let reason) => JsonError.FromParse(reason)
         }
     }

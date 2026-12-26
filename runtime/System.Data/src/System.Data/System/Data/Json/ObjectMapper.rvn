@@ -110,7 +110,7 @@ internal class ObjectMapper {
             if depth > 4 { return Failure(JsonWriteMappingError.LimitExceeded("Converter depth exceeds four")) }
             let writer = Utf8JsonWriter()
             writer.MappingDepth = depth
-            _ = converter.WriteObject(writer, present, options).MapError(cause => JsonWriteMappingError.ConverterFailure(cause))?
+            _ = converter.WriteObject(writer, present, options)?
             let encoded = writer.Finish().MapError(error => JsonWriteMappingError.ConverterContract(error.Message))?
             return JsonSerializer.DeserializeNode(encoded).MapError(error => JsonWriteMappingError.InvalidConverterOutput(error))
         }
@@ -245,7 +245,7 @@ internal class ObjectMapper {
             reader.MappingDepth = depth
             _ = reader.Read()
             let end = reader.ValueEnd
-            let result = converter.ReadObject(reader, type, options).MapError(cause => JsonReadMappingError.ConverterFailure(cause))?
+            let result = converter.ReadObject(reader, type, options)?
             if reader.Position != end {
                 return Failure(JsonReadMappingError.ConverterContract("Converter must consume exactly one value"))
             }

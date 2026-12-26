@@ -10,10 +10,10 @@ See the [compiled sample](../samples/json-converters/README.md) and
 Derive `JsonConverter<T>` and implement:
 
 - `Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions)
-  -> Result<T, JsonError>`: enter on the first token of a value, leave on its last
+  -> Result<T, JsonReadMappingError>`: enter on the first token of a value, leave on its last
   token. Scalars do not advance. For an object/array, read through the matching end.
 - `Write(writer: Utf8JsonWriter, value: T, options: JsonSerializerOptions)
-  -> Result<unit, JsonError>`: emit exactly one complete JSON value.
+  -> Result<unit, JsonWriteMappingError>`: emit exactly one complete JSON value.
 - `CanConvert(type: TypeInfo) -> bool` defaults to exact `typeof(T)` equality.
   The nongeneric `JsonConverter` base exposes selection; derive the typed class to
   supply conversion. The library owns its internal boxed dispatch adapter.
@@ -127,10 +127,13 @@ settings and uses their indentation policy. `CurrentDepth` reports open containe
 | `Finish()`, `FinishBytes()` | `JsonWriterStateError` for an empty, incomplete or failed writer. Success yields text or a fresh owned byte array |
 
 A state error's `Message` describes the invalid operation or writer state. A limit
-error's `Message` identifies the exceeded output bound. Converters whose
-overrides return `JsonError` can adapt these failures explicitly, for example
-`writer.WriteStringValue(text).MapError(error => JsonError.FromTokenWrite(error))`.
-Use `JsonError.FromTokenRead` for accessors and `JsonError.FromParse` for factories.
+error's `Message` identifies the exceeded output bound. In a converter, use
+`writer.WriteStringValue(text).MapError(error => JsonWriteMappingError.FromWriter(error))`.
+`WriterState` carries the state diagnostic, `InvalidNumberText` carries the
+rejected text, and `LimitExceeded` carries the limit message. On read,
+`JsonReadMappingError.FromReader` preserves both fields of a token mismatch
+and distinguishes invalid integer format from overflow. The same adapters pass
+through directional failures from nested serializer calls.
 
 Only one root value is allowed. An invalid write poisons the writer, so ignored
 errors cannot expose partial output through Finish. Empty/unclosed output fails.
@@ -141,11 +144,11 @@ No stream, flush, reset or raw unvalidated fragment API is exposed.
 
 The mapper reports invalid cursor consumption, incompatible converter results
 and incomplete output as `ConverterContract(message)` in its directional error
-type. A converter or attribute factory that returns `Failure(cause)` produces
-`ConverterFailure(cause)`, preserving its original case and payload.
-[Object-mapping errors](json.md#object-mapping-errors). Converter code can return existing
-JSON errors for domain validation. Recoverable failures propagate without replacing
-IO/reflection payloads. Terminal programmer faults are not caught.
+type. A callback can report a directional mapping error directly, or explicitly
+return `ConverterFailure(cause)` for a custom `JsonError`. The mapper forwards
+that error through nested calls with its original payload. Attribute factories
+still return `Result<JsonConverter, JsonError>`; the resolver wraps a factory
+failure once at selection. [Object-mapping errors](json.md#object-mapping-errors).
 
 The writer and mapper retain the provisional 1024-byte, 32-value and four-container
 output limits; collections are bounded by existing mapper rules. Token input defaults

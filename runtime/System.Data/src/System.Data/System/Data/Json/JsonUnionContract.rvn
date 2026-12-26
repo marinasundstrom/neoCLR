@@ -52,16 +52,16 @@ public class JsonUnionContract<T> : JsonConverter<T>, JsonUnionShape {
         return value is JsonObject
     }
 
-    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<T, JsonError> {
-        let node = reader.ReadNode().MapError(error => JsonError.Converter("Expected " + error.Expected))?
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<T, JsonReadMappingError> {
+        let node = reader.ReadNode().MapError(error => JsonReadMappingError.TokenMismatch(error))?
         let selected = Select(node)?
-        if selected < 0 || selected >= cases.Count { return Failure(JsonError.TypeMismatch("No JSON union case matches")) }
+        if selected < 0 || selected >= cases.Count { return Failure(JsonReadMappingError.TypeMismatch("No JSON union case matches")) }
         if cases[selected].Equals(typeof(JsonNull)) && node is JsonNull { return Ok(pack(selected, node)) }
-        let value = ObjectMapper.ReadAt(node, cases[selected], reader.MappingDepth + 1, options).MapError(error => error.ToJsonError())?
+        let value = ObjectMapper.ReadAt(node, cases[selected], reader.MappingDepth + 1, options)?
         return Ok(pack(selected, value))
     }
 
-    private func Select(node: JsonValue) -> Result<int, JsonError> {
+    private func Select(node: JsonValue) -> Result<int, JsonReadMappingError> {
         if classifier is not null {
             let classify = classifier!
             return Ok(classify(node))
@@ -69,20 +69,20 @@ public class JsonUnionContract<T> : JsonConverter<T>, JsonUnionShape {
         var selected = -1
         for index in 0..cases.Count {
             if Accepts(cases[index], node) {
-                if selected >= 0 { return Failure(JsonError.TypeMismatch("Ambiguous JSON union cases")) }
+                if selected >= 0 { return Failure(JsonReadMappingError.TypeMismatch("Ambiguous JSON union cases")) }
                 selected = index
             }
         }
         return Ok(selected)
     }
 
-    override func Write(writer: Utf8JsonWriter, value: T, options: JsonSerializerOptions) -> Result<unit, JsonError> {
+    override func Write(writer: Utf8JsonWriter, value: T, options: JsonSerializerOptions) -> Result<unit, JsonWriteMappingError> {
         let active = unpack(value)
-        if active.Index < 0 || active.Index >= cases.Count { return Failure(JsonError.UnsupportedMapping("Invalid union case")) }
+        if active.Index < 0 || active.Index >= cases.Count { return Failure(JsonWriteMappingError.UnsupportedMapping("Invalid union case")) }
         let type = cases[active.Index]
-        if type.Equals(typeof(JsonNull)) { return writer.WriteNullValue().MapError(error => JsonError.FromTokenWrite(error)) }
-        let node = ObjectMapper.WriteAt(active.Payload, type, writer.MappingDepth + 1, options).MapError(error => error.ToJsonError())?
-        return writer.WriteNode(node).MapError(error => JsonError.FromTokenWrite(error))
+        if type.Equals(typeof(JsonNull)) { return writer.WriteNullValue().MapError(error => JsonWriteMappingError.FromWriter(error)) }
+        let node = ObjectMapper.WriteAt(active.Payload, type, writer.MappingDepth + 1, options)?
+        return writer.WriteNode(node).MapError(error => JsonWriteMappingError.FromWriter(error))
     }
 }
 

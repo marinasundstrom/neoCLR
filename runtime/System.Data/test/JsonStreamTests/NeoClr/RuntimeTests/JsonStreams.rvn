@@ -497,11 +497,11 @@ public class RejectedBody {
 
 public class RejectedBodyConverter : JsonConverter<RejectedBody> {
     init(): base() { }
-    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<RejectedBody, JsonError> {
-        return Failure(JsonError.InvalidIndex(73))
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<RejectedBody, JsonReadMappingError> {
+        return Failure(JsonReadMappingError.ConverterFailure(JsonError.InvalidIndex(73)))
     }
-    override func Write(writer: Utf8JsonWriter, value: RejectedBody, options: JsonSerializerOptions) -> Result<unit, JsonError> {
-        return Failure(JsonError.MissingField("external code"))
+    override func Write(writer: Utf8JsonWriter, value: RejectedBody, options: JsonSerializerOptions) -> Result<unit, JsonWriteMappingError> {
+        return Failure(JsonWriteMappingError.ConverterFailure(JsonError.MissingField("external code")))
     }
 }
 
