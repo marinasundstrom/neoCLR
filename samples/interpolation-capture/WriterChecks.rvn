@@ -1,0 +1,28 @@
+import System.*
+import System.Globalization.*
+import System.Text.*
+
+func CheckWriter() {
+    let label = "é"
+    let number = 3
+    let missing: object? = null
+    let capture: InterpolatedText = "[$label|${label,2}|${number,-6:N2}|$missing]"
+    let expected = "#[é| é|3,00  |]"
+    let length = expected.Utf8Bytes.Length
+    for capacity in 1..(length + 1) {
+        let bytes = System.Array<byte>.Create(capacity)
+        let writer = FormatWriter(bytes)
+        if !writer.TryWrite("#") { Panic("Prefix did not fit") }
+        let fits = capture.TryRender(Culture.SwedishSweden, writer)
+        if capacity == length {
+            if !fits || writer.BytesWritten != length {
+                Panic("Exact-fit capture did not match")
+            }
+            for i in 0..length {
+                if bytes[i] != expected.Utf8Bytes[i] { Panic("Unexpected UTF-8 byte") }
+            }
+        } else if fits || writer.BytesWritten != 1 || bytes[0] != 35 {
+            Panic("Short destination lost the committed prefix")
+        }
+    }
+}

@@ -32,19 +32,31 @@ public class InterpolatedText {
     /// Formats captured fields for the supplied culture. Plain holes use ordinary object display.
     func Render(culture: Culture) -> string {
         let writer = FormatWriter()
+        if !TryRender(culture, writer) { Panic("Captured interpolation exceeds writer capacity") }
+        return writer.GetText()
+    }
+
+    /// Appends the capture in the supplied culture. Insufficient capacity restores the committed prefix.
+    func TryRender(culture: Culture, writer: FormatWriter) -> bool {
+        let start = writer.BytesWritten
         for part in Parts {
+            var fits = true
             match part {
-                InterpolationPart.Literal(let text) => { _ = writer.TryWrite(text) }
+                InterpolationPart.Literal(let text) => { fits = writer.TryWrite(text) }
                 InterpolationPart.Field(_, let value, let format, let alignment) => {
                     if format is string specifier {
-                        _ = CompositeFormatting.AppendField(writer, value, specifier, alignment, culture)
+                        fits = CompositeFormatting.TryAppendField(writer, value, specifier, alignment, culture)
                     } else if value is object present {
-                        _ = writer.TryWrite(present.ToString())
+                        fits = writer.TryWrite(present.ToString())
                     }
                 }
             }
+            if !fits {
+                writer.Rollback(start)
+                return false
+            }
         }
-        return writer.GetText()
+        return true
     }
 }
 

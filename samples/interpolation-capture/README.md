@@ -35,3 +35,9 @@ After rendering twice: 2 reads
 ```
 
 The .NET sample prints `Composite format: Readings {0:N2} / {1:N2} {2}` on the second line.
+
+The neoCLR sample also checks `capture.TryRender(Culture.SwedishSweden, writer)`
+at every capacity from a one-byte prefix to an exact fit. The capture combines
+a multibyte label, left and right alignment, a localized number and a null
+field. A successful write leaves the UTF-8 bytes ready to consume. A failed
+write preserves the prefix. [Writer checks](WriterChecks.rvn)

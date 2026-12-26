@@ -387,6 +387,10 @@ ordered `Literal(text)` and `Field(name, value, format, alignment)` cases.
 A plain field has a null format. A field with alignment alone has an empty
 format. Identifier holes retain their name and other holes use an empty name.
 `Render(culture: Culture) -> string` displays the captured values.
+`TryRender(culture: Culture, writer: FormatWriter) -> bool` appends the same
+display to a UTF-8 destination. On insufficient capacity it returns false and
+restores the original `BytesWritten`. Bytes beyond that prefix are scratch.
+Retrying renders the stored values again, including any custom display methods.
 `Concat(other: InterpolatedText) -> InterpolatedText` copies parts into an
 independent snapshot. Neither operation reevaluates source expressions.
 References retain their identity and value types can box.

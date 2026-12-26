@@ -8,5 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Main.rvn" />
+    <Compile Include="WriterChecks.rvn" />
   </ItemGroup>
 </Project>

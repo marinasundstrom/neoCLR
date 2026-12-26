@@ -112,22 +112,23 @@ internal static class CompositeFormatting {
 
     internal static func AppendField(writer: FormatWriter, argument: object?, itemFormat: string, alignment: int, culture: Globalization.Culture?) -> Globalization.Culture? {
         var selectedCulture = culture
-        let fieldStart = writer.BytesWritten
-        if argument is Formattable formattable {
-            if selectedCulture is not Globalization.Culture {
-                selectedCulture = Globalization.Culture.Current
-            }
-            if selectedCulture is Globalization.Culture selected {
-                RequireSpace(WriteField(formattable, itemFormat, selected, writer))
-            }
-        } else if argument is object present {
-            RequireSpace(writer.TryWrite(present.ToString()))
+        if selectedCulture is not Globalization.Culture && argument is Formattable {
+            selectedCulture = Globalization.Culture.Current
         }
-        if alignment != 0 {
-            let left = alignment < 0
-            Align(writer, fieldStart, if left { -alignment } else { alignment }, left)
-        }
+        RequireSpace(TryAppendField(writer, argument, itemFormat, alignment, selectedCulture))
         return selectedCulture
+    }
+
+    internal static func TryAppendField(writer: FormatWriter, argument: object?, itemFormat: string, alignment: int, culture: Globalization.Culture?) -> bool {
+        let fieldStart = writer.BytesWritten
+        if argument is Formattable formattable && culture is Globalization.Culture selected {
+            if !WriteField(formattable, itemFormat, selected, writer) { return false }
+        } else if argument is object present {
+            if !writer.TryWrite(present.ToString()) { return false }
+        }
+        if alignment == 0 { return true }
+        let left = alignment < 0
+        return TryAlign(writer, fieldStart, if left { -alignment } else { alignment }, left)
     }
 
     private static func WriteField(argument: Formattable, format: string, culture: Globalization.Culture, writer: FormatWriter) -> bool {
@@ -206,13 +207,13 @@ internal static class CompositeFormatting {
         for i in 0..length { destination[offset + i] = bytes[start + i] }
     }
 
-    private static func Align(writer: FormatWriter, start: int, width: int, left: bool) {
+    private static func TryAlign(writer: FormatWriter, start: int, width: int, left: bool) -> bool {
         let end = writer.BytesWritten
         let bytes: ReadOnlySpan<byte> = writer.Storage
         let padding = width - neoCLR.Runtime.Utf8GraphemeCount(bytes.Slice(start, end - start))
-        if padding <= 0 { return }
+        if padding <= 0 { return true }
         var gap = 0
-        RequireSpace(writer.TryReserve(padding, out gap))
+        if !writer.TryReserve(padding, out gap) { return false }
         let destination = writer.Storage
         if !left {
             var i = end
@@ -223,5 +224,6 @@ internal static class CompositeFormatting {
             gap = start
         }
         for i in 0..padding { destination[gap + i] = (byte)32 }
+        return true
     }
 }

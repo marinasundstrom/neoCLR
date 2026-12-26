@@ -106,6 +106,10 @@ growable UTF-8 destination. A plain hole uses ordinary display. A formatted hole
 shares the composite renderer and counts graphemes for alignment. The renderer
 finishes each hole before evaluating the next expression.
 
+An application can append a capture directly to its existing UTF-8 destination
+with `capture.TryRender(culture, writer)`. The capture owns one rollback
+boundary across literals, formatted fields and grapheme alignment.
+
 A captured interpolation retains the values evaluated at its creation.
 A reusable unbound template that accepts replacement values would need a way
 to identify its slots and validate their types. That remains a separate design.

@@ -48,6 +48,9 @@ public class FormatWriter {
     /// Length in bytes of the committed prefix of the caller's array.
     val BytesWritten: int => written
 
+    // Restore a cursor saved by an enclosing synchronous write.
+    internal func Rollback(start: int) { written = start }
+
     // A sized synchronous renderer writes exactly count bytes after preflight.
     internal val Storage: byte[] => buffer
 
@@ -108,7 +111,7 @@ public class FormatWriter {
     func TryFormat<T, TOptions>(value: T, options: TOptions, culture: Globalization.Culture, formatter: Formatter<T, TOptions>) -> bool {
         let start = written
         if formatter.TryFormat(value, options, culture, self) { return true }
-        written = start
+        Rollback(start)
         return false
     }
 }
