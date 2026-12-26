@@ -43,6 +43,11 @@ func Main() {
     Console.WriteLine(hebrew.FormatDate(newYear)!)
 
     let appointment = LocalDateTime.Create(Date.Create(2024, 2, 29)!, TimeOfDay.Create(13, 4, 5, 1)!)
+    let clock = TimeOfDayFormatter()
+    Console.WriteLine(clock.Format(appointment.Time, "t", Culture.EnglishUnitedStates))
+    Console.WriteLine(clock.Format(appointment.Time, "G", Culture.SwedishSweden))
+    Console.WriteLine(clock.Format(appointment.Time, "O", Culture.EnglishUnitedStates))
+
     let civil = LocalDateTimeFormatter()
     Console.WriteLine(civil.Format(appointment, "G", Culture.EnglishUnitedStates))
     Console.WriteLine(civil.Format(appointment, "G", Culture.SwedishSweden))

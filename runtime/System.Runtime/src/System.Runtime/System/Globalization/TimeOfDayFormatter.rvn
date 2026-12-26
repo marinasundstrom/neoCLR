@@ -1,0 +1,14 @@
+module System.Globalization
+
+import System.*
+import System.Time.*
+
+/// Formats a civil time of day with the supplied culture's clock conventions.
+public class TimeOfDayFormatter : Formatter<TimeOfDay, string> {
+    /// Empty and G retain all seven fractional digits. O/o uses an invariant 24-hour clock.
+    /// T includes seconds and t ends at minutes. Unsupported formats fault.
+    /// Returns false without advancing the writer when the complete time cannot fit.
+    func TryFormat(value: TimeOfDay, options: string, culture: Culture, writer: FormatWriter) -> bool {
+        return culture.DateTimeFormat.TryWriteTime(value, options, writer)
+    }
+}

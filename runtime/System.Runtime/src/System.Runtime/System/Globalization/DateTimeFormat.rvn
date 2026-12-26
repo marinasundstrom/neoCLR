@@ -78,7 +78,7 @@ public class DateTimeFormat {
     /// Formats seven fractional digits; US uses a twelve-hour clock and AM/PM.
     /// Other profiles use a 24-hour clock; Swedish uses a decimal comma.
     func FormatTime(time: System.Time.TimeOfDay) -> string {
-        return FormatClock(time, true, true)
+        return FormatTime(time, "")
     }
 
     /// Invariant uses T; named cultures use a space. No offset or timezone is implied.
@@ -113,23 +113,23 @@ public class DateTimeFormat {
     /// Supports empty/G for existing culture precision, O/o for invariant seven-digit precision,
     /// T/t use LongTimePattern/ShortTimePattern (US twelve-hour, otherwise 24-hour). Other specifiers fault.
     func FormatTime(time: System.Time.TimeOfDay, format: string) -> string {
-        if format == "" || format == "G" {
-            return FormatTime(time)
-        }
-        if format == "O" || format == "o" {
-            return Invariant.FormatTime(time)
-        }
-        if format == "T" || format == "t" {
-            return FormatClock(time, format == "T", false)
-        }
-        Panic("Unsupported TimeOfDay format")
-        return ""
+        let writer = FormatWriter()
+        _ = TryWriteTime(time, format, writer)
+        return writer.GetText()
     }
 
-    private func FormatClock(time: System.Time.TimeOfDay, seconds: bool, fraction: bool) -> string {
-        let writer = FormatWriter()
-        _ = TryWriteClock(writer, "", "", time, seconds, fraction)
-        return writer.GetText()
+    internal func TryWriteTime(time: TimeOfDay, format: string, writer: FormatWriter) -> bool {
+        if format == "" || format == "G" {
+            return TryWriteClock(writer, "", "", time, true, true)
+        }
+        if format == "O" || format == "o" {
+            return Invariant.TryWriteClock(writer, "", "", time, true, true)
+        }
+        if format == "T" || format == "t" {
+            return TryWriteClock(writer, "", "", time, format == "T", false)
+        }
+        Panic("Unsupported TimeOfDay format")
+        return false
     }
 
     // Reserve the entire representation so a short destination retains its committed prefix.

@@ -184,3 +184,5 @@ Development after Preview 20 adds ZonedDateTimeFormatter. During Stockholm’s a
 Development after Preview 20 adds LocalDateTimeFormatter. A general display can show `2/29/2024 1:04:05.0000001 PM` in US English or `2024-02-29 13:04:05,0000001` in Swedish. Choose O for a culture-independent civil timestamp that preserves every tick. [Formatter API](/docs/text-numbers.html#localdatetimeformatter-development-after-preview-20)
 
 Development after Preview 20 adds DateFormatter. The same date displays as `9/16/2023` in US English, `16/09/2023` in UK English, and `א׳ תשרי ה׳תשפ״ד` with Hebrew (Israel) and the Hebrew calendar. [DateFormatter API](/docs/text-numbers.html#dateformatter-development-after-preview-20)
+
+Development after Preview 20 adds TimeOfDayFormatter. Choose `t` for a short local clock such as `1:04 PM`, or `O` for an invariant time that preserves every tick. [TimeOfDayFormatter API](/docs/text-numbers.html#timeofdayformatter-development-after-preview-20)

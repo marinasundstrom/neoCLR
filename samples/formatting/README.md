@@ -27,3 +27,5 @@ At the end of daylight saving time in Stockholm, two instants display as the sam
 The civil appointment prints as `2/29/2024 1:04:05.0000001 PM` in US English and `2024-02-29 13:04:05,0000001` in Swedish. The invariant O form is `2024-02-29T13:04:05.0000001`. Each describes the same local fields at 100 ns precision.
 
 DateFormatter displays September 16, 2023 as `9/16/2023` in US English and `16/09/2023` in UK English. Selecting the Hebrew calendar with the Hebrew (Israel) culture displays the same day as `א׳ תשרי ה׳תשפ״ד`.
+
+TimeOfDayFormatter displays the appointment time as `1:04 PM` with the US short clock and `13:04:05,0000001` with Swedish general formatting. The invariant `O` format keeps the single fractional tick as `13:04:05.0000001`.

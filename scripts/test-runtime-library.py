@@ -152,6 +152,7 @@ DURATION_OFFSET_PARSING_NAMES = [
 ]
 
 TIME_PARSING_NAMES = [
+    'NeoClr.RuntimeTests.Time of day formatter preserves clock conventions and tick precision',
     'NeoClr.RuntimeTests.Date formatter preserves field order and explicit calendar selection',
     'NeoClr.RuntimeTests.Local date time formatting preserves cultural date order clock and fraction',
     'NeoClr.RuntimeTests.Local date time round trip and sortable formats remain invariant and zone free',

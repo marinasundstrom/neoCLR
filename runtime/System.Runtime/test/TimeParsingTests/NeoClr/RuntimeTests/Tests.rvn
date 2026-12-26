@@ -206,3 +206,36 @@ func `Date formatter preserves field order and explicit calendar selection`() ->
     _ = Assert.True(shortWriter.BytesWritten == 1, "Prefix retained")?
     return Assert.Equal("0001-01-01", hebrew.FormatDate(early, "o")!)
 }
+
+[Test]
+func `Time of day formatter preserves clock conventions and tick precision`() -> Result<unit, TestFailure> {
+    let clock = TimeOfDayFormatter()
+    let time = TimeOfDay.Create(13, 4, 5, 1)!
+    _ = Assert.Equal(time.ToString(), clock.Format(time, "", Culture.Current))?
+    _ = Assert.Equal("1:04:05.0000001 PM", clock.Format(time, "G", Culture.EnglishUnitedStates))?
+    _ = Assert.Equal("13:04:05,0000001", clock.Format(time, "", Culture.SwedishSweden))?
+    _ = Assert.Equal("12:00 AM", clock.Format(TimeOfDay.FromTicks(0L)!, "t", Culture.EnglishUnitedStates))?
+    _ = Assert.Equal("12:00:00 PM", clock.Format(TimeOfDay.Create(12, 0, 0, 0)!, "T", Culture.EnglishUnitedStates))?
+    _ = Assert.Equal("13:04:05", clock.Format(time, "T", Culture.EnglishUnitedKingdom))?
+    _ = Assert.Equal("13:04", clock.Format(time, "t", Culture.EnglishUnitedKingdom))?
+    for text in ["00:00:00.0000000", "13:04:05.0000001", "23:59:59.9999999"] {
+        let parsed = TimeOfDay.Parse(text, Culture.Invariant)!
+        for format in ["O", "o"] {
+            let actual = clock.Format(parsed, format, Culture.EnglishUnitedStates)
+            _ = Assert.Equal(text, actual)?
+            let recovered = TimeOfDay.Parse(actual, Culture.Invariant)!
+            _ = Assert.True(recovered.Ticks == parsed.Ticks, "All ticks round trip")?
+        }
+    }
+    let expected = ">13:04:05٫0000001"
+    let bytes = System.Array<byte>.Create(expected.Utf8Bytes.Length)
+    let writer = FormatWriter(bytes)
+    _ = Assert.True(writer.TryWrite(">"), "Prefix")?
+    _ = Assert.True(clock.TryFormat(time, "G", Culture.ArabicEgypt, writer), "Exact UTF-8 capacity")?
+    _ = Assert.Equal(expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+    let shortBytes = System.Array<byte>.Create(bytes.Length - 1)
+    let shortWriter = FormatWriter(shortBytes)
+    _ = Assert.True(shortWriter.TryWrite(">"), "Prefix")?
+    _ = Assert.True(!clock.TryFormat(time, "G", Culture.ArabicEgypt, shortWriter), "One byte short")?
+    return Assert.True(shortWriter.BytesWritten == 1 && shortBytes[0] == (byte)62, "Preserved prefix")
+}

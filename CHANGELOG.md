@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Added TimeOfDayFormatter on the UTF-8 writer used by TimeOfDay.ToString. General and invariant formats preserve all seven fractional digits, and the short and long clock formats follow the selected culture.
+
 - Added DateFormatter and DateTimeFormat.TryWriteDate for UTF-8 date output. Date.ToString shares the writer and preserves culture-specific field order, calendar selection and invariant Gregorian output.
 
 - Added LocalDateTimeFormatter and routed LocalDateTime.ToString through the shared UTF-8 writer. General and round-trip formats retain seven fractional digits; the sortable format retains its whole-second precision.

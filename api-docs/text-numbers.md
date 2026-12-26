@@ -333,3 +333,13 @@ Use `System.Globalization.PersonName` as the default application name value. Sup
 `System.Globalization.DateFormatter` implements `Formatter<System.Time.Date, string>`. Call `Format(date, options, culture)` for a string or `TryFormat(date, options, culture, writer)` to append UTF-8. Both share the renderer used by `Date.ToString()`, which selects the current culture. Empty, `G` and `d` use the culture’s short date convention and default Gregorian calendar. `O` and `o` always produce Gregorian `yyyy-MM-dd`. Unsupported specifiers fault.
 
 For an explicit calendar, obtain a `DateTimeFormat` with `WithCalendar(calendar)`. Its `TryWriteDate(date: Date, format: string, writer: FormatWriter) -> Result<bool, InvalidDateError>` returns `Ok(true)` on success, `Ok(false)` when the entire date cannot fit, or a typed failure for a date outside the selected calendar’s range. Both failure paths preserve the committed prefix. The invariant formats work across the full Gregorian range.
+
+## TimeOfDayFormatter (development after Preview 20)
+
+`System.Globalization.TimeOfDayFormatter` implements `Formatter<System.Time.TimeOfDay, string>`. Use `Format(value, options, culture)` to return a string or `TryFormat(value, options, culture, writer)` to append to a UTF-8 destination. Both share the clock renderer used by `TimeOfDay.ToString()`, which uses the current culture. A short destination returns false and preserves the committed prefix. Unsupported specifiers fault.
+
+| Format | Output for one tick after 13:04:05 |
+| --- | --- |
+| Empty or `G` | All seven fractional digits in the selected culture, e.g. `1:04:05.0000001 PM` in US English or `13:04:05,0000001` in Swedish. |
+| `t` or `T` | The culture’s short or long clock, e.g. `1:04 PM` or `1:04:05 PM` in US English. |
+| `O` or `o` | Invariant `13:04:05.0000001`. Parse with `TimeOfDay.Parse(text, Culture.Invariant)` to recover every tick. |
