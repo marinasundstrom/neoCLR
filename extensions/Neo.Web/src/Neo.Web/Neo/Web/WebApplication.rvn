@@ -2,6 +2,7 @@ module Neo.Web
 
 import System.*
 import System.Collections.*
+import System.Globalization.*
 import System.Linq.*
 import System.Result.*
 import System.Optional.*
@@ -181,6 +182,15 @@ public class WebApplication : Disposable {
         if !CanRegister { return Failure(WebError.InvalidState) }
         middleware.Add(WebMiddleware(handler))
         return Ok(self)
+    }
+
+    /// Selects the request formatting culture and UI language independently from Accept-Language.
+    /// Defaults are also candidates. Additional supported values are copied at registration.
+    func UseRequestLocalization(defaultCulture: Culture, defaultUILanguage: Language,
+        supportedCultures: Culture[], supportedUILanguages: Language[]) -> Result<WebApplication, WebError> {
+        if !CanRegister { return Failure(WebError.InvalidState) }
+        let stage = RequestLocalization(defaultCulture, defaultUILanguage, supportedCultures, supportedUILanguages)
+        return Use(stage.InvokeAsync)
     }
 
     /// Returns this application on success. Registers a DI-backed stage with the same ordering and next contract as Use(handler).

@@ -101,7 +101,7 @@ internal class AcceptRanges {
         let Ok(media) = MediaType.Parse(concrete) else { return Failure(WebError.BadRequest("Invalid Accept media range")) }
         return Ok(AcceptRange(type, subtype, media, weight))
     }
-    private static func ParseWeight(text: string) -> Result<int, WebError> {
+    internal static func ParseWeight(text: string) -> Result<int, WebError> {
         let bytes = text.Utf8Bytes
         if bytes.Length == 0 || bytes.Length > 5 || bytes[0] != 48 && bytes[0] != 49 {
             return Failure(WebError.BadRequest("Invalid Accept quality"))

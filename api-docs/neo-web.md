@@ -12,6 +12,19 @@ is under qualification; matching runtime and metadata-library changes are requir
 compiler source is unchanged. Hosting types are in `Neo.Web`; response contracts and outcomes are in
 `Neo.Web.Http`. Both modules belong to the `Neo.Web.dll` assembly.
 
+## Request localization (development after Preview 20)
+
+`WebApplication.UseRequestLocalization(defaultCulture: Culture, defaultUILanguage: Language, supportedCultures: Culture[], supportedUILanguages: Language[]) -> Result<WebApplication, WebError>` registers a stage before handlers or middleware that need the selection. Registration after startup or disposal returns `WebError.InvalidState`. The stage snapshots both arrays. Each default is itself supported, so an empty array selects just that default.
+
+| HttpContext member | Value |
+| --- | --- |
+| `Culture: System.Globalization.Culture` | Formatting conventions for this request. Initially invariant. |
+| `UILanguage: System.Globalization.Language` | Language for application messages. Initially undetermined. |
+
+The stage reads every `Accept-Language` field in wire order and selects the two values independently. For a given candidate, an exact tag takes precedence over a language prefix and then a wildcard. A positive regional preference can also match its configured parent language. Among eligible candidates, higher quality wins, followed by match specificity, wire order, and registration order (default first). A zero weight excludes the matching candidate from negotiation. If nothing qualifies, the application serves its default. Missing headers have the same default. Malformed members are skipped. Beyond 128 comma-separated members or 32768 field-value bytes, the stage uses both defaults.
+
+Localized responses include `Accept-Language` in `Vary`, preserving existing tokens and `*`. Endpoints can set `Content-Language` when they know their response's intended audience. Pass `context.Culture` to a formatter and use `context.UILanguage` for message selection. JSON number syntax remains independent of either choice. [Working sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization)
+
 ## Middleware
 
 `Middleware` is an interface with one member:

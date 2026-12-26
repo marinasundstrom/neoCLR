@@ -19,6 +19,8 @@ alternatives and transparent type/deconstruction patterns.
 The standalone [retry sample](retries/) pairs a Neo.Web endpoint that returns
 503 and Retry-After with an HttpClient that waits and reads the report on its next attempt.
 
+The [request localization sample](localization/Main.rvn) sends weighted Accept-Language headers over loopback and checks the message language, formatted duration and cache headers.
+
 ## Build and run
 
 Use a matching development bundle containing Neo.Web. From this repository:

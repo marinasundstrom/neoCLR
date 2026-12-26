@@ -1,0 +1,52 @@
+module NeoClr.WebTests
+
+import System.*
+import System.Result.*
+import System.Concurrency.Tasks.*
+import System.Globalization.*
+import System.Web.Http.*
+import Neo.DependencyInjection.*
+import Neo.Web.*
+import Neo.Web.HttpContext
+import NeoClr.Testing.*
+
+class LocalizationEndpoint {
+    val Entered = Promise<unit>()
+    val Release = Promise<unit>()
+
+    async func Handle(context: HttpContext) -> Task<Result<unit, WebError>> {
+        if context.Request.Target == "/hold" {
+            _ = Entered.Complete(())
+            _ = await Release.Task
+        }
+        _ = context.Response.SetHeader("X-Selection", context.Culture.Name + "/" + context.UILanguage.Code)!
+        context.Respond(204)
+        _ = context.Response.SetHeader("Vary", "*")!
+        return Ok(())
+    }
+}
+
+async func RequestLocalizationContract() -> Task<Result<unit, TestFailure>> {
+    let server = InProcessServer()
+    use builder = WebApplication.CreateBuilder()
+    _ = builder.Services.AddSingleton<WebServer>(provider => Ok(server))!
+    use app = builder.Build()!
+    let cultures = [Culture.SwedishSweden]
+    let languages = [Language.French]
+    _ = app.UseRequestLocalization(Culture.EnglishUnitedStates, Language.English, cultures, languages)!
+    cultures[0] = Culture.HindiIndia
+    languages[0] = Language.Hindi
+    let endpoint = LocalizationEndpoint()
+    _ = app.Run(endpoint.Handle)!
+    let lifetime = app.RunAsync()
+    let pending = server.Send(HttpMethod.Get, "/hold", [HttpHeader("Accept-Language", "sv-SE, fr;q=0.8")])
+    _ = await endpoint.Entered.Task
+    use second = (await server.Send(HttpMethod.Get, "/default"))!
+    _ = endpoint.Release.Complete(())
+    use first = (await pending)!
+    app.Stop()
+    _ = (await lifetime)!
+    _ = Assert.Equal("sv-SE/fr", first.GetHeaderValues("X-Selection")[0])?
+    _ = Assert.Equal("en-US/en", second.GetHeaderValues("X-Selection")[0])?
+    return Assert.Equal("*", first.GetHeaderValues("Vary")[0])
+}

@@ -1,0 +1,143 @@
+module Neo.Web
+
+import System.*
+import System.Collections.*
+import System.Linq.*
+import System.Globalization.*
+import System.Result.*
+import System.Concurrency.Tasks.*
+import System.Web.Http.*
+import Neo.Web.Http.*
+
+internal class RequestLocalization {
+    private val defaultCulture: Culture
+    private val defaultLanguage: Language
+    private val cultures: FrozenList<Culture>
+    private val languages: FrozenList<Language>
+
+    init(defaultCulture: Culture, defaultLanguage: Language, cultures: Culture[], languages: Language[]) {
+        self.defaultCulture = defaultCulture
+        self.defaultLanguage = defaultLanguage
+        self.cultures = cultures.ToFrozenList()
+        self.languages = languages.ToFrozenList()
+    }
+
+    func InvokeAsync(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
+        let preferences = LanguagePreferences()
+        preferences.Read(context.Request.Headers)
+        var culture = defaultCulture
+        var cultureScore = preferences.Score(culture.Name)
+        for candidate in cultures {
+            let score = preferences.Score(candidate.Name)
+            if score > cultureScore {
+                culture = candidate
+                cultureScore = score
+            }
+        }
+        var language = defaultLanguage
+        var languageScore = preferences.Score(language.Code)
+        for candidate in languages {
+            let score = preferences.Score(candidate.Code)
+            if score > languageScore {
+                language = candidate
+                languageScore = score
+            }
+        }
+        context.SetLocalization(culture, language)
+        return next(context)
+    }
+}
+
+internal class LanguagePreference {
+    val Tag: string
+    val Weight: int
+    init(tag: string, weight: int) {
+        Tag = tag
+        Weight = weight
+    }
+}
+
+internal class LanguagePreferences {
+    private val ranges = ArrayList<LanguagePreference>()
+    private var overLimit = false
+
+    func Read(headers: HttpHeaderCollection) {
+        var length = 0
+        var count = 0
+        for header in headers {
+            if String.CompareOrdinalIgnoreCase(header.Name, "Accept-Language") != 0 { continue }
+            let bytes = header.Value.Utf8Bytes
+            length += bytes.Length
+            if length > 32768 { overLimit = true; return }
+            var start = 0
+            for index in 0..(bytes.Length + 1) {
+                if index == bytes.Length || bytes[index] == 44 {
+                    count += 1
+                    if count > 128 { overLimit = true; return }
+                    ReadMember(header.Value.SliceUtf8(start, index - start)!.Trim())
+                    start = index + 1
+                }
+            }
+        }
+    }
+
+    private func ReadMember(member: string) {
+        let bytes = member.Utf8Bytes
+        var end = 0
+        while end < bytes.Length && bytes[end] != 59 { end += 1 }
+        let tag = member.SliceUtf8(0, end)!.Trim()
+        if !ValidTag(tag) { return }
+        var weight = 1000
+        if end < bytes.Length {
+            let parameter = member.SliceUtf8(end + 1, bytes.Length - end - 1)!.Trim()
+            if !parameter.ToLowerInvariant().StartsWith("q=") { return }
+            let Ok(value) = AcceptRanges.ParseWeight(parameter.SliceUtf8(2, parameter.Utf8Bytes.Length - 2)!) else { return }
+            weight = value
+        }
+        ranges.Add(LanguagePreference(tag.ToLowerInvariant(), weight))
+    }
+
+    private static func ValidTag(tag: string) -> bool {
+        if tag == "*" { return true }
+        var first = true
+        var length = 0
+        let bytes = tag.Utf8Bytes
+        for index in 0..bytes.Length {
+            let value = bytes[index]
+            if value == 45 {
+                if length == 0 { return false }
+                first = false
+                length = 0
+            } else {
+                if !(value >= 97 && value <= 122 || value >= 65 && value <= 90 || !first && value >= 48 && value <= 57) { return false }
+                length += 1
+                if length > 8 { return false }
+            }
+        }
+        return length > 0
+    }
+
+    // A specific range overrides a wildcard, including when its weight is zero.
+    // Across candidates, weight wins, followed by match specificity and wire order.
+    func Score(name: string) -> int {
+        if overLimit || ranges.Count == 0 { return -1 }
+        let candidate = name.ToLowerInvariant()
+        var specificity = -1
+        var best = -1
+        for index in 0..ranges.Count {
+            let range = ranges[index]
+            var matchLevel = -1
+            if range.Tag == candidate { matchLevel = 3 }
+            else if candidate.StartsWith(range.Tag + "-") { matchLevel = 2 }
+            else if !candidate.IsEmpty && range.Weight > 0 && range.Tag.StartsWith(candidate + "-") { matchLevel = 1 }
+            else if range.Tag == "*" { matchLevel = 0 }
+            if matchLevel < 0 || matchLevel < specificity { continue }
+            let score = if range.Weight == 0 { -1 } else { range.Weight * 1024 + matchLevel * 128 + 127 - index }
+            if matchLevel > specificity || score > best {
+                specificity = matchLevel
+                best = score
+            }
+        }
+        return best
+    }
+}

@@ -6,6 +6,10 @@ A WebApplicationBuilder composes the services; a WebApplication registers routes
 and owns the server lifetime. Both [Preview 20 bundles](/try/) include Neo.Web.
 Its APIs are experimental.
 
+## Request localization
+
+Development after Preview 20 adds opt-in `UseRequestLocalization`. An endpoint can choose its message with `context.UILanguage` and format its values with `context.Culture`. Applications configure the supported values and defaults for each. The [elapsed-time sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization) shows French text with a Swedish duration and verifies the response headers. [API reference](/docs/neo-web.html#request-localization-development-after-preview-20)
+
 ## Start with one request handler
 
 Register `app.Run(handler)` and await `app.RunAsync()`. With no mapped routes,

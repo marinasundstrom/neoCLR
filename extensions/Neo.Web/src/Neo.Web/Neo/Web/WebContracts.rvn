@@ -3,6 +3,7 @@ module Neo.Web
 import System.*
 import System.Concurrency.*
 import System.Collections.*
+import System.Globalization.*
 import Neo.Web.Http.*
 import Neo.DependencyInjection.*
 import System.Web.Http.*
@@ -40,6 +41,18 @@ public class HttpContext {
     private var active = true
     private var selectedEndpoint: EndpointRegistration? = null
     private var endpointResult: HttpResultMapping? = null
+    private var formattingCulture: Culture? = null
+    private var uiLanguage: Language? = null
+    /// Request formatting culture, or invariant before request localization.
+    val Culture: Culture => formattingCulture ?? System.Globalization.Culture.Invariant
+    /// Request language for messages, or Undetermined before request localization.
+    val UILanguage: Language => uiLanguage ?? Language.Undetermined
+
+    internal func SetLocalization(culture: Culture, language: Language) {
+        formattingCulture = culture
+        uiLanguage = language
+    }
+
     /// The active response configuration; do not retain it beyond the pipeline.
     val Response: HttpServerResponse => response
     /// The incoming request; content is valid until the request pipeline settles.
@@ -126,6 +139,7 @@ public class HttpContext {
     }
 
     internal func Finish() -> HttpServerResponse {
+        if formattingCulture is not null { HttpFormatting.AddVary(self, "Accept-Language") }
         selectedEndpoint = null
         active = false
         Services.Dispose()

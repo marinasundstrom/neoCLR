@@ -1,0 +1,54 @@
+module Examples.WebLocalization
+
+import System.*
+import System.Result.*
+import System.Concurrency.Tasks.*
+import System.Globalization.*
+import System.Time.*
+import System.Web.Http.*
+import Neo.DependencyInjection.*
+import Neo.Web.*
+import Neo.Web.HttpContext
+
+func Elapsed(context: HttpContext) -> Task<Result<unit, WebError>> {
+    let label = if context.UILanguage.Code == "fr" { "Temps écoulé" } else { "Elapsed time" }
+    let duration = DurationFormatter().Format(Duration.FromTicks(15000000L), "g", context.Culture)
+    _ = context.Response.SetHeader("Content-Language", context.UILanguage.Code)!
+    _ = context.Response.SetHeader("Vary", "Origin")!
+    context.RespondText(label + ": " + duration)
+    return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+}
+
+async func Check(client: HttpClient, url: string, preferences: string[], language: string, expected: string) -> Task<()> {
+    use request = HttpClientRequest.Create(HttpMethod.Get, url)!
+    for preference in preferences {
+        _ = request.Headers.Append("Accept-Language", preference)!
+    }
+    use response = (await client.Send(request))!
+    let body = (await HttpStringContent.Read(response.Content))!
+    if body != expected || (int)response.StatusCode != 200 ||
+        response.GetHeaderValues("Content-Language")[0] != language ||
+        response.GetHeaderValues("Vary")[0] != "Origin, Accept-Language" {
+        Panic("Unexpected localized response: " + body)
+    }
+    Console.WriteLine(body)
+}
+
+async func Main() -> Task<()> {
+    use builder = WebApplication.CreateBuilder()
+    _ = builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
+    use app = builder.Build()!
+    _ = app.UseRequestLocalization(Culture.EnglishUnitedStates, Language.English,
+        [Culture.SwedishSweden], [Language.French])!
+    _ = app.MapContext("GET", "/elapsed", Elapsed)!
+    let lifetime = app.RunAsync()
+    let url = "http://127.0.0.1:" + app.GetLocalPort()!.ToString() + "/elapsed"
+    use client = HttpClient()
+    await Check(client, url, ["en-US;q=0.4", "sv-SE;q=0.9"], "en", "Elapsed time: 0:00:01,5")
+    await Check(client, url, ["fr-CH, sv;q=0.8"], "fr", "Temps écoulé: 0:00:01,5")
+    await Check(client, url, ["en-US;q=0, *"], "en", "Elapsed time: 0:00:01,5")
+    await Check(client, url, ["sv;q=invalid, de"], "en", "Elapsed time: 0:00:01.5")
+    await Check(client, url, [], "en", "Elapsed time: 0:00:01.5")
+    app.Stop()
+    _ = (await lifetime)!
+}

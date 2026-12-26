@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
-- Documented a proposed Neo.Web request-language selection policy and its request-scoped DI requirements. Added localization coverage for English fallback text with Swedish and US duration formatting.
+- Added opt-in Neo.Web request localization with independent formatting culture and UI language selection from Accept-Language, application defaults, and Vary preservation. The loopback sample exercises mixed language and formatting preferences.
 
 - Added DurationFormatter and routed Duration.ToString through the same UTF-8 writer. The formatter preflights capacity and preserves the existing constant and culture-sensitive representations.
 

@@ -18,7 +18,7 @@ The author then specified value objects for individual naming conventions and se
 
 The author asked for a more commonly used international name template with given, middle and family names. The assistant proposed an explicit JapaneseName projection and a default display that honors a supplied full spelling. The [common template](design/composable-formatting.md#default-person-name-template) keeps mononyms and multiword components intact. Reverse conversion and free-text parsing remain open.
 
-The author asked to explore request language selection in Neo.Web later, drawing on ASP.NET Core conventions. The assistant proposed testing resource fallback independently of formatting culture and recorded the [scenario](design/composable-formatting.md#neoweb-request-localization-future-scenario) for that future slice. The follow-up review identified the fixed-culture DI factory as an integration point and added a localization test for English fallback text with Swedish and US duration formatting.
+The author asked to explore request language selection in Neo.Web later, drawing on ASP.NET Core conventions. The assistant proposed testing resource fallback independently of formatting culture and recorded the [scenario](design/composable-formatting.md#neoweb-request-localization) for that future slice. The follow-up review identified the fixed-culture DI factory as an integration point and added a localization test for English fallback text with Swedish and US duration formatting. The author then requested opt-in header selection. The resulting middleware exposes the selected culture and UI language on HttpContext; endpoints choose the response language metadata.
 
 ## 2026-12-26 — TOML configuration direction
 

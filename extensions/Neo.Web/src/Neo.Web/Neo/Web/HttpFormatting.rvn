@@ -203,33 +203,36 @@ internal static class HttpFormatting {
         context.Response.Respond((HttpStatusCode)status, content)
         return Ok(())
     }
-    private static func VariesOnAccept(value: string) -> bool {
+    private static func VariesOn(value: string, headerName: string) -> bool {
         let bytes = value.Utf8Bytes
         var start = 0
         for index in 0..(bytes.Length + 1) {
             if index == bytes.Length || bytes[index] == 44 {
                 let name = value.SliceUtf8(start, index - start)!.Trim()
-                if name == "*" || String.CompareOrdinalIgnoreCase(name, "Accept") == 0 { return true }
+                if name == "*" || String.CompareOrdinalIgnoreCase(name, headerName) == 0 { return true }
                 start = index + 1
             }
         }
         return false
     }
 
-    private static func Select(context: HttpContext, value: Object?, declaredType: TypeInfo, explicitType: MediaType?) -> Result<HttpFormatSelection, WebError> {
-        let options = context.Services.GetRequiredService<HttpFormattingOptions>()
-        if let Failure(error) = options { return Failure(WebError.Services(error)) }
-        let ranges = AcceptRanges.Parse(context.Request.Headers)?
-        // Representation selection depends on Accept even when it is absent in this request.
+    internal static func AddVary(context: HttpContext, headerName: string) {
         let existing = context.Response.GetHeaderValues("Vary")
         var vary = ""
         for item in existing {
             if !vary.IsEmpty { vary += ", " }
             vary += item
         }
-        if vary.IsEmpty { vary = "Accept" }
-        else if !VariesOnAccept(vary) { vary += ", Accept" }
+        if vary.IsEmpty { vary = headerName }
+        else if !VariesOn(vary, headerName) { vary += ", " + headerName }
         _ = context.Response.SetHeader("Vary", vary)!
+    }
+
+    private static func Select(context: HttpContext, value: Object?, declaredType: TypeInfo, explicitType: MediaType?) -> Result<HttpFormatSelection, WebError> {
+        let options = context.Services.GetRequiredService<HttpFormattingOptions>()
+        if let Failure(error) = options { return Failure(WebError.Services(error)) }
+        let ranges = AcceptRanges.Parse(context.Request.Headers)?
+        AddVary(context, "Accept")
         let type = if value is not null { value!.GetType() } else { declaredType }
         var best: HttpOutputFormat? = null
         var formatter: HttpOutputFormatter? = null
