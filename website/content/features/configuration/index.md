@@ -70,8 +70,8 @@ _ = builder.AddJsonFile("appsettings.json", reloadOnChange: true)
 
 The watcher reloads after a 250 ms quiet period. Existing sections and injected
 Configuration instances see new values. Failed background reads/parsing retain the
-last valid data and populate the provider's LastReloadError; a successful reload
-clears it. Dispose the root to stop watching. Optional files use `optional: true`;
+last valid data. `LastReloadError` exposes the file or document cause and clears
+after a successful background reload. `TryLoad` reports watcher setup errors directly. Dispose the root to stop watching. Optional files use `optional: true`;
 deleting one clears its values. Keep the app's asynchronous event loop running.
 
 Try the [integrated DI sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/extensions/README.md)

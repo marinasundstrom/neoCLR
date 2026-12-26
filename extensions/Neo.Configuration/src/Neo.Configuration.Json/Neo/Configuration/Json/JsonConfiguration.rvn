@@ -12,15 +12,21 @@ import System.Storage.*
 import System.Storage.FileText.*
 import Neo.Configuration.*
 
-/// Recoverable file, JSON syntax/quota, root-shape and flattened-key errors.
+/// Failures while parsing and flattening one JSON configuration document.
 public union JsonConfigurationError {
-    case File(error: FileReadError)
     case Json(error: JsonParseError)
-    case Watch(error: FileSystemWatcherError)
-    case Disposed
     case InvalidRoot
     case DuplicateKey(key: string)
 }
+
+/// A file read or a rejected configuration document during a load or background reload.
+public union JsonConfigurationFileError {
+    case File(error: FileReadError)
+    case Document(error: JsonConfigurationError)
+}
+
+/// An explicit load was requested after disposal of the provider for this path.
+public record class JsonConfigurationDisposedError(val Path: string)
 
 /// Reads UTF-8 JSON objects into colon-delimited configuration keys.
 /// Accepts comments and trailing commas, with the .NET default maximum depth of 64.
@@ -36,9 +42,9 @@ public class JsonConfigurationProvider : ConfigurationProvider, ConfigurationRel
     func SubscribeReload(callback: () -> unit) -> Disposable => reloads.SubscribeReload(callback)
     private var watcher: FileSystemWatcher? = null
     private var debounce: Timer? = null
-    private var reloadError: Optional<JsonConfigurationError> = None
+    private var reloadError: Optional<JsonConfigurationFileError> = None
     /// Most recent background reload failure; a successful background reload clears it.
-    val LastReloadError: Optional<JsonConfigurationError> {
+    val LastReloadError: Optional<JsonConfigurationFileError> {
         get {
             if reloadError is Some(let error) { return Some(error) }
             return None
@@ -54,12 +60,18 @@ public class JsonConfigurationProvider : ConfigurationProvider, ConfigurationRel
         ReloadOnChange = reloadOnChange
     }
 
-    /// Reads the file and atomically replaces data on success; failures leave prior data intact.
-    func TryLoad() -> Result<unit, JsonConfigurationError> {
-        if disposed { return Failure(JsonConfigurationError.Disposed) }
+    /// Reads the file and atomically replaces data on success. A disposed provider rejects the load.
+    /// Starting an opt-in watcher can return a FileSystemWatcherError before any file is read.
+    func TryLoad() -> Result<unit, JsonConfigurationFileError | FileSystemWatcherError | JsonConfigurationDisposedError> {
+        if disposed { return Failure(JsonConfigurationDisposedError(Path)) }
         if ReloadOnChange && watcher is null {
             _ = StartWatching()?
         }
+        _ = LoadFile()?
+        return Ok(())
+    }
+
+    private func LoadFile() -> Result<unit, JsonConfigurationFileError> {
         let text = match ReadAllTextSync(Path, 2147483647) {
             Ok(let value) => value
             Failure(FileReadError.NotFound) => {
@@ -68,17 +80,22 @@ public class JsonConfigurationProvider : ConfigurationProvider, ConfigurationRel
                     reloads.Notify()
                     return Ok(())
                 }
-                return Failure(JsonConfigurationError.File(FileReadError.NotFound))
+                return Failure(JsonConfigurationFileError.File(FileReadError.NotFound))
             }
-            Failure(let error) => return Failure(JsonConfigurationError.File(error))
+            Failure(let error) => return Failure(JsonConfigurationFileError.File(error))
         }
-        return LoadText(text)
+        return ApplyText(text).MapError(error => JsonConfigurationFileError.Document(error))
     }
 
     /// Parses supplied JSON instead of reading the file; failed parsing preserves previous values.
     /// Later Load/TryLoad reads Path again. Numeric spelling is preserved; booleans use True/False.
-    func LoadText(json: string) -> Result<unit, JsonConfigurationError> {
-        if disposed { return Failure(JsonConfigurationError.Disposed) }
+    func LoadText(json: string) -> Result<unit, JsonConfigurationError | JsonConfigurationDisposedError> {
+        if disposed { return Failure(JsonConfigurationDisposedError(Path)) }
+        _ = ApplyText(json)?
+        return Ok(())
+    }
+
+    private func ApplyText(json: string) -> Result<unit, JsonConfigurationError> {
         var options = JsonDocumentOptions()
         options.CommentHandling = JsonCommentHandling.Skip
         options.AllowTrailingCommas = true
@@ -96,16 +113,16 @@ public class JsonConfigurationProvider : ConfigurationProvider, ConfigurationRel
         if !(document is JsonObject) { return Failure(JsonConfigurationError.InvalidRoot) }
         let next = MemoryConfigurationProvider(ArrayList<ConfigurationEntry>())
         for pair in (JsonObject)document {
-            _ = Flatten(pair.Value, pair.Key, next)?
+            _ = Flatten(pair.Value, pair.Key, next).MapError(key => JsonConfigurationError.DuplicateKey(key))?
         }
         data = next
         reloads.Notify()
         return Ok(())
     }
 
-    private func StartWatching() -> Result<unit, JsonConfigurationError> {
+    private func StartWatching() -> Result<unit, FileSystemWatcherError> {
         if Path.IsEmpty || Path.ContainsOrdinal("\u0000") {
-            return Failure(JsonConfigurationError.Watch(FileSystemWatcherError.InvalidPath))
+            return Failure(FileSystemWatcherError.InvalidPath)
         }
         var windows = false
         if Environment.GetOperatingSystem() is Ok(let os) {
@@ -124,13 +141,13 @@ public class JsonConfigurationProvider : ConfigurationProvider, ConfigurationRel
             name = Path[(lastSeparator + 1)..]
         }
         if name.IsEmpty || name.ContainsOrdinal("*") || name.ContainsOrdinal("?") {
-            return Failure(JsonConfigurationError.Watch(FileSystemWatcherError.InvalidPath))
+            return Failure(FileSystemWatcherError.InvalidPath)
         }
         let next = FileSystemWatcher(directory, name)
         _ = next.Subscribe(FileChanged)
         if next.TryStart() is Failure(let error) {
             next.Dispose()
-            return Failure(JsonConfigurationError.Watch(error))
+            return Failure(error)
         }
         debounce = Timer(ReloadChangedFile)
         watcher = next
@@ -145,13 +162,13 @@ public class JsonConfigurationProvider : ConfigurationProvider, ConfigurationRel
 
     private func ReloadChangedFile() {
         if disposed { return }
-        match TryLoad() {
+        match LoadFile() {
             Ok(_) => { reloadError = None }
             Failure(let error) => { reloadError = Some(error) }
         }
     }
 
-    /// Stops automatic reload permanently. Retained values remain readable; loading returns Disposed.
+    /// Stops automatic reload permanently. Explicit loads then return JsonConfigurationDisposedError.
     func Dispose() {
         if disposed { return }
         disposed = true
@@ -162,13 +179,13 @@ public class JsonConfigurationProvider : ConfigurationProvider, ConfigurationRel
         watcher = null
     }
 
-    private static func Store(data: MemoryConfigurationProvider, path: string, value: string?) -> Result<unit, JsonConfigurationError> {
-        if data.Find(path) is Some(_) { return Failure(JsonConfigurationError.DuplicateKey(path)) }
+    private static func Store(data: MemoryConfigurationProvider, path: string, value: string?) -> Result<unit, string> {
+        if data.Find(path) is Some(_) { return Failure(path) }
         data.Set(path, value)
         return Ok(())
     }
 
-    private static func Flatten(node: JsonValue, path: string, data: MemoryConfigurationProvider) -> Result<unit, JsonConfigurationError> {
+    private static func Flatten(node: JsonValue, path: string, data: MemoryConfigurationProvider) -> Result<unit, string> {
         if node is JsonObject objectValue {
             if objectValue.Count == 0 {
                 data.Set(path, null)

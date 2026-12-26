@@ -4,6 +4,8 @@ import System.*
 import System.Concurrency.*
 import System.Concurrency.Tasks.*
 import System.Time.*
+import System.Storage.*
+import System.Data.Json.*
 import System.Optional.*
 import System.Result.*
 import Neo.Configuration.*
@@ -12,12 +14,20 @@ import Neo.Configuration.Json.*
 import Neo.DependencyInjection.*
 import NeoClr.Testing.*
 
-async func Settle() -> Task<()> {
+async func Delay(ticks: long) -> Task<()> {
     let done = Promise<()>()
     let timer = Timer(() => { _ = done.Complete(()) })
-    timer.Start(Duration.FromTicks(20000000L))
+    timer.Start(Duration.FromTicks(ticks))
     await done.Task
     timer.Dispose()
+}
+
+// Host file notifications and the provider debounce run asynchronously.
+async func WaitForReload(observed: () -> bool) -> Task<()> {
+    for attempt in 0..100 {
+        if observed() { return }
+        await Delay(1000000L)
+    }
 }
 
 func JsonProvider(configuration: ConfigurationRoot) -> JsonConfigurationProvider {
@@ -33,7 +43,7 @@ async func `JSON reload is opt in and updates DI consumers while preserving vali
     let path = directory + "/appsettings.json"
     let builder: ConfigurationBuilder = DefaultConfigurationBuilder()
     _ = builder.AddJsonFile(path, reloadOnChange: true)
-    let configuration = builder.Build()
+    use configuration = builder.Build()
     let json = JsonProvider(configuration)
     use logging = DefaultLoggerFactory()
     logging.AddConsole()
@@ -43,7 +53,7 @@ async func `JSON reload is opt in and updates DI consumers while preserving vali
     let fixedBuilder: ConfigurationBuilder = DefaultConfigurationBuilder()
     _ = fixedBuilder.AddJsonFile(path)
     use fixedConfiguration = fixedBuilder.Build()
-    let optional = JsonConfigurationProvider(directory + "/optional.json", optional: true, reloadOnChange: true)
+    use optional = JsonConfigurationProvider(directory + "/optional.json", optional: true, reloadOnChange: true)
     _ = Assert.True(optional.TryLoad() is Ok(_), "Optional file starts absent")?
     let services: ServiceCollection = DefaultServiceCollection()
     if services.AddConfiguration(configuration) is Failure(_) { Panic("Cannot register configuration") }
@@ -53,34 +63,34 @@ async func `JSON reload is opt in and updates DI consumers while preserving vali
     _ = Assert.Equal("before", section["Name"] ?? "")?
 
     Console.WriteLine("READY changed")
-    await Settle()
+    await WaitForReload(() => section["Name"] == "changed")
     _ = Assert.Equal("changed", section["Name"] ?? "")?
     _ = Assert.True(logger.IsEnabled(LogLevel.Debug), "Watched reload refreshes logging; malformed JSON preserves rules")?
     _ = Assert.Equal("before", fixedConfiguration["Greeting:Name"] ?? "")?
 
     Console.WriteLine("READY malformed")
-    await Settle()
+    await WaitForReload(() => json.LastReloadError is Some(_))
     _ = Assert.Equal("changed", section["Name"] ?? "")?
     _ = Assert.True(logger.IsEnabled(LogLevel.Debug), "Watched reload refreshes logging; malformed JSON preserves rules")?
-    _ = Assert.True(json.LastReloadError is Some(JsonConfigurationError.Json(_)), "Malformed reload is observable")?
+    _ = Assert.True(json.LastReloadError is Some(JsonConfigurationFileError.Document(JsonConfigurationError.Json(JsonParseError.Syntax(_)))), "Malformed reload is observable")?
 
     Console.WriteLine("READY replaced")
-    await Settle()
+    await WaitForReload(() => section["Name"] == "replaced")
     _ = Assert.Equal("replaced", section["Name"] ?? "")?
     _ = Assert.True(!logger.IsEnabled(LogLevel.Warning), "Atomic replacement refreshes error threshold")?
     _ = Assert.True(json.LastReloadError is None, "Successful reload clears error")?
 
     Console.WriteLine("READY deleted")
-    await Settle()
+    await WaitForReload(() => json.LastReloadError is Some(_))
     _ = Assert.Equal("replaced", section["Name"] ?? "")?
     _ = Assert.True(!logger.IsEnabled(LogLevel.Warning), "Atomic replacement refreshes error threshold")?
-    _ = Assert.True(json.LastReloadError is Some(JsonConfigurationError.File(_)), "Required missing file retains data")?
+    _ = Assert.True(json.LastReloadError is Some(JsonConfigurationFileError.File(FileReadError.NotFound)), "Required missing file retains data")?
 
     Console.WriteLine("READY optional-created")
-    await Settle()
+    await WaitForReload(() => optional.Find("Value") is Some("created"))
     _ = Assert.True(optional.Find("Value") is Some("created"), "Optional file appears")?
     Console.WriteLine("READY optional-deleted")
-    await Settle()
+    await WaitForReload(() => optional.Find("Value") is None)
     _ = Assert.True(optional.Find("Value") is None, "Optional deletion clears data")?
 
     root.Dispose()
@@ -88,8 +98,8 @@ async func `JSON reload is opt in and updates DI consumers while preserving vali
     configuration.Dispose()
     optional.Dispose()
     Console.WriteLine("READY disposed")
-    await Settle()
+    await Delay(20000000L)
     _ = Assert.True(json.Find("Greeting:Name") is Some("replaced"), "Disposal stops reload")?
-    _ = Assert.True(json.TryLoad() is Failure(JsonConfigurationError.Disposed), "Disposed provider cannot load")?
+    _ = Assert.True(json.TryLoad() is Failure(JsonConfigurationDisposedError), "Disposed provider cannot load")?
     return Ok(())
 }

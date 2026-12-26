@@ -78,7 +78,10 @@ booleans use True/False, null stays null, empty objects become null and empty ar
 become empty strings, following the [.NET 10 JSON configuration parser](https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/Microsoft.Extensions.Configuration.Json/src/JsonConfigurationFileParser.cs).
 Scalar flattened collisions are rejected. Empty containers overwrite prior values,
 matching Microsoft.Extensions.Configuration.Json ordering. JsonConfigurationError preserves
-file and JSON errors and distinguishes InvalidRoot and DuplicateKey. TryLoad and
+the parser cause and distinguishes InvalidRoot and DuplicateKey. File loads preserve
+that document error or the underlying FileReadError in JsonConfigurationFileError.
+Explicit loads can also report a disposed provider. TryLoad exposes the original
+FileSystemWatcherError if automatic watcher setup fails. TryLoad and
 LoadText return Results and replace data only on success; Load faults on failure.
 An optional missing-file reload clears prior data. Root reload is not transactional
 across providers. Writes modify only provider memory; reloading restores file values.
@@ -111,6 +114,12 @@ macOS use their existing watcher backends. Preview 19 qualification now covers
 Windows watcher ownership/lifecycle; Windows reload additionally needs the newly
 implemented [native file-input binding](windows-native-host.md#bounded-utf-8-file-input-2026-10-30-development).
 The refreshed Windows package remains under qualification.
+
+The December 26 error-contract checks passed on the interpreter and JIT. On the
+validation Mac, the default FSEvents backend missed changes even in the standalone
+native provider probe. A validation-only kqueue build exercised live reload on
+both engines using physical file replacement, recreation and deletion. End-to-end
+FSEvents delivery remains unverified for this change.
 
 Background failures retain the last valid data and are exposed by LastReloadError;
 optional deletion instead clears data. This deliberately avoids an unobserved

@@ -160,7 +160,7 @@
     "extensions/Neo.Configuration/src/Neo.Configuration.Abstractions/Neo/Configuration/Contracts.rvn": "9ff553192f9d47a3d5adc7fb1072033a246549663d61bd77850cf21de8ff6bc8",
     "extensions/Neo.Configuration/src/Neo.Configuration.EnvironmentVariables/Neo/Configuration/EnvironmentVariables/EnvironmentVariablesConfiguration.rvn": "884cb1c0287eb9d9d3111208222e9046943a59a02768c0290e4592cf8749c370",
     "extensions/Neo.Configuration/src/Neo.Configuration.EnvironmentVariables/Neo/Configuration/EnvironmentVariablesExtensions.rvn": "dfc6a6b2b73ef41b087aeb3a1550ad522f3594628973d3dca943b965f3cbcf09",
-    "extensions/Neo.Configuration/src/Neo.Configuration.Json/Neo/Configuration/Json/JsonConfiguration.rvn": "92ca8b9e24b7fcac30600700e158d3840620e251ac2f2f9e83bcac6b6c722517",
+    "extensions/Neo.Configuration/src/Neo.Configuration.Json/Neo/Configuration/Json/JsonConfiguration.rvn": "aecb5438c6cdb824f9530ea3c5f06b0aac92ccaf79418806aeaa4d56e16ef018",
     "extensions/Neo.Configuration/src/Neo.Configuration.Json/Neo/Configuration/JsonConfigurationExtensions.rvn": "0fff9c50af98da93c6202fedfa88d48f754a4052cada71d8b30e7d5da14ee505",
     "extensions/Neo.DependencyInjection/src/Neo.DependencyInjection/Neo/DependencyInjection/ConstructorPlan.rvn": "8a91542dff26df6f1c9a88d6bb1f66464e41b0961c898ecfbd63c31a37ef869d",
     "extensions/Neo.DependencyInjection/src/Neo.DependencyInjection/Neo/DependencyInjection/Services.rvn": "b01729140eee81beab109aee943d937188dcd0dd9afee80a93f8672c7cbd5298",

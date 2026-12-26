@@ -4098,3 +4098,6 @@ unsupported content and mapping errors. [XML recovery contracts](xml.md#errors).
 
 The localization provider reference includes input-specific loader signatures and
 `InvalidLocalizationScopeError.Message`. [Loader recovery contracts](localization.md#json-provider).
+
+The JSON configuration reference distinguishes document, file, disposal and watcher
+startup failures. [Configuration provider contracts](configuration.md#automatic-reload).

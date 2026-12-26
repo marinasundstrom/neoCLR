@@ -23,7 +23,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   `JsonStringMapError` directly for localization catalogue failures. Stream reads
   also expose `TextReadError`, file loads expose `FileReadError`, and scoped
   loads add `InvalidLocalizationScopeError`. These replace `LocalizationError`.
-  `JsonConfigurationError.Json` now carries `JsonParseError`.
+  `JsonConfigurationError` covers document failures and retains `JsonParseError`.
+  File loads and `LastReloadError` now use `JsonConfigurationFileError` to distinguish
+  storage and document failures. `TryLoad` reports watcher setup errors directly.
+  Explicit loads report `JsonConfigurationDisposedError` after disposal.
 - XML factories and tree edits now report validation failures directly. Nested
   element construction identifies unsupported content by index. Remove the Result
   unwrap from empty element creation and child creation with a validated XmlName.

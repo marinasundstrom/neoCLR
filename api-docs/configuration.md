@@ -84,9 +84,11 @@ The abstractions and base implementation do not reference System.Data.
 | JsonConfigurationExtensions | `builder.AddJsonFile(path: string, optional: bool = false, reloadOnChange: bool = false)` adds a file source. Returns the builder; no I/O until Build. Named arguments may skip optional. |
 | JsonConfigurationSource | Constructor `(path: string, optional: bool = false, reloadOnChange: bool = false)`, read-only Path/Optional/ReloadOnChange and Build(builder) producing a fresh provider. |
 | JsonConfigurationProvider | Constructor `(path: string, optional: bool = false, reloadOnChange: bool = false)`; Path/Optional/ReloadOnChange, Find, Set, GetChildKeys, Load and Dispose. Relative paths use the working directory. Set changes memory only. Load faults on failure; Reload through the root rereads the file. |
-| JsonConfigurationProvider.TryLoad | Returns `Result<unit, JsonConfigurationError>`. Failed reads/parsing preserve previous values. A missing optional file replaces values with an empty provider. |
-| JsonConfigurationProvider.LoadText | Parses supplied text with the same rules and atomic replacement; future Load rereads Path. Returns the same Result. |
-| JsonConfigurationError | File(FileReadError), Json(JsonParseError), Watch(FileSystemWatcherError), Disposed, InvalidRoot and DuplicateKey(string). Duplicate flattened keys compare ignoring case. |
+| JsonConfigurationProvider.LoadText | Returns `Result<unit, JsonConfigurationError \| JsonConfigurationDisposedError>`. Parses and replaces values atomically, without reading a file or starting a watcher. |
+| JsonConfigurationProvider.TryLoad | Returns `Result<unit, JsonConfigurationFileError \| FileSystemWatcherError \| JsonConfigurationDisposedError>`. A watcher error can occur during opt-in setup. A missing optional file clears the values. |
+| JsonConfigurationError | Document failures are `Json(error: JsonParseError)`, `InvalidRoot`, and `DuplicateKey(key: string)`. The last case identifies the colliding flattened key under case-insensitive comparison. |
+| JsonConfigurationFileError | `File(error: FileReadError)` preserves the storage cause. `Document(error: JsonConfigurationError)` preserves the parse or flattening cause. |
+| JsonConfigurationDisposedError | `Path` identifies the disposed provider on an explicit load. |
 
 Objects use colon keys and arrays numeric segments. Strings decode JSON escapes;
 numbers retain their text, booleans become True/False, null stays null, empty
@@ -113,14 +115,14 @@ Changes, deletion, rename/replacement and rescan notifications schedule a read a
 the application must keep its asynchronous event loop alive.
 
 Existing sections and DI consumers read the new values without rebuilding services.
-`LastReloadError: Optional<JsonConfigurationError>` records the most recent
-background failure; successful background loading clears it. Malformed JSON or a
+`LastReloadError: Optional<JsonConfigurationFileError>` records the most recent
+background file or document failure. Successful background loading clears it. Malformed JSON or a
 missing required file leaves the last valid values intact. Deleting an optional
 file clears its values. Initial Load still faults; use TryLoad for recoverable setup.
 LoadText does not start watching. Set changes memory only and does not stop watching.
 
 Dispose stops the timer and watcher permanently and is idempotent. Retained provider
-values remain readable/mutable, but TryLoad and LoadText return Disposed. Disposing
+values remain readable/mutable, but TryLoad and LoadText return `JsonConfigurationDisposedError`. Disposing
 the owning configuration root disposes its providers and invalidates its sections.
 No reload token or application callback API is introduced in this slice.
 
