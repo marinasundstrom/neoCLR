@@ -21786,3 +21786,13 @@ value to a required type can call `Never.Absurd<T>`, which terminates if reached
 The .NET projection emits a direct method return as `[DoesNotReturn] void` and
 uses `Raven.Never` in generic arguments. Both targets retain their existing
 terminal mechanisms.
+
+On the bootstrap track, [Raven 6f03c05c6](https://github.com/marinasundstrom/raven/commit/6f03c05c69ed91a1eb51ebefd5e9498c32e45b5b)
+compiled all 312 core sources from neoCLR `13f2c3bf8`. The resulting
+`System.Runtime.dll` had SHA-256
+`e5c11ef1cfd51fd1a2e2116b478c47517f46036d9599b25b34f7aee13ec3ce02`.
+The compiler used the resulting core to build the [Never sample](../samples/never/Main.rvn),
+and the interpreter and JIT loaded that same image as their object root.
+Both printed `42`. Changing the call to `Read(false)` terminated with
+`UserFault: Gate is closed` on both engines. Bounded and open-ended string
+ranges selected the expected graphemes from `"a😀z"` on both engines.
