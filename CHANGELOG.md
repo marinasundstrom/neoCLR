@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Documented the recovery paths of each reflection operation, including the distinction between overload search and exact constructor invocation, and the current native coverage.
+
 - SqlError.Mapping carries a SqlMappingError. Row conversions retain their original failure, and reflection failures retain the member or target type and ReflectionError. Use SqlError.InvalidMapping for a descriptive mapping rule. PostgreSQL transport failures retain the socket operation and its typed cause.
 
 - Buffered SQL row access reports ordinal, name, null and conversion failures per accessor. Numeric failures retain the column and the original format or overflow cause.

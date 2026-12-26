@@ -40,3 +40,22 @@ The .NET comparison is about operation boundaries. A stream reader constructor c
 Apply `System.Error` when a public error participates in a shared diagnostic or cause chain. A precise `Result<T, E>` does not require that interface. Reuse an existing record for one failure form, use a union for meaningful alternatives, and compose types where operations meet. A conversion that loses a provider cause or flattens it to text defeats that design even when the destination union is small.
 
 Each implementation slice should include a caller that consumes the narrowed type, a test for every newly distinguished recovery path, and interpreter/JIT validation. For native-backed operations, document which layer produces each status. For extension points, include a supplied implementation that fails and verify that callers can recover its original cause.
+
+## Reflection status audit (2026-12-26)
+
+The public wrappers use three different mechanisms for construction. The parameterless overload, overload search with arguments and invocation of an exact constructor each need their own recovery contract. The following table records the status producers at the two execution boundaries. A fault thrown by invoked user code remains terminal.
+
+| Public operation | Recoverable outcomes in addition to unbound metadata | Native JIT boundary |
+| --- | --- | --- |
+| Parameterless construction | Unsupported type, access denied, missing constructor | The retained construction adapter selects a public parameterless constructor. |
+| Constructor search with arguments | Unsupported type, access denied, missing or ambiguous match, invalid arguments | No equivalent general search binding was identified. Exact-constructor support does not qualify overload search. |
+| Invoke an exact constructor | Unsupported type, access denied, missing constructor, invalid arguments | The retained constructor adapter validates owner, visibility and arguments. It never searches for overloads. |
+| Invoke a method | Unsupported method, access denied, invalid receiver or arguments | No general method-invocation binding was identified for this intrinsic. |
+| Field get / set | Unsupported field, access denied and invalid receiver. Only set validates an assigned value. | The retained field adapter also checks the intrinsic argument vector. The public wrappers construct it with fixed arity. |
+| Property get / set | Unsupported property, access denied, missing accessor and invalid receiver. Only set validates an assigned value. | The retained property adapter checks the selected accessor, including receiver and setter value. |
+
+The generic construction overload additionally checks the requested result type in Raven. A missing member definition maps to the operation’s existing unsupported-member or missing-constructor outcome. Status 9 originates only in constructor overload search. The field and method decoders still contain unreachable alternatives. A signature migration needs adapters for SQL, JSON, XML and DI, and tests for each retained native operation. Keep native capability gaps explicit when scheduling that migration.
+
+Sources: [guest decoders](../../runtime/System.Runtime/src/System.Runtime/System/Runtime/Reflection/ReflectionExtensions.rvn), [interpreter members](../../src/reflection_members.rs), [interpreter properties](../../src/reflection_properties.rs), [native construction](../../runtime/codegen/src/reflection_construction.rs), [exact constructors](../../runtime/codegen/src/reflection_constructors.rs), [fields](../../runtime/codegen/src/reflection_fields.rs) and [properties](../../runtime/codegen/src/reflection_properties.rs).
+
+The focused interpreter suites exercised constructor selection and exact invocation, field reads and writes, and property reads and writes (24 passing tests). The native codegen tests exercise retained constructors and properties. Existing [field qualification](../validation/field-reflection/README.md) records execution on both engines, including rejected receivers and readonly writes.
