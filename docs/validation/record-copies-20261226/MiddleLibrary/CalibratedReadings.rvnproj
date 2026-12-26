@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>CalibratedReadings</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../ThreeLevels/CalibratedReading.rvn" />
+    <Reference Include="BaseReadings">
+      <HintPath>../BaseLibrary/bin/neoclr/BaseReadings.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>
