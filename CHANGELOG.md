@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Recorded a future Neo.Web request-localization scenario covering language preference, resource fallback and per-request formatting culture.
+
 - Added DurationFormatter and routed Duration.ToString through the same UTF-8 writer. The formatter preflights capacity and preserves the existing constant and culture-sensitive representations.
 
 - Added PersonName as a common name template, with UTF-8 display formatting and explicit projection from JapaneseName.

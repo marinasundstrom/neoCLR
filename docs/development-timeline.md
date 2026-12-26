@@ -18,6 +18,8 @@ The author then specified value objects for individual naming conventions and se
 
 The author asked for a more commonly used international name template with given, middle and family names. The assistant proposed an explicit JapaneseName projection and a default display that honors a supplied full spelling. The [common template](design/composable-formatting.md#default-person-name-template) keeps mononyms and multiword components intact. Reverse conversion and free-text parsing remain open.
 
+The author asked to explore request language selection in Neo.Web later, drawing on ASP.NET Core conventions. The assistant proposed testing resource fallback independently of formatting culture and recorded the [scenario](design/composable-formatting.md#neoweb-request-localization-future-scenario) for that future slice.
+
 ## 2026-12-26 — TOML configuration direction
 
 The author requested TOML as the default Neo.Web file format and JSON through
