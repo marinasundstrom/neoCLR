@@ -1,5 +1,13 @@
 # Development conversation record
 
+## 2026-12-26 — Reintegrating generic parsing support
+
+The author asked to integrate the metadata and runtime support first, then
+qualify Raven inference with competing overloads on both targets and retire
+the experiment branches. The first slice brings the constructed interface
+bound and its method-scoped parameter into native metadata and JIT validation.
+Public parser adoption remains a separate decision.
+
 ## 2026-12-26 — Record inheritance across assembly boundaries
 
 The author asked to move the derived record into the consuming app. Both native compiler tracks rejected its copy constructor. The author requested fixes on both tracks and specified C# copying semantics. The [fixture](validation/record-copies-20261226/) checks subtype, inherited and derived state, and the original object after two updates.

@@ -21809,3 +21809,14 @@ The fixture also places only the base record in a library. A consumer-defined
 record must override the imported clone slot and pass the original object to
 the protected base copy constructor. Rebuild older Raven libraries that emitted
 an internal constructor before deriving a record in another assembly.
+
+## Dependent interface constraints in native method metadata
+
+A generic reader can carry a bound such as `T: Source<E>` across assemblies.
+The metadata SDK authors the constructed interface and its method parameter
+ordinal. The importer resolves that ordinal in the declaring method's scope.
+The existing interpreter conformance check and the JIT specialization check
+use the closed interface. The metadata test exercises a matching argument,
+a mismatched argument and a binary round trip (`--authored-method-bounds`).
+This uses the native image under the existing Runtime Contract configuration.
+The public Parsable interface and built-in conformances are still experimental.
