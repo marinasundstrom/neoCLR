@@ -18,6 +18,26 @@ Both passing images call `Reading.<Clone>$` virtually before setting `Station`. 
 
 The split fixture passed on the interpreter and JIT with both Raven main `a45376f6a` and bootstrap `6f03c05c6`. Disassembly of the main-track consumer showed a reference to `Readings`, a virtual clone call in `Move`, and both record definitions in the library alone.
 
+### Base in the library, derived record in the app
+
+[BaseReadings.rvnproj](BaseLibrary/BaseReadings.rvnproj) exports only `Reading`.
+[DerivedApp.rvnproj](DerivedApp/DerivedApp.rvnproj) imports that DLL, declares
+`Measured` and runs the same assertions. This layout requires both a virtual
+override of an imported slot and a call to an imported protected copy constructor.
+Before the fix, the native compilers rejected the derived constructor with
+`NEOMETA001: direct base constructor unavailable`.
+
+The split hierarchy passes on the neoCLR interpreter and JIT with
+[Raven main](https://github.com/marinasundstrom/raven/commit/9a8d9fa13)
+and [Raven bootstrap](https://github.com/marinasundstrom/raven/commit/6085a77d2).
+Each compiler also has a .NET execution test that checks the base and derived
+copy constructors' visibility and the override's base definition.
+
+A separate bootstrap check at `6085a77d2` compiled the two record declarations
+from different source files into the **same assembly**. Loading that hierarchy
+on the interpreter failed with `inherited field names cannot be hidden in this
+preview`. The library/app fixture above imports the base from a compiled assembly.
+
 ## Reproduce
 
 From this directory, set `NeoClrBundleRoot` to the matching development bundle and `RVNC` to the Raven compiler DLL. These commands use the macOS ARM64 JIT host and a code generator containing neoCLR fix `679b34afc`.
@@ -45,6 +65,10 @@ check_both_engines bin/neoclr/RecordCopies.dll
 dotnet "$RVNC" neoclr --project Library/Readings.rvnproj
 dotnet "$RVNC" neoclr --project Consumer/Consumer.rvnproj
 check_both_engines Consumer/bin/neoclr/Consumer.dll --module Library/bin/neoclr/Readings.dll
+
+dotnet "$RVNC" neoclr --project BaseLibrary/BaseReadings.rvnproj
+dotnet "$RVNC" neoclr --project DerivedApp/DerivedApp.rvnproj
+check_both_engines DerivedApp/bin/neoclr/DerivedApp.dll --module BaseLibrary/bin/neoclr/BaseReadings.dll
 ```
 
 A passing run prints `Record copies preserved subtype, inherited state and original values`.
