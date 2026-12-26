@@ -1,0 +1,52 @@
+import System.*
+import System.Collections.*
+import System.Globalization.*
+import System.Result.*
+import Experiments.Configuration.*
+
+public union VerbosityParseError {
+    case Empty
+    case UnknownName(name: string)
+}
+
+public struct LogVerbosity : Parsable<VerbosityParseError> {
+    val Level: int
+    private init(level: int) { Level = level }
+
+    static val Normal: LogVerbosity => LogVerbosity(1)
+
+    static func Parse(value: string) -> Result<LogVerbosity, VerbosityParseError> {
+        return Parse(value, Culture.Current)
+    }
+
+    static func Parse(value: string, culture: Culture) -> Result<LogVerbosity, VerbosityParseError> {
+        // Configuration tokens have the same spelling in every culture.
+        if value == "quiet" { return Ok(LogVerbosity(0)) }
+        if value == "normal" { return Ok(Normal) }
+        if value == "verbose" { return Ok(LogVerbosity(2)) }
+        if value.IsEmpty { return Failure(VerbosityParseError.Empty) }
+        return Failure(VerbosityParseError.UnknownName(value))
+    }
+}
+
+func CheckVerbosity() {
+    let settings = HashMap<string, string>(StringComparer.Ordinal)
+    settings.Set("logging", "verbose")
+    settings.Set("empty", "")
+    settings.Set("unknown", "loud")
+    let fallback = LogVerbosity.Normal
+
+    let parsed = Read(settings, "logging", fallback, Culture.Invariant)!
+    if parsed.Level != 2 { Panic("Expected verbose logging") }
+    let absent = Read(settings, "missing", fallback, Culture.Invariant)!
+    if absent.Level != 1 { Panic("Expected the configured fallback") }
+
+    let empty = Read(settings, "empty", fallback, Culture.Invariant)
+    if empty is not Failure(VerbosityParseError.Empty) { Panic("Expected an empty-name error") }
+    let unknown = Read(settings, "unknown", fallback, Culture.Invariant)
+    let typed: Result<LogVerbosity, VerbosityParseError> = unknown
+    if typed is Failure(VerbosityParseError.UnknownName(let name)) {
+        if name == "loud" { return }
+    }
+    Panic("Expected the unrecognized name")
+}
