@@ -42,12 +42,14 @@ Future formatter adapters can live alongside the class-library types that own th
 
 ## Qualifying additional locales
 
-Keep currency identity on Money. Treat a pinned CLDR release as the source for locale defaults and keep explicit display choices, such as ISO code and fractional precision, at the call site. Before adding a profile, verify exact UTF-8 output and an undersized destination on both engines. Three examples from CLDR 48 expose different limits of the current five-profile renderer. [Unicode number formatting](https://unicode.org/reports/tr35/tr35-numbers.html)
+Keep currency identity on Money. Treat a pinned CLDR release as the source for locale defaults and keep explicit display choices, such as ISO code and fractional precision, at the call site. Before adding a profile, verify exact UTF-8 output and an undersized destination on both engines. Three examples from CLDR 48 expose different limits of the initial five-profile renderer. [Unicode number formatting](https://unicode.org/reports/tr35/tr35-numbers.html)
 
-| Locale | Convention | What the renderer would need |
+| Locale | Convention | Implementation status or requirement |
 | --- | --- | --- |
-| Hindi (India) | 12345678 groups as `1,23,45,678`. | Distinct primary and secondary group sizes in both sizing and emission. [Hindi data](https://github.com/unicode-org/cldr-json/blob/48.0.0/cldr-json/cldr-numbers-full/main/hi/numbers.json) · [.NET CurrencyGroupSizes](https://learn.microsoft.com/en-us/dotnet/api/system.globalization.numberformatinfo.currencygroupsizes) |
+| Hindi (India) | 12345678 groups as `1,23,45,678`. | Implemented for hi-IN. Sizing, emission and grouped parsing use primary and secondary group sizes. [Hindi data](https://github.com/unicode-org/cldr-json/blob/48.0.0/cldr-json/cldr-numbers-full/main/hi/numbers.json) · [.NET CurrencyGroupSizes](https://learn.microsoft.com/en-us/dotnet/api/system.globalization.numberformatinfo.currencygroupsizes) |
 | Arabic (Egypt) | The default numbering system uses Arabic-Indic digits, Arabic separators and directional marks. | Size and emit the selected digit set, sign and marks as UTF-8. [Egyptian Arabic data](https://github.com/unicode-org/cldr-json/blob/48.0.0/cldr-json/cldr-numbers-full/main/ar-EG/numbers.json) |
 | French (Switzerland) | The ordinary decimal separator is a comma, the currency decimal separator a period, and the grouping separator a narrow no-break space. | Select monetary separators during layout and test the actual space code point. [Swiss French data](https://github.com/unicode-org/cldr-json/blob/48.0.0/cldr-json/cldr-numbers-full/main/fr-CH/numbers.json) |
 
 Person names are another future formatter use case. Start from supplied name parts and retain the person’s preferred order when available. Formatting a Japanese name for an English audience raises two distinct inputs, the name locale and the display locale. Test mononyms, multiword surnames and two surnames before settling a public name model. [Unicode person name formatting](https://unicode.org/reports/tr35/tr35-personNames.html)
+
+The hi-IN profile follows CLDR 48 Hindi numeric data with the default Latin numbering system and INR as the local currency. The floating-point N path groups the native fixed-format result after rounding, which incurs an intermediate string for grouped Hindi output. Integer and decimal renderers place groups directly in their output buffers. [Hindi currency symbols](https://github.com/unicode-org/cldr-json/blob/48.0.0/cldr-json/cldr-numbers-full/main/hi/currencies.json)

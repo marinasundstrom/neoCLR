@@ -12,4 +12,9 @@ func Main() {
     Console.WriteLine(symbol.Format(price, "C", Culture.SwedishSweden))
     Console.WriteLine(code.Format(price, "C", Culture.EnglishUnitedStates))
     Console.WriteLine(code.Format(price, "C", Culture.SwedishSweden))
+
+    let india = Culture.HindiIndia
+    let amount = 12345678.90m
+    Console.WriteLine(amount.ToString("N2", india))
+    Console.WriteLine(symbol.Format(Money(amount, Currency.INR), "C", india))
 }

@@ -131,3 +131,59 @@ func `MoneyFormatter appends a complete UTF-8 amount or preserves the prefix`() 
     _ = Assert.True(!formatter.TryFormat(money, "", Culture.SwedishSweden, shortWriter), "One byte short")?
     return Assert.True(shortWriter.BytesWritten == 1 && shortBytes[0] == (byte)62, "Prefix retained")
 }
+
+[Test]
+func `Hindi India groups numeric values from the right after rounding`() -> Result<unit, TestFailure> {
+    let culture = Culture.HindiIndia
+    _ = Assert.Equal("hi-IN", SystemCultureProvider.FromPreference("hi_IN.UTF-8").Current.Name)?
+    _ = Assert.Equal("hi", culture.Language.Code)?
+    let sizes = culture.NumberFormat.NumberGroupSizes
+    _ = Assert.True(sizes.Length == 2 && sizes[0] == 3 && sizes[1] == 2, "Primary and secondary sizes")?
+    sizes[1] = 4
+    _ = Assert.True(culture.NumberFormat.NumberGroupSizes[1] == 2, "Fresh group-size snapshot")?
+    let hundreds = 999
+    _ = Assert.Equal("999", hundreds.ToString("N0", culture))?
+    let thousand = 1000
+    _ = Assert.Equal("1,000", thousand.ToString("N0", culture))?
+    let fiveDigits = 99999
+    _ = Assert.Equal("99,999", fiveDigits.ToString("N0", culture))?
+    let lakh = 100000
+    _ = Assert.Equal("1,00,000", lakh.ToString("N0", culture))?
+    let negative = -12345678L
+    _ = Assert.Equal("-1,23,45,678.00", negative.ToString("N", culture))?
+    let decimalTie = 99999.5m
+    _ = Assert.Equal("1,00,000", decimalTie.ToString("N0", culture))?
+    let single = 123456.5f
+    _ = Assert.Equal("1,23,456.50", single.ToString("n", culture))?
+    let doubleTie = -99999.5
+    _ = Assert.Equal("-1,00,000", doubleTie.ToString("N0", culture))?
+    let fractional = 12345678.5m
+    _ = Assert.Equal("12345678.50", fractional.ToString("F2", culture))?
+    let integer = 12345678
+    _ = Assert.Equal("12,345,678", integer.ToString("N0", Culture.Invariant))?
+    let Ok(parsed) = Int32.Parse("1,23,45,678", culture) else { return Assert.True(false, "Grouped integer") }
+    _ = Assert.True(parsed == 12345678, "Parsed value")?
+    return Assert.True(Int32.Parse("12,345,678", culture) is Failure(_), "Reject a three-digit middle group")
+}
+
+[Test]
+func `Hindi India currency formatting preserves identity and exact UTF-8 sizing`() -> Result<unit, TestFailure> {
+    let culture = Culture.HindiIndia
+    let amount = 12345678.90m
+    let sizes = culture.NumberFormat.CurrencyGroupSizes
+    _ = Assert.True(sizes.Length == 2 && sizes[0] == 3 && sizes[1] == 2, "Currency group sizes")?
+    let expected = "₹1,23,45,678.90"
+    _ = Assert.Equal(expected, amount.ToString("C", culture))?
+    _ = Assert.Equal("$1,23,45,678.90", Money(amount, Currency.USD).Format(culture))?
+    let Ok(money) = Money.Parse(expected, Currency.INR, culture) else { return Assert.True(false, "Grouped rupees") }
+    _ = Assert.True(money.Currency == Currency.INR && money.Amount == amount, "Parsed identity and amount")?
+    _ = Assert.True(Money.Parse("₹123,45,678.90", Currency.INR, culture) is Failure(_), "Oversized leading group")?
+    _ = Assert.True(Money.Parse("₹12,34.90", Currency.INR, culture) is Failure(_), "Short primary group")?
+    let bytes = System.Array<byte>.Create(expected.Utf8Bytes.Length)
+    let writer = FormatWriter(bytes)
+    let formatter = MoneyFormatter()
+    _ = Assert.True(writer.TryFormat(money, "", culture, formatter), "Exact byte capacity")?
+    _ = Assert.Equal(expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+    let shortWriter = FormatWriter(System.Array<byte>.Create(bytes.Length - 1))
+    return Assert.True(!formatter.TryFormat(money, "", culture, shortWriter) && shortWriter.BytesWritten == 0, "One byte short")
+}

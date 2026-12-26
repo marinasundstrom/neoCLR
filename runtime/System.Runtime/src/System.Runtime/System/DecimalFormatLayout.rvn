@@ -10,6 +10,7 @@ internal struct DecimalFormatLayout {
     private val scale: int
     private val fraction: int
     private val integerDigits: int
+    private val grouping: NumberGrouping
     private val grouped: bool
     private val separator: string
     private val group: string
@@ -34,6 +35,7 @@ internal struct DecimalFormatLayout {
             leading /= (ulong)10
         }
         integerDigits = if digits > scale { digits - scale } else { 1 }
+        grouping = NumberGrouping.ForCulture(culture)
         grouped = code == 78 || code == 67
         separator = NumberFormat.DecimalSeparator(culture)
         group = NumberFormat.GroupSeparator(culture)
@@ -44,7 +46,7 @@ internal struct DecimalFormatLayout {
         let minus = if monetary { CurrencyFormatting.NegativeSign(culture) } else { "-" }
         sign = if negative && !magnitude.IsZero { minus } else { "" }
         space = if after { " " } else if monetary { CurrencyFormatting.PrefixSpace(symbol) } else { "" }
-        let groups = if grouped { (integerDigits - 1) / 3 } else { 0 }
+        let groups = if grouped { grouping.Count(integerDigits) } else { 0 }
         let decimalPoint = if fraction > 0 { separator.Utf8Bytes.Length } else { 0 }
         let marks = if after { 2 } else { 1 }
         length = sign.Utf8Bytes.Length + symbol.Utf8Bytes.Length + space.Utf8Bytes.Length + marks * direction.Utf8Bytes.Length +
@@ -81,7 +83,7 @@ internal struct DecimalFormatLayout {
         var limb = magnitude.Get(exponent / 9)
         for index in 0..(integerDigits + fraction) {
             if index == integerDigits { cursor = neoCLR.Runtime.TryCopyUtf8(separator, buffer, cursor) }
-            else if grouped && index > 0 && index < integerDigits && (integerDigits - index) % 3 == 0 {
+            else if grouped && index > 0 && index < integerDigits && grouping.IsBoundary(integerDigits - index) {
                 cursor = neoCLR.Runtime.TryCopyUtf8(group, buffer, cursor)
             }
             let digit = if exponent < 0 { (ulong)0 } else { limb / divisor % (ulong)10 }

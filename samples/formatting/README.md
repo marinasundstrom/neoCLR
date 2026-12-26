@@ -5,3 +5,5 @@ LengthDemo formats 2,400 metres as `2,40 km` using an explicit Swedish culture. 
 Build LengthDemo.rvnproj against a matching development bundle. The [formatting contract](../../api-docs/text-numbers.md#composable-utf-8-formatting-development) describes capacity failures and nested rollback.
 
 The same sample formats a USD price of 1234.5. In en-US it prints `$1,234.50` with the default MoneyFormatter and `USD 1,234.50` with CurrencyDisplay.Code. In sv-SE those become `1 234,50 US$` and `1 234,50 USD`. The spaces in the Swedish output and after the US currency code are nonbreaking.
+
+The Hindi (India) example prints `1,23,45,678.90` and `₹1,23,45,678.90`. Count from the right of the integer part: the first group contains three digits and each preceding full group contains two.

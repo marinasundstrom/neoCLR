@@ -230,7 +230,7 @@ rates or cash rounding are supplied.
 
 `Currency` is an immutable identity with `Code`, `DecimalDigits`, `GetSymbol(culture)`,
 typed/boxed equality, hash and code `ToString`. The bounded catalog is SEK, ILS,
-GBP, USD, EUR, JPY and Unspecified/XXX. `Currency.Parse(code)` requires exact uppercase
+GBP, USD, EUR, JPY, INR and Unspecified/XXX. `Currency.Parse(code)` requires exact uppercase
 codes and returns `Result<Currency, CurrencyError>` (`UnsupportedCode` otherwise).
 JPY defaults to zero fractional display digits, others to two. Lower-level
 `Currency.Format(decimal, culture)` and its explicit precision overload remain
@@ -261,3 +261,7 @@ System.Globalization.DecimalFormatter accepts Decimal and a Decimal format strin
 System.Globalization.MoneyFormatter implements Formatter<Money, string>. Construct MoneyFormatter() for the localized currency symbol or MoneyFormatter(CurrencyDisplay.Code) for the stored three-letter code. Both TryFormat and the Format convenience method accept an empty string or C/c for the currency’s default precision, or C/c followed by one or two digits for 0–99 decimal places. Invalid formats fault. Culture determines separators, sign, token placement and spacing. For example, USD appears as `USD 1,234.50` in en-US and `1 234,50 USD` in sv-SE. Display rounding preserves the stored amount and currency. A short destination returns false and retains the committed prefix.
 
 The [Length sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting) composes a numeric formatter with application-defined metre and kilometre units. Its nested call receives the same culture and writer as its caller.
+
+### Hindi (India) numeric profile
+
+`Culture.HindiIndia` selects `hi-IN` and `Language.Hindi`. Both `NumberGroupSizes` and `CurrencyGroupSizes` return a fresh array containing 3 and 2, in order from the units digit. Other built-in profiles return a single repeating size of 3. Numeric N formatting and decimal C formatting apply grouping after rounding. F formatting remains ungrouped. Culture-aware parsing accepts ungrouped input or correctly placed separators. Money retains its stored currency. INR uses the rupee sign in hi-IN and defaults to two decimal places. The profile uses Latin digits and invariant date/time rules.

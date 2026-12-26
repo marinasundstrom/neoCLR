@@ -32,6 +32,7 @@ public class SystemCultureProvider : CultureProvider {
                 primary = primary + part
                 index = index + 1
             }
+            if System.String.CompareOrdinalIgnoreCase(primary, "hi") == 0 { return Culture.HindiIndia }
             if System.String.CompareOrdinalIgnoreCase(primary, "sv") == 0 {
                 return Culture.SwedishSweden
             }

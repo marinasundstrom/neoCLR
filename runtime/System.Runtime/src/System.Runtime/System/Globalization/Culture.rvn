@@ -19,6 +19,9 @@ public class Culture {
     /// English formatting conventions for the United States.
     static val EnglishUnitedStates: Culture => Culture(4)
 
+    /// Hindi (India) numeric and currency conventions. Date and time use invariant rules.
+    static val HindiIndia: Culture => Culture(5)
+
     val Name: string {
         get {
             if kind == 1 {
@@ -33,6 +36,7 @@ public class Culture {
             if kind == 4 {
                 return "en-US"
             }
+            if kind == 5 { return "hi-IN" }
             return ""
         }
     }
@@ -47,6 +51,7 @@ public class Culture {
             if kind == 3 || kind == 4 {
                 return System.Globalization.Language.English
             }
+            if kind == 5 { return System.Globalization.Language.Hindi }
             return System.Globalization.Language.Undetermined
         }
     }

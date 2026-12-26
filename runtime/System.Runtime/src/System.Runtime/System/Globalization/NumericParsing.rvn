@@ -9,6 +9,7 @@ internal static class NumericParsing {
         let bytes = text.Utf8Bytes
         let swedish = culture.Name == "sv-SE"
         var index = 0
+        let sizes = NumberGrouping.ForCulture(culture)
         var digits = 0
         var grouped = false
         var integer = true
@@ -20,7 +21,7 @@ internal static class NumericParsing {
             let code = (int)bytes[index]
             let group = if swedish { code == 194 && index + 1 < bytes.Length && (int)bytes[index + 1] == 160 } else { code == 44 }
             if group {
-                if !integer || digits == 0 || (grouped && digits != 3) || (!grouped && digits > 3) {
+                if !integer || digits == 0 || (grouped && digits != sizes.Secondary) || (!grouped && digits > sizes.Secondary) {
                     return Failure(NumberParseError.InvalidFormat())
                 }
                 grouped = true
@@ -31,7 +32,7 @@ internal static class NumericParsing {
                 changed = true
             } else {
                 if code == (if swedish { 44 } else { 46 }) {
-                    if !floating || decimalSeen || exponent || (grouped && digits != 3) {
+                    if !floating || decimalSeen || exponent || (grouped && digits != sizes.Primary) {
                         return Failure(NumberParseError.InvalidFormat())
                     }
                     decimalSeen = true
@@ -40,7 +41,7 @@ internal static class NumericParsing {
                 } else if code == 46 && swedish {
                     return Failure(NumberParseError.InvalidFormat())
                 } else if code == 69 || code == 101 {
-                    if integer && grouped && digits != 3 {
+                    if integer && grouped && digits != sizes.Primary {
                         return Failure(NumberParseError.InvalidFormat())
                     }
                     integer = false
@@ -51,7 +52,7 @@ internal static class NumericParsing {
                 index += 1
             }
         }
-        if integer && grouped && digits != 3 { return Failure(NumberParseError.InvalidFormat()) }
+        if integer && grouped && digits != sizes.Primary { return Failure(NumberParseError.InvalidFormat()) }
         if !changed { return Ok(text) }
         let buffer = System.Array<byte>.Create(bytes.Length - removed)
         index = 0

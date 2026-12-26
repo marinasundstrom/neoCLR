@@ -71,6 +71,10 @@ public struct Single : Number, EquatableTo<float>, Formattable {
     func ToString(format: string, culture: Globalization.Culture) -> string {
         let code = Globalization.FloatingFormatting.FormatCode(format)
         let precision = Globalization.FloatingFormatting.Precision(format)
+        if (code == 78 || code == 110) && culture.Name == "hi-IN" {
+            let fixedText = neoCLR.Runtime.FormatSingle(m_value, 70, precision, false)
+            return Globalization.FloatingFormatting.GroupFixed(fixedText, culture)
+        }
         return neoCLR.Runtime.FormatSingle(m_value, code, precision, culture.Name == "sv-SE")
     }
 

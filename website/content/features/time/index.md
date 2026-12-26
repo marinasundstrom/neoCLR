@@ -156,7 +156,7 @@ Precision is bounded to 0–99. Floating G/R output preserves round-trip identit
 including negative zero; explicit precision rounds ties to even. N groups digits
 using the selected culture. Unsupported/custom formats fault.
 
-Culture parsing validates groups of three and uses the profile's decimal separator.
+Culture parsing validates the profile's group sizes and decimal separator. Hindi (India) uses a final three-digit group preceded by two-digit groups.
 Swedish grouping uses U+00A0. Whitespace, mixed punctuation and malformed groups
 return parse errors. Integer parsing accepts grouped integers but no fractions;
 floating parsing also accepts exponents. The original one-argument Parse overloads

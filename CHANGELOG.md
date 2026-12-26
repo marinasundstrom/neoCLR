@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Added Hindi (India) numeric and currency formatting with INR and primary/secondary group sizes. Grouped parsing validates the same positions.
+
 - Added a Raven experiment that composes application and numeric formatters on one UTF-8 destination and measures the cost of intermediate strings on both execution engines. The formatter now prototypes a checked bulk copy and compares it with bytewise append and String.Join on ASCII and Unicode. System.FormatWriter and Formatter<T, TOptions> now support explicit culture and nested rollback. System.Globalization.DecimalFormatter writes rounded, culture-aware digits directly into the destination. The Length sample uses an exact decimal scale for kilometres. Formatter.Format(value, options, culture) returns a string through the same writer path. MoneyFormatter shares the decimal writer and preserves the stored currency with either a localized symbol or its ISO code.
 
 - Neo.Configuration adds AddTomlFile for file-backed snapshots and explicit reload. Neo.Web now loads optional appsettings.toml and appsettings.{Environment}.toml before environment variables. Register existing JSON settings explicitly with AddJsonFile.

@@ -1,0 +1,21 @@
+module System.Globalization
+
+// Measure from the units digit. The primary group occurs once and the secondary repeats.
+internal struct NumberGrouping {
+    val Primary: int
+    val Secondary: int
+
+    init(primary: int, secondary: int) {
+        Primary = primary
+        Secondary = secondary
+    }
+
+    static func ForCulture(culture: Culture) -> NumberGrouping => NumberGrouping(3, if culture.Name == "hi-IN" { 2 } else { 3 })
+
+    func Count(digits: int) -> int => if digits <= Primary { 0 } else { 1 + (digits - Primary - 1) / Secondary }
+    func IsBoundary(rightDigits: int) -> bool => rightDigits >= Primary && (rightDigits - Primary) % Secondary == 0
+    func Sizes() -> int[] {
+        if Primary == Secondary { return [Primary] }
+        return [Primary, Secondary]
+    }
+}

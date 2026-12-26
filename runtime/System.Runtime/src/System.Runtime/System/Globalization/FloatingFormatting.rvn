@@ -15,6 +15,31 @@ internal static class FloatingFormatting {
         return code
     }
 
+    // The native fixed renderer performs rounding before grouping, including carry.
+    internal static func GroupFixed(text: string, culture: Culture) -> string {
+        let bytes = text.Utf8Bytes
+        let start = if bytes[0] == (byte)45 { 1 } else { 0 }
+        var end = start
+        while end < bytes.Length && bytes[end] >= (byte)48 && bytes[end] <= (byte)57 { end += 1 }
+        let grouping = NumberGrouping.ForCulture(culture)
+        let count = grouping.Count(end - start)
+        if count == 0 { return text }
+        let group = NumberFormat.GroupSeparator(culture).Utf8Bytes
+        let result = System.Array<byte>.Create(bytes.Length + count * group.Length)
+        var cursor = 0
+        for index in 0..bytes.Length {
+            if index > start && index < end && grouping.IsBoundary(end - index) {
+                for part in 0..group.Length {
+                    result[cursor] = group[part]
+                    cursor += 1
+                }
+            }
+            result[cursor] = bytes[index]
+            cursor += 1
+        }
+        return System.Text.Utf8.Decode(result)!
+    }
+
     internal static func Precision(format: string) -> int {
         let bytes = format.Utf8Bytes
         if bytes.Length <= 1 { return -1 }

@@ -7,6 +7,7 @@ import System.Result.*
 internal static class CurrencyFormatting {
     static func Symbol(currency: Currency, culture: Culture) -> string {
         let code = currency.Code
+        if code == "INR" { return if culture.Name == "hi-IN" { "₹" } else { "INR" } }
         if code == "XXX" {
             return "¤"
         }
@@ -23,7 +24,7 @@ internal static class CurrencyFormatting {
             if culture.Name == "sv-SE" {
                 return "JPY"
             }
-            if culture.Name == "en-GB" {
+            if culture.Name == "en-GB" || culture.Name == "hi-IN" {
                 return "JP¥"
             }
             return "¥"
