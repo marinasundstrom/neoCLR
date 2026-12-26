@@ -1,0 +1,111 @@
+module System.Web.Html
+
+import System.*
+import System.Collections.*
+import System.IO.*
+import System.Result.*
+
+/// Writes UTF-8 HTML fragments to a borrowed synchronous stream. After a stream failure discard the writer.
+public class HtmlWriter {
+    private val output: SyncOutputStream
+    private val elements: ArrayList<string> = ArrayList<string>()
+    private var startOpen = false
+    private var voidElement = false
+
+    /// Borrows the destination. The caller retains responsibility for flushing and closing it.
+    init(output: SyncOutputStream) {
+        self.output = output
+    }
+
+    private static func CheckName(name: string) {
+        let bytes = name.Utf8Bytes
+        if bytes.Length == 0 { Panic("Empty HTML name") }
+        for i in 0..bytes.Length {
+            let b = (int)bytes[i]
+            if b >= 97 && b <= 122 { continue }
+            if i > 0 && ((b >= 48 && b <= 57) || b == 45 || b == 58 || b == 95) { continue }
+            Panic("Expected a lowercase ASCII HTML name")
+        }
+    }
+
+    private func BeginContent() -> Result<unit, StreamError> {
+        if voidElement { Panic("A void element cannot have content") }
+        if startOpen {
+            output.Write(">".Utf8Bytes)?
+            startOpen = false
+        }
+        return Ok(())
+    }
+
+    /// Starts an element with a trusted lowercase ASCII name. End every element, including void elements.
+    func StartElement(name: string) -> Result<unit, StreamError> {
+        CheckName(name)
+        match name {
+            "script" or "style" or "xmp" or "iframe" or "noembed" or "noframes" or "noscript" or "plaintext" => Panic("Raw HTML content is unsupported")
+            _ => ()
+        }
+        BeginContent()?
+        output.Write("<".Utf8Bytes)?
+        output.Write(name.Utf8Bytes)?
+        elements.Add(name)
+        startOpen = true
+        voidElement = match name {
+            "area" or "base" or "br" or "col" or "embed" or "hr" or "img" or "input" or "link" or "meta" or "source" or "track" or "wbr" => true
+            _ => false
+        }
+        return Ok(())
+    }
+
+    private func Escape(text: string, attribute: bool) -> Result<unit, StreamError> {
+        let bytes = text.Utf8Bytes
+        var start = 0
+        for i in 0..bytes.Length {
+            let b = (int)bytes[i]
+            if b != 38 && b != 60 && b != 62 && !(attribute && b == 34) { continue }
+            let entity = match b {
+                38 => "&amp;"
+                60 => "&lt;"
+                62 => "&gt;"
+                _ => "&quot;"
+            }
+            if i > start { output.Write(bytes.Slice(start, i - start))? }
+            output.Write(entity.Utf8Bytes)?
+            start = i + 1
+        }
+        if start < bytes.Length { return output.Write(bytes.Slice(start, bytes.Length - start)) }
+        return Ok(())
+    }
+
+    /// Writes a double-quoted attribute on the open start tag. Supply trusted names and validate URL policies separately.
+    func WriteAttribute(name: string, value: string) -> Result<unit, StreamError> {
+        if !startOpen { Panic("Attributes require an open start tag") }
+        CheckName(name)
+        output.Write(" ".Utf8Bytes)?
+        output.Write(name.Utf8Bytes)?
+        output.Write("=\"".Utf8Bytes)?
+        Escape(value, true)?
+        return output.Write("\"".Utf8Bytes)
+    }
+
+    /// Writes escaped HTML text, copying unescaped UTF-8 spans directly to the destination.
+    func WriteText(text: string) -> Result<unit, StreamError> {
+        BeginContent()?
+        return Escape(text, false)
+    }
+
+    /// Closes the innermost element. HTML void elements only finish their start tag.
+    func EndElement() -> Result<unit, StreamError> {
+        let index = elements.Count - 1
+        if index < 0 { Panic("No HTML element to close") }
+        if startOpen { output.Write(">".Utf8Bytes)? }
+        if !voidElement {
+            output.Write("</".Utf8Bytes)?
+            output.Write(elements[index].Utf8Bytes)?
+            output.Write(">".Utf8Bytes)?
+        }
+        elements.RemoveAt(index)
+        startOpen = false
+        voidElement = false
+        return Ok(())
+    }
+}

@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**HTML production (2026-12-26).** At the author's request, development builds
+include a forward-only UTF-8 writer in `System.Web.Html`. The [Neo.Web
+sample](../samples/web/html/Main.rvn) exercises per-request rendering and reused
+bytes. A Markdown module and CMS remain future design topics.
+
 **Decimal and binary floating-point conversions (2026-12-26).** The development core exposes nearest-even conversions between Decimal and both Single and Double. Callers can use explicit casts or handle the two failure cases returned by FromSingle and FromDouble. See the [numeric reference](../api-docs/text-numbers.md#decimal-development).
 
 **Typed parsing (2026-12-26).** The development core exposes `Parsable<TError>` for thirteen numeric types, including both native-width integers. The [configuration reader](../samples/parsable/Main.rvn) uses a typed fallback and preserves NumberParseError through generic dispatch.

@@ -1,5 +1,8 @@
 # API reference maintenance
 
+The native System.Web reference includes `System.Web.Html.HtmlWriter` and its
+constructor and four writing methods. See the [usage contract](neo-web.md#writing-html-fragments-development).
+
 The development native reference includes System.Text.FormattableText, its
 builder and InterpolationPart, plus Neo.Logging.LoggerExtensions.LogStructured.
 The [capture contract](text-numbers.md#captured-interpolation-development)

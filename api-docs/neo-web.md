@@ -920,3 +920,33 @@ These settings apply when JSON wins negotiation for mapped payloads, Ok and
 Created. Request binding, manual results and other formatters keep their own rules.
 
 [Native application isolation tests](../docs/validation/web-json-options-20261212/README.md)
+
+## Writing HTML fragments (development)
+
+`System.Web.Html.HtmlWriter(output: SyncOutputStream)` writes UTF-8 directly to a
+borrowed destination. It keeps the names of open elements so that `EndElement()`
+can close the innermost one. The caller flushes or closes the destination.
+
+| Member | Contract |
+| --- | --- |
+| `StartElement(name: string)` | Begins a start tag. Supply a trusted lowercase ASCII name starting with a letter. Subsequent characters may also include digits, hyphens, underscores and colons. |
+| `WriteAttribute(name: string, value: string)` | Writes a double-quoted attribute while the start tag is open. Uses the same name grammar and escapes ampersand, angle brackets and the double quote. |
+| `WriteText(text: string)` | Finishes any open start tag and writes character data. Escapes ampersand and angle brackets, preserving quotes and Unicode text. |
+| `EndElement()` | Emits the matching end tag. For a void element such as `br` or `img`, finishes the start tag only. |
+
+Each operation returns `Result<unit, StreamError>`. A failed destination may
+have accepted a prefix. Discard the writer and that partial rendering after
+failure. Invalid names, misplaced attributes, content inside a void element,
+and unmatched ends are programming errors. Balance all starts before handing
+off the output. The writer handles ordinary HTML fragments. Raw-text elements
+including `script` and `style` are outside this contract. The renderer chooses
+valid nesting, distinct attribute names, and permitted URL schemes.
+
+The [HTML sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/html)
+serves the same fragment as known-length stream content and from a reusable
+byte array. Both responses declare `text/html; charset=utf-8`.
+
+The .NET comparison is ASP.NET Core's writer-based HTML content contract.
+neoCLR takes a byte destination because its strings already expose UTF-8. Void
+elements follow HTML syntax. [IHtmlContent.WriteTo](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.html.ihtmlcontent.writeto)
+and [HTML syntax](https://html.spec.whatwg.org/multipage/syntax.html#void-elements).

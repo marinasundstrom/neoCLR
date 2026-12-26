@@ -6,6 +6,10 @@ title: Web and HTTP
 For application composition, see [experimental Neo.Web hosting](/features/neo-web/)
 and its [reference app](/cases/neo-web/). The HTTP APIs below remain independently usable.
 
+Development builds include [System.Web.Html.HtmlWriter](/docs/api/System/Web/Html/HtmlWriter/).
+The [HTML pages sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/html)
+renders one fragment to a response body or a reusable UTF-8 buffer.
+
 Raven client and server applications exchange UTF-8 content through neoCLR TCP sockets,
 with DNS on the client. HttpClient, HttpServer, request/response types, content and
 handlers live in System.Web.Http. Use async functions and `await` for application
