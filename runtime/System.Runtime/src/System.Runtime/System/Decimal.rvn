@@ -89,8 +89,18 @@ public struct Decimal : Number, Parsable<NumberParseError>, EquatableTo<Decimal>
     /// Converts a Double to Decimal. Nonfinite inputs and finite overflow cause terminal failure.
     static func explicit(value: double) -> Decimal => FromDouble(value)!
 
+    /// Converts a Single to Decimal. Nonfinite inputs and finite overflow cause terminal failure.
+    static func explicit(value: float) -> Decimal => FromSingle(value)!
+
+    /// Converts to the nearest Single, rounding halfway values to even and preserving signed zero.
+    func ToSingle() -> float => (float)RoundToBinary(24)
+
     /// Converts to the nearest Double, rounding halfway values to even and preserving signed zero.
-    func ToDouble() -> double {
+    func ToDouble() -> double => RoundToBinary(53)
+
+    // The accumulator holds up to precision bits exactly. At precision 24 the
+    // rounded value is already representable as Single, so narrowing is exact.
+    private func RoundToBinary(precision: int) -> double {
         var numerator = Magnitude
         if numerator.IsZero {
             return if Negative { -0.0 } else { 0.0 }
@@ -117,7 +127,7 @@ public struct Decimal : Number, Parsable<NumberParseError>, EquatableTo<Decimal>
         var result = place
         var odd = true
         var bits = 1
-        while bits < 53 && !remainder.IsZero {
+        while bits < precision && !remainder.IsZero {
             place *= 0.5
             remainder.MultiplySmall((ulong)2)
             odd = remainder.CompareTo(denominator) >= 0
@@ -134,6 +144,11 @@ public struct Decimal : Number, Parsable<NumberParseError>, EquatableTo<Decimal>
         }
         return if Negative { -result } else { result }
     }
+
+    /// Converts the exact Single value to Decimal with one nearest-even rounding.
+    /// <param name="value">The binary32 value to convert.</param>
+    /// <returns>The rounded Decimal, NonFinite for NaN or infinity, or Overflow for a finite value outside the decimal range.</returns>
+    static func FromSingle(value: float) -> Result<Decimal, DecimalConversionError> => FromDouble((double)value)
 
     /// Converts the exact binary value to Decimal with one nearest-even rounding.
     /// <param name="value">The binary64 value to convert.</param>

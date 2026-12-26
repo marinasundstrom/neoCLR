@@ -30,6 +30,9 @@ public struct Single : Number, Parsable<NumberParseError>, EquatableTo<float>, F
     /// Returns true for finite values, including either signed zero.
     static func IsFinite(value: float) -> bool => !IsNaN(value) && !IsInfinity(value)
 
+    /// Converts a Decimal to Single using the same rounding as ToSingle.
+    static func explicit(value: Decimal) -> float => value.ToSingle()
+
     static func +(left: float, right: float) -> float => (float)(left + right)
     static func -(left: float, right: float) -> float => (float)(left - right)
     static func *(left: float, right: float) -> float => (float)(left * right)

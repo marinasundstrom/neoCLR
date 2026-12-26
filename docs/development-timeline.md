@@ -7,6 +7,9 @@ change. The assistant proposed rounding the exact input once and exposing
 nonfinite input and finite overflow as distinct failures. The author requested
 both methods and then explicit cast operators. The [Decimal tests](../runtime/System.Runtime/test/DecimalTests/NeoClr/RuntimeTests/Tests.rvn)
 exercise both .NET regression values and casts of literals and parameters.
+The author then requested Single conversions and a case that distinguishes
+direct rounding from converting through Double. The fixture checks decimal
+values on both sides of binary32 midpoints.
 
 ## 2026-12-26 — Reintegrating generic parsing support
 
