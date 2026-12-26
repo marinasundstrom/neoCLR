@@ -23,20 +23,22 @@ from .NET DateTimeOffset's minute-granularity offsets and ±14h limit. The wider
 contract costs interop validation; it does not imply support for arbitrary zones.
 No OffsetDateTime type is introduced in this slice.
 
-TimeZone.AtInstant and ZonedDateTime.Create return Result<ZonedDateTime,TimeZoneError>.
+TimeZone.AtInstant and ZonedDateTime.Create return Result<ZonedDateTime,TimeZoneRangeError>.
 The projection is Gregorian Date/Time; the separate Calendar and culture formatter
 can render Hebrew or another supported representation of that same local day.
 
-MapLocal returns Result<LocalTimeMapping,TimeZoneError>:
+MapLocal returns Result<LocalTimeMapping,TimeZoneRangeError>:
 
 - Unique(value): one ZonedDateTime.
 - Ambiguous(earlier,later): two ZonedDateTime values in increasing Instant order.
 - Skipped: no such local time, including non-hour gaps and skipped civil dates.
 
 Mapping never chooses an overlap candidate or shifts a gap. Applications decide.
-OutOfRange is distinct from Skipped. Error cases are UnknownZone, OutOfRange and
-SystemZoneUnavailable. Unknown/absent system zones do not silently become UTC.
-TimeZone.GetSystem reads the OS IANA name; each returned zone is a snapshot selection.
+An out-of-range instant or local projection reports `TimeZoneRangeError`.
+`Find(id)` returns `UnknownTimeZoneError(Id)` with the exact input.
+`GetSystem()` returns `SystemTimeZoneUnavailableError | UnknownTimeZoneError`.
+An empty host name means discovery was unavailable. An unrecognized nonempty
+name is retained in `Id`. Each successful lookup selects a snapshot of the rules.
 Culture and region do not determine a timezone.
 
 ## Optional local-or-zoned contract
@@ -175,3 +177,10 @@ no size or performance improvement is claimed.
 Native MapLocal array results and host-system-zone discovery remain separate gaps.
 The new parser uses explicit offset-to-instant conversion plus rule validation and
 does not require those services. Pinned-zone rule updates still require a rebuild.
+
+The December 26 zoned-time suite exercised lookup, conversion and discovery-name
+resolution on the interpreter and JIT. On macOS, the interpreter also ran
+`GetSystem()` with the live system zone and with controlled OS responses for
+an empty and an unknown name. The JIT tests supplied names directly to the
+same resolver. OS discovery and the native `MapLocal` array remain interpreter-only
+in this qualification.

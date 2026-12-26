@@ -1,0 +1,10 @@
+module System.Time
+
+/// The bundled IANA rules do not recognize Id. Preserves the supplied spelling.
+public record class UnknownTimeZoneError(val Id: string)
+
+/// The host could not supply a system time zone identifier.
+public record class SystemTimeZoneUnavailableError()
+
+/// The instant or its local projection lies outside the supported rule range.
+public record class TimeZoneRangeError()

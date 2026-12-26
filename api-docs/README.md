@@ -4101,3 +4101,7 @@ The localization provider reference includes input-specific loader signatures an
 
 The JSON configuration reference distinguishes document, file, disposal and watcher
 startup failures. [Configuration provider contracts](configuration.md#automatic-reload).
+
+The native System.Time reference replaces TimeZoneError with UnknownTimeZoneError,
+SystemTimeZoneUnavailableError and TimeZoneRangeError. The archived CLI probe retains
+its original calendar inputs. [Named zone contracts](time-zone-mappings.md#named-zone-errors-development).

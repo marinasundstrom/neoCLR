@@ -30,7 +30,7 @@ def main():
     omitted = sorted(set(production) - selected)
     groups = {
         'storage': [s for s in omitted if '/Storage/' in s],
-        'calendar': [s for s in omitted if Path(s).stem in ('DateTime', 'LocalTimeMapping', 'TimeZone', 'TimeZoneError', 'ZonedDateTime')],
+        'calendar': [s for s in omitted if Path(s).stem in ('DateTime', 'LocalTimeMapping', 'TimeZone', 'TimeZoneDiscovery', 'TimeZoneErrors', 'ZonedDateTime')],
         'services': [s for s in omitted if '/Console/' in s or '/Environment/' in s or '/Math/' in s or '/NativeMemory/' in s or s.endswith(('/GC.rvn', '/ConsoleReadError.rvn', '/EnvironmentError.rvn', '/System/Functions.rvn'))],
         'core': [s for s in omitted if Path(s).stem in ('Object', 'Value', 'Void', 'RuntimeTypeHandle', 'IntPtr', 'UIntPtr', 'Attribute', 'UnionAttribute')],
     }

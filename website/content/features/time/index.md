@@ -37,6 +37,9 @@ handle overlap candidates and gaps; the library does not silently choose or shif
 For Stockholm on October 27, 2024, 02:30 occurs twice: first at UTC+02:00 and then
 at UTC+01:00. Both values retain the same local fields and different instants.
 TimeZone.AtInstant converts in the other direction without ambiguity.
+Development builds report `TimeZoneRangeError` when UTC or local time falls
+outside the rule range. Lookup preserves an unknown zone’s exact spelling in
+`UnknownTimeZoneError.Id`. [Lookup and discovery errors](/docs/time-zone-mappings.html#named-zone-errors-development).
 
 [Complete executable example →](../../samples/library-time-zones.rvn)
 

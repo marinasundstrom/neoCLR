@@ -1,5 +1,13 @@
 # Development conversation record
 
+## 2026-12-26 — Error contracts beyond serialization
+
+The author chose to keep Neo.Web’s fluent API after the assistant verified that
+Raven nests Results when chained setters have different error types. The author
+then selected named time zones for the next error-contract change. Lookup retains
+the rejected identifier, host discovery composes its two possible failures, and
+conversion reports only range failure. [Named zone contracts](../api-docs/time-zone-mappings.md#named-zone-errors-development).
+
 ## 2026-12-21 — Move from XPath to JSONPath
 
 The author asked to record the remaining XPath gaps and move query work to the

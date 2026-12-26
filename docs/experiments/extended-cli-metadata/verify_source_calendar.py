@@ -22,7 +22,8 @@ def main():
               '--bootstrap-intrinsics', '--bootstrap-ownership', ownership, '--reference', library]
     sources = [ROOT / path for path in (
         'runtime/System.Runtime/src/System.Runtime/System/Time/TimeZone.rvn',
-        'runtime/System.Runtime/src/System.Runtime/System/Time/TimeZoneError.rvn',
+        'runtime/System.Runtime/src/System.Runtime/System/Time/TimeZoneDiscovery.rvn',
+        'runtime/System.Runtime/src/System.Runtime/System/Time/TimeZoneErrors.rvn',
         'runtime/System.Runtime/src/System.Runtime/System/Time/ZonedDateTime.rvn',
         'runtime/System.Runtime/src/System.Runtime/System/Time/LocalTimeMapping.rvn',
         'runtime/System.Runtime/src/System.Runtime/System/Time/DateTime.rvn',

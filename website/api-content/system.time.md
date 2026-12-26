@@ -13,6 +13,10 @@ and [local-time mappings](/docs/time-zone-mappings.html). Local time can be ambi
 or skipped at a zone transition; inspect the mapping result rather than assuming
 there is always one instant.
 
+Named-zone lookup now retains the exact unknown ID. System discovery also reports
+an unavailable host name, and conversion reports a range error. See the
+[named zone error contracts](/docs/time-zone-mappings.html#named-zone-errors-development).
+
 <a id="development-civil-parsing"></a>
 
 ## Civil parsing

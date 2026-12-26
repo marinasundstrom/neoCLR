@@ -44,7 +44,7 @@
 <ItemGroup><EmbeddedResource Include="../../../runtime/System.Data/src/System.Data/System/Data/Json/JsonError.rvn" LogicalName="NeoCLR.JsonError.rvn" /></ItemGroup>
 <ItemGroup><EmbeddedResource Include="../../../runtime/System.Runtime/src/System.Runtime/System/Runtime/Reflection/ReflectionError.rvn" LogicalName="NeoCLR.ReflectionError.rvn" /></ItemGroup>
 <ItemGroup><EmbeddedResource Include="../../../runtime/System.Web/src/System.Web/System/Web/Http/Json/HttpJsonError.rvn" LogicalName="NeoCLR.HttpJsonError.rvn" /></ItemGroup>
-<ItemGroup><EmbeddedResource Include="../../../runtime/System.Runtime/src/System.Runtime/System/Time/TimeZoneError.rvn" LogicalName="NeoCLR.TimeZoneError.rvn" /></ItemGroup>
+<ItemGroup><EmbeddedResource Include="../../../runtime/legacy/raven/time/TimeZoneError.rvn" LogicalName="NeoCLR.TimeZoneError.rvn" /></ItemGroup>
 <ItemGroup><EmbeddedResource Include="../../../runtime/System.Runtime/src/System.Runtime/System/Time/LocalTimeMapping.rvn" LogicalName="NeoCLR.LocalTimeMapping.rvn" /></ItemGroup>
 <ItemGroup><EmbeddedResource Include="../../../runtime/System.Runtime/src/System.Runtime/System/Time/DateTime.rvn" LogicalName="NeoCLR.DateTime.rvn" /></ItemGroup>
 <ItemGroup>

@@ -29,10 +29,11 @@ public class ZonedDateTime : EquatableTo<ZonedDateTime> {
         return CivilParser.ParseZoned(value, zone)
     }
 
-    static func Create(instant: Instant, zone: TimeZone) -> Result<ZonedDateTime, TimeZoneError> {
+    /// Projects an instant into a resolved zone. Both UTC and local time must fit the supported rule years.
+    static func Create(instant: Instant, zone: TimeZone) -> Result<ZonedDateTime, TimeZoneRangeError> {
         let offset = zone.GetUtcOffset(instant)?
         let Ok(local) = offset.AtInstant(instant) else {
-            return Failure(TimeZoneError.OutOfRange)
+            return Failure(TimeZoneRangeError())
         }
         return Ok(ZonedDateTime(instant, zone, local, offset))
     }

@@ -12,6 +12,8 @@
     <Compile Include="../../../../tools/testing/NeoCLR.Testing/NeoClr/Testing/TestAttribute.rvn" />
     <Compile Include="$(NeoClrTestRegistry)" />
     <Compile Include="../../../../tools/testing/NeoCLR.Testing/NeoClr/RuntimeTests/Main.rvn" />
+    <!-- Exercise the production discovery decision with controlled OS names. -->
+    <Compile Include="../../src/System.Runtime/System/Time/TimeZoneDiscovery.rvn" />
     <Compile Include="NeoClr/RuntimeTests/Tests.rvn" />
   </ItemGroup>
 </Project>

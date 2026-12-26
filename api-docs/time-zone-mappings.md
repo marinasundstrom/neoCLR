@@ -45,3 +45,14 @@ both resolved values in chronological order. The receiver is an extracted
 `LocalTimeMapping.Ambiguous` case. The `Ambiguous(earlier, later)` case pattern uses
 the same payload order. These generated case members are omitted by RavenDoc's
 inline-case rendering and are documented here explicitly.
+
+## Named zone errors (development)
+
+| Operation | Failure type | Meaning |
+| --- | --- | --- |
+| `TimeZone.Find(id)` | `UnknownTimeZoneError` | Its read-only `Id: string` preserves the exact unknown IANA name, including an empty string. |
+| `TimeZone.GetSystem()` | `SystemTimeZoneUnavailableError \| UnknownTimeZoneError` | An empty discovery result returns the payload-free unavailable error. An unrecognized host name reaches the caller in `Id`. |
+| `zone.GetUtcOffset(instant)`, `zone.AtInstant(instant)`, `ZonedDateTime.Create(instant, zone)`, `zone.MapLocal(local)` | `TimeZoneRangeError` | The rules cover 1900–2099 inclusive for both UTC and local time. A gap or overlap within the range is a successful local mapping. |
+
+These contracts replace the three cases of `TimeZoneError`.
+`ZonedDateTime.Parse` continues to use `DateTimeParseError`.

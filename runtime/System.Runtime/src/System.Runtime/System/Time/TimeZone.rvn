@@ -31,36 +31,38 @@ public class TimeZone : EquatableTo<TimeZone> {
     val MinYear: int => 1900
     val MaxYear: int => 2099
 
-    static func Find(id: string) -> Result<TimeZone, TimeZoneError> {
+    /// <summary>Looks up a case-sensitive IANA identifier or alias in the bundled rules.</summary>
+    /// <param name="id">The exact identifier to look up.</param>
+    /// <returns>The zone, or UnknownTimeZoneError carrying the original id.</returns>
+    static func Find(id: string) -> Result<TimeZone, UnknownTimeZoneError> {
         if !neoCLR.Runtime.TimeZoneExists(id) {
-            return Failure(TimeZoneError.UnknownZone)
+            return Failure(UnknownTimeZoneError(id))
         }
         return Ok(TimeZone(id))
     }
 
-    /// Reads the system's IANA name; no silent UTC fallback.
-    static func GetSystem() -> Result<TimeZone, TimeZoneError> {
-        let name = neoCLR.Runtime.SystemTimeZoneName()
-        if name.Length == 0 {
-            return Failure(TimeZoneError.SystemZoneUnavailable)
-        }
-        return Find(name)
+    /// Reads the host's IANA name. An empty name reports SystemTimeZoneUnavailableError.
+    /// An unrecognized name returns UnknownTimeZoneError with that name.
+    static func GetSystem() -> Result<TimeZone, SystemTimeZoneUnavailableError | UnknownTimeZoneError> {
+        return ResolveSystemTimeZone(neoCLR.Runtime.SystemTimeZoneName())
     }
 
-    func GetUtcOffset(instant: Instant) -> Result<TimeOffset, TimeZoneError> {
+    /// Returns the actual offset, or TimeZoneRangeError if UTC or local time falls outside the rule range.
+    func GetUtcOffset(instant: Instant) -> Result<TimeOffset, TimeZoneRangeError> {
         let seconds = neoCLR.Runtime.TimeZoneOffset(identifier, instant.UnixTimeTicks)
         let Ok(offset) = TimeOffset.FromSeconds(seconds) else {
-            return Failure(TimeZoneError.OutOfRange)
+            return Failure(TimeZoneRangeError())
         }
         return Ok(offset)
     }
 
-    func AtInstant(instant: Instant) -> Result<ZonedDateTime, TimeZoneError> {
+    /// Projects the instant into this zone, reporting TimeZoneRangeError outside the rule range.
+    func AtInstant(instant: Instant) -> Result<ZonedDateTime, TimeZoneRangeError> {
         return ZonedDateTime.Create(instant, self)
     }
 
     /// Reports overlap candidates in increasing instant order; never chooses or shifts.
-    func MapLocal(local: LocalDateTime) -> Result<LocalTimeMapping, TimeZoneError> {
+    func MapLocal(local: LocalDateTime) -> Result<LocalTimeMapping, TimeZoneRangeError> {
         let ticks = TimeOffset.Zero.ToInstant(local).UnixTimeTicks
         let values = neoCLR.Runtime.TimeZoneMapLocal(identifier, ticks)
         if values[0] == 0L {
@@ -75,6 +77,6 @@ public class TimeZone : EquatableTo<TimeZone> {
             let later = AtInstant(Instant.FromUnixTimeTicks(values[2]))?
             return Ok(LocalTimeMapping.Ambiguous(earlier, later))
         }
-        return Failure(TimeZoneError.OutOfRange)
+        return Failure(TimeZoneRangeError())
     }
 }

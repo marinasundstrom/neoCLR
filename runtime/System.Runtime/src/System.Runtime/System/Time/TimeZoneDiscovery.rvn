@@ -1,0 +1,12 @@
+module System.Time
+
+import System.*
+import System.Result.*
+
+internal func ResolveSystemTimeZone(name: string) -> Result<TimeZone, SystemTimeZoneUnavailableError | UnknownTimeZoneError> {
+    if name.Length == 0 {
+        return Failure(SystemTimeZoneUnavailableError())
+    }
+    let zone = TimeZone.Find(name)?
+    return Ok(zone)
+}

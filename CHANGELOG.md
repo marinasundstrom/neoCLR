@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Replace `TimeZoneError` with operation-specific errors. `TimeZone.Find` returns
+  the rejected ID in `UnknownTimeZoneError.Id`. `GetSystem` also reports
+  `SystemTimeZoneUnavailableError` when discovery yields no name. Zone conversion
+  and local mapping report `TimeZoneRangeError`.
+
 - JSON object-mapping overloads now report directional read or write errors,
   composing parsing, encoding, cursor and stream failures only where applicable.
   Custom converter and attribute factory failures retain their original

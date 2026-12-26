@@ -106,7 +106,10 @@ func `Zoned parsing preserves lexical and civil range errors`() -> Result<unit, 
 [Test]
 func `Named zone lookup remains ordinal and accepts pinned aliases`() -> Result<unit, TestFailure> {
     for name in ["", "europe/stockholm", "Not/AZone", "UTC\u0000", "Europe/Stockholm "] {
-        _ = Assert.True(TimeZone.Find(name) is Failure(TimeZoneError.UnknownZone), "Unknown or differently cased zone")?
+        let Failure(error) = TimeZone.Find(name) else {
+            return Failure(TestFailure("Unknown zone", "Failure", "Ok"))
+        }
+        _ = Assert.Equal(name, error.Id)?
     }
     let Ok(alias) = TimeZone.Find("Etc/UTC") else {
         return Failure(TestFailure("Alias lookup", "Ok", "Error"))
@@ -115,4 +118,27 @@ func `Named zone lookup remains ordinal and accepts pinned aliases`() -> Result<
         return Failure(TestFailure("Alias parse", "Ok", "Error"))
     }
     return Assert.Equal("Etc/UTC", value.Zone.Id)
+}
+
+[Test]
+func `Named zone conversion checks both UTC and local rule boundaries`() -> Result<unit, TestFailure> {
+    let paris = TimeZone.Find("Europe/Paris")!
+    let end = Instant.Parse("2099-12-31T23:59:59Z")!
+    _ = Assert.True(TimeZone.Utc.GetUtcOffset(end) is Ok(_), "UTC stays in range")?
+    _ = Assert.True(paris.GetUtcOffset(end) is Failure(TimeZoneRangeError), "Paris projects into 2100")?
+    _ = Assert.True(paris.AtInstant(end) is Failure(TimeZoneRangeError), "AtInstant preserves the range failure")?
+    return Assert.True(ZonedDateTime.Create(end, paris) is Failure(TimeZoneRangeError), "Create preserves the range failure")
+}
+
+[Test]
+func `System discovery distinguishes absent and unknown names and retains aliases`() -> Result<unit, TestFailure> {
+    _ = Assert.True(ResolveSystemTimeZone("") is Failure(SystemTimeZoneUnavailableError), "Host returned no name")?
+    let Failure(UnknownTimeZoneError(id)) = ResolveSystemTimeZone("Host/Unknown") else {
+        return Failure(TestFailure("Unknown host name", "UnknownTimeZoneError", "Other result"))
+    }
+    _ = Assert.Equal("Host/Unknown", id)?
+    let Ok(zone) = ResolveSystemTimeZone("Etc/UTC") else {
+        return Failure(TestFailure("Known host alias", "Ok", "Failure"))
+    }
+    return Assert.Equal("Etc/UTC", zone.Id)
 }

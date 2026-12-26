@@ -43,6 +43,8 @@ expose string-map errors. Localization loaders combine those with stream or file
 errors and report invalid scopes only for scoped overloads. Configuration preserves DOM parse and file errors across reloads. Only explicit loads
 report disposal, and watcher startup errors reach the caller of `TryLoad`. The remaining
 `JsonError` uses support explicit adaptation and caller-supplied failure payloads.
+[Named-zone operations](../api-docs/time-zone-mappings.md#named-zone-errors-development)
+now distinguish lookup, host discovery and range failures.
 
 [XML construction, mutation and document I/O](../api-docs/xml.md#errors) now
 expose validation, unsupported content or quotas at the operations that report them.
