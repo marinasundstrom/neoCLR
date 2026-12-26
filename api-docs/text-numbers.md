@@ -203,6 +203,30 @@ operators, `CompareTo`, `Equals`, `GetHashCode`, `IsZero`, `IsNegative`, `Abs`,
 `GetBits(value)` allocates four independent words in low/middle/high/flags order;
 `GetBits(value, destination: Span<int>)` writes those words into caller storage.
 
+`ToDouble() -> double` rounds the exact base-ten value to the nearest binary64
+value, choosing the even neighbor on a tie. Every Decimal fits within the
+binary64 exponent range. A negative decimal zero produces a negative Double
+zero.
+
+`Decimal.FromDouble(value: double) -> Result<Decimal, DecimalConversionError>`
+rounds the exact binary value once to the available coefficient and scale.
+For example, converting a Double containing `1.23` produces
+`1.2299999999999999822364316060m`. Binary zero and magnitudes that round
+to decimal zero produce positive zero with scale 0. Match the error union to
+distinguish the two failures:
+
+| Case | Input |
+| --- | --- |
+| `NonFinite` | NaN, positive infinity or negative infinity |
+| `Overflow` | A finite value outside Decimal's range |
+
+`(double)decimalValue` and `(decimal)doubleValue` call the same conversions.
+A cast to Decimal terminates on nonfinite input or overflow. Use FromDouble
+when the caller needs to recover from either failure.
+
+The rounding follows [.NET 11's conversion rules](https://learn.microsoft.com/en-us/dotnet/core/compatibility/core-libraries/11/decimal-biginteger-floating-point-conversions).
+These methods operate on numeric values independently of culture.
+
 `Parse(text)` returns `Result<Decimal, NumberParseError>` and accepts an optional
 ASCII sign and decimal point. It rejects whitespace, exponents and grouping.
 The explicit-culture overload uses the existing strict numeric grouping policy.
@@ -211,7 +235,7 @@ Excess fractional precision is rounded; an unrepresentable magnitude is `Overflo
 
 `ToString()` is invariant. Format overloads use current or explicit culture and
 support G/G0 and F/N/C with precision 0–99. C is a lower-level convenience that uses the culture’s default currency. Custom patterns, exponential formatting,
-float conversions and integral extraction conversions are outside this foundation.
+Single conversions and integral extraction conversions are outside this foundation.
 Invalid format/scale, arithmetic overflow and division by zero use neoCLR's current
 terminal `System.Panic` contract, rather than recoverable CLR arithmetic exceptions.
 
