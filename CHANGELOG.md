@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-27
 
-- Made the Neo.Web Markdown sample file-backed. It rechecks previously served files once a second and on request, invalidates only affected pages and returns 404 for missing files.
+- Made the Neo.Web Markdown sample file-backed. Each GET renders the requested file as UTF-8 HTML and returns 404 if the file is missing.
 
 - Added `System.Caching.KeyedCache<TKey, TValue>` and `MemoryCache<TKey, TValue>` with explicit invalidation, and `HashMap.Remove`. Neo.Web's opt-in output cache owns bounded public response bytes and rejects stale fills after a page edit. The demo now uses the optional standard Cache-Status field in place of X-Demo-Cache.
 

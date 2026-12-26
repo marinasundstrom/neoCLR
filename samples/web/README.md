@@ -414,28 +414,12 @@ python3 scripts/build-native-project.py --profile http \
 target/html-pages/app samples/web/html/pages 5080
 ```
 
-Open `/cached` for `cached.md` or `/about` for `about.md`. `/live` always renders
-`cached.md` directly. Create `news.md` to publish `/news` without restarting.
-Names are one to 80 lowercase ASCII letters, digits or hyphens. Only direct
-children are addressed. The directory and any links it contains are controlled
-by the publisher.
+Open `/about` to read `pages/about.md` as HTML. Each request renders the file as
+it currently exists. A missing page returns 404. Page names may contain lowercase
+ASCII letters, digits and hyphens. The publisher supplies the directory and its
+files, which must be valid UTF-8 and at most 64 KiB each.
 
-Once a second, the sample rechecks previously served files, including idle pages.
-It invalidates changed HTML and drops missing or unreadable source. Unrequested
-files are loaded on their first GET. This keeps the sample independent of native
-file-notification delivery. The work per pass grows with the number of active pages.
-
-Edit a file and request it again. Before the output cache can serve a hit, the
-handler reads up to 64 KiB of strict UTF-8 and compares the source using ordinal
-equality. An edit invalidates only that page, including edits that preserve file
-size and modification time. A hit saves rendering and uses the previously owned
-HTML bytes. Missing files and directories in place of files return 404. Other
-read failures, oversized files and invalid UTF-8 return 500. Both paths discard
-any previously cached page. A recreated file can immediately fill the cache again.
-
-The [loopback check](html/verify.py) edits a temporary copy of the bundled pages
-and checks HTML bytes, cache status, deletion and recovery. Pass the built server
-command, including its runtime flags. For a native executable:
+Run the [loopback check](html/verify.py) on a disposable copy of the pages:
 
 ```sh
 python3 samples/web/html/verify.py target/html-pages/app

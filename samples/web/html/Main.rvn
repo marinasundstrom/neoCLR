@@ -1,12 +1,8 @@
 module Examples.HtmlPages
 
 import System.*
-import System.Collections.*
-import System.Concurrency.*
 import System.Concurrency.Tasks.*
-import System.Time.*
 import System.IO.*
-import System.Optional.*
 import System.Result.*
 import System.Storage.*
 import System.Storage.FileText.*
@@ -17,56 +13,11 @@ import Neo.DependencyInjection.*
 import Neo.Web.*
 import Neo.Web.HttpContext
 
-func Snapshot(stream: MemoryStream) -> byte[] {
-    let length = (int)stream.GetLength()!
-    let bytes = System.Array<byte>.Create(length)
-    stream.Seek(0)!
-    let input: SyncInputStream = stream
-    if input.Read(bytes)! != length { Panic("Incomplete memory stream") }
-    return bytes
-}
-
-class Pages : Disposable {
+class Pages {
     private val directory: string
-    private val sources = HashMap<string, string>(StringComparer.Ordinal)
-    private val cache = OutputCacheMiddleware(4096, true)
     private val mediaType = MediaType.Parse("text/html; charset=utf-8")!
 
-    private val refresh: Timer
-
-    init(directory: string) {
-        self.directory = directory
-        refresh = Timer(RefreshKnown)
-        let interval = Duration.FromTicks(10000000L)
-        refresh.Start(interval, interval)
-    }
-
-    func Dispose() { refresh.Dispose() }
-
-    private func RefreshKnown() {
-        // Keys is a snapshot, so a deleted page can be removed during this pass.
-        for name in sources.Keys {
-            _ = ReadPage(name)
-        }
-    }
-
-    private func ReadPage(name: string) -> Result<string, FileReadError> {
-        let route = "/" + name
-        let result = ReadAllTextSync(Path.Combine(directory, name + ".md"), 65536)
-        if let Ok(markdown) = result {
-            if let Some(previous) = sources.Find(name) {
-                if StringComparer.Ordinal.Equals(previous, markdown) { return result }
-                cache.Invalidate(route)
-            } else {
-                cache.Include(route, mediaType)
-            }
-            sources.Set(name, markdown)
-        } else if sources.Remove(name) {
-            cache.Invalidate(route)
-            Console.WriteLine("Removed cached page " + route)
-        }
-        return result
-    }
+    init(directory: string) { self.directory = directory }
 
     private static func ValidName(name: string) -> bool {
         let bytes = name.Utf8Bytes
@@ -78,43 +29,26 @@ class Pages : Disposable {
         return true
     }
 
-    private func Render(context: HttpContext, markdown: string, live: bool) -> Task<Result<unit, WebError>> {
-        let body = MemoryStream()
-        MarkdownRenderer.Render(markdown, HtmlWriter(body))!
-        if live {
-            let length = (int)body.GetLength()!
-            body.Seek(0)!
-            context.Response.Respond(HttpStatusCode.OK, HttpStreamContent.Create(body, length, false, mediaType)!)
-        } else {
-            let bytes: ReadOnlyMemory<byte> = Snapshot(body)
-            body.Close()
-            context.Response.Respond(HttpStatusCode.OK, HttpMemoryContent(bytes, mediaType))
-            context.Response.SetHeader("Vary", "Accept")!
-        }
-        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
-    }
-
     func Serve(context: HttpContext) -> Task<Result<unit, WebError>> {
-        let page = context.RouteValues.Get("page")!
-        if !ValidName(page) {
+        let name = context.RouteValues.Get("page")!
+        if !ValidName(name) {
             context.Respond(404)
-            return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
-        }
-        let live = page == "live"
-        let name = if live { "cached" } else { page }
-        let markdown = match ReadPage(name) {
-            Ok(let text) => text
-            Failure(let error) => {
-                if error is FileReadError.NotFound || error is FileReadError.NotRegularFile {
-                    context.Respond(404)
-                } else {
-                    context.Respond(500)
+        } else {
+            let path = Path.Combine(directory, name + ".md")
+            match ReadAllTextSync(path, 65536) {
+                Ok(let markdown) => {
+                    let body = MemoryStream()
+                    MarkdownRenderer.Render(markdown, HtmlWriter(body))!
+                    let length = (int)body.GetLength()!
+                    body.Seek(0)!
+                    context.Response.Respond(HttpStatusCode.OK, HttpStreamContent.Create(body, length, false, mediaType)!)
                 }
-                return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+                Failure(FileReadError.NotFound) => context.Respond(404)
+                Failure(FileReadError.NotRegularFile) => context.Respond(404)
+                Failure(_) => context.Respond(500)
             }
         }
-        if live { return Render(context, markdown, true) }
-        return cache.InvokeAsync(context, current => Render(current, markdown, false))
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
     }
 }
 
@@ -128,7 +62,7 @@ async func Main(args: string[]) -> Task<int> {
         Console.WriteLine("Cannot open the Markdown pages directory")
         return 1
     }
-    use pages = Pages(directory)
+    let pages = Pages(directory)
     use builder = WebApplication.CreateBuilder()
     if args.Length == 2 {
         let Ok(port) = Int32.Parse(args[1]) else { return 1 }
