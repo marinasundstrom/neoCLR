@@ -2636,11 +2636,12 @@ fn leading_base_initializer(
     let mut receiver = 0;
     // Raven can also stage a field initializer in a temporary before
     // calling the base constructor. Accept only balanced pairs whose
-    // producer cannot read an argument or consume a stack operand.
+    // producer cannot read the uninitialized receiver or consume a stack operand.
     loop {
         match body.get(receiver..receiver + 2) {
             Some([Op::LocalAddress(_), Op::InitializeObject(_)])
             | Some([Op::Int(_) | Op::String(_) | Op::Bool(_), Op::Store(_)]) => {}
+            Some([Op::Arg(parameter), Op::Store(_)]) if *parameter != 0 => {}
             Some([Op::Construct(target), Op::Store(_)])
                 if target.instance
                     && target.parameters.is_empty()
@@ -3025,6 +3026,30 @@ ret
             );
         }
     }
+
+    #[test]
+    fn record_constructor_can_stage_a_parameter_before_the_base_initializer() {
+        let base = Type::Named("Reading".into());
+        let target = neoclr::assembler::parse_function_ref("instance Reading::.ctor()").unwrap();
+        let mut body = vec![
+            Op::Arg(1),
+            Op::Store(0),
+            Op::Arg(0),
+            Op::Call(target),
+            Op::Return,
+        ];
+        assert_eq!(
+            leading_base_initializer(&body, &base, &|_| Some(true)),
+            Some(3)
+        );
+
+        body[0] = Op::Arg(0);
+        assert_eq!(
+            leading_base_initializer(&body, &base, &|_| Some(true)),
+            None
+        );
+    }
+
     #[test]
     fn base_initializer_allows_only_receiver_independent_temporary_pairs() {
         let base = Type::Named("Base".into());
