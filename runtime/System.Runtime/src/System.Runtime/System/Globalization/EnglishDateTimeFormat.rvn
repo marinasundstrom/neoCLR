@@ -1,9 +1,10 @@
 module System.Globalization
 
+import System.*
+
 // Bounded numeric date conventions. General locale pattern expansion remains separate.
 internal class EnglishDateTimeFormat : DateTimeFormatRules {
     private var unitedStates: bool
-    private var digits: DateTimeFormatDigits = DateTimeFormatDigits()
 
     init(unitedStates: bool) {
         self.unitedStates = unitedStates
@@ -11,10 +12,12 @@ internal class EnglishDateTimeFormat : DateTimeFormatRules {
 
     val DateTimeSeparator: string => " "
 
-    func FormatDate(year: int, month: int, day: int) -> string {
+    func TryWriteDate(writer: FormatWriter, year: int, month: int, day: int) -> bool {
         if unitedStates {
-            return month.ToString() + "/" + day.ToString() + "/" + digits.Pad(year, 4)
+            let monthWidth = if month < 10 { 1 } else { 2 }
+            let dayWidth = if day < 10 { 1 } else { 2 }
+            return DateTimeFormatDigits.TryWrite(writer, month, monthWidth, day, dayWidth, year, 4, (byte)47)
         }
-        return digits.Pad(day, 2) + "/" + digits.Pad(month, 2) + "/" + digits.Pad(year, 4)
+        return DateTimeFormatDigits.TryWrite(writer, day, 2, month, 2, year, 4, (byte)47)
     }
 }

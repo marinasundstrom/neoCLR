@@ -181,3 +181,28 @@ func `Local date time round trip and sortable formats remain invariant and zone 
     _ = Assert.True(hebrew.FormatLocalDateTime(early, "G") is Failure(_), "Calendar range failure")?
     return Assert.Equal("0001-01-01T00:00:00.0000000", hebrew.FormatLocalDateTime(early, "O")!)
 }
+
+[Test]
+func `Date formatter preserves field order and explicit calendar selection`() -> Result<unit, TestFailure> {
+    let date = Date.Create(2023, 9, 16)!
+    let dates = DateFormatter()
+    _ = Assert.Equal(date.ToString(), dates.Format(date, "", Culture.Current))?
+    _ = Assert.Equal("9/16/2023", dates.Format(date, "G", Culture.EnglishUnitedStates))?
+    _ = Assert.Equal("16/09/2023", dates.Format(date, "d", Culture.EnglishUnitedKingdom))?
+    _ = Assert.Equal("16.09.2023", dates.Format(date, "", Culture.HebrewIsrael))?
+    _ = Assert.Equal("2023-09-16", dates.Format(date, "O", Culture.EnglishUnitedStates))?
+    let hebrew = Culture.HebrewIsrael.DateTimeFormat.WithCalendar(Calendar.Hebrew)
+    let expected = "א׳ תשרי ה׳תשפ״ד"
+    let bytes = System.Array<byte>.Create(expected.Utf8Bytes.Length + 1)
+    let writer = FormatWriter(bytes)
+    _ = Assert.True(writer.TryWrite(">"), "Prefix")?
+    _ = Assert.True(hebrew.TryWriteDate(date, "d", writer)!, "Exact capacity")?
+    _ = Assert.Equal(">" + expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+    let shortWriter = FormatWriter(System.Array<byte>.Create(expected.Utf8Bytes.Length))
+    _ = Assert.True(shortWriter.TryWrite(">"), "Short prefix")?
+    _ = Assert.True(!hebrew.TryWriteDate(date, "G", shortWriter)!, "One byte short")?
+    let early = Date.Create(1, 1, 1)!
+    _ = Assert.True(hebrew.TryWriteDate(early, "", shortWriter) is Failure(_), "Calendar range")?
+    _ = Assert.True(shortWriter.BytesWritten == 1, "Prefix retained")?
+    return Assert.Equal("0001-01-01", hebrew.FormatDate(early, "o")!)
+}

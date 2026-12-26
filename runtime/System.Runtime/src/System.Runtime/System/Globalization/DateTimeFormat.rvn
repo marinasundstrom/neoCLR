@@ -72,10 +72,7 @@ public class DateTimeFormat {
 
     /// Formats calendar fields using the selected culture; Hebrew-calendar he-IL uses Hebrew letters.
     func FormatDate(date: System.Time.Date) -> System.Result<string, System.Time.InvalidDateError> {
-        let year = calendar.GetYear(date)?
-        let month = calendar.GetMonth(date)?
-        let day = calendar.GetDay(date)?
-        return Ok(rules.FormatDate(year, month, day))
+        return FormatDate(date, "")
     }
 
     /// Formats seven fractional digits; US uses a twelve-hour clock and AM/PM.
@@ -92,11 +89,22 @@ public class DateTimeFormat {
     /// Supports empty/G/d for the selected numeric date, and O/o for invariant Gregorian yyyy-MM-dd.
     /// Other specifiers fault. Selected-calendar range failures retain InvalidDateError.
     func FormatDate(date: System.Time.Date, format: string) -> System.Result<string, System.Time.InvalidDateError> {
-        if format == "" || format == "G" || format == "d" {
-            return FormatDate(date)
-        }
+        let writer = FormatWriter()
+        _ = TryWriteDate(date, format, writer)?
+        return Ok(writer.GetText())
+    }
+
+    /// Writes a date using this calendar. A short destination returns Ok(false) without advancing.
+    /// A date outside the selected calendar returns InvalidDateError. O/o always uses Gregorian fields.
+    func TryWriteDate(date: Date, format: string, writer: FormatWriter) -> Result<bool, InvalidDateError> {
         if format == "O" || format == "o" {
-            return Invariant.FormatDate(date)
+            return Ok(DateTimeFormatDigits.TryWrite(writer, date.Year, 4, date.Month, 2, date.Day, 2, (byte)45))
+        }
+        if format == "" || format == "G" || format == "d" {
+            let year = calendar.GetYear(date)?
+            let month = calendar.GetMonth(date)?
+            let day = calendar.GetDay(date)?
+            return Ok(rules.TryWriteDate(writer, year, month, day))
         }
         Panic("Unsupported Date format")
         return Failure(System.Time.InvalidDateError())
@@ -190,5 +198,5 @@ public class DateTimeFormat {
 
 internal interface DateTimeFormatRules {
     val DateTimeSeparator: string { get; }
-    func FormatDate(year: int, month: int, day: int) -> string
+    func TryWriteDate(writer: FormatWriter, year: int, month: int, day: int) -> bool
 }

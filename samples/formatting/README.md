@@ -25,3 +25,5 @@ InstantFormatter converts `2024-02-29T23:59:58.1234567-05:30:15` to `2024-03-01T
 At the end of daylight saving time in Stockholm, two instants display as the same local clock time. ZonedDateTimeFormatter prints `2024-10-27T02:30:00.1234567+02:00` and `2024-10-27T02:30:00.1234567+01:00`. The sample parses each string with the original Stockholm zone and checks that it recovers the original occurrence.
 
 The civil appointment prints as `2/29/2024 1:04:05.0000001 PM` in US English and `2024-02-29 13:04:05,0000001` in Swedish. The invariant O form is `2024-02-29T13:04:05.0000001`. Each describes the same local fields at 100 ns precision.
+
+DateFormatter displays September 16, 2023 as `9/16/2023` in US English and `16/09/2023` in UK English. Selecting the Hebrew calendar with the Hebrew (Israel) culture displays the same day as `א׳ תשרי ה׳תשפ״ד`.

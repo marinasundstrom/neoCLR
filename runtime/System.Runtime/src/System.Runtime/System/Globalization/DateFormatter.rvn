@@ -1,0 +1,17 @@
+module System.Globalization
+
+import System.*
+import System.Time.*
+import System.Result.*
+
+/// Formats a civil date using the supplied culture’s default calendar.
+public class DateFormatter : Formatter<Date, string> {
+    /// Empty, G and d use the culture’s date order. O/o selects invariant Gregorian yyyy-MM-dd.
+    /// A short destination returns false without advancing the writer. Unsupported formats fault.
+    func TryFormat(value: Date, options: string, culture: Culture, writer: FormatWriter) -> bool {
+        let Ok(written) = culture.DateTimeFormat.TryWriteDate(value, options, writer) else {
+            Panic("A supported culture must format every valid Date")
+        }
+        return written
+    }
+}

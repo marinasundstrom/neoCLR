@@ -8,7 +8,6 @@ import System.Result.*
 
 // Hebrew-calendar dates use Hebrew letters; Gregorian dates retain numeric he-IL output.
 internal class HebrewDateTimeFormat : DateTimeFormatRules {
-    private var digits: DateTimeFormatDigits = DateTimeFormatDigits()
     private var calendar: System.Time.Calendar
 
     init(calendar: System.Time.Calendar) {
@@ -66,11 +65,11 @@ internal class HebrewDateTimeFormat : DateTimeFormatRules {
         return names[month - 1]
     }
 
-    func FormatDate(year: int, month: int, day: int) -> string {
+    func TryWriteDate(writer: FormatWriter, year: int, month: int, day: int) -> bool {
         if calendar.Id.Equals("hebrew") {
-            return Numeral(day) + " " + MonthName(year, month) + " ה׳" + Numeral(year - 5000)
+            return writer.TryWrite(Numeral(day) + " " + MonthName(year, month) + " ה׳" + Numeral(year - 5000))
         }
-        return digits.Pad(day, 2) + "." + digits.Pad(month, 2) + "." + digits.Pad(year, 4)
+        return DateTimeFormatDigits.TryWrite(writer, day, 2, month, 2, year, 4, (byte)46)
     }
 
 }

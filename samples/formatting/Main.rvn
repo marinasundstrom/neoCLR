@@ -35,6 +35,13 @@ func Main() {
     Console.WriteLine(durations.Format(elapsed, "g", Culture.SwedishSweden))
     Console.WriteLine(durations.Format(elapsed, "G", Culture.SwedishSweden))
 
+    let newYear = Date.Create(2023, 9, 16)!
+    let dates = DateFormatter()
+    Console.WriteLine(dates.Format(newYear, "d", Culture.EnglishUnitedStates))
+    Console.WriteLine(dates.Format(newYear, "d", Culture.EnglishUnitedKingdom))
+    let hebrew = Culture.HebrewIsrael.DateTimeFormat.WithCalendar(Calendar.Hebrew)
+    Console.WriteLine(hebrew.FormatDate(newYear)!)
+
     let appointment = LocalDateTime.Create(Date.Create(2024, 2, 29)!, TimeOfDay.Create(13, 4, 5, 1)!)
     let civil = LocalDateTimeFormatter()
     Console.WriteLine(civil.Format(appointment, "G", Culture.EnglishUnitedStates))

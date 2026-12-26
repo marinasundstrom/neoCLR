@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Added DateFormatter and DateTimeFormat.TryWriteDate for UTF-8 date output. Date.ToString shares the writer and preserves culture-specific field order, calendar selection and invariant Gregorian output.
+
 - Added LocalDateTimeFormatter and routed LocalDateTime.ToString through the shared UTF-8 writer. General and round-trip formats retain seven fractional digits; the sortable format retains its whole-second precision.
 
 - Added ZonedDateTimeFormatter and invariant ZonedDateTime.ToString output with seven fractional digits and the resolved UTC offset, including historical offset seconds. Parsing with the same zone recovers the original occurrence during a daylight-saving overlap.

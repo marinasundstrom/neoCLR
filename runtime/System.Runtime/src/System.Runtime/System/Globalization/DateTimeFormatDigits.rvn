@@ -1,17 +1,17 @@
 module System.Globalization
 
-import System.Time.*
+import System.*
 
 internal class DateTimeFormatDigits {
-    func Pad(value: int, width: int) -> string {
-        var text = value.ToString()
-        while text.Length < width {
-            text = "0" + text
-        }
-        return text
-    }
-
-    func FormatTime(time: System.Time.TimeOfDay, separator: string) -> string {
-        return Pad(time.Hour, 2) + ":" + Pad(time.Minute, 2) + ":" + Pad(time.Second, 2) + separator + Pad(time.FractionTicks, 7)
+    static func TryWrite(writer: FormatWriter, first: int, firstWidth: int, second: int, secondWidth: int, third: int, thirdWidth: int, separator: byte) -> bool {
+        var cursor = 0
+        if !writer.TryReserve(firstWidth + secondWidth + thirdWidth + 2, out cursor) { return false }
+        let bytes = writer.Storage
+        cursor = FormatWriter.WriteDigits(bytes, cursor, first, firstWidth)
+        bytes[cursor] = separator
+        cursor = FormatWriter.WriteDigits(bytes, cursor + 1, second, secondWidth)
+        bytes[cursor] = separator
+        _ = FormatWriter.WriteDigits(bytes, cursor + 1, third, thirdWidth)
+        return true
     }
 }
