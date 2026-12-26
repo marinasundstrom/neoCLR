@@ -7,6 +7,8 @@ The culture-taking overload lets a configuration reader choose the convention
 for its data. A static member lets callers parse the first value of a type
 without constructing a receiver.
 
+See the [real-type adoption assessment](adoption.md) for engine results and proposed integration order.
+
 ## Configuration reader
 
 The experiment compiler infers a missing method argument from a single

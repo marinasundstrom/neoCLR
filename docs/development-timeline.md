@@ -29,6 +29,8 @@ can preserve the exact error across assembly boundaries without knowing the
 union’s cases. The [four-assembly fixture](experiments/parsable/) exercises
 that behavior on the interpreter and JIT.
 
+The author asked to evaluate integration and adoption by existing parsers. The assistant tested sixteen real types with the compiled reader, proposed starting with eleven numeric types, and recorded a native-width JIT limitation and a temporal error-contract question in the [adoption assessment](experiments/parsable/adoption.md). Integration remains open.
+
 ## 2026-12-26 — Record inheritance across assembly boundaries
 
 The author asked to move the derived record into the consuming app. Both native compiler tracks rejected its copy constructor. The author requested fixes on both tracks and specified C# copying semantics. The [fixture](validation/record-copies-20261226/) checks subtype, inherited and derived state, and the original object after two updates.
