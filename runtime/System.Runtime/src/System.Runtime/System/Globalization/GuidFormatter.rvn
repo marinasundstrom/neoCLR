@@ -1,0 +1,11 @@
+module System.Globalization
+
+import System.*
+
+/// Writes lowercase GUIDs in D (default), N, B or P form, independently of culture.
+public class GuidFormatter : Formatter<Guid, string> {
+    /// Returns false without advancing a short destination. Unsupported format strings fault.
+    func TryFormat(value: Guid, options: string, culture: Culture, writer: FormatWriter) -> bool {
+        return value.TryWriteGuid(options, writer)
+    }
+}

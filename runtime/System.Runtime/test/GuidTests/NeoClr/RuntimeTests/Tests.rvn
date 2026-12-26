@@ -16,6 +16,18 @@ func `Guid parses and formats supported representations`() -> Result<unit, TestF
     let value = KnownGuid()
     _ = Assert.Equal("00112233-4455-6677-8899-aabbccddeeff", value.ToString())?
     _ = Assert.Equal("00112233445566778899aabbccddeeff", value.ToString("n"))?
+    let formatter = System.Globalization.GuidFormatter()
+    let culture = System.Globalization.Culture.ArabicEgypt
+    for format in ["", "N", "b", "P"] {
+        let expected = value.ToString(format)
+        let bytes = System.Array<byte>.Create(expected.Utf8Bytes.Length + 1)
+        let writer = FormatWriter(bytes)
+        _ = Assert.True(writer.TryWrite(">"), "Prefix")?
+        _ = Assert.True(formatter.TryFormat(value, format, culture, writer), "Exact remaining capacity")?
+        _ = Assert.Equal(">" + expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+        _ = Assert.True(!formatter.TryFormat(value, format, culture, writer), "Full destination")?
+        _ = Assert.Equal(bytes.Length, writer.BytesWritten)?
+    }
     let formattable: Formattable = value
     _ = Assert.Equal(value.ToString(), formattable.ToString("", System.Globalization.Culture.Current))?
     _ = Assert.Equal("{00112233-4455-6677-8899-aabbccddeeff}", value.ToString("B"))?

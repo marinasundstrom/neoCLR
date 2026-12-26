@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Added GuidFormatter and shared its UTF-8 renderer with Guid.ToString for D, N, B and P.
+
 - DateTime.ToString now displays the active civil or zoned time in the current culture in place of generated diagnostic union text. DateTimeFormatter shares its writer, preserves seven fractional digits and includes the resolved offset for zoned values. O/o selects invariant output.
 
 - Added TimeOfDayFormatter on the UTF-8 writer used by TimeOfDay.ToString. General and invariant formats preserve all seven fractional digits, and the short and long clock formats follow the selected culture.

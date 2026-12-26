@@ -155,33 +155,41 @@ public struct Guid : EquatableTo<Guid>, ComparableTo<Guid>, Formattable {
 
     /// Supports empty/D, N, B and P, case-insensitively. Unsupported formats fault.
     func ToString(format: string) -> string {
+        let writer = FormatWriter()
+        _ = TryWriteGuid(format, writer)
+        return writer.GetText()
+    }
+
+    internal func TryWriteGuid(format: string, writer: FormatWriter) -> bool {
         let compact = format == "N" || format == "n"
         let braces = format == "B" || format == "b"
         let parentheses = format == "P" || format == "p"
         if !compact && !braces && !parentheses && format != "" && format != "D" && format != "d" {
             Panic("Unsupported Guid format")
         }
-        let builder = Text.StringBuilder(38)
-        if braces { builder.Append("{") }
-        if parentheses {
-            builder.Append("(")
+        let wrapped = braces || parentheses
+        let length = if compact { 32 } else if wrapped { 38 } else { 36 }
+        var cursor = 0
+        if !writer.TryReserve(length, out cursor) { return false }
+        let bytes = writer.Storage
+        if wrapped {
+            bytes[cursor] = if braces { (byte)123 } else { (byte)40 }
+            cursor += 1
         }
-        let digits = "0123456789abcdef"
         var index = 0
         while index < 32 {
             if !compact && (index == 8 || index == 12 || index == 16 || index == 20) {
-                builder.Append("-")
+                bytes[cursor] = (byte)45
+                cursor += 1
             }
             let word = if index < 16 { high } else { low }
             let digit = (int)((word >> ((15 - index % 16) * 4)) & (ulong)15)
-            builder.Append(digits[digit..(digit + 1)])
+            bytes[cursor] = (byte)(if digit < 10 { 48 + digit } else { 87 + digit })
+            cursor += 1
             index += 1
         }
-        if braces { builder.Append("}") }
-        if parentheses {
-            builder.Append(")")
-        }
-        return builder.ToString()
+        if wrapped { bytes[cursor] = if braces { (byte)125 } else { (byte)41 } }
+        return true
     }
 
     /// GUID formatting is culture-independent.

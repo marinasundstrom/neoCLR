@@ -43,6 +43,9 @@ func Main() {
     Console.WriteLine(hebrew.FormatDate(newYear)!)
 
     let appointment = LocalDateTime.Create(Date.Create(2024, 2, 29)!, TimeOfDay.Create(13, 4, 5, 1)!)
+    let id = Guid.Parse("00112233-4455-6677-8899-aabbccddeeff")!
+    Console.WriteLine(GuidFormatter().Format(id, "N", Culture.Invariant))
+
     let clock = TimeOfDayFormatter()
     Console.WriteLine(clock.Format(appointment.Time, "t", Culture.EnglishUnitedStates))
     Console.WriteLine(clock.Format(appointment.Time, "G", Culture.SwedishSweden))

@@ -354,3 +354,7 @@ For an explicit calendar, obtain a `DateTimeFormat` with `WithCalendar(calendar)
 | `O` or `o` | Invariant Gregorian civil timestamp | Invariant timestamp with its actual offset, including offset seconds where needed |
 
 `DateTime.ToString()` uses the current culture. `ToString(format, culture)` takes an explicit culture. An inactive union formats as an empty string. A short destination returns false and retains its committed prefix. Unsupported specifiers fault. To read invariant output, use `LocalDateTime.Parse(text, Culture.Invariant)` for a civil value or `ZonedDateTime.Parse(text, originalZone)` for a zoned value. The zone identifier is supplied separately.
+
+## GuidFormatter (development after Preview 20)
+
+`System.Globalization.GuidFormatter` implements `Formatter<Guid, string>`. Empty and D produce the 36-byte hyphenated representation. N produces 32 lowercase hexadecimal digits. B and P enclose the hyphenated form in braces or parentheses (38 bytes). Specifiers are case-insensitive. Culture does not affect output. `TryFormat(value, options, culture, writer)` preserves the committed prefix on insufficient space. Unsupported formats fault as in Guid.ToString.
