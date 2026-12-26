@@ -345,3 +345,39 @@ batches of 32 renders and a zero-iteration control.
 
 Reusing cells saved 115,544 host bytes per plain render (15.8%).
 The remaining host-byte gap against concatenation was 308,439 bytes.
+
+### Evaluation-stack growth in plain interpolation
+
+At `149e4f891`, returning a frame released its evaluation-stack buffer. The
+next append had to allocate storage again on its first operand push. To isolate
+this cost, the macOS ARM64 allocation probe sampled one request in 13 during
+128 warmed renders, selected stacks containing `EvaluationStack::push`, and
+subtracted a matching zero-render command. The estimated growth traffic was
+87,731 host bytes per plain render and 34,106 for concatenation. The 53,625-byte
+difference accounts for about 17% of the measured 308,439-byte gap. The excess
+was concentrated in 2,112-byte requests, enough for four `Value` operands
+on this build.
+
+The interpreter now returns an empty buffer to its execution when a frame
+returns successfully. A newly admitted frame can take that buffer on entry.
+Each execution keeps at most eight buffers with capacity for at most four
+operands each. Larger buffers drop on return. A running or suspended frame
+owns its operands and capacity until it returns, and the evaluation-stack limit
+still applies to its live operand count.
+
+The before-and-after counter runs used the same compiled guest, three warmed
+batches of 32 renders and a zero-iteration control.
+
+| Render | Host allocation calls before | After | Host bytes before | After | Interpreter guest objects | JIT guest objects | JIT guest bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| concat | 1,807 | 1,791 | 306,198 | 272,406 | 2 | 22 | 430 |
+| plain | 3,394 | 3,352 | 614,637 | 525,933 | 4 | 15 | 322 |
+| composite | 14,175 | 13,906 | 2,394,096 | 1,825,968 | 7 | 83 | 1,065 |
+| formatted | 10,022 | 9,844 | 1,806,820 | 1,430,884 | 7 | 84 | 1,049 |
+
+Reusing evaluation-stack buffers saved 88,704 host bytes per plain render (14.4%).
+The remaining host-byte gap against concatenation was 253,527 bytes.
+The counter found 42 fewer allocation requests for plain interpolation and
+16 fewer for concatenation. Their difference accounts for 54,912 bytes, or
+17.8% of the previous gap. A repeat stack sample estimated less than 1 KB of
+growth per render for either case. JIT guest allocations matched the baseline.

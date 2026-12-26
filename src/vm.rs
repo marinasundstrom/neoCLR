@@ -1944,6 +1944,29 @@ impl std::ops::DerefMut for EvaluationStack {
     }
 }
 
+// Short-lived frames commonly allocate space for four values on their first push.
+// Cache only empty, small buffers; live and parked frames own their entire stack.
+#[derive(Default)]
+struct EvaluationStackPool {
+    free: Vec<EvaluationStack>,
+}
+
+impl EvaluationStackPool {
+    fn admit(&mut self, stack: &mut EvaluationStack) {
+        if stack.capacity() == 0 {
+            if let Some(empty) = self.free.pop() {
+                *stack = empty;
+            }
+        }
+    }
+
+    fn recycle(&mut self, stack: EvaluationStack) {
+        if stack.is_empty() && (1..=4).contains(&stack.capacity()) && self.free.len() < 8 {
+            self.free.push(stack);
+        }
+    }
+}
+
 impl Frame {
     fn new(
         function: impl Into<std::rc::Rc<crate::metadata::Function>>,
@@ -2741,6 +2764,7 @@ struct InstructionState {
     call_targets: CallTargets,
     field_layouts: FieldLayouts,
     frame_slots: crate::slots::FrameSlotPool,
+    evaluation_stacks: EvaluationStackPool,
     foreign_depth: usize,
     collection_threshold: usize,
     arrays_used: bool,
@@ -2773,6 +2797,7 @@ impl InstructionState {
             call_targets: CallTargets::default(),
             field_layouts: FieldLayouts::default(),
             frame_slots: Default::default(),
+            evaluation_stacks: Default::default(),
             foreign_depth: 0,
             collection_threshold: limits.heap_objects.min(64),
             arrays_used: false,
@@ -3030,6 +3055,7 @@ fn interpret_instructions_with_dispatch(
         call_targets,
         field_layouts,
         frame_slots,
+        evaluation_stacks,
         foreign_depth,
         collection_threshold,
         arrays_used,
@@ -3071,6 +3097,7 @@ fn interpret_instructions_with_dispatch(
                 break;
             } else {
                 frame.permit = Some(budget.frame()?);
+                evaluation_stacks.admit(&mut frame.stack);
             }
         }
         if let Some(value) = completion_boundary.take() {
@@ -5813,6 +5840,7 @@ fn interpret_instructions_with_dispatch(
                             .complete(&key, dispatch_identity)?;
                     }
                     let finished = frames.pop().expect("return requires a frame");
+                    evaluation_stacks.recycle(finished.stack);
                     frame_slots.recycle(finished.args.into_iter().chain(finished.locals));
                     if runtime_callback {
                         // A retained body can complete a managed Promise just as a

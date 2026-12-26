@@ -1225,3 +1225,30 @@ ret
     assert!(state.async_operations.validate(operation).is_ok());
     assert!(state.async_operations.release(operation));
 }
+
+#[test]
+fn evaluation_stack_reuse_preserves_live_operands_and_bounds_idle_capacity() {
+    let mut pool = EvaluationStackPool::default();
+    let mut returned = EvaluationStack(Vec::with_capacity(4));
+    let address = returned.as_ptr();
+    returned.push(Value::Int32(42));
+    assert_eq!(returned.pop(), Some(Value::Int32(42)));
+    pool.recycle(returned);
+
+    let mut live = EvaluationStack::default();
+    live.push(Value::Int32(7));
+    pool.admit(&mut live);
+    assert_eq!(live.as_slice(), &[Value::Int32(7)]);
+
+    let mut next = EvaluationStack::default();
+    pool.admit(&mut next);
+    assert!(next.is_empty());
+    assert_eq!(next.as_ptr(), address);
+    pool.recycle(live);
+    pool.recycle(EvaluationStack(Vec::with_capacity(5)));
+    assert!(pool.free.is_empty());
+    for _ in 0..10 {
+        pool.recycle(EvaluationStack(Vec::with_capacity(4)));
+    }
+    assert_eq!(pool.free.len(), 8);
+}
