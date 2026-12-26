@@ -64,6 +64,11 @@ fn check_method_constraints(
                         )
                     })?;
             }
+            neoclr::metadata::ConstraintKind::TypeBound(bound @ Type::Constructed { .. }) => {
+                let closed = bound.substitute_method_parameters(arguments).map_err(|error| error.to_string())?;
+                neoclr::native_metadata::validate_self_interface_bound(module, argument, &closed)
+                    .map_err(|error| format!("method {} interface bound: {error}", function.name))?;
+            }
             bound @ neoclr::metadata::ConstraintKind::TypeBound(Type::Named(_)) => {
                 neoclr::native_metadata::validate_method_constraint(module, argument, bound)
                     .map_err(|error| format!("method {} class bound: {error}", function.name))?;

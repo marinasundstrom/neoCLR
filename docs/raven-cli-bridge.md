@@ -21809,3 +21809,13 @@ The fixture also places only the base record in a library. A consumer-defined
 record must override the imported clone slot and pass the original object to
 the protected base copy constructor. Rebuild older Raven libraries that emitted
 an internal constructor before deriving a record in another assembly.
+
+## Experimental dependent interface bound for static parsing
+
+The Parsable experiment retains the native bound `T: Parsable<E>` and the
+method-parameter ordinal of `E` when emitting a constrained static call.
+The linked interpreter uses the closed relationship and the JIT substitutes
+the method arguments before validating conformance. The source contract uses
+native Self, the existing target configuration and the native metadata image.
+The experiment specifies no CLI encoding or SDK API. The reproducible fixture
+is in neoCLR at `docs/experiments/parsable/run.sh`.

@@ -1,0 +1,58 @@
+# Typed parsing with native Self
+
+This experiment uses the existing Date.Parse overloads as witnesses for
+[Parsable<TError>](Parsable.rvn). Both return the concrete Date and its
+DateTimeParseError. The single-argument overload uses Culture.Current.
+The culture-taking overload lets a configuration reader choose the convention
+for its data. A static member lets callers parse the first value of a type
+without constructing a receiver.
+
+## Configuration reader
+
+The experiment compiler infers a missing method argument from a single
+implemented view of an invariant, one-parameter interface. In the example,
+the fallback fixes `T` as `Date`. Its implementation of
+`Parsable<DateTimeParseError>` then fixes `E`. The caller writes
+`Read(settings, "date", fallback, Culture.Invariant)` and the generic reader
+calls `T.Parse(text, culture)`. Ambiguous implementations leave the call
+unresolved. Values already inferred from ordinary arguments still have to
+satisfy the declared constraint.
+
+The [reader regression](constraint/Main.rvn) checks a leap day, an absent
+key, Egyptian Arabic digits, the ambient overload and a typed out-of-range
+failure. The [callback reader](reader/Main.rvn) provides the comparison
+without constraint inference. The [variance probe](variance/Main.rvn)
+continues to fail native metadata encoding because variant interfaces cannot
+use Self.
+
+Use [run.sh](run.sh) with RVNC pointing at the experiment compiler,
+NeoClrBundleRoot at a matching development bundle and JIT_HOST at its host
+library. The script rebuilds a scratch core with the experimental interface
+and runs the same native app on the interpreter and JIT. NEOCLR and
+JIT_COMPILER can override the default release tools. Only the scratch Date
+declares the new capability.
+
+Raven main d051acbc2 initially returned RAV1501 for the inferred call.
+Supplying both arguments reached native emission, which rejected the
+declaration. The experiment retains the dependent interface bound in native
+metadata. The native regression test checks that a mismatched error type is
+rejected and that the method-parameter ordinal survives a metadata round trip.
+Cross-assembly calls to a *generic reader* and general-purpose inference from
+nested, variant or multiple-argument bounds remain outside this experiment.
+
+Keep the error parameter invariant and unconstrained for now. A diagnostic
+consumer can require System.Error separately when it needs Message or Cause.
+A future ParseError contract needs an operation shared by its consumers. A
+bound alone gives the compiler no unique error type to select.
+
+The culture overload selects Date's existing numeric grammar. For example,
+ar-EG accepted ٢٠٢٤-٠٢-٢٩ on both engines. An initial en-GB probe with
+29/02/2024 returned a parse failure. Parsing the ambient display produced
+by Date.ToString() also failed on the test host. The contract therefore
+does not promise that every culture's display string is parseable.
+
+Both the stable-based and bootstrap-based C# compiler hosts compiled the
+direct reader against the scratch core, and each binary passed on the neoCLR
+interpreter and JIT. The bootstrap inference implementation written in Raven
+also emitted in the focused compiler-port harness. These results qualify the
+experiment separately from a full self-hosted compiler rebuild.

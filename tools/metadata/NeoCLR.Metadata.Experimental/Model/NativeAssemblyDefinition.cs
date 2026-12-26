@@ -35,7 +35,7 @@ public sealed partial class NativeAssemblyDefinition
     }
     private sealed record AttributeRow(SignatureType Owner, CustomAttributeArgument[] Arguments) { internal CustomAttributeNamedArgument[] Named { get; init; } = []; }
     private sealed record FieldRow(string Name, JsonElement Type, FieldVisibility Visibility, bool IsReadOnly = false, SignatureType? Signature = null);
-    private sealed record MethodRow(string Namespace, string Name, int Owner, MethodSignature Signature, MethodVisibility Visibility, bool Instance, bool Override) { internal Dictionary<int, AttributeRow[]> ParameterAttributes { get; init; } = []; internal Dictionary<int, AttributeRow[]> GenericAttributes { get; init; } = []; internal AttributeRow[] Attributes { get; init; } = []; internal AttributeRow[] ReturnAttributes { get; init; } = []; internal bool ObjectSlot { get; init; } internal bool Virtual { get; init; } internal bool Abstract { get; init; } internal ushort ImplementationAttributes { get; init; } internal NativeImportDefinition? NativeImport { get; init; } internal int? ParameterArrayIndex { get; init; } internal Dictionary<int, NullableAnnotation> NullableAnnotations { get; init; } = []; internal (SignatureType Owner, string Name)[] ExplicitInterfaces { get; init; } = []; internal Dictionary<int, string> ParameterNames { get; init; } = []; internal Dictionary<int, ParameterDefaultValue> ParameterDefaults { get; init; } = []; internal Dictionary<int, TypeParameterConstraints> SpecialConstraints { get; init; } = []; internal (int Parameter, SignatureType Type, int Owner, bool Structural)[] TypeConstraints { get; init; } = []; }
+    private sealed record MethodRow(string Namespace, string Name, int Owner, MethodSignature Signature, MethodVisibility Visibility, bool Instance, bool Override) { internal Dictionary<int, AttributeRow[]> ParameterAttributes { get; init; } = []; internal Dictionary<int, AttributeRow[]> GenericAttributes { get; init; } = []; internal AttributeRow[] Attributes { get; init; } = []; internal AttributeRow[] ReturnAttributes { get; init; } = []; internal bool ObjectSlot { get; init; } internal bool Virtual { get; init; } internal bool Abstract { get; init; } internal ushort ImplementationAttributes { get; init; } internal NativeImportDefinition? NativeImport { get; init; } internal int? ParameterArrayIndex { get; init; } internal Dictionary<int, NullableAnnotation> NullableAnnotations { get; init; } = []; internal (SignatureType Owner, string Name)[] ExplicitInterfaces { get; init; } = []; internal Dictionary<int, string> ParameterNames { get; init; } = []; internal Dictionary<int, ParameterDefaultValue> ParameterDefaults { get; init; } = []; internal Dictionary<int, TypeParameterConstraints> SpecialConstraints { get; init; } = []; internal (int Parameter, SignatureType Type, int Owner, bool SignatureBound)[] TypeConstraints { get; init; } = []; }
     private sealed record PropertyRow(int Owner, string Name, SignatureType Type, int Getter, int Setter, SignatureType[] Parameters, bool IsInitOnly);
     private sealed record NativeTypeAlias(string NativeName, AssemblyIdentity Assembly, string Namespace, string Name, int Arity, bool ValueType, string? Declaring, int DeclaringArity);
     private readonly Dictionary<(string Name, int Arity), NativeTypeAlias> nativeTypeAliases;
@@ -908,7 +908,7 @@ public sealed partial class NativeAssemblyDefinition
                     foreach (var local in Array(method, "locals", 1024)) _ = ReadType(local, false, allowByReference: true, allowComposition: allowComposition);
                 var parameters = Array(method, "parameters", 256);
                 var parameterTypes = parameters.Select(p => ReadType(p, false, allowByReference: true, allowSelf: ownerIndex >= 0 && types[ownerIndex].IsInterface, allowComposition: allowComposition)).ToArray();
-                var methodConstraints = new List<(int Parameter, SignatureType Type, int Owner, bool Structural)>();
+                var methodConstraints = new List<(int Parameter, SignatureType Type, int Owner, bool SignatureBound)>();
                 var methodSpecialConstraints = new Dictionary<int, TypeParameterConstraints>();
                 if (method.TryGetProperty("generic_constraints", out _))
                     foreach (var constraint in Array(method, "generic_constraints", 128))
@@ -939,14 +939,16 @@ public sealed partial class NativeAssemblyDefinition
                         var structural = rawBound.ValueKind == JsonValueKind.Object &&
                             (rawBound.TryGetProperty("Union", out _) || rawBound.TryGetProperty("Intersection", out _));
                         var bound = ReadType(rawBound, false, allowComposition: structural);
+                        var constructed = bound.ImportedType is { TypeArguments.Count: 1, IsValueType: false } importedBound &&
+                            importedBound.TypeArguments.All(t => t.MethodParameterIndex is { } index && index < genericArity);
                         var boundOwner = System.Array.IndexOf(signatureOwners, bound.ClassType);
                         Require(parameter >= 0 && parameter < genericArity &&
-                            (structural || boundOwner >= 0 && !types[boundOwner].IsValueType && !types[boundOwner].IsStatic && types[boundOwner].GenericNames.Length == 0 ||
+                            (constructed || structural || boundOwner >= 0 && !types[boundOwner].IsValueType && !types[boundOwner].IsStatic && types[boundOwner].GenericNames.Length == 0 ||
                              bound.ImportedType is { GenericArity: 0, IsValueType: false, DeclaringType: null }) &&
                             !methodConstraints.Any(c => c.Parameter == parameter && Equals(c.Type, bound)), "unsupported or duplicate method type bound");
-                        methodConstraints.Add((parameter, bound, boundOwner, structural));
+                        methodConstraints.Add((parameter, bound, boundOwner, structural || constructed));
                     }
-                Require(!methodConstraints.Where(c => !c.Structural && c.Owner >= 0 && !types[c.Owner].IsInterface)
+                Require(!methodConstraints.Where(c => !c.SignatureBound && c.Owner >= 0 && !types[c.Owner].IsInterface)
                     .GroupBy(c => c.Parameter).Any(group => group.Count() > 1), "multiple method class bounds");
                 var noResult = method.GetProperty("no_result").GetBoolean();
                 var resultType = ReadType(method.GetProperty("returns"), noResult, allowSelf: ownerIndex >= 0 && types[ownerIndex].IsInterface, allowComposition: allowComposition);
@@ -1387,7 +1389,7 @@ public sealed partial class NativeAssemblyDefinition
             foreach (var (parameter, flags) in method.SpecialConstraints) output.SetSpecialConstraints(parameter, flags);
             foreach (var bound in method.TypeConstraints)
             {
-                if (bound.Structural) throw new NotSupportedException("structural method bounds have no CLI projection");
+                if (bound.SignatureBound) throw new NotSupportedException("signature-based method bounds have no CLI projection");
                 if (bound.Owner < 0) throw new NotSupportedException("external method bounds require direct native import");
                 if (owners[bound.Owner].IsInterface) output.AddInterfaceConstraint(bound.Parameter, owners[bound.Owner]);
                 else output.AddBaseTypeConstraint(bound.Parameter, owners[bound.Owner]);

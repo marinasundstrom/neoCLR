@@ -142,6 +142,23 @@ public sealed partial class MethodBuilder
         Definition.AuthoredTypeConstraints.Add(new(parameterIndex, bound));
     }
 
+    /// <summary>Experimental imported interface bound parameterized by method arguments.</summary>
+    public void AddConstructedInterfaceConstraint(int parameterIndex, SignatureType bound)
+    {
+        ArgumentNullException.ThrowIfNull(bound);
+        if (bound.ImportedType is not { TypeArguments.Count: 1 } contract ||
+            !ReferenceEquals(contract.Owner, Assembly) ||
+            !contract.TypeArguments.All(t => t.MethodParameterIndex is not null) ||
+            parameterIndex < 0 || parameterIndex >= Signature.GenericParameterNames.Count ||
+            Definition.SpecialConstraints.GetValueOrDefault(parameterIndex) == TypeParameterConstraints.FunctionType ||
+            Definition.SpecialConstraints.Count + Definition.TypeConstraints.Count >= 128 ||
+            Definition.TypeConstraints.Any(c => c.ParameterIndex == parameterIndex && c.Bound == bound))
+            throw new ArgumentException("invalid constructed interface bound");
+        bound.ValidateOwner(Assembly, Signature.GenericParameterNames.Count, DeclaringType?.GenericParameterNames.Count ?? 0);
+        _ = Assembly.ExternalInterfaceMethods(contract).ToArray();
+        Definition.AuthoredTypeConstraints.Add(new(parameterIndex, bound));
+    }
+
     /// <summary>Adds one owned nongeneric nominal reference-class bound per method parameter.</summary>
     /// <remarks>Preserved by CLI and native metadata. Interface and structural bounds have separate authoring APIs.</remarks>
     /// <exception cref="ArgumentException">The ordinal, category, ownership or duplicate class bound is invalid.</exception>
@@ -231,19 +248,22 @@ public sealed partial class MethodBuilder
         foreach (var constraint in Definition.AuthoredTypeConstraints)
         {
             var argument = arguments[constraint.ParameterIndex];
+            var required = constraint.Bound.ImportedType is { TypeArguments.Count: > 0 } contract
+                ? (SignatureType)contract.Substitute(t => t.MethodParameterIndex is { } index ? arguments[index] : t)
+                : constraint.Bound;
             if (argument.MethodParameterIndex is { } parameter)
             {
                 if (caller is null && deferOpen) continue;
-                if (ForwardedBoundsSatisfy(caller, parameter, constraint.Bound)) continue;
+                if (ForwardedBoundsSatisfy(caller, parameter, required)) continue;
                 throw new ArgumentException("forwarded method argument lacks required structural bounds");
             }
             if (argument.TypeParameterIndex is { } ownerParameter)
             {
                 if (caller is null && deferOpen) continue;
-                if (caller?.DeclaringType?.GenericConstraints.Any(c => c.ParameterIndex == ownerParameter && SatisfiesStructuralBound(c.BaseType, constraint.Bound)) == true) continue;
+                if (caller?.DeclaringType?.GenericConstraints.Any(c => c.ParameterIndex == ownerParameter && SatisfiesStructuralBound(c.BaseType, required)) == true) continue;
                 throw new ArgumentException("forwarded declaring-type argument lacks required nominal bound");
             }
-            if (!SatisfiesStructuralBound(argument, constraint.Bound))
+            if (!SatisfiesStructuralBound(argument, required))
                 throw new ArgumentException("generic method argument does not satisfy its structural bound");
         }
         foreach (var constraint in Definition.NominalInterfaceConstraints)

@@ -1,5 +1,17 @@
 # Development conversation record
 
+## 2026-12-26 — Typed parse errors and native Self
+
+The author asked whether a configuration reader could infer its parse error from
+Date, suggested native Self, and raised covariance, a shared ParseError, and an
+explicit culture overload. The assistant prototyped both existing Date.Parse
+signatures in a scratch core. A constraint alone did not infer the error in
+the reader probe. A parser callback supplied the type information. The
+[experiment](experiments/parsable/) records the native compiler diagnostics
+and the distinction between an error bound and error variance. The author then
+asked to try direct generic dispatch and to keep the design experimental.
+The compiler and metadata changes live on experiment branches.
+
 ## 2026-12-26 — Record inheritance across assembly boundaries
 
 The author asked to move the derived record into the consuming app. Both native compiler tracks rejected its copy constructor. The author requested fixes on both tracks and specified C# copying semantics. The [fixture](validation/record-copies-20261226/) checks subtype, inherited and derived state, and the original object after two updates.

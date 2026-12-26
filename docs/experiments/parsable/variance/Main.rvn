@@ -1,0 +1,10 @@
+import System.*
+import System.Globalization.*
+import System.Time.*
+import System.Result.*
+
+interface InstanceParsable<out E> {
+    func Parse(text: string) -> Result<Self, E>
+}
+
+func Main() { }
