@@ -1980,7 +1980,16 @@ impl Frame {
         mut args: Vec<Value>,
         slots: &mut crate::slots::FrameSlotPool,
     ) -> Result<Self, Fault> {
-        let function = function.into();
+        Self::from_operands(function.into(), &mut args, 0, slots)
+    }
+
+    fn from_operands(
+        function: std::rc::Rc<crate::metadata::Function>,
+        operands: &mut Vec<Value>,
+        start: usize,
+        slots: &mut crate::slots::FrameSlotPool,
+    ) -> Result<Self, Fault> {
+        let args = &mut operands[start..];
         if function.is_abstract {
             return Err(Fault::new("cannot invoke an abstract method body"));
         }
@@ -1992,7 +2001,7 @@ impl Frame {
                 "managed constructor requires newobj or constructor chaining",
             ));
         }
-        restrict_reference_arguments(&function, &mut args)?;
+        restrict_reference_arguments(&function, args)?;
         let offset = args.len().saturating_sub(function.parameters.len());
         let mut outputs = vec![];
         for (index, arg) in args.iter_mut().enumerate() {
@@ -2040,8 +2049,8 @@ impl Frame {
             function,
             pc: 0,
             trace_pc: 0,
-            args: args
-                .into_iter()
+            args: operands
+                .drain(start..)
                 .map(|v| tracked_slot(v.ty(), Some(v)))
                 .collect(),
             slot_arrays_dirty,
@@ -2086,15 +2095,29 @@ impl Frame {
         }
     }
     fn args(&mut self, module: &Module, types: &[Type]) -> Result<Vec<Value>, Fault> {
-        if self.stack.len() < types.len() {
-            return Err(Fault::new("not enough arguments"));
+        let start = self.prepare_args(module, types)?;
+        Ok(self.stack.split_off(start))
+    }
+
+    // Convert in declaration order. The caller retains its prefix; consumers
+    // either drain the converted suffix into frame slots or take ownership.
+    fn prepare_args(&mut self, module: &Module, types: &[Type]) -> Result<usize, Fault> {
+        let start = self
+            .stack
+            .len()
+            .checked_sub(types.len())
+            .ok_or_else(|| Fault::new("not enough arguments"))?;
+        for (operand, ty) in self.stack[start..].iter_mut().zip(types) {
+            let value = std::mem::replace(operand, Value::Void);
+            match value.for_storage_in(module, ty) {
+                Ok(value) => *operand = value,
+                Err(error) => {
+                    self.stack.truncate(start);
+                    return Err(error);
+                }
+            }
         }
-        let start = self.stack.len() - types.len();
-        let args = self.stack.split_off(start);
-        args.into_iter()
-            .zip(types)
-            .map(|(value, ty)| value.for_storage_in(module, ty))
-            .collect()
+        Ok(start)
     }
 }
 
@@ -3636,6 +3659,7 @@ fn interpret_instructions_with_dispatch(
         let mut host_call = None;
         let mut suspension = false;
         let step = (|| -> Result<Option<Value>, Fault> {
+            let frame_count = frames.len();
             let frame = frames
                 .last_mut()
                 .ok_or_else(|| Fault::new("missing frame"))?;
@@ -4906,7 +4930,7 @@ fn interpret_instructions_with_dispatch(
                                 view: callee.owner.clone(),
                             });
                     }
-                    let mut args = frame.args(module, &callee.argument_types())?;
+                    let start = frame.prepare_args(module, &callee.argument_types())?;
                     if callee.instance
                         && callee.name.ends_with("..ctor")
                         && callee
@@ -4914,6 +4938,7 @@ fn interpret_instructions_with_dispatch(
                             .as_ref()
                             .is_some_and(|owner| module.is_reference_type(owner))
                     {
+                        let mut args = frame.stack.split_off(start);
                         let own = frame
                             .args
                             .first()
@@ -4951,8 +4976,14 @@ fn interpret_instructions_with_dispatch(
                         frames.push(Frame::with_slots(callee, args, frame_slots)?);
                         return Ok(None);
                     }
-                    restrict_reference_arguments(&callee, &mut args)?;
+                    if let Err(error) =
+                        restrict_reference_arguments(&callee, &mut frame.stack[start..])
+                    {
+                        frame.stack.truncate(start);
+                        return Err(error);
+                    }
                     if callee.pinvoke.is_some() {
+                        let args = frame.stack.split_off(start);
                         host_call = Some(HostCall::new(
                             (*callee).clone(),
                             args,
@@ -4962,6 +4993,7 @@ fn interpret_instructions_with_dispatch(
                         )?);
                         return Ok(None);
                     } else if callee.is_internal_call() {
+                        let mut args = frame.stack.split_off(start);
                         let binding = crate::native::bind_in(module, &callee)?;
                         suspension = matches!(
                             binding,
@@ -5704,13 +5736,18 @@ fn interpret_instructions_with_dispatch(
                             frame.stack.push(value.on_stack());
                         }
                     } else {
-                        if frames.len() >= limits.frames {
+                        if frame_count >= limits.frames {
+                            frame.stack.truncate(start);
                             return Err(Fault::coded(
                                 crate::FaultCode::StackOverflow,
                                 "frame limit exceeded",
                             ));
                         }
-                        frames.push(Frame::with_slots(callee, args, frame_slots)?);
+                        let child =
+                            Frame::from_operands(callee, &mut frame.stack, start, frame_slots);
+                        // Validation may fault before the callee drains its operands.
+                        frame.stack.truncate(start);
+                        frames.push(child?);
                     }
                 }
                 Op::Return => {

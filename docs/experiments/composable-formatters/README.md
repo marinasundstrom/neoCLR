@@ -381,3 +381,36 @@ The counter found 42 fewer allocation requests for plain interpolation and
 16 fewer for concatenation. Their difference accounts for 54,912 bytes, or
 17.8% of the previous gap. A repeat stack sample estimated less than 1 KB of
 growth per render for either case. JIT guest allocations matched the baseline.
+
+### Call argument vectors in plain interpolation
+
+On the interpreter at `c2a8b95de`, sampled allocation stacks attributed
+81,515 host bytes per plain render and 33,355 per concatenation to collecting
+call operands and converting them to parameter storage types. The difference
+was about 19% of the 253,527-byte gap. These estimates include conversions
+inside the argument collector. Building the parameter type vectors separately
+accounted for an estimated 21,145 and 9,388 bytes respectively. The profile
+sampled one allocation request in 13 over 128 renders and subtracted a
+zero-iteration control.
+
+Ordinary direct managed calls now convert the operand suffix in declaration
+order and drain it into the callee’s typed slots. Earlier operands stay on the
+caller’s stack, including while a nested expression evaluates another call.
+Host calls can retain owned arguments across suspension. Constructor chaining
+also keeps its existing owned-argument path. Parameter type vectors remain a
+separate allocation.
+
+The same compiled guest ran in three warmed batches of 32 renders with a
+zero-iteration control. Counts below are per render.
+
+| Render | Interpreter host requests before → after | Interpreter host bytes before → after | Interpreter guest objects | JIT guest objects | JIT guest bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| concat | 1,791 → 1,792 | 272,406 → 255,774 | 2 | 22 | 430 |
+| plain | 3,352 → 3,358 | 525,933 → 490,669 | 4 | 15 | 322 |
+| composite | 13,906 → 13,922 | 1,825,968 → 1,585,544 | 7 | 83 | 1,065 |
+| formatted | 9,844 → 9,859 | 1,430,884 → 1,271,548 | 7 | 84 | 1,049 |
+
+Plain interpolation saved 35,264 host bytes per render. Its gap against
+concatenation fell from 253,527 to 234,895 bytes (7.3%). Guest
+allocations held steady on both engines. Both passed the fixture that checks
+plain display dispatch and the order of hole evaluation and formatting.

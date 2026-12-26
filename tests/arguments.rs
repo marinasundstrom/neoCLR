@@ -84,3 +84,34 @@ fn invalid_indices_names_types_and_underflow_are_rejected() {
     module.functions[0].body.push(Instruction::StoreArg(0));
     assert!(load(&serde_json::to_string(&module).unwrap()).is_err());
 }
+
+#[test]
+fn nested_direct_calls_consume_only_their_own_operands_in_order() {
+    let source = r#"
+.module Calls
+.entry Main
+.function Right() -> Int32
+ldc.i4 2
+ret
+.end
+.function Difference(Byte left, Int32 right) -> Int32
+ldarg left
+ldarg right
+sub
+ret
+.end
+.function Main() -> Int32
+ldc.i4 1000
+ldc.i4 261
+call Right()
+call Difference(Byte,Int32)
+add
+ret
+.end
+"#;
+    let module = assemble(source).unwrap();
+    assert_eq!(
+        run(&module, Limits::default()).unwrap().value,
+        Value::Int32(1003)
+    );
+}
