@@ -3,6 +3,7 @@ module NeoClr.RuntimeTests
 import System.*
 import System.Result.*
 import System.Time.*
+import System.Globalization.*
 import NeoClr.Testing.*
 
 [Test]
@@ -93,4 +94,46 @@ func `Parsed offsets project instants and parsed durations preserve arithmetic`(
         return Failure(TestFailure("Instant addition", "Ok", "Error"))
     }
     return Assert.True(previous.UnixTimeTicks == -1L, "Parsed duration participates in arithmetic")
+}
+
+func CheckDuration(ticks: long, format: string, culture: Culture, expected: string) -> Result<unit, TestFailure> {
+    let value = Duration.FromTicks(ticks)
+    let formatter = DurationFormatter()
+    _ = Assert.Equal(expected, value.ToString(format, culture))?
+    return Assert.Equal(expected, formatter.Format(value, format, culture))
+}
+
+[Test]
+func `Duration formatter preserves aliases signed limits and fractional precision`() -> Result<unit, TestFailure> {
+    let min = -9223372036854775807L - 1L
+    let swedish = Culture.SwedishSweden
+    for alias in ["", "c", "t", "T"] {
+        _ = CheckDuration(min, alias, swedish, "-10675199.02:48:05.4775808")?
+    }
+    _ = Assert.Equal("-10675199.02:48:05.4775808", Duration.FromTicks(min).ToString())?
+    _ = CheckDuration(min, "g", swedish, "-10675199:2:48:05,4775808")?
+    _ = CheckDuration(9223372036854775807L, "G", Culture.Invariant, "10675199:02:48:05.4775807")?
+    _ = CheckDuration(0L, "g", swedish, "0:00:00")?
+    _ = CheckDuration(0L, "G", swedish, "0:00:00:00,0000000")?
+    _ = CheckDuration(-1L, "g", Culture.Invariant, "-0:00:00.0000001")?
+    _ = CheckDuration(937841200000L, "g", Culture.FrenchSwitzerland, "1:2:03:04,12")?
+    return CheckDuration(432000010000L, "g", Culture.ArabicEgypt, "12:00:00٫001")
+}
+
+[Test]
+func `Duration formatter checks complete UTF-8 capacity before appending`() -> Result<unit, TestFailure> {
+    let expected = ">-0:00:00:00٫0000001"
+    let bytes = System.Array<byte>.Create(expected.Utf8Bytes.Length)
+    let writer = FormatWriter(bytes)
+    let value = Duration.FromTicks(-1L)
+    let formatter = DurationFormatter()
+    _ = Assert.True(writer.TryWrite(">"), "Prefix")?
+    _ = Assert.True(writer.TryFormat(value, "G", Culture.ArabicEgypt, formatter), "Exact fit")?
+    _ = Assert.True(writer.BytesWritten == bytes.Length, "Committed byte length")?
+    _ = Assert.Equal(expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+    let shortBytes = System.Array<byte>.Create(bytes.Length - 1)
+    let shortWriter = FormatWriter(shortBytes)
+    _ = Assert.True(shortWriter.TryWrite(">"), "Short destination prefix")?
+    _ = Assert.True(!formatter.TryFormat(value, "G", Culture.ArabicEgypt, shortWriter), "One byte short")?
+    return Assert.True(shortWriter.BytesWritten == 1 && shortBytes[0] == (byte)62, "Original committed prefix")
 }

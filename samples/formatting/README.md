@@ -15,3 +15,5 @@ The Swiss French example displays the same amount as `12 345 678,90` and `12
 The name example prints `山田花子` for native display and the supplied `Hanako Yamada` for international display. With no preferred international spelling, it prints the original family and given names together, as in `佐藤明`.
 
 For the common name template, PersonNameFormatter prints `Ana María García López` and the mononym `Ayu`. The Japanese-to-PersonName projection retains the original given and family fields and the supplied international spelling, so the common formatter prints `Hanako Yamada`.
+
+For one day, two hours, three minutes, four seconds and 120 milliseconds, DurationFormatter prints `1.02:03:04.1200000` with c, `1:2:03:04,12` with Swedish g, and `1:02:03:04,1200000` with Swedish G.

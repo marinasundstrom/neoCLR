@@ -1,0 +1,11 @@
+module System.Globalization
+
+/// Formats a Duration using the same c, g and G representations as Duration.ToString.
+public class DurationFormatter : System.Formatter<System.Time.Duration, string> {
+    /// Appends the entire duration in UTF-8. Empty, c, t and T use the invariant
+    /// constant form. g and G use the supplied culture's fractional separator.
+    /// A short destination returns false without advancing the writer. Invalid formats fault.
+    func TryFormat(value: System.Time.Duration, options: string, culture: Culture, writer: System.FormatWriter) -> bool {
+        return value.TryWriteDuration(options, NumberFormat.DecimalSeparator(culture), writer)
+    }
+}

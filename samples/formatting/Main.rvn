@@ -1,5 +1,6 @@
 import System.*
 import System.Globalization.*
+import System.Time.*
 
 func Main() {
     let formatter = LengthFormatter(DecimalFormatter())
@@ -27,6 +28,12 @@ func Main() {
     let swiss = Culture.FrenchSwitzerland
     Console.WriteLine(amount.ToString("N2", swiss))
     Console.WriteLine(symbol.Format(Money(amount, Currency.CHF), "C", swiss))
+
+    let elapsed = Duration.FromTicks(937841200000L)
+    let durations = DurationFormatter()
+    Console.WriteLine(durations.Format(elapsed, "c", Culture.SwedishSweden))
+    Console.WriteLine(durations.Format(elapsed, "g", Culture.SwedishSweden))
+    Console.WriteLine(durations.Format(elapsed, "G", Culture.SwedishSweden))
 
     let commonNames = PersonNameFormatter()
     let audience = Culture.EnglishUnitedStates

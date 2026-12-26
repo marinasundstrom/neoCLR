@@ -278,6 +278,12 @@ Single and Double N/n formatting rounds to the requested fixed precision before 
 
 `Culture.FrenchSwitzerland` selects `fr-CH` and `Language.French`. NumberFormat exposes a comma for NumberDecimalSeparator and a period for CurrencyDecimalSeparator. NumberGroupSeparator and CurrencyGroupSeparator both use U+202F NARROW NO-BREAK SPACE in groups of three. For 1234.5, N2 produces `1 234,50` and C produces `1 234.50 CHF`. The suffix begins with U+00A0 NO-BREAK SPACE. Numeric and monetary parsing check the separators for their respective formats. The default currency is `Currency.CHF` with two fractional digits. Money preserves its stored currency and supports localized symbols such as `$US` or explicit ISO codes.
 
+### Duration formatting
+
+`System.Globalization.DurationFormatter` implements `Formatter<System.Time.Duration, string>` and shares its UTF-8 rendering path with Duration.ToString. Empty, c, t and T use the invariant constant form. Lowercase g omits zero days, omits a zero fraction and trims trailing fractional zeros. Uppercase G always includes days and seven fractional digits. Both g and G use the supplied culture's fractional separator. All representations use ASCII digits and preserve the full signed tick range. An unsupported specifier faults.
+
+Use `formatter.Format(value, "g", culture)` for a string or `writer.TryFormat(value, "g", culture, formatter)` to append to existing storage. Insufficient capacity returns false and leaves the committed prefix intact. [Sample and output](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
+
 ### Common person names
 
 Use `System.Globalization.PersonName` as the default application name value. Supply the given name first, then the optional family name. Use the named `MiddleName` and `PreferredDisplayName` arguments for additional parts or a complete display spelling. A mononym fits in GivenName. Fields preserve supplied text, including multiword names.

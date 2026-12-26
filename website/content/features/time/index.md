@@ -162,3 +162,7 @@ return parse errors. Integer parsing accepts grouped integers but no fractions;
 floating parsing also accepts exponents. The original one-argument Parse overloads
 remain invariant for protocol data. This is a bounded API, without NumberStyles,
 custom providers or the full .NET globalization catalog.
+
+## Duration formatting into UTF-8 (development)
+
+DurationFormatter writes the same c, g and G text as Duration.ToString into a caller-owned FormatWriter. In Swedish, a duration of one day and 02:03:04.120 displays as `1:2:03:04,12` with g or `1:02:03:04,1200000` with G. The constant form is `1.02:03:04.1200000`. [Formatter API](/docs/text-numbers.html#duration-formatting)

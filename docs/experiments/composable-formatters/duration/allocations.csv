@@ -1,0 +1,9 @@
+revision,engine,case,batch_size,tracked_objects_per_render,native_payload_bytes_per_render,host_calls_per_render,host_requested_bytes_per_render
+before,interpreter,string,32,5.00,,25828.51,6257140.71
+before,interpreter,bounded,32,5.00,,26235.61,6356995.19
+before,jit,string,32,16.00,348.00,,
+before,jit,bounded,32,16.00,348.00,,
+after,interpreter,string,32,2.00,,9141.79,2564422.88
+after,interpreter,bounded,32,0.00,,5092.04,1833244.40
+after,jit,string,32,3.00,141.00,,
+after,jit,bounded,32,0.00,0.00,,

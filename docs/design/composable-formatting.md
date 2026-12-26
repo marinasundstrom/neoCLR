@@ -34,11 +34,9 @@ The Format extension creates an owned growing writer, invokes TryFormat once wit
 
 MoneyFormatter now passes the stored currency token and display precision to the same decimal layout as Money.Format. The default uses the localized symbol. CurrencyDisplay.Code supplies the ISO code while retaining the culture’s sign, spacing, placement and direction marks. Tests cover exact and short UTF-8 destinations.
 
-## Existing value objects to consider
+## Duration formatting
 
-Future formatter adapters can live alongside the class-library types that own their display rules. Keep each type’s existing string entry points and share their rendering logic with its writer-based formatter. This work can proceed independently of a future Units library.
-
-- **Duration.** Extract the existing tick decomposition into a shared writer path. Preserve the invariant constant form, the culture-sensitive separator in g/G, seven-digit precision and the full signed tick range. Compare both paths at zero and Int64.MinValue, and with Swedish fractional seconds.
+DurationFormatter and Duration.ToString use a shared UTF-8 renderer. It divides signed ticks into days and a remainder before taking their magnitudes, computes the exact output length and writes directly into one reserved window. The writer accounts for the byte length of the culture’s fractional separator. [Allocation fixture](../experiments/composable-formatters/#duration-formatting)
 
 ## Qualifying additional locales
 

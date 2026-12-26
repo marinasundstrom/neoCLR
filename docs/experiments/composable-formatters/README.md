@@ -116,3 +116,14 @@ The same compiled guest formatted -1234567.5 with N2 before and after the groupe
 | Double, hi-IN | 3 → 1 | 69 → 21 | 5,115,161 → 875,945 |
 
 The remaining JIT allocation holds the result string. Interpreter tracked guest objects fell from one to zero in both cases. Interpreter string storage sits outside that counter. The separate host counter includes string storage and VM bookkeeping and measures cumulative allocation requests. [Allocation results](grouped/allocations.csv)
+
+## Duration formatting
+
+The guest formats -937841200000 ticks as Swedish g and checks the exact text `-1:2:03:04,12`. On macOS ARM64 each measurement used three warmed batches of 32 renders with an empty-loop control. For the string case both revisions call Duration.ToString. The bounded baseline at `b852ec6c0` appends that string with FormatWriter.TryWrite. The updated guest uses writer.TryFormat with a reused DurationFormatter and caller-owned storage.
+
+| Path | JIT allocations per render | Interpreter tracked objects per render | Interpreter host bytes requested per render |
+| --- | ---: | ---: | ---: |
+| Return a string | 16 → 3 | 5 → 2 | 6,257,141 → 2,564,423 |
+| Append to an existing writer | 16 → 0 | 5 → 0 | 6,356,995 → 1,833,244 |
+
+Build `duration/DurationProbe.rvnproj` and pass `--suite duration` to the measurement commands above. To reproduce the baseline guest against the earlier library, omit the formatter construction and replace the two writer.TryFormat calls with writer.TryWrite of the formatted string. Host requests include VM bookkeeping and measure cumulative traffic. [Full allocation results](duration/allocations.csv)
